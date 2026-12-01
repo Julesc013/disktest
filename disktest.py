@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Drivecheck: terminal-only Linux drive qualification, Python 3.8+.
+"""Disktest: terminal-only Linux drive qualification, Python 3.8+.
 
 No shell evaluation, automatic privilege escalation, persistent test logs, firmware
 changes, sector conversion, sanitize, controller resets or speculative repairs.
@@ -8,6 +8,7 @@ Simulation is a separate backend using the same policy/planner/workflow.
 import argparse
 import dataclasses
 import copy
+import codecs
 import datetime
 import errno
 import fcntl
@@ -28,7 +29,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 MIB = 1024 ** 2
 GIB = 1024 ** 3
 PROFILES = ("inventory", "read", "metadata", "hdd", "ssd")
@@ -115,6 +116,18 @@ class Config:
     device: str = ""
     profile: str = "read"
     brand: str = ""
+    context: str = "technical"
+    platform: str = "unknown"
+    order_ref: str = ""
+    part_number: str = ""
+    order_reviewed: str = "unknown"
+    part_match: str = "unknown"
+    target_system: str = ""
+    system_match: str = "unknown"
+    full_write_required: str = "unknown"
+    policy_file: str = ""
+    policy_data: Dict[str, Any] = field(default_factory=dict, repr=False)
+    policy_digest: str = ""
     expect_serial: str = ""
     expect_id: str = ""
     expect_model: str = ""
@@ -197,6 +210,16 @@ def safe_text(value):
     return "".join(c if c.isprintable() else "\\x%02x" % ord(c) for c in str(value))
 
 
+def safe_output(text):
+    """Keep line structure while exposing terminal-control bytes as visible escapes."""
+    def escaped(char):
+        value = ord(char)
+        if char in "\n\t" or char.isprintable():
+            return char
+        return ("\\x%02x" if value <= 255 else "\\u%04x" if value <= 65535 else "\\U%08x") % value
+    return "".join(escaped(char) for char in str(text))
+
+
 def size_text(n):
     return "%s B (%.3f GiB)" % (format(int(n), ","), int(n) / GIB)
 
@@ -248,6 +271,7 @@ def selftest_percent(obj, protocol):
 class UI:
     def __init__(self, color="auto", stream=None):
         self.stream = stream or sys.stdout
+        self.output_failed = False
         self.color = color == "always" or (color == "auto" and self.stream.isatty()
                                             and "NO_COLOR" not in os.environ)
 
@@ -257,11 +281,31 @@ class UI:
         label = level
         if self.color:
             label = "\033[%sm%s\033[0m" % (colors.get(level, "36"), level)
-        print("[%s] %-5s %s" % (stamp, label, safe_text(text)), file=self.stream, flush=True)
+        self._emit("[%s] %-5s %s\n" % (stamp, label, safe_text(text)))
+
+    def _fallback(self, text):
+        # If the selected terminal is gone, an independent stderr may still work.
+        # This is best effort only; a closed terminal cannot preserve a full audit.
+        try:
+            sys.stderr.write(safe_output(text))
+            sys.stderr.flush()
+        except (OSError, ValueError):
+            pass
+
+    def _emit(self, text):
+        if self.output_failed:
+            self._fallback(text)
+            return
+        try:
+            self.stream.write(text)
+            self.stream.flush()
+        except (OSError, ValueError) as exc:
+            self.output_failed = True
+            self._fallback("AUDIT OUTPUT FAILED: stop requested; no subsequent native command is permitted.\n")
+            raise CheckError("Terminal audit output failed: " + str(exc)) from exc
 
     def raw(self, text):
-        self.stream.write(text)
-        self.stream.flush()
+        self._emit(safe_output(text))
 
     def question(self, label, default="", choices=None, hint="", validator=None):
         while True:
@@ -272,8 +316,10 @@ class UI:
                 suffix += " {%s}" % "/".join(choices)
             try:
                 answer = input(label + suffix + ": ").strip()
-            except (EOFError, KeyboardInterrupt):
+            except EOFError:
                 raise Cancelled("Input ended; nothing further is authorized")
+            except KeyboardInterrupt as exc:
+                raise Cancelled(str(exc) or "Operator interrupted input; nothing further is authorized")
             if answer.lower() in ("back", "b"):
                 raise Back()
             if answer.lower() in ("quit", "q", "exit"):
@@ -317,6 +363,8 @@ class Runner:
         return shutil.which(name, path=SAFE_PATH) is not None
 
     def run(self, argv, timeout=0.0, display=True, announce=True):
+        if getattr(self, "blocked_reason", "") or getattr(self.ui, "output_failed", False):
+            raise CheckError("Native commands disabled after audit/supervision failure; start a newly audited invocation")
         display = display or self.audit_output == "full"
         announce = announce or self.audit_output == "full"
         argv = [str(x) for x in argv]
@@ -330,14 +378,11 @@ class Runner:
         started = time.monotonic()
         env = dict(os.environ, PATH=SAFE_PATH, LC_ALL="C", LANG="C", PAGER="cat",
                    SYSTEMD_PAGER="cat", TERM=os.environ.get("TERM", "dumb"))
-        proc = subprocess.Popen(real_argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                stderr=subprocess.PIPE, env=env, shell=False,
-                                start_new_session=True, pass_fds=tuple(self.pass_fds))
-        self.active = proc
-        sel = selectors.DefaultSelector()
-        sel.register(proc.stdout, selectors.EVENT_READ, "stdout")
-        sel.register(proc.stderr, selectors.EVENT_READ, "stderr")
+        proc = None
+        sel = None
         captured = {"stdout": bytearray(), "stderr": bytearray()}
+        decoders = {name: codecs.getincrementaldecoder("utf-8")("backslashreplace")
+                    for name in captured}
         last_output = started
         last_heartbeat = started
         progress_tail = ""
@@ -351,44 +396,103 @@ class Runner:
         timed_out = False
         stopping = None
         sent_term = False
+        stop_announced = False
         truncated = False
         old_handler = signal.getsignal(signal.SIGINT)
         old_term = signal.getsignal(signal.SIGTERM)
 
+        def signal_child(signum):
+            if proc is not None:
+                try:
+                    os.killpg(proc.pid, signum)
+                except OSError:
+                    # A failed signal request is not evidence that the child exited.
+                    # Continue supervising/waiting rather than dropping ownership.
+                    pass
+
         def stop_request(signum, _frame):
+            # Never perform terminal I/O in a signal handler: it may be the failure.
             nonlocal interrupted, stopping
             interrupted = True
             if stopping is None:
                 stopping = time.monotonic()
-                self.ui.say("Stop requested; waiting for this command to actually finish. Ownership retained.", "WARN")
-                try:
-                    os.killpg(proc.pid, signal.SIGINT)
-                except ProcessLookupError:
-                    pass
+                signal_child(signal.SIGINT)
 
+        def finish_after_failure():
+            """Discard/drain output and reap without allocating another OS handle.
+
+            The original failure may be EMFILE during selector creation. Cleanup
+            therefore uses nonblocking pipe reads and wait, with no new selector.
+            An uninterruptible command remains owned until its actual exit.
+            """
+            stop_started = time.monotonic()
+            signal_child(signal.SIGINT)
+            pipes = []
+            for pipe in (proc.stdout, proc.stderr):
+                if pipe is not None and not pipe.closed:
+                    try:
+                        os.set_blocking(pipe.fileno(), False)
+                        pipes.append(pipe)
+                    except (OSError, ValueError):
+                        pipe.close()
+            term_sent = False
+            while proc.poll() is None or pipes:
+                if time.monotonic() - stop_started >= 10 and not term_sent:
+                    term_sent = True
+                    signal_child(signal.SIGTERM)
+                had_data = False
+                for pipe in list(pipes):
+                    try:
+                        data = os.read(pipe.fileno(), 65536)
+                    except BlockingIOError:
+                        continue
+                    except (OSError, ValueError):
+                        data = b""
+                    if data:
+                        had_data = True
+                    else:
+                        pipe.close()
+                        pipes.remove(pipe)
+                if not had_data and (proc.poll() is None or pipes):
+                    time.sleep(0.05)
+            proc.wait()
+
+        # Install before spawning: an unsupported threaded caller must never create
+        # a child and then abandon it because signal.signal refuses the thread.
         signal.signal(signal.SIGINT, stop_request)
-        signal.signal(signal.SIGTERM, stop_request)
         try:
+            signal.signal(signal.SIGTERM, stop_request)
+            if interrupted:
+                raise Cancelled("Stopped before command launch")
+            proc = subprocess.Popen(real_argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                    stderr=subprocess.PIPE, env=env, shell=False,
+                                    start_new_session=True, pass_fds=tuple(self.pass_fds))
+            self.active = proc
+            if interrupted:
+                signal_child(signal.SIGINT)
+            sel = selectors.DefaultSelector()
+            sel.register(proc.stdout, selectors.EVENT_READ, "stdout")
+            sel.register(proc.stderr, selectors.EVENT_READ, "stderr")
             while sel.get_map() or proc.poll() is None:
                 now = time.monotonic()
                 if timeout and now - started >= timeout and stopping is None:
                     timed_out = True
                     stopping = now
+                    signal_child(signal.SIGINT)
                     self.ui.say("Command deadline exceeded; requesting stop, not claiming quiescence.", "WARN")
-                    try:
-                        os.killpg(proc.pid, signal.SIGINT)
-                    except ProcessLookupError:
-                        pass
+                if interrupted and not stop_announced:
+                    stop_announced = True
+                    self.ui.say("Stop requested; waiting for this command to actually finish. Ownership retained.", "WARN")
                 if stopping is not None and now - stopping > 10 and not sent_term:
                     sent_term = True
-                    try:
-                        os.killpg(proc.pid, signal.SIGTERM)
-                    except ProcessLookupError:
-                        pass
+                    signal_child(signal.SIGTERM)
                 events = sel.select(0.25)
                 for key, _mask in events:
                     data = os.read(key.fileobj.fileno(), 65536)
                     if not data:
+                        tail = decoders[key.data].decode(b"", final=True)
+                        if display and tail:
+                            self.ui.raw(tail)
                         sel.unregister(key.fileobj)
                         key.fileobj.close()
                         continue
@@ -398,7 +502,7 @@ class Runner:
                     if len(target) > self.capture_limit:
                         del target[:-self.capture_limit]
                         truncated = True
-                    decoded = data.decode("utf-8", "replace")
+                    decoded = decoders[key.data].decode(data, final=False)
                     if display:
                         self.ui.raw(decoded)
                     if progress_total is not None and key.data == "stderr":
@@ -417,14 +521,32 @@ class Runner:
                                  "stop pending, lock retained" if stopping else "waiting for native result"))
                     last_heartbeat = now
             code = proc.wait()
+        except BaseException as exc:
+            self.blocked_reason = "Command supervision failed: " + str(exc)
+            if proc is not None:
+                # Do not call the potentially broken UI while stopping/draining.
+                try:
+                    sys.stderr.write("DISKTEST: command supervision failed; requesting stop and retaining ownership until the child exits.\n")
+                    sys.stderr.flush()
+                except (OSError, ValueError):
+                    pass
+                finish_after_failure()
+            if isinstance(exc, (KeyboardInterrupt, SystemExit, Cancelled)):
+                raise
+            raise CheckError(self.blocked_reason) from exc
         finally:
             signal.signal(signal.SIGINT, old_handler)
             signal.signal(signal.SIGTERM, old_term)
-            sel.close()
+            if sel is not None:
+                sel.close()
+            if proc is not None:
+                for pipe in (proc.stdout, proc.stderr):
+                    if pipe is not None and not pipe.closed:
+                        pipe.close()
             self.active = None
         elapsed = time.monotonic() - started
-        result = CommandResult(argv, code, captured["stdout"].decode("utf-8", "replace"),
-                               captured["stderr"].decode("utf-8", "replace"), elapsed,
+        result = CommandResult(argv, code, captured["stdout"].decode("utf-8", "backslashreplace"),
+                               captured["stderr"].decode("utf-8", "backslashreplace"), elapsed,
                                interrupted, timed_out, truncated)
         if announce:
             self.ui.say("Command ended: status=%s, elapsed=%.2fs%s" %
@@ -435,6 +557,7 @@ class Runner:
 
 class Ownership:
     """Control files only. Never unlink a lock or explicitly unlock inherited FDs."""
+    # Keep the legacy namespace: old and renamed releases must contend for one lock.
     def __init__(self, key, directory="/run/drivecheck", require_root=True):
         self.key, self.directory, self.require_root = key, directory, require_root
         self.fd = None
@@ -500,15 +623,35 @@ def exact_int(value):
     return value if type(value) is int and value >= 0 else None
 
 
+def strict_json_loads(text):
+    """Reject ambiguous duplicate fields and non-JSON or overflowed numbers."""
+    def unique_object(pairs):
+        obj = {}
+        for key, value in pairs:
+            if key in obj:
+                raise ValueError("Duplicate JSON object key: " + key)
+            obj[key] = value
+        return obj
+    def forbidden_constant(value):
+        raise ValueError("Nonfinite JSON constant: " + value)
+    def finite_float(value):
+        number = float(value)
+        if not math.isfinite(number):
+            raise ValueError("Nonfinite JSON number: " + value)
+        return number
+    return json.loads(text, object_pairs_hook=unique_object, parse_constant=forbidden_constant,
+                      parse_float=finite_float)
+
+
 def parse_json(result):
     if result.truncated:
         raise CheckError("Machine response exceeded in-memory limit; cannot audit it reliably")
     try:
-        obj = json.loads(result.stdout)
-    except (ValueError, TypeError):
-        raise CheckError("Missing/malformed JSON from " + result.argv[0])
+        obj = strict_json_loads(result.stdout)
+    except (ValueError, TypeError, RecursionError) as exc:
+        raise CheckError("Missing/malformed JSON from " + (result.argv[0] if result.argv else "<unknown>")) from exc
     if not isinstance(obj, dict):
-        raise CheckError("Expected a JSON object from " + result.argv[0])
+        raise CheckError("Expected a JSON object from " + (result.argv[0] if result.argv else "<unknown>"))
     return obj
 
 
@@ -587,6 +730,8 @@ def compare_health(before, after):
                 warnings.append("Counter lacks a comparable before/after value: " + key)
             elif after[key] > before[key]:
                 failures.append("New %s: %s -> %s" % (key, before.get(key, 0), after[key]))
+            elif after[key] < before[key]:
+                warnings.append("Counter decreased/reset; historical continuity uncertain: " + key)
     a, b = before.get("attributes", {}), after.get("attributes", {})
     for key in ("5", "187", "197", "198", "199"):
         if key in a and key not in b:
@@ -596,6 +741,10 @@ def compare_health(before, after):
         elif key in b and b[key] > a[key]:
             msg = "ATA attribute %s increased: %s -> %s" % (key, a.get(key, 0), b[key])
             (warnings if key == "199" else failures).append(msg)
+        elif key in b and b[key] < a[key] and key in ("5", "187", "199"):
+            # Pending/offline-uncorrectable attributes (197/198) may legitimately
+            # change after rewriting/reassessment; do not call their fall a reset.
+            warnings.append("ATA cumulative counter decreased/reset; historical continuity uncertain: " + key)
     for key, message, bucket in (("scsi_grown_defect_list", "Grown-defect count increased during test", failures),
                                  ("num_err_log_entries", "NVMe error-log count increased; inspect recorded command status before attributing cause", warnings)):
         if key in before or key in after:
@@ -635,8 +784,14 @@ class Probe:
             self.ui.raw(result.stdout + result.stderr)
             self.last_smart_issues = ["smartctl response unavailable or not machine-readable"]
             return {}, self.last_smart_issues
+        metadata = obj.get("smartctl", {})
+        if (not isinstance(metadata, dict) or not isinstance(metadata.get("output", []), list)
+                or any(not isinstance(line, str) for line in metadata.get("output", []))):
+            self.ui.raw(result.stdout + result.stderr)
+            self.last_smart_issues = ["smartctl metadata/output malformed; result cannot establish health"]
+            return {}, self.last_smart_issues
         if announce and getattr(self.runner, "audit_output", "compact") != "full":
-            output = obj.get("smartctl", {}).get("output", [])
+            output = metadata.get("output", [])
             if output:
                 self.ui.raw("\n".join(str(x) for x in output) + "\n")
             else:
@@ -1134,7 +1289,7 @@ def brand_flags(device, declared=""):
     return flags
 
 
-def derive_policy(device, config):
+def hardware_policy(device, config):
     reasons = []
     limitations = []
     flags = brand_flags(device, config.brand)
@@ -1171,6 +1326,414 @@ def derive_policy(device, config):
     if config.remove != "none" and profile == "inventory":
         raise CheckError("Inventory-only mode cannot authorize removal")
     return Policy(profile, [], limitations)
+
+
+
+# Embedded routing data is deliberately separate from the fixed command executor.
+# These are supplied-document routes, not a current compatibility database.
+POLICY_SOURCES = {
+    "project": "Project safety policy: 512/4096 only; EMC/Sun inventory; HPE no payload writes",
+    "allocation": "Field Services Workshop Allocation, supplied copy, sections 4.2/5.1, pp. 10/11",
+    "wiki": "Disk Testing Procedure, supplied internal wiki snapshot; several branches unfinished",
+    "emc-training": "Lakrisi Training day EMC, 26 June 2025, pp. 1-2",
+    "emc-matrix": "VNX/CLARiiON/Celerra compatibility matrix, 28 February 2020; current revision unverified",
+    "vnx1": "EMC Disk Test for EraseIT, supplied Gen1 guide, pp. 1-8",
+    "vnx2": "VNX2Gen Disk Test, supplied Gen2 example, pp. 1-4",
+    "sun-solaris": "Solaris Disk Testing2, supplied Publisher procedure, rendered pp. 1-7",
+    "sun-fc": "Testing SUN FC Drives, supplied FC-AL procedure, pp. 1-21",
+}
+
+
+def _platform(title, station, requirements, sources):
+    return {"title": title, "station_hint": station, "requirements": requirements, "sources": sources}
+
+
+PLATFORMS = {
+    "unknown": _platform("Unresolved intended deployment", "Identify the intended system before qualification",
+        ["Match physical part/carrier and intended deployment; interface and sector size are insufficient."], ["allocation"]),
+    "generic-linux": _platform("Generic directly attached Linux bench", "Audited Linux host with supported direct physical-device access",
+        ["The operator must establish that this Linux route fits the intended deployment.",
+         "All measured identity, ownership, geometry, health and capability gates remain mandatory."], ["project", "allocation", "wiki"]),
+    "dell-poweredge": _platform("Dell PowerEdge server acceptance", "Compatible PowerEdge test server",
+        ["Verify part/generation and required vendor diagnostics.",
+         "Resolve MD/storage-intended parts against the array policy before selecting a server."], ["wiki", "allocation"]),
+    "hp-proliant": _platform("HP/HPE ProLiant acceptance", "Matching ProLiant generation and HP Insight Diagnostics",
+        ["Follow the reviewed platform volume/diagnostics lifecycle.",
+         "The project no-payload-write restriction is not bypassed by selecting this route."], ["wiki", "project"]),
+    "hpe-unspecified": _platform("Unresolved HP/HPE offering", "Identify server versus storage offering and approved fixture",
+        ["An HP/HPE brand alone does not identify ProLiant versus MSA or another offering."], ["allocation", "project"]),
+    "ibm-system-x": _platform("IBM System x acceptance", "Compatible x3650 generation and reviewed DSA procedure",
+        ["Resolve physical disk-to-controller mapping and per-disk virtual drive ownership before vendor testing."], ["wiki"]),
+    "dell-equallogic": _platform("Dell EqualLogic acceptance", "Compatible EqualLogic rack and approved station procedure",
+        ["ONE DISK AT A TIME on the station; per-device local locks do not enforce this array resource limit.",
+         "Verify the station's actual test and result logic; the referenced script was not supplied."], ["wiki"]),
+    "emc-unspecified": _platform("Unresolved Dell EMC family", "Identify the exact array family and compatible fixture",
+        ["Match carrier TLA, marketing part, enclosure, platform and current OE compatibility before insertion.",
+         "Do not infer test eligibility from unbound status; system disks require independent protection."], ["emc-training", "emc-matrix"]),
+    "emc-vnx1": _platform("EMC VNX/CLARiiON Gen1", "Compatible Gen1 array with a reviewed service procedure",
+        ["Verify current TLA/marketing part/OE/enclosure compatibility before insertion.",
+         "Protect OS disks, including the documented first four VNX disks even if unbound.",
+         "Correlate physical part, LUN, completed background verification and interval logs; Gen2 differs."], ["emc-training", "emc-matrix", "vnx1"]),
+    "emc-vnx2": _platform("EMC VNX Gen2", "Compatible VNX2 array with a reviewed Gen2 procedure",
+        ["Verify minimum OE and exact part/enclosure compatibility before insertion; the supplied matrix is historical.",
+         "Protect OS disks and map physical part to temporary RAID group/LUN.",
+         "Gen1 bind/cleanup commands are not assumed valid; completed verify still requires log assessment."], ["emc-training", "emc-matrix", "vnx2"]),
+    "emc-vnxe": _platform("EMC VNXe acceptance", "Compatible VNXe test system",
+        ["The supplied training requires VNXe acceptance; the Gen1 guide excludes VNXe."], ["emc-training", "vnx1"]),
+    "emc-unity": _platform("EMC Unity acceptance", "Compatible original Unity array",
+        ["Verify exact part, enclosure, drive role and minimum OE.",
+         "The supplied wiki lacks a complete acceptance/cleanup sequence; obtain a reviewed procedure."], ["wiki", "emc-matrix"]),
+    "emc-unity-xt": _platform("EMC Unity XT acceptance", "Compatible Unity XT array",
+        ["Do not assume original Unity compatibility applies to Unity XT.",
+         "Obtain current part/OE compatibility and a complete reviewed test/cleanup procedure."], ["wiki", "emc-matrix"]),
+    "emc-specialist": _platform("EMC Data Domain / Isilon / other specialist storage", "Storage specialist and exact platform fixture",
+        ["Confirm platform-specific compatibility/licensing and reviewed acceptance; VNX/Unity procedures are not substitutes."], ["emc-training"]),
+    "ibm-san-v": _platform("IBM Storwize / SAN V", "Matching V3700/V5000/V7000 generation",
+        ["Verify code level, part compatibility, quorum/member protection and reviewed certify/array lifecycle."], ["wiki", "allocation"]),
+    "ibm-san-ds": _platform("IBM SAN DS", "Compatible DS3524/DS3512 and SANtricity fixture",
+        ["Validate media-scan completion and interval events; configuration wiping does not prove full overwrite."], ["wiki", "allocation"]),
+    "ibm-fibre": _platform("IBM Fibre DS", "Compatible DS4700/SANtricity fixture",
+        ["Array/DAC-store actions need platform ownership beyond a local disk lock."], ["wiki", "allocation"]),
+    "sun-solaris": _platform("Sun Solaris server disk", "Compatible Solaris/SUE server and approved handling procedure",
+        ["Identify newly inserted disk, actual VTOC/EFI label and required destructive analyze/verify context.",
+         "format-menu verify and analyze-menu verify have different meanings; use the reviewed procedure."], ["sun-solaris", "project"]),
+    "sun-fc": _platform("Sun FC-AL disk", "Compatible Solaris FC-AL fixture; supplied example uses V490/SUE",
+        ["FC transport alone does not establish this route; confirm Sun part and FC-AL topology.",
+         "Preserve label/defect baseline, whole-disk verify evidence and safe unconfiguration requirements."], ["sun-fc", "project"]),
+    "sun-unspecified": _platform("Unresolved Sun offering", "Identify the applicable Solaris or storage fixture",
+        ["A Linux scan does not replace the documented Sun acceptance route."], ["sun-solaris", "sun-fc", "project"]),
+    "netapp": _platform("NetApp acceptance", "Storage specialist and compatible NetApp fixture",
+        ["The supplied wiki branch is unfinished; obtain an approved complete procedure before execution."], ["wiki", "allocation"]),
+    "array-unspecified": _platform("Other or unresolved dedicated storage", "Exact intended storage system and specialist",
+        ["Dedicated-storage/SAN purchases require the applicable storage system, not a generic server."], ["allocation"]),
+}
+
+POLICY_MAX_BYTES = 128 * 1024
+POLICY_MATCH_FIELDS = ("vendor", "model", "serial", "firmware", "protocol", "transport", "media",
+                       "brand", "platform", "part_number", "context", "vendor_prefix", "model_prefix")
+
+
+def policy_object(value, required, optional, label):
+    if not isinstance(value, dict):
+        raise CheckError(label + " must be an object")
+    keys = set(value)
+    missing, unknown = set(required) - keys, keys - set(required) - set(optional)
+    if missing or unknown:
+        raise CheckError("%s invalid keys: missing=%s unknown=%s" % (label, sorted(missing), sorted(unknown)))
+    return value
+
+
+def policy_string(value, label, maximum=2000, identifier=False):
+    if not isinstance(value, str) or not value or len(value) > maximum or any(ord(c) < 32 or ord(c) == 127 for c in value):
+        raise CheckError(label + " must be nonempty bounded text without control characters")
+    if identifier and not re.fullmatch(r"[a-z][a-z0-9-]{0,63}", value):
+        raise CheckError(label + " must be a lowercase identifier (letters, digits, hyphens; <=64 characters)")
+    return value
+
+
+def policy_strings(value, label, maximum=32, identifiers=False):
+    if not isinstance(value, list) or not 1 <= len(value) <= maximum:
+        raise CheckError(label + " must be a nonempty bounded list")
+    result = [policy_string(v, label, 2000, identifiers) for v in value]
+    if len(set(result)) != len(result):
+        raise CheckError(label + " has duplicate entries")
+    return result
+
+
+def validate_policy_document(document):
+    policy_object(document, ("schema_version", "policy_id", "sources", "platforms", "rules"), ("description",), "Policy")
+    if type(document["schema_version"]) is not int or document["schema_version"] != 1:
+        raise CheckError("Unsupported policy schema_version; expected exact integer 1")
+    policy_string(document["policy_id"], "policy_id", identifier=True)
+    if "description" in document:
+        policy_string(document["description"], "description")
+    for key, limit in (("sources", 64), ("platforms", 64), ("rules", 256)):
+        if not isinstance(document[key], list) or len(document[key]) > limit:
+            raise CheckError("Policy %s must be a list of at most %s entries" % (key, limit))
+    sources = set(POLICY_SOURCES)
+    for entry in document["sources"]:
+        policy_object(entry, ("id", "title", "revision"), ("reference",), "Source")
+        sid = policy_string(entry["id"], "Source id", identifier=True)
+        if sid in sources:
+            raise CheckError("Duplicate/reserved source id: " + sid)
+        sources.add(sid)
+        for name in ("title", "revision", "reference"):
+            if name in entry:
+                policy_string(entry[name], "Source " + name)
+    def check_sources(entry, label):
+        refs = policy_strings(entry["sources"], label + " sources", identifiers=True)
+        if not set(refs) <= sources:
+            raise CheckError(label + " cites unknown source identifiers")
+    platforms = set(PLATFORMS)
+    for entry in document["platforms"]:
+        policy_object(entry, ("id", "title", "station_hint", "requirements", "sources"), (), "Platform")
+        pid = policy_string(entry["id"], "Platform id", identifier=True)
+        if not pid.startswith("site-") or pid in platforms:
+            raise CheckError("New platforms need a unique site- prefix; built-in routes cannot be replaced")
+        platforms.add(pid)
+        for name in ("title", "station_hint"):
+            policy_string(entry[name], "Platform " + name)
+        policy_strings(entry["requirements"], "Platform requirements")
+        check_sources(entry, "Platform")
+    rules = set()
+    for entry in document["rules"]:
+        policy_object(entry, ("id", "match", "effect", "reason", "sources"), (), "Rule")
+        rid = policy_string(entry["id"], "Rule id", identifier=True)
+        if rid in rules:
+            raise CheckError("Duplicate rule id: " + rid)
+        rules.add(rid)
+        policy_string(entry["reason"], "Rule reason")
+        check_sources(entry, "Rule")
+        policy_object(entry["match"], (), POLICY_MATCH_FIELDS, "Rule match")
+        for name, values in entry["match"].items():
+            policy_strings(values, "Rule match " + name)
+        effect = policy_object(entry["effect"], (),
+                               ("max_profile", "route_to", "require_full_write", "forbid_discard", "forbid_remove"), "Rule effect")
+        if not effect:
+            raise CheckError("Rule effect cannot be empty")
+        if "max_profile" in effect and effect["max_profile"] not in ("inventory", "read", "metadata"):
+            raise CheckError("max_profile may only restrict to inventory, read or metadata")
+        if "route_to" in effect and (not isinstance(effect["route_to"], str) or effect["route_to"] not in platforms or effect["route_to"] == "generic-linux"):
+            raise CheckError("route_to must name a known manual route; it cannot enable generic Linux")
+        for name in ("require_full_write", "forbid_discard", "forbid_remove"):
+            if name in effect and effect[name] is not True:
+                raise CheckError(name + " is restrictive only and must be true")
+    return document
+
+
+def read_policy_file(filename):
+    """Read one immutable, bounded snapshot via no-follow directory descriptors.
+
+    Privileged runs require root-owned files and ancestors. A root-owned sticky
+    temporary parent is allowed, but the contained policy directory/file must
+    still be owned by the effective user/root and not group/world writable.
+    """
+    if not sys.platform.startswith("linux"):
+        raise CheckError("Policy trust checks require Linux")
+    absolute = os.path.abspath(filename)
+    parts = Path(absolute).parts[1:]
+    if not parts:
+        raise CheckError("Policy path must name a regular file")
+    allowed_owners = {0} if os.geteuid() == 0 else {0, os.geteuid()}
+    def trusted(st, directory):
+        if st.st_uid not in allowed_owners:
+            raise CheckError("Policy path ownership is not trusted for this effective user")
+        writable = st.st_mode & 0o022
+        sticky_root = directory and st.st_uid == 0 and st.st_mode & stat.S_ISVTX
+        if writable and not sticky_root:
+            raise CheckError("Policy file/ancestor is group/world writable")
+    directory = os.open("/", os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+    fd = None
+    try:
+        trusted(os.fstat(directory), True)
+        for part in parts[:-1]:
+            child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=directory)
+            try:
+                trusted(os.fstat(child), True)
+            except BaseException:
+                os.close(child)
+                raise
+            os.close(directory)
+            directory = child
+        fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK, dir_fd=directory)
+        before = os.fstat(fd)
+        trusted(before, False)
+        if not stat.S_ISREG(before.st_mode) or before.st_size > POLICY_MAX_BYTES:
+            raise CheckError("Policy must be a regular file of at most 128KiB")
+        chunks = []
+        total = 0
+        while total <= POLICY_MAX_BYTES:
+            chunk = os.read(fd, min(16384, POLICY_MAX_BYTES + 1 - total))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            total += len(chunk)
+        after = os.fstat(fd)
+        if total > POLICY_MAX_BYTES or (before.st_size, before.st_mtime_ns, before.st_ctime_ns) != (after.st_size, after.st_mtime_ns, after.st_ctime_ns):
+            raise CheckError("Policy changed while reading or exceeded 128KiB; no device command authorized")
+        raw = b"".join(chunks)
+        try:
+            text = raw.decode("utf-8", "strict")
+        except UnicodeError as exc:
+            raise CheckError("Policy must be UTF-8 JSON: " + str(exc))
+        document = parse_json(CommandResult(["policy-file", absolute], 0, text))
+        validate_policy_document(document)
+        return document, hashlib.sha256(raw).hexdigest(), absolute
+    except OSError as exc:
+        raise CheckError("Cannot securely read policy file: " + str(exc))
+    finally:
+        if fd is not None:
+            os.close(fd)
+        os.close(directory)
+
+
+def platform_catalog(config):
+    result = dict(PLATFORMS)
+    for item in config.policy_data.get("platforms", []):
+        result[item["id"]] = item
+    return result
+
+
+def announce_policy_snapshot(config, ui):
+    if config.policy_file:
+        ui.say("Validated policy snapshot %s; SHA256=%s; loaded once for this plan" %
+               (config.policy_data["policy_id"], config.policy_digest))
+        if config.audit_output == "full":
+            ui.raw(json.dumps(config.policy_data, indent=2, ensure_ascii=True, sort_keys=True) + "\n")
+
+
+def rule_matches(rule, device, config):
+    for name, values in rule["match"].items():
+        attribute = name[:-7] if name.endswith("_prefix") else name
+        actual = getattr(config, attribute) if attribute in ("brand", "platform", "part_number", "context") else getattr(device, attribute)
+        if name.endswith("_prefix"):
+            if not any(actual.startswith(value) for value in values):
+                return False
+        elif actual not in values:
+            return False
+    return True
+
+
+def routing_decision(device, config):
+    catalog = platform_catalog(config)
+    if config.platform not in catalog:
+        raise CheckError("Unknown platform id %r; use --list-platforms or an explicit validated policy file" % config.platform)
+    reasons, manual_routes, matches = [], [], []
+    caps = []
+    full_write = config.full_write_required == "yes"
+    forbid_discard = forbid_remove = False
+    if config.platform != "generic-linux":
+        manual_routes.append(config.platform)
+        reasons.append("Intended platform %s requires classification/manual handoff; this executor qualifies only generic-linux" % config.platform)
+    if config.part_match == "no" or config.system_match == "no":
+        reasons.append("Operator reported a part or intended-system mismatch; resolve with the responsible workshop/Logistics owner")
+    if config.context == "company":
+        def recorded(value):
+            return bool(value.strip()) and value.strip().lower() not in ("unknown", "unavailable", "none", "n/a")
+        required = ((recorded(config.order_ref), "QO reference"), (recorded(config.part_number), "physical/carrier part number"),
+                    (config.order_reviewed == "yes", "QO specifications and additional instructions reviewed"),
+                    (config.part_match == "yes", "part-to-order/matrix match"),
+                    (recorded(config.target_system), "intended target system"),
+                    (config.system_match == "yes", "test system appropriate to intended deployment"),
+                    (config.full_write_required in ("yes", "no"), "oldest/rarest or order-specific full write/read requirement resolved"))
+        reasons += ["Company prerequisite not attested: " + label for ready, label in required if not ready]
+        if "hpe" in brand_flags(device, config.brand) and config.platform == "generic-linux":
+            manual_routes.append("hpe-unspecified")
+            reasons.append("Company HP/HPE acceptance needs the exact offering/platform route, not a generic metadata result")
+    flags = brand_flags(device, config.brand)
+    if "emc" in flags and config.platform == "generic-linux":
+        manual_routes.append("emc-unspecified")
+    if "sun" in flags and config.platform == "generic-linux":
+        manual_routes.append("sun-unspecified")
+    for rule in config.policy_data.get("rules", []):
+        if not rule_matches(rule, device, config):
+            continue
+        matches.append(rule)
+        effect = rule["effect"]
+        if "route_to" in effect:
+            manual_routes.append(effect["route_to"])
+            reasons.append("Policy %s requires manual route %s: %s" % (rule["id"], effect["route_to"], rule["reason"]))
+        if "max_profile" in effect:
+            caps.append(effect["max_profile"])
+        full_write = full_write or effect.get("require_full_write", False)
+        forbid_discard = forbid_discard or effect.get("forbid_discard", False)
+        forbid_remove = forbid_remove or effect.get("forbid_remove", False)
+    if device.logical not in (512, 4096):
+        reasons.append("Unsupported logical length: collect native identity/capacity/health and use a reviewed specialist route; never convert automatically")
+    if manual_routes:
+        reasons.append("Manual handoff is informational only: no SSH connection, remote program or array mutation will be executed")
+    return {"reasons": list(dict.fromkeys(reasons)), "routes": list(dict.fromkeys(manual_routes)),
+            "matches": matches, "caps": caps, "full_write": full_write,
+            "forbid_discard": forbid_discard, "forbid_remove": forbid_remove}
+
+
+def derive_policy(device, config):
+    route = routing_decision(device, config)
+    # A blocked/manual route must still collect inventory even when the requested
+    # workload would otherwise be incompatible with the endpoint's media class.
+    local_config = dataclasses.replace(config, profile="inventory", discard=False, remove="none") if route["reasons"] else config
+    policy = hardware_policy(device, local_config)
+    policy.reasons += route["reasons"]
+    if route["reasons"]:
+        policy.profile = "inventory"
+    for cap in route["caps"]:
+        # Restrictions remove actions. They never promote read->metadata and
+        # never transform an HDD payload test into an SSD payload test.
+        allowed = {"inventory": ("inventory",), "read": ("inventory", "read"),
+                   "metadata": ("inventory", "read", "metadata")}[cap]
+        if policy.profile not in allowed:
+            policy.profile = cap
+            policy.limitations.append("Selected policy restricts the effective profile to " + cap)
+    if config.discard and policy.profile not in ("ssd", "inventory"):
+        policy.reasons.append("The restricted profile no longer permits requested discard; revise settings before any qualification")
+        policy.profile = "inventory"
+    if route["forbid_discard"] and config.discard:
+        policy.reasons.append("Policy forbids the requested discard; revise settings before any qualification")
+        policy.profile = "inventory"
+    if route["forbid_remove"] and config.remove != "none":
+        policy.reasons.append("Policy forbids the requested removal; revise settings before any qualification")
+        policy.profile = "inventory"
+    if route["full_write"] and policy.profile != "hdd":
+        policy.reasons.append("Full exposed-range write AND comparison are required; the selected/permitted profile cannot satisfy this requirement. No automatic promotion or bypass.")
+        policy.profile = "inventory"
+    if policy.profile == "inventory" and config.profile != "inventory" and not policy.reasons:
+        policy.reasons.append("Restrictive policy permits inventory only")
+    policy.reasons = list(dict.fromkeys(policy.reasons))
+    return policy
+
+
+def print_routing(device, config, ui):
+    route = routing_decision(device, config)
+    catalog = platform_catalog(config)
+    ui.say("Scope=%s; intended platform=%s (%s)" % (config.context, config.platform, catalog[config.platform]["title"]))
+    ui.say("Company acceptance: NOT DETERMINED by this program. Company work still requires applicable manual review and a D365 record.")
+    if config.context == "company":
+        ui.say("Operator attestations, not measured proof: QO=%s; part=%s; instructions reviewed=%s; part/matrix match=%s; target system=%s; system match=%s; full-write requirement=%s" %
+               (config.order_ref or "unavailable", config.part_number or "unavailable", config.order_reviewed,
+                config.part_match, config.target_system or "unavailable", config.system_match, config.full_write_required))
+    if config.policy_file:
+        ui.say("Frozen policy=%s; schema=1; SHA256=%s; path=%s" % (config.policy_data["policy_id"], config.policy_digest, config.policy_file))
+    else:
+        ui.say("Routing uses embedded policy only; no implicit external configuration was loaded.")
+    for rule in route["matches"]:
+        ui.say("Matched restrictive rule %s: %s; effect=%s; sources=%s" %
+               (rule["id"], rule["reason"], json.dumps(rule["effect"], sort_keys=True), ",".join(rule["sources"])), "WARN")
+    if len(route["routes"]) > 1:
+        ui.say("Multiple manual routes remain: resolve the part/platform classification; no first-match override is used.", "WARN")
+    for pid in route["routes"]:
+        entry = catalog[pid]
+        ui.say("HANDOFF %s: %s; station: %s" % (pid, entry["title"], entry["station_hint"]), "WARN")
+        for instruction in entry["requirements"]:
+            ui.say("Required before platform work: " + instruction, "WARN")
+        for sid in entry["sources"]:
+            source = POLICY_SOURCES.get(sid)
+            if source is None:
+                source = next((item["title"] + " | revision=" + item["revision"] for item in config.policy_data.get("sources", []) if item["id"] == sid), "unresolved reference")
+            ui.say("Route source %s: %s" % (sid, source))
+    if route["routes"]:
+        ui.say("Remote work is a separate reviewed session. Establish the approved station and ownership before login, then re-audit there; this program never selects a host or invokes SSH.")
+
+
+def audit_context(config, device, ui):
+    config.context = ui.question("Result context", config.context, ("technical", "company"),
+                                 hint="technical is a scoped Linux result; company adds QO/intended-system attestations and still needs manual acceptance.")
+    ids = tuple(platform_catalog(config))
+    ui.say("Intended platform choices: " + ", ".join(ids))
+    config.platform = ui.question("Intended deployment/platform", config.platform, ids,
+        hint="This is not detected from SATA/SAS/NVMe. unknown is inventory only; generic-linux must be justified by intended deployment. Other routes are manual handoff.")
+    if config.context == "company":
+        config.order_ref = ui.question("Quality Order reference", config.order_ref or "unknown")
+        config.part_number = ui.question("Physical/carrier part number", config.part_number or "unknown")
+        config.order_reviewed = ui.question("QO specifications and all additional instructions reviewed", config.order_reviewed, ("unknown", "yes", "no"))
+        config.part_match = ui.question("Physical part matches order and required part/matrix relationships", config.part_match, ("unknown", "yes", "no"))
+        config.target_system = ui.question("Intended target system/platform record", config.target_system or "unknown")
+        config.system_match = ui.question("This test system satisfies the intended deployment requirement", config.system_match, ("unknown", "yes", "no"))
+    config.full_write_required = ui.question("Order/age/rarity requires every exposed sector writable and readable", config.full_write_required, ("unknown", "yes", "no"),
+        hint="yes requires the existing HDD full-write/compare profile. It cannot promote an SSD sample or HPE metadata route into full write permission.")
+    for attr in ("order_ref", "part_number", "target_system"):
+        if getattr(config, attr).strip().lower() == "unknown":
+            setattr(config, attr, "")
+    return config
 
 
 def aligned_ranges(size, block_size=4 * MIB, logical=512):
@@ -1229,10 +1792,11 @@ def build_plan(device, config, policy=None):
 
 
 def print_plan(device, config, policy, steps, ui):
-    ui.say("DRIVECHECK %s — %s" % (VERSION, "SIMULATION; NO HARDWARE COMMANDS" if config.simulate else "LIVE DEVICE PLAN"), "STEP")
+    ui.say("DISKTEST %s — %s" % (VERSION, "SIMULATION; NO HARDWARE COMMANDS" if config.simulate else "LIVE DEVICE PLAN"), "STEP")
     ui.say("Target %s | model %s | serial %s | ID %s" % (device.path, device.model, device.serial, device.unique_id()))
     ui.say("%s / %s / %s | logical=%s physical=%s | %s" %
            (device.protocol, device.transport, device.media, device.logical, device.physical, size_text(device.size)))
+    print_routing(device, config, ui)
     ui.say("Requested profile=%s; effective profile=%s; self-test=%s; discard=%s; remove=%s" %
            (config.profile, policy.profile, config.self_test, config.discard, config.remove))
     for msg in policy.reasons + policy.limitations:
@@ -1590,7 +2154,7 @@ class Execution:
         total_read = total_write = 0
         for relative, length, block in aligned_ranges(size, MIB, self.device.logical):
             self.gate()
-            argv = ["fio", "--name=drivecheck", "--filename=" + target,
+            argv = ["fio", "--name=disktest", "--filename=" + target,
                     "--ioengine=psync", "--iodepth=1", "--numjobs=1", "--direct=1",
                     "--offset=%s" % (offset + relative), "--size=%s" % length,
                     "--bs=%s" % block, "--rw=" + direction,
@@ -1607,8 +2171,10 @@ class Execution:
             if not isinstance(jobs, list) or len(jobs) != 1:
                 raise CheckError("Unrecognized fio JSON job result; cannot establish verification")
             job = jobs[0]
-            read_bytes = exact_int(job.get("read", {}).get("io_bytes"))
-            write_bytes = exact_int(job.get("write", {}).get("io_bytes"))
+            if not isinstance(job, dict) or not isinstance(job.get("read"), dict) or not isinstance(job.get("write"), dict):
+                raise CheckError("Malformed fio job/read/write objects; byte verification not established")
+            read_bytes = exact_int(job["read"].get("io_bytes"))
+            write_bytes = exact_int(job["write"].get("io_bytes"))
             if exact_int(job.get("error")) != 0 or read_bytes != length or write_bytes != (length if mode == "sample" else 0):
                 raise CheckError("fio incomplete/error: expected read=%s write=%s, observed read=%s write=%s error=%s" %
                                  (length, length if mode == "sample" else 0, read_bytes, write_bytes, job.get("error")))
@@ -1642,7 +2208,10 @@ class Execution:
         if current.children:
             raise CheckError("Partition children remain after requested cleanup")
         result = self.required(["wipefs", "--json", self.target()], timeout=30)
-        if parse_json(result).get("signatures"):
+        signatures = parse_json(result).get("signatures")
+        if not isinstance(signatures, list):
+            raise CheckError("Cleanup signature response missing/malformed; absence of signatures not established")
+        if signatures:
             raise CheckError("Recognized parent signatures remain after cleanup")
         self.partition = None
         self.outcome.final_state = "unpartitioned; no recognized signatures (payload may remain)"
@@ -1950,6 +2519,8 @@ class Execution:
                                 ("Limitation", self.outcome.limitations)):
             for item in dict.fromkeys(items):
                 self.ui.say(category + ": " + item, "WARN")
+        self.ui.say("Company acceptance: NOT DETERMINED. Context=%s; platform=%s; QO=%s. Complete the applicable manual acceptance/D365 process." %
+                    (self.config.context, self.config.platform, self.config.order_ref or "not recorded"))
         self.ui.say("No log/report/checkpoint files written. Save the terminal buffer manually. A result applies only to the declared profile and observed run.")
 
 
@@ -2126,7 +2697,7 @@ class SimRunner(Runner):
                 result.returncode = 1
                 result.stderr = "fio: io_u error on file %s: Input/output error: read offset=1073741824\n" % opts["filename"]
                 length //= 2
-            data = {"fio version": "fio-3.38", "jobs": [{"jobname": "drivecheck", "error": 5 if result.returncode else 0,
+            data = {"fio version": "fio-3.38", "jobs": [{"jobname": "disktest", "error": 5 if result.returncode else 0,
                     "read": {"io_bytes": length, "total_ios": length // int(opts["bs"])},
                     "write": {"io_bytes": length if sample else 0}, "synthetic": True}]}
             result.stdout = json.dumps(data, indent=2) + "\n"
@@ -2246,6 +2817,16 @@ def argument_parser():
     parser.add_argument("--device", default="", help="Same as positional device; do not provide both")
     parser.add_argument("--profile", choices=PROFILES, default="read")
     parser.add_argument("--brand", default="", help="Audited physical-label/OEM brand; can strengthen restrictions, never remove measured restrictions")
+    parser.add_argument("--context", choices=("technical", "company"), default="technical", help="Technical profile evidence or company QO routing; neither auto-accepts a part")
+    parser.add_argument("--platform", default="unknown", help="Intended deployment, not transport; generic-linux enables the eligible Linux route, others inventory/handoff. See --list-platforms")
+    parser.add_argument("--order-ref", default="", help="Operator-audited Quality Order reference")
+    parser.add_argument("--part-number", default="", help="Physical/carrier part number checked against QO and any compatibility matrix")
+    parser.add_argument("--target-system", default="", help="Intended system/platform record; never an automatic remote connection target")
+    for setting in ("order-reviewed", "part-match", "system-match", "full-write-required"):
+        parser.add_argument("--" + setting, choices=("unknown", "yes", "no"), default="unknown", help="Operator attestation; not automatically measured or inferred")
+    parser.add_argument("--policy-file", default="", help="Explicit trusted UTF-8 JSON restrictions/manual routes; no executable actions or safety bypass")
+    parser.add_argument("--list-platforms", action="store_true", help="Show embedded and explicitly configured routes without touching a device")
+    parser.add_argument("--check-policy", action="store_true", help="Validate the selected policy file and print its digest; no device access")
     for name in ("serial", "id", "model", "vendor", "firmware", "protocol", "transport", "media"):
         parser.add_argument("--expect-" + name, default="", help="Required exact observed %s; mismatch holds" % name)
     parser.add_argument("--expect-rpm", type=int, default=None, help="Exact measured RPM; 0 for an SSD")
@@ -2277,11 +2858,22 @@ def argument_parser():
                         help="full streams all native/JSON evidence; compact suppresses repeated gate bodies and renders smartctl native output from JSON")
     parser.add_argument("--simulate", choices=tuple(SCENARIOS), default="", help="Use a synthetic in-memory backend; no real command or device access")
     parser.add_argument("--list-scenarios", action="store_true")
-    parser.add_argument("--version", action="version", version="drivecheck " + VERSION)
+    parser.add_argument("--version", action="version", version="disktest " + VERSION)
     return parser
 
 
 def validate_config(config, device=None):
+    if config.context not in ("technical", "company"):
+        raise CheckError("Unknown result context")
+    if config.platform not in platform_catalog(config):
+        raise CheckError("Unknown platform; use --list-platforms before selecting a device")
+    for name in ("order_reviewed", "part_match", "system_match", "full_write_required"):
+        if getattr(config, name) not in ("unknown", "yes", "no"):
+            raise CheckError(name + " must be unknown, yes or no")
+    for name in ("order_ref", "part_number", "target_system", "brand"):
+        value = getattr(config, name)
+        if not isinstance(value, str) or len(value) > 2000 or any(ord(c) < 32 or ord(c) == 127 for c in value):
+            raise CheckError(name + " must be bounded text without control characters")
     for name in ("timeout", "selftest_timeout", "poll_seconds", "heartbeat"):
         finite_number(getattr(config, name), name == "timeout")
     if config.max_temperature is not None:
@@ -2333,6 +2925,7 @@ def audit_settings(config, device, probe, ui):
     config.expect_id = ui.question("Unique physical ID", ident or "unavailable", validator=validate_id)
     config.brand = ui.question("Physical-label/OEM brand", config.brand or device.vendor or "unknown",
                                hint="Check the physical label and known OEM offering. The embedded model rules cover documented examples, not every OEM offering.")
+    config = audit_context(config, device, ui)
     config.profile = ui.question("Qualification profile", config.profile, PROFILES,
                                  hint="read preserves logical contents; metadata/hdd/ssd destroy existing layout/data. HP/HPE metadata-only rules still apply.")
     config.self_test = ui.question("Self-tests", config.self_test, ("none", "short", "long", "both"))
@@ -2379,7 +2972,7 @@ def outcome_exit(outcome):
     return 2
 
 
-def main(argv=None):
+def _main(argv=None):
     arguments = list(sys.argv[1:] if argv is None else argv)
     parser = argument_parser()
     args = parser.parse_args(arguments)
@@ -2393,22 +2986,58 @@ def main(argv=None):
     values = vars(args).copy()
     values["device"] = values.pop("device_ref") or values["device"]
     values.pop("list_scenarios")
+    list_platforms = values.pop("list_platforms")
+    check_policy = values.pop("check_policy")
     config = Config(**values)
     config.interactive = config.interactive or not arguments
     ui = UI(config.color)
+    try:
+        if config.policy_file:
+            config.policy_data, config.policy_digest, config.policy_file = read_policy_file(config.policy_file)
+        if list_platforms:
+            for pid, entry in platform_catalog(config).items():
+                ui.say("%-20s %s | %s" % (pid, "LOCAL IF ELIGIBLE" if pid == "generic-linux" else "MANUAL / INVENTORY", entry["title"]))
+            return 0
+        if check_policy:
+            if not config.policy_file:
+                raise CheckError("--check-policy requires an explicit --policy-file")
+            ui.say("POLICY VALID: %s | schema=1 | SHA256=%s" % (config.policy_data["policy_id"], config.policy_digest), "PASS")
+            ui.raw(json.dumps(config.policy_data, indent=2, ensure_ascii=True, sort_keys=True) + "\n")
+            ui.say("Validation establishes schema/trust only, not company approval or compatibility. No device was accessed.")
+            return 0
+        validate_config(config)
+        announce_policy_snapshot(config, ui)
+    except (CheckError, OSError, ValueError, argparse.ArgumentTypeError) as exc:
+        ui.say("FINAL CONCLUSION — CONFIGURATION HOLD: " + str(exc), "FAIL")
+        ui.say("Policy and context validation failed before any device command.")
+        return 2
     runner = SimRunner(config.simulate, ui, config.heartbeat) if config.simulate else Runner(ui, config.heartbeat)
     probe = SimProbe(runner, ui) if config.simulate else Probe(runner, ui)
     runner.audit_output = config.audit_output
-    ui.say("DRIVECHECK %s — %s" % (VERSION, "SYNTHETIC SIMULATION — no real command execution/device I/O" if config.simulate else "LIVE Linux device procedure"), "STEP")
+    ui.say("DISKTEST %s — %s" % (VERSION, "SYNTHETIC SIMULATION — no real command execution/device I/O" if config.simulate else "LIVE Linux device procedure"), "STEP")
     if config.simulate:
         ui.say(SCENARIOS[config.simulate])
         config.device = config.device or runner.device.path
+        if not any(a == "--platform" or a.startswith("--platform=") for a in arguments):
+            config.platform = "generic-linux"
+            ui.say("SYNTHETIC FIXTURE declares generic-linux deployment; live runs default to unknown. Use --platform unknown to exercise unresolved classification.")
     try:
         while True:
             try:
                 if config.interactive or not config.device:
                     config.device = ui.question("Exact device reference (for example sda or nvme0n1)", config.device,
                                                 validator=lambda text: text if text else (_ for _ in ()).throw(CheckError("Device is required; namespace names are never guessed")))
+                if config.interactive:
+                    chosen = ui.question("Optional restrictive policy file or none", config.policy_file or "none",
+                                         hint="Only an explicitly selected trusted JSON file is read. It cannot authorize writes or remote execution.")
+                    if chosen.lower() == "none":
+                        config.policy_file, config.policy_data, config.policy_digest = "", {}, ""
+                    elif chosen != config.policy_file:
+                        config.policy_data, config.policy_digest, config.policy_file = read_policy_file(chosen)
+                        announce_policy_snapshot(config, ui)
+                    if config.platform not in platform_catalog(config):
+                        ui.say("Previous platform is absent from the selected policy; classification returns to unknown.", "WARN")
+                        config.platform = "unknown"
                 validate_config(config)
                 device = probe.discover(config.device, verbose=True)
                 config.device = device.path
@@ -2452,6 +3081,28 @@ def main(argv=None):
         ui.say("FINAL CONCLUSION — NOT STARTED / HOLD: " + str(exc), "FAIL")
         ui.say("No later workload is authorized. Any discovery evidence above is not a drive qualification result.")
         return 2
+
+
+def main(argv=None):
+    """Handle SIGTERM even during wizard input, polling sleep and stage waits."""
+    previous = signal.getsignal(signal.SIGTERM)
+    def terminate(signum, frame):
+        # Cancellation must not be swallowed by diagnostic CheckError recovery.
+        raise KeyboardInterrupt("SIGTERM requested an orderly stop; autonomous hardware work may still be active")
+    signal.signal(signal.SIGTERM, terminate)
+    try:
+        return _main(argv)
+    except (Cancelled, KeyboardInterrupt) as exc:
+        UI("never").say("FINAL CONCLUSION — INCOMPLETE / INTERRUPTED: " + (str(exc) or "Operator interruption"), "WARN")
+        return 130
+    except (CheckError, OSError, ValueError) as exc:
+        try:
+            UI("never").say("FINAL CONCLUSION — HOLD: " + str(exc), "FAIL")
+        except (CheckError, OSError, ValueError):
+            pass
+        return 2
+    finally:
+        signal.signal(signal.SIGTERM, previous)
 
 
 if __name__ == "__main__":

@@ -33,7 +33,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-VERSION = "0.5.0"
+VERSION = "0.5.1"
 MIB = 1024 ** 2
 GIB = 1024 ** 3
 PROFILES = ("inventory", "read", "metadata", "hdd", "ssd")
@@ -106,6 +106,11 @@ class Device:
     smart_type: str = ""
     selftest_supported: Optional[bool] = None
     selftest_source: str = ""
+    kernel_identity: Dict[str, str] = field(default_factory=dict)
+    identity_notes: List[str] = field(default_factory=list)
+    telemetry_limitations: List[str] = field(default_factory=list)
+    selftest_estimates: Dict[str, int] = field(default_factory=dict)
+    selftest_active: Optional[bool] = None
 
     def identity(self):
         return (self.serial, self.model, self.wwn, self.size, self.logical,
@@ -161,7 +166,7 @@ class Config:
     sample_bytes: int = GIB
     scratch_bytes: int = GIB
     timeout: float = 0.0
-    selftest_timeout: float = 14400.0
+    selftest_timeout: float = 0.0  # auto: device estimate plus margin, bounded
     poll_seconds: float = 30.0
     heartbeat: float = 15.0
     max_temperature: Optional[float] = None
@@ -180,6 +185,7 @@ class Config:
     log_setup_done: bool = False
     tool_snapshot: Optional[Dict[str, bool]] = field(default=None, repr=False)
     advanced: bool = False
+    accept_optional_smart_gap: bool = False
 
 
 @dataclass
@@ -1365,6 +1371,10 @@ class UI:
                 self.text(help_text or hint or "Enter accepts the value in brackets. Choose an option shown; back changes the device, quit stops.")
                 continue
             answer = answer or str(default)
+            if choices:
+                alias = {"y": "yes", "n": "no"}.get(answer.lower())
+                if alias in choices:
+                    answer = alias
             if choices and answer.lower() not in choices:
                 self.text("No selection made. Choose %s; ? explains this question." % ", ".join(choices))
                 continue
@@ -1572,19 +1582,24 @@ class Runner:
     def remember_diagnostic(self, result, reason=""):
         """Keep bounded failure context while a routine probe is quiet."""
         lines = result.stderr.splitlines()
-        if not lines and result.stdout:
+        if result.stdout:
             if result.stdout.lstrip().startswith("{"):
                 try:
                     data = json.loads(result.stdout)
                     metadata = data.get("smartctl", {}) if isinstance(data, dict) else {}
                     messages = metadata.get("messages", []) if isinstance(metadata, dict) else []
-                    lines = [message["string"] for message in messages if isinstance(message, dict) and isinstance(message.get("string"), str)] if isinstance(messages, list) else []
+                    lines += [message["string"] for message in messages if isinstance(message, dict) and isinstance(message.get("string"), str)] if isinstance(messages, list) else []
+                    lines += smart_diagnostic_lines(data, result)
+                    lines = list(dict.fromkeys(lines))
+                    if not lines:
+                        native = extract_smart_native(data)
+                        lines = native.splitlines() if native else []
                 except (ValueError, TypeError, RecursionError):
                     pass
                 if not lines:
                     lines = ["Machine response did not establish a usable result; --output debug shows the raw body."]
             else:
-                lines = result.stdout.splitlines()
+                lines += result.stdout.splitlines()
         entry = (tuple(result.argv), result.returncode, reason, tuple(line[:1000] for line in lines[-12:]), len(lines) > 12)
         if entry not in self.pending_diagnostics:
             self.pending_diagnostics.append(entry)
@@ -1595,6 +1610,8 @@ class Runner:
         for argv, status, reason, lines, shortened in pending:
             self.ui.say("$ " + shlex.join(argv))
             self.ui.text("Diagnostic status %s%s" % (status, ": " + reason if reason else ""))
+            if argv and Path(argv[0]).name == "smartctl" and status:
+                self.ui.text("SMART status: " + "; ".join(smart_exit_bits(status)))
             for line in lines:
                 self.ui.text(line, "  ")
             if shortened:
@@ -1954,6 +1971,232 @@ def smart_exit_bits(code):
     return [name for bit, name in enumerate(names) if code & (1 << bit)] if code >= 0 else ["process terminated"]
 
 
+def scsi_sense_state(result):
+    """Decode one successful sg_requests --hex --maxlen=252 response.
+
+    Primary: https://github.com/doug-gilbert/sg3_utils/blob/master/doc/sg_requests.8
+    and lib/sg_lib.c (sg_scsi_normalize_sense / dStrHexFp) in the same repository.
+    A clean sense response establishes idle only, never a completed test.
+    """
+    unknown = (None, "REQUEST SENSE did not establish a complete, clean current state")
+    if (type(result.returncode) is not int or result.returncode != 0 or
+            result.interrupted or result.timed_out or result.truncated or
+            not isinstance(result.stdout, str) or not isinstance(result.stderr, str) or
+            result.stderr.strip() or len(result.stdout) > 4096):
+        return unknown
+    data, previous = bytearray(), 16
+    for line in result.stdout.splitlines():
+        if not line.strip():
+            continue
+        match = re.fullmatch(r"[ ]*([0-9a-fA-F]{2,4})[ ]{2,}(.+?) *", line)
+        if not match or int(match[1], 16) != len(data) or previous != 16:
+            return unknown
+        columns = re.split(r" {3,}", match[2], maxsplit=1)
+        tokens = columns[0].split()
+        if not 1 <= len(tokens) <= 16 or any(not re.fullmatch(r"[0-9a-fA-F]{2}", t) for t in tokens):
+            return unknown
+        row = bytes(int(t, 16) for t in tokens)
+        if len(columns) == 2:
+            ascii_text = columns[1].rstrip(" ")
+            if ascii_text.startswith("|") and ascii_text.endswith("|"):
+                ascii_text = ascii_text[1:-1]
+            expected = "".join(chr(b) if 32 <= b <= 126 else "." for b in row).rstrip(" ")
+            if ascii_text != expected:
+                return unknown
+        data.extend(row)
+        previous = len(row)
+        if len(data) > 252:
+            return unknown
+    if len(data) < 8 or (data[0] & 0x7f) not in (0x70, 0x72):
+        return unknown
+    extent = 8 + data[7]
+    if extent > len(data) or any(data[extent:]):
+        return unknown
+    if (data[0] & 0x7f) == 0x70:
+        if extent < 14 or data[2] & 0xf0:
+            return unknown
+        key, asc, ascq = data[2] & 15, data[12], data[13]
+        progress = extent >= 18 and bool(data[15] & 0x80)
+    else:
+        if data[0] != 0x72 or data[1] & 0xf0 or data[4] or data[5] or data[6]:
+            return unknown  # SDAT_OVFL: potentially omitted evidence
+        key, asc, ascq = data[1] & 15, data[2], data[3]
+        progress, pos = False, 8
+        while pos < extent:
+            if pos + 2 > extent or pos + 2 + data[pos + 1] > extent:
+                return unknown
+            progress = progress or data[pos] in (0x02, 0x0a)
+            pos += 2 + data[pos + 1]
+    if (asc, ascq) == (0x04, 0x09):
+        return True, "REQUEST SENSE reports a self-test in progress (ASC/ASCQ 04/09)"
+    if (key, asc, ascq) == (0, 0, 0) and not progress:
+        return False, "REQUEST SENSE reports NO SENSE, ASC/ASCQ 00/00; no completion result inferred"
+    return None, "REQUEST SENSE requires review: key=%02x ASC/ASCQ=%02x/%02x" % (key, asc, ascq)
+
+
+def scsi_empty_selftest_log(obj):
+    """Qualify a successful empty SCSI history for a separate idle probe.
+
+    https://github.com/smartmontools/smartmontools/blob/main/src/scsiprint.cpp
+    prints this exact empty-history marker.
+    Its in_progress=false default does NOT prove REQUEST SENSE succeeded.
+    """
+    if not isinstance(obj, dict) or any(re.fullmatch(r"scsi_self_test_\d+", str(k)) for k in obj):
+        return False
+    meta, device, health = obj.get("smartctl"), obj.get("device"), obj.get("smart_status")
+    if not all(isinstance(x, dict) for x in (meta, device, health)):
+        return False
+    if (type(meta.get("exit_status")) is not int or meta["exit_status"] != 0 or
+            device.get("protocol") != "SCSI" or health.get("passed") is not True):
+        return False
+    lines, messages = meta.get("output"), meta.get("messages", [])
+    if (not isinstance(lines, list) or not all(isinstance(x, str) for x in lines) or
+            not isinstance(messages, list) or messages):
+        return False
+    status = obj.get("scsi_self_test_status", {})
+    if not isinstance(status, dict) or (status and
+            (set(status) != {"in_progress"} or status["in_progress"] is not False)):
+        return False
+    if any(re.search(r"Self-test execution status:|\b(?:failed|warning|fatal)\b|^\s*Error:", x, re.I) for x in lines):
+        return False
+    return sum(x.strip() == "No Self-tests have been logged" for x in lines) == 1
+
+
+def scsi_idle_probe_needed(obj):
+    """An old completed test is not proof that another test is idle now."""
+    try:
+        status = obj.get("smartctl", {}).get("exit_status")
+        state = obj.get("scsi_self_test_status", {})
+        if (obj.get("device", {}).get("protocol") != "SCSI" or type(status) is not int
+                or status < 0 or status > 255 or status & 31 or obj.get("smart_status", {}).get("passed") is not True
+                or not isinstance(state, dict) or "in_progress" in state and type(state["in_progress"]) is not bool):
+            return False
+        running, record, _summary = selftest_state(obj, "scsi")
+        return running is not True and (record is not None or scsi_empty_selftest_log(obj))
+    except (AttributeError, TypeError):
+        return False
+
+
+def scsi_sense_command(device):
+    return ["sg_requests", "--hex", "--maxlen=252", device.path]
+
+
+def smart_diagnostic_lines(obj, result):
+    """Find native diagnostics inside JSON without interpreting counter headings."""
+    metadata = obj.get("smartctl", {}) if isinstance(obj, dict) else {}
+    if not isinstance(metadata, dict):
+        return []
+    body = metadata.get("output", [])
+    lines = [line for line in body if isinstance(line, str)] if isinstance(body, list) else []
+    messages = metadata.get("messages", [])
+    if isinstance(messages, list):
+        lines += [item["string"] for item in messages if isinstance(item, dict) and isinstance(item.get("string"), str)]
+    lines += result.stderr.splitlines()
+    signal = re.compile(r"\bfailed\b|\bfailure\b|\bchecksum\b|\bunsupported\b|\bnot supported\b|\bI/O\b|input/output|permission denied|operation not permitted|no such device|timed? out|timeout|device.{0,20}busy|^\s*(?:warning|error|fatal)[:!]", re.I)
+    return list(dict.fromkeys(line.strip() for line in lines if signal.search(line)))
+
+
+def optional_smart_cause(obj, result):
+    """Only source-known optional SCT unsupported responses can be reviewed.
+
+    Status 4 also covers checksum and mandatory command errors. Neither a
+    healthy summary nor operator approval alone can classify those as benign.
+    See smartmontools ataprint.cpp/atacmds.cpp and the smartctl exit-status docs.
+    """
+    if result.returncode != 4 or result.interrupted or result.timed_out or result.truncated:
+        return ""
+    if not isinstance(obj.get("device"), dict) or str(obj["device"].get("protocol", "")).lower() != "ata":
+        return ""
+    lines = smart_diagnostic_lines(obj, result)
+    cause = re.compile(r"(?:Read SCT Status|Write SCT Data Table|Read SCT Data Table|Write SCT \(Get\) Error Recovery Control Command) failed: scsi error (?:unsupported scsi opcode|unsupported field in scsi command)$")
+    primary = [line for line in lines if cause.fullmatch(line) or line == "SCT Data Table command not supported"]
+    companions = {"Read SCT Temperature History failed", "SCT (Get) Error Recovery Control command failed"}
+    if not primary or any(line not in primary and line not in companions for line in lines):
+        return ""
+    if any(line.strip() and line.strip() not in primary and line.strip() not in companions for line in result.stderr.splitlines()):
+        return ""
+    return "; ".join(primary)
+
+
+def smart_response(result):
+    obj = parse_json(result)
+    metadata = obj.get("smartctl", {})
+    if (not isinstance(metadata, dict) or not isinstance(metadata.get("output", []), list)
+            or any(not isinstance(line, str) for line in metadata.get("output", []))):
+        raise CheckError("smartctl metadata/output malformed; result cannot establish health")
+    messages = metadata.get("messages", [])
+    if not isinstance(messages, list) or any(not isinstance(item, dict) or not isinstance(item.get("string"), str) for item in messages):
+        raise CheckError("smartctl diagnostic messages are malformed")
+    if "exit_status" in metadata and (type(metadata["exit_status"]) is not int or metadata["exit_status"] != result.returncode):
+        raise CheckError("smartctl process and JSON exit status disagree")
+    # Internal witnesses must only be made by this program, never trusted from JSON.
+    obj.pop("_disktest_scsi_sense", None)
+    obj.pop("_disktest_smart_argv", None)
+    return obj
+
+
+def core_smart_evidence_error(original, current):
+    """Verify the narrower query retained all evidence needed by this ATA run."""
+    def need(condition, reason):
+        if not condition:
+            raise CheckError(reason)
+    try:
+        need(current.get("device", {}).get("protocol", "").lower() == "ata", "core response is not ATA")
+        for key in ("model_name", "serial_number", "firmware_version"):
+            value = current.get(key)
+            need(isinstance(value, str) and bool(value.strip()) and value == original.get(key), "core identity changed or is missing: " + key)
+        for key in ("vendor", "product", "rotation_rate"):
+            need(key not in original and key not in current or
+                 key in original and key in current and type(original[key]) is type(current[key]) and original[key] == current[key],
+                 "core identity/media evidence changed or disappeared: " + key)
+        need(smart_wwn(current) == smart_wwn(original), "core WWN changed or disappeared")
+        for key in ("logical_block_size", "physical_block_size"):
+            need(exact_int(current.get(key)) is not None and exact_int(original.get(key)) is not None and current[key] > 0 and current[key] == original.get(key), "core geometry changed or is missing: " + key)
+        size = current.get("user_capacity", {}).get("bytes")
+        old_size = original.get("user_capacity", {}).get("bytes")
+        need(exact_int(size) is not None and exact_int(old_size) is not None and size > 0 and size == old_size, "core capacity changed or is missing")
+        need(current.get("smart_support", {}).get("available") is True and current["smart_support"].get("enabled") is True, "SMART availability/enabled state is not proven")
+        need(current.get("smart_status", {}).get("passed") is True and original.get("smart_status", {}).get("passed") is True, "current healthy SMART status is not established")
+        table = current.get("ata_smart_attributes", {}).get("table")
+        need(isinstance(table, list) and bool(table), "core ATA attributes are missing")
+        before, after = decode_health(original), decode_health(current)
+        need(not before.get("invalid") and not after.get("invalid"), "core or original health fields are malformed")
+        need(set(before.get("attributes", {})) <= set(after.get("attributes", {})), "core query lost ATA counters")
+        failures, warnings = compare_health(before, after)
+        need(not failures and not warnings, "health changed between extended and core queries: " + "; ".join(failures + warnings))
+        supported = current.get("ata_smart_data", {}).get("capabilities", {}).get("self_tests_supported")
+        need(type(supported) is bool, "core self-test capability is unknown")
+        need(original.get("ata_smart_data", {}).get("capabilities", {}).get("self_tests_supported") is supported,
+             "self-test capability changed between queries")
+        running, record, _summary = selftest_state(current, "ata")
+        need(running is not None and selftest_state(original, "ata")[0] is not None, "core or original self-test activity is unknown")
+        for sample in (original, current):
+            active, latest, _description = selftest_state(sample, "ata")
+            need(active is True or latest is None or latest[0] is True, "latest self-test failure requires separate review")
+        for key, variants in (("ata_smart_error_log", ("extended", "summary")),
+                              ("ata_smart_self_test_log", ("extended", "standard"))):
+            log = current.get(key, {})
+            need(isinstance(log, dict), "core log malformed: " + key)
+            entries = [log[name] for name in variants if name in log]
+            need(bool(entries), "core log missing: " + key)
+            for entry in entries:
+                need(isinstance(entry, dict), "core log entry malformed: " + key)
+                count = exact_int(entry.get("count"))
+                need(count is not None and exact_int(entry.get("revision")) is not None, "core log lacks explicit count/revision: " + key)
+                need(count == 0 or isinstance(entry.get("table"), list) and bool(entry["table"]), "core nonempty log has no records: " + key)
+                if key == "ata_smart_error_log":
+                    need(count == 0, "core error history needs separate review")
+            old_log = original.get(key, {})
+            need(isinstance(old_log, dict), "original log malformed: " + key)
+            old_counts = [exact_int(old_log[name].get("count")) for name in variants
+                          if name in old_log and isinstance(old_log[name], dict)]
+            need(all(count is not None for count in old_counts), "original log count is malformed: " + key)
+            need(not old_counts or max(old_counts) <= max(entry["count"] for entry in entries), "core query lost earlier history: " + key)
+        return ""
+    except (CheckError, AttributeError, KeyError, TypeError, ValueError) as exc:
+        return str(exc) or "core SMART evidence is malformed"
+
+
 def decode_health(data):
     out = {"passed": None, "attributes": {}, "invalid": []}
     def mapping(value, label):
@@ -1984,6 +2227,8 @@ def decode_health(data):
         raw = mapping(item.get("raw", {}), "ATA raw attribute")
         value = number(raw.get("value"), "ATA attribute " + str(ident))
         if ident is not None and value is not None:
+            if str(ident) in out["attributes"]:
+                out["invalid"].append("Duplicate ATA health attribute ID: " + str(ident))
             out["attributes"][str(ident)] = value
     if "scsi_grown_defect_list" in data:
         value = number(data["scsi_grown_defect_list"], "scsi_grown_defect_list")
@@ -2049,12 +2294,70 @@ def compare_health(before, after):
     return failures, warnings
 
 
+def normalized_wwn(value):
+    """Normalize only complete 64/128-bit hex IDs, never guessed substrings."""
+    if not isinstance(value, str):
+        return ""
+    text = value.strip()
+    if re.fullmatch(r"(?:0[xX])?(?:[0-9a-fA-F]{16}|[0-9a-fA-F]{32})", text):
+        digits = text[2:] if text[:2].lower() == "0x" else text
+        if int(digits, 16):
+            return "0x" + digits.lower()
+    return ""
+
+
+def absent_wwn(value):
+    return value is None or value == "" or (isinstance(value, str) and
+            (not value.strip() or re.fullmatch(r"(?:0[xX])?(?:0{16}|0{32})", value.strip()) is not None))
+
+
+def smart_wwn(obj):
+    """Read the reported unit ID without inventing a missing identity."""
+    found = []
+    unit = obj.get("logical_unit_id")
+    if not absent_wwn(unit):
+        if not normalized_wwn(unit):
+            raise CheckError("Malformed device WWN logical_unit_id")
+        found.append(normalized_wwn(unit))
+    value = obj.get("wwn")
+    if not absent_wwn(value) and value != {}:
+        if not isinstance(value, dict):
+            raise CheckError("Malformed device WWN structure")
+        numbers = [value.get(key) for key in ("naa", "oui", "id")]
+        if all(type(number) is int and number >= 0 for number in numbers):
+            naa, oui, unique = numbers
+            if naa < 16 and oui < 2 ** 24 and unique < 2 ** 36:
+                if any(numbers):
+                    found.append("0x%01x%06x%09x" % (naa, oui, unique))
+            else:
+                raise CheckError("Malformed device WWN numeric range")
+        else:
+            raise CheckError("Malformed device WWN numeric fields")
+    if len(set(found)) > 1:
+        raise CheckError("Device reports contradictory WWN identities")
+    return found[0] if found else ""
+
+
+def ata_inquiry_model(kernel_model, full_model, protocol):
+    """A representation relation, not proof of physical identity.
+
+    Linux's SCSI inquiry model is 16 bytes; ATA IDENTIFY has 40 bytes.
+    A separate serial/WWN agreement is required by the caller. Do not accept
+    arbitrary prefixes, case changes, non-ASCII bytes or a different protocol.
+    """
+    return (protocol == "ata" and isinstance(kernel_model, str) and isinstance(full_model, str)
+            and len(kernel_model) == 16 and 16 < len(full_model) <= 40
+            and all(32 <= ord(char) < 127 for char in full_model)
+            and kernel_model == full_model[:16])
+
+
 class Probe:
     def __init__(self, runner, ui=None):
         self.runner = runner
         self.ui = ui or runner.ui
         self.last_smart = {}
         self.last_smart_issues = []
+        self.last_smart_limitations = []
 
     def smart(self, device, announce=True):
         if not self.ui.debug:
@@ -2065,6 +2368,7 @@ class Probe:
     def _smart(self, device, announce=True):
         self.last_smart = {}
         self.last_smart_issues = []
+        self.last_smart_limitations = []
         args = smart_command(device)
         if not self.runner.available("smartctl"):
             self.last_smart_issues = ["smartctl unavailable; health telemetry not established"]
@@ -2076,25 +2380,60 @@ class Probe:
             self.ui.raw(result.stdout + result.stderr)
             raise Cancelled("SMART query interrupted, killed or deadline exceeded; stale or partial output is not valid evidence")
         try:
-            obj = parse_json(result)
-        except CheckError:
+            obj = smart_response(result)
+        except CheckError as exc:
             self.ui.raw(result.stdout + result.stderr)
             if hasattr(self.runner, "remember_diagnostic"):
-                self.runner.remember_diagnostic(result, "SMART response unavailable or not machine-readable")
-            self.last_smart_issues = ["smartctl response unavailable or not machine-readable"]
+                self.runner.remember_diagnostic(result, str(exc))
+            self.last_smart_issues = ["smartctl response unavailable or not machine-readable: " + str(exc)]
             return {}, self.last_smart_issues
-        metadata = obj.get("smartctl", {})
-        if (not isinstance(metadata, dict) or not isinstance(metadata.get("output", []), list)
-                or any(not isinstance(line, str) for line in metadata.get("output", []))):
-            self.ui.raw(result.stdout + result.stderr)
-            if hasattr(self.runner, "remember_diagnostic"):
-                self.runner.remember_diagnostic(result, "SMART metadata/output malformed")
-            self.last_smart_issues = ["smartctl metadata/output malformed; result cannot establish health"]
-            return {}, self.last_smart_issues
-        self.last_smart = obj
         issues = smart_exit_bits(result.returncode)
-        if native_warning_lines(result):
+        native = extract_smart_native(obj) or ""
+        if native_warning_lines(CommandResult(args, result.returncode, native, result.stderr)):
             issues.append("native warning requires review")
+        cause = optional_smart_cause(obj, result)
+        if cause:
+            # One read-only alternative, on the same node and with the same
+            # explicitly selected device type. Never retry failed test/writes.
+            core_args = smart_command(device, core=True)
+            alternative = self.runner.run(core_args, timeout=45, display=False, announce=True)
+            if alternative.interrupted or alternative.timed_out or alternative.returncode < 0:
+                raise Cancelled("Core SMART query did not complete; no testing can be approved")
+            try:
+                core = smart_response(alternative)
+                if alternative.returncode != 0 or alternative.stderr.strip() or smart_diagnostic_lines(core, alternative):
+                    raise CheckError("Core SMART query reported an error or unresolved diagnostic")
+                problem = core_smart_evidence_error(obj, core)
+                if problem:
+                    raise CheckError(problem)
+            except CheckError as exc:
+                if hasattr(self.runner, "remember_diagnostic"):
+                    self.runner.remember_diagnostic(alternative, "Core SMART evidence could not resolve the hold: " + str(exc))
+                issues.append("core SMART fallback did not establish complete required evidence: " + str(exc))
+            else:
+                note = "Optional extended SMART report unavailable: %s. A separate core query verified matching identity, geometry, current health, attributes and error/self-test logs. This telemetry gap requires approval and remains in the final result." % cause
+                self.last_smart_limitations = [note]
+                obj = core
+                args = core_args
+                issues = ["optional SMART telemetry gap; required core evidence verified"]
+        history_issues = {"historical threshold failure", "historical error records", "self-test failure records"}
+        if not (set(issues) - history_issues) and scsi_idle_probe_needed(obj):
+            if self.runner.available("sg_requests"):
+                sense = self.runner.run(scsi_sense_command(device), timeout=30,
+                                        display=False, announce=True)
+                if sense.interrupted or sense.timed_out or sense.returncode < 0:
+                    raise Cancelled("SCSI idle-state query did not complete; no test can start")
+                state, explanation = scsi_sense_state(sense)
+                if state is None:
+                    issues.append("SCSI idle state unresolved: " + explanation)
+                    if hasattr(self.runner, "remember_diagnostic"):
+                        self.runner.remember_diagnostic(sense, explanation)
+                else:
+                    obj["_disktest_scsi_sense"] = {"running": state, "summary": explanation}
+            else:
+                issues.append("SCSI idle state unresolved: sg_requests from sg3-utils is needed for a fresh current-state check; an empty log or an old completed record cannot prove idle")
+        obj["_disktest_smart_argv"] = list(args)
+        self.last_smart = obj
         self.last_smart_issues = issues
         if issues and announce:
             self.ui.say("SMART status decoded: " + "; ".join(issues), "WARN")
@@ -2377,9 +2716,13 @@ class Probe:
         for other in nodes:
             if other.get("type") != "disk" or other.get("maj:min") == major_minor:
                 continue
-            same = bool(dev.wwn and str(other.get("wwn") or "").strip() == dev.wwn)
+            other_wwn = str(other.get("wwn") or "").strip()
+            same = bool(dev.wwn and (normalized_wwn(other_wwn) or other_wwn) == (normalized_wwn(dev.wwn) or dev.wwn))
+            other_model = str(other.get("model") or "").strip()
+            same_model = (other_model == dev.model or
+                          ata_inquiry_model(other_model, dev.model, dev.protocol))
             same = same or bool(dev.serial and dev.model and str(other.get("serial") or "").strip() == dev.serial
-                                and str(other.get("model") or "").strip() == dev.model)
+                                and same_model)
             if dev.controller:
                 other_mm = str(other.get("maj:min") or "")
                 other_sys = Path(os.path.realpath("/sys/dev/block/" + other_mm))
@@ -2423,7 +2766,11 @@ class Probe:
                 self.ui.say(device.selftest_source, "WARN")
 
     def _enrich(self, dev, verbose):
+        dev.kernel_identity = {key: getattr(dev, key) for key in ("serial", "model", "vendor", "wwn")}
         obj, issues = self.smart(dev, announce=verbose)
+        dev.telemetry_limitations = list(self.last_smart_limitations)
+        dev.selftest_estimates = reported_selftest_seconds(obj)
+        dev.reasons += [issue for issue in issues if issue.startswith("SCSI idle state unresolved:")]
         if "native warning requires review" in issues:
             dev.reasons.append("Identity/health command reported a native warning; inspect the diagnostic before testing")
         for key in ("device", "smart_status", "user_capacity", "ata_smart_data", "ata_smart_attributes",
@@ -2441,6 +2788,22 @@ class Probe:
         elif protocol == "nvme":
             dev.protocol = "nvme" if dev.controller else "nvme-bridge"
             dev.smart_type = dtype
+        try:
+            reported_wwn = smart_wwn(obj)
+        except CheckError as exc:
+            dev.reasons.append(str(exc))
+            reported_wwn = ""
+        kernel_wwn = "" if absent_wwn(dev.wwn) else normalized_wwn(dev.wwn) or dev.wwn
+        if reported_wwn and kernel_wwn and reported_wwn != kernel_wwn:
+            dev.reasons.append("Kernel and device WWN disagree: %s / %s" % (dev.wwn, reported_wwn))
+        reported_serial = obj.get("serial_number")
+        serial_agrees = bool(isinstance(reported_serial, str) and dev.serial
+                             and dev.serial == reported_serial.strip())
+        wwn_agrees = bool(normalized_wwn(kernel_wwn) and reported_wwn == kernel_wwn)
+        # Compare normalized IDs, but retain valid source spelling in the bound
+        # identity/lock key so existing participating versions share the anchor.
+        unit_id = obj.get("logical_unit_id")
+        dev.wwn = dev.wwn if kernel_wwn else (unit_id.strip() if normalized_wwn(unit_id) else reported_wwn)
         for attribute, observed in (("serial", obj.get("serial_number")),
                                     ("model", obj.get("model_name") or obj.get("product")),
                                     ("vendor", obj.get("vendor"))):
@@ -2454,23 +2817,14 @@ class Probe:
             # Whitespace differences in fixed-width inquiry fields are harmless;
             # identity disagreements are not overrides of the kernel observation.
             if previous and " ".join(previous.split()) != " ".join(observed.split()):
-                dev.reasons.append("Kernel and device %s disagree: %s / %s" %
-                                   (attribute, previous, observed))
+                if attribute == "model" and (serial_agrees or wwn_agrees) and ata_inquiry_model(previous, observed, dev.protocol):
+                    dev.identity_notes.append("Model display reconciled: Linux reports the 16-character prefix %s; ATA reports %s. The %s also matches. Confirm the full model and serial below." %
+                                              (previous, observed, "serial" if serial_agrees else "WWN"))
+                else:
+                    dev.reasons.append("Kernel and device %s disagree: %s / %s" %
+                                       (attribute, previous, observed))
             setattr(dev, attribute, observed)
         dev.firmware = str(obj.get("firmware_version") or obj.get("revision") or dev.firmware)
-        # SCSI logical-unit identity and ATA WWN are useful where udev omitted it.
-        if not dev.wwn:
-            unit_id = obj.get("logical_unit_id")
-            if isinstance(unit_id, str) and unit_id.strip():
-                dev.wwn = unit_id.strip()
-            else:
-                ata_wwn = obj.get("wwn")
-                if isinstance(ata_wwn, dict):
-                    numbers = [ata_wwn.get(k) for k in ("naa", "oui", "id")]
-                    if all(isinstance(n, int) and not isinstance(n, bool) and n >= 0 for n in numbers):
-                        naa, oui, unique = numbers
-                        if naa < 16 and oui < 2 ** 24 and unique < 2 ** 36 and any(numbers):
-                            dev.wwn = "0x%01x%06x%09x" % (naa, oui, unique)
         def exact_int(value):
             if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
                 return value
@@ -2543,6 +2897,8 @@ class Probe:
             dev.reasons.append("Identity/health passthrough unavailable")
         if obj.get("smart_status", {}).get("passed") is False or dev.health.get("critical_warning", 0):
             dev.reasons.append("Current health failure requires diagnosis before qualification")
+        if "current attribute threshold failure" in issues:
+            dev.reasons.append("Current SMART attribute threshold failure requires diagnosis before qualification")
         if dev.protocol == "ata":
             capabilities = obj.get("ata_smart_data", {}).get("capabilities", {})
             if isinstance(capabilities, dict):
@@ -2556,6 +2912,10 @@ class Probe:
                 dev.selftest_source = "SMART structured NVMe optional-admin self_test capability"
             else:
                 self.nvme_selftest_support(dev, announce=verbose)
+        elif dev.protocol == "scsi" and isinstance(obj.get("_disktest_scsi_sense"), dict):
+            witness = obj["_disktest_scsi_sense"]
+            dev.selftest_source = ("Empty SCSI self-test history; " if "scsi_self_test_0" not in obj else "Current SCSI state; ") + witness["summary"]
+        dev.selftest_active = selftest_state(obj, dev.protocol)[0]
         if dev.protocol not in ("ata", "scsi", "nvme"):
             dev.reasons.append("Command set is not established as native ATA/SCSI/NVMe")
         if issues and any(x in issues for x in ("invalid invocation", "device open/identity failed", "a command failed")):
@@ -2569,6 +2929,8 @@ class Probe:
         current = self.discover(expected.path, verbose=False)
         if current.identity() != expected.identity():
             raise CheckError("Target identity, geometry, instance or controller changed; binding invalidated")
+        if any(note not in expected.telemetry_limitations for note in current.telemetry_limitations):
+            raise CheckError("A new SMART telemetry limitation appeared after approval; review a new plan before testing")
         for attribute in ("vendor", "firmware", "protocol", "transport", "media", "rpm", "readonly", "zoned", "peripheral", "sg", "selftest_supported"):
             if getattr(current, attribute) != getattr(expected, attribute):
                 raise CheckError("Target %s changed; the approved procedure is no longer valid" % attribute)
@@ -2614,7 +2976,8 @@ class Probe:
 
 
 def brand_flags(device, declared=""):
-    text = " ".join((device.vendor, device.model, declared)).upper()
+    text = " ".join((device.vendor, device.model, declared,
+                     device.kernel_identity.get("vendor", ""), device.kernel_identity.get("model", ""))).upper()
     tokens = set(re.findall(r"[A-Z0-9]+", text))
     flags = set()
     if tokens & {"EMC", "DGC", "CLARIION", "SYMMETRIX"}:
@@ -2634,10 +2997,52 @@ def selftest_skip_reason(device, config):
     return ""
 
 
+def reported_selftest_seconds(obj):
+    """Planning estimates only; malformed/unknown values grant no completion."""
+    found = {}
+    try:
+        minutes = obj.get("ata_smart_data", {}).get("self_test", {}).get("polling_minutes", {})
+        for kind, key in (("short", "short"), ("long", "extended")):
+            value = minutes.get(key)
+            if type(value) is int and 0 < value <= 65535:
+                found[kind] = value * 60
+        value = obj.get("scsi_extended_self_test_seconds")
+        if type(value) is int and 0 < value <= 2 ** 32 - 1:
+            found["long"] = value
+    except (AttributeError, TypeError):
+        pass
+    return found
+
+
+def selftest_wait_seconds(device, config, kind):
+    if config.selftest_timeout:
+        return finite_number(config.selftest_timeout, False)
+    estimate = device.selftest_estimates.get(kind)
+    if type(estimate) is not int or estimate <= 0:
+        return 14400.0
+    if estimate > 604800:
+        raise CheckError("Device self-test estimate exceeds the automatic 7-day wait limit. Review it and set --selftest-timeout SECONDS explicitly before testing.")
+    return float(max(14400, min(604800, (estimate * 3 + 1) // 2 + 1800)))
+
+
+def selftest_wait_description(device, config, kind):
+    wait = selftest_wait_seconds(device, config, kind)
+    estimate = device.selftest_estimates.get(kind)
+    def duration(value):
+        return "%.1f hours" % (value / 3600) if value >= 3600 else "%.1f minutes" % (value / 60) if value >= 60 else "%.0f seconds" % value
+    text = "%s self-test wait: %s, at most %.0f seconds (%s)" % (kind, "auto" if not config.selftest_timeout else "operator-selected", wait, duration(wait))
+    text += "; device estimate %.0f seconds (%s)" % (estimate, duration(estimate)) if estimate else "; no usable device estimate"
+    if estimate and estimate > wait:
+        text += ". WARNING: this selected wait is shorter than the device estimate; expiry leaves the result incomplete"
+    return text + "."
+
+
 def required_tools(device, config, profile):
     if profile == "inventory":
         return set()
     needed = {"dd", "smartctl", "blockdev", "fuser", "lsblk", "wipefs"}
+    if device.protocol == "scsi":
+        needed.add("sg_requests")
     if profile in ("metadata", "hdd", "ssd"):
         needed |= {"parted", "partprobe", "udevadm", "mkfs.ext4", "e2fsck"}
     if profile in ("hdd", "ssd"):
@@ -2687,7 +3092,7 @@ def constrain_to_available_tools(policy, device, config):
 
 def hardware_policy(device, config):
     reasons = []
-    limitations = []
+    limitations = list(device.telemetry_limitations)
     flags = brand_flags(device, config.brand)
     if flags & {"emc", "sun"}:
         reasons.append("Workshop OEM restriction: " + ", ".join(sorted(flags & {"emc", "sun"})))
@@ -2707,6 +3112,8 @@ def hardware_policy(device, config):
         reasons.append("Unique physical identity is unavailable")
     if device.zoned not in ("none", ""):
         reasons.append("Zoned/unknown zone model is not qualified by this conventional-block workflow")
+    if device.selftest_active is True:
+        reasons.append("A self-test is already active; wait for its result before starting another workload")
     reasons += device.reasons
     reasons += ["Multiple access paths require external ownership coordination"] if device.aliases else []
     if device.mounts or device.holders or any(c.mounts or c.holders for c in device.children):
@@ -2987,10 +3394,13 @@ def rule_matches(rule, device, config):
     for name, values in rule["match"].items():
         attribute = name[:-7] if name.endswith("_prefix") else name
         actual = getattr(config, attribute) if attribute in ("brand", "platform", "part_number") else getattr(device, attribute)
+        observations = [actual]
+        if attribute in ("model", "vendor") and device.kernel_identity.get(attribute):
+            observations.append(device.kernel_identity[attribute])
         if name.endswith("_prefix"):
-            if not any(actual.startswith(value) for value in values):
+            if not any(observed.startswith(value) for observed in observations for value in values):
                 return False
-        elif actual not in values:
+        elif not any(observed in values for observed in observations):
             return False
     return True
 
@@ -3209,8 +3619,8 @@ PLAN_GATE_NOTE = (
 )
 
 
-def smart_command(device):
-    argv = ["smartctl", "--json=o", "-x"]
+def smart_command(device, core=False):
+    argv = ["smartctl", "--json=o"] + (["-i", "-H", "-c", "-A", "-l", "xerror,error", "-l", "xselftest,selftest"] if core else ["-x"])
     if device.smart_type:
         argv += ["-d", device.smart_type]
     return argv + [device.path]
@@ -3378,7 +3788,7 @@ def step_command_rows(device, config, key, policy=None):
                 "Only after idle state is established; no replacement of an active test")
             add(smart_command(device), "Poll and require a fresh matching successful result",
                 "Repeated every %ss, up to %ss; identity/ownership and health rechecked each poll" %
-                (config.poll_seconds, config.selftest_timeout))
+                (config.poll_seconds, selftest_wait_seconds(device, config, key)))
     elif key == "prepare":
         for child in device.children:
             add(wipe_command(child.path), "Clear existing child signatures after the child is revalidated")
@@ -3526,9 +3936,13 @@ def print_device_card(device, ui):
     ui.field("Sectors", "%s logical / %s physical bytes" % (device.logical, device.physical))
     ui.field("Firmware", device.firmware or "not reported")
     ui.field("In use", "YES - test blocked" if device.mounts or device.holders or any(c.mounts or c.holders for c in device.children) else "No mount/holder found; further checks run before testing")
-    ui.field("Self-tests", "unsupported" if device.selftest_supported is False else "supported" if device.selftest_supported is True else "support not yet established")
+    ui.field("Self-tests", "already active - wait for its result" if device.selftest_active is True else "unsupported" if device.selftest_supported is False else "supported" if device.selftest_supported is True else device.selftest_source or "support not yet established")
     for line in health_lines(device.health):
         ui.text(line, "  ")
+    for note in device.identity_notes:
+        ui.text(note)
+    for note in device.telemetry_limitations:
+        ui.text("Review: " + note)
 
 
 def plan_name(profile, device=None):
@@ -3588,6 +4002,14 @@ def print_plan(device, config, policy, steps, ui, commands=False):
                 ("SSD tail sample data remains unless discard was selected." if policy.profile == "ssd" and not config.discard else "Payload state is stated in the final result."))
     ui.text("Self-tests: %s. Final discard: %s. Removal: %s." %
             (config.self_test, "ON" if config.discard else "off", config.remove))
+    if policy.profile != "inventory" and not selftest_skip_reason(device, config):
+        for kind in ("short", "long"):
+            if config.self_test in (kind, "both"):
+                ui.text(selftest_wait_description(device, config, kind))
+    if device.telemetry_limitations:
+        ui.text("The optional SMART gap does not relax identity, health, self-test, use or OEM checks. Completing this plan produces LIMITED / REVIEW REQUIRED, not an unqualified pass.")
+        if config.yes and not config.accept_optional_smart_gap:
+            ui.text("Unattended approval also requires --accept-optional-smart-gap after you review this limitation.")
     ui.text("Identity, use and health checks repeat before operations. Errors stop further writes; partial writes are not rolled back.")
     if policy.profile != "inventory":
         ui.text("Work order: %s." % ("operator-confirmed for this procedure" if config.job_check == "yes" else "confirmation required before any test"))
@@ -3602,6 +4024,12 @@ def print_plan(device, config, policy, steps, ui, commands=False):
 def print_command_detail(device, config, policy, steps, ui):
     ui.section("Command detail - review before starting")
     ui.text("This preview shows the planned device path. At execution the program pins it to a verified /proc/self/fd/N descriptor and prints the actual argv before each operation. The temporary partition is verified after creation; it is not guessed.")
+    if policy.profile != "inventory" and device.protocol == "scsi":
+        ui.text("Additional current-state guard before treating SCSI as idle; it never supplies a completed-test verdict:")
+        ui.raw("  $ " + shlex.join(scsi_sense_command(device)) + "\n")
+    if device.telemetry_limitations:
+        ui.text("Conditional core SMART query after the recognized optional extended-query failure; no failed write is retried:")
+        ui.raw("  $ " + shlex.join(smart_command(device, core=True)) + "\n")
     stages = command_plan(device, config, policy, steps)
     for stage in stages:
         ui.section(stage.title)
@@ -3619,7 +4047,7 @@ def human_error(reason):
     replacements = {
         "Cannot inspect a visible process mount namespace": "Cannot complete the in-use check for another process. Run with sudo; if already root, check host permissions/namespaces.",
         "Current health assessment is unavailable or malformed": "Could not read a valid current health result. This is an access/tool/evidence problem until diagnosed, not a media-failure verdict.",
-        "One or more health/identity commands failed; inspect before active qualification": "A required identity/health query failed. Resolve the reported command error before a disk test.",
+        "One or more health/identity commands failed; inspect before active qualification": "SMART returned an unresolved command error. Status 4 can mean an unsupported query, a command failure or a checksum problem; the native diagnostic below must establish which. It is not a disk-failure verdict by itself.",
     }
     return replacements.get(reason, reason)
 
@@ -3708,7 +4136,8 @@ def settings_menu(config, device, ui):
             config.step = ui.question("Pause after every completed stage", "yes" if config.step else "no", ("yes", "no")) == "yes"
         elif choice == "6":
             config.timeout = ui.question("Workload timeout seconds (0 waits without a deadline)", str(config.timeout), validator=finite_number)
-            config.selftest_timeout = ui.question("Maximum self-test wait seconds", str(config.selftest_timeout), validator=lambda x: finite_number(x, False))
+            config.selftest_timeout = ui.question("Self-test wait limit (auto or seconds)", "auto" if not config.selftest_timeout else str(config.selftest_timeout), validator=parse_selftest_timeout,
+                hint="auto uses the device estimate plus 50% and 30 minutes, at least 4 hours and at most 7 days. An explicit number is never silently extended.")
             config.poll_seconds = ui.question("Self-test polling interval seconds", str(config.poll_seconds), validator=lambda x: finite_number(x, False))
             config.heartbeat = ui.question("Progress/status interval seconds", str(config.heartbeat), validator=lambda x: finite_number(x, False))
             config.max_temperature = ui.question("Temperature stop limit Celsius, or none", str(config.max_temperature) if config.max_temperature is not None else "none",
@@ -3775,13 +4204,18 @@ def _selftest_state(obj, protocol):
         output = obj.get("smartctl", {}).get("output", [])
         native_running = isinstance(output, list) and any(
             re.search(r"Self-test execution status:.*\d+% of test remaining", str(line), re.I) for line in output)
+        status_obj = obj.get("scsi_self_test_status", {})
+        native_running = native_running or isinstance(status_obj, dict) and status_obj.get("in_progress") is True
+        witness = obj.get("_disktest_scsi_sense", {})
+        witness_running = witness.get("running") if isinstance(witness, dict) and type(witness.get("running")) is bool else None
         record = obj.get("scsi_self_test_0")
         if not isinstance(record, dict):
-            return True if native_running else None, None, "Active SCSI test" if native_running else "No parseable SCSI self-test record"
+            return True if native_running else witness_running, None, "Active SCSI test" if native_running else "No previous self-test record; " + str(witness.get("summary", "current activity unknown"))
         status, kind = value(record, "result"), value(record, "code")
         if status is None or status > 15 or kind is None or 8 <= status <= 14:
             return True if native_running else None, None, "Malformed/reserved SCSI self-test state"
-        running = native_running or status == 15 or record.get("self_test_in_progress") is True
+        active = native_running or status == 15 or record.get("self_test_in_progress") is True or witness_running is True
+        running = True if active else witness_running
         return running, (status == 0, kind, json.dumps(record, sort_keys=True)), str(record.get("result", {}).get("string", status))
     if protocol == "nvme":
         log = obj.get("nvme_self_test_log", {})
@@ -3870,6 +4304,9 @@ class Execution:
             self.ui.say("Revalidating identity, geometry, instance, mounts, holders and process users before this operation")
         current = self.probe.revalidate(self.device)
         expect_identity(current, self.config)
+        if current.telemetry_limitations and (not self.config.accept_optional_smart_gap or
+                any(note not in self.device.telemetry_limitations for note in current.telemetry_limitations)):
+            raise CheckError("A new or unapproved SMART telemetry limitation requires a fresh procedure review")
         policy = derive_policy(current, self.config)
         if policy.profile != self.policy.profile:
             raise CheckError("Eligibility or permitted write profile changed")
@@ -3944,7 +4381,8 @@ class Execution:
         """Present evidence already queried, without an extra device command."""
         native = extract_smart_native(obj)
         self.ui.section(title)
-        self.ui.text("Source: " + shlex.join(smart_command(self.device)) + " (captured response)")
+        actual = obj.get("_disktest_smart_argv", smart_command(self.device)) if isinstance(obj, dict) else smart_command(self.device)
+        self.ui.text("Source: " + shlex.join(actual) + " (captured response)")
         if native is not None:
             self.ui.record(native, "native")
             if self.ui.show_native:
@@ -3963,9 +4401,30 @@ class Execution:
         if self.device.protocol == "nvme" and self.device.selftest_supported is False:
             self.ui.say("NVMe self-test log skipped: controller capability explicitly reports unsupported.")
 
+    def checked_smart(self):
+        """The fresh query after a gate is evidence too, not an unchecked retry."""
+        obj, issues = self.probe.smart(self.device)
+        fatal = {"invalid invocation", "device open/identity failed", "a command failed",
+                 "current health failure", "current attribute threshold failure", "native warning requires review"}
+        if not obj or fatal.intersection(issues):
+            raise CheckError("Fresh SMART safety query failed: " + "; ".join(issues))
+        gaps = getattr(self.probe, "last_smart_limitations", [])
+        if gaps and (not self.config.accept_optional_smart_gap or any(note not in self.device.telemetry_limitations for note in gaps)):
+            raise CheckError("A SMART telemetry limitation has not been approved for this drive and procedure")
+        if any(note in issues for note in ("historical threshold failure", "historical error records", "self-test failure records")):
+            self.outcome.warnings.append("SMART history requires interpretation: " + "; ".join(issues))
+        for field, expected in (("serial_number", self.device.serial), ("model_name", self.device.model)):
+            if field in obj and (not isinstance(obj[field], str) or obj[field].strip() != expected):
+                raise CheckError("Fresh SMART query reports a changed " + field)
+        reported = smart_wwn(obj)
+        if reported and self.device.wwn and reported != (normalized_wwn(self.device.wwn) or self.device.wwn):
+            raise CheckError("Fresh SMART query reports a changed WWN")
+        self.check_health_delta(decode_health(obj))
+        return obj
+
     def run_selftest(self, kind):
         self.gate()
-        obj, _issues = self.probe.smart(self.device)
+        obj = self.checked_smart()
         running, previous, summary = selftest_state(obj, self.device.protocol)
         if running:
             raise CheckError("A self-test is already active; do not overwrite or abort it")
@@ -3979,6 +4438,8 @@ class Execution:
             self.ui.say("UNAVAILABLE: self-test status parser has no supported result; no test started", "WARN")
             return
         argv = selftest_command(self.device, kind)
+        wait_limit = selftest_wait_seconds(self.device, self.config, kind)
+        self.ui.text(selftest_wait_description(self.device, self.config, kind))
         result = self.runner.run(argv, timeout=45)
         if result.interrupted or result.timed_out:
             raise Cancelled("Self-test start outcome uncertain; do not start another operation")
@@ -3993,7 +4454,7 @@ class Execution:
         execution_witness = False
         wanted = 1 if kind == "short" else 2
         while True:
-            if time.monotonic() - start > self.config.selftest_timeout:
+            if time.monotonic() - start > wait_limit:
                 raise Cancelled("Self-test deadline reached without proven completion; autonomous test may still be active")
             if not self.runner.simulated:
                 try:
@@ -4007,6 +4468,8 @@ class Execution:
                 raise CheckError("Self-test target identity/instance changed during polling")
             if polled_device.reasons or polled_device.mounts or polled_device.holders or polled_device.aliases:
                 raise CheckError("Self-test polling found a new eligibility/telemetry conflict: " + "; ".join(polled_device.reasons))
+            if any(note not in self.device.telemetry_limitations for note in polled_device.telemetry_limitations):
+                raise CheckError("Self-test polling found a new unapproved SMART telemetry limitation")
             self.check_health_delta(polled_device.health)
             if self.config.max_temperature is not None:
                 temperature = polled_device.health.get("temperature")
@@ -4267,6 +4730,8 @@ class Execution:
             return
         if self.config.job_check != "yes":
             raise JobNotReady("Work-order and intended-system checks are unconfirmed. Review the displayed procedure; interactive confirmation or --job-checked is required before any test.")
+        if self.device.telemetry_limitations and not self.config.accept_optional_smart_gap:
+            raise JobNotReady("The optional SMART telemetry gap needs your approval of the printed limitation. Use the interactive Start prompt or --accept-optional-smart-gap after review; no test started.")
         expect_identity(self.device, self.config)
         if not self.runner.simulated and os.geteuid() != 0:
             raise CheckError("Live qualification requires root; run it deliberately with appropriate privileges")
@@ -4289,7 +4754,7 @@ class Execution:
             self.lock = Ownership(self.device.lock_key())
             self.runner.pass_fds.append(self.lock.acquire())
         self.gate()
-        obj, _issues = self.probe.smart(self.device)
+        obj = self.checked_smart()
         self.baseline_obj = obj
         running, _record, _summary = selftest_state(obj, self.device.protocol)
         if running:
@@ -4721,9 +5186,16 @@ class SimRunner(Runner):
         result = CommandResult(argv, 0, elapsed=0.001)
         opts = {part.split("=", 1)[0].lstrip("-"): part.split("=", 1)[1] for part in argv[1:] if "=" in part}
         if name == "smartctl" and "--json=o" in argv:
-            result.stdout = json.dumps(self.telemetry(), indent=2) + "\n"
             if self.scenario in ("usb-limited", "nvme-permission-denied"):
                 result.returncode = 4
+            obj = self.telemetry()
+            obj.setdefault("smartctl", {})["exit_status"] = result.returncode
+            result.stdout = json.dumps(obj, indent=2) + "\n"
+        elif name == "sg_requests":
+            # Native-shaped data-in fixture, not a private preauthorized witness.
+            data = [0x70, 0, 2 if self.selftest_active else 0, 0, 0, 0, 0, 10, 0, 0, 0, 0,
+                    4 if self.selftest_active else 0, 9 if self.selftest_active else 0, 0, 0, 0, 0]
+            result.stdout = " 00     " + " ".join("%02x" % value for value in data[:16]) + "\n 10     00 00\n"
         elif (name == "smartctl" and "-t" in argv) or (name == "nvme" and "device-self-test" in argv):
             self.selftest_kind = (1 if argv[argv.index("-t") + 1] == "short" else 2) if name == "smartctl" else int(argv[argv.index("-s") + 1])
             self.selftest_active, self.selftest_polls = True, 0
@@ -4843,6 +5315,7 @@ class SimProbe(Probe):
         current = copy.deepcopy(self.runner.device)
         obj, _issues = self.smart(current, announce=verbose)
         current.health = decode_health(obj)
+        current.selftest_active = selftest_state(obj, current.protocol)[0]
         if verbose:
             self.ui.say("SYNTHETIC topology: %s, diskseq=%s, children=%s, no mounts/holders/process users" %
                         (current.path, current.diskseq, len(current.children)))
@@ -4874,6 +5347,10 @@ def finite_number(value, allow_zero=True):
     return result
 
 
+def parse_selftest_timeout(value):
+    return 0.0 if isinstance(value, str) and value.strip().lower() == "auto" else finite_number(value, False)
+
+
 def argument_parser():
     parser = argparse.ArgumentParser(description="One automatic Linux disk-testing procedure with integrated workshop rules. Python 3.8+; optional independent evidence logging.", allow_abbrev=False,
                                      epilog="No arguments starts the audited wizard. Logging is opt-in; logs are not resume checkpoints. --simulate uses no hardware commands.")
@@ -4899,6 +5376,7 @@ def argument_parser():
     parser.add_argument("--expect-size", type=parse_size, default=None, help="Exact exposed capacity in bytes")
     parser.add_argument("--allow-destructive", action="store_true", help="Authorize the displayed procedure's metadata/payload changes after identity and work-order gates")
     parser.add_argument("--yes", action="store_true", help="Accept the printed plan; never bypasses eligibility/identity gates")
+    parser.add_argument("--accept-optional-smart-gap", action="store_true", help="Approve only a source-recognized optional SMART incompatibility after independent core evidence succeeds; never ignores identity/health/checksum errors; final result remains limited")
     parser.add_argument("--plan-only", action="store_true", help="Print plan and stop; discovery is read-only")
     parser.add_argument("--interactive", action="store_true", help="Review the drive, automatically derived procedure and work-order checks before starting")
     parser.add_argument("--advanced", action="store_true", help="Open optional settings during the wizard")
@@ -4910,8 +5388,8 @@ def argument_parser():
     parser.add_argument("--hotplug-confirmed", action="store_true", help="Operator independently verified this exact slot supports live physical removal")
     parser.add_argument("--slot", default="", help="Physical slot/bay recorded for optional removal")
     parser.add_argument("--timeout", type=finite_number, default=0.0, help="Per-workload soft deadline seconds, 0=no deadline; child exit is still awaited")
-    parser.add_argument("--selftest-timeout", type=lambda x: finite_number(x, False), default=14400.0,
-                        help="Autonomous test polling deadline seconds, default 14400; expiry is incomplete, not proof of media failure")
+    parser.add_argument("--selftest-timeout", type=parse_selftest_timeout, default=0.0, metavar="auto|SECONDS",
+                        help="Default auto: device estimate +50%% +30 min, minimum 4 h / maximum 7 days; no estimate uses 4 h. Explicit seconds are never extended. Expiry is incomplete, not media failure")
     parser.add_argument("--poll-seconds", type=lambda x: finite_number(x, False), default=30.0)
     parser.add_argument("--heartbeat", type=lambda x: finite_number(x, False), default=15.0)
     parser.add_argument("--max-temperature", type=lambda x: finite_number(x, False), default=None,
@@ -4955,7 +5433,7 @@ def validate_config(config, device=None):
         if not isinstance(value, str) or len(value) > 2000 or any(ord(c) < 32 or ord(c) == 127 for c in value):
             raise CheckError(name + " must be bounded text without control characters")
     for name in ("timeout", "selftest_timeout", "poll_seconds", "heartbeat"):
-        finite_number(getattr(config, name), name == "timeout")
+        finite_number(getattr(config, name), name in ("timeout", "selftest_timeout"))
     if config.max_temperature is not None:
         finite_number(config.max_temperature, False)
     for name in ("sample_bytes", "scratch_bytes"):
@@ -5173,10 +5651,16 @@ def _run_main(argv=None, ui=None):
                 device = probe.discover(config.device, verbose=True)
                 config.device = device.path
                 print_device_card(device, ui)
+                if device.telemetry_limitations and hasattr(runner, "show_diagnostics"):
+                    runner.show_diagnostics()
+                    source = getattr(probe, "last_smart", {}).get("_disktest_smart_argv")
+                    if isinstance(source, list) and source and all(isinstance(arg, str) for arg in source):
+                        ui.text("Verified core evidence from this completed read-only query:")
+                        ui.raw("  $ " + shlex.join(source) + "\n")
                 expect_identity(device, config)
                 # An access/ownership/evidence failure is useful immediately; do
                 # not ask dozens of unrelated setup questions before revealing it.
-                if config.interactive and device.reasons:
+                if config.interactive and (device.reasons or device.selftest_active is True):
                     if config.log_path is not None:
                         configure_logging(config, device, ui, runner)
                     else:
@@ -5184,7 +5668,7 @@ def _run_main(argv=None, ui=None):
                         config.log_setup_done = True
                     initial_policy = derive_policy(device, dataclasses.replace(config, profile="inventory", discard=False, remove="none"))
                     show_blocked(device, config, initial_policy, ui, probe)
-                    ui.text("Resolve the reported access or in-use problem, then start again. The evidence above remains a diagnostic record, not a completed disk test.")
+                    ui.text("Resolve the specific conflict above, then start again. An unresolved identity or diagnostic result is a hold, not a completed disk test or a media-failure verdict.")
                     ui.text("FINAL CONCLUSION - NOT STARTED / HOLD")
                     return 2
                 if config.interactive:
@@ -5213,6 +5697,8 @@ def _run_main(argv=None, ui=None):
                         raise CheckError("No interactive terminal for plan approval. Inspect --plan-only, then use --yes with all required authorization/identity options.")
                     while True:
                         approval = "Collect the diagnostic information above" if policy.profile == "inventory" else "Start this procedure"
+                        if policy.profile != "inventory" and device.telemetry_limitations:
+                            approval = "Start this procedure with the stated SMART limitation"
                         action = ui.question(approval, "no", ("yes", "no", "commands", "settings", "back"),
                             help_text="yes starts only the plan above; no exits; commands shows the exact planned commands; settings changes optional tests/output; " +
                             ("back ends this logged invocation so a different device can get its own safely located log. " if ui.log.active else "back selects the device again. ") +
@@ -5231,6 +5717,8 @@ def _run_main(argv=None, ui=None):
                         # the interactive authorization; --yes alone is not.
                         if config.audited and policy.profile in ("metadata", "hdd", "ssd"):
                             config.allow_destructive = True
+                        if device.telemetry_limitations and policy.profile != "inventory":
+                            config.accept_optional_smart_gap = True
                         break
                     if action != "settings":
                         break
@@ -5246,6 +5734,7 @@ def _run_main(argv=None, ui=None):
                 ui.text("Back to device selection. The selected drive will be checked again.")
                 config.interactive, config.yes, config.audited = True, False, False
                 config.allow_destructive = False
+                config.accept_optional_smart_gap = False
                 config.job_check = "unknown"
                 config.profile = "auto"
                 config.brand = original_brand

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Disktest: terminal-only Linux drive qualification, Python 3.8+.
+"""Disktest: Linux drive qualification with optional evidence logging, Python 3.8+.
 
-No shell evaluation, automatic privilege escalation, persistent test logs, firmware
+No shell evaluation, automatic privilege escalation, firmware
 changes, sector conversion, sanitize, controller resets or speculative repairs.
 Simulation is a separate backend using the same policy/planner/workflow.
 """
@@ -27,11 +27,13 @@ import subprocess
 import sys
 import time
 import textwrap
+import pwd
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 MIB = 1024 ** 2
 GIB = 1024 ** 3
 PROFILES = ("inventory", "read", "metadata", "hdd", "ssd")
@@ -153,7 +155,7 @@ class Config:
     yes: bool = False
     plan_only: bool = False
     simulate: str = ""
-    self_test: str = "short"
+    self_test: str = "both"
     discard: bool = False
     remove: str = "none"
     sample_bytes: int = GIB
@@ -168,9 +170,15 @@ class Config:
     audited: bool = False
     hotplug_confirmed: bool = False
     slot: str = ""
-    recovery: str = "ask"
+    recovery: str = "auto"
     step: bool = False
-    audit_output: str = "readable"
+    audit_output: str = "normal"
+    progress: str = "auto"
+    log_path: Optional[str] = None
+    no_log: bool = False
+    log_level: str = "debug"
+    log_setup_done: bool = False
+    tool_snapshot: Optional[Dict[str, bool]] = field(default=None, repr=False)
     advanced: bool = False
 
 
@@ -213,6 +221,9 @@ class Outcome:
     final_state: str = "unchanged / not established"
     mutation_attempted: bool = False
     partial_io_unknown: bool = False
+    stage_results: List[Dict[str, Any]] = field(default_factory=list)
+    final_health: Dict[str, Any] = field(default_factory=dict)
+    diagnostic_notes: List[str] = field(default_factory=list)
 
 
 def safe_text(value):
@@ -228,6 +239,654 @@ def safe_output(text):
             return char
         return ("\\x%02x" if value <= 255 else "\\u%04x" if value <= 65535 else "\\U%08x") % value
     return "".join(escaped(char) for char in str(text))
+
+
+# Optional evidence logging. This fragment uses the program's existing stdlib
+# imports, CheckError, and safe_output; no third-party package is required.
+
+LOG_LEVELS = ("readable", "normal", "native", "debug")
+LOG_CATEGORIES = ("display", "native", "debug", "progress")
+
+
+def suggested_log_name(brand, model, serial):
+    """Portable identity-derived filename; its components never become paths."""
+    import unicodedata
+
+    def component(value, fallback, limit):
+        original = str(value or "")
+        plain = unicodedata.normalize("NFKD", original).encode("ascii", "ignore").decode("ascii")
+        clean = re.sub(r"[^A-Za-z0-9_-]+", "_", plain)
+        clean = re.sub(r"_+", "_", clean).strip("_-") or fallback
+        if len(clean) > limit:
+            clean = clean[:limit - 9].rstrip("_-") + "_" + hashlib.sha256(original.encode("utf-8", "surrogatepass")).hexdigest()[:8]
+        return clean
+
+    return "_".join((component(brand, "UNKNOWN-BRAND", 32),
+                     component(model, "UNKNOWN-MODEL", 80),
+                     component(serial, "UNKNOWN-SERIAL", 64))) + ".log.txt"
+
+
+class EvidenceLog:
+    """Opt-in, exclusive, plain-text evidence with an independent detail level.
+
+    Before open(), a bounded in-memory prelude retains all categories. It does
+    not touch a filesystem. A declined log is discarded. If the prelude exceeds
+    either bound, open() refuses to claim a complete beginning for this attempt.
+
+    The caller must validate the held parent directory against the current disk
+    using directory_guard(fd, stat), both at open and after target changes.
+    Guards may raise CheckError or return False. A successful guard may return
+    None. The log is not a tamper-proof or crash-proof audit system.
+    """
+    def __init__(self, level="debug", max_buffer_bytes=4 * 1024 * 1024,
+                 max_buffer_records=4096):
+        if type(max_buffer_bytes) is not int or max_buffer_bytes <= 0:
+            raise CheckError("Log prelude byte limit must be a positive integer")
+        if type(max_buffer_records) is not int or max_buffer_records <= 0:
+            raise CheckError("Log prelude record limit must be a positive integer")
+        self.fd = None
+        self.directory_fd = None
+        self.path = ""
+        self.filename = ""
+        self.failed = False
+        self.failure_reason = ""
+        self.closed = False
+        self.closed_cleanly = False
+        self.discarded = False
+        self.prelude_truncated = False
+        self.max_buffer_bytes = max_buffer_bytes
+        self.max_buffer_records = max_buffer_records
+        self.buffered_bytes = 0
+        self._prelude = []
+        self.bytes_written = 0
+        self._file_identity = None
+        self._owner = None
+        self._level = "debug"
+        self.level = level
+
+    @property
+    def active(self):
+        return self.fd is not None and not self.closed
+
+    @property
+    def buffered_records(self):
+        return len(self._prelude)
+
+    @property
+    def level(self):
+        return self._level
+
+    @level.setter
+    def level(self, value):
+        if value not in LOG_LEVELS:
+            raise CheckError("Unknown log detail; choose readable, normal, native or debug")
+        previous = self._level
+        self._level = value
+        if self.active and previous != value:
+            self.write("\n[%s] LOG DETAIL: %s -> %s\n" % (self._stamp(), previous, value))
+
+    @staticmethod
+    def _stamp():
+        return datetime.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S %Z")
+
+    def _accept(self, category):
+        return category in ("display", "progress") or self.level == "debug" or (
+            category == "native" and self.level in ("normal", "native"))
+
+    def _fail(self, reason, cause=None):
+        self.failed = True
+        self.failure_reason = "Evidence log failed: " + str(reason)
+        error = CheckError(self.failure_reason + "; stop further workload. The existing file may contain only a partial record.")
+        if cause is None:
+            raise error
+        raise error from cause
+
+    def _verify_file(self):
+        """Detect lost/replaced/modified destinations before extending evidence."""
+        if self.failed:
+            raise CheckError(self.failure_reason + "; logging remains blocked")
+        if not self.active:
+            raise CheckError("Evidence log is not open")
+        try:
+            if os.readlink("/proc/self/fd/" + str(self.directory_fd)) != str(Path(self.path).parent):
+                raise CheckError("the log parent directory was moved or detached from its selected path")
+            current = os.fstat(self.fd)
+            entry = os.stat(self.filename, dir_fd=self.directory_fd, follow_symlinks=False)
+            identity = (current.st_dev, current.st_ino)
+            if not stat.S_ISREG(current.st_mode) or not stat.S_ISREG(entry.st_mode):
+                raise CheckError("the destination is no longer a regular file")
+            if identity != self._file_identity or (entry.st_dev, entry.st_ino) != identity:
+                raise CheckError("the named log file was replaced or moved")
+            if current.st_nlink != 1 or current.st_size != self.bytes_written:
+                raise CheckError("the log was unlinked, linked elsewhere or its size changed externally")
+            if (current.st_uid, current.st_gid) != self._owner or stat.S_IMODE(current.st_mode) != 0o600:
+                raise CheckError("log ownership or private permissions changed")
+        except (OSError, ValueError, CheckError) as exc:
+            self._fail(str(exc), exc)
+
+    def _write_bytes(self, data):
+        self._verify_file()
+        view = memoryview(data)
+        offset = 0
+        try:
+            while offset < len(view):
+                try:
+                    count = os.write(self.fd, view[offset:])
+                except InterruptedError:
+                    continue
+                if not isinstance(count, int) or count <= 0:
+                    raise OSError(errno.EIO, "log write made no progress")
+                self.bytes_written += count
+                offset += count
+        except (OSError, ValueError) as exc:
+            self._fail(str(exc), exc)
+
+    def write(self, text, category="display"):
+        """Preserve chunk/newline structure; controls are visible escapes."""
+        if category not in LOG_CATEGORIES:
+            raise CheckError("Unknown evidence-log category: " + str(category))
+        if self.discarded:
+            return
+        if self.failed:
+            raise CheckError(self.failure_reason + "; logging remains blocked")
+        if self.closed:
+            raise CheckError("Evidence log was already closed; later evidence cannot be recorded")
+        if self.active and not self._accept(category):
+            return
+        data = safe_output(text).encode("utf-8")
+        if not data:
+            return
+        if self.active:
+            self._write_bytes(data)
+            return
+        if self.prelude_truncated:
+            return
+        if self.buffered_bytes + len(data) > self.max_buffer_bytes or len(self._prelude) >= self.max_buffer_records:
+            self.prelude_truncated = True
+            self._prelude.clear()
+            self.buffered_bytes = 0
+            return
+        self._prelude.append((category, data))
+        self.buffered_bytes += len(data)
+
+    def open(self, path, directory_guard, owner=None):
+        """Create one new private file after validating its opened directory.
+
+        Existing files, symlink components and final symlinks are never followed
+        or overwritten. owner, if supplied, is a caller-verified (uid, gid) pair;
+        this class does not trust SUDO_* or infer another user's identity.
+        """
+        if self.active or self.closed or self.discarded or self.failed:
+            raise CheckError("This evidence-log session cannot open another destination")
+        if self.prelude_truncated:
+            raise CheckError("Initial evidence exceeded the bounded pre-log buffer. A complete log cannot be created for this attempt; no log file was created.")
+        if not callable(directory_guard):
+            raise CheckError("A target-filesystem safety check is required before creating a log")
+        if owner is not None and (not isinstance(owner, tuple) or len(owner) != 2 or
+                                  any(type(n) is not int or not 0 <= n <= 2 ** 32 - 2 for n in owner)):
+            raise CheckError("Log owner must be an explicitly verified nonnegative (uid, gid) pair")
+        try:
+            value = os.fspath(path)
+        except TypeError as exc:
+            raise CheckError("Log destination must be a filesystem path") from exc
+        if not isinstance(value, str) or not value.strip() or any(not c.isprintable() for c in value):
+            raise CheckError("Log destination must be a nonempty path without control characters")
+        if value.endswith(os.sep):
+            raise CheckError("Log destination must include a filename")
+        absolute = os.path.abspath(value)
+        parts = Path(absolute).parts
+        if len(parts) < 2 or parts[-1] in (".", ".."):
+            raise CheckError("Log destination must include a filename")
+        if not hasattr(os, "O_NOFOLLOW") or not hasattr(os, "O_DIRECTORY"):
+            raise CheckError("Safe log creation requires no-follow directory descriptors")
+        directory = None
+        descriptor = None
+        created = False
+        try:
+            directory = os.open(os.sep, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+            for component in parts[1:-1]:
+                child = os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,
+                                dir_fd=directory)
+                os.close(directory)
+                directory = child
+            if directory_guard(directory, os.fstat(directory)) is False:
+                raise CheckError("Log directory is not confirmed separate from the tested disk")
+            descriptor = os.open(parts[-1], os.O_WRONLY | os.O_CREAT | os.O_EXCL |
+                                 os.O_NOFOLLOW | os.O_CLOEXEC, 0o600, dir_fd=directory)
+            created = True
+            file_stat = os.fstat(descriptor)
+            if not stat.S_ISREG(file_stat.st_mode) or file_stat.st_nlink != 1:
+                raise CheckError("New log destination is not a private regular file")
+            os.fchmod(descriptor, 0o600)
+            if owner is not None:
+                os.fchown(descriptor, owner[0], owner[1])
+            file_stat = os.fstat(descriptor)
+            expected_owner = owner or (file_stat.st_uid, file_stat.st_gid)
+            if (file_stat.st_uid, file_stat.st_gid) != expected_owner:
+                raise CheckError("New log ownership was not established")
+        except BaseException as exc:
+            if descriptor is not None:
+                os.close(descriptor)
+            if directory is not None:
+                os.close(directory)
+            if created:
+                self.failed = True
+                self.failure_reason = "Requested log creation failed after creating the new file: " + str(exc)
+            if isinstance(exc, (KeyboardInterrupt, SystemExit, Cancelled)):
+                raise
+            if not isinstance(exc, (OSError, ValueError, OverflowError, CheckError)):
+                raise
+            suffix = " A new empty file may remain; it will never be overwritten automatically." if created else " No log file was created."
+            raise CheckError("Cannot create evidence log %s: %s.%s" % (safe_output(absolute), exc, suffix)) from exc
+        self.fd, self.directory_fd = descriptor, directory
+        self.path, self.filename = absolute, parts[-1]
+        self._file_identity = (file_stat.st_dev, file_stat.st_ino)
+        self._owner = expected_owner
+        prelude = self._prelude
+        self._prelude = []
+        self.buffered_bytes = 0
+        self.write("DISKTEST EVIDENCE LOG\nCreated: %s\nDetail: %s\n" % (self._stamp(), self.level))
+        self.write("Plain UTF-8; terminal controls are escaped. Buffered setup records follow in their original order.\n\n")
+        for category, data in prelude:
+            if self._accept(category):
+                self._write_bytes(data)
+        self.write("\n[%s] LOG OPENED: %s\n" % (self._stamp(), self.path))
+        self.checkpoint()
+        try:
+            os.fsync(self.directory_fd)  # Persist the newly created directory entry too.
+        except (OSError, ValueError) as exc:
+            self._fail("cannot synchronize the new log directory entry: " + str(exc), exc)
+        return self.path
+
+    def validate_location(self, directory_guard):
+        """Revalidate for the current target, especially after Back/reselection."""
+        if not self.active:
+            return
+        self._verify_file()
+        try:
+            if not callable(directory_guard) or directory_guard(self.directory_fd, os.fstat(self.directory_fd)) is False:
+                raise CheckError("Log directory is not confirmed separate from the current tested disk")
+        except (OSError, ValueError, CheckError) as exc:
+            self._fail(str(exc), exc)
+
+    def checkpoint(self):
+        """Synchronize evidence at stage boundaries rather than each chunk."""
+        if not self.active:
+            return
+        self._verify_file()
+        try:
+            os.fsync(self.fd)
+        except (OSError, ValueError) as exc:
+            self._fail(str(exc), exc)
+
+    def discard(self):
+        if self.active:
+            raise CheckError("An active requested evidence log cannot be silently disabled")
+        self._prelude.clear()
+        self.buffered_bytes = 0
+        self.discarded = True
+
+    def close(self):
+        if self.closed:
+            return self.closed_cleanly
+        try:
+            if self.active and not self.failed:
+                self.write("\n[%s] LOG CLOSED. Qualification outcome and limitations are reported above.\n" % self._stamp())
+                self.checkpoint()
+                self.closed_cleanly = True
+        finally:
+            if self.fd is not None:
+                os.close(self.fd)
+                self.fd = None
+            if self.directory_fd is not None:
+                os.close(self.directory_fd)
+                self.directory_fd = None
+            self._prelude.clear()
+            self.buffered_bytes = 0
+            self.closed = True
+        return self.closed_cleanly
+
+
+# Linux log-destination verification. Reads procfs/sysfs only; never opens a
+# block device. The caller supplies the already-held parent directory FD.
+
+
+def _log_read_kernel(path, limit=65536):
+    try:
+        with open(str(path), "r", encoding="utf-8", errors="surrogateescape") as stream:
+            value = stream.read(limit + 1)
+    except (OSError, ValueError) as exc:
+        raise CheckError("Cannot establish log backing from %s: %s" % (path, exc))
+    if len(value) > limit:
+        raise CheckError("Log backing evidence exceeds its bounded input limit: %s" % path)
+    return value
+
+
+def _log_optional_kernel(path):
+    try:
+        os.stat(str(path))
+    except FileNotFoundError:
+        return None
+    except OSError as exc:
+        raise CheckError("Cannot inspect log backing evidence %s: %s" % (path, exc))
+    return _log_read_kernel(path, 4096).strip()
+
+
+def _log_entries(path, limit=4096):
+    try:
+        result = []
+        with os.scandir(str(path)) as entries:
+            for entry in entries:
+                if len(result) >= limit:
+                    raise CheckError("Log backing topology exceeds its inspection limit: %s" % path)
+                result.append(entry.name)
+        return sorted(result)
+    except OSError as exc:
+        raise CheckError("Cannot enumerate log backing topology %s: %s" % (path, exc))
+
+
+def _log_unescape_mount(value):
+    """Decode exactly the four escapes emitted for proc mount path fields."""
+    escapes = {"040": " ", "011": "\t", "012": "\n", "134": "\\"}
+    if re.search(r"\\(?!040|011|012|134)", value):
+        raise CheckError("Unrecognized escape in log mount evidence")
+    return re.sub(r"\\(040|011|012|134)", lambda match: escapes[match.group(1)], value)
+
+
+def _log_mount_records(text):
+    records = {}
+    for line in text.splitlines():
+        fields = line.split()
+        try:
+            separator = fields.index("-")
+        except ValueError:
+            raise CheckError("Malformed mountinfo while checking log destination")
+        if (separator < 6 or len(fields) != separator + 4
+                or not re.fullmatch(r"[0-9]+", fields[0])
+                or not re.fullmatch(r"[0-9]+", fields[1])
+                or not re.fullmatch(r"[0-9]+:[0-9]+", fields[2])):
+            raise CheckError("Malformed mountinfo while checking log destination")
+        mount_id = int(fields[0])
+        root, point = (_log_unescape_mount(fields[index]) for index in (3, 4))
+        if (mount_id <= 0 or mount_id in records or not root.startswith("/")
+                or not point.startswith("/") or "\0" in root + point
+                or os.path.normpath(point) != point):
+            raise CheckError("Ambiguous mountinfo while checking log destination")
+        records[mount_id] = {
+            "mount_id": mount_id, "major_minor": fields[2], "root": root,
+            "mountpoint": point, "fstype": fields[separator + 1],
+            "options": fields[5].split(",") + fields[separator + 3].split(","),
+        }
+    return records
+
+
+def _log_fd_mount(parent_fd, parent_stat, proc_root):
+    base = Path(proc_root) / "self"
+    info = _log_read_kernel(base / "fdinfo" / str(parent_fd))
+    ids = re.findall(r"^mnt_id:\s*([0-9]+)\s*$", info, re.MULTILINE)
+    if len(ids) != 1:
+        raise CheckError("Held log directory has no unique kernel mount ID")
+    mount_id = int(ids[0])
+    records = _log_mount_records(_log_read_kernel(base / "mountinfo", 16 * 1024 * 1024))
+    if mount_id not in records:
+        raise CheckError("Held log directory mount is absent or changed; select another destination")
+    record = records[mount_id]
+    major_minor = "%s:%s" % (os.major(parent_stat.st_dev), os.minor(parent_stat.st_dev))
+    if record["major_minor"] != major_minor:
+        raise CheckError("Held log directory and mount backing disagree")
+    try:
+        actual = os.readlink(str(base / "fd" / str(parent_fd)))
+    except OSError as exc:
+        raise CheckError("Cannot resolve the held log directory: %s" % exc)
+    if (not actual.startswith("/") or actual.endswith(" (deleted)")
+            or os.path.normpath(actual) != actual
+            or os.path.commonpath((actual, record["mountpoint"])) != record["mountpoint"]):
+        raise CheckError("Held log directory path cannot be matched to its mount")
+    if "ro" in record["options"]:
+        raise CheckError("Log destination filesystem is read-only")
+    return record
+
+
+def _log_block_node(major_minor, sys_root):
+    if not isinstance(major_minor, str) or not re.fullmatch(r"[0-9]{1,10}:[0-9]{1,10}", major_minor):
+        raise CheckError("No valid kernel block identity for log backing comparison")
+    root = Path(sys_root).resolve()
+    try:
+        node = (root / "dev" / "block" / major_minor).resolve(strict=True)
+        node.relative_to(root / "devices")
+        subsystem = (node / "subsystem").resolve(strict=True).name
+    except (OSError, RuntimeError, ValueError) as exc:
+        raise CheckError("Unresolved block backing %s: %s" % (major_minor, exc))
+    if subsystem != "block" or _log_read_kernel(node / "dev", 4096).strip() != major_minor:
+        raise CheckError("Kernel block identity changed while checking log destination")
+    return node
+
+
+def _log_block_backing(major_minor, sys_root="/sys"):
+    """Physical identities exposed by Linux, including partitions and dm/md.
+
+    Unknown virtual leaves (loop, network block, etc.) are not independent disks.
+    WWIDs catch visible aliases; NVMe namespaces share a controller identity.
+    Hardware-hidden sharing cannot be proved from Linux and remains a boundary.
+    """
+    root = Path(sys_root).resolve()
+    cache, visiting = {}, set()
+
+    def walk(number):
+        if number in cache:
+            return cache[number]
+        if number in visiting or len(visiting) >= 64 or len(cache) >= 4096:
+            raise CheckError("Cyclic or excessive log backing dependencies")
+        visiting.add(number)
+        node = _log_block_node(number, root)
+        partition = _log_optional_kernel(node / "partition")
+        if partition is not None:
+            if not re.fullmatch(r"[1-9][0-9]*", partition):
+                raise CheckError("Invalid partition identity in log backing topology")
+            parent_number = None
+            for ancestor in node.parents:
+                if ancestor == root / "devices" or ancestor == root:
+                    break
+                subsystem = ancestor / "subsystem"
+                if (subsystem.is_symlink() and subsystem.resolve().name == "block"
+                        and (ancestor / "dev").is_file()):
+                    parent_number = _log_read_kernel(ancestor / "dev", 4096).strip()
+                    if _log_block_node(parent_number, root) != ancestor:
+                        raise CheckError("Partition parent changed during log safety check")
+                    break
+            if not parent_number:
+                raise CheckError("Partition has no proven whole-disk parent for log safety")
+            result = walk(parent_number)
+        else:
+            slave_names = _log_entries(node / "slaves")
+            virtual = (root / "devices" / "virtual") in node.parents
+            if virtual and not re.fullmatch(r"(?:dm-[0-9]+|md[0-9]+)", node.name):
+                raise CheckError("Unresolved virtual block backing for log destination: " + node.name)
+            if slave_names:
+                result = set()
+                for name in slave_names:
+                    child = (node / "slaves" / name).resolve(strict=True)
+                    child_number = _log_read_kernel(child / "dev", 4096).strip()
+                    if child != _log_block_node(child_number, root):
+                        raise CheckError("Block slave changed during log safety check")
+                    result.update(walk(child_number))
+            else:
+                if virtual:
+                    raise CheckError("Virtual block device has no proven physical slaves: " + node.name)
+                result = {"block:" + number, "path:" + str(node)}
+                for attribute in (node / "wwid", node / "device" / "wwid"):
+                    wwid = _log_optional_kernel(attribute)
+                    if wwid:
+                        result.add("wwid:" + wwid.lower())
+                if re.fullmatch(r"nvme[0-9]+(?:c[0-9]+)?n[0-9]+", node.name):
+                    controllers = []
+                    for ancestor in node.parents:
+                        if ancestor == root / "devices" or ancestor == root:
+                            break
+                        subsystem = ancestor / "subsystem"
+                        if (re.fullmatch(r"nvme[0-9]+", ancestor.name)
+                                and subsystem.is_symlink() and subsystem.resolve().name == "nvme"):
+                            controllers.append(ancestor)
+                    if len(controllers) != 1:
+                        raise CheckError("NVMe physical-controller backing cannot be established for log safety")
+                    result.add("nvme-controller:" + str(controllers[0]))
+        visiting.remove(number)
+        cache[number] = set(result)
+        return cache[number]
+
+    try:
+        return walk(major_minor)
+    except (OSError, RuntimeError, ValueError) as exc:
+        raise CheckError("Cannot complete log block backing inspection: %s" % exc)
+
+
+def _log_target_backing(device, sys_root):
+    generic = (getattr(device, "peripheral", "disk") == "generic"
+               or bool(getattr(device, "sg", "")) and device.sg == device.path)
+    if not generic:
+        node = _log_block_node(getattr(device, "major_minor", ""), sys_root)
+        if getattr(device, "sys_path", "") and node != Path(device.sys_path).resolve():
+            raise CheckError("Selected disk identity changed before log creation")
+        return _log_block_backing(device.major_minor, sys_root)
+    root = Path(sys_root).resolve()
+    number = getattr(device, "major_minor", "")
+    if not re.fullmatch(r"[0-9]{1,10}:[0-9]{1,10}", number):
+        raise CheckError("Generic disk has no valid character-device mapping for log safety")
+    try:
+        endpoint = (root / "dev" / "char" / number).resolve(strict=True)
+        endpoint.relative_to(root / "devices")
+        if _log_read_kernel(endpoint / "dev", 4096).strip() != number:
+            raise CheckError("Generic disk identity changed before log creation")
+        scsi = (endpoint / "device").resolve(strict=True)
+        scsi.relative_to(root / "devices")
+        if not getattr(device, "sys_path", "") or scsi != Path(device.sys_path).resolve():
+            raise CheckError("Generic disk SCSI mapping changed before log creation")
+        children = _log_entries(scsi / "block")
+        if not children:
+            raise CheckError("Generic disk has no exposed block endpoint; disk-backed log independence is unproved")
+        result = set()
+        for name in children:
+            node = (scsi / "block" / name).resolve(strict=True)
+            child_number = _log_read_kernel(node / "dev", 4096).strip()
+            if node != _log_block_node(child_number, root):
+                raise CheckError("Generic-to-block mapping changed before log creation")
+            result.update(_log_block_backing(child_number, root))
+        return result
+    except (OSError, RuntimeError, ValueError) as exc:
+        raise CheckError("Generic disk backing cannot be proved for this log destination: %s" % exc)
+
+
+def _log_ext_journal_backing(filesystem_number, sys_root, proc_root):
+    """Conservatively include every visible JBD2 journal, including externals.
+
+    ext4 mountinfo omits the external-journal device. A named internal journal
+    can be mapped through its '-<inode>' suffix; an external journal uses only
+    the device name. Unknown/ambiguous entries are a hold, never ignored.
+    """
+    root = Path(sys_root).resolve()
+    filesystem_node = _log_block_node(filesystem_number, root)
+    task = _log_optional_kernel(root / "fs" / "ext4" / filesystem_node.name / "journal_task")
+    if task == "<none>":
+        return set()
+    if task is not None and not re.fullmatch(r"[1-9][0-9]*", task):
+        raise CheckError("Log filesystem journal status is not established")
+    journals = _log_entries(Path(proc_root) / "fs" / "jbd2")
+    if not journals:
+        raise CheckError("No visible JBD2 journal evidence for the log filesystem")
+    blocks = {}
+    for number in _log_entries(root / "dev" / "block"):
+        node = _log_block_node(number, root)
+        blocks.setdefault(node.name, []).append(number)
+    backing = set()
+    for journal in journals:
+        candidates = []
+        for name, numbers in blocks.items():
+            if journal == name or (journal.startswith(name + "-")
+                                   and journal[len(name) + 1:].isdigit()):
+                candidates.extend(numbers)
+        if len(candidates) != 1:
+            raise CheckError("JBD2 journal backing is unresolved or ambiguous: " + journal)
+        backing.update(_log_block_backing(candidates[0], root))
+    return backing
+
+
+def log_directory_guard(parent_fd, parent_stat, device, simulated=False,
+                        sys_root="/sys", proc_root="/proc"):
+    """Reject a log destination that can write to the selected physical disk.
+
+    Call before file creation and again before preflight/target reselection.
+    The held FD and its mount ID establish the actual filesystem, including bind
+    mounts. Unresolved backing is a hold. Simulations only bypass real topology.
+    Results describe the checked mount; tmpfs/ramfs logs are volatile.
+    """
+    try:
+        actual = os.fstat(parent_fd)
+    except OSError as exc:
+        raise CheckError("Cannot inspect held log directory: %s" % exc)
+    if (not stat.S_ISDIR(actual.st_mode) or not stat.S_ISDIR(parent_stat.st_mode)
+            or (actual.st_dev, actual.st_ino) != (parent_stat.st_dev, parent_stat.st_ino)):
+        raise CheckError("Held log destination is not the verified directory")
+    if simulated:
+        return {"fstype": "simulation", "volatile": False, "backing": ()}
+    record = _log_fd_mount(parent_fd, actual, proc_root)
+    fs = record["fstype"]
+    if os.major(actual.st_dev) == 0:
+        if fs not in ("tmpfs", "ramfs"):
+            raise CheckError("Log filesystem %s has unresolved backing; use an independent local disk or tmpfs" % fs)
+        return {"fstype": fs, "volatile": True, "backing": (), "mount_id": record["mount_id"]}
+    if fs not in ("ext2", "ext3", "ext4", "xfs", "vfat", "msdos", "exfat", "ntfs3"):
+        raise CheckError("Log filesystem %s is not supported by the backing safety check" % fs)
+    external_keys = {"logdev", "rtdev", "journal_dev", "journal_path"}
+    if any(option.split("=", 1)[0] in external_keys for option in record["options"]):
+        raise CheckError("Log filesystem declares an external journal/log/realtime device; select another destination")
+    target = _log_target_backing(device, sys_root)
+    backing = _log_block_backing(record["major_minor"], sys_root)
+    if fs in ("ext3", "ext4"):
+        backing.update(_log_ext_journal_backing(record["major_minor"], sys_root, proc_root))
+    if not target or not backing:
+        raise CheckError("Physical independence of log destination and test disk was not established")
+    if target.intersection(backing):
+        raise CheckError("Log destination shares physical backing with the selected test disk; choose another disk")
+    # Re-read mount association after topology inspection. An unmount/overmount
+    # must not turn a previous successful lookup into permission to create.
+    again = _log_fd_mount(parent_fd, os.fstat(parent_fd), proc_root)
+    if again != record:
+        raise CheckError("Log mount changed during its safety check")
+    return {"fstype": fs, "volatile": False, "backing": tuple(sorted(backing)),
+            "mount_id": record["mount_id"]}
+
+
+def verified_log_owner(parent_stat, environ=None, euid=None, pwd_lookup=None):
+    """Return a strictly verified sudo caller owner; otherwise retain EUID owner.
+
+    This does not grant permission or validate a directory path. EvidenceLog
+    applies the result only to its newly and exclusively created regular file.
+    """
+    if euid is None:
+        euid = os.geteuid()
+    if euid != 0:
+        return None
+    environ = os.environ if environ is None else environ
+    uid_text, gid_text, user = (environ.get(key, "") for key in ("SUDO_UID", "SUDO_GID", "SUDO_USER"))
+    if (not isinstance(uid_text, str) or not isinstance(gid_text, str)
+            or not re.fullmatch(r"[0-9]{1,10}", uid_text)
+            or not re.fullmatch(r"[0-9]{1,10}", gid_text)
+            or not isinstance(user, str) or not user):
+        return None
+    uid, gid = int(uid_text), int(gid_text)
+    if not (0 < uid < 2 ** 32 - 1 and 0 < gid < 2 ** 32 - 1) or parent_stat.st_uid != uid:
+        return None
+    if pwd_lookup is None:
+        import pwd
+        pwd_lookup = pwd.getpwuid
+    try:
+        account = pwd_lookup(uid)
+    except (KeyError, OSError, OverflowError, ValueError):
+        return None
+    if account.pw_uid != uid or account.pw_gid != gid or account.pw_name != user:
+        return None
+    return uid, gid
+
 
 
 def size_text(n):
@@ -305,20 +964,146 @@ def selftest_percent(obj, protocol):
     return None
 
 
+def display_cells(value):
+    """Conservative terminal cells, without a third-party width dependency."""
+    count = 0
+    for char in str(value):
+        if unicodedata.combining(char):
+            continue
+        count += 2 if unicodedata.east_asian_width(char) in ("W", "F") else 1
+    return count
+
+
+def clip_cells(value, width):
+    result, used = [], 0
+    for char in str(value):
+        cells = 0 if unicodedata.combining(char) else 2 if unicodedata.east_asian_width(char) in ("W", "F") else 1
+        if used + cells > max(0, width):
+            break
+        result.append(char)
+        used += cells
+    return "".join(result)
+
+
+def wrap_cells(value, width, initial_indent="", subsequent_indent=""):
+    """Wrap prose by cells; keep every character, including long identifiers."""
+    width = max(1, width)
+    result, line = [], initial_indent
+    prefix = initial_indent
+    for word in str(value).split():
+        separator = " " if display_cells(line) > display_cells(prefix) else ""
+        if display_cells(line + separator + word) <= width:
+            line += separator + word
+            continue
+        if line != prefix:
+            result.append(line)
+            prefix = subsequent_indent
+            line = prefix
+        while display_cells(prefix + word) > width:
+            room = max(1, width - display_cells(prefix))
+            part = clip_cells(word, room)
+            if not part:
+                part = word[0]
+            result.append(prefix + part)
+            word = word[len(part):]
+            prefix = subsequent_indent
+            line = prefix
+        line += word
+    if line != prefix or not result:
+        result.append(line)
+    return result
+
+
+def compact_transfer(done, total, elapsed, width, label="Transfer"):
+    def amount(value):
+        for unit, divisor in (("TiB", 1024 ** 4), ("GiB", 1024 ** 3), ("MiB", 1024 ** 2), ("KiB", 1024)):
+            if value >= divisor:
+                return ("%.2f" % (value / divisor)).rstrip("0").rstrip(".") + unit
+        return str(value) + "B"
+    def duration(seconds):
+        seconds = max(0, int(seconds))
+        if seconds >= 3600:
+            return "%dh%02dm" % (seconds // 3600, seconds // 60 % 60)
+        return "%dm%02ds" % (seconds // 60, seconds % 60)
+    bounded = max(0, min(done, total))
+    fraction = bounded / total if total else 0.0
+    valid_time = isinstance(elapsed, (int, float)) and math.isfinite(elapsed) and elapsed > 0
+    eta = "?" if not valid_time or done <= 0 else "~" + duration((total - bounded) * elapsed / done)
+    percent = "%5.1f%%" % (fraction * 100)
+    sizes = amount(done) + "/" + amount(total)
+    rate = amount(int(done / elapsed)) + "/s" if valid_time and done > 0 else "rate ?"
+    bar_size = 16 if width >= 100 else 10
+    filled = int(fraction * bar_size)
+    bar = "[" + "#" * filled + "-" * (bar_size - filled) + "]"
+    candidates = (
+        "%s %s %s %s %s ETA %s | %s elapsed" % (label, bar, percent, sizes, rate, eta, duration(elapsed) if valid_time else "?"),
+        "%s %s %s %s %s ETA %s" % (label, bar, percent, sizes, rate, eta),
+        "%s %s %s %s ETA %s" % (label, percent, sizes, rate, eta),
+        "%s %s ETA %s" % (percent, sizes, eta),
+        "%s ETA %s" % (percent, eta),
+    )
+    return next((item for item in candidates if display_cells(item) <= width), clip_cells(candidates[-1], width))
+
+
 class UI:
-    """Append-only, printable terminal output. Detailed evidence is opt-in."""
-    def __init__(self, color="auto", stream=None, output="readable"):
-        self.stream = stream or sys.stdout
+    """Readable evidence with one optional live row and an independent plain log."""
+    def __init__(self, color="auto", stream=None, output="normal", progress="auto", log=None):
+        self.stream = stream if stream is not None else sys.stdout
         self.output_failed = False
+        self.log_failed = False
+        self.log = log
         self.output = output
         self.quiet_depth = 0
-        self.width = max(40, min(100, shutil.get_terminal_size((80, 24)).columns))
-        self.color = color == "always" or (color == "auto" and self.stream.isatty()
-                                            and "NO_COLOR" not in os.environ)
+        self.color_mode = color
+        self.progress_mode = progress
+        self.width = 80
+        self.height = 24
+        self.color = False
+        self.live = False
+        self._line_open = False
+        self._progress_active = False
+        self._progress_width = None
+        self._progress_last = ""
+        self._progress_log_last = ""
+        self._progress_last_shown = None
+        self._progress_last_logged = None
+        self._last_transfer_at = None
+        self._refresh_terminal()
 
     @property
     def debug(self):
         return self.output in ("debug", "full")
+
+    @property
+    def show_native(self):
+        return self.output in ("normal", "native", "debug", "full")
+
+    def _refresh_terminal(self):
+        try:
+            tty = bool(self.stream.isatty())
+        except (AttributeError, OSError, ValueError):
+            tty = False
+        try:
+            size = os.get_terminal_size(self.stream.fileno()) if tty else shutil.get_terminal_size((80, 24))
+        except (AttributeError, OSError, ValueError):
+            size = shutil.get_terminal_size((80, 24))
+        self.width = max(1, min(120, size.columns))
+        self.height = max(1, size.lines)
+        term = os.environ.get("TERM", "").lower()
+        known_ansi = term.startswith(("xterm", "screen", "tmux", "rxvt", "linux", "ansi", "vt100", "vt102", "vt220", "cygwin", "foot", "alacritty", "wezterm", "kitty", "st-"))
+        auto_color = tty and known_ansi and not term.startswith(("vt100", "vt102", "vt220")) and "NO_COLOR" not in os.environ
+        self.color = self.color_mode == "always" or (self.color_mode == "auto" and auto_color)
+        self.live = tty and known_ansi and self.progress_mode != "plain" and self.width >= 32 and self.height >= 3
+
+    def _terminal_text(self, text):
+        encoding = getattr(self.stream, "encoding", None) or "utf-8"
+        try:
+            return str(text).encode(encoding, "backslashreplace").decode(encoding)
+        except LookupError:
+            return str(text).encode("ascii", "backslashreplace").decode("ascii")
+
+    def _style(self, value, code):
+        return "\033[" + code + "m" + value + "\033[0m" if self.color else value
 
     @contextlib.contextmanager
     def inspection(self):
@@ -330,9 +1115,12 @@ class UI:
 
     def _fallback(self, text):
         try:
-            sys.stderr.write(safe_output(text))
-            sys.stderr.flush()
-        except (OSError, ValueError):
+            stream = sys.stderr
+            encoding = getattr(stream, "encoding", None) or "utf-8"
+            clean = safe_output(text).encode(encoding, "backslashreplace").decode(encoding)
+            stream.write(clean)
+            stream.flush()
+        except (AttributeError, OSError, ValueError, LookupError):
             pass
 
     def _emit(self, text):
@@ -340,91 +1128,238 @@ class UI:
             self._fallback(text)
             return
         try:
+            text = self._terminal_text(text)
             self.stream.write(text)
             self.stream.flush()
+            if text:
+                self._line_open = not text.endswith("\n")
         except (OSError, ValueError) as exc:
             self.output_failed = True
+            self._progress_active = False
             self._fallback("AUDIT OUTPUT FAILED: stopping the active command; no later command is permitted.\n")
             raise CheckError("Terminal audit output failed: " + str(exc)) from exc
 
-    def text(self, text="", indent=""):
-        if self.quiet_depth and not self.debug:
+    def record(self, text, category="display"):
+        """Log before filtering/wrapping; terminal controls never reach the file."""
+        if self.log is None or self.log_failed:
             return
-        for line in str(text).splitlines() or [""]:
-            clean = safe_text(line)
+        if self.quiet_depth and category in ("display", "native"):
+            category = "debug"
+        try:
+            self.log.write(safe_output(text), category=category)
+        except (CheckError, OSError, ValueError) as exc:
+            self.log_failed = True
+            self.output_failed = True
+            self._progress_active = False
+            self._fallback("AUDIT LOG FAILED: stopping the active command; no later command is permitted.\n")
+            raise CheckError("Evidence log failed: " + str(exc)) from exc
+
+    def log_native(self, text, machine=False, stream="stdout"):
+        # Exact command/stream boundaries are supplied by Runner. Do not inject
+        # prefixes into split UTF-8/native chunks, which would alter their lines.
+        self.record(text, "debug" if machine or self.quiet_depth else "native")
+
+    def finish_progress(self, log=True):
+        if log and self._progress_last and self._progress_last != self._progress_log_last:
+            self.record(self._stamp() + " progress " + self._progress_last + "\n", "progress")
+            self._progress_log_last = self._progress_last
+        if self._progress_active:
+            self._emit("\n")
+        self._progress_active = False
+        self._progress_width = None
+        self._progress_last = ""
+        self._progress_last_shown = None
+        self._progress_last_logged = None
+        self._progress_log_last = ""
+        self._last_transfer_at = None
+
+    def _begin_output(self):
+        self.finish_progress()
+        self._refresh_terminal()
+        if self._line_open:
+            self._emit("\n")
+
+    def _stamp(self):
+        return "[" + datetime.datetime.now().astimezone().strftime("%H:%M:%S") + "]"
+
+    def text(self, text="", indent=""):
+        clean_lines = [safe_text(line) for line in str(text).splitlines()] or [""]
+        visible = not self.quiet_depth or self.debug
+        if visible:
+            self._begin_output()
+        self.record("\n".join(indent + line for line in clean_lines) + "\n")
+        if not visible:
+            return
+        for clean in clean_lines:
+            clean = self._terminal_text(clean)
             list_prefix = re.match(r"\s*\d+\.\s+", clean)
             continuation = indent + (" " * len(list_prefix.group(0)) if list_prefix else "")
-            wrapped = textwrap.wrap(clean, width=self.width, initial_indent=indent,
-                                    subsequent_indent=continuation, break_long_words=False,
-                                    break_on_hyphens=False, replace_whitespace=False) or [indent]
-            self._emit("\n".join(wrapped) + "\n")
+            if display_cells(continuation) >= self.width - 2:
+                continuation = ""
+            initial = indent if display_cells(indent) < self.width - 1 else ""
+            self._emit("\n".join(wrap_cells(clean, self.width, initial, continuation)) + "\n")
 
     def section(self, title):
-        if self.quiet_depth and not self.debug:
-            return
         clean = safe_text(title)
-        wrapped = "\n".join(textwrap.wrap(clean, width=self.width, break_long_words=False,
-                                         break_on_hyphens=False))
-        self._emit("\n" + ("\033[1;36m" if self.color else "") + wrapped +
-                   ("\033[0m" if self.color else "") + "\n")
-        self._emit("-" * min(self.width, max(12, len(clean))) + "\n")
+        visible = not self.quiet_depth or self.debug
+        if visible:
+            self._begin_output()
+        self.record("\n" + clean + "\n" + "-" * min(80, max(12, display_cells(clean))) + "\n")
+        if not visible:
+            return
+        clean = self._terminal_text(clean)
+        lines = wrap_cells(clean, self.width)
+        self._emit("\n" + self._style("\n".join(lines), "1;36") + "\n")
+        self._emit(self._style("-" * min(self.width, max(12, display_cells(clean))), "36") + "\n")
 
     def field(self, name, value):
-        self.text("%-14s %s" % (name + ":", value), "  ")
+        label, text = safe_text(name) + ":", safe_text(value)
+        visible = not self.quiet_depth or self.debug
+        if visible:
+            self._begin_output()
+        self.record("  " + label + " " + text + "\n")
+        if not visible:
+            return
+        label, text = self._terminal_text(label), self._terminal_text(text)
+        prefix = "  " + label.ljust(14) + " "
+        if self.width < 48 or display_cells(prefix) >= self.width // 2:
+            for line in wrap_cells(label, self.width, "  " if self.width > 4 else "", ""):
+                self._emit(self._style(line, "1;36") + "\n")
+            self._emit("\n".join(wrap_cells(text, self.width, "    " if self.width > 8 else "", "    " if self.width > 8 else "")) + "\n")
+        else:
+            lines = wrap_cells(text, self.width, prefix, " " * display_cells(prefix))
+            first = lines[0]
+            self._emit(self._style(first[:len(prefix)], "1;36") + first[len(prefix):] + "\n")
+            if len(lines) > 1:
+                self._emit("\n".join(lines[1:]) + "\n")
 
     def say(self, text, level="INFO"):
-        if self.quiet_depth and not self.debug:
-            return
-        stamp = datetime.datetime.now().astimezone().strftime("%H:%M:%S")
-        label = {"INFO": "", "PASS": "OK", "WARN": "NOTE", "FAIL": "STOP", "STEP": "STEP"}.get(level, level)
-        prefix = "[%s] %s" % (stamp, (label + "  ") if label else "")
-        colors = {"PASS": "32", "WARN": "33", "FAIL": "31", "STEP": "36"}
-        if self.color and level in colors:
-            prefix = "\033[%sm%s\033[0m" % (colors[level], prefix)
         clean = safe_text(text)
-        # Commands retain exact quoted argv on one logical line for scrollback.
-        if clean.startswith("$ ") or clean.startswith("CMD "):
-            self._emit(prefix + clean + "\n")
+        label = {"INFO": "", "PASS": "OK", "WARN": "NOTE", "FAIL": "STOP", "STEP": "STEP"}.get(level, level)
+        prefix = self._stamp() + " " + ((label + "  ") if label else "")
+        visible = not self.quiet_depth or self.debug
+        if visible:
+            self._begin_output()
+        self.record(prefix + clean + "\n")
+        if not visible:
             return
-        visible_prefix = len("[%s] %s" % (stamp, (label + "  ") if label else ""))
-        lines = textwrap.wrap(clean, width=max(24, self.width - visible_prefix),
-                              break_long_words=False, break_on_hyphens=False) or [""]
-        self._emit(prefix + lines[0] + "\n")
-        for line in lines[1:]:
-            self._emit(" " * visible_prefix + line + "\n")
+        clean = self._terminal_text(clean)
+        colors = {"PASS": "1;32", "WARN": "1;33", "FAIL": "1;31", "STEP": "1;36"}
+        rendered_prefix = self._style(prefix, colors.get(level, "2"))
+        if clean.startswith("$ ") or clean.startswith("CMD "):
+            self._emit(rendered_prefix + self._style(clean, "36") + "\n")
+            return
+        if display_cells(prefix) >= self.width - 8:
+            self._emit(self._style("\n".join(wrap_cells(prefix.rstrip(), self.width)), colors.get(level, "2")) + "\n")
+            self._emit("\n".join(wrap_cells(clean, self.width)) + "\n")
+            return
+        lines = wrap_cells(clean, self.width, prefix, " " * display_cells(prefix))
+        self._emit(rendered_prefix + lines[0][len(prefix):] + "\n")
+        if len(lines) > 1:
+            self._emit("\n".join(lines[1:]) + "\n")
 
-    def raw(self, text):
+    def raw(self, text, log=True, category="native"):
+        clean = safe_output(text)
+        if not clean:
+            return
+        visible = not self.quiet_depth or self.debug
+        if visible:
+            self.finish_progress()
+        if log:
+            self.record(clean, category)
+        if not visible:
+            return
+        self._emit(clean)
+
+    def progress(self, value, force=False, final=False, category="progress", log_text=None):
+        now = time.monotonic()
+        clean = safe_text(value)
+        recorded = safe_text(log_text if log_text is not None else value)
+        self._progress_last = recorded
+        if final or self._progress_last_logged is None or now - self._progress_last_logged >= 15:
+            self.record(self._stamp() + " progress " + recorded + "\n", category)
+            self._progress_last_logged = now
+            self._progress_log_last = recorded
         if self.quiet_depth and not self.debug:
             return
-        self._emit(safe_output(text))
+        self._refresh_terminal()
+        if self._progress_active and (not self.live or self._progress_width != self.width):
+            # A resize may have reflowed the old row. Never erase earlier rows
+            # speculatively; start a new bounded row at the current cursor.
+            self._emit("\n")
+            self._progress_active = False
+            self._progress_last_shown = None
+        interval = 1.0 if self.live else 15.0
+        if not (force or final or self._progress_last_shown is None or now - self._progress_last_shown >= interval):
+            return
+        if self.live:
+            if not self._progress_active and self._line_open:
+                self._emit("\n")
+            row = clip_cells(self._terminal_text(clean), self.width - 1)
+            self._emit("\r\033[K" + self._style(row, "36"))
+            self._progress_active = True
+            self._progress_width = self.width
+        else:
+            if self._line_open:
+                self._emit("\n")
+            self._emit("\n".join(wrap_cells(self._stamp() + " " + self._terminal_text(clean), self.width)) + "\n")
+        self._progress_last_shown = now
+        if final:
+            self.finish_progress(log=False)
+
+    def transfer(self, done, total, elapsed=None, label="Transfer", force=False, final=False):
+        self._refresh_terminal()
+        if type(done) is not int or type(total) is not int or done < 0 or total <= 0:
+            self.progress(label + ": transfer progress unavailable", force=force, final=final)
+            return
+        row = compact_transfer(done, total, elapsed, max(1, self.width - 1), safe_text(label))
+        valid_time = isinstance(elapsed, (int, float)) and math.isfinite(elapsed) and elapsed >= 0
+        record = "%s: completed=%s bytes; total=%s bytes; elapsed=%s seconds; %s" % (
+            label, done, total, "%.3f" % elapsed if valid_time else "unknown", row)
+        self.progress(row, force=force, final=final, log_text=record)
+        if not final:
+            self._last_transfer_at = time.monotonic()
+
+    def heartbeat(self, value, force=False):
+        if not force and self._last_transfer_at is not None and time.monotonic() - self._last_transfer_at < 15:
+            return
+        self.progress(value, force=force)
 
     def question(self, label, default="", choices=None, hint="", validator=None, help_text=""):
+        self._begin_output()
         if hint:
             self.text(hint)
         while True:
+            self._refresh_terminal()
             suffix = " [%s]" % safe_text(default) if default != "" else ""
             if choices:
                 suffix += " (%s)" % "/".join(choices)
-            prompt = label + suffix + ": "
-            if len(prompt) > self.width:
+            plain_prompt = safe_text(label) + suffix + ": "
+            prompt = self._terminal_text(plain_prompt)
+            if display_cells(prompt) > self.width:
                 self.text(label)
-                prompt = suffix.lstrip() + ": "
+                if display_cells(suffix.lstrip() + ": ") > self.width:
+                    self.text(suffix.lstrip())
+                    prompt = "> "
+                else:
+                    prompt = suffix.lstrip() + ": "
             try:
-                answer = input(prompt).strip()
+                answer = input(self._style(prompt, "1;36")).strip()
             except EOFError:
+                self.record(plain_prompt + "<end of input>\n")
                 raise Cancelled("Input ended; no further work was approved")
             except KeyboardInterrupt as exc:
+                self.record(plain_prompt + "<interrupted>\n")
                 raise Cancelled(str(exc) or "Operator stopped")
+            self.record(plain_prompt + safe_text(answer) + "\n")
             lowered = answer.lower()
             if lowered in ("back", "b"):
                 raise Back()
             if lowered in ("quit", "q", "exit", "stop") and (not choices or lowered not in choices):
                 raise Cancelled("Operator stopped")
-            if choices and "commands" in choices and lowered not in choices and any(
-                    word in lowered for word in ("command", "what steps", "show the plan")):
+            if choices and "commands" in choices and lowered not in choices and any(word in lowered for word in ("command", "what steps", "show the plan")):
                 return "commands"
-            if lowered in ("help", "?") or (choices and lowered not in choices and answer and
-                    ("?" in answer or any(word in lowered for word in ("what ", "don't know", "dont know", "no idea", "do not know", "understand", "meaning")))):
+            if lowered in ("help", "?") or (choices and lowered not in choices and answer and ("?" in answer or any(word in lowered for word in ("what ", "don't know", "dont know", "no idea", "do not know", "understand", "meaning")))):
                 if choices and "commands" in choices and "command" in lowered:
                     return "commands"
                 self.text(help_text or hint or "Enter accepts the value in brackets. Choose an option shown; back changes the device, quit stops.")
@@ -450,6 +1385,150 @@ def native_warning_lines(result):
     return [line for line in (result.stdout + "\n" + result.stderr).splitlines() if pattern.search(line)]
 
 
+def extract_smart_native(obj):
+    """Return the already captured smartctl --json=o body, never query a device.
+
+    This is presentation, not health evidence validation.  The caller must still
+    apply Probe.smart/health gates to the original result.  None means the native
+    body is absent or malformed; it does not mean healthy, empty, or unsupported.
+    """
+    if not isinstance(obj, dict) or not isinstance(obj.get("smartctl"), dict):
+        return None
+    lines = obj["smartctl"].get("output")
+    if (not isinstance(lines, list) or not lines or
+            any(not isinstance(line, str) for line in lines) or
+            not any(line.strip() for line in lines)):
+        return None
+    return safe_output("\n".join(lines) + "\n")
+
+
+def fio_result_lines(obj):
+    """Render useful fio JSON fields without establishing verification success.
+
+    Exact byte/error checks belong to Execution.fio.  Missing, malformed, or
+    nonfinite optional presentation fields are explicitly unavailable or omitted;
+    no absent field is silently converted to a successful zero.
+    """
+    unavailable = ["fio result details unavailable: unrecognized job result; no verification conclusion from this display."]
+    if not isinstance(obj, dict):
+        return unavailable
+    jobs = obj.get("jobs")
+    if not isinstance(jobs, list) or len(jobs) != 1 or not isinstance(jobs[0], dict):
+        return unavailable
+    job = jobs[0]
+    name = job.get("jobname")
+    error = exact_int(job.get("error"))
+    lines = ["fio job: %s; reported error code: %s" %
+             (safe_text(name) if isinstance(name, str) and name else "not supplied",
+              str(error) if error is not None else "unavailable")]
+    for direction in ("read", "write"):
+        stats = job.get(direction)
+        if not isinstance(stats, dict):
+            lines.append("  %s: result fields unavailable" % direction)
+            continue
+        count = exact_int(stats.get("io_bytes"))
+        detail = ["%s bytes" % format(count, ",") if count is not None else "byte count unavailable"]
+        bandwidth = exact_int(stats.get("bw_bytes"))
+        if bandwidth is not None:
+            detail.append("%s bytes/s" % format(bandwidth, ","))
+        runtime = exact_int(stats.get("runtime"))
+        if runtime is not None:
+            detail.append("runtime %s ms" % format(runtime, ","))
+        ios = exact_int(stats.get("total_ios"))
+        if ios is not None:
+            detail.append("%s completed I/Os" % format(ios, ","))
+        for key, label in (("short_ios", "short I/Os"), ("drop_ios", "dropped I/Os")):
+            value = exact_int(stats.get(key))
+            if value:
+                detail.append("%s %s REPORTED" % (format(value, ","), label))
+        lines.append("  %s: %s" % (direction, "; ".join(detail)))
+    lines.append("  Verification verdict uses the checked error code and exact planned read/write byte counts.")
+    return lines
+
+
+def readonly_diagnostic_fallback(argv, result):
+    """Offer one evidence-triggered compatibility alternative, never execute it.
+
+    Only optional NVMe Identify and selected log reads are eligible.  Callers
+    bound the total attempts, retain every command/result, and reapply ordinary
+    warning checks.  This helper is not for mandatory identity/health parsing,
+    self-test starts, flushes, recovery writes, format/reset, or arbitrary flags.
+    """
+    if (not isinstance(argv, (list, tuple)) or len(argv) < 3 or
+            any(not isinstance(arg, str) for arg in argv) or argv[0] != "nvme" or
+            result.interrupted or result.timed_out or result.truncated or
+            type(result.returncode) is not int or result.returncode < 0):
+        return None
+    legacy = {
+        "id-ctrl": ("id", "ctrl"), "id-ns": ("id", "ns"),
+        "smart-log": ("log", "smart"), "error-log": ("log", "error"),
+        "fw-log": ("log", "fw"), "self-test-log": ("log", "self-test"),
+    }
+    if argv[1] in legacy:
+        name, tail, old_form = argv[1], list(argv[2:]), True
+    elif len(argv) >= 4 and tuple(argv[1:3]) in legacy.values():
+        name = next(key for key, value in legacy.items() if value == tuple(argv[1:3]))
+        tail, old_form = list(argv[3:]), False
+    else:
+        return None
+    # Restrict the entire argument shape, including namespace/log entry bounds.
+    # Never strip an arbitrary rejected option such as readonly, timeout or JSON.
+    if not tail or not re.fullmatch(r"/dev/nvme[0-9]+(?:n[0-9]+)?", tail[0]):
+        return None
+    options = tail[1:]
+    if name in ("id-ctrl", "id-ns"):
+        valid = options in ([], ["-H"], ["--human-readable"])
+    elif name == "smart-log":
+        valid = (not options or len(options) == 2 and options[0] == "-n" and
+                 re.fullmatch(r"[1-9][0-9]{0,9}", options[1]) is not None and
+                 int(options[1]) <= 4294967295)
+    elif name == "error-log":
+        valid = options in ([], ["-e", "16"])
+    else:
+        valid = not options
+    if not valid:
+        return None
+    output = result.stdout + "\n" + result.stderr
+    if re.search(r"permission denied|operation not permitted|input/output error|i/o error|"
+                 r"nvme status|invalid[_ ](?:field|opcode)|ioctl|critical|media error|"
+                 r"device or resource busy|no such device|timed? ?out|timeout|"
+                 r"not a (?:block|character) device", output, re.I):
+        return None
+    display_flag = next((flag for flag in ("-H", "--human-readable") if flag in options), None)
+    flag_pattern = (r"(?:-H|['\"`]H['\"`])" if display_flag == "-H" else
+                    re.escape(display_flag) if display_flag else r"(?!)")
+    # Mixed compatibility text plus an unrelated explicit warning/error never
+    # qualifies.  In particular a later successful retry must not launder an
+    # original controller fault.  Every attempted result remains auditable.
+    notices = [line for line in output.splitlines()
+               if re.search(r"\b(?:warning|error|fatal)\s*:", line, re.I)]
+    for line in notices:
+        flag_notice = (display_flag and re.search(flag_pattern, line) and
+                       re.search(r"(?:unknown|unrecognized|invalid|illegal) option|\bdeprecated\b", line, re.I))
+        name_notice = (old_form and name in line and
+                       (re.search(r"(?:unknown|unrecognized|invalid) (?:sub)?command|(?:sub)?command.*not (?:found|recognized)", line, re.I) or
+                        re.search(r"\bdeprecated\b", line, re.I) and " ".join(legacy[name]) in line))
+        if not (flag_notice or name_notice):
+            return None
+    if display_flag:
+        # Diagnostic text must name this exact display flag, not any option.
+        for line in output.splitlines():
+            if (re.search(flag_pattern, line) and
+                    (result.returncode != 0 and re.search(r"(?:unknown|unrecognized|invalid|illegal) option", line, re.I) or
+                     re.search(r"\bdeprecated\b", line, re.I))):
+                replacement = list(argv)
+                replacement.remove(display_flag)
+                return replacement, "This tool rejected/deprecated its display-only flag; repeat the same read-only query without that formatting option."
+    if old_form:
+        for line in output.splitlines():
+            if (name in line and
+                    (result.returncode != 0 and re.search(r"(?:unknown|unrecognized|invalid) (?:sub)?command|(?:sub)?command.*not (?:found|recognized)", line, re.I) or
+                     re.search(r"\bdeprecated\b", line, re.I) and " ".join(legacy[name]) in line)):
+                return (["nvme"] + list(legacy[name]) + tail,
+                        "This tool reports the legacy query name unavailable/deprecated; repeat its documented read-only Identify/log equivalent.")
+    return None
+
+
 class Runner:
     """Stream native output; bounded in-memory capture; inherited lock/device FDs.
 
@@ -465,7 +1544,7 @@ class Runner:
         self.history = []
         self.capture_limit = 16 * MIB
         self.active = None
-        self.audit_output = "readable"
+        self.audit_output = "normal"
         self.pending_diagnostics = []
 
     def available(self, name):
@@ -478,11 +1557,17 @@ class Runner:
         machine = any(str(x).startswith("--json") or str(x) == "--output-format=json" for x in argv)
         if machine:
             return False
+        if Path(str(argv[0])).name == "dd" and "status=progress" in argv:
+            return False  # Parse its live measurements; retain the native footer.
         if mode == "native":
             return requested
-        # Readable mode shows exact workload argv plus checked results, not the
-        # multi-page diagnostic bodies or carriage-return progress streams.
-        return False
+        if mode != "normal" or not requested:
+            return False
+        # Full SMART reports are rendered from the already captured --json=o
+        # body at evidence boundaries. Deep controller registers/logs stay in
+        # native/debug output and the independent log, not every normal screen.
+        command = Path(str(argv[0])).name
+        return command not in ("nvme", "lspci", "sg_logs", "sg_vpd", "sg_inq", "hdparm", "journalctl")
 
     def remember_diagnostic(self, result, reason=""):
         """Keep bounded failure context while a routine probe is quiet."""
@@ -540,6 +1625,8 @@ class Runner:
         display = self.display_native(argv, display)
         announce = announce or self.audit_output in ("debug", "full")
         argv = [str(x) for x in argv]
+        machine = any(x.startswith("--json") or x == "--output-format=json" for x in argv)
+        native_progress = bool(argv and Path(argv[0]).name == "dd" and "status=progress" in argv)
         if not argv or not self.available(argv[0]):
             raise CheckError("Required executable unavailable: " + (argv[0] if argv else "<empty>"))
         executable = shutil.which(argv[0], path=SAFE_PATH)
@@ -547,6 +1634,8 @@ class Runner:
         self.history.append(list(argv))
         if announce:
             self.ui.say("$ " + shlex.join(argv))
+        else:
+            self.ui.record(self.ui._stamp() + " $ " + shlex.join(argv) + "\n", "debug")
         started = time.monotonic()
         env = dict(os.environ, PATH=SAFE_PATH, LC_ALL="C", LANG="C", PAGER="cat",
                    SYSTEMD_PAGER="cat", TERM=os.environ.get("TERM", "dumb"))
@@ -560,6 +1649,8 @@ class Runner:
         progress_tail = ""
         last_progress = started
         progress_total = None
+        progress_measurement = None
+        last_stream = None
         if Path(argv[0]).name == "dd" and any(part.startswith("iflag=") and "count_bytes" in part for part in argv):
             count_arg = next((part[6:] for part in argv if part.startswith("count=")), "")
             if count_arg.isdecimal():
@@ -572,6 +1663,17 @@ class Runner:
         truncated = False
         old_handler = signal.getsignal(signal.SIGINT)
         old_term = signal.getsignal(signal.SIGTERM)
+
+        def output_chunk(text, stream):
+            nonlocal last_stream
+            if not text:
+                return
+            if last_stream != stream:
+                self.ui.log_native("\n--- " + stream + " ---\n", machine=machine or native_progress)
+                last_stream = stream
+            self.ui.log_native(text, machine=machine or native_progress, stream=stream)
+            if display:
+                self.ui.raw(text, log=False)
 
         def signal_child(signum):
             if proc is not None:
@@ -663,8 +1765,7 @@ class Runner:
                     data = os.read(key.fileobj.fileno(), 65536)
                     if not data:
                         tail = decoders[key.data].decode(b"", final=True)
-                        if display and tail:
-                            self.ui.raw(tail)
+                        output_chunk(tail, key.data)
                         sel.unregister(key.fileobj)
                         key.fileobj.close()
                         continue
@@ -675,21 +1776,22 @@ class Runner:
                         del target[:-self.capture_limit]
                         truncated = True
                     decoded = decoders[key.data].decode(data, final=False)
-                    if display:
-                        self.ui.raw(decoded)
+                    output_chunk(decoded, key.data)
                     if progress_total is not None and key.data == "stderr":
                         progress_tail = (progress_tail + decoded)[-8192:]
                         measurements = re.findall(r"(?:^|[\r\n])(\d+) bytes[^\r\n]*copied,\s*([0-9.]+)\s*s", progress_tail)
                         if measurements:
                             transferred, native_seconds = int(measurements[-1][0]), float(measurements[-1][1])
-                            if now - last_progress >= self.heartbeat or transferred >= progress_total:
-                                self.ui.raw("\n")
-                                self.ui.say("Transfer " + progress_text(transferred, progress_total, native_seconds))
+                            if not math.isfinite(native_seconds) or native_seconds <= 0:
+                                continue
+                            progress_measurement = (transferred, native_seconds)
+                            if now - last_progress >= 1 or transferred >= progress_total:
+                                self.ui.transfer(transferred, progress_total, native_seconds)
                                 last_progress = now
                                 progress_tail = ""
                 if self.heartbeat > 0 and (not display or now - last_output >= self.heartbeat) and now - last_progress >= self.heartbeat and now - last_heartbeat >= self.heartbeat:
-                    self.ui.say("%s still active; elapsed %.0fs; %s" %
-                                (argv[0], now - started,
+                    self.ui.heartbeat("%s still active; elapsed %.0fs; %s" %
+                                (Path(argv[0]).name, now - started,
                                  "stop pending, lock retained" if stopping else "waiting for native result"))
                     last_heartbeat = now
             code = proc.wait()
@@ -720,11 +1822,28 @@ class Runner:
         result = CommandResult(argv, code, captured["stdout"].decode("utf-8", "backslashreplace"),
                                captured["stderr"].decode("utf-8", "backslashreplace"), elapsed,
                                interrupted, timed_out, truncated)
+        if progress_measurement is not None:
+            self.ui.transfer(progress_measurement[0], progress_total, progress_measurement[1], final=True)
+        else:
+            self.ui.finish_progress()
+        if native_progress and not display:
+            # The final native records/byte line is useful permanent evidence;
+            # one-second carriage-return updates are already retained in debug.
+            footer = [line for line in result.stderr.replace("\r", "\n").splitlines()
+                      if re.search(r"records (?:in|out)$|^\d+ bytes.*copied,", line)]
+            footer = "\n".join(footer[-3:]) + ("\n" if footer else "")
+            if footer:
+                self.ui.record(footer, "native")
+                if self.ui.show_native:
+                    self.ui.raw(footer, log=False)
         self.report_suppressed_error(result, display)
         if announce:
             self.ui.say("Command ended: status=%s, elapsed=%.2fs%s" %
                         (code, elapsed, ", cancelled/deadline" if interrupted or timed_out else ""),
                         "INFO" if code == 0 and not interrupted and not timed_out else "WARN")
+        else:
+            self.ui.record(self.ui._stamp() + " Command ended: status=%s, elapsed=%.2fs%s\n" %
+                           (code, elapsed, ", cancelled/deadline" if interrupted or timed_out else ""), "debug")
         return result
 
 
@@ -938,7 +2057,7 @@ class Probe:
         self.last_smart_issues = []
 
     def smart(self, device, announce=True):
-        if self.ui.output in ("readable", "compact"):
+        if not self.ui.debug:
             with self.ui.inspection():
                 return self._smart(device, announce=announce)
         return self._smart(device, announce=announce)
@@ -972,14 +2091,6 @@ class Probe:
                 self.runner.remember_diagnostic(result, "SMART metadata/output malformed")
             self.last_smart_issues = ["smartctl metadata/output malformed; result cannot establish health"]
             return {}, self.last_smart_issues
-        if announce and getattr(self.runner, "audit_output", "readable") == "native":
-            output = metadata.get("output", [])
-            if output:
-                self.ui.raw("\n".join(str(x) for x in output) + "\n")
-            else:
-                self.ui.raw(result.stdout)
-            if result.stderr:
-                self.ui.raw(result.stderr)
         self.last_smart = obj
         issues = smart_exit_bits(result.returncode)
         if native_warning_lines(result):
@@ -1515,6 +2626,65 @@ def brand_flags(device, declared=""):
     return flags
 
 
+def selftest_skip_reason(device, config):
+    if device.selftest_supported is False:
+        return "explicitly unsupported by this device"
+    if device.protocol == "nvme" and config.tool_snapshot is not None and not config.tool_snapshot.get("nvme", False):
+        return "nvme-cli is unavailable; no internal test will be started"
+    return ""
+
+
+def required_tools(device, config, profile):
+    if profile == "inventory":
+        return set()
+    needed = {"dd", "smartctl", "blockdev", "fuser", "lsblk", "wipefs"}
+    if profile in ("metadata", "hdd", "ssd"):
+        needed |= {"parted", "partprobe", "udevadm", "mkfs.ext4", "e2fsck"}
+    if profile in ("hdd", "ssd"):
+        needed.add("fio")
+    if config.discard:
+        needed.add("blkdiscard")
+    if profile in ("metadata", "hdd", "ssd") or config.remove != "none":
+        needed.add("nvme" if device.protocol == "nvme" else "sg_sync" if device.sg or device.protocol == "scsi" else "hdparm")
+    if device.protocol == "nvme" and config.self_test != "none" and not selftest_skip_reason(device, config):
+        needed.add("nvme")
+    if config.remove != "none":
+        needed.add("sg_start")
+    return needed
+
+
+def snapshot_tool_availability(config, device, runner):
+    names = required_tools(device, config, "hdd") | required_tools(device, config, "read")
+    names |= {argv[0] for argv in diagnostic_commands(device)}
+    names |= {"nvme", "journalctl"}
+    config.tool_snapshot = {name: bool(runner.available(name)) for name in sorted(names)}
+
+
+def constrain_to_available_tools(policy, device, config):
+    """Only reduce an unapproved plan; missing safety evidence never becomes permission."""
+    if policy.profile == "inventory" or config.tool_snapshot is None:
+        return
+    missing = sorted(name for name in required_tools(device, config, policy.profile)
+                     if not config.tool_snapshot.get(name, False))
+    if not missing:
+        return
+    if config.remove != "none":
+        remove_tools = {"sg_start", "sg_sync"}
+        absent = sorted(remove_tools.intersection(missing))
+        if absent:
+            policy.profile = "inventory"
+            policy.reasons.append("The requested removal cannot be completed with missing tools: " + ", ".join(absent) + ". Remove that request and review a new plan; it is never silently dropped.")
+            return
+    read_missing = sorted(name for name in required_tools(device, dataclasses.replace(config, discard=False, remove="none"), "read")
+                          if not config.tool_snapshot.get(name, False))
+    if read_missing:
+        policy.profile = "inventory"
+        policy.reasons.append("Required safety/read tools are unavailable: " + ", ".join(read_missing) + "; collect supported diagnostics only")
+    elif policy.profile in ("metadata", "hdd", "ssd"):
+        policy.profile = "read"
+        policy.limitations.append("Write/format verification tools are unavailable: " + ", ".join(missing) + ". The displayed plan retains supported read checks; omitted write coverage cannot pass full qualification.")
+
+
 def hardware_policy(device, config):
     reasons = []
     limitations = []
@@ -1915,6 +3085,7 @@ def derive_policy(device, config):
         if policy.profile not in allowed:
             policy.profile = cap
             policy.limitations.append("A mandatory site rule restricts this run to " + plan_name(cap, device))
+    constrain_to_available_tools(policy, device, config)
     if config.discard and policy.profile not in ("ssd", "inventory"):
         policy.reasons.append("The applicable restrictions prohibit the requested discard; turn it off before testing")
         policy.profile = "inventory"
@@ -2200,8 +3371,8 @@ def step_command_rows(device, config, key, policy=None):
         diagnostics()
     elif key in ("short", "long"):
         add(smart_command(device), "Read the current self-test state before deciding whether a start is permitted")
-        if device.selftest_supported is False:
-            add(None, "Skip %s self-test: explicitly unsupported; retain that limitation in the conclusion" % key)
+        if selftest_skip_reason(device, config):
+            add(None, "Skip %s self-test: %s; retain that limitation in the conclusion" % (key, selftest_skip_reason(device, config)))
         else:
             add(selftest_command(device, key), "Start %s autonomous self-test" % key,
                 "Only after idle state is established; no replacement of an active test")
@@ -2286,7 +3457,7 @@ def build_plan(device, config, policy=None):
                 Step("post", "Report inventory restrictions and observed health; no qualification")]
     steps = [Step("baseline", "Capture supported native baseline diagnostics")]
     if config.self_test in ("short", "both"):
-        steps.append(Step("short", "Skip explicitly unsupported short self-test" if device.selftest_supported is False else "Start short self-test and verify a fresh completion result"))
+        steps.append(Step("short", "Skip unavailable short self-test" if selftest_skip_reason(device, config) else "Start short self-test and verify a fresh completion result"))
     if policy.profile in ("metadata", "hdd", "ssd"):
         scratch_layout(device, config.scratch_bytes)
         steps.append(Step("prepare", "Audit/clear old signatures; create GPT and bounded scratch partition", True))
@@ -2302,7 +3473,7 @@ def build_plan(device, config, policy=None):
             steps.append(Step("tail", "Write and compare one bounded tail sample through the last LBA", True))
         steps.append(Step("read", "Direct-read the complete exposed logical address range"))
     if config.self_test in ("long", "both"):
-        steps.append(Step("long", "Skip explicitly unsupported extended self-test" if device.selftest_supported is False else "Start extended self-test and verify a fresh completion result"))
+        steps.append(Step("long", "Skip unavailable extended self-test" if selftest_skip_reason(device, config) else "Start extended self-test and verify a fresh completion result"))
     if config.discard:
         steps.append(Step("discard", "Optional final full-target discard AFTER verification/read", True))
     steps.append(Step("post", "Repeat diagnostics; compare health and exact byte coverage"))
@@ -2390,8 +3561,8 @@ def stage_description(step, device, config):
         "post": "Check final health and errors; report completed coverage and result.",
         "remove": "Flush and detach the confirmed local SCSI target from the operating system.",
     }.get(step.key, step.title)
-    if step.key in ("short", "long") and device.selftest_supported is False:
-        text = "Skip the %s self-test: the device explicitly reports it unsupported." % step.key
+    if step.key in ("short", "long") and selftest_skip_reason(device, config):
+        text = "Skip the %s self-test: %s." % (step.key, selftest_skip_reason(device, config))
     return text
 
 
@@ -2496,10 +3667,11 @@ def settings_menu(config, device, ui):
     previous_scope = job_scope(config)
     while True:
         ui.section("Optional test settings")
-        ui.text("1 Self-tests: %s\n2 Sample size: %s\n3 Temporary partition size: %s\n4 Final SSD discard: %s\n5 Pause after stages: %s\n6 Timing and temperature\n7 Output: %s\n8 Return to plan" %
+        ui.text("1 Self-tests: %s\n2 Sample size: %s\n3 Temporary partition size: %s\n4 Final SSD discard: %s\n5 Pause after stages: %s\n6 Timing and temperature\n7 Display detail: %s\n8 Return to plan\n9 Log detail: %s\n10 Progress: %s\n11 Investigation after a failure: %s" %
                 (config.self_test, readable_bytes(config.sample_bytes), readable_bytes(config.scratch_bytes),
-                 "on" if config.discard else "off", "on" if config.step else "off", config.audit_output))
-        choice = ui.question("Setting", "8", tuple(str(n) for n in range(1, 9)))
+                 "on" if config.discard else "off", "on" if config.step else "off", config.audit_output,
+                 config.log_level, config.progress, config.recovery))
+        choice = ui.question("Setting", "8", tuple(str(n) for n in range(1, 12)))
         if choice == "8":
             if job_scope(config) != previous_scope:
                 config.job_check = "unknown"
@@ -2543,9 +3715,21 @@ def settings_menu(config, device, ui):
                 validator=lambda x: None if x.lower() == "none" else finite_number(x, False),
                 hint="Checked before operations and during self-test polling, not continuous thermal protection during a long data command.")
         elif choice == "7":
-            config.audit_output = ui.question("Output detail", config.audit_output, ("readable", "native", "debug"),
-                hint="readable: concise evidence and workload commands; native: expanded human command output; debug: repeated probes and raw JSON. Nothing is logged to a file.")
+            config.audit_output = ui.question("Display detail", config.audit_output, ("readable", "normal", "native", "debug"),
+                hint="readable: summaries; normal: key native SMART reports and test results; native: all human diagnostic output; debug: raw JSON and repeated probes. Log detail is independent.")
             ui.output = config.audit_output
+        elif choice == "9":
+            config.log_level = ui.question("Log detail", config.log_level, ("readable", "normal", "debug"),
+                hint="readable keeps decisions and progress; normal also keeps human native output; debug retains machine responses and repeated probes too. Default debug. This changes detail only; it does not enable file logging.")
+            if ui.log is not None:
+                ui.log.level = config.log_level
+        elif choice == "10":
+            config.progress = ui.question("Progress display", config.progress, ("auto", "plain"),
+                hint="auto updates one line where supported and adapts to window changes; plain appends periodic lines for a simple permanent buffer.")
+            ui.progress_mode = config.progress
+        elif choice == "11":
+            config.recovery = ui.question("Read-only investigation after a failure", config.recovery, ("auto", "ask", "stop"),
+                hint="auto collects one bounded set of additional health and diagnostic queries; ask asks first; stop issues no extra investigation queries. None retries writes or clears an earlier failure.")
         validate_config(config, device)
 
 
@@ -2621,6 +3805,21 @@ def selftest_state(obj, protocol):
         return None, None, "Malformed or unrecognized self-test telemetry"
 
 
+def checkpoint_log(ui, device=None, runner=None):
+    log = getattr(ui, "log", None)
+    if log is None or not log.active:
+        return
+    try:
+        if device is not None:
+            log.validate_location(lambda fd, st: log_directory_guard(fd, st, device, simulated=bool(runner and runner.simulated)))
+        log.checkpoint()
+    except (CheckError, OSError, ValueError) as exc:
+        ui.log_failed = True
+        ui.output_failed = True
+        ui._fallback("AUDIT LOG FAILED: " + str(exc) + "; no later native command is permitted.\n")
+        raise CheckError("Evidence log checkpoint/location failed: " + str(exc)) from exc
+
+
 class Execution:
     def __init__(self, device, config, runner, probe, ui=None):
         self.device, self.config, self.runner, self.probe = device, config, runner, probe
@@ -2629,6 +3828,7 @@ class Execution:
         self.plan = build_plan(device, config, self.policy)
         self.outcome = Outcome(limitations=list(self.policy.limitations))
         self.baseline = device.health
+        self.baseline_obj = getattr(probe, "last_smart", {})
         self.fds = []
         self.pinned = {}
         self.partition = None
@@ -2665,6 +3865,7 @@ class Execution:
         return self.pin(self.partition.path, self.partition.major_minor, True)
 
     def gate(self):
+        checkpoint_log(self.ui, self.device, self.runner)
         if self.ui.debug:
             self.ui.say("Revalidating identity, geometry, instance, mounts, holders and process users before this operation")
         current = self.probe.revalidate(self.device)
@@ -2716,9 +3917,21 @@ class Execution:
             self.ui.say("UNAVAILABLE: " + argv[0], "WARN")
             self.outcome.limitations.append("Optional diagnostic executable unavailable: " + argv[0])
             return None
+        original = list(argv)
         result = self.runner.run(argv, timeout=45)
-        if result.interrupted or result.timed_out:
+        for _attempt in range(2):
+            alternative = readonly_diagnostic_fallback(argv, result)
+            if alternative is None:
+                break
+            argv, reason = alternative
+            self.ui.say("Read-only diagnostic compatibility: " + reason)
+            self.outcome.diagnostic_notes.append("Retried optional diagnostic syntax: " + shlex.join(original) + "; " + reason)
+            result = self.runner.run(argv, timeout=45)
+        if result.interrupted or result.timed_out or result.returncode < 0:
             raise Cancelled("Diagnostic command did not complete normally")
+        if result.truncated:
+            self.outcome.limitations.append("Optional diagnostic output truncated in memory; evidence incomplete: " + shlex.join(argv))
+            self.ui.say("Optional diagnostic capture exceeded the in-memory limit; no complete diagnostic conclusion is established.", "WARN")
         if result.returncode:
             self.ui.say("Diagnostic unavailable/failed; preserved status and output above, not considered healthy", "WARN")
             self.outcome.limitations.append("Diagnostic did not complete successfully: " + shlex.join(argv))
@@ -2727,8 +3940,24 @@ class Execution:
             raise ReviewRequired("Native diagnostic warning requires review before further work: " + "; ".join(notices))
         return result
 
+    def present_smart(self, obj, title):
+        """Present evidence already queried, without an extra device command."""
+        native = extract_smart_native(obj)
+        self.ui.section(title)
+        self.ui.text("Source: " + shlex.join(smart_command(self.device)) + " (captured response)")
+        if native is not None:
+            self.ui.record(native, "native")
+            if self.ui.show_native:
+                self.ui.raw(native, log=False)
+        else:
+            self.ui.say("The native SMART text is unavailable in this response; the structured fields below are all that can be displayed.", "WARN")
+        for line in health_lines(decode_health(obj)):
+            self.ui.text(line, "  ")
+
     def diagnostics(self):
         self.ui.say("Collecting supported diagnostics; missing/failed queries remain explicit limitations.")
+        if self.ui.output == "normal":
+            self.ui.text("Deep controller/inquiry output is available with --output native. Its full command responses are retained when debug logging is enabled.")
         for argv in diagnostic_commands(self.device):
             self.optional(argv)
         if self.device.protocol == "nvme" and self.device.selftest_supported is False:
@@ -2740,9 +3969,10 @@ class Execution:
         running, previous, summary = selftest_state(obj, self.device.protocol)
         if running:
             raise CheckError("A self-test is already active; do not overwrite or abort it")
-        if self.device.selftest_supported is False:
-            self.outcome.limitations.append(kind + " self-test explicitly unsupported")
-            self.ui.say("UNSUPPORTED: " + kind + " self-test", "WARN")
+        if selftest_skip_reason(self.device, self.config):
+            why = kind + " self-test: " + selftest_skip_reason(self.device, self.config)
+            self.outcome.limitations.append(why)
+            self.ui.say("UNAVAILABLE: " + why, "WARN")
             return
         if not obj or running is None:
             self.outcome.limitations.append(kind + " self-test status cannot be interpreted safely")
@@ -2802,8 +4032,8 @@ class Execution:
                     entry = current.get("scsi_self_test_0", {})
                     execution_witness = execution_witness or (exact_int(entry.get("result", {}).get("value")) == 15 and exact_int(entry.get("code", {}).get("value")) == wanted)
                 percent = selftest_percent(current, self.device.protocol)
-                progress = progress_text(percent, 100) if percent is not None else "progress unavailable; ETA unknown"
-                self.ui.say("%s self-test RUNNING; elapsed %.0fs; %s" % (kind, time.monotonic() - start, progress))
+                progress = ("%s%% complete; ETA unknown" % percent) if percent is not None else "progress unavailable; ETA unknown"
+                self.ui.progress("%s self-test RUNNING; elapsed %.0fs; %s" % (kind, time.monotonic() - start, progress))
                 continue
             if self.device.protocol == "ata":
                 execution = current.get("ata_smart_data", {}).get("self_test", {}).get("status", {}).get("value")
@@ -2875,6 +4105,11 @@ class Execution:
             if exact_int(job.get("error")) != 0 or read_bytes != length or write_bytes != (length if mode == "sample" else 0):
                 raise CheckError("fio incomplete/error: expected read=%s write=%s, observed read=%s write=%s error=%s" %
                                  (length, length if mode == "sample" else 0, read_bytes, write_bytes, job.get("error")))
+            for line in fio_result_lines(data):
+                if self.ui.show_native:
+                    self.ui.raw(line + "\n")
+                else:
+                    self.ui.record(line + "\n", "native")
             total_read += read_bytes
             total_write += write_bytes
         self.outcome.compared_bytes += total_read
@@ -2960,6 +4195,8 @@ class Execution:
         if any(x in issues for x in ("historical threshold failure", "historical error records", "self-test failure records")):
             self.outcome.warnings.append("SMART history requires interpretation: " + "; ".join(issues))
         final = decode_health(obj)
+        self.outcome.final_health = final
+        self.present_smart(obj, "Final SMART / health evidence")
         failures, warnings = compare_health(self.baseline, final)
         self.outcome.failures += failures
         self.outcome.warnings += warnings
@@ -2967,10 +4204,11 @@ class Execution:
             self.ui.say("Health delta: " + json.dumps({"before": self.baseline, "after": final,
                                                      "failures": failures, "warnings": warnings}, sort_keys=True))
         else:
-            for line in health_lines(final):
-                self.ui.text(line, "  ")
             self.ui.say("Health comparison: " + ("; ".join(failures + warnings) if failures or warnings else "no new issue found in the checked fields"))
         self.diagnostics()
+        self.kernel_evidence()
+
+    def kernel_evidence(self):
         if not self.runner.simulated and self.runner.available("journalctl"):
             result = self.optional(kernel_interval_command(self.kernel_since))
             if result and result.returncode == 0:
@@ -3023,6 +4261,7 @@ class Execution:
         self.outcome.final_state += "; OS detached"
 
     def preflight(self):
+        checkpoint_log(self.ui, self.device, self.runner)
         profile = self.policy.profile
         if profile == "inventory":
             return
@@ -3036,21 +4275,9 @@ class Execution:
                 raise CheckError("This procedure erases data: explicit --allow-destructive or interactive start authorization is required")
             if not self.runner.simulated and not self.config.audited and not (self.config.expect_serial or self.config.expect_id):
                 raise CheckError("Argument-mode mutation requires --expect-serial or --expect-id matching this target")
-        tools_needed = {"dd", "smartctl", "blockdev", "fuser", "lsblk"}
-        if profile in ("metadata", "hdd", "ssd"):
-            tools_needed |= {"parted", "partprobe", "udevadm", "wipefs", "mkfs.ext4", "e2fsck"}
-        if profile in ("hdd", "ssd"):
-            tools_needed.add("fio")
-        if self.config.discard:
-            tools_needed.add("blkdiscard")
-        if profile in ("metadata", "hdd", "ssd") or self.config.remove != "none":
-            tools_needed.add("nvme" if self.device.protocol == "nvme" else "sg_sync" if self.device.sg or self.device.protocol == "scsi" else "hdparm")
-        if self.device.protocol == "nvme" and self.config.self_test != "none":
-            tools_needed.add("nvme")
-        if self.config.remove != "none":
-            tools_needed.add("sg_start")
-            if self.config.remove != "scsi" or not self.config.hotplug_confirmed or not self.config.slot:
-                raise CheckError("Only explicit confirmed local SCSI hotplug removal is automated")
+        tools_needed = required_tools(self.device, self.config, profile)
+        if self.config.remove != "none" and (self.config.remove != "scsi" or not self.config.hotplug_confirmed or not self.config.slot):
+            raise CheckError("Only explicit confirmed local SCSI hotplug removal is automated")
         missing = sorted(t for t in tools_needed if not self.runner.available(t))
         if missing:
             raise CheckError("Required programs missing: " + ", ".join(missing) + "; no automatic installation")
@@ -3063,6 +4290,7 @@ class Execution:
             self.runner.pass_fds.append(self.lock.acquire())
         self.gate()
         obj, _issues = self.probe.smart(self.device)
+        self.baseline_obj = obj
         running, _record, _summary = selftest_state(obj, self.device.protocol)
         if running:
             raise CheckError("An autonomous self-test is already running, even though this plan may omit self-tests")
@@ -3073,12 +4301,17 @@ class Execution:
         self.target()
 
     def execute(self):
+        active_step = None
+        stage_started = None
         try:
             self.preflight()
             for index, step in enumerate(self.plan, 1):
+                active_step, stage_started = step, time.monotonic()
+                checkpoint_log(self.ui, self.device, self.runner)
                 self.ui.section("Step %s of %s - %s" % (index, len(self.plan), stage_description(step, self.device, self.config)))
                 prior_limitations = len(self.outcome.limitations)
                 if step.key in ("inventory", "baseline"):
+                    self.present_smart(self.baseline_obj, "Initial SMART / health evidence")
                     self.diagnostics()
                 elif step.key in ("short", "long"):
                     self.run_selftest(step.key)
@@ -3118,7 +4351,12 @@ class Execution:
                     self.detach()
                 limited = len(self.outcome.limitations) > prior_limitations
                 self.outcome.completed.append(step.key + (":limited" if limited else ""))
+                self.outcome.stage_results.append({"key": step.key, "title": stage_description(step, self.device, self.config),
+                                                   "status": "LIMITED" if limited else "COMPLETE",
+                                                   "elapsed": time.monotonic() - stage_started})
+                active_step = None
                 self.ui.say("Stage %s/%s %s." % (index, len(self.plan), "finished with a limitation" if limited else "complete"), "WARN" if limited else "PASS")
+                checkpoint_log(self.ui, self.device, self.runner)
                 if self.config.step and index < len(self.plan):
                     self.boundary(step.key)
             if self.policy.profile == "inventory":
@@ -3155,6 +4393,10 @@ class Execution:
             self.outcome.failures.append(str(exc))
             self.investigate()
         finally:
+            if active_step is not None:
+                self.outcome.stage_results.append({"key": active_step.key, "title": stage_description(active_step, self.device, self.config),
+                                                   "status": "INTERRUPTED" if "INTERRUPTED" in self.outcome.verdict else "STOPPED",
+                                                   "elapsed": time.monotonic() - stage_started})
             for fd in list(self.fds):
                 if fd in self.runner.pass_fds:
                     self.runner.pass_fds.remove(fd)
@@ -3191,52 +4433,114 @@ class Execution:
             self.runner.show_diagnostics()
         for problem in self.outcome.failures:
             self.ui.say(problem, "FAIL")
-        # Read-only, bounded evidence capture; never speculate about harmless hardware faults.
+        if self.ui.output_failed or getattr(self.runner, "blocked_reason", ""):
+            self.outcome.limitations.append("Further diagnostics stopped because the output/log or command supervision failed; no unrecorded commands were issued")
+            return
+        if self.config.recovery == "stop":
+            self.outcome.limitations.append("Additional investigation disabled by --recovery stop; prior evidence and failure retained")
+            return
+        # One finite pass, not a retry loop. Preserve the first failure even when
+        # a subsequent query succeeds. Recheck binding before each optional read.
         def recheck():
             current = self.probe.discover(self.device.path, verbose=False)
             if current.identity() != self.device.identity() or current.sg != self.device.sg:
                 raise CheckError("Original target binding changed; replacement-device evidence is not attributed to this test")
-            self.probe.smart(self.device)
-            if self.device.sg:
-                self.optional(["sg_logs", "--all", self.device.sg])
+            obj = getattr(self.probe, "last_smart", {})
+            self.outcome.final_health = decode_health(obj)
+            self.present_smart(obj, "Read-only investigation evidence")
+            failures, warnings = compare_health(self.baseline, self.outcome.final_health)
+            self.outcome.failures += failures
+            self.outcome.warnings += warnings
+            for argv in diagnostic_commands(self.device):
+                current = self.probe.discover(self.device.path, verbose=False)
+                if current.identity() != self.device.identity() or current.sg != self.device.sg:
+                    raise CheckError("Target changed during investigation; no more queries are attributed to it")
+                try:
+                    self.optional(argv)
+                except ReviewRequired as exc:
+                    self.outcome.warnings.append(str(exc))
+                    self.ui.say(str(exc), "WARN")
+            self.kernel_evidence()
+            self.outcome.diagnostic_notes.append("One bounded read-only investigation completed; its findings do not erase the original stopped stage")
         try:
-            recheck()
             if self.config.recovery == "ask" and sys.stdin.isatty():
-                self.ui.say("Recovery can repeat read-only evidence once. Previous failure remains; writes are never retried here.", "WARN")
+                self.ui.say("One read-only investigation is available. Previous failure remains; writes are never retried here.", "WARN")
                 try:
                     action = self.ui.question("Recovery action", "stop", ("stop", "recheck"))
                 except Back:
                     action = "stop"
                 if action == "recheck":
                     recheck()
-                    self.outcome.limitations.append("Read-only recovery recheck completed; original failure requires a new audited run")
-        except (CheckError, OSError, KeyboardInterrupt) as exc:
+            elif self.config.recovery == "auto":
+                self.ui.say("Automatic investigation: one bounded set of read-only health and protocol queries.")
+                recheck()
+            else:
+                self.outcome.limitations.append("Read-only investigation needs an interactive choice with --recovery ask; no extra queries issued")
+        except (CheckError, OSError, KeyboardInterrupt, Cancelled) as exc:
             self.outcome.limitations.append("Investigation incomplete: " + str(exc))
         if hasattr(self.runner, "show_diagnostics"):
             self.runner.show_diagnostics()
         self.ui.say("Disposition: preserve this record, inspect the recorded status/sense evidence, and re-audit before a new run. Partial destructive stages are never automatically resumed.", "WARN")
 
     def summary(self):
+        self.ui.section("Test result")
         self.ui.say("FINAL CONCLUSION — " + self.outcome.verdict, "PASS" if self.outcome.verdict.startswith("PASS") else "WARN")
-        self.ui.say("%s | %s | serial=%s%s" %
-                    (self.device.path, self.device.model, self.device.serial,
-                     " | SYNTHETIC SIMULATION" if self.runner.simulated else ""))
-        self.ui.say("Procedure: " + plan_name(self.policy.profile, self.device))
+        self.ui.field("Device", self.device.path + (" | SYNTHETIC SIMULATION" if self.runner.simulated else ""))
+        self.ui.field("Model", self.device.model)
+        self.ui.field("Serial", self.device.serial)
+        self.ui.field("Procedure", plan_name(self.policy.profile, self.device))
+        self.ui.field("Self-tests", {"both": "Short and long requested; see stage results below", "short": "Short requested; long not selected", "long": "Long requested; short not selected", "none": "None selected; internal-test coverage is not established"}[self.config.self_test])
+        complete_read = self.outcome.read_bytes == self.device.size and self.device.size > 0
+        self.ui.field("Full read", "COMPLETE — " + size_text(self.outcome.read_bytes) if complete_read else
+                      "%s of %s bytes confirmed" % (format(self.outcome.read_bytes, ","), format(self.device.size, ",")))
+        self.ui.field("Payload written", size_text(self.outcome.written_bytes))
+        self.ui.field("Compared", size_text(self.outcome.compared_bytes))
+        self.ui.field("Elapsed", "%.2f seconds" % (time.monotonic() - self.started))
+        # Exact compact counters are retained as stable audit text as well as
+        # the readable fields above; metadata writes are outside payload totals.
         self.ui.say("Confirmed completed bytes ONLY: full-range read=%s / %s; payload written=%s; compared=%s; elapsed=%.2fs" %
                     (self.outcome.read_bytes, self.device.size, self.outcome.written_bytes,
                      self.outcome.compared_bytes, time.monotonic() - self.started))
-        self.ui.say("Completed stages: " + (", ".join(self.outcome.completed) or "none"))
-        self.ui.say("Final state: " + self.outcome.final_state)
+        self.ui.section("Stages and coverage")
+        by_key = {item["key"]: item for item in self.outcome.stage_results}
+        for number, step in enumerate(self.plan, 1):
+            row = by_key.get(step.key)
+            title = "" if self.ui.output in ("readable", "compact") else stage_description(step, self.device, self.config)
+            self.ui.text("%2d. %-11s %s%s" % (number, row["status"] if row else "NOT RUN", title,
+                                                " (%.2fs)" % row["elapsed"] if row else ""))
+        self.ui.field("Final state", self.outcome.final_state)
+        if self.outcome.final_health and self.ui.output not in ("readable", "compact"):
+            self.ui.section("Health: before → after")
+            labels = (("passed", "Overall health"), ("temperature", "Temperature C"), ("critical_warning", "Critical warning"),
+                      ("media_errors", "Media errors"), ("num_err_log_entries", "Error log entries"),
+                      ("percentage_used", "Wear used %"), ("available_spare", "Spare %"), ("scsi_grown_defect_list", "Grown defects"))
+            for key, label in labels:
+                if key in self.baseline or key in self.outcome.final_health:
+                    self.ui.field(label, "%s → %s" % (self.baseline.get(key, "unavailable"), self.outcome.final_health.get(key, "unavailable")))
+            for key in sorted(set(self.baseline.get("attributes", {})) | set(self.outcome.final_health.get("attributes", {}))):
+                self.ui.field("ATA attr " + key, "%s → %s" % (self.baseline.get("attributes", {}).get(key, "unavailable"), self.outcome.final_health.get("attributes", {}).get(key, "unavailable")))
         if self.outcome.partial_io_unknown:
             self.ui.say("Incomplete stages may have transferred additional partial bytes not included in confirmed totals. Metadata writes are not counted as payload bytes.", "WARN")
         for category, items in (("Failure", self.outcome.failures), ("Warning", self.outcome.warnings),
                                 ("Limitation", self.outcome.limitations)):
             for item in dict.fromkeys(items):
                 self.ui.say(category + ": " + item, "WARN")
+        for note in dict.fromkeys(self.outcome.diagnostic_notes):
+            self.ui.text("Diagnostic note: " + note)
+        if complete_read and not self.outcome.failures and not self.outcome.warnings and self.outcome.limitations:
+            self.ui.text("The reported host coverage completed. Missing or unsupported checks limit qualification; they do not, by themselves, demonstrate a media fault.")
+        if not self.outcome.verdict.startswith("PASS"):
+            unsupported_only = bool(complete_read and self.outcome.limitations and not self.outcome.failures and not self.outcome.warnings and
+                                    all("self-test" in item and "explicitly unsupported" in item for item in self.outcome.limitations))
+            self.ui.field("Next action", "Confirm whether the work order accepts the completed host checks without internal self-tests. Repeating this run will not add an unsupported capability; use an approved alternative test environment if that coverage is required." if unsupported_only else
+                          "Review the specific limitations/failures above against the work order. Resolve access/tool/path issues and re-audit before further testing; a later healthy snapshot does not cancel an incomplete or failed stage.")
         if self.policy.profile != "inventory":
             self.ui.say("Work-order checks: %s. Final company disposition and required records remain the operator's responsibility." %
                         ("confirmed by operator" if self.config.job_check == "yes" else "unconfirmed"))
-        self.ui.say("No log/report/checkpoint files written. Save the terminal buffer manually. This conclusion applies to the steps and coverage reported above.")
+        log = getattr(self.ui, "log", None)
+        self.ui.field("Evidence", ("Log: %s | detail %s%s" % (log.path, log.level, " | FAILED — incomplete evidence" if self.ui.log_failed or log.failed else " | final sync pending"))
+                      if log is not None and log.active else "File logging off. Save the terminal buffer if required.")
+        self.ui.text("This conclusion applies only to the reported steps and confirmed coverage. A log is evidence, not a resume checkpoint.")
 
 
 def execute(device, config, runner, probe, ui=None):
@@ -3403,12 +4707,16 @@ class SimRunner(Runner):
         return obj
 
     def run(self, argv, timeout=0, display=True, announce=True):
+        if getattr(self, "blocked_reason", "") or self.ui.output_failed:
+            raise CheckError("Synthetic commands disabled after audit/supervision failure")
         display = self.display_native(argv, display)
         announce = announce or self.audit_output in ("debug", "full")
         argv = [str(x) for x in argv]
         self.history.append(list(argv))
         if announce:
             self.ui.say("CMD [SYNTHETIC] " + shlex.join(argv), "STEP")
+        else:
+            self.ui.record(self.ui._stamp() + " CMD [SYNTHETIC] " + shlex.join(argv) + "\n", "debug")
         name = Path(argv[0]).name
         result = CommandResult(argv, 0, elapsed=0.001)
         opts = {part.split("=", 1)[0].lstrip("-"): part.split("=", 1)[1] for part in argv[1:] if "=" in part}
@@ -3502,18 +4810,24 @@ class SimRunner(Runner):
             result.stdout = "NVMe %s [SYNTHETIC]\n  Controller: %s; NSID: %s\n  Model: %s\n  Serial: %s\n  Critical warning: 0; media errors: 0\n" % (argv[1], self.device.controller, self.device.nsid, self.device.model, self.device.serial)
         else:
             result.stdout = "[SYNTHETIC] %s completed; no hardware operation was performed.\n" % name
-        if display:
-            self.ui.raw(result.stdout)
-            self.ui.raw(result.stderr)
-            if name == "dd":
-                self.ui.say("Transfer [SYNTHETIC] " + progress_text(amount, size, 10.0))
+        machine = any(x.startswith("--json") or x == "--output-format=json" for x in argv)
+        for stream, text in (("stdout", result.stdout), ("stderr", result.stderr)):
+            if text:
+                self.ui.log_native("\n--- " + stream + " [SYNTHETIC] ---\n", machine=machine)
+                self.ui.log_native(text, machine=machine, stream=stream)
+                if display:
+                    self.ui.raw(text, log=False)
         self.report_suppressed_error(result, display)
-        if name == "dd" and not display:
-            self.ui.say("Transfer [SYNTHETIC] " + progress_text(amount, size, 10.0))
+        if name == "dd":
+            self.ui.transfer(amount, size, 10.0, label="Transfer [SYNTHETIC]", final=True)
+            if not display and self.ui.show_native:
+                self.ui.raw(result.stderr, log=False)
         if announce:
             self.ui.say("EXIT [SYNTHETIC] status=%s elapsed=%.3fs%s" %
                         (result.returncode, result.elapsed, " interrupted" if result.interrupted else ""),
                         "INFO" if result.returncode == 0 else "WARN")
+        else:
+            self.ui.record(self.ui._stamp() + " EXIT [SYNTHETIC] status=%s elapsed=%.3fs\n" % (result.returncode, result.elapsed), "debug")
         return result
 
 
@@ -3561,8 +4875,8 @@ def finite_number(value, allow_zero=True):
 
 
 def argument_parser():
-    parser = argparse.ArgumentParser(description="One automatic Linux disk-testing procedure with integrated workshop rules. Python 3.8+; terminal-only evidence.", allow_abbrev=False,
-                                     epilog="No arguments starts the audited wizard. No automatic logs/checkpoints are written. --simulate uses no hardware commands.")
+    parser = argparse.ArgumentParser(description="One automatic Linux disk-testing procedure with integrated workshop rules. Python 3.8+; optional independent evidence logging.", allow_abbrev=False,
+                                     epilog="No arguments starts the audited wizard. Logging is opt-in; logs are not resume checkpoints. --simulate uses no hardware commands.")
     parser.add_argument("device_ref", nargs="?", help="Exact /dev reference or kernel name, e.g. sda or nvme0n1; never guessed")
     parser.add_argument("--device", default="", help="Same as positional device; do not provide both")
     parser.add_argument("--brand", default="", help="Audited physical-label/OEM brand; can strengthen restrictions, never remove measured restrictions")
@@ -3588,7 +4902,7 @@ def argument_parser():
     parser.add_argument("--plan-only", action="store_true", help="Print plan and stop; discovery is read-only")
     parser.add_argument("--interactive", action="store_true", help="Review the drive, automatically derived procedure and work-order checks before starting")
     parser.add_argument("--advanced", action="store_true", help="Open optional settings during the wizard")
-    parser.add_argument("--self-test", choices=("none", "short", "long", "both"), default="short")
+    parser.add_argument("--self-test", choices=("none", "short", "long", "both"), default="both", help="Default both: supported short test before workload and long test after; unavailable tests limit qualification")
     parser.add_argument("--sample-bytes", type=parse_size, default=GIB, help="Maximum front/tail sample size, default 1GiB")
     parser.add_argument("--scratch-bytes", type=parse_size, default=GIB, help="Maximum temporary partition size, default 1GiB")
     parser.add_argument("--discard", action="store_true", help="Optional final discard after an eligible SSD test; never HP/HPE")
@@ -3603,10 +4917,15 @@ def argument_parser():
     parser.add_argument("--max-temperature", type=lambda x: finite_number(x, False), default=None,
                         help="Temperature gate before operations and at self-test polls, not continuous protection; Celsius, no invented universal limit")
     parser.add_argument("--step", action="store_true", help="Interactive pause after each completed stage: continue/wait/stop")
-    parser.add_argument("--recovery", choices=("ask", "stop"), default="ask", help="After failure: optional bounded read-only recheck, never a write retry")
+    parser.add_argument("--recovery", choices=("auto", "ask", "stop"), default="auto", help="Default auto: one bounded read-only investigation after a failure; never repair, reset or write retry")
     parser.add_argument("--color", choices=("auto", "always", "never"), default="auto")
-    parser.add_argument("--output", dest="audit_output", choices=("readable", "native", "debug"), default="readable",
-                        help="readable (default): checked summaries and workload commands; native: expanded human output; debug: raw JSON and repeated probes")
+    parser.add_argument("--output", dest="audit_output", choices=("readable", "normal", "native", "debug"), default="normal",
+                        help="normal (default): native SMART at key stages and test results; readable: summaries; native: all human diagnostics; debug: raw JSON/repeated probes")
+    parser.add_argument("--progress", choices=("auto", "plain"), default="auto", help="auto updates one row on capable terminals; plain appends periodic progress lines")
+    log_group = parser.add_mutually_exclusive_group()
+    log_group.add_argument("--log", dest="log_path", nargs="?", const="", default=None, metavar="PATH", help="Enable a new evidence log; optional path, otherwise BRAND_MODEL_SERIAL.log.txt")
+    log_group.add_argument("--no-log", action="store_true", help="Disable file logging without asking in the wizard")
+    parser.add_argument("--log-level", choices=LOG_LEVELS, default="debug", help="Independent log detail, default debug (highest); normal and native are equivalent human-output log levels")
     parser.add_argument("--audit-output", dest="legacy_output", choices=("full", "compact"), default=None,
                         help="Compatibility alias: compact=readable, full=debug")
     parser.add_argument("--simulate", choices=tuple(SCENARIOS), default="", help="Use a synthetic in-memory backend; no real command or device access")
@@ -3616,6 +4935,12 @@ def argument_parser():
 
 
 def validate_config(config, device=None):
+    if config.audit_output not in ("readable", "normal", "native", "debug", "full", "compact"):
+        raise CheckError("Unknown display detail")
+    if config.progress not in ("auto", "plain") or config.log_level not in LOG_LEVELS or config.recovery not in ("auto", "ask", "stop"):
+        raise CheckError("Unknown progress, log or investigation setting")
+    if config.no_log and config.log_path is not None:
+        raise CheckError("Choose --log or --no-log, never both")
     if config.job_check not in ("unknown", "yes", "no"):
         raise CheckError("Work-order confirmation must be unknown, yes or no")
     if config.profile not in ("auto",) + PROFILES:
@@ -3677,6 +5002,78 @@ def audit_settings(config, device, probe, ui):
     return config
 
 
+def unused_log_name(path):
+    """Suggest a name; O_EXCL at open remains the actual collision guard."""
+    path = os.path.abspath(os.path.expanduser(str(path)))
+    if not os.path.lexists(path):
+        return path
+    base = path[:-8] if path.endswith(".log.txt") else path
+    for number in range(2, 10002):
+        candidate = base + "_" + str(number) + ".log.txt"
+        if not os.path.lexists(candidate):
+            return candidate
+    raise CheckError("Too many existing log names; choose an explicit new destination")
+
+
+def configure_logging(config, device, ui, runner):
+    log = getattr(ui, "log", None)
+    if log is None:
+        raise CheckError("Evidence logger was not initialized")
+    if config.log_setup_done:
+        checkpoint_log(ui, device, runner)
+        return
+    log.level = config.log_level
+    enabled = config.log_path is not None and not config.no_log
+    if config.interactive and not config.no_log and config.log_path is None:
+        enabled = ui.question("Save a log file", "no", ("yes", "no"),
+                              hint="Optional. The screen stays at %s detail; an enabled log defaults to debug detail, including commands and machine evidence." % config.audit_output) == "yes"
+    if not enabled:
+        log.discard()
+        config.log_setup_done = True
+        ui.text("File logging off. The terminal buffer remains available to save.")
+        return
+    default_name = suggested_log_name(config.brand or suggested_brand(device), device.model, device.serial)
+    suggested = config.log_path or unused_log_name(default_name)
+    explicit_path = bool(config.log_path)
+    while True:
+        destination = ui.question("Log destination", suggested,
+                                  hint="A new private UTF-8 file is required; existing files are never overwritten. Choose storage outside the disk being tested.") if config.interactive else suggested
+        destination = os.path.abspath(os.path.expanduser(destination))
+        try:
+            parent = os.stat(str(Path(destination).parent), follow_symlinks=False)
+            owner = verified_log_owner(parent)
+            checked_mount = {}
+            def guard(fd, opened_parent):
+                if (opened_parent.st_dev, opened_parent.st_ino) != (parent.st_dev, parent.st_ino):
+                    raise CheckError("Log parent directory changed during selection")
+                checked_mount.update(log_directory_guard(fd, opened_parent, device, simulated=runner.simulated))
+                return True
+            log.open(destination, directory_guard=guard, owner=owner)
+            config.log_path, config.log_setup_done = log.path, True
+            ui.field("Log", log.path)
+            ui.field("Log detail", log.level + " (independent of the display)")
+            if checked_mount.get("volatile"):
+                ui.say("The log is on %s memory storage. Copy it to persistent storage before shutdown; this file is not durable across reboot." % checked_mount["fstype"], "WARN")
+            return
+        except (Cancelled, KeyboardInterrupt):
+            raise
+        except (CheckError, OSError, ValueError) as exc:
+            if log.failed or log.active or log.prelude_truncated:
+                ui.log_failed = ui.output_failed = True
+                raise CheckError("Requested evidence log could not be established: " + str(exc)) from exc
+            if not config.interactive:
+                # A raced automatically suggested name can be tried again;
+                # an explicitly requested path is never silently changed.
+                if not explicit_path and os.path.lexists(destination):
+                    suggested = unused_log_name(default_name)
+                    explicit_path = True  # one collision recovery, never a loop
+                    continue
+                raise CheckError(str(exc)) from exc
+            ui.say(str(exc), "WARN")
+            suggested = unused_log_name(destination) if os.path.lexists(destination) else destination
+            ui.text("Enter another destination, or type back to choose the device again. No test has started.")
+
+
 def outcome_exit(outcome):
     if outcome.verdict.startswith("PASS"):
         return 0
@@ -3689,7 +5086,7 @@ def outcome_exit(outcome):
     return 2
 
 
-def _main(argv=None):
+def _run_main(argv=None, ui=None):
     arguments = list(sys.argv[1:] if argv is None else argv)
     parser = argument_parser()
     removed = {
@@ -3722,7 +5119,10 @@ def _main(argv=None):
         values["audit_output"] = "debug" if legacy == "full" else "readable"
     config = Config(**values)
     config.interactive = config.interactive or config.advanced or not arguments or (not config.device and not config.simulate) or (sys.stdin.isatty() and not config.yes and not config.plan_only)
-    ui = UI(config.color, output=config.audit_output)
+    if ui is None:
+        raise CheckError("Internal UI/log context is missing")
+    ui.color_mode, ui.output, ui.progress_mode = config.color, config.audit_output, config.progress
+    ui.log.level = config.log_level
     original_expected = {f.name: getattr(config, f.name) for f in dataclasses.fields(config) if f.name.startswith("expect_")}
     original_brand = config.brand
     try:
@@ -3748,7 +5148,7 @@ def _main(argv=None):
         return 2
     ui.section("DISKTEST %s | %s" % (VERSION, "SIMULATION - no real device access" if config.simulate else "Local Linux workshop"))
     ui.text(datetime.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S %Z"))
-    ui.text("Output: %s. Save the terminal buffer when finished." % config.audit_output)
+    ui.text("Display: %s. Progress: %s. File logging is optional and selected separately." % (config.audit_output, config.progress))
     if not config.simulate and os.geteuid() != 0:
         ui.section("NOT READY - administrator access is required")
         ui.text("This invocation is not running as root. Disk identity, health and in-use checks require privileged access. No disk command was run.")
@@ -3777,6 +5177,11 @@ def _main(argv=None):
                 # An access/ownership/evidence failure is useful immediately; do
                 # not ask dozens of unrelated setup questions before revealing it.
                 if config.interactive and device.reasons:
+                    if config.log_path is not None:
+                        configure_logging(config, device, ui, runner)
+                    else:
+                        ui.log.discard()
+                        config.log_setup_done = True
                     initial_policy = derive_policy(device, dataclasses.replace(config, profile="inventory", discard=False, remove="none"))
                     show_blocked(device, config, initial_policy, ui, probe)
                     ui.text("Resolve the reported access or in-use problem, then start again. The evidence above remains a diagnostic record, not a completed disk test.")
@@ -3786,7 +5191,9 @@ def _main(argv=None):
                     config = audit_settings(config, device, probe, ui)
                 validate_config(config, device)
                 expect_identity(device, config)
+                configure_logging(config, device, ui, runner)
                 while True:
+                    snapshot_tool_availability(config, device, runner)
                     policy = derive_policy(device, config)
                     plan = build_plan(device, config, policy)
                     if policy.profile == "inventory":
@@ -3807,7 +5214,9 @@ def _main(argv=None):
                     while True:
                         approval = "Collect the diagnostic information above" if policy.profile == "inventory" else "Start this procedure"
                         action = ui.question(approval, "no", ("yes", "no", "commands", "settings", "back"),
-                            help_text="yes starts only the plan above; no exits; commands shows the exact planned commands; settings changes optional tests/output; back selects the device again. Existing data is erased only for the stated destructive plan.")
+                            help_text="yes starts only the plan above; no exits; commands shows the exact planned commands; settings changes optional tests/output; " +
+                            ("back ends this logged invocation so a different device can get its own safely located log. " if ui.log.active else "back selects the device again. ") +
+                            "Existing data is erased only for the stated destructive plan.")
                         if action == "no":
                             ui.text("Declined. No qualification stage executed.")
                             return 130
@@ -3830,6 +5239,10 @@ def _main(argv=None):
                 ui.output = config.audit_output
                 return outcome_exit(execute(device, config, runner, probe, ui))
             except Back:
+                if ui.log.active:
+                    ui.text("Device reselection requested. This log belongs to the drive already reviewed, so this invocation ends here. Start disktest again to select another device and its log destination; no commands will be issued for a new target in this log.")
+                    ui.say("FINAL CONCLUSION — NOT STARTED / DEVICE RESELECTION", "WARN")
+                    return 130
                 ui.text("Back to device selection. The selected drive will be checked again.")
                 config.interactive, config.yes, config.audited = True, False, False
                 config.allow_destructive = False
@@ -3842,7 +5255,7 @@ def _main(argv=None):
             except Cancelled:
                 raise
             except (CheckError, argparse.ArgumentTypeError) as exc:
-                if config.interactive:
+                if config.interactive and not ui.output_failed and not ui.log.failed and not ui.log.active:
                     ui.say(human_error(str(exc)), "FAIL")
                     action = ui.question("Select the device again or stop", "stop", ("retry", "stop"))
                     if action == "retry":
@@ -3859,6 +5272,35 @@ def _main(argv=None):
         ui.say("FINAL CONCLUSION - NOT STARTED / HOLD: " + human_error(str(exc)), "FAIL")
         ui.say("No later workload is authorized. Discovery evidence is not a drive qualification result.")
         return 2
+
+
+def _main(argv=None):
+    """One log lifetime for setup, Back/reselection, execution and conclusion."""
+    log = EvidenceLog()
+    ui = UI(log=log)
+    code = 2
+    try:
+        code = _run_main(argv, ui)
+    finally:
+        failed = False
+        try:
+            ui.finish_progress()
+        except (CheckError, OSError, ValueError) as exc:
+            failed = True
+            ui._fallback("PROGRESS FINALIZATION FAILED: " + str(exc) + "\n")
+        try:
+            log.close()  # Always release the file, even if terminal output failed.
+        except (CheckError, OSError, ValueError) as exc:
+            failed = True
+            ui._fallback("LOG FINALIZATION FAILED: " + str(exc) + "\n")
+        failed = failed or log.failed or ui.log_failed or ui.output_failed
+        ui.log = None  # A closed log cannot accept a claim about its own sync.
+        if failed:
+            code = 2
+            ui._fallback("FINAL CONCLUSION — HOLD / AUDIT FAILURE. The requested record or display could not be completed; retain any partial log and the earlier stage results.\n")
+        elif log.closed_cleanly:
+            ui.say("Log saved and synchronized: " + log.path)
+    return code
 
 
 def main(argv=None):

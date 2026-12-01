@@ -36,7 +36,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-VERSION = "0.8.0"
+VERSION = "0.8.1"
 MIB = 1024 ** 2
 GIB = 1024 ** 3
 PROFILES = ("inventory", "read", "metadata", "hdd", "ssd")
@@ -210,7 +210,8 @@ class Config:
     selftest_timeout: float = 0.0  # auto: device estimate plus margin, bounded
     poll_seconds: float = 30.0
     heartbeat: float = 15.0
-    max_temperature: Optional[float] = None
+    # Off by default. None selects the explicit automatic workshop guard.
+    max_temperature: Optional[float] = 0.0
     color: str = "auto"
     interactive: bool = False
     audited: bool = False
@@ -523,8 +524,17 @@ def validate_command_contract(argv):
             reject("unreviewed workload engine or operation")
         if opts.get("numjobs", "1") != "1" or opts.get("direct", "0") not in ("0", "1"):
             reject("unreviewed workload concurrency or direct-I/O setting")
-        if opts.get("rw") == "read" and "readonly" not in opts:
+        if opts.get("rw") == "read" and ("readonly" not in opts or opts["readonly"]):
             reject("read workloads must carry fio's readonly guard")
+        if "readonly" in opts and opts["readonly"]:
+            reject("readonly is a flag, not a configurable Boolean")
+        # The built-in jobs suppress auxiliary files even when logging is off.
+        # Reject altered values at the execution boundary as well as in builders.
+        for key, expected in (("allow_file_create", "0"), ("verify_state_save", "0"),
+                              ("verify_dump", "0"), ("verify_fatal", "1"),
+                              ("exitall_on_error", "1")):
+            if key in opts and opts[key] != expected:
+                reject("unreviewed value for fio safety option " + key)
         for key in ("offset", "size", "iodepth", "numjobs"):
             if key in opts and (not opts[key].isascii() or not opts[key].isdecimal() or int(opts[key]) > 2 ** 63 - 1):
                 reject("workload bounds must be exact nonnegative integers")
@@ -2929,6 +2939,10 @@ class Runner:
                     if b'\n' not in buffer:
                         continue
                     answer, _unused = buffer.split(b'\n', 1)
+                    # A rejected answer must not remain the first line forever.
+                    # Discard pasted trailing choices too: each menu decision
+                    # needs a fresh response to the currently displayed state.
+                    buffer = b''
                     choice = answer.decode('utf-8', 'replace').strip().lower()
                     self.ui.record('Pause action: %s\n' % (safe_text(choice) or 'resume'))
                     if choice in ('', 'r', 'resume'):
@@ -4015,9 +4029,13 @@ def decode_health(data):
                 else:
                     out[target] = value
     if "temperature" in data:
-        temp = mapping(data["temperature"], "temperature").get("current")
-        if type(temp) not in (int, float) or not math.isfinite(temp):
-            out["invalid"].append("Malformed current temperature")
+        temperature = data["temperature"]
+        temp = temperature.get("current") if isinstance(temperature, dict) else None
+        if type(temp) not in (int, float) or not math.isfinite(temp) or not -80 <= temp <= 200:
+            # Temperature is an optional observation when the guard is off.
+            # Keep its diagnostic separate from required media/health fields;
+            # an enabled guard still rejects a missing usable reading.
+            out["temperature_note"] = "Current temperature is unavailable or malformed; no reading inferred"
         else:
             out["temperature"] = temp
         trip = data["temperature"].get("drive_trip") if isinstance(data["temperature"], dict) else None
@@ -4037,9 +4055,31 @@ def ata_counter_known(health, key):
     return bool(name and terms.get(key, "\x00") in name and not any(term in name for term in ("vendor", "unknown", "_rate")))
 
 
+THERMAL_WARNING_NOTICE = "NVMe temperature-critical warning is active; firmware reports a temperature condition requiring final review"
+
+
 def thermal_warning(health):
     value = health.get("critical_warning", 0)
     return type(value) is int and bool(value & 2)
+
+
+def thermal_only_health(health):
+    """Only the exact NVMe temperature bit may follow the thermal setting.
+
+    Do not mask any mixed critical bits, malformed values, ATA failure or
+    independent media/health fields. Those are assessed separately.
+    """
+    value = health.get("critical_warning")
+    return type(value) is int and value == 2
+
+
+def runtime_smart_issues_allowed(health, config, final=False):
+    allowed = {"historical threshold failure", "historical error records", "self-test failure records"}
+    if final:
+        allowed |= {"current health failure", "current attribute threshold failure"}
+    elif config.max_temperature == 0 and thermal_only_health(health):
+        allowed.add("current health failure")
+    return allowed
 
 
 def absolute_health(health):
@@ -4052,9 +4092,9 @@ def absolute_health(health):
     """
     failures, reviews = [], []
     critical = health.get("critical_warning", 0)
-    thermal_only = critical == 2
+    thermal_only = thermal_only_health(health)
     if thermal_only:
-        reviews.append("NVMe temperature-critical warning is active; stop workload and resolve cooling/sensor/temperature conditions before retesting")
+        reviews.append(THERMAL_WARNING_NOTICE)
     elif health.get("passed") is False or critical:
         failures.append("Device reports current health/critical warning")
     attrs = health.get("attributes", {})
@@ -4106,6 +4146,12 @@ def compare_health(before, after):
     warnings += before.get("invalid", []) + after.get("invalid", [])
     if after.get("passed") is None and "critical_warning" not in after:
         warnings.append("Current overall health was not established")
+    # A generic overall-health Boolean cannot replace previously observed
+    # critical/spare evidence. Missing or malformed values are never zero.
+    for key in ("critical_warning", "available_spare", "available_spare_threshold"):
+        if key in before or key in after:
+            if exact_int(before.get(key)) is None or exact_int(after.get(key)) is None:
+                warnings.append("Health field lacks a comparable before/after value: " + key)
     for key in set(before) | set(after):
         if key.startswith("scsi_uncorrected_") or key == "media_errors":
             if key not in before or key not in after:
@@ -4951,7 +4997,10 @@ class Probe:
             dev.reasons.append("Health telemetry contains malformed or unavailable numeric fields")
         if not obj:
             dev.reasons.append("Identity/health passthrough unavailable")
-        if obj.get("smart_status", {}).get("passed") is False or dev.health.get("critical_warning", 0):
+        if thermal_only_health(dev.health):
+            dev.admission_findings.append(AdmissionFinding("H-TEMPERATURE-CRITICAL", "temperature",
+                THERMAL_WARNING_NOTICE, ACTIVE_OPERATIONS, False, False, "current NVMe health report"))
+        elif obj.get("smart_status", {}).get("passed") is False or dev.health.get("critical_warning", 0):
             dev.reasons.append("Current health failure requires diagnosis before qualification")
         if "current attribute threshold failure" in issues:
             dev.reasons.append("Current SMART attribute threshold failure requires diagnosis before qualification")
@@ -5202,7 +5251,7 @@ def backend_notes(config):
 def temperature_limit(device, config):
     """Workshop stop policy, not a claim about a manufacturer's operating rating."""
     if config.max_temperature == 0:
-        return None, "disabled by operator"
+        return None, "off — observation only; no temperature-triggered pause or stop"
     if config.max_temperature is not None:
         return config.max_temperature, "operator setting"
     current = device.health.get("temperature")
@@ -5228,6 +5277,15 @@ def temperature_guard(device, config, current_health):
         raise CheckError("Temperature guard was active but current temperature is unavailable")
     if value >= limit:
         raise CheckError("Temperature %.1fC reached the %.1fC stop threshold" % (value, limit))
+
+
+def temperature_setting(config):
+    """One explicit representation for the editor, plan and conclusion."""
+    if config.max_temperature is None:
+        return "auto"
+    if config.max_temperature == 0:
+        return "off"
+    return "%g" % config.max_temperature
 
 
 def optional_diagnostic_unsupported(result):
@@ -5691,6 +5749,10 @@ def hardware_policy(device, config):
         raise CheckError("Internal SSD procedure contradicts measured media; no workload authorized")
     original = tuple(sorted(_default_operation_keys(device, config, Policy(profile))))
     for finding in admission_findings(device):
+        if (finding.code == "H-TEMPERATURE-CRITICAL" and config.max_temperature == 0
+                and thermal_only_health(device.health)):
+            notes.append(finding.message + "; temperature safeguards are off, so this does not interrupt workload; final health evidence remains required")
+            continue
         if validate_exception(device, config, finding):
             notes.append("Authorized exception %s: existing non-encrypted layout may be destroyed; acceptance requirements remain unchanged" % finding.code)
             continue
@@ -7110,8 +7172,8 @@ def read_preferences_file(filename):
         raise CheckError("Preferences require schema_version 1 and a preferences object")
     values = document["preferences"]
     allowed_parameters = {"read_engine", "read_depth"}
-    if not isinstance(values, dict) or set(values) - (set(PREFERENCE_CHOICES) | allowed_parameters | {"heartbeat", "retries", "watch_seconds", "stall_seconds", "cooldown_seconds"}):
-        raise CheckError("Preferences may set only display/log detail, color, progress, recovery, timing, retries and read engine/depth; identity, approval and procedure skips are never persisted")
+    if not isinstance(values, dict) or set(values) - (set(PREFERENCE_CHOICES) | allowed_parameters | {"heartbeat", "retries", "watch_seconds", "stall_seconds", "cooldown_seconds", "max_temperature"}):
+        raise CheckError("Preferences may set only display/log detail, color, progress, recovery, timing, temperature safeguards, retries and read engine/depth; identity, approval and procedure skips are never persisted")
     parsed = {}
     for name, value in values.items():
         if name in PREFERENCE_CHOICES:
@@ -7120,6 +7182,10 @@ def read_preferences_file(filename):
             parsed[name] = value
         elif name in allowed_parameters:
             parsed[name] = parameter_value(name, value)
+        elif name == "max_temperature":
+            if type(value) not in (str, int, float):
+                raise CheckError("Temperature preference must be off, auto or a positive Celsius number")
+            parsed[name] = parse_temperature_limit(value)
         elif name in ("heartbeat", "watch_seconds", "stall_seconds", "cooldown_seconds"):
             if isinstance(value, bool):
                 raise CheckError("Timing preferences are numeric seconds, not Booleans")
@@ -7237,11 +7303,11 @@ def settings_menu(config, device, ui):
     previous_scope = job_scope(config)
     while True:
         ui.section("Optional test settings")
-        ui.text("1 Self-tests: %s\n2 Sample size: %s\n3 Temporary partition size: %s\n4 Final SSD discard: %s\n5 Pause after stages: %s\n6 Timing and temperature\n7 Display detail: %s\n8 Return to plan\n9 Log detail: %s\n10 Progress: %s\n11 Automatic investigation: %s\n12 Edit individual steps\n13 Coverage and read performance" %
+        ui.text("1 Self-tests: %s\n2 Sample size: %s\n3 Temporary partition size: %s\n4 Final SSD discard: %s\n5 Pause after stages: %s\n6 Timing\n7 Display detail: %s\n8 Return to plan\n9 Log detail: %s\n10 Progress: %s\n11 Automatic investigation: %s\n12 Edit individual steps\n13 Coverage and read performance\n14 Temperature safeguards: %s" %
                 (config.self_test, readable_bytes(config.sample_bytes), readable_bytes(config.scratch_bytes),
                  "on" if config.discard else "off", "on" if config.step else "off", config.audit_output,
-                 config.log_level, config.progress, config.recovery))
-        choice = ui.question("Setting", "8", tuple(str(n) for n in range(1, 14)))
+                 config.log_level, config.progress, config.recovery, temperature_setting(config)))
+        choice = ui.question("Setting", "8", tuple(str(n) for n in range(1, 15)))
         if choice == "8":
             if job_scope(config) != previous_scope:
                 config.job_check = "unknown"
@@ -7286,11 +7352,6 @@ def settings_menu(config, device, ui):
             config.watch_seconds = ui.question("Recheck target and consumers every seconds (1..60)", str(config.watch_seconds), validator=lambda x: finite_number(x, False))
             config.stall_seconds = ui.question("No byte progress limit seconds (0 disables)", str(config.stall_seconds), validator=finite_number,
                 hint="Applies only after a transfer reports bytes. Repeated messages do not count as progress. Native completion and persistence still use the overall deadline.")
-            config.cooldown_seconds = ui.question("Total idle cooling budget seconds (0 disables)", str(config.cooldown_seconds), validator=finite_number,
-                hint="Waits before a workload only, rechecking identity and health. Never restarts an interrupted write or clears a firmware critical warning.")
-            config.max_temperature = ui.question("Temperature stop limit (auto, Celsius, or off)", "auto" if config.max_temperature is None else "off" if config.max_temperature == 0 else str(config.max_temperature),
-                validator=parse_temperature_limit,
-                hint="auto uses 55C HDD / 70C SSD workshop stop limits, tightened by a lower reported trip threshold. These are workshop values, not universal ratings. Mapped hwmon sensors are sampled during I/O; otherwise checks occur at operation boundaries.")
         elif choice == "7":
             config.audit_output = ui.question("Display detail", config.audit_output, ("readable", "normal", "native", "debug"),
                 hint="readable: summaries; normal: key native SMART reports and test results; native: all human diagnostic output; debug: raw JSON and repeated probes. Log detail is independent.")
@@ -7317,6 +7378,13 @@ def settings_menu(config, device, ui):
             if device.media == "ssd":
                 for name in ("read_engine", "read_depth"):
                     setattr(config, name, ui.question(PARAMETERS[name][0], str(getattr(config, name)), PARAMETERS[name][2], validator=lambda text, key=name: parameter_value(key, text)))
+        elif choice == "14":
+            config.max_temperature = ui.question("Temperature safeguards (off, auto, or Celsius)", temperature_setting(config),
+                validator=parse_temperature_limit,
+                hint="off is the default: record reported temperatures without temperature-triggered pauses or stops. auto enables 55C HDD / 70C SSD workshop limits, tightened by a lower reported trip threshold. A Celsius number selects your own limit. These are workshop settings, not universal manufacturer ratings.")
+            if config.max_temperature != 0:
+                config.cooldown_seconds = ui.question("Total idle cooling budget seconds (0 disables waiting)", str(config.cooldown_seconds), validator=finite_number,
+                    hint="Waits at safe stage boundaries while rechecking identity and health. Zero disables waiting, not the selected stop threshold. Never restarts an interrupted write.")
         validate_config(config, device)
 
 
@@ -7782,18 +7850,21 @@ class Execution:
         self._owner_pid = os.getpid()
         self._cooling = False
         self._cooldown_used = 0.0
+        self._temperature_stopped = False
+        self._firmware_thermal_finding = None
+        self.record_thermal_health(device.health)
         self._live_temperatures = []
         self.observe_temperatures([device.health.get("temperature")])
         self.read_backend_fallback = False
         self._hwmon_paths = []
-        if not runner.simulated and device.sys_path:
+        if config.max_temperature != 0 and not runner.simulated and device.sys_path:
             for parent in (Path(device.sys_path), Path(device.sys_path) / "device"):
                 self._hwmon_paths += list(parent.glob("hwmon/hwmon*/temp1_input"))
         limit, reason = temperature_limit(device, config)
         self._temperature_ceiling = limit
-        if limit is None:
+        if limit is None and config.max_temperature != 0:
             self.outcome.optional_gaps.append("Temperature guard: " + reason + "; no continuous thermal protection is claimed")
-        elif not runner.simulated and not self._hwmon_paths:
+        elif limit is not None and not runner.simulated and not self._hwmon_paths:
             self.outcome.optional_gaps.append("Temperature checked at operation boundaries; no mapped non-conflicting live sensor is exposed for continuous monitoring")
 
     def finding(self, category, summary, state="unresolved", resolution="", evidence=None):
@@ -7833,6 +7904,38 @@ class Execution:
         elif kind == "persist":
             self.outcome.persisted_bytes = count
 
+    def record_thermal_health(self, health, final=False, complete=True):
+        """Preserve a firmware thermal event and close only on fresh clear proof.
+
+        Numeric guard interruptions remain latched independently. A cool
+        aggregate sensor cannot clear a firmware critical flag, and an omitted
+        final flag is not interpreted as zero.
+        """
+        note = health.get("temperature_note")
+        if note and note not in self.outcome.optional_gaps:
+            self.outcome.optional_gaps.append(note)
+        if thermal_warning(health):
+            self.outcome.thermal_fault = True
+            if thermal_only_health(health):
+                if (self._firmware_thermal_finding is None or
+                        self._firmware_thermal_finding.get("state") == "resolved"):
+                    self._firmware_thermal_finding = self.finding("firmware-temperature", THERMAL_WARNING_NOTICE,
+                        evidence={"critical_warning": 2, "notice": THERMAL_WARNING_NOTICE,
+                                  "safeguard_enabled": self.config.max_temperature != 0})
+                if THERMAL_WARNING_NOTICE not in self.outcome.warnings:
+                    self.outcome.warnings.append(THERMAL_WARNING_NOTICE)
+            return
+        finding = self._firmware_thermal_finding
+        if (final and complete and finding is not None and finding.get("state") != "resolved"
+                and type(health.get("critical_warning")) is int and health["critical_warning"] == 0
+                and health.get("passed") is True and not health.get("invalid")):
+            self.resolve_finding(finding,
+                "Fresh identity-bound final health reports critical_warning=0 and overall health passed; the earlier thermal-only event remains recorded",
+                {"critical_warning": 0, "passed": True, "notice": THERMAL_WARNING_NOTICE})
+            self.outcome.thermal_fault = self._temperature_stopped
+        elif final and finding is not None and finding.get("state") != "resolved":
+            self.outcome.thermal_fault = True
+
     def observe_temperatures(self, values):
         for value in values:
             if type(value) in (int, float) and math.isfinite(value):
@@ -7854,7 +7957,10 @@ class Execution:
             return
         owner_pid, owned_pgid = self._owner_pid, self.runner.active_pgid
         def observe():
-            options = {"sensor_paths": self._hwmon_paths}
+            # Off mode keeps required identity/consumer checks independent of
+            # optional hwmon reads, which can disappear or block on a driver.
+            # SMART observations at normal health boundaries remain visible.
+            options = {"sensor_paths": self._hwmon_paths if self.config.max_temperature != 0 else ()}
             if self.partition is not None and not self._topology_pending:
                 options["expected_child"] = self.partition
             return collect_target_state(self.device, self.pinned, (owner_pid,), owned_pgid, **options)
@@ -7868,6 +7974,7 @@ class Execution:
             limit = min(limit, self._temperature_ceiling)
         if not self._cooling and limit is not None and any(value >= limit for value in state["temperatures"]):
             self.outcome.thermal_fault = True
+            self._temperature_stopped = True
             raise CheckError("Live temperature %.1fC reached the %.1fC workshop stop threshold" %
                              (max(state["temperatures"]), limit))
         self.ui.record("Target observation: " + json.dumps(state, sort_keys=True) + "\n", "debug")
@@ -7961,8 +8068,9 @@ class Execution:
         if limit is not None and self._temperature_ceiling is not None:
             limit = min(limit, self._temperature_ceiling)
         self._temperature_ceiling = limit
-        if thermal_warning(current.health):
-            self.outcome.thermal_fault = True
+        self.record_thermal_health(current.health)
+        if thermal_warning(current.health) and self.config.max_temperature != 0:
+            self.outcome.thermal_fault = self._temperature_stopped = True
             raise ReviewRequired("Firmware temperature-critical warning needs investigation; idle cooling alone cannot clear it")
         try:
             temperature_guard(self.device, self.config, current.health)
@@ -7974,11 +8082,11 @@ class Execution:
                 raise
             remaining = self.config.cooldown_seconds - self._cooldown_used
             if self.config.recovery == "stop" or remaining <= 0 or getattr(self.runner, "active", None) is not None:
-                self.outcome.thermal_fault = True
+                self.outcome.thermal_fault = self._temperature_stopped = True
                 raise
         if self.config.recovery == "ask":
             if not self.runner.interactive or self.ui.question("Wait for cooling before this step", "yes", ("yes", "no")) != "yes":
-                self.outcome.thermal_fault = True
+                self.outcome.thermal_fault = self._temperature_stopped = True
                 raise ReviewRequired("Temperature remains above the stop threshold; cooling wait was not approved")
         finding = self.finding("temperature", "Waiting at a safe boundary for the measured temperature to fall", "investigating",
                                evidence={"temperature": value, "threshold": limit, "budget_seconds": remaining})
@@ -8021,7 +8129,7 @@ class Execution:
                     finding.update(state="resolved", resolution="Temperature fell to %.1fC; identity, consumers and current health revalidated before the step" % value)
                     self.ui.say(finding["resolution"], "RECOVERY")
                     return current
-            self.outcome.thermal_fault = True
+            self.outcome.thermal_fault = self._temperature_stopped = True
             raise ReviewRequired("Bounded cooling did not establish sufficient thermal margin; further workload is held")
         finally:
             self._cooldown_used += min(remaining, max(0.0, time.monotonic() - started))
@@ -8034,19 +8142,25 @@ class Execution:
         new_crc = health.get("attributes", {}).get("199")
         if type(old_crc) is int and type(new_crc) is int and new_crc > old_crc and ata_counter_known(self.baseline, "199") and ata_counter_known(health, "199"):
             self.outcome.path_fault = True
-        if failures or warnings:
-            for message in failures + warnings:
-                self.ui.say("Health change: " + message, "WARN")
-        self.outcome.failures += failures
-        self.outcome.warnings += warnings
+        # Repeated polls retain the same finding without flooding the terminal
+        # or growing an unbounded list of duplicate warnings. Native reports
+        # and the independent evidence log still retain their observations.
+        for bucket, messages in ((self.outcome.failures, failures), (self.outcome.warnings, warnings)):
+            for message in messages:
+                if message not in bucket:
+                    self.ui.say("Health finding: " + message, "WARN")
+                    bucket.append(message)
+        self.record_thermal_health(health)
         if failures:
             self.outcome.media_failed = True
             raise CheckError("New health/error evidence requires investigation before any further workload")
-        if thermal_warning(health):
-            self.outcome.thermal_fault = True
+        if thermal_warning(health) and self.config.max_temperature != 0:
+            self.outcome.thermal_fault = self._temperature_stopped = True
             raise ReviewRequired("Active NVMe temperature-critical warning requires thermal investigation; no further workload is authorized")
         if warnings:
             existing = set(absolute_health(self.baseline)[1])
+            if self.config.max_temperature == 0 and thermal_only_health(health):
+                existing.add(THERMAL_WARNING_NOTICE)
             if any(item not in existing for item in warnings):
                 raise ReviewRequired("New or uncomparable health/counter evidence requires review before progression")
 
@@ -8176,9 +8290,7 @@ class Execution:
     def checked_smart(self, final=False):
         """The fresh query after a gate is evidence too, not an unchecked retry."""
         obj, issues = self.probe.smart(self.device)
-        permitted = {"historical threshold failure", "historical error records", "self-test failure records"}
-        if final:
-            permitted |= {"current health failure", "current attribute threshold failure"}
+        permitted = runtime_smart_issues_allowed(decode_health(obj), self.config, final=final)
         if not obj or any(issue not in permitted for issue in issues):
             raise CheckError("Fresh SMART safety query failed: " + "; ".join(issues))
         gaps = getattr(self.probe, "last_smart_limitations", [])
@@ -8258,7 +8370,8 @@ class Execution:
             self.check_health_delta(decode_health(current))
             temperature_guard(self.device, self.config, decode_health(current))
             running, record, summary = selftest_state(current, self.device.protocol)
-            if running is None or any(x not in ("historical threshold failure", "historical error records", "self-test failure records") for x in issues):
+            allowed = runtime_smart_issues_allowed(decode_health(current), self.config)
+            if running is None or any(x not in allowed for x in issues):
                 raise CheckError("Self-test polling failed; completion cannot be inferred")
             if running:
                 seen_running = True
@@ -8475,11 +8588,12 @@ class Execution:
         if any(x in issues for x in ("invalid invocation", "device open/identity failed", "a command failed")):
             bucket = self.outcome.limitations if self.policy.profile == "inventory" else self.outcome.failures
             bucket.append("Final SMART evidence has command/identity errors: " + "; ".join(issues))
-        if any(x in issues for x in ("current health failure", "current attribute threshold failure")):
+        final = decode_health(obj)
+        if ("current attribute threshold failure" in issues or
+                "current health failure" in issues and not thermal_only_health(final)):
             self.outcome.failures.append("Final SMART status reports current failure")
         if any(x in issues for x in ("historical threshold failure", "historical error records", "self-test failure records")):
             self.outcome.warnings.append("SMART history requires interpretation: " + "; ".join(issues))
-        final = decode_health(obj)
         self.outcome.final_health = final
         self.present_smart(obj, "Final SMART / health evidence")
         failures, warnings = compare_health(self.baseline, final)
@@ -8488,8 +8602,10 @@ class Execution:
         old_crc, new_crc = self.baseline.get("attributes", {}).get("199"), final.get("attributes", {}).get("199")
         if type(old_crc) is int and type(new_crc) is int and new_crc > old_crc and ata_counter_known(self.baseline, "199") and ata_counter_known(final, "199"):
             self.outcome.path_fault = True
-        self.outcome.thermal_fault = self.outcome.thermal_fault or thermal_warning(final)
         self.outcome.warnings += warnings
+        self.record_thermal_health(final, final=True,
+            complete=bool(obj) and not any(issue not in runtime_smart_issues_allowed(final, self.config)
+                                          or issue == "current health failure" for issue in issues))
         if self.ui.debug:
             self.ui.say("Health delta: " + json.dumps({"before": self.baseline, "after": final,
                                                      "failures": failures, "warnings": warnings}, sort_keys=True))
@@ -8686,8 +8802,11 @@ class Execution:
             self.watch_target()
             obj, issues = self.probe.smart(self.device, announce=False)
             validate_smart_binding(self.device, obj)
-            if any(issue not in ("historical threshold failure", "historical error records", "self-test failure records") for issue in issues):
+            health = decode_health(obj)
+            allowed = runtime_smart_issues_allowed(health, self.config)
+            if any(issue not in allowed for issue in issues):
                 raise ReviewRequired("Existing self-test state cannot be safely observed: " + "; ".join(issues))
+            self.record_thermal_health(health)
             running, _record, summary = selftest_state(obj, self.device.protocol)
             if running is False:
                 finding.update(state="resolved", resolution="Firmware now reports idle; full eligibility is revalidated before any workload")
@@ -8810,7 +8929,8 @@ class Execution:
         if (self.config.recovery == "stop" or self.recovery_remaining <= 0 or step.mutation or step.effect not in ("observe", "read")
                 or result is None or result.returncode <= 0 or result.interrupted or result.timed_out or result.truncated
                 or result.skipped or command_failure_kind(result) != "capability"
-                or self.outcome.media_failed or self.outcome.path_fault or self.outcome.thermal_fault or self.outcome.stopped_unsafe
+                or self.outcome.media_failed or self.outcome.path_fault
+                or (self.outcome.thermal_fault and self.config.max_temperature != 0) or self.outcome.stopped_unsafe
                 or self.ui.output_failed or getattr(self.runner, "active", None) is not None or getattr(self.runner, "blocked_reason", "")):
             return False
         if self.config.recovery == "ask":
@@ -8902,8 +9022,10 @@ class Execution:
         except JobNotReady as exc:
             self.outcome.failures.append(str(exc))
         except (Cancelled, KeyboardInterrupt) as exc:
-            self.outcome.partial_io_unknown = True
-            if self.outcome.mutation_attempted:
+            # Preflight and completed-stage pauses do not transfer payload.
+            # Preserve uncertainty from any actually interrupted earlier step.
+            self.outcome.partial_io_unknown |= active_step is not None
+            if self.outcome.mutation_attempted and self.outcome.partial_io_unknown:
                 self.outcome.final_state += "; interrupted operation: partial changes possible; no rollback"
             self.outcome.verdict = "HOLD INCOMPLETE — INTERRUPTED"
             self.outcome.failures.append(str(exc) or "Operator interruption")
@@ -8912,11 +9034,11 @@ class Execution:
             self.outcome.warnings.append(str(exc))
             self.investigate()
         except (CheckError, OSError, ValueError) as exc:
-            self.outcome.partial_io_unknown = True
+            self.outcome.partial_io_unknown |= active_step is not None
             message = str(exc)
             if re.search(r"identity.*changed|instance changed|binding.*changed|mounted|another.*owns|holder|ownership|approved procedure changed|effects exceed", message, re.I):
                 self.outcome.stopped_unsafe = True
-            if self.outcome.mutation_attempted:
+            if self.outcome.mutation_attempted and self.outcome.partial_io_unknown:
                 self.outcome.final_state += "; incomplete operation: partial changes possible; no rollback"
             self.outcome.failures.append(message)
             self.investigate()
@@ -8999,7 +9121,9 @@ class Execution:
                 self.outcome.failures += failures
                 self.outcome.warnings += warnings
                 self.outcome.media_failed = self.outcome.media_failed or bool(failures)
-                self.outcome.thermal_fault = self.outcome.thermal_fault or thermal_warning(self.outcome.final_health)
+                self.record_thermal_health(self.outcome.final_health, final=True,
+                    complete=not any(issue not in runtime_smart_issues_allowed(self.outcome.final_health, self.config)
+                                     or issue == "current health failure" for issue in getattr(self.probe, "last_smart_issues", [])))
             for argv in diagnostic_commands(self.device):
                 current = self.probe.discover(self.device.path, verbose=False)
                 if current.identity() != self.device.identity() or current.sg != self.device.sg:
@@ -9108,6 +9232,8 @@ class Execution:
         complete = len([key for key in out.completed if ":" not in key])
         self.ui.field("Steps", "%s complete / %s planned | elapsed %.1fs" % (complete, len(self.plan), time.monotonic() - self.started))
         self.ui.field("Native time", "%.1fs active; %.1fs paused (including discovery commands)" % (out.command_seconds, out.paused_seconds))
+        self.ui.field("Temperature guard", temperature_setting(self.base_config) +
+                      (" — temperatures recorded; no thermal pauses/stops" if self.base_config.max_temperature == 0 else " — configured safeguards enabled"))
         if out.peak_temperature is not None:
             self.ui.field("Temperature", "peak observed %.1fC across %s readings; %.1fs cooling wait" %
                           (out.peak_temperature, out.temperature_samples, self._cooldown_used))
@@ -9207,15 +9333,18 @@ SCENARIOS = {
     "missing-metadata-tools": "Partition tool absent; independent full coverage remains available, missing requirement stays open",
     "hpe-unknown-defects": "SCSI SSD optional defect-list query has unknown element count; preserve unknown, HPE payload prohibition",
     "other-disk-events": "Other disk UNMAP errors and kernel help text do not become target faults",
+    "hot-hdd": "Synthetic HDD at 65C; default observation-only mode completes the full zero write",
+    "hot-ssd": "Synthetic SSD at 85C; default observation-only mode completes the full read",
+    "nvme-temperature": "Synthetic NVMe with temperature-only critical flag; off mode completes testing but unresolved final health is held",
 }
 
 
 def simulated_device(scenario):
     if scenario not in SCENARIOS:
         raise CheckError("Unknown synthetic scenario: " + scenario)
-    nvme = scenario in ("nvme-ssd", "nvme-4kn", "nvme-legacy-dell", "nvme-permission-denied", "nvme-8k", "nvme-worn", "async-fallback")
+    nvme = scenario in ("nvme-ssd", "nvme-4kn", "nvme-legacy-dell", "nvme-permission-denied", "nvme-8k", "nvme-worn", "async-fallback", "nvme-temperature")
     scsi = scenario in ("sas-hdd", "emc-520", "sun-disk", "sas-4kn-pi2", "scsi-8k-native", "scsi-history", "hpe-unknown-defects")
-    ssd = nvme or scenario in ("sata-ssd", "discard-error", "medium-error", "cancel", "encrypted-layout", "sed-locked", "hpe-unknown-defects", "other-disk-events")
+    ssd = nvme or scenario in ("sata-ssd", "discard-error", "medium-error", "cancel", "encrypted-layout", "sed-locked", "hpe-unknown-defects", "other-disk-events", "hot-ssd")
     logical = {"nvme-4kn": 4096, "sas-4kn-pi2": 4096, "emc-520": 520, "sata-hdd-1k": 1024,
                "sata-hdd-2k": 2048, "nvme-8k": 8192, "scsi-8k-native": 8192}.get(scenario, 512)
     path = "/dev/nvme7n1" if nvme else "/dev/sg77" if scenario == "emc-520" else "/dev/sdz"
@@ -9384,6 +9513,14 @@ class SimRunner(Runner):
                       "Media and Data Integrity Errors: 0", "Error Information Log Entries: 0"]
         lines.append("Self-test %s; newest completed result sequence %s" %
                      ("in progress" if active else "idle", self.selftest_sequence))
+        if self.scenario in ("hot-hdd", "hot-ssd", "nvme-temperature"):
+            obj["temperature"]["current"] = {"hot-hdd": 65, "hot-ssd": 85, "nvme-temperature": 88}[self.scenario]
+            lines.append("Temperature: %s Celsius [SYNTHETIC]" % obj["temperature"]["current"])
+        if self.scenario == "nvme-temperature":
+            obj["smart_status"]["passed"] = False
+            obj["nvme_smart_health_information_log"]["critical_warning"] = 2
+            lines[:] = [line.replace("Critical Warning: 0x00", "Critical Warning: 0x02 (temperature)")
+                        .replace("test result: PASSED", "test result: FAILED! (temperature critical warning)") for line in lines]
         return obj
 
     def run(self, argv, timeout=0, display=True, announce=True):
@@ -9404,6 +9541,8 @@ class SimRunner(Runner):
         if name == "smartctl" and "--json=o" in argv:
             if self.scenario in ("usb-limited", "nvme-permission-denied"):
                 result.returncode = 4
+            if self.scenario == "nvme-temperature":
+                result.returncode = 8  # smartctl's current-health bit; no command error.
             obj = self.telemetry()
             obj.setdefault("smartctl", {})["exit_status"] = result.returncode
             result.stdout = json.dumps(obj, indent=2) + "\n"
@@ -9571,7 +9710,7 @@ class SimProbe(Probe):
 def finite_number(value, allow_zero=True):
     try:
         result = float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         raise argparse.ArgumentTypeError("Enter a finite number of seconds/degrees")
     if not math.isfinite(result) or result < 0 or (not allow_zero and result == 0):
         raise argparse.ArgumentTypeError("Value must be finite and %s" % ("nonnegative" if allow_zero else "positive"))
@@ -9606,7 +9745,7 @@ def argument_parser():
     for setting in ("order-reviewed", "part-match", "system-match", "full-write-required"):
         parser.add_argument("--" + setting, choices=("unknown", "yes", "no"), default="unknown", help="Operator attestation; not automatically measured or inferred")
     parser.add_argument("--policy-file", default="", help="Explicit trusted UTF-8 JSON restrictions/manual routes; no executable actions or safety bypass")
-    parser.add_argument("--preferences-file", default="", help="Opt-in versioned display/performance/recovery defaults; CLI overrides them; never saves device approval or skipped tests")
+    parser.add_argument("--preferences-file", default="", help="Opt-in versioned display/performance/recovery/temperature defaults; CLI overrides them; never saves device approval or skipped tests")
     parser.add_argument("--list-systems", action="store_true", help="Show known required test systems without touching a device; not a procedure selector")
     parser.add_argument("--check-policy", action="store_true", help="Validate the selected policy file and print its digest; no device access")
     for name in ("serial", "id", "model", "vendor", "firmware", "protocol", "transport", "media"):
@@ -9638,9 +9777,9 @@ def argument_parser():
     parser.add_argument("--stall-seconds", type=finite_number, default=300.0,
                         help="Stop an established byte transfer after this many seconds without forward progress; default 300, 0 disables. Paused time is excluded")
     parser.add_argument("--cooldown-seconds", type=finite_number, default=900.0,
-                        help="Cumulative cooling wait at idle stage boundaries; default 900 seconds, 0 disables. No automatic write retry")
-    parser.add_argument("--max-temperature", type=parse_temperature_limit, default=None, metavar="auto|C|off",
-                        help="Default auto: 55C HDD / 70C SSD workshop stop policy, or a lower reported trip threshold; needs baseline evidence. Mapped hwmon sampling during I/O, otherwise boundary checks. A Celsius value sets a limit; off disables")
+                        help="Only with temperature safeguards enabled: cumulative cooling wait at idle boundaries, default 900 seconds. 0 disables waiting, not the selected threshold. No automatic write retry")
+    parser.add_argument("--max-temperature", type=parse_temperature_limit, default=0.0, metavar="off|auto|C",
+                        help="Default off: record temperatures without temperature-triggered pause/stop. auto enables 55C HDD / 70C SSD workshop limits or a lower reported trip threshold; a positive Celsius value sets your limit. Enabled safeguards use mapped hwmon during I/O, otherwise boundary checks")
     parser.add_argument("--step", action="store_true", help="Interactive pause after each completed stage: continue/wait/stop")
     parser.add_argument("--recovery", choices=("auto", "ask", "stop"), default="auto", help="Default auto: one bounded read-only investigation after a failure; never repair, reset or write retry")
     parser.add_argument("--retries", type=int, default=2, help="Additional transient read-only diagnostic attempts, 0..5; never blind write retries")
@@ -9696,8 +9835,10 @@ def validate_config(config, device=None):
         finite_number(getattr(config, name), name in ("timeout", "selftest_timeout", "stall_seconds", "cooldown_seconds"))
     if not 1 <= config.watch_seconds <= 60:
         raise CheckError("Target observation interval must be from 1 through 60 seconds")
-    if config.max_temperature is not None and config.max_temperature != 0:
-        finite_number(config.max_temperature, False)
+    if config.max_temperature is not None:
+        if type(config.max_temperature) not in (int, float):
+            raise CheckError("Temperature setting must be a finite nonnegative number or automatic, not a Boolean/text")
+        finite_number(config.max_temperature)
     for name in ("sample_bytes", "scratch_bytes"):
         value = getattr(config, name)
         if type(value) is not int or value <= 0 or value > 2 ** 63 - 1:
@@ -10056,7 +10197,10 @@ def _run_main(argv=None, ui=None):
                             ui.text("Available alternative: " + note)
                         limit, reason = temperature_limit(device, config)
                         ui.field("Temperature guard", ("stop at %.1f C — %s" % (limit, reason)) if limit is not None else reason)
-                        ui.text("Temperature is checked at operation boundaries and during self-tests. Long data I/O uses a mapped live hwmon sensor when exposed; otherwise its temperature coverage is boundary-only.")
+                        if config.max_temperature == 0:
+                            ui.text("Reported temperatures remain in health evidence and the final summary. No temperature-triggered cooling wait or workload stop; drive-reported health warnings remain visible.")
+                        else:
+                            ui.text("Temperature is checked at operation boundaries and during self-tests. Long data I/O uses a mapped live hwmon sensor when exposed; otherwise its temperature coverage is boundary-only.")
                     if config.plan_only:
                         ui.say("PLAN ONLY: no test, self-test, metadata change, write, discard or removal was executed.")
                         return 0

@@ -1,4 +1,4 @@
-# Disktest 0.8.0 — historical Python runtime
+# Disktest 0.8.1 — historical Python runtime
 
 This is a recovered historical release, superseded by the current release.
 The executable Python source is unchanged. This ZIP was assembled from the
@@ -7,7 +7,7 @@ development/evidence archive. SHA-256 provenance is in `PROVENANCE.json`.
 
 ## Contents
 
-- `disktest.py` — original Python source for version 0.8.0.
+- `disktest.py` — original Python source for version 0.8.1.
 - `PROVENANCE.json` — source identity and recovery verification.
 - `SHA256SUMS` — checksums for this runtime package.
 

@@ -31,7 +31,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 MIB = 1024 ** 2
 GIB = 1024 ** 3
 PROFILES = ("inventory", "read", "metadata", "hdd", "ssd")
@@ -50,6 +50,10 @@ class Cancelled(CheckError):
 class ReviewRequired(CheckError):
     """Stop progression for unresolved evidence, without calling it a media defect."""
     pass
+
+
+class JobNotReady(CheckError):
+    """An operator-only work-order prerequisite has not been confirmed."""
 
 
 class Back(Exception):
@@ -117,9 +121,11 @@ class Device:
 @dataclass
 class Config:
     device: str = ""
-    profile: str = "read"
+    # Executor scope is derived automatically for every public invocation.
+    # Explicit narrower scopes remain internal for policy/engine regression tests.
+    profile: str = "auto"
     brand: str = ""
-    context: str = "technical"
+    job_check: str = "unknown"
     platform: str = "generic-linux"
     order_ref: str = ""
     part_number: str = ""
@@ -165,7 +171,6 @@ class Config:
     recovery: str = "ask"
     step: bool = False
     audit_output: str = "readable"
-    profile_explicit: bool = False
     advanced: bool = False
 
 
@@ -1520,7 +1525,11 @@ def hardware_policy(device, config):
         reasons.append("Logical format %s B is outside this program's 512/4096 qualification path" % device.logical)
     if device.peripheral != "disk":
         reasons.append("Endpoint is %s, not an established ordinary disk data endpoint" % device.peripheral)
-    if device.readonly and config.profile in ("metadata", "hdd", "ssd"):
+    profile = device.media if config.profile == "auto" and device.media in ("hdd", "ssd") else config.profile
+    if profile not in PROFILES:
+        reasons.append("HDD/SSD type is not established; collect diagnostics without guessing a write procedure")
+        profile = "inventory"
+    if device.readonly and profile in ("metadata", "hdd", "ssd"):
         reasons.append("Device is reported read-only; no attempt to disable protection")
     if device.size <= 0 or not device.logical or device.size % device.logical:
         reasons.append("Missing, invalid or contradictory capacity/alignment")
@@ -1534,16 +1543,15 @@ def hardware_policy(device, config):
         reasons.append("Mounted or held target/child storage")
     if reasons:
         return Policy("inventory", list(dict.fromkeys(reasons)), limitations)
-    profile = config.profile
     if "hpe" in flags and profile in ("hdd", "ssd"):
         profile = "metadata"
-        limitations.append("HP/HPE metadata-only restriction overrides the requested payload-writing profile")
+        limitations.append("HP/HPE restriction: temporary metadata and full read only; payload writes and discard are prohibited")
     if profile == "hdd" and device.media != "hdd":
-        raise CheckError("HDD write profile conflicts with observed media type; choose a matching profile")
+        raise CheckError("Internal HDD procedure contradicts measured media; no workload authorized")
     if profile == "ssd" and device.media != "ssd":
-        raise CheckError("SSD sample profile conflicts with observed media type; choose a matching profile")
+        raise CheckError("Internal SSD procedure contradicts measured media; no workload authorized")
     if config.discard and (profile != "ssd" or "hpe" in flags):
-        raise CheckError("Discard is permitted only for an eligible explicitly selected SSD sample profile")
+        raise CheckError("Discard is permitted only after the eligible SSD procedure; HP/HPE discard remains prohibited")
     if config.remove != "none" and profile == "inventory":
         raise CheckError("Inventory-only mode cannot authorize removal")
     return Policy(profile, [], limitations)
@@ -1631,7 +1639,7 @@ PLATFORMS = {
 
 POLICY_MAX_BYTES = 128 * 1024
 POLICY_MATCH_FIELDS = ("vendor", "model", "serial", "firmware", "protocol", "transport", "media",
-                       "brand", "platform", "part_number", "context", "vendor_prefix", "model_prefix")
+                       "brand", "platform", "part_number", "vendor_prefix", "model_prefix")
 
 
 def policy_object(value, required, optional, label):
@@ -1705,6 +1713,8 @@ def validate_policy_document(document):
         rules.add(rid)
         policy_string(entry["reason"], "Rule reason")
         check_sources(entry, "Rule")
+        if isinstance(entry["match"], dict) and "context" in entry["match"]:
+            raise CheckError("Policy rule %s uses removed context selection. Review this rule and remove its context condition: company restrictions now apply on every run." % rid)
         policy_object(entry["match"], (), POLICY_MATCH_FIELDS, "Rule match")
         for name, values in entry["match"].items():
             policy_strings(values, "Rule match " + name)
@@ -1806,7 +1816,7 @@ def announce_policy_snapshot(config, ui):
 def rule_matches(rule, device, config):
     for name, values in rule["match"].items():
         attribute = name[:-7] if name.endswith("_prefix") else name
-        actual = getattr(config, attribute) if attribute in ("brand", "platform", "part_number", "context") else getattr(device, attribute)
+        actual = getattr(config, attribute) if attribute in ("brand", "platform", "part_number") else getattr(device, attribute)
         if name.endswith("_prefix"):
             if not any(actual.startswith(value) for value in values):
                 return False
@@ -1815,37 +1825,53 @@ def rule_matches(rule, device, config):
     return True
 
 
+def recorded_system_route(value, catalog):
+    """Exact recorded names only; unfamiliar text never grants local testing."""
+    def normalize(text):
+        return " ".join(re.sub(r"[-_]", " ", text).casefold().split())
+    names = {}
+    def register(label, pid):
+        names.setdefault(normalize(label), set()).add(pid)
+    for pid, entry in catalog.items():
+        register(pid, pid)
+        register(entry["title"], pid)
+        if entry["title"].endswith(" acceptance"):
+            register(entry["title"][:-len(" acceptance")], pid)
+    for label, pid in (("HP ProLiant", "hp-proliant"), ("HPE ProLiant", "hp-proliant"),
+                       ("EMC VNX1", "emc-vnx1"), ("EMC VNX2", "emc-vnx2"),
+                       ("Sun Solaris", "sun-solaris"), ("Sun FC-AL", "sun-fc")):
+        register(label, pid)
+    matches = names.get(normalize(value), set())
+    return next(iter(matches)) if len(matches) == 1 else None
+
+
 def routing_decision(device, config):
     catalog = platform_catalog(config)
     if config.platform not in catalog:
-        raise CheckError("Unknown platform id %r; use --list-platforms or an explicit validated policy file" % config.platform)
+        raise CheckError("Unknown intended-system id %r; use --list-systems or an explicit validated policy file" % config.platform)
     reasons, manual_routes, matches = [], [], []
     caps = []
     full_write = config.full_write_required == "yes"
     forbid_discard = forbid_remove = False
     if config.platform != "generic-linux":
         manual_routes.append(config.platform)
-        reasons.append("Intended platform %s requires classification/manual handoff; this executor qualifies only generic-linux" % config.platform)
+        reasons.append("The recorded intended system (%s) requires its own test environment; this Linux executor collects information for that handoff" % catalog[config.platform]["title"])
+    if config.target_system.strip():
+        recorded = recorded_system_route(config.target_system, catalog)
+        if recorded is None:
+            manual_routes.append("unknown")
+            reasons.append("The recorded target system %r is not classified. Resolve its required environment with --intended-system; it cannot silently authorize this Linux procedure." % config.target_system)
+        elif recorded != "generic-linux":
+            manual_routes.append(recorded)
+            reasons.append("The recorded target system requires " + catalog[recorded]["title"])
     if config.part_match == "no" or config.system_match == "no":
         reasons.append("Operator reported a part or intended-system mismatch; resolve with the responsible workshop/Logistics owner")
-    if config.context == "company":
-        def recorded(value):
-            return bool(value.strip()) and value.strip().lower() not in ("unknown", "unavailable", "none", "n/a")
-        required = ((recorded(config.order_ref), "QO reference"), (recorded(config.part_number), "physical/carrier part number"),
-                    (config.order_reviewed == "yes", "QO specifications and additional instructions reviewed"),
-                    (config.part_match == "yes", "part-to-order/matrix match"),
-                    (recorded(config.target_system), "intended target system"),
-                    (config.system_match == "yes", "test system appropriate to intended deployment"),
-                    (config.full_write_required in ("yes", "no"), "oldest/rarest or order-specific full write/read requirement resolved"))
-        reasons += ["Company prerequisite not attested: " + label for ready, label in required if not ready]
-        if "hpe" in brand_flags(device, config.brand) and config.platform == "generic-linux":
-            manual_routes.append("hpe-unspecified")
-            reasons.append("Company HP/HPE acceptance needs the exact offering/platform route, not a generic metadata result")
+    if config.order_reviewed == "no":
+        reasons.append("The work order/additional instructions have not been reviewed; complete that check before testing")
+    # Missing human confirmation is a pending start gate, not another procedure.
+    # In particular it must not turn a destructive preview into an information
+    # plan which would later change after the operator answers yes.
     flags = brand_flags(device, config.brand)
-    if "emc" in flags and config.platform == "generic-linux":
-        manual_routes.append("emc-unspecified")
-    if "sun" in flags and config.platform == "generic-linux":
-        manual_routes.append("sun-unspecified")
     for rule in config.policy_data.get("rules", []):
         if not rule_matches(rule, device, config):
             continue
@@ -1859,6 +1885,10 @@ def routing_decision(device, config):
         full_write = full_write or effect.get("require_full_write", False)
         forbid_discard = forbid_discard or effect.get("forbid_discard", False)
         forbid_remove = forbid_remove or effect.get("forbid_remove", False)
+    if "emc" in flags and not any(pid.startswith("emc-") for pid in manual_routes):
+        manual_routes.append("emc-unspecified")
+    if "sun" in flags and not any(pid.startswith("sun-") for pid in manual_routes):
+        manual_routes.append("sun-unspecified")
     if device.logical not in (512, 4096):
         reasons.append("Unsupported logical length: collect native identity/capacity/health and use a reviewed specialist route; never convert automatically")
     if manual_routes:
@@ -1884,9 +1914,9 @@ def derive_policy(device, config):
                    "metadata": ("inventory", "read", "metadata")}[cap]
         if policy.profile not in allowed:
             policy.profile = cap
-            policy.limitations.append("Selected policy restricts the effective profile to " + cap)
+            policy.limitations.append("A mandatory site rule restricts this run to " + plan_name(cap, device))
     if config.discard and policy.profile not in ("ssd", "inventory"):
-        policy.reasons.append("The restricted profile no longer permits requested discard; revise settings before any qualification")
+        policy.reasons.append("The applicable restrictions prohibit the requested discard; turn it off before testing")
         policy.profile = "inventory"
     if route["forbid_discard"] and config.discard:
         policy.reasons.append("Policy forbids the requested discard; revise settings before any qualification")
@@ -1895,10 +1925,10 @@ def derive_policy(device, config):
         policy.reasons.append("Policy forbids the requested removal; revise settings before any qualification")
         policy.profile = "inventory"
     if route["full_write"] and policy.profile != "hdd":
-        policy.reasons.append("Full exposed-range write AND comparison are required; the selected/permitted profile cannot satisfy this requirement. No automatic promotion or bypass.")
+        policy.reasons.append("The order requires a full exposed-range write AND comparison. The permitted steps cannot provide that coverage; use the required approved procedure/system.")
         policy.profile = "inventory"
-    if policy.profile == "inventory" and config.profile != "inventory" and not policy.reasons:
-        policy.reasons.append("Restrictive policy permits inventory only")
+    if policy.profile == "inventory" and not policy.reasons:
+        policy.reasons.append("The applicable restrictions permit diagnostic information collection only")
     policy.reasons = list(dict.fromkeys(policy.reasons))
     return policy
 
@@ -1906,16 +1936,10 @@ def derive_policy(device, config):
 def print_routing(device, config, ui):
     route = routing_decision(device, config)
     catalog = platform_catalog(config)
-    ui.say("Scope=%s; intended platform=%s (%s)" % (config.context, config.platform, catalog[config.platform]["title"]))
-    ui.say("Company acceptance: NOT DETERMINED by this program. Company work still requires applicable manual review and a D365 record.")
-    if config.context == "company":
-        ui.say("Operator attestations, not measured proof: QO=%s; part=%s; instructions reviewed=%s; part/matrix match=%s; target system=%s; system match=%s; full-write requirement=%s" %
-               (config.order_ref or "unavailable", config.part_number or "unavailable", config.order_reviewed,
-                config.part_match, config.target_system or "unavailable", config.system_match, config.full_write_required))
+    if config.platform != "generic-linux":
+        ui.say("Required system: " + catalog[config.platform]["title"])
     if config.policy_file:
         ui.say("Frozen policy=%s; schema=1; SHA256=%s; path=%s" % (config.policy_data["policy_id"], config.policy_digest, config.policy_file))
-    else:
-        ui.say("Routing uses embedded policy only; no implicit external configuration was loaded.")
     for rule in route["matches"]:
         ui.say("Matched restrictive rule %s: %s; effect=%s; sources=%s" %
                (rule["id"], rule["reason"], json.dumps(rule["effect"], sort_keys=True), ",".join(rule["sources"])), "WARN")
@@ -1935,26 +1959,25 @@ def print_routing(device, config, ui):
         ui.say("Remote work is a separate reviewed session. Establish the approved station and ownership before login, then re-audit there; this program never selects a host or invokes SSH.")
 
 
-def audit_context(config, device, ui):
-    config.context = ui.question("Result context", config.context, ("technical", "company"),
-                                 hint="technical is a scoped Linux result; company adds QO/intended-system attestations and still needs manual acceptance.")
-    ids = tuple(platform_catalog(config))
-    ui.say("Intended platform choices: " + ", ".join(ids))
-    config.platform = ui.question("Intended deployment/platform", config.platform, ids,
-        hint="This is not detected from SATA/SAS/NVMe. unknown is inventory only; generic-linux must be justified by intended deployment. Other routes are manual handoff.")
-    if config.context == "company":
-        config.order_ref = ui.question("Quality Order reference", config.order_ref or "unknown")
-        config.part_number = ui.question("Physical/carrier part number", config.part_number or "unknown")
-        config.order_reviewed = ui.question("QO specifications and all additional instructions reviewed", config.order_reviewed, ("unknown", "yes", "no"))
-        config.part_match = ui.question("Physical part matches order and required part/matrix relationships", config.part_match, ("unknown", "yes", "no"))
-        config.target_system = ui.question("Intended target system/platform record", config.target_system or "unknown")
-        config.system_match = ui.question("This test system satisfies the intended deployment requirement", config.system_match, ("unknown", "yes", "no"))
-    config.full_write_required = ui.question("Order/age/rarity requires every exposed sector writable and readable", config.full_write_required, ("unknown", "yes", "no"),
-        hint="yes requires the existing HDD full-write/compare profile. It cannot promote an SSD sample or HPE metadata route into full write permission.")
-    for attr in ("order_ref", "part_number", "target_system"):
-        if getattr(config, attr).strip().lower() == "unknown":
-            setattr(config, attr, "")
-    return config
+def audit_job(config, device, policy, ui):
+    """One factual confirmation after the actual plan, never a policy selector."""
+    if policy.profile == "inventory" or config.job_check == "yes":
+        return True
+    ui.section("Work-order check")
+    ui.text("Confirm these facts against the work order and physical drive:")
+    ui.text("1. The QO specifications and additional instructions have been reviewed.")
+    ui.text("2. The drive part/carrier matches those specifications and required compatibility checks.")
+    ui.text("3. This Linux bench is an allowed test environment for this part's intended system. Dedicated storage/SAN parts need their specified storage system.")
+    ui.text("4. The procedure just shown covers the tests this order requires, including any additional full-write or vendor test requirement.")
+    answer = ui.question("Are all these work-order checks complete", "unsure", ("yes", "no", "unsure"),
+        help_text="These are physical/work-order facts that software cannot measure. yes confirms all four statements; no or unsure stops before any test. back returns to the drive review. This confirmation does not start or authorize erasing the disk.")
+    config.job_check = "yes" if answer == "yes" else "no" if answer == "no" else "unknown"
+    if config.job_check != "yes":
+        ui.text("The work-order check is unresolved. Check the QO/part match and intended test system; resolve discrepancies with the workshop/Logistics owner, then start again.")
+        ui.text("FINAL CONCLUSION - NOT STARTED. No test, formatting, payload write, discard or removal was run.")
+        return False
+    ui.text("Work-order checks: confirmed by the operator for the procedure above.")
+    return True
 
 
 def aligned_ranges(size, block_size=4 * MIB, logical=512):
@@ -2166,7 +2189,7 @@ def step_command_rows(device, config, key, policy=None):
         if policy.profile == "inventory":
             add(None, "Inventory only: collect available read-only evidence; no qualification lock, data pin or workload is acquired")
             return rows
-        add(None, "Verify required tool availability, authorization and independently audited target identity")
+        add(None, "Require confirmed work-order/intended-system checks, then verify tools, destructive authorization and audited target identity")
         if policy.profile in ("hdd", "ssd"):
             add(["fio", "--version"], "Verify this executable is Flexible I/O Tester")
         if policy.profile != "inventory":
@@ -2338,10 +2361,11 @@ def print_device_card(device, ui):
 
 
 def plan_name(profile, device=None):
-    names = {"inventory": "Information only - no disk test", "read": "Read-only test - keeps existing contents",
-             "hdd": "HDD test - full zero write and read verification",
-             "ssd": "SSD test - small verified writes and full read",
-             "metadata": "Metadata and full-read test - no payload writes"}
+    names = {"inventory": "Diagnostic collection - testing is blocked",
+             "read": "Permitted read checks - writing is prohibited",
+             "hdd": "HDD procedure - full zero write and read verification",
+             "ssd": "SSD procedure - verified sample writes and full read",
+             "metadata": "Permitted metadata and full-read checks - no payload writes"}
     if profile == "metadata" and device and "hpe" in brand_flags(device):
         return "HP/HPE test - metadata and full read"
     return names[profile]
@@ -2372,16 +2396,16 @@ def stage_description(step, device, config):
 
 
 def print_plan(device, config, policy, steps, ui, commands=False):
-    ui.section("Plan: " + plan_name(policy.profile, device))
+    ui.section("Procedure for this drive")
+    ui.field("Procedure", plan_name(policy.profile, device))
     ui.field("Target", "%s | %s | serial %s" % (device.path, device.model, device.serial))
     if policy.profile in ("metadata", "hdd", "ssd"):
         ui.text("ERASES existing partitions and data on this drive.")
-        if policy.profile == "metadata":
+        if policy.profile == "metadata" and "hpe" in brand_flags(device, config.brand):
             ui.text("The HP/HPE no-payload rule still permits destructive temporary formatting; this does not preserve existing data.")
     else:
         ui.text("No host data writes are planned." if policy.profile == "read" else "Information collection only. This will not qualify the disk.")
-    if policy.profile != config.profile:
-        ui.text("Requested: %s. Allowed: %s." % (plan_name(config.profile, device), plan_name(policy.profile, device)))
+    ui.text("Steps are derived from this drive and the integrated workshop rules.")
     for reason in list(dict.fromkeys(policy.reasons + policy.limitations)):
         ui.text("Reason: " + reason)
     for i, step in enumerate(steps, 1):
@@ -2394,12 +2418,14 @@ def print_plan(device, config, policy, steps, ui, commands=False):
     ui.text("Self-tests: %s. Final discard: %s. Removal: %s." %
             (config.self_test, "ON" if config.discard else "off", config.remove))
     ui.text("Identity, use and health checks repeat before operations. Errors stop further writes; partial writes are not rolled back.")
-    if config.platform != "generic-linux" or config.context == "company" or config.policy_file:
+    if policy.profile != "inventory":
+        ui.text("Work order: %s." % ("operator-confirmed for this procedure" if config.job_check == "yes" else "confirmation required before any test"))
+    if config.platform != "generic-linux" or config.target_system or config.policy_file or brand_flags(device, config.brand) & {"emc", "sun"}:
         print_routing(device, config, ui)
     if commands:
         print_command_detail(device, config, policy, steps, ui)
     elif not config.yes:
-        ui.text("Type commands at the next prompt for exact command lines, or settings to change test options.")
+        ui.text("At the Start prompt, type commands for exact command lines, or settings to change test options.")
 
 
 def print_command_detail(device, config, policy, steps, ui):
@@ -2428,7 +2454,7 @@ def human_error(reason):
 
 
 def show_blocked(device, config, policy, ui, probe=None):
-    ui.section("NOT READY - the requested disk test cannot start")
+    ui.section("TESTING BLOCKED - reason")
     for reason in list(dict.fromkeys(policy.reasons)):
         ui.text("- " + human_error(reason))
     diagnostic_shown = bool(probe and hasattr(probe.runner, "show_diagnostics") and probe.runner.show_diagnostics())
@@ -2441,7 +2467,7 @@ def show_blocked(device, config, policy, ui, probe=None):
                 if isinstance(message, dict) and isinstance(message.get("string"), str):
                     ui.text("smartctl: " + message["string"])
     ui.text("No workload, format, write, discard or removal has started. No disk pass/fail verdict is established.")
-    if config.platform != "generic-linux" or brand_flags(device, config.brand) & {"emc", "sun"}:
+    if config.platform != "generic-linux" or config.target_system or brand_flags(device, config.brand) & {"emc", "sun"}:
         print_routing(device, config, ui)
 
 
@@ -2458,7 +2484,16 @@ def suggested_brand(device):
     return "unknown"
 
 
+def job_scope(config):
+    """Facts and coverage certified by the work-order confirmation."""
+    return tuple(getattr(config, name) for name in (
+        "profile", "brand", "platform", "order_ref", "part_number", "order_reviewed",
+        "part_match", "target_system", "system_match", "full_write_required", "policy_digest",
+        "self_test", "sample_bytes", "scratch_bytes", "discard", "remove"))
+
+
 def settings_menu(config, device, ui):
+    previous_scope = job_scope(config)
     while True:
         ui.section("Optional test settings")
         ui.text("1 Self-tests: %s\n2 Sample size: %s\n3 Temporary partition size: %s\n4 Final SSD discard: %s\n5 Pause after stages: %s\n6 Timing and temperature\n7 Output: %s\n8 Return to plan" %
@@ -2466,6 +2501,10 @@ def settings_menu(config, device, ui):
                  "on" if config.discard else "off", "on" if config.step else "off", config.audit_output))
         choice = ui.question("Setting", "8", tuple(str(n) for n in range(1, 9)))
         if choice == "8":
+            if job_scope(config) != previous_scope:
+                config.job_check = "unknown"
+                config.allow_destructive = False
+                ui.text("The procedure changed. Review its updated steps and confirm the work-order check again before starting.")
             return config
         if choice == "1":
             config.self_test = ui.question("Drive self-tests", config.self_test, ("short", "long", "both", "none"),
@@ -2488,7 +2527,7 @@ def settings_menu(config, device, ui):
                 hint="The partition contains temporary ext4 metadata and permitted samples. Existing disk layout is destroyed even for a small partition. Use e.g. 1GiB.")
         elif choice == "4":
             if derive_policy(device, config).profile != "ssd":
-                ui.text("Final discard is unavailable for this procedure. It is an optional SSD-workshop action; HP/HPE, read and information-only restrictions remain. No setting changed.")
+                ui.text("Final discard is unavailable for this drive under the applicable restrictions. HP/HPE discard remains prohibited. No setting changed.")
                 continue
             ui.text("Discard/TRIM tells an SSD that blocks are no longer needed. It is not a verification test or secure erase. Default off; if selected, it runs after verification. HP/HPE payload/discard restrictions remain.")
             config.discard = ui.question("Discard after testing", "yes" if config.discard else "no", ("yes", "no"),
@@ -2987,12 +3026,14 @@ class Execution:
         profile = self.policy.profile
         if profile == "inventory":
             return
+        if self.config.job_check != "yes":
+            raise JobNotReady("Work-order and intended-system checks are unconfirmed. Review the displayed procedure; interactive confirmation or --job-checked is required before any test.")
         expect_identity(self.device, self.config)
         if not self.runner.simulated and os.geteuid() != 0:
             raise CheckError("Live qualification requires root; run it deliberately with appropriate privileges")
         if profile in ("metadata", "hdd", "ssd"):
             if not self.config.allow_destructive:
-                raise CheckError("Destructive profile requires explicit --allow-destructive or interactive authorization")
+                raise CheckError("This procedure erases data: explicit --allow-destructive or interactive start authorization is required")
             if not self.runner.simulated and not self.config.audited and not (self.config.expect_serial or self.config.expect_id):
                 raise CheckError("Argument-mode mutation requires --expect-serial or --expect-id matching this target")
         tools_needed = {"dd", "smartctl", "blockdev", "fuser", "lsblk"}
@@ -3091,7 +3132,10 @@ class Execution:
                 self.outcome.verdict = "INCOMPLETE"
                 self.outcome.failures.append("Complete exact logical read coverage not established")
             else:
-                self.outcome.verdict = "PASS — " + self.policy.profile.upper() + " PROFILE"
+                self.outcome.verdict = "PASS — PROCEDURE COMPLETED"
+        except JobNotReady as exc:
+            self.outcome.verdict = "NOT STARTED / HOLD"
+            self.outcome.failures.append(str(exc))
         except (Cancelled, KeyboardInterrupt) as exc:
             self.outcome.partial_io_unknown = True
             if self.outcome.mutation_attempted:
@@ -3174,9 +3218,10 @@ class Execution:
 
     def summary(self):
         self.ui.say("FINAL CONCLUSION — " + self.outcome.verdict, "PASS" if self.outcome.verdict.startswith("PASS") else "WARN")
-        self.ui.say("%s | %s | serial=%s | effective profile=%s%s" %
-                    (self.device.path, self.device.model, self.device.serial, self.policy.profile,
+        self.ui.say("%s | %s | serial=%s%s" %
+                    (self.device.path, self.device.model, self.device.serial,
                      " | SYNTHETIC SIMULATION" if self.runner.simulated else ""))
+        self.ui.say("Procedure: " + plan_name(self.policy.profile, self.device))
         self.ui.say("Confirmed completed bytes ONLY: full-range read=%s / %s; payload written=%s; compared=%s; elapsed=%.2fs" %
                     (self.outcome.read_bytes, self.device.size, self.outcome.written_bytes,
                      self.outcome.compared_bytes, time.monotonic() - self.started))
@@ -3188,10 +3233,10 @@ class Execution:
                                 ("Limitation", self.outcome.limitations)):
             for item in dict.fromkeys(items):
                 self.ui.say(category + ": " + item, "WARN")
-        if self.config.context == "company":
-            self.ui.say("Company acceptance: NOT DETERMINED. Platform=%s; QO=%s. Complete the applicable manual acceptance process." %
-                        (self.config.platform, self.config.order_ref or "not recorded"))
-        self.ui.say("No log/report/checkpoint files written. Save the terminal buffer manually. A result applies only to the declared profile and observed run.")
+        if self.policy.profile != "inventory":
+            self.ui.say("Work-order checks: %s. Final company disposition and required records remain the operator's responsibility." %
+                        ("confirmed by operator" if self.config.job_check == "yes" else "unconfirmed"))
+        self.ui.say("No log/report/checkpoint files written. Save the terminal buffer manually. This conclusion applies to the steps and coverage reported above.")
 
 
 def execute(device, config, runner, probe, ui=None):
@@ -3215,7 +3260,7 @@ SCENARIOS = {
     "unsupported-selftest": "Drive explicitly lacks self-tests; limited result",
     "identity-change": "Target instance changes after workload; binding invalidated",
     "discard-error": "Optional SSD discard fails after read; explicit failed stage",
-    "cancel": "Interrupted full read; incomplete, no automatic mutation retry",
+    "cancel": "Interrupted full read/comparison; incomplete, no automatic mutation retry",
 }
 
 
@@ -3387,6 +3432,10 @@ class SimRunner(Runner):
                 result.returncode = 1
                 result.stderr = "fio: io_u error on file %s: Input/output error: read offset=1073741824\n" % opts["filename"]
                 length //= 2
+            if self.scenario == "cancel" and not sample:
+                result.returncode, result.interrupted = -2, True
+                result.stderr = "[SYNTHETIC] SIGINT delivered during full-disk comparison; child actually exited before ownership release.\n"
+                length = length // (4 * self.device.logical) * self.device.logical
             data = {"fio version": "fio-3.38", "jobs": [{"jobname": "disktest", "error": 5 if result.returncode else 0,
                     "read": {"io_bytes": length, "total_ios": length // int(opts["bs"])},
                     "write": {"io_bytes": length if sample else 0}, "synthetic": True}]}
@@ -3512,21 +3561,21 @@ def finite_number(value, allow_zero=True):
 
 
 def argument_parser():
-    parser = argparse.ArgumentParser(description="Terminal-only, fail-closed Linux drive qualification. Python 3.8+; no shell evaluation.",
+    parser = argparse.ArgumentParser(description="One automatic Linux disk-testing procedure with integrated workshop rules. Python 3.8+; terminal-only evidence.", allow_abbrev=False,
                                      epilog="No arguments starts the audited wizard. No automatic logs/checkpoints are written. --simulate uses no hardware commands.")
     parser.add_argument("device_ref", nargs="?", help="Exact /dev reference or kernel name, e.g. sda or nvme0n1; never guessed")
     parser.add_argument("--device", default="", help="Same as positional device; do not provide both")
-    parser.add_argument("--profile", choices=PROFILES, default="read")
     parser.add_argument("--brand", default="", help="Audited physical-label/OEM brand; can strengthen restrictions, never remove measured restrictions")
-    parser.add_argument("--context", choices=("technical", "company"), default="technical", help="Technical profile evidence or company QO routing; neither auto-accepts a part")
-    parser.add_argument("--platform", default="generic-linux", help="Intended deployment; local generic-linux by default. Other platforms remain information/handoff routes; see --list-platforms")
+    parser.add_argument("--job-checked", dest="job_check", action="store_const", const="yes", default="unknown",
+                        help="Confirm reviewed QO/instructions, part/carrier match, permitted local intended-system testing, and that the displayed coverage meets the order; this does not authorize erasing data")
+    parser.add_argument("--intended-system", dest="platform", default="generic-linux", help="Optional known required-system restriction (see --list-systems). The default only proposes a local procedure; --job-checked or interactive confirmation must establish that it is appropriate")
     parser.add_argument("--order-ref", default="", help="Operator-audited Quality Order reference")
     parser.add_argument("--part-number", default="", help="Physical/carrier part number checked against QO and any compatibility matrix")
-    parser.add_argument("--target-system", default="", help="Intended system/platform record; never an automatic remote connection target")
+    parser.add_argument("--target-system", default="", help="Optional recorded intended-system name. Exact catalog names/IDs add restrictions; unclassified text holds local testing. Never a remote connection target")
     for setting in ("order-reviewed", "part-match", "system-match", "full-write-required"):
         parser.add_argument("--" + setting, choices=("unknown", "yes", "no"), default="unknown", help="Operator attestation; not automatically measured or inferred")
     parser.add_argument("--policy-file", default="", help="Explicit trusted UTF-8 JSON restrictions/manual routes; no executable actions or safety bypass")
-    parser.add_argument("--list-platforms", action="store_true", help="Show embedded and explicitly configured routes without touching a device")
+    parser.add_argument("--list-systems", action="store_true", help="Show known required test systems without touching a device; not a procedure selector")
     parser.add_argument("--check-policy", action="store_true", help="Validate the selected policy file and print its digest; no device access")
     for name in ("serial", "id", "model", "vendor", "firmware", "protocol", "transport", "media"):
         parser.add_argument("--expect-" + name, default="", help="Required exact observed %s; mismatch holds" % name)
@@ -3534,15 +3583,15 @@ def argument_parser():
     parser.add_argument("--expect-logical", type=int, default=None, help="Exact logical sector bytes")
     parser.add_argument("--expect-physical", type=int, default=None, help="Exact physical sector bytes")
     parser.add_argument("--expect-size", type=parse_size, default=None, help="Exact exposed capacity in bytes")
-    parser.add_argument("--allow-destructive", action="store_true", help="Authorize selected metadata/payload changes after identity gates")
+    parser.add_argument("--allow-destructive", action="store_true", help="Authorize the displayed procedure's metadata/payload changes after identity and work-order gates")
     parser.add_argument("--yes", action="store_true", help="Accept the printed plan; never bypasses eligibility/identity gates")
     parser.add_argument("--plan-only", action="store_true", help="Print plan and stop; discovery is read-only")
-    parser.add_argument("--interactive", action="store_true", help="Review the drive and choose the local workshop procedure")
+    parser.add_argument("--interactive", action="store_true", help="Review the drive, automatically derived procedure and work-order checks before starting")
     parser.add_argument("--advanced", action="store_true", help="Open optional settings during the wizard")
     parser.add_argument("--self-test", choices=("none", "short", "long", "both"), default="short")
     parser.add_argument("--sample-bytes", type=parse_size, default=GIB, help="Maximum front/tail sample size, default 1GiB")
     parser.add_argument("--scratch-bytes", type=parse_size, default=GIB, help="Maximum temporary partition size, default 1GiB")
-    parser.add_argument("--discard", action="store_true", help="Explicit optional final discard, eligible SSD profile only; never HP/HPE")
+    parser.add_argument("--discard", action="store_true", help="Optional final discard after an eligible SSD test; never HP/HPE")
     parser.add_argument("--remove", choices=("none", "scsi"), default="none", help="Optional OS detach of mapped local SCSI target only")
     parser.add_argument("--hotplug-confirmed", action="store_true", help="Operator independently verified this exact slot supports live physical removal")
     parser.add_argument("--slot", default="", help="Physical slot/bay recorded for optional removal")
@@ -3567,10 +3616,12 @@ def argument_parser():
 
 
 def validate_config(config, device=None):
-    if config.context not in ("technical", "company"):
-        raise CheckError("Unknown result context")
+    if config.job_check not in ("unknown", "yes", "no"):
+        raise CheckError("Work-order confirmation must be unknown, yes or no")
+    if config.profile not in ("auto",) + PROFILES:
+        raise CheckError("Unknown internal executor scope")
     if config.platform not in platform_catalog(config):
-        raise CheckError("Unknown platform; use --list-platforms before selecting a device")
+        raise CheckError("Unknown intended system; use --list-systems before selecting a device")
     for name in ("order_reviewed", "part_match", "system_match", "full_write_required"):
         if getattr(config, name) not in ("unknown", "yes", "no"):
             raise CheckError(name + " must be unknown, yes or no")
@@ -3597,7 +3648,10 @@ def validate_config(config, device=None):
 
 
 def audit_settings(config, device, probe, ui):
-    """One identity review and consequential choices; technical tuning is optional."""
+    """Confirm physical facts; measured media determines the procedure."""
+    previous_scope = job_scope(config)
+    previous_identity = (config.expect_id, config.expect_serial, config.expect_model)
+    previously_audited = config.audited
     if ui.question("Does this model and serial match your drive", "yes", ("yes", "no"),
                    hint="Check the serial against the physical drive. Choose no/back to select a different device.") == "no":
         raise Back()
@@ -3610,37 +3664,11 @@ def audit_settings(config, device, probe, ui):
     config.brand = ui.question("Brand/OEM on the physical label", config.brand or suggested_brand(device),
         hint="Enter the carrier/label brand, e.g. Dell, HP/HPE, EMC or Sun. An Intel model sold by Dell can correctly have Dell here. This does not alter measured hardware identity.",
         validator=lambda x: x if x and len(x) <= 2000 and not any(ord(c) < 32 for c in x) else (_ for _ in ()).throw(CheckError("Enter a label brand or unknown")))
-    if config.context == "company":
-        config = audit_context(config, device, ui)
-    selected = config.profile if getattr(config, "profile_explicit", False) else ("hdd" if device.media == "hdd" else "ssd" if device.media == "ssd" else "inventory")
-    default = "read" if selected == "read" else "info" if selected == "inventory" else "workshop"
-    ui.section("Choose the work")
-    workshop_label = ("HP/HPE metadata and full-read procedure; no payload write" if "hpe" in brand_flags(device, config.brand) else
-                      "HDD full write/read procedure" if device.media == "hdd" else
-                      "SSD sample-write/full-read procedure" if device.media == "ssd" else "No supported HDD/SSD procedure detected")
-    ui.text("workshop  %s; erases existing data\nread      Read-only test; keeps existing contents\ninfo      Identity and health information only" % workshop_label)
-    answer = ui.question("Test to run", default, ("workshop", "read", "info"),
-        help_text="Choose workshop to automate the HDD/SSD procedure, including destructive temporary formatting. SSD writes are samples followed by a full read. Choose read to preserve existing contents, or info to collect diagnostics without a disk test.")
-    if answer == "workshop":
-        if device.media not in ("hdd", "ssd"):
-            raise CheckError("HDD/SSD type is not established. Use info to collect evidence; no write profile will be guessed.")
-        config.profile = "metadata" if selected == "metadata" else device.media
-    else:
-        config.profile = "read" if answer == "read" else "inventory"
-    # Keep an explicit preserve-data or information choice across back/retry.
-    # The workshop intent still maps to the measured HDD/SSD type on re-audit.
-    config.profile_explicit = True
-    if config.discard and (config.profile != "ssd" or "hpe" in brand_flags(device, config.brand)):
-        config.discard = False
-        ui.text("Final discard turned off: it is not available with the newly selected procedure. No discard will run.")
-    permitted = derive_policy(device, config)
-    if permitted.profile != "inventory":
-        if device.selftest_supported is False:
-            ui.text("Internal drive self-tests are explicitly unsupported. The selected self-test stages will be marked skipped; other supported tests remain available.")
-        else:
-            config.self_test = ui.question("Drive self-tests", config.self_test, ("short", "long", "both", "none"),
-                hint="short runs before the workload; long runs afterward; both runs both. The delivered default is short.",
-                help_text="These are tests performed inside the drive. They differ from the host read/write checks in the procedure. Unsupported tests are reported, not treated as proof of bad media.")
+    config.profile = "auto"
+    if job_scope(config) != previous_scope or (previously_audited and previous_identity !=
+                                              (config.expect_id, config.expect_serial, config.expect_model)):
+        config.job_check = "unknown"
+        config.allow_destructive = False
     if getattr(config, "advanced", False):
         config = settings_menu(config, device, ui)
     config.audited, config.interactive = True, True
@@ -3664,6 +3692,16 @@ def outcome_exit(outcome):
 def _main(argv=None):
     arguments = list(sys.argv[1:] if argv is None else argv)
     parser = argument_parser()
+    removed = {
+        "--profile": "There is one procedure. Its steps are derived from the drive; omit --profile.",
+        "--context": "Company rules apply on every run. Omit --context; there is no technical/company choice.",
+        "--platform": "Use --intended-system only to record a known required test system; ordinary use needs no system selector.",
+        "--list-platforms": "Use --list-systems to inspect known required test environments.",
+    }
+    for argument in arguments:
+        option = argument.split("=", 1)[0]
+        if option in removed:
+            parser.exit(2, "disktest: " + removed[option] + "\nNo device was accessed.\n")
     args = parser.parse_args(arguments)
     if args.list_scenarios:
         print("Synthetic fixtures only; none execute real commands or access real devices.")
@@ -3675,7 +3713,7 @@ def _main(argv=None):
     values = vars(args).copy()
     values["device"] = values.pop("device_ref") or values["device"]
     values.pop("list_scenarios")
-    list_platforms = values.pop("list_platforms")
+    list_systems = values.pop("list_systems")
     check_policy = values.pop("check_policy")
     legacy = values.pop("legacy_output")
     if legacy is not None:
@@ -3683,15 +3721,14 @@ def _main(argv=None):
             parser.error("Use --output or the legacy --audit-output alias, not both")
         values["audit_output"] = "debug" if legacy == "full" else "readable"
     config = Config(**values)
-    config.profile_explicit = any(x == "--profile" or x.startswith("--profile=") for x in arguments)
-    config.interactive = config.interactive or config.advanced or not arguments or (not config.device and not config.simulate)
+    config.interactive = config.interactive or config.advanced or not arguments or (not config.device and not config.simulate) or (sys.stdin.isatty() and not config.yes and not config.plan_only)
     ui = UI(config.color, output=config.audit_output)
     original_expected = {f.name: getattr(config, f.name) for f in dataclasses.fields(config) if f.name.startswith("expect_")}
     original_brand = config.brand
     try:
         if config.policy_file:
             config.policy_data, config.policy_digest, config.policy_file = read_policy_file(config.policy_file)
-        if list_platforms:
+        if list_systems:
             for pid, entry in platform_catalog(config).items():
                 ui.say("%-20s %s | %s" % (pid, "LOCAL IF ELIGIBLE" if pid == "generic-linux" else "MANUAL / INVENTORY", entry["title"]))
             return 0
@@ -3703,7 +3740,7 @@ def _main(argv=None):
             ui.say("Validation establishes schema/trust only, not company approval or compatibility. No device was accessed.")
             return 0
         validate_config(config)
-        if config.policy_file or config.context == "company":
+        if config.policy_file:
             announce_policy_snapshot(config, ui)
     except (CheckError, OSError, ValueError, argparse.ArgumentTypeError) as exc:
         ui.say("FINAL CONCLUSION - CONFIGURATION HOLD: " + str(exc), "FAIL")
@@ -3739,10 +3776,10 @@ def _main(argv=None):
                 expect_identity(device, config)
                 # An access/ownership/evidence failure is useful immediately; do
                 # not ask dozens of unrelated setup questions before revealing it.
-                if config.interactive and config.profile != "inventory" and device.reasons:
+                if config.interactive and device.reasons:
                     initial_policy = derive_policy(device, dataclasses.replace(config, profile="inventory", discard=False, remove="none"))
                     show_blocked(device, config, initial_policy, ui, probe)
-                    ui.text("After fixing access or use, start again. For supported read-only diagnostics alone, explicitly select --profile inventory.")
+                    ui.text("Resolve the reported access or in-use problem, then start again. The evidence above remains a diagnostic record, not a completed disk test.")
                     ui.text("FINAL CONCLUSION - NOT STARTED / HOLD")
                     return 2
                 if config.interactive:
@@ -3752,18 +3789,23 @@ def _main(argv=None):
                 while True:
                     policy = derive_policy(device, config)
                     plan = build_plan(device, config, policy)
-                    if policy.profile == "inventory" and config.profile != "inventory":
+                    if policy.profile == "inventory":
                         show_blocked(device, config, policy, ui, probe)
                     print_plan(device, config, policy, plan, ui, commands=config.plan_only)
                     if config.plan_only:
                         ui.say("PLAN ONLY: no test, self-test, metadata change, write, discard or removal was executed.")
                         return 0
+                    if policy.profile != "inventory" and config.job_check != "yes":
+                        if config.yes or (not sys.stdin.isatty() and not config.interactive):
+                            raise JobNotReady("Work-order checks are not confirmed. Review --plan-only; use --job-checked only after checking the order, physical part, intended system and required coverage. No test started.")
+                        if not audit_job(config, device, policy, ui):
+                            return 2
                     if config.yes:
                         break
                     if not sys.stdin.isatty() and not config.interactive:
                         raise CheckError("No interactive terminal for plan approval. Inspect --plan-only, then use --yes with all required authorization/identity options.")
                     while True:
-                        approval = "Start information collection" if policy.profile == "inventory" else "Start this test"
+                        approval = "Collect the diagnostic information above" if policy.profile == "inventory" else "Start this procedure"
                         action = ui.question(approval, "no", ("yes", "no", "commands", "settings", "back"),
                             help_text="yes starts only the plan above; no exits; commands shows the exact planned commands; settings changes optional tests/output; back selects the device again. Existing data is erased only for the stated destructive plan.")
                         if action == "no":
@@ -3790,7 +3832,9 @@ def _main(argv=None):
             except Back:
                 ui.text("Back to device selection. The selected drive will be checked again.")
                 config.interactive, config.yes, config.audited = True, False, False
-                config.allow_destructive = args.allow_destructive
+                config.allow_destructive = False
+                config.job_check = "unknown"
+                config.profile = "auto"
                 config.brand = original_brand
                 for name, value in original_expected.items():
                     setattr(config, name, value)
@@ -3802,6 +3846,8 @@ def _main(argv=None):
                     ui.say(human_error(str(exc)), "FAIL")
                     action = ui.question("Select the device again or stop", "stop", ("retry", "stop"))
                     if action == "retry":
+                        config.job_check, config.audited, config.allow_destructive = "unknown", False, False
+                        config.brand = original_brand
                         for name, value in original_expected.items():
                             setattr(config, name, value)
                         continue

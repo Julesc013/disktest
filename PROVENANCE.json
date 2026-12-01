@@ -1,23 +1,18 @@
 {
   "schema": 1,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "package_kind": "recovered historical runtime; original Python source unchanged",
-  "source_bytes": 183067,
-  "source_sha256": "8025cab4ad0020900706ca4c85c74356771524226fed252ebd3742522bef2a09",
+  "source_bytes": 222484,
+  "source_sha256": "4c9722f5562e74f1bf62e96d129d996b56665e9921ff57e79337dab2f315c6f5",
   "source_filename": "disktest.py",
-  "historical_release_or_validation_record_date": "2026-11-26",
+  "historical_release_or_validation_record_date": "2026-11-27",
   "packaged_at_utc": "2026-12-01T21:25:23.564482+00:00",
   "provenance": "Original runtime agrees with its retained release checksum or original pre-update hash record.",
-  "original_complete_archive": {
-    "name": "disktest_workshop_bundle.zip",
-    "bytes": 348825,
-    "sha256": "21d552907b570a250823169f67332f749ee64aa824d9cb3aae5e45081cf05b1d",
-    "runtime_entry": "disktest/disktest.py"
-  },
+  "original_complete_archive": null,
   "validation": {
     "syntax_compile": "passed",
     "version_probe_exit": 0,
-    "version_probe_stdout": "disktest 0.2.0",
+    "version_probe_stdout": "disktest 0.3.0",
     "source_not_modified": true,
     "physical_disk_testing": false,
     "historical_full_suite_rerun": false

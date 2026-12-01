@@ -9,6 +9,7 @@ import argparse
 import dataclasses
 import copy
 import codecs
+import contextlib
 import datetime
 import errno
 import fcntl
@@ -25,11 +26,12 @@ import stat
 import subprocess
 import sys
 import time
+import textwrap
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 MIB = 1024 ** 2
 GIB = 1024 ** 3
 PROFILES = ("inventory", "read", "metadata", "hdd", "ssd")
@@ -97,6 +99,7 @@ class Device:
     health: Dict[str, Any] = field(default_factory=dict)
     smart_type: str = ""
     selftest_supported: Optional[bool] = None
+    selftest_source: str = ""
 
     def identity(self):
         return (self.serial, self.model, self.wwn, self.size, self.logical,
@@ -117,7 +120,7 @@ class Config:
     profile: str = "read"
     brand: str = ""
     context: str = "technical"
-    platform: str = "unknown"
+    platform: str = "generic-linux"
     order_ref: str = ""
     part_number: str = ""
     order_reviewed: str = "unknown"
@@ -161,7 +164,9 @@ class Config:
     slot: str = ""
     recovery: str = "ask"
     step: bool = False
-    audit_output: str = "full"
+    audit_output: str = "readable"
+    profile_explicit: bool = False
+    advanced: bool = False
 
 
 @dataclass
@@ -248,6 +253,33 @@ def progress_text(done, total, elapsed=None):
     return "%s %6.2f%% (%s/%s); ETA %s" % (bar, 100 * fraction, done, total, eta)
 
 
+def nvme_selftest_capability(identify, device):
+    """Return explicit Device Self-test support from identity-matched OACS bit 4.
+
+    Reference: libnvme src/nvme/types.h, nvme_id_ctrl_oacs,
+    NVME_CTRL_OACS_DSTS_SHIFT=4. Missing/invalid data is never unsupported.
+    """
+    if not isinstance(identify, dict):
+        raise CheckError("NVMe Identify Controller response is not an object")
+    for key, observed in (("sn", device.serial), ("mn", device.model)):
+        value = identify.get(key)
+        if not isinstance(value, str) or not value.strip() or not observed:
+            raise CheckError("NVMe capability requires a reported and previously audited " + key)
+        if " ".join(value.split()) != " ".join(observed.split()):
+            raise CheckError("NVMe Identify Controller %s conflicts with the audited target" % key)
+    if "fr" in identify:
+        revision = identify["fr"]
+        if not isinstance(revision, str) or not revision.strip():
+            raise CheckError("Malformed NVMe Identify Controller firmware revision")
+        if device.firmware and revision.strip() != device.firmware.strip():
+            raise CheckError("NVMe Identify Controller firmware conflicts with the audited target")
+    oacs = exact_int(identify.get("oacs"))
+    if oacs is None or oacs > 0xffff:
+        raise CheckError("NVMe OACS must be an exact unsigned 16-bit JSON integer")
+    return bool(oacs & (1 << 4))
+
+
+
 def selftest_percent(obj, protocol):
     try:
         if protocol == "ata":
@@ -269,23 +301,29 @@ def selftest_percent(obj, protocol):
 
 
 class UI:
-    def __init__(self, color="auto", stream=None):
+    """Append-only, printable terminal output. Detailed evidence is opt-in."""
+    def __init__(self, color="auto", stream=None, output="readable"):
         self.stream = stream or sys.stdout
         self.output_failed = False
+        self.output = output
+        self.quiet_depth = 0
+        self.width = max(40, min(100, shutil.get_terminal_size((80, 24)).columns))
         self.color = color == "always" or (color == "auto" and self.stream.isatty()
                                             and "NO_COLOR" not in os.environ)
 
-    def say(self, text, level="INFO"):
-        stamp = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-        colors = {"INFO": "36", "PASS": "32", "WARN": "33", "FAIL": "31", "STEP": "35"}
-        label = level
-        if self.color:
-            label = "\033[%sm%s\033[0m" % (colors.get(level, "36"), level)
-        self._emit("[%s] %-5s %s\n" % (stamp, label, safe_text(text)))
+    @property
+    def debug(self):
+        return self.output in ("debug", "full")
+
+    @contextlib.contextmanager
+    def inspection(self):
+        self.quiet_depth += 1
+        try:
+            yield
+        finally:
+            self.quiet_depth -= 1
 
     def _fallback(self, text):
-        # If the selected terminal is gone, an independent stderr may still work.
-        # This is best effort only; a closed terminal cannot preserve a full audit.
         try:
             sys.stderr.write(safe_output(text))
             sys.stderr.flush()
@@ -301,35 +339,94 @@ class UI:
             self.stream.flush()
         except (OSError, ValueError) as exc:
             self.output_failed = True
-            self._fallback("AUDIT OUTPUT FAILED: stop requested; no subsequent native command is permitted.\n")
+            self._fallback("AUDIT OUTPUT FAILED: stopping the active command; no later command is permitted.\n")
             raise CheckError("Terminal audit output failed: " + str(exc)) from exc
 
+    def text(self, text="", indent=""):
+        if self.quiet_depth and not self.debug:
+            return
+        for line in str(text).splitlines() or [""]:
+            clean = safe_text(line)
+            list_prefix = re.match(r"\s*\d+\.\s+", clean)
+            continuation = indent + (" " * len(list_prefix.group(0)) if list_prefix else "")
+            wrapped = textwrap.wrap(clean, width=self.width, initial_indent=indent,
+                                    subsequent_indent=continuation, break_long_words=False,
+                                    break_on_hyphens=False, replace_whitespace=False) or [indent]
+            self._emit("\n".join(wrapped) + "\n")
+
+    def section(self, title):
+        if self.quiet_depth and not self.debug:
+            return
+        clean = safe_text(title)
+        wrapped = "\n".join(textwrap.wrap(clean, width=self.width, break_long_words=False,
+                                         break_on_hyphens=False))
+        self._emit("\n" + ("\033[1;36m" if self.color else "") + wrapped +
+                   ("\033[0m" if self.color else "") + "\n")
+        self._emit("-" * min(self.width, max(12, len(clean))) + "\n")
+
+    def field(self, name, value):
+        self.text("%-14s %s" % (name + ":", value), "  ")
+
+    def say(self, text, level="INFO"):
+        if self.quiet_depth and not self.debug:
+            return
+        stamp = datetime.datetime.now().astimezone().strftime("%H:%M:%S")
+        label = {"INFO": "", "PASS": "OK", "WARN": "NOTE", "FAIL": "STOP", "STEP": "STEP"}.get(level, level)
+        prefix = "[%s] %s" % (stamp, (label + "  ") if label else "")
+        colors = {"PASS": "32", "WARN": "33", "FAIL": "31", "STEP": "36"}
+        if self.color and level in colors:
+            prefix = "\033[%sm%s\033[0m" % (colors[level], prefix)
+        clean = safe_text(text)
+        # Commands retain exact quoted argv on one logical line for scrollback.
+        if clean.startswith("$ ") or clean.startswith("CMD "):
+            self._emit(prefix + clean + "\n")
+            return
+        visible_prefix = len("[%s] %s" % (stamp, (label + "  ") if label else ""))
+        lines = textwrap.wrap(clean, width=max(24, self.width - visible_prefix),
+                              break_long_words=False, break_on_hyphens=False) or [""]
+        self._emit(prefix + lines[0] + "\n")
+        for line in lines[1:]:
+            self._emit(" " * visible_prefix + line + "\n")
+
     def raw(self, text):
+        if self.quiet_depth and not self.debug:
+            return
         self._emit(safe_output(text))
 
-    def question(self, label, default="", choices=None, hint="", validator=None):
+    def question(self, label, default="", choices=None, hint="", validator=None, help_text=""):
+        if hint:
+            self.text(hint)
         while True:
-            if hint:
-                self.say(hint)
             suffix = " [%s]" % safe_text(default) if default != "" else ""
             if choices:
-                suffix += " {%s}" % "/".join(choices)
+                suffix += " (%s)" % "/".join(choices)
+            prompt = label + suffix + ": "
+            if len(prompt) > self.width:
+                self.text(label)
+                prompt = suffix.lstrip() + ": "
             try:
-                answer = input(label + suffix + ": ").strip()
+                answer = input(prompt).strip()
             except EOFError:
-                raise Cancelled("Input ended; nothing further is authorized")
+                raise Cancelled("Input ended; no further work was approved")
             except KeyboardInterrupt as exc:
-                raise Cancelled(str(exc) or "Operator interrupted input; nothing further is authorized")
-            if answer.lower() in ("back", "b"):
+                raise Cancelled(str(exc) or "Operator stopped")
+            lowered = answer.lower()
+            if lowered in ("back", "b"):
                 raise Back()
-            if answer.lower() in ("quit", "q", "exit"):
-                raise Cancelled("Operator stopped configuration")
-            if answer.lower() in ("help", "?"):
-                self.say("Enter accepts the bracketed observed/default value. back restarts review; quit stops.")
+            if lowered in ("quit", "q", "exit", "stop") and (not choices or lowered not in choices):
+                raise Cancelled("Operator stopped")
+            if choices and "commands" in choices and lowered not in choices and any(
+                    word in lowered for word in ("command", "what steps", "show the plan")):
+                return "commands"
+            if lowered in ("help", "?") or (choices and lowered not in choices and answer and
+                    ("?" in answer or any(word in lowered for word in ("what ", "don't know", "dont know", "no idea", "do not know", "understand", "meaning")))):
+                if choices and "commands" in choices and "command" in lowered:
+                    return "commands"
+                self.text(help_text or hint or "Enter accepts the value in brackets. Choose an option shown; back changes the device, quit stops.")
                 continue
             answer = answer or str(default)
             if choices and answer.lower() not in choices:
-                self.say("Choose one of: " + ", ".join(choices), "WARN")
+                self.text("No selection made. Choose %s; ? explains this question." % ", ".join(choices))
                 continue
             if validator:
                 try:
@@ -337,9 +434,15 @@ class UI:
                 except Cancelled:
                     raise
                 except (ValueError, CheckError, argparse.ArgumentTypeError) as exc:
-                    self.say(str(exc), "WARN")
+                    self.text(str(exc))
                     continue
             return answer.lower() if choices else answer
+
+
+def native_warning_lines(result):
+    """Recognize explicit tool warnings; do not infer faults from counter headings."""
+    pattern = re.compile(r"^\s*(?:[A-Za-z0-9_.-]+:\s+)?(?:warning|error|fatal):\s*\S", re.I)
+    return [line for line in (result.stdout + "\n" + result.stderr).splitlines() if pattern.search(line)]
 
 
 class Runner:
@@ -357,16 +460,80 @@ class Runner:
         self.history = []
         self.capture_limit = 16 * MIB
         self.active = None
-        self.audit_output = "compact"
+        self.audit_output = "readable"
+        self.pending_diagnostics = []
 
     def available(self, name):
         return shutil.which(name, path=SAFE_PATH) is not None
 
+    def display_native(self, argv, requested=True):
+        mode = self.audit_output
+        if mode in ("debug", "full"):
+            return True
+        machine = any(str(x).startswith("--json") or str(x) == "--output-format=json" for x in argv)
+        if machine:
+            return False
+        if mode == "native":
+            return requested
+        # Readable mode shows exact workload argv plus checked results, not the
+        # multi-page diagnostic bodies or carriage-return progress streams.
+        return False
+
+    def remember_diagnostic(self, result, reason=""):
+        """Keep bounded failure context while a routine probe is quiet."""
+        lines = result.stderr.splitlines()
+        if not lines and result.stdout:
+            if result.stdout.lstrip().startswith("{"):
+                try:
+                    data = json.loads(result.stdout)
+                    metadata = data.get("smartctl", {}) if isinstance(data, dict) else {}
+                    messages = metadata.get("messages", []) if isinstance(metadata, dict) else []
+                    lines = [message["string"] for message in messages if isinstance(message, dict) and isinstance(message.get("string"), str)] if isinstance(messages, list) else []
+                except (ValueError, TypeError, RecursionError):
+                    pass
+                if not lines:
+                    lines = ["Machine response did not establish a usable result; --output debug shows the raw body."]
+            else:
+                lines = result.stdout.splitlines()
+        entry = (tuple(result.argv), result.returncode, reason, tuple(line[:1000] for line in lines[-12:]), len(lines) > 12)
+        if entry not in self.pending_diagnostics:
+            self.pending_diagnostics.append(entry)
+            self.pending_diagnostics = self.pending_diagnostics[-16:]
+
+    def show_diagnostics(self):
+        pending, self.pending_diagnostics = self.pending_diagnostics, []
+        for argv, status, reason, lines, shortened in pending:
+            self.ui.say("$ " + shlex.join(argv))
+            self.ui.text("Diagnostic status %s%s" % (status, ": " + reason if reason else ""))
+            for line in lines:
+                self.ui.text(line, "  ")
+            if shortened:
+                self.ui.text("Showing the last 12 diagnostic lines; --output native/debug expands native evidence.")
+        return bool(pending)
+
+    def report_suppressed_error(self, result, displayed):
+        if not result.returncode:
+            notices = native_warning_lines(result)
+            if notices and not displayed:
+                if self.ui.quiet_depth and not self.ui.debug:
+                    self.remember_diagnostic(result, "Native warning requires review")
+                else:
+                    for line in notices:
+                        self.ui.say(line, "WARN")
+            return
+        if Path(result.argv[0]).name == "fuser" and result.returncode == 1 and not result.stderr.strip():
+            return  # fuser's no-user result is an expected safety-gate outcome.
+        if self.ui.quiet_depth and not self.ui.debug:
+            self.remember_diagnostic(result)
+        elif not displayed:
+            self.remember_diagnostic(result)
+            self.show_diagnostics()
+
     def run(self, argv, timeout=0.0, display=True, announce=True):
         if getattr(self, "blocked_reason", "") or getattr(self.ui, "output_failed", False):
             raise CheckError("Native commands disabled after audit/supervision failure; start a newly audited invocation")
-        display = display or self.audit_output == "full"
-        announce = announce or self.audit_output == "full"
+        display = self.display_native(argv, display)
+        announce = announce or self.audit_output in ("debug", "full")
         argv = [str(x) for x in argv]
         if not argv or not self.available(argv[0]):
             raise CheckError("Required executable unavailable: " + (argv[0] if argv else "<empty>"))
@@ -515,7 +682,7 @@ class Runner:
                                 self.ui.say("Transfer " + progress_text(transferred, progress_total, native_seconds))
                                 last_progress = now
                                 progress_tail = ""
-                if self.heartbeat > 0 and now - last_output >= self.heartbeat and now - last_heartbeat >= self.heartbeat:
+                if self.heartbeat > 0 and (not display or now - last_output >= self.heartbeat) and now - last_progress >= self.heartbeat and now - last_heartbeat >= self.heartbeat:
                     self.ui.say("%s still active; elapsed %.0fs; %s" %
                                 (argv[0], now - started,
                                  "stop pending, lock retained" if stopping else "waiting for native result"))
@@ -548,6 +715,7 @@ class Runner:
         result = CommandResult(argv, code, captured["stdout"].decode("utf-8", "backslashreplace"),
                                captured["stderr"].decode("utf-8", "backslashreplace"), elapsed,
                                interrupted, timed_out, truncated)
+        self.report_suppressed_error(result, display)
         if announce:
             self.ui.say("Command ended: status=%s, elapsed=%.2fs%s" %
                         (code, elapsed, ", cancelled/deadline" if interrupted or timed_out else ""),
@@ -765,16 +933,21 @@ class Probe:
         self.last_smart_issues = []
 
     def smart(self, device, announce=True):
+        if self.ui.output in ("readable", "compact"):
+            with self.ui.inspection():
+                return self._smart(device, announce=announce)
+        return self._smart(device, announce=announce)
+
+    def _smart(self, device, announce=True):
         self.last_smart = {}
         self.last_smart_issues = []
-        args = ["smartctl", "--json=o", "-x"]
-        if device.smart_type:
-            args += ["-d", device.smart_type]
-        args += [device.path]
+        args = smart_command(device)
         if not self.runner.available("smartctl"):
             self.last_smart_issues = ["smartctl unavailable; health telemetry not established"]
             return {}, self.last_smart_issues
         result = self.runner.run(args, timeout=45, display=False, announce=True)
+        if result.returncode and self.ui.quiet_depth and not self.ui.debug and hasattr(self.runner, "remember_diagnostic"):
+            self.runner.remember_diagnostic(result)
         if result.interrupted or result.timed_out or result.returncode < 0:
             self.ui.raw(result.stdout + result.stderr)
             raise Cancelled("SMART query interrupted, killed or deadline exceeded; stale or partial output is not valid evidence")
@@ -782,15 +955,19 @@ class Probe:
             obj = parse_json(result)
         except CheckError:
             self.ui.raw(result.stdout + result.stderr)
+            if hasattr(self.runner, "remember_diagnostic"):
+                self.runner.remember_diagnostic(result, "SMART response unavailable or not machine-readable")
             self.last_smart_issues = ["smartctl response unavailable or not machine-readable"]
             return {}, self.last_smart_issues
         metadata = obj.get("smartctl", {})
         if (not isinstance(metadata, dict) or not isinstance(metadata.get("output", []), list)
                 or any(not isinstance(line, str) for line in metadata.get("output", []))):
             self.ui.raw(result.stdout + result.stderr)
+            if hasattr(self.runner, "remember_diagnostic"):
+                self.runner.remember_diagnostic(result, "SMART metadata/output malformed")
             self.last_smart_issues = ["smartctl metadata/output malformed; result cannot establish health"]
             return {}, self.last_smart_issues
-        if announce and getattr(self.runner, "audit_output", "compact") != "full":
+        if announce and getattr(self.runner, "audit_output", "readable") == "native":
             output = metadata.get("output", [])
             if output:
                 self.ui.raw("\n".join(str(x) for x in output) + "\n")
@@ -800,12 +977,18 @@ class Probe:
                 self.ui.raw(result.stderr)
         self.last_smart = obj
         issues = smart_exit_bits(result.returncode)
+        if native_warning_lines(result):
+            issues.append("native warning requires review")
         self.last_smart_issues = issues
         if issues and announce:
             self.ui.say("SMART status decoded: " + "; ".join(issues), "WARN")
         return obj, issues
 
     def discover(self, reference, verbose=True):
+        with self.ui.inspection():
+            return self._discover(reference, verbose=verbose)
+
+    def _discover(self, reference, verbose=True):
         if not isinstance(reference, str) or not reference:
             raise CheckError("A nonempty exact device reference is required")
         path = reference if reference.startswith("/") else "/dev/" + reference
@@ -1094,8 +1277,39 @@ class Probe:
             self.ui.say("Inventory: " + json.dumps(dataclasses.asdict(dev), ensure_ascii=True, sort_keys=True))
         return dev
 
+    def nvme_selftest_support(self, device, announce=True):
+        """Read native OACS when SMART JSON omitted the structured capability."""
+        device.selftest_supported = None
+        if not device.controller or not self.runner.available("nvme"):
+            device.selftest_source = "Unknown: native NVMe controller mapping or nvme utility unavailable"
+            device.reasons.append("NVMe self-test capability is unknown; unsupported cannot be assumed")
+            return
+        result = self.runner.run(nvme_identify_command(device, machine=True), timeout=45,
+                                 display=False, announce=True)
+        if result.interrupted or result.timed_out or result.returncode < 0:
+            raise Cancelled("NVMe capability query did not finish; partial output is not valid evidence")
+        try:
+            if result.returncode != 0:
+                raise CheckError("Native NVMe Identify Controller failed with status %s" % result.returncode)
+            if native_warning_lines(result):
+                raise CheckError("Native NVMe Identify Controller reported a warning: " + "; ".join(native_warning_lines(result)))
+            identify = parse_json(result)
+            device.selftest_supported = nvme_selftest_capability(identify, device)
+            device.selftest_source = "Native Identify Controller OACS=0x%04x, bit 4=%s" % (
+                identify["oacs"], 1 if device.selftest_supported else 0)
+            if announce:
+                self.ui.say("NVMe device self-test: %s (%s)" %
+                            ("supported" if device.selftest_supported else "not supported", device.selftest_source))
+        except CheckError as exc:
+            device.selftest_source = "Unknown: " + str(exc)
+            device.reasons.append("NVMe self-test capability could not be established: " + str(exc))
+            if announce:
+                self.ui.say(device.selftest_source, "WARN")
+
     def _enrich(self, dev, verbose):
         obj, issues = self.smart(dev, announce=verbose)
+        if "native warning requires review" in issues:
+            dev.reasons.append("Identity/health command reported a native warning; inspect the diagnostic before testing")
         for key in ("device", "smart_status", "user_capacity", "ata_smart_data", "ata_smart_attributes",
                     "nvme_smart_health_information_log", "scsi_error_counter_log"):
             if key in obj and not isinstance(obj[key], dict):
@@ -1220,19 +1434,26 @@ class Probe:
                 dev.selftest_supported = supported if isinstance(supported, bool) else None
         elif dev.protocol == "nvme":
             capabilities = obj.get("nvme_optional_admin_commands", {})
-            if isinstance(capabilities, dict):
-                supported = capabilities.get("self_test")
-                dev.selftest_supported = supported if isinstance(supported, bool) else None
+            supported = capabilities.get("self_test") if isinstance(capabilities, dict) else None
+            if type(supported) is bool:
+                dev.selftest_supported = supported
+                dev.selftest_source = "SMART structured NVMe optional-admin self_test capability"
+            else:
+                self.nvme_selftest_support(dev, announce=verbose)
         if dev.protocol not in ("ata", "scsi", "nvme"):
             dev.reasons.append("Command set is not established as native ATA/SCSI/NVMe")
         if issues and any(x in issues for x in ("invalid invocation", "device open/identity failed", "a command failed")):
             dev.reasons.append("One or more health/identity commands failed; inspect before active qualification")
 
     def revalidate(self, expected):
+        with self.ui.inspection():
+            return self._revalidate(expected)
+
+    def _revalidate(self, expected):
         current = self.discover(expected.path, verbose=False)
         if current.identity() != expected.identity():
             raise CheckError("Target identity, geometry, instance or controller changed; binding invalidated")
-        for attribute in ("vendor", "firmware", "protocol", "transport", "media", "rpm", "readonly", "zoned", "peripheral", "sg"):
+        for attribute in ("vendor", "firmware", "protocol", "transport", "media", "rpm", "readonly", "zoned", "peripheral", "sg", "selftest_supported"):
             if getattr(current, attribute) != getattr(expected, attribute):
                 raise CheckError("Target %s changed; the approved procedure is no longer valid" % attribute)
         running, _record, _status = selftest_state(self.last_smart, current.protocol)
@@ -1578,7 +1799,7 @@ def announce_policy_snapshot(config, ui):
     if config.policy_file:
         ui.say("Validated policy snapshot %s; SHA256=%s; loaded once for this plan" %
                (config.policy_data["policy_id"], config.policy_digest))
-        if config.audit_output == "full":
+        if config.audit_output in ("debug", "full"):
             ui.raw(json.dumps(config.policy_data, indent=2, ensure_ascii=True, sort_keys=True) + "\n")
 
 
@@ -1759,6 +1980,282 @@ def scratch_layout(device, requested):
     return start, size
 
 
+# Pure command construction shared by the preview and the native executor.
+# These helpers never discover, open, mutate or execute anything.
+
+@dataclass
+class CommandRow:
+    argv: Optional[List[str]]
+    description: str
+    condition: str = ""
+    optional: bool = False
+
+
+@dataclass
+class PlanStage:
+    key: str
+    title: str
+    mutation: bool
+    rows: List[CommandRow]
+
+
+PLAN_SCRATCH_TARGET = "<verified-scratch-partition>"
+PLAN_KERNEL_SINCE = "<run-start-time>"
+PLAN_BINDING_NOTE = (
+    "Disk /dev paths below identify the audited targets. At execution, data commands use "
+    "their pinned /proc/self/fd/N bindings; the scratch partition is resolved only after its "
+    "exact offset/length is verified. Placeholder paths are previews, not runnable commands. "
+    "Every actual argv is printed immediately before execution."
+)
+PLAN_GATE_NOTE = (
+    "Before workload operations: recheck identity, disk instance, geometry, ownership, "
+    "mounts, holders, process users, health deltas and the selected temperature limit. "
+    "Stop on conflict; no automatic write retry or forced unmount. Repeated discovery/status "
+    "queries are safety checks, not additional surface-test stages."
+)
+
+
+def smart_command(device):
+    argv = ["smartctl", "--json=o", "-x"]
+    if device.smart_type:
+        argv += ["-d", device.smart_type]
+    return argv + [device.path]
+
+
+def nvme_identify_command(device, machine=False):
+    return ["nvme", "id-ctrl", device.controller, "--output-format=json" if machine else "-H"]
+
+
+def diagnostic_commands(device):
+    commands = []
+    if device.protocol == "nvme" and device.controller:
+        commands += [nvme_identify_command(device),
+                     ["nvme", "id-ns", device.path, "-H"],
+                     ["nvme", "smart-log", device.controller, "-n", str(device.nsid)],
+                     ["nvme", "error-log", device.controller, "-e", "16"]]
+        if device.selftest_supported is not False:
+            commands.append(["nvme", "self-test-log", device.controller])
+        commands.append(["nvme", "fw-log", device.controller])
+        pci = next((part for part in reversed(Path(device.sys_path).parts)
+                    if re.fullmatch(r"[0-9a-fA-F]{4}:[0-9a-fA-F]{2}:[0-9a-fA-F]{2}\.[0-7]", part)), "")
+        if pci:
+            commands.append(["lspci", "-vv", "-s", pci])
+    elif device.protocol == "ata":
+        commands.append(["hdparm", "-I", device.path])
+    if device.sg or device.protocol == "scsi":
+        sg = device.sg or device.path
+        commands += [["sg_inq", sg], ["sg_inq", "--page=0x80", sg],
+                     ["sg_inq", "--page=0x83", sg], ["sg_readcap", "--readonly", sg],
+                     ["sg_logs", "--list", sg], ["sg_logs", "--all", sg]]
+    return commands
+
+
+def selftest_command(device, kind):
+    if kind not in ("short", "long"):
+        raise CheckError("Self-test command requires short or long")
+    if device.protocol == "nvme":
+        return ["nvme", "device-self-test", device.controller, "-n", str(device.nsid),
+                "-s", "1" if kind == "short" else "2"]
+    argv = ["smartctl", "-t", kind]
+    if device.smart_type:
+        argv += ["-d", device.smart_type]
+    return argv + [device.path]
+
+
+def flush_commands(device, target, whole_target=None):
+    commands = [["blockdev", "--flushbufs", target]]
+    if device.protocol == "nvme":
+        commands.append(["nvme", "flush", device.controller, "-n", str(device.nsid)])
+    elif device.protocol == "scsi" or device.sg:
+        commands.append(["sg_sync", device.sg or device.path])
+    elif device.protocol == "ata":
+        commands.append(["hdparm", "-F", whole_target or device.path])
+    else:
+        raise CheckError("No verified hardware persistence barrier for this command set")
+    return commands
+
+
+def partition_refresh_commands(target):
+    return [["partprobe", target], ["udevadm", "settle", "--timeout=20"]]
+
+
+def wipe_command(target, inspect=False):
+    return ["wipefs", "--json" if inspect else "--all", target]
+
+
+def partition_commands(target, start, size):
+    return [["parted", "--script", target, "mklabel", "gpt"],
+            ["parted", "--script", target, "unit", "B", "mkpart", "primary", "ext4",
+             str(start) + "B", str(start + size - 1) + "B"]]
+
+
+def fio_commands(device, target, offset, size, mode):
+    if mode not in ("sample", "compare"):
+        raise CheckError("Fio mode requires sample or compare")
+    jobs = []
+    for relative, length, block in aligned_ranges(size, MIB, device.logical):
+        argv = ["fio", "--name=disktest", "--filename=" + target,
+                "--ioengine=psync", "--iodepth=1", "--numjobs=1", "--direct=1",
+                "--offset=%s" % (offset + relative), "--size=%s" % length,
+                "--bs=%s" % block, "--rw=" + ("write" if mode == "sample" else "read"),
+                "--allow_file_create=0", "--verify_state_save=0", "--verify_dump=0",
+                "--verify_fatal=1", "--exitall_on_error=1", "--eta=never", "--output-format=json"]
+        if mode == "sample":
+            argv += ["--verify=crc32c", "--do_verify=1", "--refill_buffers=1", "--end_fsync=1"]
+        else:
+            argv += ["--readonly", "--verify=pattern", "--verify_pattern=0x00"]
+        jobs.append((argv, length))
+    return jobs
+
+
+def mkfs_command(target):
+    return ["mkfs.ext4", "-E", "nodiscard,lazy_itable_init=1,lazy_journal_init=1", target]
+
+
+def fsck_command(target):
+    return ["e2fsck", "-f", "-n", target]
+
+
+def read_command(target, size):
+    return ["dd", "if=" + target, "of=/dev/null", "bs=4M",
+            "iflag=direct,fullblock,count_bytes", "count=%s" % size, "status=progress"]
+
+
+def zero_command(target, size):
+    return ["dd", "if=/dev/zero", "of=" + target, "bs=4M",
+            "iflag=fullblock,count_bytes", "count=%s" % size,
+            "conv=fdatasync,nocreat", "status=progress"]
+
+
+def discard_command(target):
+    return ["blkdiscard", "--verbose", target]
+
+
+def stop_command(device):
+    return ["sg_start", "--readonly", "--stop", device.sg]
+
+
+def kernel_interval_command(since):
+    return ["journalctl", "--dmesg", "--since", since, "--no-pager", "-o", "short-iso"]
+
+
+def detach_path(device):
+    return str(Path(device.sys_path) / "device/delete")
+
+
+def step_command_rows(device, config, key, policy=None):
+    """Ordered preview rows; conditional/repeated/internal work stays explicit."""
+    policy = policy or derive_policy(device, config)
+    rows = []
+    def add(argv, description, condition="", optional=False):
+        rows.append(CommandRow(argv, description, condition, optional))
+    def barriers(target):
+        for argv in flush_commands(device, target, device.path):
+            add(argv, "Flush this range and the device write cache")
+    def diagnostics():
+        for argv in diagnostic_commands(device):
+            add(argv, "Collect native diagnostic evidence", "If the applicable utility is installed", True)
+        if device.protocol == "nvme" and device.selftest_supported is False:
+            add(None, "Do not request the NVMe self-test log: controller capability reports it unsupported")
+    def samples(target, offset, length, mode):
+        for argv, count in fio_commands(device, target, offset, length, mode):
+            add(argv, ("Write then compare" if mode == "sample" else "Read and compare against zero")
+                + " exactly %s bytes" % count)
+    target, part = device.path, PLAN_SCRATCH_TARGET
+    if key == "preflight":
+        if policy.profile == "inventory":
+            add(None, "Inventory only: collect available read-only evidence; no qualification lock, data pin or workload is acquired")
+            return rows
+        add(None, "Verify required tool availability, authorization and independently audited target identity")
+        if policy.profile in ("hdd", "ssd"):
+            add(["fio", "--version"], "Verify this executable is Flexible I/O Tester")
+        if policy.profile != "inventory":
+            add(None, "Acquire the physical-device lock, then perform the fresh safety gate")
+            add(smart_command(device), "Establish current health and autonomous-test state after the safety gate")
+            add(None, "Pin the verified data node before workload commands")
+    elif key in ("inventory", "baseline"):
+        diagnostics()
+    elif key in ("short", "long"):
+        add(smart_command(device), "Read the current self-test state before deciding whether a start is permitted")
+        if device.selftest_supported is False:
+            add(None, "Skip %s self-test: explicitly unsupported; retain that limitation in the conclusion" % key)
+        else:
+            add(selftest_command(device, key), "Start %s autonomous self-test" % key,
+                "Only after idle state is established; no replacement of an active test")
+            add(smart_command(device), "Poll and require a fresh matching successful result",
+                "Repeated every %ss, up to %ss; identity/ownership and health rechecked each poll" %
+                (config.poll_seconds, config.selftest_timeout))
+    elif key == "prepare":
+        for child in device.children:
+            add(wipe_command(child.path), "Clear existing child signatures after the child is revalidated")
+            barriers(child.path)
+        add(None, "Close inherited child descriptors before replacing the parent partition table; revalidate observed children")
+        start, size = scratch_layout(device, config.scratch_bytes)
+        for argv in partition_commands(target, start, size):
+            add(argv, "Create the approved GPT/scratch geometry; safety gate before each partition operation")
+        for argv in partition_refresh_commands(target):
+            add(argv, "Refresh partition discovery")
+        add(None, "Accept exactly one scratch child at byte offset %s with length %s; bind it as %s" %
+            (start, size, part))
+    elif key == "front":
+        _start, size = scratch_layout(device, config.scratch_bytes)
+        length = min(config.sample_bytes, size) // device.logical * device.logical
+        samples(part, 0, length, "sample")
+    elif key == "filesystem":
+        _start, size = scratch_layout(device, config.scratch_bytes)
+        add(mkfs_command(part), "Create temporary ext4 metadata without discard")
+        barriers(part)
+        add(fsck_command(part), "Check the unmounted filesystem without repairs")
+        add(read_command(part, size), "Read exactly the temporary partition length")
+    elif key == "teardown":
+        barriers(part)
+        add(wipe_command(part), "Clear temporary child signatures before the parent table")
+        barriers(part)
+        add(None, "Close child descriptors, then revalidate before clearing the parent signatures")
+        add(wipe_command(target), "Clear parent partition-table signatures")
+        barriers(target)
+        for argv in partition_refresh_commands(target):
+            add(argv, "Refresh partition discovery; require no remaining children")
+        add(wipe_command(target, True), "Require an explicit empty list of recognized parent signatures")
+    elif key == "zero":
+        add(zero_command(target, device.size), "Write exactly %s exposed bytes as zeroes; no overflow writes" % device.size)
+        barriers(target)
+    elif key == "compare":
+        samples(target, 0, device.size, "compare")
+    elif key == "tail":
+        length = min(config.sample_bytes, device.size) // device.logical * device.logical
+        samples(target, device.size - length, length, "sample")
+    elif key == "read":
+        add(read_command(target, device.size), "Read exactly %s exposed bytes" % device.size)
+    elif key == "discard":
+        add(discard_command(target), "Perform only the explicitly authorized final discard after verification/read")
+        barriers(target)
+    elif key == "post":
+        add(smart_command(device), "Compare final health/error evidence with the baseline")
+        diagnostics()
+        add(kernel_interval_command(PLAN_KERNEL_SINCE), "Inspect kernel messages from this run",
+            "Live runs only, when journalctl is installed; unavailable evidence stays a limitation", True)
+    elif key == "remove":
+        barriers(target)
+        if device.media == "hdd":
+            add(stop_command(device), "Stop the mapped SCSI disk before approved removal")
+        add(None, "Recheck disk sequence and close inherited data descriptors after completed flushes")
+        add(None, "Internal operation: write exactly '1\\n' to %s, then wait for the established instance to disappear" %
+            detach_path(device), "Only with a clean result, mapped local SCSI path, recorded slot and explicit hotplug confirmation")
+    else:
+        raise CheckError("No command preview for unknown stage: " + key)
+    return rows
+
+
+def command_plan(device, config, policy, steps=None):
+    stages = [PlanStage("preflight", "Final safety and tool checks", False,
+                        step_command_rows(device, config, "preflight", policy))]
+    for step in steps if steps is not None else build_plan(device, config, policy):
+        stages.append(PlanStage(step.key, step.title, step.mutation,
+                                step_command_rows(device, config, step.key, policy)))
+    return stages
+
+
 def build_plan(device, config, policy=None):
     policy = policy or derive_policy(device, config)
     if policy.profile == "inventory":
@@ -1766,7 +2263,7 @@ def build_plan(device, config, policy=None):
                 Step("post", "Report inventory restrictions and observed health; no qualification")]
     steps = [Step("baseline", "Capture supported native baseline diagnostics")]
     if config.self_test in ("short", "both"):
-        steps.append(Step("short", "Start short self-test and verify a fresh completion result"))
+        steps.append(Step("short", "Skip explicitly unsupported short self-test" if device.selftest_supported is False else "Start short self-test and verify a fresh completion result"))
     if policy.profile in ("metadata", "hdd", "ssd"):
         scratch_layout(device, config.scratch_bytes)
         steps.append(Step("prepare", "Audit/clear old signatures; create GPT and bounded scratch partition", True))
@@ -1782,7 +2279,7 @@ def build_plan(device, config, policy=None):
             steps.append(Step("tail", "Write and compare one bounded tail sample through the last LBA", True))
         steps.append(Step("read", "Direct-read the complete exposed logical address range"))
     if config.self_test in ("long", "both"):
-        steps.append(Step("long", "Start extended self-test and verify a fresh completion result"))
+        steps.append(Step("long", "Skip explicitly unsupported extended self-test" if device.selftest_supported is False else "Start extended self-test and verify a fresh completion result"))
     if config.discard:
         steps.append(Step("discard", "Optional final full-target discard AFTER verification/read", True))
     steps.append(Step("post", "Repeat diagnostics; compare health and exact byte coverage"))
@@ -1791,38 +2288,227 @@ def build_plan(device, config, policy=None):
     return steps
 
 
-def print_plan(device, config, policy, steps, ui):
-    ui.say("DISKTEST %s — %s" % (VERSION, "SIMULATION; NO HARDWARE COMMANDS" if config.simulate else "LIVE DEVICE PLAN"), "STEP")
-    ui.say("Target %s | model %s | serial %s | ID %s" % (device.path, device.model, device.serial, device.unique_id()))
-    ui.say("%s / %s / %s | logical=%s physical=%s | %s" %
-           (device.protocol, device.transport, device.media, device.logical, device.physical, size_text(device.size)))
-    print_routing(device, config, ui)
-    ui.say("Requested profile=%s; effective profile=%s; self-test=%s; discard=%s; remove=%s" %
-           (config.profile, policy.profile, config.self_test, config.discard, config.remove))
-    for msg in policy.reasons + policy.limitations:
-        ui.say(msg, "WARN")
-    if policy.profile in ("hdd", "ssd", "metadata"):
-        ui.say("DESTRUCTIVE: existing partition information/files will be lost. Metadata-only is not data-preserving.", "WARN")
-    ui.say("512 and 4096 logical bytes supported. EMC/DGC and Sun restrictions are inventory-only; HP/HPE payload writes forbidden.")
-    ui.say("Output stays on this terminal. /run/drivecheck holds control locks only, never test evidence or resume logs.")
-    ui.say("Audit output=%s: %s" % (config.audit_output, "every native stdout/stderr body, including machine JSON" if config.audit_output == "full" else "every exact command; repeated safety bodies suppressed; smartctl.output rendered from the same JSON query"))
-    ui.say("No concurrent hotplug, external raw writers, shared initiators or automatic pool activation may target this device.")
-    ui.say("Locks coordinate this program locally; controller/power/error-recovery effects can still affect neighbouring drives.")
-    ui.say("No persistent resume checkpoint. A process death requires a new identity audit and new plan.")
-    ui.say("Command deadline=%ss (0=none); self-test deadline=%ss; polling=%ss; silent heartbeat=%ss; stage pauses=%s" %
-           (config.timeout, config.selftest_timeout, config.poll_seconds, config.heartbeat, config.step))
-    ui.say("fio emits machine-safe final JSON with elapsed heartbeats during work; dd emits native transfer progress. ETA is unknown until measurable progress exists.")
-    for number, step in enumerate(steps, 1):
-        ui.say("%02d %-10s %s%s" % (number, step.key, "[MUTATION] " if step.mutation else "", step.title))
+def readable_bytes(value):
+    for unit, divisor in (("TiB", 1024 ** 4), ("GiB", GIB), ("MiB", MIB), ("KiB", 1024)):
+        if value >= divisor:
+            return "%s %s" % (format(value / divisor, ".2f").rstrip("0").rstrip("."), unit)
+    return "%s bytes" % value
+
+
+def health_lines(health):
+    lines = []
+    if health.get("passed") is True and not health.get("critical_warning", 0):
+        lines.append("Overall health: device reports passed")
+    elif health.get("passed") is False or health.get("critical_warning", 0):
+        lines.append("Overall health: a current warning/failure is reported")
+    elif "critical_warning" in health:
+        lines.append("NVMe critical warning: %s" % health["critical_warning"])
+    else:
+        lines.append("Overall health: unavailable; this is not a healthy-drive result")
+    labels = (("temperature", "Temperature", " C"), ("media_errors", "Media errors", ""),
+              ("num_err_log_entries", "Error-log entries", ""), ("percentage_used", "Endurance used", "%"),
+              ("available_spare", "Available spare", "%"), ("scsi_grown_defect_list", "Grown defects", ""))
+    for key, title, suffix in labels:
+        if key in health:
+            lines.append("%s: %s%s" % (title, health[key], suffix))
+    attrs = health.get("attributes", {})
+    for key, title in (("5", "Reallocated sectors"), ("197", "Pending sectors"),
+                       ("198", "Offline uncorrectable"), ("199", "Interface CRC errors")):
+        if key in attrs:
+            lines.append("%s: %s" % (title, attrs[key]))
+    for key, value in health.items():
+        if key.startswith("scsi_uncorrected_"):
+            lines.append("Uncorrected %s errors: %s" % (key[len("scsi_uncorrected_"):], value))
+    return lines
+
+
+def print_device_card(device, ui):
+    ui.section("Selected drive")
+    ui.field("Device", device.path)
+    ui.field("Model", device.model or "not reported")
+    ui.field("Serial", device.serial or "not reported")
+    ui.field("Type", "%s / %s / %s" % (device.media.upper(), device.protocol.upper(), device.transport.upper()))
+    ui.field("Capacity", "%s (%s bytes)" % (readable_bytes(device.size), format(device.size, ",")))
+    ui.field("Sectors", "%s logical / %s physical bytes" % (device.logical, device.physical))
+    ui.field("Firmware", device.firmware or "not reported")
+    ui.field("In use", "YES - test blocked" if device.mounts or device.holders or any(c.mounts or c.holders for c in device.children) else "No mount/holder found; further checks run before testing")
+    ui.field("Self-tests", "unsupported" if device.selftest_supported is False else "supported" if device.selftest_supported is True else "support not yet established")
+    for line in health_lines(device.health):
+        ui.text(line, "  ")
+
+
+def plan_name(profile, device=None):
+    names = {"inventory": "Information only - no disk test", "read": "Read-only test - keeps existing contents",
+             "hdd": "HDD test - full zero write and read verification",
+             "ssd": "SSD test - small verified writes and full read",
+             "metadata": "Metadata and full-read test - no payload writes"}
+    if profile == "metadata" and device and "hpe" in brand_flags(device):
+        return "HP/HPE test - metadata and full read"
+    return names[profile]
+
+
+def stage_description(step, device, config):
+    scratch = readable_bytes(scratch_layout(device, config.scratch_bytes)[1]) if step.key in ("prepare", "front", "filesystem") else ""
+    text = {
+        "inventory": "Collect supported identity, capacity and health information.",
+        "baseline": "Record starting health and supported native diagnostics.",
+        "short": "Run a short internal drive self-test and wait for a fresh result.",
+        "prepare": "Replace the partition table with GPT; create a temporary %s partition." % scratch,
+        "front": "Write and read-verify up to %s in the temporary partition." % readable_bytes(config.sample_bytes),
+        "filesystem": "Create ext4 without discard, check it without repairs, then read the temporary partition.",
+        "teardown": "Remove temporary filesystem signatures and partition table; verify cleanup.",
+        "zero": "Write zeroes across exactly %s (%s bytes)." % (readable_bytes(device.size), format(device.size, ",")),
+        "compare": "Read the entire disk and verify that every exposed byte is zero.",
+        "tail": "Write and read-verify up to %s at the end of the SSD." % readable_bytes(config.sample_bytes),
+        "read": "Read the entire exposed disk: %s (%s bytes)." % (readable_bytes(device.size), format(device.size, ",")),
+        "long": "Run an extended internal drive self-test and wait for a fresh result.",
+        "discard": "Discard the exposed SSD range after testing (contents no longer retained; not secure erase).",
+        "post": "Check final health and errors; report completed coverage and result.",
+        "remove": "Flush and detach the confirmed local SCSI target from the operating system.",
+    }.get(step.key, step.title)
+    if step.key in ("short", "long") and device.selftest_supported is False:
+        text = "Skip the %s self-test: the device explicitly reports it unsupported." % step.key
+    return text
+
+
+def print_plan(device, config, policy, steps, ui, commands=False):
+    ui.section("Plan: " + plan_name(policy.profile, device))
+    ui.field("Target", "%s | %s | serial %s" % (device.path, device.model, device.serial))
     if policy.profile in ("metadata", "hdd", "ssd"):
-        start, size = scratch_layout(device, config.scratch_bytes)
-        ui.say("Scratch range: start=%s bytes, length=%s bytes; sample cap=%s bytes" % (start, size, config.sample_bytes))
+        ui.text("ERASES existing partitions and data on this drive.")
+        if policy.profile == "metadata":
+            ui.text("The HP/HPE no-payload rule still permits destructive temporary formatting; this does not preserve existing data.")
+    else:
+        ui.text("No host data writes are planned." if policy.profile == "read" else "Information collection only. This will not qualify the disk.")
+    if policy.profile != config.profile:
+        ui.text("Requested: %s. Allowed: %s." % (plan_name(config.profile, device), plan_name(policy.profile, device)))
+    for reason in list(dict.fromkeys(policy.reasons + policy.limitations)):
+        ui.text("Reason: " + reason)
+    for i, step in enumerate(steps, 1):
+        ui.text("%2d. %s" % (i, stage_description(step, device, config)))
     if policy.profile == "ssd":
-        ui.say("SSD writes are samples only; full logical reading does not prove every physical NAND page or advertised storage cell.")
-    if config.max_temperature is not None:
-        ui.say("Temperature limit %.1fC is checked before operations and during self-test polls; it is not continuous protection during a long dd/fio operation." % config.max_temperature, "WARN")
-    if config.remove != "none":
-        ui.say("Physical slot=%s; hotplug confirmation=%s" % (config.slot, config.hotplug_confirmed), "WARN")
+        ui.text("SSD coverage: verified sample writes plus a full read. This is not a full-capacity write test.")
+    if policy.profile in ("metadata", "hdd", "ssd"):
+        ui.text("Finish: no recognized partition/filesystem signatures. %s" %
+                ("SSD tail sample data remains unless discard was selected." if policy.profile == "ssd" and not config.discard else "Payload state is stated in the final result."))
+    ui.text("Self-tests: %s. Final discard: %s. Removal: %s." %
+            (config.self_test, "ON" if config.discard else "off", config.remove))
+    ui.text("Identity, use and health checks repeat before operations. Errors stop further writes; partial writes are not rolled back.")
+    if config.platform != "generic-linux" or config.context == "company" or config.policy_file:
+        print_routing(device, config, ui)
+    if commands:
+        print_command_detail(device, config, policy, steps, ui)
+    elif not config.yes:
+        ui.text("Type commands at the next prompt for exact command lines, or settings to change test options.")
+
+
+def print_command_detail(device, config, policy, steps, ui):
+    ui.section("Command detail - review before starting")
+    ui.text("This preview shows the planned device path. At execution the program pins it to a verified /proc/self/fd/N descriptor and prints the actual argv before each operation. The temporary partition is verified after creation; it is not guessed.")
+    stages = command_plan(device, config, policy, steps)
+    for stage in stages:
+        ui.section(stage.title)
+        for row in stage.rows:
+            if row.description:
+                ui.text(row.description)
+            if row.condition:
+                ui.text("Condition: " + row.condition)
+            if row.argv:
+                ui.raw("  $ " + shlex.join(row.argv) + "\n")
+    ui.text("Repeated identity/use/health discovery is additional read-only work. --output debug shows those commands and their machine responses too.")
+
+
+def human_error(reason):
+    replacements = {
+        "Cannot inspect a visible process mount namespace": "Cannot complete the in-use check for another process. Run with sudo; if already root, check host permissions/namespaces.",
+        "Current health assessment is unavailable or malformed": "Could not read a valid current health result. This is an access/tool/evidence problem until diagnosed, not a media-failure verdict.",
+        "One or more health/identity commands failed; inspect before active qualification": "A required identity/health query failed. Resolve the reported command error before a disk test.",
+    }
+    return replacements.get(reason, reason)
+
+
+def show_blocked(device, config, policy, ui, probe=None):
+    ui.section("NOT READY - the requested disk test cannot start")
+    for reason in list(dict.fromkeys(policy.reasons)):
+        ui.text("- " + human_error(reason))
+    diagnostic_shown = bool(probe and hasattr(probe.runner, "show_diagnostics") and probe.runner.show_diagnostics())
+    if probe and not diagnostic_shown:
+        data = getattr(probe, "last_smart", {})
+        metadata = data.get("smartctl", {}) if isinstance(data, dict) else {}
+        messages = metadata.get("messages", []) if isinstance(metadata, dict) else []
+        if isinstance(messages, list):
+            for message in messages:
+                if isinstance(message, dict) and isinstance(message.get("string"), str):
+                    ui.text("smartctl: " + message["string"])
+    ui.text("No workload, format, write, discard or removal has started. No disk pass/fail verdict is established.")
+    if config.platform != "generic-linux" or brand_flags(device, config.brand) & {"emc", "sun"}:
+        print_routing(device, config, ui)
+
+
+def suggested_brand(device):
+    if device.vendor and device.vendor.upper() not in ("ATA", "NVME", "SCSI"):
+        return device.vendor
+    flags = brand_flags(device)
+    if "hpe" in flags:
+        return "HP/HPE"
+    if "emc" in flags:
+        return "EMC"
+    if "sun" in flags:
+        return "Sun"
+    return "unknown"
+
+
+def settings_menu(config, device, ui):
+    while True:
+        ui.section("Optional test settings")
+        ui.text("1 Self-tests: %s\n2 Sample size: %s\n3 Temporary partition size: %s\n4 Final SSD discard: %s\n5 Pause after stages: %s\n6 Timing and temperature\n7 Output: %s\n8 Return to plan" %
+                (config.self_test, readable_bytes(config.sample_bytes), readable_bytes(config.scratch_bytes),
+                 "on" if config.discard else "off", "on" if config.step else "off", config.audit_output))
+        choice = ui.question("Setting", "8", tuple(str(n) for n in range(1, 9)))
+        if choice == "8":
+            return config
+        if choice == "1":
+            config.self_test = ui.question("Drive self-tests", config.self_test, ("short", "long", "both", "none"),
+                help_text="short runs a brief internal test before workload; long runs an extended test afterward; both runs both. Unsupported tests are skipped explicitly.")
+        elif choice == "2":
+            def sample_size(text):
+                value = parse_size(text)
+                if device.logical in (512, 4096) and value < device.logical:
+                    raise CheckError("A sample must contain at least one whole logical sector (%s bytes)." % device.logical)
+                return value
+            config.sample_bytes = ui.question("Maximum bytes per verified sample", str(config.sample_bytes), validator=sample_size,
+                hint="This limits each small write/compare sample; it does not change the full-disk read or HDD zero-write coverage. Use e.g. 1GiB.")
+        elif choice == "3":
+            def scratch_size(text):
+                value = parse_size(text)
+                if value < 32 * MIB:
+                    raise CheckError("The temporary ext4 partition must be at least 32MiB. Existing value retained until valid input.")
+                return value
+            config.scratch_bytes = ui.question("Maximum temporary partition size", str(config.scratch_bytes), validator=scratch_size,
+                hint="The partition contains temporary ext4 metadata and permitted samples. Existing disk layout is destroyed even for a small partition. Use e.g. 1GiB.")
+        elif choice == "4":
+            if derive_policy(device, config).profile != "ssd":
+                ui.text("Final discard is unavailable for this procedure. It is an optional SSD-workshop action; HP/HPE, read and information-only restrictions remain. No setting changed.")
+                continue
+            ui.text("Discard/TRIM tells an SSD that blocks are no longer needed. It is not a verification test or secure erase. Default off; if selected, it runs after verification. HP/HPE payload/discard restrictions remain.")
+            config.discard = ui.question("Discard after testing", "yes" if config.discard else "no", ("yes", "no"),
+                help_text="yes sends discard/TRIM after verification and releases the SSD blocks; previous contents are not retained. It is not another verification test or secure erase. Choose no to leave discard off.") == "yes"
+        elif choice == "5":
+            config.step = ui.question("Pause after every completed stage", "yes" if config.step else "no", ("yes", "no")) == "yes"
+        elif choice == "6":
+            config.timeout = ui.question("Workload timeout seconds (0 waits without a deadline)", str(config.timeout), validator=finite_number)
+            config.selftest_timeout = ui.question("Maximum self-test wait seconds", str(config.selftest_timeout), validator=lambda x: finite_number(x, False))
+            config.poll_seconds = ui.question("Self-test polling interval seconds", str(config.poll_seconds), validator=lambda x: finite_number(x, False))
+            config.heartbeat = ui.question("Progress/status interval seconds", str(config.heartbeat), validator=lambda x: finite_number(x, False))
+            config.max_temperature = ui.question("Temperature stop limit Celsius, or none", str(config.max_temperature) if config.max_temperature is not None else "none",
+                validator=lambda x: None if x.lower() == "none" else finite_number(x, False),
+                hint="Checked before operations and during self-test polling, not continuous thermal protection during a long data command.")
+        elif choice == "7":
+            config.audit_output = ui.question("Output detail", config.audit_output, ("readable", "native", "debug"),
+                hint="readable: concise evidence and workload commands; native: expanded human command output; debug: repeated probes and raw JSON. Nothing is logged to a file.")
+            ui.output = config.audit_output
+        validate_config(config, device)
+
 
 
 def expect_identity(device, config):
@@ -1940,7 +2626,8 @@ class Execution:
         return self.pin(self.partition.path, self.partition.major_minor, True)
 
     def gate(self):
-        self.ui.say("Revalidating identity, geometry, instance, mounts, holders and process users before this operation")
+        if self.ui.debug:
+            self.ui.say("Revalidating identity, geometry, instance, mounts, holders and process users before this operation")
         current = self.probe.revalidate(self.device)
         expect_identity(current, self.config)
         policy = derive_policy(current, self.config)
@@ -1958,7 +2645,8 @@ class Execution:
     def check_health_delta(self, health):
         failures, warnings = compare_health(self.baseline, health)
         if failures or warnings:
-            self.ui.say("Safety-gate health delta: " + json.dumps({"failures": failures, "warnings": warnings}, sort_keys=True), "WARN")
+            for message in failures + warnings:
+                self.ui.say("Health change: " + message, "WARN")
         self.outcome.failures += failures
         self.outcome.warnings += warnings
         if failures:
@@ -1979,6 +2667,9 @@ class Execution:
             raise Cancelled("Command stopped or deadline reached; its stage is incomplete")
         if result.returncode != 0:
             raise CheckError("Command failed with status %s: %s" % (result.returncode, shlex.join(argv)))
+        notices = native_warning_lines(result)
+        if notices:
+            raise ReviewRequired("Command reported a warning despite status zero: " + "; ".join(notices))
         return result
 
     def optional(self, argv):
@@ -1992,31 +2683,17 @@ class Execution:
         if result.returncode:
             self.ui.say("Diagnostic unavailable/failed; preserved status and output above, not considered healthy", "WARN")
             self.outcome.limitations.append("Diagnostic did not complete successfully: " + shlex.join(argv))
+        notices = native_warning_lines(result)
+        if notices:
+            raise ReviewRequired("Native diagnostic warning requires review before further work: " + "; ".join(notices))
         return result
 
     def diagnostics(self):
-        self.ui.say("Supported native diagnostics; unimplemented optional commands remain explicit limitations")
-        dev = self.device
-        if dev.protocol == "nvme" and dev.controller:
-            for argv in (["nvme", "id-ctrl", dev.controller, "-H"],
-                         ["nvme", "id-ns", dev.path, "-H"],
-                         ["nvme", "smart-log", dev.controller, "-n", str(dev.nsid)],
-                         ["nvme", "error-log", dev.controller, "-e", "16"],
-                         ["nvme", "self-test-log", dev.controller], ["nvme", "fw-log", dev.controller]):
-                self.optional(argv)
-            if dev.sys_path:
-                pci = next((part for part in reversed(Path(dev.sys_path).parts)
-                            if re.fullmatch(r"[0-9a-fA-F]{4}:[0-9a-fA-F]{2}:[0-9a-fA-F]{2}\.[0-7]", part)), "")
-                if pci:
-                    self.optional(["lspci", "-vv", "-s", pci])
-        elif dev.protocol == "ata":
-            self.optional(["hdparm", "-I", dev.path])
-        if dev.sg or dev.protocol == "scsi":
-            sg = dev.sg or dev.path
-            for argv in (["sg_inq", sg], ["sg_inq", "--page=0x80", sg],
-                         ["sg_inq", "--page=0x83", sg], ["sg_readcap", "--readonly", sg],
-                         ["sg_logs", "--list", sg], ["sg_logs", "--all", sg]):
-                self.optional(argv)
+        self.ui.say("Collecting supported diagnostics; missing/failed queries remain explicit limitations.")
+        for argv in diagnostic_commands(self.device):
+            self.optional(argv)
+        if self.device.protocol == "nvme" and self.device.selftest_supported is False:
+            self.ui.say("NVMe self-test log skipped: controller capability explicitly reports unsupported.")
 
     def run_selftest(self, kind):
         self.gate()
@@ -2032,20 +2709,16 @@ class Execution:
             self.outcome.limitations.append(kind + " self-test status cannot be interpreted safely")
             self.ui.say("UNAVAILABLE: self-test status parser has no supported result; no test started", "WARN")
             return
-        if self.device.protocol == "nvme":
-            argv = ["nvme", "device-self-test", self.device.controller, "-n", str(self.device.nsid),
-                    "-s", "1" if kind == "short" else "2"]
-        else:
-            argv = ["smartctl", "-t", kind]
-            if self.device.smart_type:
-                argv += ["-d", self.device.smart_type]
-            argv += [self.device.path]
+        argv = selftest_command(self.device, kind)
         result = self.runner.run(argv, timeout=45)
         if result.interrupted or result.timed_out:
             raise Cancelled("Self-test start outcome uncertain; do not start another operation")
         acceptable = result.returncode == 0 or (self.device.protocol != "nvme" and result.returncode >= 0 and not result.returncode & 7)
         if not acceptable:
             raise CheckError("Self-test start failed; unsupported cannot be inferred from every failure")
+        notices = native_warning_lines(result)
+        if notices:
+            raise ReviewRequired("Self-test start reported a warning; autonomous test may already be active: " + "; ".join(notices))
         start = time.monotonic()
         seen_running = False
         execution_witness = False
@@ -2058,7 +2731,8 @@ class Execution:
                     time.sleep(self.config.poll_seconds)
                 except KeyboardInterrupt:
                     raise Cancelled("Self-test polling stopped; autonomous test may remain active; inspect before restarting/removal")
-            self.ui.say("Polling %s self-test via smartctl --json=o -x (read-only status query; native final result follows)" % kind)
+            if self.ui.debug:
+                self.ui.say("Polling %s self-test via smartctl --json=o -x (read-only status query)" % kind)
             polled_device = self.probe.discover(self.device.path, verbose=False)
             if polled_device.identity() != self.device.identity() or polled_device.sg != self.device.sg:
                 raise CheckError("Self-test target identity/instance changed during polling")
@@ -2102,7 +2776,10 @@ class Execution:
                 raise CheckError("Self-test is idle but no fresh result was established; %s" % summary)
             if record[1] != wanted:
                 raise CheckError("Newest self-test result does not match requested short/extended test")
-            self.ui.say("Audited completion record: " + record[2])
+            if self.ui.debug or self.ui.output == "native":
+                self.ui.say("Audited completion record: " + record[2])
+            else:
+                self.ui.say("Self-test result: " + summary)
             if not record[0]:
                 raise CheckError("Self-test completed unsuccessfully: " + summary)
             self.ui.say("Fresh %s self-test completed successfully%s" % (kind, " after observed running state" if seen_running else ""), "PASS")
@@ -2110,20 +2787,13 @@ class Execution:
 
     def flush(self, target=None):
         target = target or self.target()
-        self.required(["blockdev", "--flushbufs", target], timeout=120)
-        dev = self.device
-        if dev.protocol == "nvme":
-            self.required(["nvme", "flush", dev.controller, "-n", str(dev.nsid)], timeout=120)
-        elif dev.protocol == "scsi" or dev.sg:
-            self.required(["sg_sync", dev.sg or dev.path], timeout=120)
-        elif dev.protocol == "ata":
-            self.required(["hdparm", "-F", self.target()], timeout=120)
-        else:
-            raise CheckError("No verified hardware persistence barrier for this command set")
+        for argv in flush_commands(self.device, target, self.target()):
+            self.required(argv, timeout=120)
 
     def refresh_partitions(self):
-        self.required(["partprobe", self.target()], timeout=30)
-        self.required(["udevadm", "settle", "--timeout=20"], timeout=25)
+        commands = partition_refresh_commands(self.target())
+        self.required(commands[0], timeout=30)
+        self.required(commands[1], timeout=25)
         return self.probe.discover(self.device.path, verbose=False)
 
     def prepare(self):
@@ -2131,15 +2801,15 @@ class Execution:
         for child in current.children:
             target = self.pin(child.path, child.major_minor, True)
             self.gate()
-            self.required(["wipefs", "--all", target], timeout=120)
+            self.required(wipe_command(target), timeout=120)
             self.flush(target)
         self.close_child_pins()
         self.gate()
-        self.required(["parted", "--script", self.target(), "mklabel", "gpt"], timeout=120)
         start, size = scratch_layout(self.device, self.config.scratch_bytes)
+        commands = partition_commands(self.target(), start, size)
+        self.required(commands[0], timeout=120)
         self.gate()
-        self.required(["parted", "--script", self.target(), "unit", "B", "mkpart", "primary", "ext4",
-                       str(start) + "B", str(start + size - 1) + "B"], timeout=120)
+        self.required(commands[1], timeout=120)
         current = self.refresh_partitions()
         children = [x for x in current.children if x.start == start and x.size == size]
         if len(children) != 1 or len(current.children) != 1:
@@ -2150,21 +2820,9 @@ class Execution:
 
     def fio(self, target, offset, size, mode):
         # Large whole-device sizes need an exact aligned remainder. fio direct sizes must be checked.
-        direction = "write" if mode == "sample" else "read"
         total_read = total_write = 0
-        for relative, length, block in aligned_ranges(size, MIB, self.device.logical):
+        for argv, length in fio_commands(self.device, target, offset, size, mode):
             self.gate()
-            argv = ["fio", "--name=disktest", "--filename=" + target,
-                    "--ioengine=psync", "--iodepth=1", "--numjobs=1", "--direct=1",
-                    "--offset=%s" % (offset + relative), "--size=%s" % length,
-                    "--bs=%s" % block, "--rw=" + direction,
-                    "--allow_file_create=0", "--verify_state_save=0", "--verify_dump=0",
-                    "--verify_fatal=1", "--exitall_on_error=1", "--eta=never",
-                    "--output-format=json"]
-            if mode == "sample":
-                argv += ["--verify=crc32c", "--do_verify=1", "--refill_buffers=1", "--end_fsync=1"]
-            else:
-                argv += ["--readonly", "--verify=pattern", "--verify_pattern=0x00"]
             result = self.required(argv)
             data = parse_json(result)
             jobs = data.get("jobs")
@@ -2189,25 +2847,25 @@ class Execution:
     def filesystem(self):
         self.gate()
         part = self.part_target()
-        self.required(["mkfs.ext4", "-E", "nodiscard,lazy_itable_init=1,lazy_journal_init=1", part], timeout=300)
+        self.required(mkfs_command(part), timeout=300)
         self.flush(part)
-        self.required(["e2fsck", "-f", "-n", part], timeout=300)
+        self.required(fsck_command(part), timeout=300)
         self.dd_read(part, self.partition.size, count_full=False)
 
     def teardown(self):
         self.gate()
         part = self.part_target()
         self.flush(part)
-        self.required(["wipefs", "--all", part], timeout=120)
+        self.required(wipe_command(part), timeout=120)
         self.flush(part)
         self.close_child_pins()
         self.gate()
-        self.required(["wipefs", "--all", self.target()], timeout=120)
+        self.required(wipe_command(self.target()), timeout=120)
         self.flush()
         current = self.refresh_partitions()
         if current.children:
             raise CheckError("Partition children remain after requested cleanup")
-        result = self.required(["wipefs", "--json", self.target()], timeout=30)
+        result = self.required(wipe_command(self.target(), True), timeout=30)
         signatures = parse_json(result).get("signatures")
         if not isinstance(signatures, list):
             raise CheckError("Cleanup signature response missing/malformed; absence of signatures not established")
@@ -2229,8 +2887,7 @@ class Execution:
 
     def dd_read(self, target, size, count_full=True):
         self.gate()
-        result = self.required(["dd", "if=" + target, "of=/dev/null", "bs=4M",
-                                "iflag=direct,fullblock,count_bytes", "count=%s" % size, "status=progress"])
+        result = self.required(read_command(target, size))
         matches = re.findall(r"(?:^|[\r\n])(\d+) bytes[^\r\n]*copied", result.stderr + result.stdout)
         if not matches or int(matches[-1]) != size:
             raise CheckError("dd did not prove exact requested byte coverage")
@@ -2240,9 +2897,7 @@ class Execution:
 
     def zero(self):
         self.gate()
-        result = self.required(["dd", "if=/dev/zero", "of=" + self.target(), "bs=4M",
-                                "iflag=fullblock,count_bytes", "count=%s" % self.device.size,
-                                "conv=fdatasync,nocreat", "status=progress"])
+        result = self.required(zero_command(self.target(), self.device.size))
         matches = re.findall(r"(?:^|[\r\n])(\d+) bytes[^\r\n]*copied", result.stderr + result.stdout)
         if not matches or int(matches[-1]) != self.device.size:
             raise CheckError("Zero write did not prove exact full-capacity coverage")
@@ -2254,6 +2909,8 @@ class Execution:
         if self.policy.profile != "inventory":
             self.gate()
         obj, issues = self.probe.smart(self.device)
+        if (issues or not obj) and hasattr(self.runner, "show_diagnostics"):
+            self.runner.show_diagnostics()
         if not obj:
             self.outcome.limitations.append("Final health telemetry unavailable")
         if any(x in issues for x in ("invalid invocation", "device open/identity failed", "a command failed")):
@@ -2267,11 +2924,16 @@ class Execution:
         failures, warnings = compare_health(self.baseline, final)
         self.outcome.failures += failures
         self.outcome.warnings += warnings
-        self.ui.say("Health delta: " + json.dumps({"before": self.baseline, "after": final,
-                                                 "failures": failures, "warnings": warnings}, sort_keys=True))
+        if self.ui.debug:
+            self.ui.say("Health delta: " + json.dumps({"before": self.baseline, "after": final,
+                                                     "failures": failures, "warnings": warnings}, sort_keys=True))
+        else:
+            for line in health_lines(final):
+                self.ui.text(line, "  ")
+            self.ui.say("Health comparison: " + ("; ".join(failures + warnings) if failures or warnings else "no new issue found in the checked fields"))
         self.diagnostics()
         if not self.runner.simulated and self.runner.available("journalctl"):
-            result = self.optional(["journalctl", "--dmesg", "--since", self.kernel_since, "--no-pager", "-o", "short-iso"])
+            result = self.optional(kernel_interval_command(self.kernel_since))
             if result and result.returncode == 0:
                 if not result.stdout.strip() or "-- No entries --" in result.stdout:
                     self.outcome.limitations.append("Kernel interval query returned no entries; absence of retained evidence is not proof of no transport events")
@@ -2280,8 +2942,13 @@ class Execution:
                 fault_lines = [line for line in result.stdout.splitlines() if re.search(r"error|reset|timeout|timed out|failed", line, re.I)]
                 relevant = [line for line in fault_lines if any(token and token in line for token in tokens)]
                 if relevant:
-                    self.outcome.warnings.append("Target/path kernel fault/reset events require attribution; see full interval above")
+                    self.outcome.warnings.append("Target/path kernel fault/reset events require attribution; relevant entries shown below")
+                    for line in relevant:
+                        self.ui.text(line)
                 if len(fault_lines) > len(relevant):
+                    for line in fault_lines:
+                        if line not in relevant:
+                            self.ui.text("Other kernel event: " + line)
                     self.outcome.warnings.append("Other kernel fault/reset events occurred in the same interval; relationship to this job is unresolved, not assigned as drive failure")
         elif not self.runner.simulated:
             self.outcome.limitations.append("Kernel interval evidence unavailable through journalctl")
@@ -2294,7 +2961,7 @@ class Execution:
         self.gate()
         self.flush()
         if self.device.media == "hdd":
-            self.required(["sg_start", "--readonly", "--stop", self.device.sg], timeout=120)
+            self.required(stop_command(self.device), timeout=120)
         if not self.runner.simulated and read_text(Path(self.device.sys_path) / "diskseq") != self.device.diskseq:
             raise CheckError("Device instance changed before detach; no removal performed")
         # Clear inherited data descriptors only after all work and flushes completed.
@@ -2304,7 +2971,7 @@ class Execution:
         self.fds = []
         self.pinned = {}
         if not self.runner.simulated:
-            target = Path(self.device.sys_path) / "device/delete"
+            target = Path(detach_path(self.device))
             self.ui.say("Internal sysfs operation: write '1' to " + str(target))
             with target.open("w") as stream:
                 stream.write("1\n")
@@ -2368,7 +3035,7 @@ class Execution:
         try:
             self.preflight()
             for index, step in enumerate(self.plan, 1):
-                self.ui.say("STEP %02d/%02d %s — %s" % (index, len(self.plan), step.key, step.title), "STEP")
+                self.ui.section("Step %s of %s - %s" % (index, len(self.plan), stage_description(step, self.device, self.config)))
                 prior_limitations = len(self.outcome.limitations)
                 if step.key in ("inventory", "baseline"):
                     self.diagnostics()
@@ -2397,7 +3064,7 @@ class Execution:
                         self.outcome.final_state = "unpartitioned; front/tail samples compared and full logical range read; tail payload remains"
                 elif step.key == "discard":
                     self.gate()
-                    self.required(["blkdiscard", "--verbose", self.target()], timeout=self.config.timeout or 600)
+                    self.required(discard_command(self.target()), timeout=self.config.timeout or 600)
                     self.flush()
                     self.outcome.final_state = "unpartitioned; discard command completed; not a sanitization claim"
                 elif step.key == "post":
@@ -2410,9 +3077,7 @@ class Execution:
                     self.detach()
                 limited = len(self.outcome.limitations) > prior_limitations
                 self.outcome.completed.append(step.key + (":limited" if limited else ""))
-                self.ui.say("STEP %s %s; completed-stage progress %s/%s (%d%%)" %
-                            (step.key, "PROCESSED WITH LIMITATION" if limited else "COMPLETE",
-                             index, len(self.plan), 100 * index // len(self.plan)), "WARN" if limited else "PASS")
+                self.ui.say("Stage %s/%s %s." % (index, len(self.plan), "finished with a limitation" if limited else "complete"), "WARN" if limited else "PASS")
                 if self.config.step and index < len(self.plan):
                     self.boundary(step.key)
             if self.policy.profile == "inventory":
@@ -2478,6 +3143,8 @@ class Execution:
 
     def investigate(self):
         self.ui.say("Progression stopped. No automatic cleanup, reset, format or write retry.", "WARN")
+        if hasattr(self.runner, "show_diagnostics"):
+            self.runner.show_diagnostics()
         for problem in self.outcome.failures:
             self.ui.say(problem, "FAIL")
         # Read-only, bounded evidence capture; never speculate about harmless hardware faults.
@@ -2501,6 +3168,8 @@ class Execution:
                     self.outcome.limitations.append("Read-only recovery recheck completed; original failure requires a new audited run")
         except (CheckError, OSError, KeyboardInterrupt) as exc:
             self.outcome.limitations.append("Investigation incomplete: " + str(exc))
+        if hasattr(self.runner, "show_diagnostics"):
+            self.runner.show_diagnostics()
         self.ui.say("Disposition: preserve this record, inspect the recorded status/sense evidence, and re-audit before a new run. Partial destructive stages are never automatically resumed.", "WARN")
 
     def summary(self):
@@ -2519,8 +3188,9 @@ class Execution:
                                 ("Limitation", self.outcome.limitations)):
             for item in dict.fromkeys(items):
                 self.ui.say(category + ": " + item, "WARN")
-        self.ui.say("Company acceptance: NOT DETERMINED. Context=%s; platform=%s; QO=%s. Complete the applicable manual acceptance/D365 process." %
-                    (self.config.context, self.config.platform, self.config.order_ref or "not recorded"))
+        if self.config.context == "company":
+            self.ui.say("Company acceptance: NOT DETERMINED. Platform=%s; QO=%s. Complete the applicable manual acceptance process." %
+                        (self.config.platform, self.config.order_ref or "not recorded"))
         self.ui.say("No log/report/checkpoint files written. Save the terminal buffer manually. A result applies only to the declared profile and observed run.")
 
 
@@ -2534,6 +3204,8 @@ SCENARIOS = {
     "sata-ssd": "512e SATA SSD; front/tail compare samples and full read",
     "nvme-ssd": "512-byte NVMe namespace, explicit controller/NSID",
     "nvme-4kn": "4096-byte NVMe namespace with exact final-sector coverage",
+    "nvme-legacy-dell": "Synthetic Intel-model/Dell-label NVMe SSD; blank vendor, explicit unsupported self-tests",
+    "nvme-permission-denied": "Synthetic transcript-shaped NVMe access failure; stop before workload setup",
     "hpe-hdd": "Known HPE OEM model MM2000JEFRC; metadata-only override",
     "emc-520": "EMC/DGC 520-byte generic SCSI endpoint; inventory only",
     "sun-disk": "Embedded SUN OEM model marker; inventory only",
@@ -2550,7 +3222,7 @@ SCENARIOS = {
 def simulated_device(scenario):
     if scenario not in SCENARIOS:
         raise CheckError("Unknown synthetic scenario: " + scenario)
-    nvme = scenario in ("nvme-ssd", "nvme-4kn")
+    nvme = scenario in ("nvme-ssd", "nvme-4kn", "nvme-legacy-dell", "nvme-permission-denied")
     scsi = scenario in ("sas-hdd", "emc-520", "sun-disk")
     ssd = nvme or scenario in ("sata-ssd", "discard-error")
     logical = 4096 if scenario == "nvme-4kn" else 520 if scenario == "emc-520" else 512
@@ -2578,6 +3250,17 @@ def simulated_device(scenario):
         dev.selftest_supported = None
     if scenario == "unsupported-selftest":
         dev.selftest_supported = False
+    if scenario in ("nvme-legacy-dell", "nvme-permission-denied"):
+        dev.vendor, dev.model, dev.serial = "", "INTEL MOCK NVME SSD", "MOCK-DELL-NVME-0001"
+        dev.size, dev.logical, dev.physical = 2000000000000, 512, 512
+        dev.selftest_supported = False
+        dev.selftest_source = "Synthetic identity-matched OACS=0x0006, bit 4=0"
+    if scenario == "nvme-permission-denied":
+        dev.selftest_supported = None
+        dev.selftest_source = "Unknown: controller access denied in this fixture"
+        dev.reasons += ["Cannot inspect a visible process mount namespace",
+                        "Current health assessment is unavailable or malformed",
+                        "One or more health/identity commands failed; inspect before active qualification"]
     return dev
 
 
@@ -2622,6 +3305,11 @@ class SimRunner(Runner):
         if self.scenario == "usb-limited":
             return {"smartctl": {"output": lines[:4] + ["Bridge passthrough unavailable; identity/health unverified"]},
                     "model_name": dev.model}
+        if self.scenario == "nvme-permission-denied":
+            message = "Read NVMe SMART/Health Information failed: NVME_IOCTL_ADMIN_CMD: Permission denied"
+            return {"smartctl": {"output": lines[:8] + [message],
+                                "messages": [{"string": message, "severity": "error"}]},
+                    "model_name": dev.model, "serial_number": dev.serial}
         obj = {"smartctl": {"output": lines}, "device": {"protocol": dev.protocol.upper()},
                "model_name": dev.model, "serial_number": dev.serial, "firmware_version": dev.firmware,
                "smart_status": {"passed": True}, "user_capacity": {"bytes": dev.size},
@@ -2652,7 +3340,7 @@ class SimRunner(Runner):
                 lines.append("Self-test execution status:\t\t90% of test remaining")
             lines += ["Elements in grown defect list: 0", "Read/write/verify total uncorrected errors: 0/0/0"]
         else:
-            obj["nvme_optional_admin_commands"] = {"self_test": True}
+            obj["nvme_optional_admin_commands"] = {"self_test": dev.selftest_supported}
             obj["nvme_smart_health_information_log"] = {"critical_warning": 0, "media_errors": 0,
                                                         "num_err_log_entries": 0, "percentage_used": 1,
                                                         "available_spare": 100}
@@ -2661,6 +3349,8 @@ class SimRunner(Runner):
                                           "table": [{"self_test_result": {"value": 0, "string": "Completed without error"},
                                                      "self_test_code": {"value": self.selftest_kind},
                                                      "power_on_hours": 1000 + self.selftest_sequence}]}
+            if dev.selftest_supported is False:
+                obj.pop("nvme_self_test_log")
             lines += ["Critical Warning: 0x00", "Available Spare: 100%", "Percentage Used: 1%",
                       "Media and Data Integrity Errors: 0", "Error Information Log Entries: 0"]
         lines.append("Self-test %s; newest completed result sequence %s" %
@@ -2668,8 +3358,8 @@ class SimRunner(Runner):
         return obj
 
     def run(self, argv, timeout=0, display=True, announce=True):
-        display = display or self.audit_output == "full"
-        announce = announce or self.audit_output == "full"
+        display = self.display_native(argv, display)
+        announce = announce or self.audit_output in ("debug", "full")
         argv = [str(x) for x in argv]
         self.history.append(list(argv))
         if announce:
@@ -2679,7 +3369,7 @@ class SimRunner(Runner):
         opts = {part.split("=", 1)[0].lstrip("-"): part.split("=", 1)[1] for part in argv[1:] if "=" in part}
         if name == "smartctl" and "--json=o" in argv:
             result.stdout = json.dumps(self.telemetry(), indent=2) + "\n"
-            if self.scenario == "usb-limited":
+            if self.scenario in ("usb-limited", "nvme-permission-denied"):
                 result.returncode = 4
         elif (name == "smartctl" and "-t" in argv) or (name == "nvme" and "device-self-test" in argv):
             self.selftest_kind = (1 if argv[argv.index("-t") + 1] == "short" else 2) if name == "smartctl" else int(argv[argv.index("-s") + 1])
@@ -2768,6 +3458,9 @@ class SimRunner(Runner):
             self.ui.raw(result.stderr)
             if name == "dd":
                 self.ui.say("Transfer [SYNTHETIC] " + progress_text(amount, size, 10.0))
+        self.report_suppressed_error(result, display)
+        if name == "dd" and not display:
+            self.ui.say("Transfer [SYNTHETIC] " + progress_text(amount, size, 10.0))
         if announce:
             self.ui.say("EXIT [SYNTHETIC] status=%s elapsed=%.3fs%s" %
                         (result.returncode, result.elapsed, " interrupted" if result.interrupted else ""),
@@ -2778,6 +3471,10 @@ class SimRunner(Runner):
 class SimProbe(Probe):
     """In-memory synthetic topology; live Probe is independently tested with sysfs fixtures."""
     def discover(self, reference, verbose=True):
+        with self.ui.inspection():
+            return self._discover(reference, verbose=verbose)
+
+    def _discover(self, reference, verbose=True):
         if reference and reference not in (self.runner.device.path, Path(self.runner.device.path).name):
             raise CheckError("Simulation accepts only its fixture device reference: " + self.runner.device.path)
         current = copy.deepcopy(self.runner.device)
@@ -2789,6 +3486,10 @@ class SimProbe(Probe):
         return current
 
     def revalidate(self, expected):
+        with self.ui.inspection():
+            return self._revalidate(expected)
+
+    def _revalidate(self, expected):
         if self.runner.scenario == "identity-change" and (self.runner.payload_mutations or self.runner.full_read):
             self.runner.device.diskseq = "7702"
             self.runner.device.serial = "SIM-REPLACEMENT-DO-NOT-USE"
@@ -2818,7 +3519,7 @@ def argument_parser():
     parser.add_argument("--profile", choices=PROFILES, default="read")
     parser.add_argument("--brand", default="", help="Audited physical-label/OEM brand; can strengthen restrictions, never remove measured restrictions")
     parser.add_argument("--context", choices=("technical", "company"), default="technical", help="Technical profile evidence or company QO routing; neither auto-accepts a part")
-    parser.add_argument("--platform", default="unknown", help="Intended deployment, not transport; generic-linux enables the eligible Linux route, others inventory/handoff. See --list-platforms")
+    parser.add_argument("--platform", default="generic-linux", help="Intended deployment; local generic-linux by default. Other platforms remain information/handoff routes; see --list-platforms")
     parser.add_argument("--order-ref", default="", help="Operator-audited Quality Order reference")
     parser.add_argument("--part-number", default="", help="Physical/carrier part number checked against QO and any compatibility matrix")
     parser.add_argument("--target-system", default="", help="Intended system/platform record; never an automatic remote connection target")
@@ -2836,7 +3537,8 @@ def argument_parser():
     parser.add_argument("--allow-destructive", action="store_true", help="Authorize selected metadata/payload changes after identity gates")
     parser.add_argument("--yes", action="store_true", help="Accept the printed plan; never bypasses eligibility/identity gates")
     parser.add_argument("--plan-only", action="store_true", help="Print plan and stop; discovery is read-only")
-    parser.add_argument("--interactive", action="store_true", help="Run the full device-first audited wizard")
+    parser.add_argument("--interactive", action="store_true", help="Review the drive and choose the local workshop procedure")
+    parser.add_argument("--advanced", action="store_true", help="Open optional settings during the wizard")
     parser.add_argument("--self-test", choices=("none", "short", "long", "both"), default="short")
     parser.add_argument("--sample-bytes", type=parse_size, default=GIB, help="Maximum front/tail sample size, default 1GiB")
     parser.add_argument("--scratch-bytes", type=parse_size, default=GIB, help="Maximum temporary partition size, default 1GiB")
@@ -2854,8 +3556,10 @@ def argument_parser():
     parser.add_argument("--step", action="store_true", help="Interactive pause after each completed stage: continue/wait/stop")
     parser.add_argument("--recovery", choices=("ask", "stop"), default="ask", help="After failure: optional bounded read-only recheck, never a write retry")
     parser.add_argument("--color", choices=("auto", "always", "never"), default="auto")
-    parser.add_argument("--audit-output", choices=("full", "compact"), default="full",
-                        help="full streams all native/JSON evidence; compact suppresses repeated gate bodies and renders smartctl native output from JSON")
+    parser.add_argument("--output", dest="audit_output", choices=("readable", "native", "debug"), default="readable",
+                        help="readable (default): checked summaries and workload commands; native: expanded human output; debug: raw JSON and repeated probes")
+    parser.add_argument("--audit-output", dest="legacy_output", choices=("full", "compact"), default=None,
+                        help="Compatibility alias: compact=readable, full=debug")
     parser.add_argument("--simulate", choices=tuple(SCENARIOS), default="", help="Use a synthetic in-memory backend; no real command or device access")
     parser.add_argument("--list-scenarios", action="store_true")
     parser.add_argument("--version", action="version", version="disktest " + VERSION)
@@ -2893,68 +3597,53 @@ def validate_config(config, device=None):
 
 
 def audit_settings(config, device, probe, ui):
-    """One shared question function, with observations kept separate from expectations."""
-    ui.say("Audit each observed field. Enter accepts the bracketed value; back restarts configuration; quit stops.")
-    ui.say("A changed value is checked against fresh hardware. Physical-label brand can add restrictions, but cannot rewrite protocol/identity/geometry.")
-    fields = (("Serial number", "serial", "expect_serial"), ("Model", "model", "expect_model"),
-              ("Vendor", "vendor", "expect_vendor"), ("Firmware", "firmware", "expect_firmware"),
-              ("Command protocol", "protocol", "expect_protocol"), ("Transport", "transport", "expect_transport"),
-              ("Media type", "media", "expect_media"), ("Rotation RPM (0=SSD)", "rpm", "expect_rpm"),
-              ("Logical sector bytes", "logical", "expect_logical"), ("Physical sector bytes", "physical", "expect_physical"),
-              ("Capacity bytes", "size", "expect_size"))
-    for label, attribute, setting in fields:
-        observed = getattr(device, attribute)
-        shown = "unavailable" if observed is None or observed == "" else str(observed)
-        def validate(text, attr=attribute, measured=observed, default=shown):
-            if text == default:
-                return measured
-            fresh = probe.discover(device.path, verbose=True)
-            actual = getattr(fresh, attr)
-            if fresh.identity() != device.identity():
-                ui.say("Hardware identity/geometry changed while auditing. Restart the complete device audit.", "WARN")
-                raise Back()
-            if text != str(actual):
-                raise CheckError("Conflict: entered %r, measured %r. Enter accepts the measurement; back selects/re-audits the target. An expectation cannot overwrite hardware." % (text, actual))
-            return actual
-        setattr(config, setting, ui.question(label, shown, validator=validate))
-    ident = device.unique_id()
-    def validate_id(text):
-        if text != (ident or "unavailable"):
-            raise CheckError("Unique ID mismatch. Back re-audits the device; this is not an identity override.")
-        return ident
-    config.expect_id = ui.question("Unique physical ID", ident or "unavailable", validator=validate_id)
-    config.brand = ui.question("Physical-label/OEM brand", config.brand or device.vendor or "unknown",
-                               hint="Check the physical label and known OEM offering. The embedded model rules cover documented examples, not every OEM offering.")
-    config = audit_context(config, device, ui)
-    config.profile = ui.question("Qualification profile", config.profile, PROFILES,
-                                 hint="read preserves logical contents; metadata/hdd/ssd destroy existing layout/data. HP/HPE metadata-only rules still apply.")
-    config.self_test = ui.question("Self-tests", config.self_test, ("none", "short", "long", "both"))
-    config.sample_bytes = ui.question("Sample byte limit", str(config.sample_bytes), validator=parse_size)
-    config.scratch_bytes = ui.question("Temporary partition byte limit", str(config.scratch_bytes), validator=parse_size)
-    config.timeout = ui.question("Workload deadline seconds (0=none)", str(config.timeout), validator=finite_number)
-    config.selftest_timeout = ui.question("Self-test deadline seconds", str(config.selftest_timeout), validator=lambda x: finite_number(x, False),
-                                          hint="Choose enough time for the reported vendor test duration. The default 14400s is not a universal expected completion time.")
-    config.poll_seconds = ui.question("Self-test polling seconds", str(config.poll_seconds), validator=lambda x: finite_number(x, False))
-    config.heartbeat = ui.question("Silent-command heartbeat seconds", str(config.heartbeat), validator=lambda x: finite_number(x, False))
-    temp = ui.question("Temperature stop limit Celsius or none", str(config.max_temperature) if config.max_temperature is not None else "none",
-                       validator=lambda x: None if x.lower() == "none" else finite_number(x, False))
-    config.max_temperature = temp
-    config.discard = ui.question("Explicit final SSD discard", "yes" if config.discard else "no", ("yes", "no")) == "yes"
-    config.remove = ui.question("Optional OS removal", config.remove, ("none", "scsi"))
-    if config.remove == "scsi":
-        config.slot = ui.question("Verified physical slot/bay", config.slot,
-                                  validator=lambda x: x if x else (_ for _ in ()).throw(CheckError("A recorded physical slot is required")))
-        config.hotplug_confirmed = ui.question("Platform explicitly supports live removal of this exact slot", "yes" if config.hotplug_confirmed else "no", ("yes", "no")) == "yes"
-    config.step = ui.question("Pause after every completed stage", "yes" if config.step else "no", ("yes", "no")) == "yes"
-    config.recovery = ui.question("Failure recovery interaction", config.recovery, ("ask", "stop"))
-    config.audit_output = ui.question("Native evidence output", config.audit_output, ("full", "compact"))
-    config.color = ui.question("Terminal color", config.color, ("auto", "always", "never"))
-    ui.color = config.color == "always" or (config.color == "auto" and ui.stream.isatty() and "NO_COLOR" not in os.environ)
-    policy = derive_policy(device, config)
-    if policy.profile in ("metadata", "hdd", "ssd"):
-        config.allow_destructive = ui.question("Authorize destruction of existing layout/data on this audited target", "no", ("yes", "no")) == "yes"
-    config.audited = True
-    config.interactive = True
+    """One identity review and consequential choices; technical tuning is optional."""
+    if ui.question("Does this model and serial match your drive", "yes", ("yes", "no"),
+                   hint="Check the serial against the physical drive. Choose no/back to select a different device.") == "no":
+        raise Back()
+    for attr, setting in (("serial", "expect_serial"), ("model", "expect_model"), ("vendor", "expect_vendor"),
+                          ("firmware", "expect_firmware"), ("protocol", "expect_protocol"), ("transport", "expect_transport"),
+                          ("media", "expect_media"), ("rpm", "expect_rpm"), ("logical", "expect_logical"),
+                          ("physical", "expect_physical"), ("size", "expect_size")):
+        setattr(config, setting, getattr(device, attr))
+    config.expect_id = device.unique_id()
+    config.brand = ui.question("Brand/OEM on the physical label", config.brand or suggested_brand(device),
+        hint="Enter the carrier/label brand, e.g. Dell, HP/HPE, EMC or Sun. An Intel model sold by Dell can correctly have Dell here. This does not alter measured hardware identity.",
+        validator=lambda x: x if x and len(x) <= 2000 and not any(ord(c) < 32 for c in x) else (_ for _ in ()).throw(CheckError("Enter a label brand or unknown")))
+    if config.context == "company":
+        config = audit_context(config, device, ui)
+    selected = config.profile if getattr(config, "profile_explicit", False) else ("hdd" if device.media == "hdd" else "ssd" if device.media == "ssd" else "inventory")
+    default = "read" if selected == "read" else "info" if selected == "inventory" else "workshop"
+    ui.section("Choose the work")
+    workshop_label = ("HP/HPE metadata and full-read procedure; no payload write" if "hpe" in brand_flags(device, config.brand) else
+                      "HDD full write/read procedure" if device.media == "hdd" else
+                      "SSD sample-write/full-read procedure" if device.media == "ssd" else "No supported HDD/SSD procedure detected")
+    ui.text("workshop  %s; erases existing data\nread      Read-only test; keeps existing contents\ninfo      Identity and health information only" % workshop_label)
+    answer = ui.question("Test to run", default, ("workshop", "read", "info"),
+        help_text="Choose workshop to automate the HDD/SSD procedure, including destructive temporary formatting. SSD writes are samples followed by a full read. Choose read to preserve existing contents, or info to collect diagnostics without a disk test.")
+    if answer == "workshop":
+        if device.media not in ("hdd", "ssd"):
+            raise CheckError("HDD/SSD type is not established. Use info to collect evidence; no write profile will be guessed.")
+        config.profile = "metadata" if selected == "metadata" else device.media
+    else:
+        config.profile = "read" if answer == "read" else "inventory"
+    # Keep an explicit preserve-data or information choice across back/retry.
+    # The workshop intent still maps to the measured HDD/SSD type on re-audit.
+    config.profile_explicit = True
+    if config.discard and (config.profile != "ssd" or "hpe" in brand_flags(device, config.brand)):
+        config.discard = False
+        ui.text("Final discard turned off: it is not available with the newly selected procedure. No discard will run.")
+    permitted = derive_policy(device, config)
+    if permitted.profile != "inventory":
+        if device.selftest_supported is False:
+            ui.text("Internal drive self-tests are explicitly unsupported. The selected self-test stages will be marked skipped; other supported tests remain available.")
+        else:
+            config.self_test = ui.question("Drive self-tests", config.self_test, ("short", "long", "both", "none"),
+                hint="short runs before the workload; long runs afterward; both runs both. The delivered default is short.",
+                help_text="These are tests performed inside the drive. They differ from the host read/write checks in the procedure. Unsupported tests are reported, not treated as proof of bad media.")
+    if getattr(config, "advanced", False):
+        config = settings_menu(config, device, ui)
+    config.audited, config.interactive = True, True
     expect_identity(device, config)
     validate_config(config, device)
     return config
@@ -2988,9 +3677,17 @@ def _main(argv=None):
     values.pop("list_scenarios")
     list_platforms = values.pop("list_platforms")
     check_policy = values.pop("check_policy")
+    legacy = values.pop("legacy_output")
+    if legacy is not None:
+        if any(x == "--output" or x.startswith("--output=") for x in arguments):
+            parser.error("Use --output or the legacy --audit-output alias, not both")
+        values["audit_output"] = "debug" if legacy == "full" else "readable"
     config = Config(**values)
-    config.interactive = config.interactive or not arguments
-    ui = UI(config.color)
+    config.profile_explicit = any(x == "--profile" or x.startswith("--profile=") for x in arguments)
+    config.interactive = config.interactive or config.advanced or not arguments or (not config.device and not config.simulate)
+    ui = UI(config.color, output=config.audit_output)
+    original_expected = {f.name: getattr(config, f.name) for f in dataclasses.fields(config) if f.name.startswith("expect_")}
+    original_brand = config.brand
     try:
         if config.policy_file:
             config.policy_data, config.policy_digest, config.policy_file = read_policy_file(config.policy_file)
@@ -3006,80 +3703,115 @@ def _main(argv=None):
             ui.say("Validation establishes schema/trust only, not company approval or compatibility. No device was accessed.")
             return 0
         validate_config(config)
-        announce_policy_snapshot(config, ui)
+        if config.policy_file or config.context == "company":
+            announce_policy_snapshot(config, ui)
     except (CheckError, OSError, ValueError, argparse.ArgumentTypeError) as exc:
-        ui.say("FINAL CONCLUSION — CONFIGURATION HOLD: " + str(exc), "FAIL")
-        ui.say("Policy and context validation failed before any device command.")
+        ui.say("FINAL CONCLUSION - CONFIGURATION HOLD: " + str(exc), "FAIL")
+        ui.say("Configuration validation failed before any device command.")
+        return 2
+    ui.section("DISKTEST %s | %s" % (VERSION, "SIMULATION - no real device access" if config.simulate else "Local Linux workshop"))
+    ui.text(datetime.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S %Z"))
+    ui.text("Output: %s. Save the terminal buffer when finished." % config.audit_output)
+    if not config.simulate and os.geteuid() != 0:
+        ui.section("NOT READY - administrator access is required")
+        ui.text("This invocation is not running as root. Disk identity, health and in-use checks require privileged access. No disk command was run.")
+        ui.text("Start again with:")
+        ui.raw("  " + shlex.join(["sudo", "python3", str(Path(__file__).resolve())] + arguments) + "\n")
+        ui.text("FINAL CONCLUSION - NOT STARTED. This is an access issue, not evidence of a faulty disk.")
         return 2
     runner = SimRunner(config.simulate, ui, config.heartbeat) if config.simulate else Runner(ui, config.heartbeat)
     probe = SimProbe(runner, ui) if config.simulate else Probe(runner, ui)
     runner.audit_output = config.audit_output
-    ui.say("DISKTEST %s — %s" % (VERSION, "SYNTHETIC SIMULATION — no real command execution/device I/O" if config.simulate else "LIVE Linux device procedure"), "STEP")
     if config.simulate:
-        ui.say(SCENARIOS[config.simulate])
+        ui.text("SYNTHETIC: " + SCENARIOS[config.simulate])
         config.device = config.device or runner.device.path
-        if not any(a == "--platform" or a.startswith("--platform=") for a in arguments):
-            config.platform = "generic-linux"
-            ui.say("SYNTHETIC FIXTURE declares generic-linux deployment; live runs default to unknown. Use --platform unknown to exercise unresolved classification.")
     try:
         while True:
             try:
                 if config.interactive or not config.device:
-                    config.device = ui.question("Exact device reference (for example sda or nvme0n1)", config.device,
-                                                validator=lambda text: text if text else (_ for _ in ()).throw(CheckError("Device is required; namespace names are never guessed")))
-                if config.interactive:
-                    chosen = ui.question("Optional restrictive policy file or none", config.policy_file or "none",
-                                         hint="Only an explicitly selected trusted JSON file is read. It cannot authorize writes or remote execution.")
-                    if chosen.lower() == "none":
-                        config.policy_file, config.policy_data, config.policy_digest = "", {}, ""
-                    elif chosen != config.policy_file:
-                        config.policy_data, config.policy_digest, config.policy_file = read_policy_file(chosen)
-                        announce_policy_snapshot(config, ui)
-                    if config.platform not in platform_catalog(config):
-                        ui.say("Previous platform is absent from the selected policy; classification returns to unknown.", "WARN")
-                        config.platform = "unknown"
+                    config.device = ui.question("Device (for example sda or nvme0n1)", config.device,
+                        validator=lambda text: text if text else (_ for _ in ()).throw(CheckError("Enter an exact device name; the program never guesses a namespace")))
                 validate_config(config)
+                ui.say("Checking identity, sector format, health and whether the drive is in use...")
                 device = probe.discover(config.device, verbose=True)
                 config.device = device.path
+                print_device_card(device, ui)
+                expect_identity(device, config)
+                # An access/ownership/evidence failure is useful immediately; do
+                # not ask dozens of unrelated setup questions before revealing it.
+                if config.interactive and config.profile != "inventory" and device.reasons:
+                    initial_policy = derive_policy(device, dataclasses.replace(config, profile="inventory", discard=False, remove="none"))
+                    show_blocked(device, config, initial_policy, ui, probe)
+                    ui.text("After fixing access or use, start again. For supported read-only diagnostics alone, explicitly select --profile inventory.")
+                    ui.text("FINAL CONCLUSION - NOT STARTED / HOLD")
+                    return 2
                 if config.interactive:
                     config = audit_settings(config, device, probe, ui)
                 validate_config(config, device)
                 expect_identity(device, config)
-                policy = derive_policy(device, config)
-                plan = build_plan(device, config, policy)
-                print_plan(device, config, policy, plan, ui)
-                if config.plan_only:
-                    ui.say("PLAN ONLY: no test, self-test, metadata change, write, discard or removal was executed.")
-                    return 0
-                if not config.yes:
+                while True:
+                    policy = derive_policy(device, config)
+                    plan = build_plan(device, config, policy)
+                    if policy.profile == "inventory" and config.profile != "inventory":
+                        show_blocked(device, config, policy, ui, probe)
+                    print_plan(device, config, policy, plan, ui, commands=config.plan_only)
+                    if config.plan_only:
+                        ui.say("PLAN ONLY: no test, self-test, metadata change, write, discard or removal was executed.")
+                        return 0
+                    if config.yes:
+                        break
                     if not sys.stdin.isatty() and not config.interactive:
                         raise CheckError("No interactive terminal for plan approval. Inspect --plan-only, then use --yes with all required authorization/identity options.")
-                    action = ui.question("Execute this exact plan? yes/no/back", "no", ("yes", "no", "back"))
-                    if action == "no":
-                        ui.say("Declined. No qualification stage executed.")
-                        return 130
+                    while True:
+                        approval = "Start information collection" if policy.profile == "inventory" else "Start this test"
+                        action = ui.question(approval, "no", ("yes", "no", "commands", "settings", "back"),
+                            help_text="yes starts only the plan above; no exits; commands shows the exact planned commands; settings changes optional tests/output; back selects the device again. Existing data is erased only for the stated destructive plan.")
+                        if action == "no":
+                            ui.text("Declined. No qualification stage executed.")
+                            return 130
+                        if action == "commands":
+                            print_command_detail(device, config, policy, plan, ui)
+                            continue
+                        if action == "settings":
+                            config = settings_menu(config, device, ui)
+                            runner.heartbeat, runner.audit_output = config.heartbeat, config.audit_output
+                            break
+                        # A deliberate yes to the displayed destructive plan is
+                        # the interactive authorization; --yes alone is not.
+                        if config.audited and policy.profile in ("metadata", "hdd", "ssd"):
+                            config.allow_destructive = True
+                        break
+                    if action != "settings":
+                        break
                 runner.heartbeat = config.heartbeat
                 runner.audit_output = config.audit_output
+                ui.output = config.audit_output
                 return outcome_exit(execute(device, config, runner, probe, ui))
             except Back:
-                ui.say("Returning to device/settings audit. Previously observed hardware values are re-probed.", "WARN")
+                ui.text("Back to device selection. The selected drive will be checked again.")
                 config.interactive, config.yes, config.audited = True, False, False
+                config.allow_destructive = args.allow_destructive
+                config.brand = original_brand
+                for name, value in original_expected.items():
+                    setattr(config, name, value)
                 continue
             except Cancelled:
                 raise
             except (CheckError, argparse.ArgumentTypeError) as exc:
                 if config.interactive:
-                    ui.say(str(exc), "FAIL")
-                    action = ui.question("Configuration conflict: retry audit or stop", "stop", ("retry", "stop"))
+                    ui.say(human_error(str(exc)), "FAIL")
+                    action = ui.question("Select the device again or stop", "stop", ("retry", "stop"))
                     if action == "retry":
+                        for name, value in original_expected.items():
+                            setattr(config, name, value)
                         continue
                 raise
     except (Cancelled, KeyboardInterrupt) as exc:
-        ui.say("FINAL CONCLUSION — INCOMPLETE / INTERRUPTED: " + (str(exc) or "Operator interruption"), "WARN")
+        ui.say("FINAL CONCLUSION - INCOMPLETE / INTERRUPTED: " + (str(exc) or "Operator interruption"), "WARN")
         return 130
     except (CheckError, OSError, ValueError, argparse.ArgumentTypeError) as exc:
-        ui.say("FINAL CONCLUSION — NOT STARTED / HOLD: " + str(exc), "FAIL")
-        ui.say("No later workload is authorized. Any discovery evidence above is not a drive qualification result.")
+        ui.say("FINAL CONCLUSION - NOT STARTED / HOLD: " + human_error(str(exc)), "FAIL")
+        ui.say("No later workload is authorized. Discovery evidence is not a drive qualification result.")
         return 2
 
 

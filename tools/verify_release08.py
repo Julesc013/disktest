@@ -161,9 +161,18 @@ def verify(root, suite_report=None):
                 'Supplied suite receipt passed against unchanged current source')
         inputs = dict(report['test_source_hashes'])
         inputs.update(report['fixture_and_config_hashes'])
+        inputs.update(report.get('tool_source_hashes', {}))
+        inputs.update(report.get('document_hashes', {}))
         require(all((root / name).is_file() and digest(root / name) == expected
                     for name, expected in inputs.items()),
-                'Supplied suite receipt binds the current tests, fixtures and configuration')
+                'Supplied suite receipt binds the current tests, fixtures, tools and configuration')
+        if report.get('schema') == 2:
+            outcomes = report.get('test_outcomes', [])
+            identifiers = [row.get('test_id') for row in outcomes]
+            require(report.get('test_outcomes_complete_and_unique') is True and
+                    len(outcomes) == report['test_methods_run'] and
+                    len(set(identifiers)) == len(identifiers),
+                    'Supplied suite receipt records one explicit outcome per executed method')
         suite = {'sha256': digest(suite_report), 'python_version': report['python_version'],
                  'test_methods_run': report['test_methods_run'], 'skips': report['skips']}
 

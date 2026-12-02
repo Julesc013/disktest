@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+"""Validate CI evidence and create the permanent release validation attachment.
+
+No result is accepted solely because a report calls itself passed. Method IDs,
+input hashes, CLI buffers, interpreter identity and packaged bytes must agree.
+This tool never accesses a storage device.
+"""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import sys
+import zipfile
+
+from validate_cli08 import runtime_metadata
+
+
+class ReceiptError(ValueError):
+    pass
+
+
+def require(condition, message):
+    if not condition:
+        raise ReceiptError(message)
+
+
+def digest(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def read_json(path):
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            require(key not in result, "Duplicate JSON field: " + key)
+            result[key] = value
+        return result
+    return json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=unique)
+
+
+def contained(root, name):
+    relative = Path(name)
+    require(not relative.is_absolute() and bool(relative.parts) and
+            ".." not in relative.parts and "\\" not in name,
+            "Receipt path is not a relative payload path: " + name)
+    path = root / relative
+    require(path.is_file() and not path.is_symlink() and
+            root.resolve() in path.resolve().parents,
+            "Receipt path is missing, linked or outside its root: " + name)
+    return path
+
+
+def expected_inputs(root):
+    test_paths = set((root / "tests").rglob("*.py"))
+    tool_paths = set((root / "tools").rglob("*.py"))
+    fixture_paths = {p for p in (root / "tests/fixtures").rglob("*")
+                     if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".py"}
+    fixture_paths.update(root / name for name in ("policy.example.json", "preferences.example.json"))
+    document_paths = {root / "docs/PHYSICAL_QUALIFICATION_TEMPLATE.json"}
+    def hashes(paths):
+        return {p.relative_to(root).as_posix(): digest(p) for p in sorted(paths)}
+    return {"test_source_hashes": hashes(test_paths), "tool_source_hashes": hashes(tool_paths),
+            "fixture_and_config_hashes": hashes(fixture_paths),
+            "document_hashes": hashes(document_paths)}
+
+
+def validate_suite(report, root, source_hash, python_version):
+    require(report.get("schema") == 2 and report.get("status") == "passed" and
+            report.get("suite_successful") is True and
+            report.get("source_tests_and_fixtures_unchanged") is True and
+            report.get("source_sha256") == source_hash and
+            report.get("test_outcomes_complete_and_unique") is True,
+            "Suite receipt is incomplete, stale, unsuccessful or not schema 2")
+    require(report.get("python_version", "").startswith(python_version + "."),
+            "Suite interpreter does not match its CI job")
+    require(report.get("failure_entries") == report.get("error_entries") == 0 and
+            not report.get("skips") and not report.get("expected_failures") and
+            not report.get("unexpected_successes") and not report.get("changed_files"),
+            "Release suite has failures, skips, expected failures or changed inputs")
+    rows = report.get("test_outcomes", [])
+    identifiers = [row.get("test_id") for row in rows]
+    require(bool(rows) and len(rows) == report.get("test_methods_run") and
+            len(set(identifiers)) == len(rows) and
+            all(isinstance(name, str) and name for name in identifiers) and
+            all(row.get("status") == "passed" for row in rows),
+            "Every released test method must have one explicit passing outcome")
+    for name, expected in expected_inputs(root).items():
+        require(report.get(name) == expected,
+                "Suite receipt does not bind the complete current " + name)
+
+
+def validate_cli(report, directory, root, source_hash, python_version):
+    version, scenarios = runtime_metadata(root / "disktest.py")
+    require(report.get("status") == "passed" and report.get("version") == version and
+            report.get("source_sha256") == source_hash and report.get("source_unchanged") is True and
+            report.get("harness_unchanged") is True and
+            report.get("harness_sha256") == digest(root / "tools/validate_cli08.py") and
+            report.get("python_version", "").startswith(python_version + "."),
+            "CLI receipt does not bind the current successful harness/runtime/interpreter")
+    rows = report.get("cases", [])
+    names = [row.get("scenario") for row in rows]
+    require(len(names) == len(scenarios) and set(names) == set(scenarios),
+            "CLI receipt does not cover every scenario exactly once")
+    for row in rows:
+        require(row.get("status") == "passed" and
+                row.get("actual_exit") == row.get("expected_exit") and
+                "--simulate" in row.get("argv", []),
+                "CLI scenario failed or was not explicitly simulated")
+        buffer = contained(directory, row["buffer"])
+        require(buffer.stat().st_size == row["bytes"] and digest(buffer) == row["buffer_sha256"],
+                "CLI captured output was changed or omitted: " + row["scenario"])
+
+
+def validate_package(report, suite_path, root, source_hash, version, python_version):
+    require(report.get("status") == "passed" and report.get("release") == version and
+            report.get("runtime_sha256") == source_hash and
+            report.get("physical_qualification_performed") is False and
+            report.get("python_version", "").startswith(python_version + ".") and
+            report.get("suite_receipt", {}).get("sha256") == digest(suite_path) and
+            report.get("checksums", "").startswith("verified ") and
+            report.get("check_count", 0) == len(report.get("checks", [])) and
+            report.get("check_count", 0) > 0,
+            "Extracted package verification is missing, stale or not bound to its suite")
+
+
+def validate_native(report, root, source_hash):
+    require(report.get("status") == "passed" and report.get("source_sha256") == source_hash and
+            report.get("source_unchanged") is True and report.get("harness_unchanged") is True and
+            report.get("native_executables_unchanged") is True and
+            report.get("harness_sha256") == digest(root / "tests/native_08/run_native_file_checks.py") and
+            report.get("failure") is None and bool(report.get("checks")) and bool(report.get("commands")),
+            "Native regular-file evidence is missing, failed or has changed inputs")
+    require(all(row["returncode"] == 0 for row in report["commands"] if row["expected_success"]),
+            "A required native command failed")
+
+
+def validate_archive(archive_path, root, version, commit):
+    prefix = "DiskTest-" + version + "-python/"
+    with zipfile.ZipFile(archive_path) as archive:
+        names = archive.namelist()
+        require(len(names) == len(set(names)), "Release ZIP contains duplicate members")
+        manifest = json.loads(archive.read(prefix + "RELEASE_MANIFEST.json"))
+        require(manifest.get("commit") == commit and manifest.get("version") == version and
+                manifest.get("runtime_sha256") == digest(root / "disktest.py") and
+                manifest.get("physical_qualification") is False,
+                "Release ZIP is not the validated release commit")
+        expected_names = {prefix + "RELEASE_MANIFEST.json", prefix + "SHA256SUMS"}
+        for row in manifest["files"]:
+            name = row["path"]
+            path = contained(root, name)
+            data = archive.read(prefix + name)
+            require(len(data) == row["bytes"] and hashlib.sha256(data).hexdigest() == row["sha256"]
+                    and digest(path) == row["sha256"], "Release ZIP/source mismatch: " + name)
+            require(prefix + name not in expected_names, "Duplicate manifest payload path: " + name)
+            expected_names.add(prefix + name)
+        require(set(names) == expected_names, "Release ZIP has missing or unmanifested members")
+    return {"file": archive_path.name, "bytes": archive_path.stat().st_size,
+            "sha256": digest(archive_path), "commit": commit, "tree": manifest["tree"]}
+
+
+def assemble(root, evidence_root, versions, archive_path, commit, workflow_url):
+    require(re.fullmatch(r"[0-9a-f]{40}", commit) is not None, "A full release commit is required")
+    require(bool(versions) and len(set(versions)) == len(versions), "Unique interpreter versions are required")
+    version, _ = runtime_metadata(root / "disktest.py")
+    source_hash = digest(root / "disktest.py")
+    receipt = {"schema": 2, "version": version, "commit": commit,
+               "runtime_sha256": source_hash, "workflow_url": workflow_url,
+               "scope": "Software regressions, simulated hardware and disposable regular files; no physical-drive qualification",
+               "physical_qualification_performed": False, "interpreters": {}}
+    for python_version in versions:
+        directory = evidence_root / ("validation-" + python_version)
+        suite_path = directory / ("suite-" + python_version + ".json")
+        suite = read_json(suite_path)
+        cli_dir = directory / ("cli-" + python_version)
+        cli = read_json(cli_dir / "results.json")
+        package = read_json(directory / ("package-verification-" + python_version + ".json"))
+        validate_suite(suite, root, source_hash, python_version)
+        validate_cli(cli, cli_dir, root, source_hash, python_version)
+        validate_package(package, suite_path, root, source_hash, version, python_version)
+        from qualify_software083 import build_report
+        qualification = read_json(directory / ("qualification-" + python_version + ".json"))
+        rebuilt = build_report(root, suite, digest(suite_path))
+        comparable = lambda value: {key: item for key, item in value.items() if key != "generated_at_utc"}
+        require(comparable(qualification) == comparable(rebuilt),
+                "Qualification mapping receipt does not match independently rebuilt evidence")
+        receipt["interpreters"][python_version] = {"suite": suite, "cli": cli,
+                                                  "package": package, "qualification": qualification}
+    native = read_json(evidence_root / "validation-3.12/native/native_regular_file_results.json")
+    validate_native(native, root, source_hash)
+    receipt["native_regular_files"] = native
+    receipt["package"] = validate_archive(archive_path, root, version, commit)
+    return receipt
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
+    parser.add_argument("--evidence-root", required=True, type=Path)
+    parser.add_argument("--python", dest="versions", action="append", required=True)
+    parser.add_argument("--archive", required=True, type=Path)
+    parser.add_argument("--commit", required=True)
+    parser.add_argument("--workflow-url", required=True)
+    parser.add_argument("--output", required=True, type=Path)
+    args = parser.parse_args()
+    try:
+        report = assemble(args.root.resolve(), args.evidence_root.resolve(), args.versions,
+                          args.archive.resolve(), args.commit, args.workflow_url)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    except (OSError, ValueError, KeyError, zipfile.BadZipFile) as error:
+        print("Validation assembly refused: " + str(error), file=sys.stderr)
+        return 1
+    print("Validated release evidence: " + str(args.output))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

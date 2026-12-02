@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "policy_id": "example-review-required",
+  "description": "Illustrative restrictive policy. The SIM rule exists for demonstrations; replace EXAMPLE identifiers only after local review. This file is not company approval.",
+  "sources": [
+    {
+      "id": "example-not-approved",
+      "title": "Example configuration for review and simulation only",
+      "revision": "2026-12-01 example; no operational approval asserted",
+      "reference": "docs/SETTINGS_AND_POLICY.md"
+    }
+  ],
+  "platforms": [
+    {
+      "id": "site-specialist-fixture",
+      "title": "Example specialist fixture pending procedure review",
+      "station_hint": "Ask the responsible workshop owner to identify the approved fixture; no host is selected automatically",
+      "requirements": [
+        "Verify exact part/carrier and current fixture compatibility before insertion.",
+        "Obtain a reviewed acceptance and cleanup procedure; no local qualification is enabled by this entry."
+      ],
+      "sources": [
+        "example-not-approved"
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "demonstrate-read-cap",
+      "match": {
+        "model": [
+          "SIMULATED WORKSHOP HDD"
+        ]
+      },
+      "effect": {
+        "max_profile": "read",
+        "forbid_discard": true,
+        "forbid_remove": true
+      },
+      "reason": "Synthetic example restricts the automatically derived HDD procedure to reading; a restriction never authorizes extra writes.",
+      "sources": [
+        "example-not-approved"
+      ]
+    },
+    {
+      "id": "example-specialist-family",
+      "match": {
+        "model_prefix": [
+          "EXAMPLE-ARRAY-"
+        ]
+      },
+      "effect": {
+        "route_to": "site-specialist-fixture"
+      },
+      "reason": "Illustrative new part family requires a manual specialist route.",
+      "sources": [
+        "example-not-approved"
+      ]
+    },
+    {
+      "id": "example-rare-part",
+      "match": {
+        "part_number": [
+          "EXAMPLE-RARE-PART"
+        ]
+      },
+      "effect": {
+        "require_full_write": true
+      },
+      "reason": "Illustrative full exposed-range write/read requirement; permitted independent tests may continue, but unavailable required evidence prevents qualification.",
+      "sources": [
+        "example-not-approved"
+      ]
+    }
+  ]
+}

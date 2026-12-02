@@ -1,0 +1,56 @@
+{
+  "schema_version": 2,
+  "scope": "Conditional final-assessment regression only. Historical stage/counter claims are projected into the assessor; no command stream, current host safety, query JSON, or physical qualification is fabricated.",
+  "cases": [
+    {
+      "serial": "FIELD08-013",
+      "source_file": "source-018.log.txt",
+      "fixture_file": "FIELD08-013.terminal.txt",
+      "sha256": "eba59896b1b6c4a04bf317794d5b19015de758a72285811921e49b06a30d50f0",
+      "bytes": 50802,
+      "kind": "Anonymized terminal excerpt; original preamble omitted and identifying fields replaced",
+      "original_sha256": "02a01bfb2b735ca450917f75e491e852e76ebdbdfe78666dc3d4524b341daad0",
+      "original_bytes": 54933
+    },
+    {
+      "serial": "FIELD08-014",
+      "source_file": "source-017.log.txt",
+      "fixture_file": "FIELD08-014.terminal.txt",
+      "sha256": "21be44e480c7fc8684f4d9a120c250805b6686e435cd9262fd1caf8556958788",
+      "bytes": 49300,
+      "kind": "Anonymized terminal excerpt; original preamble omitted and identifying fields replaced",
+      "original_sha256": "edab0b1f7b5712488afd90d081f94f343f7ba2c8ef924a70e21e4e41c952a967",
+      "original_bytes": 53431
+    },
+    {
+      "serial": "FIELD08-005",
+      "source_file": "source-014.log.txt",
+      "fixture_file": "FIELD08-005.terminal.txt",
+      "sha256": "17f796f79ba1d76dba3d39918378eb5db45ed819fc72498814df4b6180d2fbf6",
+      "bytes": 35898,
+      "kind": "Anonymized terminal excerpt; original preamble omitted and identifying fields replaced",
+      "original_sha256": "d54d8b0ca95508c44c8b0f0293c7e846721d8f02bf834ec51bb97ba436f0cdac",
+      "original_bytes": 39795
+    }
+  ],
+  "limits": [
+    "These buffers contain native SMART text and historical completion lines, not the complete machine-response event stream needed to rerun the original session under 0.8.",
+    "Recorded stage COMPLETE claims are inputs to a conditional assessor test, not freshly validated 0.8 stage results.",
+    "Current target state, full topology/ownership, boot/cursor context, and byte-level protection-path validation are not established by replay.",
+    "Missing SMART metrics remain absent; the Cisco native report says SMART support Disabled and is preserved without inventing enabled state.",
+    "Distributed buffers are anonymized derivatives, not byte-for-byte original terminal records."
+  ],
+  "anonymization": {
+    "kind": "Anonymized derivative of recorded workshop evidence; not untouched source bytes",
+    "date_utc": "2026-12-02",
+    "redactions": [
+      "Serials replaced consistently with FIELD08 synthetic identifiers",
+      "WWNs, logical unit IDs and SAS addresses replaced with synthetic identifiers",
+      "Source/customer/order filenames replaced with source-NNN aliases",
+      "Host/user names and home paths replaced with fixture labels",
+      "Desktop/network and unrelated inventory preamble omitted from completion buffers"
+    ],
+    "preserved": "Models, firmware, geometry, native status/diagnostics, counters, coverage, timestamps and test claims",
+    "limits": "Original private logs are not distributed; their hashes identify provenance only. Anonymized fixture hashes identify the distributed bytes. No physical qualification is established."
+  }
+}

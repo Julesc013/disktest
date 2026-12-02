@@ -1,0 +1,51 @@
+CAPTURED DISCOVERY HOLD; IDENTIFIERS REDACTED. Actual failed SMART subcommand remains unknown.
+
+DISKTEST 0.5.1 | Local Linux workshop
+-------------------------------------
+2026-11-30 16:44:17 AEDT
+Display: normal. Progress: auto. File logging is optional and selected separately.
+Device (for example sda or nvme0n1): sdz
+[16:44:22] Checking identity, sector format, health and whether the drive is in use...
+
+Selected drive
+--------------
+  Device:        /dev/sdz
+  Model:         ST4000NM0023
+  Serial:        FIELD-FIXTURE-BLOCKED
+  Type:          HDD / SCSI / SAS
+  Capacity:      3.64 TiB (4,000,787,030,016 bytes)
+  Sectors:       512 logical / 512 physical bytes
+  Firmware:      BC5P
+  In use:        No mount/holder found; further checks run before testing
+  Self-tests:    support not yet established
+  Overall health: device reports passed
+  Temperature: 28 C
+  Grown defects: 0
+  Uncorrected read errors: 0
+  Uncorrected write errors: 0
+  Uncorrected verify errors: 0
+
+TESTING BLOCKED - reason
+------------------------
+- SMART returned an unresolved command error. Status 4 can mean an unsupported query, a command failure or a checksum
+problem; the native diagnostic below must establish which. It is not a disk-failure verdict by itself.
+[16:44:23] $ smartctl --json=o -x /dev/sdz
+Diagnostic status 4
+SMART status: a command failed
+  reason: unknown
+  negotiated logical link rate: phy enabled; unknown
+  attached initiator port: ssp=0 stp=0 smp=0
+  attached target port: ssp=0 stp=0 smp=0
+  SAS address = 0x5000000000000999
+  attached SAS address = 0x0
+  attached phy identifier = 0
+  Invalid DWORD count = 0
+  Running disparity error count = 0
+  Loss of DWORD synchronization count = 0
+  Phy reset problem count = 0
+  
+Showing the last 12 diagnostic lines; --output native/debug expands native evidence.
+No workload, format, write, discard or removal has started. No disk pass/fail verdict is established.
+Resolve the specific conflict above, then start again. An unresolved identity or diagnostic result is a hold, not a
+completed disk test or a media-failure verdict.
+FINAL CONCLUSION - NOT STARTED / HOLD

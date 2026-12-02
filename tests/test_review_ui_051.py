@@ -79,7 +79,7 @@ class OptionalEvidenceApprovalTests(unittest.TestCase):
         prompt, preceding = starts[0]
         self.assertIn("stated SMART limitation", prompt)
         self.assertIn("SYNTHETIC OPTIONAL GAP", preceding)
-        self.assertIn("Required missing evidence prevents a PASS", preceding)
+        self.assertIn("Required telemetry gaps prevent PASS", preceding)
         self.assertIn("ERASES existing partitions", preceding)
         self.assertFalse(runners[0].payload_mutations)
 
@@ -132,7 +132,7 @@ class OptionalEvidenceApprovalTests(unittest.TestCase):
         self.assertEqual(starts, [])
         self.assertEqual(executions, [])
         self.assertIn("SYNTHETIC OPTIONAL GAP", output)
-        self.assertIn("Required missing evidence prevents a PASS", output)
+        self.assertIn("Required telemetry gaps prevent PASS", output)
         self.assertFalse(runners[0].payload_mutations)
 
 

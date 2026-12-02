@@ -17,7 +17,7 @@ class ChoiceUI(dc.UI):
         self.option_sets = []
         self.brand = brand
 
-    def question(self, label, default='', choices=None, hint='', validator=None, help_text=''):
+    def question(self, label, default='', choices=None, hint='', validator=None, help_text='', show_choices=True):
         options = tuple(choices or ())
         self.option_sets.append(options)
         if options == ('yes', 'no'):
@@ -113,7 +113,7 @@ class WizardIntentAudit(unittest.TestCase):
             plans.append(policy.profile)
             return original_plan(device, config, policy, *args, **kwargs)
 
-        def question(instance, label, default='', choices=None, hint='', validator=None, help_text=''):
+        def question(instance, label, default='', choices=None, hint='', validator=None, help_text='', show_choices=True):
             options = tuple(choices or ())
             if options == ('yes', 'no', 'unsure'):
                 jobs.append(default)

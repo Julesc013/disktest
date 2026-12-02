@@ -142,7 +142,7 @@ class WizardAnswers:
             return 'auto'
         if prompt.startswith('Setting'):
             self.settings += 1
-            return '7' if self.settings == 1 else '8'
+            return '11' if self.settings == 1 else '0'
         if prompt.startswith('Display detail'):
             return 'normal'
         if prompt.startswith('After '):

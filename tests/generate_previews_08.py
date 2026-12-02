@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Capture 0.8.1 output from the executable; never authorize a real disk.
+"""Capture current DiskTest output from the executable; never authorize a real disk.
 
 Reuse the established PTY recorder and terminal-cell renderer. The ordinary
 cases are synthetic hardware fixtures. --native runs dd/fio only on disposable
@@ -74,7 +74,7 @@ class TemperatureAnswers(capture.WizardAnswers):
             return 'settings' if self.approvals == 1 else 'yes'
         if prompt.startswith('Setting'):
             self.settings += 1
-            return '14' if self.settings == 1 else '8'
+            return '10' if self.settings == 1 else '0'
         if prompt.startswith('Temperature safeguards (off, auto, or Celsius)'):
             return '55'
         if prompt.startswith('Total idle cooling budget seconds (0 disables waiting)'):
@@ -239,7 +239,7 @@ def main():
                     raise RuntimeError('Disabled guard did not preserve the full workload: ' + name)
             if name == 'temperature_settings':
                 for suffix, label, last, title in (
-                        ('off_menu', 'Setting', False, 'Temperature safeguards off / optional setting 14'),
+                        ('off_menu', 'Setting', False, 'Temperature safeguards off / optional setting 10'),
                         ('threshold', 'Temperature safeguards (off, auto, or Celsius)', False, 'Optional temperature limit / default off'),
                         ('cooling', 'Total idle cooling budget seconds', False, 'Selected 55C limit / optional cooling budget'),
                         ('plan', 'Start this procedure', True, 'Updated plan / explicit 55C stop threshold')):

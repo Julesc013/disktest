@@ -163,7 +163,7 @@ class TranscriptUX(unittest.TestCase):
     def test_legacy_compact_alias_is_readable_before_first_probe(self):
         code, output, prompts, runners = invoke(['--simulate', 'nvme-ssd', '--plan-only', '--audit-output', 'compact', '--color', 'never'])
         self.assertEqual(code, 0)
-        self.assertIn('Display: readable.', output)
+        self.assertEqual(runners[0].audit_output, 'readable')
         self.assertNotIn('"smartctl":', output)
 
     def test_plain_readable_output_has_no_terminal_control_or_overlong_prose(self):
@@ -179,7 +179,7 @@ class TranscriptUX(unittest.TestCase):
         ui = dc.UI('never', out)
         config = dc.Config()
         dev = dc.simulated_device('sata-ssd')
-        with mock.patch('builtins.input', side_effect=['4', 'what does this do???', '', '8']):
+        with mock.patch('builtins.input', side_effect=['5', 'what does this do???', '', '0']):
             dc.settings_menu(config, dev, ui)
         self.assertFalse(config.discard)
         self.assertIn('not a verification test or secure erase', ' '.join(out.getvalue().split()))
@@ -188,7 +188,7 @@ class TranscriptUX(unittest.TestCase):
         out = io.StringIO()
         ui = dc.UI('never', out)
         config = dc.Config()
-        with mock.patch('builtins.input', side_effect=['3', '1MiB', '64MiB', '8']):
+        with mock.patch('builtins.input', side_effect=['3', '1MiB', '64MiB', '0']):
             dc.settings_menu(config, dc.simulated_device('sata-ssd'), ui)
         self.assertEqual(config.scratch_bytes, 64 * dc.MIB)
         self.assertFalse(config.discard)
@@ -198,7 +198,7 @@ class TranscriptUX(unittest.TestCase):
         out = io.StringIO()
         ui = dc.UI('never', out)
         config = dc.Config()
-        with mock.patch('builtins.input', side_effect=['4', '8']):
+        with mock.patch('builtins.input', side_effect=['5', '0']):
             dc.settings_menu(config, dc.simulated_device('hpe-hdd'), ui)
         self.assertFalse(config.discard)
         self.assertIn('No setting changed', ' '.join(out.getvalue().split()))

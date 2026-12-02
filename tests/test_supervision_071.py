@@ -197,10 +197,15 @@ class LocalIOSupervision071(unittest.TestCase):
     def test_broken_notice_callback_still_reaps_blocked_worker(self):
         marker = self.root / 'pid'
         def blocked():
-            marker.write_text(str(os.getpid()))
+            temporary = marker.with_suffix('.tmp')
+            temporary.write_text(str(os.getpid()))
+            os.replace(str(temporary), str(marker))
             time.sleep(15)
         def broken(_message):
-            raise OSError(errno.EPIPE, 'fixture output disappeared')
+            # Exercise loss of output after the worker is demonstrably active,
+            # not a scheduler race where it is killed before publishing its PID.
+            if marker.exists():
+                raise OSError(errno.EPIPE, 'fixture output disappeared')
         with self.assertRaises(OSError):
             self.run_io(blocked, notice=broken, heartbeat=0.03)
         self.assert_gone(int(marker.read_text()))
@@ -270,7 +275,9 @@ class LocalIOSupervision071(unittest.TestCase):
             'fd=os.open(%r,os.O_RDWR|os.O_CREAT,0o600)' % str(lock_path),
             'fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)',
             'def callback():',
-            ' pathlib.Path(%r).write_text(str(os.getpid()))' % str(marker),
+            ' temporary=pathlib.Path(%r)' % str(marker.with_suffix('.tmp')),
+            ' temporary.write_text(str(os.getpid()))',
+            ' os.replace(str(temporary),%r)' % str(marker),
             ' time.sleep(20)',
             ' return True',
             'd.supervised_io("ownership fixture",callback,timeout=25,pass_fds=(fd,),notice=lambda _message:None)',

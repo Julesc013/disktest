@@ -71,7 +71,7 @@ class SelftestTimingTests(unittest.TestCase):
             buffer = io.StringIO()
             config = dc.Config(self_test="both")
             policy = dc.derive_policy(device, config)
-            dc.print_plan(device, config, policy, dc.build_plan(device, config, policy), dc.UI("never", buffer))
+            dc.print_plan(device, config, policy, dc.build_plan(device, config, policy), dc.UI("never", buffer), commands=True)
             text = " ".join(buffer.getvalue().split())
             self.assertIn("127800 seconds (35.5 hours)", text)
             self.assertIn("84000 seconds (23.3 hours)", text)

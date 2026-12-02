@@ -526,7 +526,7 @@ class OptionalSmartApprovalTests(unittest.TestCase):
         dc.print_plan(ex.device, ex.config, ex.policy, ex.plan, ex.ui)
         shown = " ".join(ex.ui.stream.getvalue().split())
         self.assertIn(" ".join(gap.split()), shown)
-        self.assertIn("Required missing evidence prevents a PASS", shown)
+        self.assertIn("Required telemetry gaps prevent PASS", shown)
         self.assertFalse(ex.config.accept_optional_smart_gap)
 
 

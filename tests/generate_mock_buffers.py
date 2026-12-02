@@ -303,7 +303,7 @@ def interactive_buffer():
             return {1: "?", 2: "commands", 3: "settings"}.get(state["approval"], "yes")
         if prompt.startswith("Setting"):
             state["setting"] += 1
-            return "?" if state["setting"] == 1 else "8"
+            return "?" if state["setting"] == 1 else "0"
         if prompt.startswith("After baseline:") and not state["waited"]:
             state["waited"] = True
             return "wait"

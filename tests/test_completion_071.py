@@ -176,7 +176,7 @@ class CompletionPresentationAndSettingsTests(unittest.TestCase):
         exe, runner, probe = execution(profile="hdd")
         dc.print_plan(exe.device, exe.config, exe.policy, exe.plan, exe.ui)
         output = " ".join(exe.ui.stream.getvalue().split())
-        self.assertIn("Coverage: 67,112,960 bytes", output)
+        self.assertIn("Coverage: Full zero write: 64 MiB (67,112,960 bytes)", output)
         self.assertNotIn("Coverage: exactly", output)
 
     def test_every_registered_operation_has_a_code_owned_executor(self):

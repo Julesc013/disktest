@@ -114,7 +114,7 @@ class Review08Tests(unittest.TestCase):
         device, cfg = dc.simulated_device("sata-hdd"), dc.Config(step_overrides={"zero": "off"})
         policy = dc.derive_policy(device, cfg)
         dc.print_plan(device, cfg, policy, dc.build_plan(device, cfg, policy), ui)
-        self.assertIn("Sector format, PI configuration", out.getvalue())
+        self.assertIn("Sector format, PI and security/encryption configuration", out.getvalue())
         self.assertIn("Required zero", out.getvalue())
         self.assertNotIn("Information collection only", out.getvalue())
 

@@ -303,7 +303,7 @@ class JobAndExecutionApprovalAcceptance(unittest.TestCase):
                 final_questions.append(prompt)
                 return 'settings' if len(final_questions) == 1 else 'no'
             if prompt.startswith('Setting'):
-                return '2' if sum(item.startswith('Setting') for item in seen) == 1 else '8'
+                return '2' if sum(item.startswith('Setting') for item in seen) == 1 else '0'
             if prompt.startswith('Maximum bytes per verified sample'):
                 return '64MiB'
             return ''

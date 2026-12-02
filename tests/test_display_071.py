@@ -152,7 +152,7 @@ class SemanticDisplayTests(unittest.TestCase):
         out = stream.getvalue()
         self.assertIn('\x1b[1;31mERASES existing partitions and data', out)
         self.assertIn('\x1b[1m', out)
-        self.assertIn('ON means planned, not yet verified', SGR.sub('', out))
+        self.assertIn('Listed steps are planned, not yet verified', SGR.sub('', out))
         self.assertNotIn('\x1b[1;32m', out)
 
     def test_quiet_inspection_records_unstyled_evidence_without_screen_noise(self):

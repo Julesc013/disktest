@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: verify-${{ github.workflow }}-${{ github.ref }}
@@ -23,14 +24,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ['3.8', '3.12']
+        python: ['3.8', '3.12', '3.15']
     env:
       PYTHONDONTWRITEBYTECODE: '1'
+      PYTHON_COLORS: '0'
       LC_ALL: C.UTF-8
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: ${{ matrix.python }}
@@ -40,11 +43,19 @@ jobs:
           sudo apt-get install -y --no-install-recommends fio e2fsprogs util-linux zsh
       - name: Offline regression suite
         run: python -B tests/run_suite_08.py --report-json evidence/suite-${{ matrix.python }}.json
+      - name: Reconcile all physical checklist items with executed software evidence
+        run: python -B tools/qualify_software083.py --suite-report evidence/suite-${{ matrix.python }}.json --output-json evidence/qualification-${{ matrix.python }}.json
       - name: All synthetic CLI scenarios
         run: python -B tools/validate_cli08.py --output-dir evidence/cli-${{ matrix.python }}
       - name: Native commands on disposable regular files
         if: matrix.python == '3.12'
         run: python -B tests/native_08/run_native_file_checks.py --output-dir evidence/native
+      - name: Profile software workflows against the immutable previous release
+        if: matrix.python == '3.12'
+        run: python -B tools/profile_release083.py --output evidence/performance.json --baseline-ref v0.8.2 --repeats 5
+      - name: Verify reproducible historical source archives
+        if: matrix.python == '3.12'
+        run: python -B tools/build_historical.py --all --output-dir "$RUNNER_TEMP/disktest-history"
       - name: Verify public source and packaged CLI
         run: python -B tools/verify_release08.py --root . --suite-report evidence/suite-${{ matrix.python }}.json --output evidence/verification-${{ matrix.python }}.json
       - name: Build reproducible release package
@@ -64,5 +75,60 @@ jobs:
         with:
           name: validation-${{ matrix.python }}
           path: evidence/
+          retention-days: 7
+          if-no-files-found: error
+  assemble:
+    name: Complete release evidence
+    needs: offline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHON_COLORS: '0'
+      LC_ALL: C.UTF-8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Rebuild package and verify complete publication inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          python -B tools/build_release.py --output-dir dist
+          for version in 3.8 3.12 3.15; do
+            gh run download "$GITHUB_RUN_ID" --name "validation-$version" --dir "$RUNNER_TEMP/validation-$version"
+          done
+          version=$(python -I -B disktest.py --version | cut -d ' ' -f 2)
+          python -B tools/assemble_validation.py \
+            --evidence-root "$RUNNER_TEMP" \
+            --python 3.8 --python 3.12 --python 3.15 \
+            --archive "dist/DiskTest-${version}-python.zip" \
+            --commit "$GITHUB_SHA" \
+            --workflow-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            --output dist/VALIDATION.json
+          (cd dist && sha256sum VALIDATION.json >> SHA256SUMS)
+          python -B - <<'PY'
+          import os
+          from pathlib import Path
+          import sys
+          sys.path.insert(0, str(Path.cwd() / "tools"))
+          from publish_release import local_release
+          from validate_cli08 import runtime_metadata
+          version, _ = runtime_metadata(Path("disktest.py"))
+          result = local_release(Path.cwd(), Path("dist"), os.environ["GITHUB_SHA"],
+                                 Path("docs") / ("RELEASE_" + version + ".md"))
+          print("Complete publication inputs verified for " + result["tag"])
+          PY
+      - name: Retain assembled validation receipt
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: candidate-validation
+          path: dist/VALIDATION.json
           retention-days: 7
           if-no-files-found: error

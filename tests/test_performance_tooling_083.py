@@ -1,0 +1,135 @@
+"""Performance receipts are source-bound measurements, never hardware proof."""
+import copy
+import importlib.util
+import math
+import os
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location("profile_release083", ROOT / "tools/profile_release083.py")
+profile = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(profile)
+
+
+class ProfileBoundaryTests(unittest.TestCase):
+    def test_every_case_uses_a_synthetic_fixture_and_no_target_or_doctor(self):
+        for case in profile.CASES:
+            with self.subTest(case=case["id"]):
+                argv = profile.command_for(Path("disktest.py"), case)
+                self.assertEqual(argv[1:3], ["-I", "-B"])
+                self.assertIn("--simulate", argv)
+                self.assertEqual(argv[argv.index("--simulate") + 1], case["scenario"])
+                self.assertIn("--no-log", argv)
+                self.assertNotIn("--device", argv)
+                self.assertNotIn("--doctor", argv)
+                self.assertNotIn("--doctor-json", argv)
+
+    def test_pass_word_alone_cannot_replace_expected_coverage(self):
+        case = profile.CASES[0]
+        row = {"actual_exit": 0, "timed_out": False, "output_complete": True}
+        checks = profile.validate_output(case, row, "SYNTHETIC FINAL CONCLUSION — PASS", "")
+        self.assertFalse(checks["expected_disposition_and_coverage"])
+        complete = "SYNTHETIC " + " ".join(case["required"])
+        self.assertTrue(all(profile.validate_output(case, row, complete, "").values()))
+        row["timed_out"] = True
+        self.assertFalse(all(profile.validate_output(case, row, complete, "").values()))
+
+    def test_plan_preview_is_rejected_if_it_executes_a_synthetic_command(self):
+        case = next(item for item in profile.CASES if item["plan_only"])
+        row = {"actual_exit": 0, "timed_out": False, "output_complete": True}
+        text = "SYNTHETIC " + " ".join(case["required"]) + "\nCMD [SYNTHETIC] dd"
+        self.assertFalse(profile.validate_output(case, row, text, "")["plan_did_not_execute"])
+
+    def test_baseline_ref_cannot_inject_git_options_or_revision_paths(self):
+        with mock.patch.object(profile.subprocess, "check_output") as query:
+            for value in ("--help", "v0.8.2:other.py", "v0.8.2^{tree}", "x; touch thing", ""):
+                with self.subTest(value=value), self.assertRaises(profile.ProfileError):
+                    profile.baseline_source(ROOT, value)
+            query.assert_not_called()
+
+    @unittest.skipUnless(sys.platform == "linux" and hasattr(os, "wait4"), "Linux per-child accounting")
+    def test_actual_fresh_python_child_has_individual_cpu_rss_and_output_receipt(self):
+        row, stdout, stderr = profile.measure([sys.executable, "-I", "-B", "-c", "print('fresh child')"], 3, ROOT)
+        self.assertEqual(row["actual_exit"], 0)
+        self.assertEqual(stdout, "fresh child\n")
+        self.assertEqual(stderr, "")
+        self.assertEqual(row["stdout_sha256"], profile.digest(b"fresh child\n"))
+        self.assertGreater(row["wall_seconds"], 0)
+        self.assertGreater(row["peak_rss_kib"], 0)
+        self.assertGreater(row["collector_rss_kib_before_launch"], 0)
+        self.assertGreaterEqual(row["cpu_seconds"], 0)
+        self.assertTrue(math.isfinite(row["cpu_seconds"]))
+
+    @unittest.skipUnless(sys.platform == "linux" and hasattr(os, "wait4"), "Linux per-child accounting")
+    def test_large_parent_allocation_does_not_become_the_trivial_childs_peak_rss(self):
+        # Reproduces the artifact: directly forking after parsing the large
+        # runtime gave every child the main profiler's pre-exec RSS floor.
+        padding = bytearray(64 * 1024 * 1024)
+        for offset in range(0, len(padding), 4096):
+            padding[offset] = 1
+        parent_rss = profile._resident_kib()
+        row, stdout, _stderr = profile.measure(
+            [sys.executable, "-I", "-B", "-c", "print('isolated')"], 3, ROOT)
+        self.assertEqual(stdout, "isolated\n")
+        self.assertLess(row["peak_rss_kib"], parent_rss - 32 * 1024)
+        self.assertLess(row["collector_rss_kib_before_launch"], parent_rss - 32 * 1024)
+
+    @unittest.skipUnless(sys.platform == "linux" and hasattr(os, "wait4"), "Linux per-child accounting")
+    def test_timed_out_child_is_killed_reaped_and_cannot_supply_success(self):
+        row, _stdout, _stderr = profile.measure([sys.executable, "-I", "-B", "-c", "import time; time.sleep(5)"], .05, ROOT)
+        self.assertTrue(row["timed_out"])
+        self.assertLess(row["actual_exit"], 0)
+        self.assertLess(row["wall_seconds"], 3)
+
+
+class ProfileReceiptTests(unittest.TestCase):
+    def fake_measure(self, argv, timeout, cwd):
+        scenario = argv[argv.index("--simulate") + 1]
+        case = next(item for item in profile.CASES if item["scenario"] == scenario and
+                    item["plan_only"] == ("--plan-only" in argv))
+        stdout = "SYNTHETIC " + " ".join(case["required"])
+        row = {"actual_exit": case["exit"], "timed_out": False, "output_complete": True,
+               "wall_seconds": .75, "user_cpu_seconds": .25, "system_cpu_seconds": .25,
+               "cpu_seconds": .5, "peak_rss_kib": 512,
+               "collector_rss_kib_before_launch": 256,
+               "stdout_bytes": len(stdout.encode()), "stderr_bytes": 0,
+               "stdout_sha256": profile.digest(stdout.encode()), "stderr_sha256": profile.digest(b"")}
+        return row, stdout, ""
+
+    def test_receipt_verifier_rejects_stale_sources_forged_counts_and_contradictory_metrics(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "disktest.py").write_text('VERSION = "0.8.3"\n')
+            with mock.patch.object(profile, "baseline_source", return_value=("a" * 40, b'VERSION = "0.8.2"\n')), \
+                    mock.patch.object(profile, "measure", side_effect=self.fake_measure):
+                report = profile.profile(root, repeats=2)
+                self.assertEqual(profile.verify_report(root, report)["measured_processes"], 20)
+                alterations = (
+                    lambda item: item.update(source_sha256="0" * 64),
+                    lambda item: item.update(harness_sha256="0" * 64),
+                    lambda item: item["baseline"].update(commit="b" * 40),
+                    lambda item: item["measurement"].update(repeats_per_source_and_case=3),
+                    lambda item: item["measurement"].update(collector_resources_included=True),
+                    lambda item: item["cases"][0]["samples"]["current"][0].pop("collector_rss_kib_before_launch"),
+                    lambda item: item["cases"][0]["samples"]["current"][0].update(cpu_seconds=float("inf")),
+                    lambda item: item["cases"][0]["samples"]["current"][0].update(peak_rss_kib=True),
+                    lambda item: item["cases"][0]["summary"]["current"]["wall_seconds"].update(median=0),
+                    lambda item: item["cases"][0]["samples"]["current"][0]["checks"].pop("expected_exit"),
+                    lambda item: item.update(physical_qualification_performed=True),
+                    lambda item: item["cases"][0]["arguments"].remove("--simulate"),
+                )
+                for index, alter in enumerate(alterations):
+                    with self.subTest(alteration=index):
+                        changed = copy.deepcopy(report)
+                        alter(changed)
+                        with self.assertRaises(profile.ProfileError):
+                            profile.verify_report(root, changed)
+
+
+if __name__ == "__main__":
+    unittest.main()

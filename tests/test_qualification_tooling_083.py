@@ -5,7 +5,6 @@ inputs only. They are never saved or offered as executed release evidence.
 """
 import copy
 import hashlib
-import importlib.util
 import json
 import sys
 import tempfile
@@ -95,7 +94,16 @@ class QualificationReceiptTests(unittest.TestCase):
         receipt = copy.deepcopy(self.receipt)
         receipt["test_outcomes"].pop()
         receipt["test_methods_run"] -= 1
-        with self.assertRaisesRegex(qualification.QualificationError, "did not pass"):
+        with self.assertRaisesRegex(qualification.QualificationError, "complete current test catalog"):
+            self.build(receipt)
+
+    def test_receipt_cannot_omit_unmapped_tests_and_restate_the_total(self):
+        self.write("tests/test_unmapped.py", "class Other:\n    def test_extra(self):\n        pass\n")
+        receipt = self.fresh_receipt()
+        receipt["test_outcomes"] = [row for row in receipt["test_outcomes"]
+                                    if row["test_id"] != "test_unmapped.Other.test_extra"]
+        receipt["test_methods_run"] = len(receipt["test_outcomes"])
+        with self.assertRaisesRegex(qualification.QualificationError, "complete current test catalog"):
             self.build(receipt)
 
     def test_duplicate_incomplete_or_old_receipts_are_rejected(self):
@@ -144,6 +152,13 @@ class QualificationReceiptTests(unittest.TestCase):
         self.write("tests/fixtures/new.json", '{"changed": true}\n')
         with self.assertRaisesRegex(qualification.QualificationError, "changed"):
             self.build(receipt)
+
+    def test_python_fixture_is_bound_as_test_source_without_duplicate_data_hash(self):
+        self.write("tests/fixtures/python_fixture.py", "SYNTHETIC_FIXTURE = True\n")
+        receipt = self.fresh_receipt()
+        self.assertIn("tests/fixtures/python_fixture.py", receipt["test_source_hashes"])
+        self.assertNotIn("tests/fixtures/python_fixture.py", receipt["fixture_and_config_hashes"])
+        self.assertEqual(self.build(receipt)["mapped_checks"], 190)
 
     def test_completed_physical_rows_or_approval_cannot_be_mixed_into_software_map(self):
         template = json.loads((self.root / qualification.TEMPLATE).read_text())

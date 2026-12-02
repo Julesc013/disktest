@@ -3,10 +3,13 @@ import importlib.util
 import io
 import copy
 import json
+import hashlib
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from unittest import mock
 
 
@@ -15,7 +18,9 @@ SPEC = importlib.util.spec_from_file_location("suite_receipts_083", ROOT / "test
 receipts = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(receipts)
 with mock.patch.object(sys, "path", [str(ROOT / "tools")] + sys.path):
-    from assemble_validation import ReceiptError, contained, expected_inputs, read_json, validate_suite
+    from assemble_validation import ReceiptError, contained, expected_inputs, read_json, validate_suite, validate_cli, validate_archive
+    import assemble_validation as assembly
+    from build_release import build_release
 
 
 class TestMethodReceipts(unittest.TestCase):
@@ -103,6 +108,7 @@ class ReleaseEvidenceGateTests(unittest.TestCase):
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("{}\n")
+        (self.root / "tests/test_one.py").write_text("class Example:\n    def test_safety(self):\n        pass\n")
         self.report = {"schema": 2, "status": "passed", "suite_successful": True,
                        "source_tests_and_fixtures_unchanged": True, "source_sha256": "a" * 64,
                        "test_outcomes_complete_and_unique": True, "python_version": "3.12.16",
@@ -150,6 +156,48 @@ class ReleaseEvidenceGateTests(unittest.TestCase):
                 with self.assertRaises(ReceiptError):
                     self.validate(report)
 
+    def test_receipt_cannot_hide_an_unexecuted_method_by_adjusting_its_own_count(self):
+        with (self.root / "tests/test_one.py").open("a") as stream:
+            stream.write("    def test_missing(self):\n        pass\n")
+        self.report.update(expected_inputs(self.root))
+        with self.assertRaisesRegex(ReceiptError, "complete current test catalog"):
+            self.validate()
+
+    def cli_fixture(self):
+        (self.root / "tools/validate_cli08.py").write_text("# Explicit receipt parser fixture\n")
+        buffer = self.root / "medium-error.txt"
+        buffer.write_text("SYNTHETIC\nFINAL CONCLUSION — FAIL DRIVE\n")
+        row = {"scenario": "medium-error", "argv": ["python", "fixture.py", "--simulate", "medium-error"],
+               "expected_exit": 2, "actual_exit": 2, "expected_disposition": "FAIL DRIVE", "status": "passed",
+               "buffer": buffer.name, "bytes": buffer.stat().st_size,
+               "buffer_sha256": hashlib.sha256(buffer.read_bytes()).hexdigest()}
+        report = {"status": "passed", "version": "0.8.3", "source_sha256": "a" * 64,
+                  "source_unchanged": True, "harness_unchanged": True, "python_version": "3.12.16",
+                  "harness_sha256": hashlib.sha256((self.root / "tools/validate_cli08.py").read_bytes()).hexdigest(),
+                  "cases": [row]}
+        return report, buffer
+
+    def test_cli_expected_result_cannot_be_redefined_by_the_receipt(self):
+        report, _buffer = self.cli_fixture()
+        with mock.patch.object(assembly, "runtime_metadata", return_value=("0.8.3", ("medium-error",))):
+            validate_cli(report, self.root, self.root, "a" * 64, "3.12")
+            report["cases"][0].update(expected_exit=0, actual_exit=0, expected_disposition="PASS")
+            with self.assertRaisesRegex(ReceiptError, "code-owned"):
+                validate_cli(report, self.root, self.root, "a" * 64, "3.12")
+
+    def test_cli_buffer_and_exact_simulated_scenario_are_rechecked(self):
+        report, buffer = self.cli_fixture()
+        with mock.patch.object(assembly, "runtime_metadata", return_value=("0.8.3", ("medium-error",))):
+            report["cases"][0]["argv"][-1] = "sata-hdd"
+            with self.assertRaises(ReceiptError):
+                validate_cli(report, self.root, self.root, "a" * 64, "3.12")
+            report["cases"][0]["argv"][-1] = "medium-error"
+            buffer.write_text("SYNTHETIC\nFINAL CONCLUSION — PASS\n")
+            report["cases"][0].update(bytes=buffer.stat().st_size,
+                                      buffer_sha256=hashlib.sha256(buffer.read_bytes()).hexdigest())
+            with self.assertRaisesRegex(ReceiptError, "contradicts"):
+                validate_cli(report, self.root, self.root, "a" * 64, "3.12")
+
     def test_duplicate_json_fields_are_not_silently_overwritten(self):
         path = self.root / "ambiguous.json"
         path.write_text('{"status":"failed","status":"passed"}')
@@ -162,6 +210,55 @@ class ReleaseEvidenceGateTests(unittest.TestCase):
         for name in ("../external.json", str(self.root / "policy.example.json"), "link.json", "a\\b"):
             with self.subTest(name=name), self.assertRaises(ReceiptError):
                 contained(self.root, name)
+
+
+class AssembledArchiveBindingTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix="disktest-archive-gate-")
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name) / "repo"
+        self.root.mkdir()
+        self.output = Path(self.temporary.name) / "output"
+        self.git("init", "-q")
+        self.git("config", "user.name", "Synthetic fixture")
+        self.git("config", "user.email", "fixture@example.invalid")
+        (self.root / "disktest.py").write_text('VERSION = "0.8.3"\n')
+        (self.root / "README.md").write_text("# Synthetic package fixture\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "Synthetic committed fixture")
+        self.commit = self.git("rev-parse", "HEAD").decode().strip()
+        self.archive, _manifest = build_release(self.root, self.output, "0.8.3")
+
+    def git(self, *args):
+        return subprocess.check_output(["git", "-C", str(self.root)] + list(args), stderr=subprocess.PIPE)
+
+    def test_exact_committed_archive_is_accepted(self):
+        result = validate_archive(self.archive, self.root, "0.8.3", self.commit)
+        self.assertEqual(result["sha256"], hashlib.sha256(self.archive.read_bytes()).hexdigest())
+
+    def test_altered_internal_checksums_are_rejected_even_with_matching_payload(self):
+        with zipfile.ZipFile(self.archive) as archive:
+            entries = [(info, archive.read(info.filename)) for info in archive.infolist()]
+        with zipfile.ZipFile(self.archive, "w") as archive:
+            for info, data in entries:
+                archive.writestr(info, b"invalid checksums\n" if info.filename.endswith("/SHA256SUMS") else data)
+        with self.assertRaisesRegex(ReceiptError, "complete deterministic"):
+            validate_archive(self.archive, self.root, "0.8.3", self.commit)
+
+    def test_omitting_a_committed_public_file_cannot_shrink_the_release_contract(self):
+        with zipfile.ZipFile(self.archive) as archive:
+            entries = [(info, archive.read(info.filename)) for info in archive.infolist()]
+        with zipfile.ZipFile(self.archive, "w") as archive:
+            for info, data in entries:
+                if info.filename.endswith("/README.md"):
+                    continue
+                if info.filename.endswith("/RELEASE_MANIFEST.json"):
+                    manifest = json.loads(data)
+                    manifest["files"] = [row for row in manifest["files"] if row["path"] != "README.md"]
+                    data = json.dumps(manifest).encode()
+                archive.writestr(info, data)
+        with self.assertRaisesRegex(ReceiptError, "complete deterministic"):
+            validate_archive(self.archive, self.root, "0.8.3", self.commit)
 
 
 if __name__ == "__main__":

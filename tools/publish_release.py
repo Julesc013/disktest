@@ -1,0 +1,319 @@
+#!/usr/bin/env python3
+"""Verify a main-branch release, stage immutable draft assets, then publish.
+
+The default is a read-only dry run. --publish is required for every write.
+Retries may add missing assets to a matching draft, but never replace an asset,
+move a tag, alter mismatched release metadata or delete an interrupted release.
+"""
+import argparse
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+from build_release import (PackageError, atomic_write, build_release, checksum_text,
+                           clean_snapshot, digest, git, release_version)
+from publish_historical import GitHubCLI, PublicationError, require, tag_commit
+
+
+ROOT = Path(__file__).resolve().parents[1]
+REQUIRED_INTERPRETERS = frozenset(("3.8", "3.12", "3.15"))
+
+
+def validate_receipt(root, record, version, commit, package):
+    """Recheck embedded evidence and its source bindings, without rerunning it.
+
+The assembler has already verified separate CLI buffers. Their digests remain
+in this attachment; publication does not pretend to recover those raw buffers.
+"""
+    from assemble_validation import validate_suite, validate_package, validate_native
+    from qualify_software083 import build_report
+    from profile_release083 import verify_report
+    from validate_cli08 import EXPECTED, runtime_metadata
+    source_hash = digest((root / "disktest.py").read_bytes())
+    require(isinstance(record, dict) and record.get("schema") == 2 and
+            record.get("version") == version and record.get("commit") == commit and
+            record.get("runtime_sha256") == source_hash and
+            record.get("physical_qualification_performed") is False and
+            record.get("package") == package,
+            "Validation attachment is not bound to the exact version, commit and package")
+    interpreters = record.get("interpreters")
+    require(isinstance(interpreters, dict) and set(interpreters) == REQUIRED_INTERPRETERS,
+            "Validation must contain the complete release interpreter matrix")
+    declared_version, scenarios = runtime_metadata(root / "disktest.py")
+    require(declared_version == version, "Runtime version changed during validation")
+    with tempfile.TemporaryDirectory(prefix="disktest-publish-receipts-") as temporary:
+        for python_version, evidence in interpreters.items():
+            require(isinstance(evidence, dict), "Malformed interpreter evidence")
+            suite = evidence.get("suite")
+            require(isinstance(suite, dict), "Missing suite receipt")
+            validate_suite(suite, root, source_hash, python_version)
+            # run_suite_08.py writes this exact stable JSON representation.
+            suite_path = Path(temporary) / (python_version + ".json")
+            suite_path.write_text(json.dumps(suite, indent=2) + "\n", encoding="utf-8")
+            validate_package(evidence.get("package", {}), suite_path, root,
+                             source_hash, version, python_version)
+            rebuilt = build_report(root, suite, digest(suite_path.read_bytes()))
+            qualification = evidence.get("qualification", {})
+            require(isinstance(qualification, dict), "Malformed qualification receipt")
+            without_time = lambda row: {key: value for key, value in row.items()
+                                        if key != "generated_at_utc"}
+            require(without_time(qualification) == without_time(rebuilt),
+                    "Qualification receipt differs from its independently rebuilt mapping")
+            cli = evidence.get("cli", {})
+            require(isinstance(cli, dict) and cli.get("status") == "passed" and
+                    cli.get("version") == version and cli.get("source_sha256") == source_hash and
+                    cli.get("source_unchanged") is True and cli.get("harness_unchanged") is True and
+                    cli.get("harness_sha256") == digest((root / "tools/validate_cli08.py").read_bytes()) and
+                    cli.get("python_version", "").startswith(python_version + "."),
+                    "CLI receipt is stale or unsuccessful")
+            cases = cli.get("cases", [])
+            require(isinstance(cases, list) and all(isinstance(row, dict) for row in cases),
+                    "Malformed CLI scenario receipts")
+            names = [row.get("scenario") for row in cases]
+            require(all(isinstance(name, str) for name in names) and
+                    len(names) == len(scenarios) and set(names) == set(scenarios),
+                    "CLI receipt does not cover every reviewed scenario exactly once")
+            for row in cases:
+                require(row.get("status") == "passed" and
+                        row.get("actual_exit") == row.get("expected_exit") == EXPECTED[row["scenario"]][0] and
+                        "--simulate" in row.get("argv", []) and type(row.get("bytes")) is int and
+                        row["bytes"] > 0 and isinstance(row.get("buffer_sha256"), str) and
+                        re.fullmatch(r"[0-9a-f]{64}", row["buffer_sha256"]),
+                        "CLI scenario outcome or retained buffer receipt is invalid")
+    validate_native(record.get("native_regular_files", {}), root, source_hash)
+    verify_report(root, record.get("software_performance", {}))
+
+
+def file_info(path, label=None):
+    require(path.is_file() and not path.is_symlink(), "Missing or linked publication file: " + str(path))
+    content = path.read_bytes()
+    return {"path": str(path), "bytes": len(content), "sha256": digest(content), "label": label}
+
+
+def local_release(root, directory, commit, notes):
+    root, directory = Path(root).resolve(), Path(directory).resolve()
+    require(isinstance(commit, str) and re.fullmatch(r"[0-9a-f]{40}", commit),
+            "The exact 40-character release commit is required")
+    clean_snapshot(root, commit)
+    source = git(root, "show", commit + ":disktest.py")
+    version = release_version(source)
+    notes = Path(notes).resolve()
+    expected_notes = root / "docs" / ("RELEASE_" + version + ".md")
+    require(notes == expected_notes, "Release notes must be the committed document for this version")
+    notes_info = file_info(notes)
+    notes_bytes = notes.read_bytes()
+    require(notes_bytes == git(root, "show", commit + ":" + notes.relative_to(root).as_posix()),
+            "Release notes differ from the release commit")
+    with tempfile.TemporaryDirectory(prefix="disktest-publish-package-") as temporary:
+        rebuilt, manifest = build_release(root, Path(temporary), version)
+        archive = directory / rebuilt.name
+        archive_info = file_info(archive, "DiskTest " + version + " (python)")
+        require(archive.read_bytes() == rebuilt.read_bytes(),
+                "Release ZIP differs from an independent build of the exact commit")
+    validation = directory / "VALIDATION.json"
+    validation_info = file_info(validation, "Software validation receipts")
+    from assemble_validation import read_json
+    record = read_json(validation)
+    package = {"file": archive.name, "bytes": archive_info["bytes"],
+               "sha256": archive_info["sha256"], "commit": commit, "tree": manifest["tree"]}
+    validate_receipt(root, record, version, commit, package)
+    checksums = directory / "SHA256SUMS"
+    checksums_info = file_info(checksums, "SHA-256 checksums")
+    require(checksums.read_bytes() == checksum_text({archive.name: archive.read_bytes(),
+                                                    validation.name: validation.read_bytes()}),
+            "SHA256SUMS must bind exactly the ZIP and validation attachment")
+    clean_snapshot(root, commit)
+    return {"version": version, "tag": "v" + version, "commit": commit,
+            "title": "DiskTest " + version, "notes": notes_info,
+            "body": notes_bytes.decode("utf-8"), "root": str(root),
+            "files": {archive.name: archive_info, validation.name: validation_info,
+                      checksums.name: checksums_info}}
+
+
+def unchanged_local(local):
+    clean_snapshot(Path(local["root"]), local["commit"])
+    for name, info in list(local["files"].items()) + [("release notes", local["notes"])]:
+        path = Path(info["path"])
+        require(path.is_file() and not path.is_symlink() and path.stat().st_size == info["bytes"] and
+                digest(path.read_bytes()) == info["sha256"], "Publication file changed after preflight: " + name)
+
+
+def current_main(client, repository, commit):
+    value = client.api("repos/%s/git/ref/heads/main" % repository)
+    require(isinstance(value, dict) and value.get("ref") == "refs/heads/main" and
+            isinstance(value.get("object"), dict) and value["object"].get("type") == "commit" and
+            value["object"].get("sha") == commit, "Remote main no longer equals the validated commit")
+
+
+def latest_release(client, repository):
+    value = client.api("repos/%s/releases/latest" % repository, missing_ok=True)
+    if value is None:
+        return None
+    require(isinstance(value, dict) and type(value.get("id")) is int and value["id"] > 0 and
+            isinstance(value.get("tag_name"), str) and bool(value["tag_name"]),
+            "Cannot verify the current latest release")
+    return {"id": value["id"], "tag": value["tag_name"]}
+
+
+def release_record(client, repository, tag):
+    release = client.api("repos/%s/releases/tags/%s" % (repository, tag), missing_ok=True)
+    if release is not None:
+        return release
+    # The tag endpoint documents published releases. Authenticated listings
+    # include drafts for push-capable callers, so a tag 404 is not sufficient.
+    matches = []
+    for page in range(1, 101):
+        rows = client.api("repos/%s/releases?per_page=100&page=%d" % (repository, page))
+        require(isinstance(rows, list) and all(isinstance(row, dict) for row in rows),
+                "Cannot enumerate existing release drafts")
+        matches.extend(row for row in rows if row.get("tag_name") == tag)
+        require(len(matches) <= 1, "Multiple releases share the requested tag")
+        if len(rows) < 100:
+            return matches[0] if matches else None
+    raise PublicationError("Release enumeration exceeded its bounded page limit")
+
+
+def remote_release(client, repository, local):
+    commit = tag_commit(client, repository, local["tag"])
+    require(commit is None or commit == local["commit"], "Existing release tag points at a different commit")
+    release = release_record(client, repository, local["tag"])
+    if release is None:
+        return {"state": "absent", "tag_exists": commit is not None,
+                "missing_assets": sorted(local["files"])}
+    require(commit == local["commit"], "Existing release is not bound to the exact immutable tag")
+    require(isinstance(release, dict) and type(release.get("id")) is int and release["id"] > 0 and
+            release.get("tag_name") == local["tag"] and release.get("name") == local["title"] and
+            release.get("body") == local["body"] and release.get("target_commitish") == local["commit"] and
+            type(release.get("draft")) is bool and release.get("prerelease") is False,
+            "Existing release metadata differs from the reviewed release")
+    assets = release.get("assets")
+    require(isinstance(assets, list) and all(isinstance(row, dict) for row in assets),
+            "Malformed release assets")
+    names = [row.get("name") for row in assets]
+    require(all(isinstance(name, str) for name in names) and len(names) == len(set(names)) and
+            set(names).issubset(local["files"]), "Existing release has extra or duplicate assets")
+    for asset in assets:
+        expected = local["files"][asset["name"]]
+        require(asset.get("state") == "uploaded" and type(asset.get("size")) is int and
+                asset["size"] == expected["bytes"] and asset.get("label") == expected["label"],
+                "Existing asset metadata or length differs: " + asset["name"])
+        if asset.get("digest") is None:
+            content = client.asset_bytes(repository, asset.get("id"))
+            require(len(content) == expected["bytes"] and digest(content) == expected["sha256"],
+                    "Existing asset bytes differ: " + asset["name"])
+        else:
+            require(asset["digest"] == "sha256:" + expected["sha256"],
+                    "Existing asset SHA-256 differs: " + asset["name"])
+    missing = sorted(set(local["files"]) - set(names))
+    require(release["draft"] or not missing, "A published release is missing required assets")
+    return {"state": "draft" if release["draft"] else "published", "tag_exists": True,
+            "missing_assets": missing, "release_id": release["id"], "url": release.get("html_url")}
+
+
+def publish_current(repository, directory, commit, notes, publish=False, client=None, root=ROOT):
+    require(isinstance(repository, str) and re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository),
+            "Repository must use owner/name form")
+    local = local_release(root, directory, commit, notes)
+    client = client or GitHubCLI()
+    repo = client.api("repos/" + repository)
+    require(isinstance(repo, dict) and str(repo.get("full_name", "")).lower() == repository.lower(),
+            "Repository identity could not be verified")
+    require(isinstance(repo.get("permissions"), dict) and repo["permissions"].get("push") is True,
+            "Push-capable repository access is required to inspect draft releases reliably")
+    current_main(client, repository, commit)
+    latest = latest_release(client, repository)
+    state = remote_release(client, repository, local)
+    original_state = state["state"]
+
+    def ready():
+        unchanged_local(local)
+        current_main(client, repository, commit)
+        require(latest_release(client, repository) == latest,
+                "Latest release changed after preflight; stop and review")
+
+    action = {"published": "skip_verified", "absent": "would_create",
+              "draft": "would_resume"}[state["state"]]
+    if publish and state["state"] != "published":
+        ready()
+        state = remote_release(client, repository, local)
+        if not state["tag_exists"]:
+            # POST creates a ref only if absent; PATCH/force are deliberately not used.
+            client.command(["api", "--method", "POST", "repos/%s/git/refs" % repository,
+                            "-f", "ref=refs/tags/" + local["tag"], "-f", "sha=" + commit])
+            require(tag_commit(client, repository, local["tag"]) == commit,
+                    "Created tag does not resolve to the validated commit")
+        if state["state"] == "absent":
+            ready()
+            client.command(["release", "create", local["tag"], "--repo", repository,
+                            "--target", commit, "--verify-tag", "--draft", "--latest=false",
+                            "--title", local["title"], "--notes-file", local["notes"]["path"]])
+            state = remote_release(client, repository, local)
+            require(state["state"] == "draft", "New release was not created as a verified draft")
+        require(state["state"] == "draft", "Release state changed during staging; rerun to verify it")
+        for name in sorted(local["files"]):
+            ready()
+            state = remote_release(client, repository, local)
+            require(state["state"] == "draft", "Release stopped being a draft during staging")
+            if name in state["missing_assets"]:
+                info = local["files"][name]
+                client.command(["release", "upload", local["tag"], info["path"] + "#" + info["label"],
+                                "--repo", repository])
+                state = remote_release(client, repository, local)
+                require(state["state"] == "draft" and name not in state["missing_assets"],
+                        "Uploaded draft asset did not verify")
+        ready()
+        state = remote_release(client, repository, local)
+        require(state["state"] == "draft" and not state["missing_assets"],
+                "Only a complete verified draft can be published")
+        client.command(["release", "edit", local["tag"], "--repo", repository,
+                        "--draft=false", "--latest=true"])
+        state = remote_release(client, repository, local)
+        require(state["state"] == "published" and not state["missing_assets"],
+                "Published release did not verify")
+        require(latest_release(client, repository) == {"id": state["release_id"], "tag": local["tag"]},
+                "Published release is not the verified latest release")
+        action = "published_verified" if original_state == "absent" else "resumed_published_verified"
+    elif state["state"] == "published":
+        unchanged_local(local)
+        current_main(client, repository, commit)
+        state = remote_release(client, repository, local)
+        require(state["state"] == "published", "Published release changed during verification")
+    return {"schema_version": 1, "repository": repository, "version": local["version"],
+            "tag": local["tag"], "commit": commit, "mode": "publish" if publish else "dry_run",
+            "status": "passed" if publish else "dry_run", "action": action,
+            "release_id": state.get("release_id"), "url": state.get("url"),
+            "previous_latest": latest, "missing_assets": state["missing_assets"],
+            "assets": {name: {key: info[key] for key in ("bytes", "sha256", "label")}
+                       for name, info in local["files"].items()}}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repo", required=True)
+    parser.add_argument("--directory", type=Path, default=Path("dist"))
+    parser.add_argument("--commit", required=True)
+    parser.add_argument("--notes", required=True, type=Path)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--publish", action="store_true")
+    mode.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--report-json", type=Path)
+    args = parser.parse_args(argv)
+    try:
+        report = publish_current(args.repo, args.directory, args.commit, args.notes, args.publish)
+        if args.report_json:
+            args.report_json.parent.mkdir(parents=True, exist_ok=True)
+            atomic_write(args.report_json, (json.dumps(report, indent=2) + "\n").encode("utf-8"))
+    except (PackageError, OSError, ValueError, KeyError, TypeError, RuntimeError,
+            subprocess.SubprocessError, zipfile.BadZipFile) as error:
+        print("Current release publication rejected: " + str(error), file=sys.stderr)
+        return 1
+    print(json.dumps(report, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

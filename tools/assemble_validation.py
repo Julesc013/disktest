@@ -11,9 +11,12 @@ import json
 from pathlib import Path
 import re
 import sys
+import tempfile
 import zipfile
 
-from validate_cli08 import runtime_metadata
+from validate_cli08 import EXPECTED, check_cli_result, runtime_metadata
+from build_release import build_release, git
+from qualify_software083 import test_catalog
 
 
 class ReceiptError(ValueError):
@@ -85,6 +88,8 @@ def validate_suite(report, root, source_hash, python_version):
             all(isinstance(name, str) and name for name in identifiers) and
             all(row.get("status") == "passed" for row in rows),
             "Every released test method must have one explicit passing outcome")
+    require(set(identifiers) == set(test_catalog(root)),
+            "Release outcomes do not cover the complete current test catalog")
     for name, expected in expected_inputs(root).items():
         require(report.get(name) == expected,
                 "Suite receipt does not bind the complete current " + name)
@@ -103,13 +108,20 @@ def validate_cli(report, directory, root, source_hash, python_version):
     require(len(names) == len(scenarios) and set(names) == set(scenarios),
             "CLI receipt does not cover every scenario exactly once")
     for row in rows:
-        require(row.get("status") == "passed" and
-                row.get("actual_exit") == row.get("expected_exit") and
-                "--simulate" in row.get("argv", []),
-                "CLI scenario failed or was not explicitly simulated")
+        expected_exit, expected_disposition = EXPECTED[row["scenario"]]
+        argv = row.get("argv", [])
+        require(isinstance(argv, list) and argv.count("--simulate") == 1 and
+                argv.index("--simulate") + 1 < len(argv) and
+                argv[argv.index("--simulate") + 1] == row["scenario"] and
+                row.get("status") == "passed" and row.get("expected_exit") == expected_exit and
+                row.get("actual_exit") == expected_exit and
+                row.get("expected_disposition") == expected_disposition,
+                "CLI scenario does not match its code-owned expected result or synthetic arguments")
         buffer = contained(directory, row["buffer"])
         require(buffer.stat().st_size == row["bytes"] and digest(buffer) == row["buffer_sha256"],
                 "CLI captured output was changed or omitted: " + row["scenario"])
+        require(check_cli_result(row["scenario"], row["actual_exit"], buffer.read_text(encoding="utf-8")),
+                "Retained CLI output contradicts the expected outcome: " + row["scenario"])
 
 
 def validate_package(report, suite_path, root, source_hash, version, python_version):
@@ -126,6 +138,7 @@ def validate_package(report, suite_path, root, source_hash, version, python_vers
 
 def validate_native(report, root, source_hash):
     require(report.get("status") == "passed" and report.get("source_sha256") == source_hash and
+            report.get("python_version", "").startswith("3.12.") and
             report.get("source_unchanged") is True and report.get("harness_unchanged") is True and
             report.get("native_executables_unchanged") is True and
             report.get("harness_sha256") == digest(root / "tests/native_08/run_native_file_checks.py") and
@@ -136,6 +149,8 @@ def validate_native(report, root, source_hash):
 
 
 def validate_archive(archive_path, root, version, commit):
+    require(git(root, "rev-parse", "HEAD").decode().strip() == commit,
+            "The release archive must be rebuilt at its exact validated commit")
     prefix = "DiskTest-" + version + "-python/"
     with zipfile.ZipFile(archive_path) as archive:
         names = archive.namelist()
@@ -155,6 +170,11 @@ def validate_archive(archive_path, root, version, commit):
             require(prefix + name not in expected_names, "Duplicate manifest payload path: " + name)
             expected_names.add(prefix + name)
         require(set(names) == expected_names, "Release ZIP has missing or unmanifested members")
+    with tempfile.TemporaryDirectory(prefix="disktest-release-rebuild-") as directory:
+        rebuilt, expected_manifest = build_release(root, Path(directory), version)
+        require(expected_manifest["commit"] == commit and expected_manifest["tree"] == manifest["tree"] and
+                rebuilt.read_bytes() == archive_path.read_bytes(),
+                "Release ZIP differs from the complete deterministic committed payload/checksums")
     return {"file": archive_path.name, "bytes": archive_path.stat().st_size,
             "sha256": digest(archive_path), "commit": commit, "tree": manifest["tree"]}
 
@@ -189,6 +209,12 @@ def assemble(root, evidence_root, versions, archive_path, commit, workflow_url):
     native = read_json(evidence_root / "validation-3.12/native/native_regular_file_results.json")
     validate_native(native, root, source_hash)
     receipt["native_regular_files"] = native
+    from profile_release083 import verify_report
+    performance = read_json(evidence_root / "validation-3.12/performance.json")
+    verify_report(root, performance)
+    require(performance.get("interpreter", {}).get("version", "").startswith("3.12."),
+            "Software profile interpreter does not match the required CI job")
+    receipt["software_performance"] = performance
     receipt["package"] = validate_archive(archive_path, root, version, commit)
     return receipt
 

@@ -96,7 +96,7 @@ def build_report(root, receipt, receipt_sha256):
     fixtures = receipt.get("fixture_and_config_hashes")
     require(isinstance(fixtures, dict), "Fixture/config hashes are missing")
     fixture_paths = {str(path.relative_to(root)) for path in (root / "tests/fixtures").rglob("*")
-                     if path.is_file() and "__pycache__" not in path.parts}
+                     if path.is_file() and path.suffix != ".py" and "__pycache__" not in path.parts}
     fixture_paths.update(name for name in ("policy.example.json", "preferences.example.json")
                          if (root / name).is_file())
     require(set(fixtures) == fixture_paths, "Receipt does not bind the complete fixture/config inputs")
@@ -128,6 +128,8 @@ def build_report(root, receipt, receipt_sha256):
             receipt["test_methods_run"] == len(statuses),
             "Per-test outcomes do not reconcile with executed method count")
     declared = test_catalog(root)
+    require(set(statuses) == set(declared),
+            "Suite receipt does not contain the complete current test catalog")
     template = json.loads((root / TEMPLATE).read_text(encoding="utf-8"))
     require(isinstance(template, dict), "Physical qualification template must be an object")
     require(template.get("document_type") == "physical_qualification_template",

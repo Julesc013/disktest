@@ -60,7 +60,7 @@ python3 -B tools/qualify_software083.py \
 python3 -B tools/validate_cli08.py --output-dir evidence/cli
 ```
 
-Run the native regular-file integration using its [documented harness](../tests/native_08/README.md), and reproduce terminal screenshots using [the capture tool](../tools/capture_startup.py). The release workflow tests the packaged contents as well as source. Its permanent `VALIDATION.json` asset retains the recorded interpreter versions and executed receipts. Package checksums bind the delivered bytes; a newer source tree must obtain new receipts.
+Run the native regular-file integration using its [documented harness](../tests/native_08/README.md), and reproduce terminal screenshots using [the capture tool](../tools/capture_startup.py). The [terminal gallery](images/index.html) and [source-bound capture manifest](images/startup-manifest.json) include HDD/SSD startup, settings and submenus, work-order/command/help views, restricted and fault conclusions, plain/no-color/dumb output and resize cases at recorded dimensions. An authentic 0.8.1 runtime comparison is labelled separately from current-source captures. The release workflow tests the packaged contents as well as source. Its permanent `VALIDATION.json` asset retains the recorded interpreter versions and executed receipts. Package checksums bind the delivered bytes; a newer source tree must obtain new receipts.
 
 Do not edit the runtime, test, tool, fixture or bound template between the suite run and qualification report generation. The verifier rejects that reuse. Documentation-only changes outside the bound template still need normal link and package checks.
 
@@ -97,6 +97,6 @@ The following items have software checks or documented restrictions, but require
 | Unusual-format active I/O and native UNMAP/DSM | The needed backends and completion/partial-effect contracts are not implemented | Keep diagnostics/handoff or the existing qualified block route; develop new backends as separately reviewed changes |
 | Shared HBA resource limits and cross-host ownership | Cooperative local leases cannot measure load limits or reserve another host's target | Establish bench concurrency limits; use the storage system's own reservation/administration controls |
 | Company acceptance criteria and work-order authority | Code cannot decide whether an external business or customer approval exists | Record the authorized owner's criteria and signoff |
-| Project license and missing historical originals | Tests cannot choose a legal grant or recreate absent authentic releases | The maintainer chooses the license; recover original archives before publishing those old versions |
+| Project license and missing historical originals | Tests cannot choose a legal grant or recreate absent authentic releases | The maintainer chooses the license; [nine historical runtimes are recoverable](HISTORY.md), while original 0.6.0/0.7.0 sources remain absent |
 
 The release's retained partial requirements describe these explicit boundaries and remaining maintenance work. They are not silently converted into passes to make a completion total look better.

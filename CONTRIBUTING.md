@@ -24,7 +24,7 @@ From the repository root:
 python3 -B tests/run_suite_08.py --report-json /tmp/disktest-suite.json
 ```
 
-The runner records the interpreter, results, source/fixture hashes, and whether those inputs changed during execution. Keep generated receipts outside the source tree unless intentionally adding reviewed release evidence.
+The runner records the interpreter, every method's outcome, source/test/tool/fixture/template hashes, and whether those inputs changed during execution. Failed or skipped subtests cannot become passing evidence. Keep generated receipts in ignored `evidence/` or outside the checkout; the release workflow retains its final receipts as an attached asset.
 
 For a focused regression:
 
@@ -38,6 +38,7 @@ Additional harnesses have separate scopes:
 
 ```sh
 python3 -B tools/validate_cli08.py --output-dir /tmp/disktest-cli
+python3 -B tools/qualify_software083.py --suite-report /tmp/disktest-suite.json --output-json /tmp/disktest-qualification.json
 python3 -B tests/native_08/run_native_file_checks.py --output-dir /tmp/disktest-native
 ```
 
@@ -58,6 +59,8 @@ The native harness requires its listed installed utilities and creates disposabl
 
 Interface-only changes should demonstrate their actual emitted output. Use the real simulator or terminal capture harness; label synthetic hardware and avoid hand-written output presented as an executed session. Retain destructive effects and required-coverage warnings when shortening text.
 
+Run `python3 -B tools/capture_startup.py --help` for the actual PTY capture interface. Regenerate the source-bound manifest after runtime or capture-generator changes, inspect the retained screenshots, and verify the buffers and images with `tools/verify_release08.py`. The gallery includes a pinned historical comparison, terminal sizes/modes, complete HDD/SSD sessions and fault/restriction paths; it is not a hardware qualification record.
+
 ## Reports and fixtures
 
 For a bug report, include the DiskTest version, Python/Linux versions, relevant native-tool versions, the exact command with sensitive values replaced, observed behavior, and expected behavior. State whether the evidence came from hardware, simulation, a captured-response replay, or a disposable regular file.
@@ -76,4 +79,10 @@ Build the reproducible ZIP and its checksum file with:
 python3 -B tools/build_release.py --output-dir dist
 ```
 
-The 0.8.2 asset is `DiskTest-0.8.2-python.zip`, displayed as **DiskTest 0.8.2 (python)**. CI runs the software gates for `dev`, `main`, and pull requests. The release workflow validates the merged `main` commit, then creates its version tag and publishes the package.
+The current 0.8.3 asset is `DiskTest-0.8.3-python.zip`, displayed as **DiskTest 0.8.3 (python)**. CI runs the software gates for `dev`, `main`, and pull requests. The release workflow validates the merged `main` commit, then creates its version tag and publishes the package.
+
+The matrix executes Python 3.8, 3.12 and 3.15. Native regular-file checks and same-host software profiling run in the 3.12 job. A final CI job assembles all three jobs' receipts and exercises the complete local publication preflight before merge. `assemble_validation.py` rejects skipped/failed/stale release evidence, checks the complete declared test catalog, rechecks each CLI buffer against code-owned expectations, and independently rebuilds the full ZIP before constructing the permanent `VALIDATION.json` attachment. Package integrity does not assert physical or company acceptance.
+
+`publish_release.py` requires explicit `--publish` for writes. It checks the exact remote `main` commit, creates an immutable tag only when absent, stages the three assets in a draft, verifies their bytes and metadata, and then publishes. A matching interrupted draft may receive missing assets; existing assets are never replaced. Authentication or network failures are errors, not evidence that a release is absent. Historical publication is a separate dependent job, so it can be retried without republishing the current release.
+
+Historical recovery uses the reviewed immutable allowlist in `build_historical.py`. Its public archives contain exact original runtime bytes and newly generated archival explanation/provenance; they do not import old private fixtures or claim a current regression pass. `publish_historical.py` preflights existing tag/asset identities, refuses replacement and keeps archived versions from becoming the latest release. The missing 0.6.0/0.7.0 originals remain unavailable until authentic bytes are recovered.

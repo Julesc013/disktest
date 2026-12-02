@@ -1,0 +1,50 @@
+  Result:    TRANSFER — DIAGNOSTICS ONLY
+  Device:    /dev/sg77 | SYNTHETIC SIMULATION
+  Identity:  SIMULATED WORKSHOP HDD | SIM-SCSI-8K-NATIVE
+  Procedure: Available diagnostics and specialist/issue handoff
+  Steps:     2 complete / 2 planned | elapsed 0.0s
+  Native time: 0.0s active; 0.0s paused (including discovery commands)
+  Temperature guard: off — temperatures recorded; no thermal pauses/stops
+  Temperature: peak observed 32.0C across 2 readings; 0.0s cooling wait
+Verified coverage and condition
+  Full zero write: not required by this procedure
+  Logical reads: 0 / 2,147,491,840 unique bytes
+  Full readback: not selected; a zero write does not prove readback
+  Payload:   0 unique bytes written; 0 compared; 0 persisted
+  Internal tests: no fresh successful completion credited
+  Final state: unchanged / not established
+
+Health: before → after
+----------------------
+  Overall health: PASS → PASS
+  Temperature C: 32 → 32
+Other reported counters unchanged; full native evidence above. Existing defects
+remain findings below.
+
+Stage results
+-------------
+COMPLETE inventory 0.0s Collect supported identity, capacity and diagnostics
+COMPLETE post 0.0s Report restrictions and observed health; no qualification
+[00:04:51] NOTE  Limitation: This logical block exceeds the host page size and
+                 has no independently verified Linux block geometry; collect
+                 native diagnostics for a specialist route
+[00:04:51] NOTE  Limitation: Endpoint is generic, not an established ordinary
+                 disk data endpoint
+[00:04:51] NOTE  Limitation: Native capacity is not exposed by this simulated
+                 Linux SCSI block route
+Procedure note: Native capacity is not exposed by this simulated Linux SCSI
+block route
+  Work order: checked by operator; technical result and company acceptance
+              remain distinct
+  Evidence:  Logging off; save the terminal buffer if required
+Coverage refers to exposed logical addresses. It does not certify future
+reliability, inaccessible media, sanitization or end-to-end protection tags.
+
+Final disposition
+-----------------
+  Target:    /dev/sg77 | SIM-SCSI-8K-NATIVE
+[00:04:51] FINAL CONCLUSION — TRANSFER — DIAGNOSTICS ONLY
+  Next:      Use the documented compatible specialist system. Preserve the
+             current format and protection information; local diagnostics are
+             not a qualification pass.
+

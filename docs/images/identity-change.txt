@@ -1,0 +1,187 @@
+
+DISKTEST 0.8.3 | SIMULATION - no real device access
+---------------------------------------------------
+2026-12-03 00:04:54 AEDT
+SYNTHETIC: Target instance changes after workload; binding invalidated
+[00:04:54] Checking identity, sector format, health and whether the drive is in
+           use...
+
+Selected drive
+--------------
+  Device:    /dev/sdz
+  Model:     SIMULATED WORKSHOP HDD
+  Serial:    SIM-IDENTITY-CHANGE
+  Type:      HDD / ATA / SATA | 7200 rpm
+  Capacity:  2 GiB (2,147,484,160 bytes)
+  Sectors:   512 logical / 4096 physical bytes
+  Firmware:  SIM1
+  In use:    No mounts/holders; rechecked before work
+  Self-tests: supported
+  Health:    device reports passed
+  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
+  uncorrectable: 0 | Interface CRC errors: 0
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+File logging off; save the terminal buffer if needed.
+
+Procedure for this drive
+------------------------
+  Procedure: HDD procedure - one full zero write with persistence
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-IDENTITY-CHANGE
+ERASES existing partitions and data on this drive.
+  Preserve:  Sector format, PI and security/encryption configuration
+1. Initial identity and health evidence *
+2. Short internal self-test *
+3. Temporary GPT and scratch partition *
+4. Front sample write and comparison *
+5. Temporary ext4 creation and read-only check *
+6. Required temporary metadata cleanup *
+7. One full zero write with persistence *
+8. Final health, coverage and conclusion *
+* Required evidence. Listed steps are planned, not yet verified.
+  Coverage:  Full zero write: 2 GiB (2,147,484,160 bytes); full readback off
+Written bytes count after persistence; a write is not read verification.
+  Finish:    No recognized partition/filesystem signatures
+  Temperature: off; reported values are still recorded
+Work order confirmed for this procedure.
+[00:04:54] STEP  CMD [SYNTHETIC] fio --version
+fio-3.38
+[00:04:54] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+
+Step 1 of 8 - Record starting health and supported native diagnostics.
+----------------------------------------------------------------------
+
+Initial SMART / health evidence
+-------------------------------
+Source: smartctl --json=o -x /dev/sdz (captured response)
+smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
+=== START OF INFORMATION SECTION ===
+Device Model: SIMULATED WORKSHOP HDD
+Serial Number: SIM-IDENTITY-CHANGE
+Firmware Version: SIM1
+User Capacity: 2,147,484,160 bytes
+Sector Sizes: 512 bytes logical, 4096 bytes physical
+Rotation Rate: 7200 rpm
+SMART overall-health self-assessment test result: PASSED
+ID# ATTRIBUTE_NAME          RAW_VALUE
+  5 Reallocated_Sector_Ct   0
+187 Reported_Uncorrect      0
+197 Current_Pending_Sector  0
+198 Offline_Uncorrectable   0
+199 UDMA_CRC_Error_Count    0
+Self-test idle; newest completed result sequence 10
+  Overall health: device reports passed
+  Temperature: 32 C
+  Reallocated sectors: 0
+  Pending sectors: 0
+  Offline uncorrectable: 0
+  Interface CRC errors: 0
+[00:04:54] Collecting additional native reports; missing optional reports are
+           recorded separately from required test coverage.
+Deep controller/inquiry output is available with --output native. Its full
+command responses are retained when debug logging is enabled.
+[00:04:54] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+[00:04:54] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:54] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[00:04:54] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:54] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[00:04:54] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:54] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[00:04:54] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:54] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+Read Capacity results [SYNTHETIC]:
+  Last logical block address=4194304
+  Logical block length=512 bytes
+  Exposed capacity=2147484160 bytes
+[00:04:54] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:54] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[00:04:54] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:54] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[00:04:54] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:54] OK  Stage 1/8 complete.
+
+Step 2 of 8 - Run a short internal drive self-test and wait for a fresh result.
+-------------------------------------------------------------------------------
+short self-test wait: auto, at most 14400 seconds (4.0 hours); no usable device
+estimate.
+[00:04:54] STEP  CMD [SYNTHETIC] smartctl -t short /dev/sdz
+[SYNTHETIC] Device self-test command accepted; completion requires a fresh result.
+[00:04:54] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+short self-test RUNNING; elapsed 0s; 10% complete; ETA unknown
+[00:04:54] Self-test result: Completed without error
+Captured self-test entry (structured native response): {"lifetime_hours": 1011, "num": 1, "remaining_percent": 0, "status": {"string": "Completed without error", "value": 0}, "type": {"string": "Short offline", "value": 1}}
+[00:04:54] OK  Fresh short self-test completed successfully after observed
+               running state
+[00:04:54] OK  Stage 2/8 complete.
+
+Step 3 of 8 - Replace the partition table with GPT; create a temporary 1 GiB
+partition.
+--------------------------------------------------------------------------------
+[00:04:54] STEP  CMD [SYNTHETIC] parted --script /dev/sdz mklabel gpt
+[SYNTHETIC] Partition table updated.
+[00:04:54] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:54] NOTE  Progression stopped. No automatic cleanup, reset, format or
+                 write retry.
+[00:04:54] STOP  Synthetic target identity/instance changed; binding invalidated
+                 before next operation
+[00:04:54] Automatic investigation: one bounded set of read-only health and
+           protocol queries.
+[00:04:54] NOTE  Disposition: preserve this record, inspect the recorded
+                 status/sense evidence, and re-audit before a new run. Partial
+                 destructive stages are never automatically resumed.
+
+Test result
+------------
+  Result:    STOPPED UNSAFE
+  Device:    /dev/sdz | SYNTHETIC SIMULATION
+  Identity:  SIMULATED WORKSHOP HDD | SIM-IDENTITY-CHANGE
+  Procedure: HDD procedure - one full zero write with persistence
+  Steps:     2 complete / 8 planned | elapsed 0.0s
+  Native time: 0.0s active; 0.0s paused (including discovery commands)
+  Temperature guard: off — temperatures recorded; no thermal pauses/stops
+  Temperature: peak observed 32.0C across 5 readings; 0.0s cooling wait
+  Still required: Temporary ext4 creation and read-only check; Front sample
+                  write and comparison; Final health, coverage and conclusion;
+                  Temporary GPT and scratch partition; Required temporary
+                  metadata cleanup; One full zero write with persistence
+Verified coverage and condition
+  Full zero write: not completed
+  Logical reads: 0 / 2,147,484,160 unique bytes
+  Full readback: not selected; a zero write does not prove readback
+  Payload:   0 unique bytes written; 0 compared; 0 persisted
+  Internal tests: short fresh completion verified
+  Final state: mutation attempted; previous contents may have changed;
+               completion/cleanup not yet established; incomplete operation:
+               partial changes possible; no rollback
+  Final health: not established; baseline is not a final condition report
+
+Stage results
+-------------
+COMPLETE baseline 0.0s Initial identity and health evidence
+COMPLETE short 0.0s Short internal self-test
+STOPPED prepare 0.0s Temporary GPT and scratch partition
+NOT RUN front 0.0s Front sample write and comparison
+NOT RUN filesystem 0.0s Temporary ext4 creation and read-only check
+NOT RUN teardown 0.0s Required temporary metadata cleanup
+NOT RUN zero 0.0s One full zero write with persistence
+NOT RUN post 0.0s Final health, coverage and conclusion
+[00:04:54] NOTE  Failure: Synthetic target identity/instance changed; binding
+                 invalidated before next operation
+[00:04:54] NOTE  Limitation: Investigation incomplete: Original target binding
+                 changed; replacement-device evidence is not attributed to this
+                 test
+[00:04:54] NOTE  An incomplete operation may have transferred additional bytes.
+                 Those bytes are not credited; partial changes have no automatic
+                 rollback.
+  Work order: checked by operator; technical result and company acceptance
+              remain distinct
+  Evidence:  Logging off; save the terminal buffer if required
+Coverage refers to exposed logical addresses. It does not certify future
+reliability, inaccessible media, sanitization or end-to-end protection tags.
+
+Final disposition
+-----------------
+  Target:    /dev/sdz | SIM-IDENTITY-CHANGE
+[00:04:54] FINAL CONCLUSION — STOPPED UNSAFE
+  Next:      Resolve the target identity, ownership or safety conflict, then
+             review a fresh procedure before starting further work.

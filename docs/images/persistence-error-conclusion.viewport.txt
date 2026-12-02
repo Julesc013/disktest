@@ -1,0 +1,50 @@
+  Payload:   2,147,484,160 unique bytes written; 1,073,741,824 compared;
+             1,073,741,824 persisted
+  Internal tests: short fresh completion verified
+  Final state: mutation attempted; previous contents may have changed;
+               completion/cleanup not yet established; incomplete operation:
+               partial changes possible; no rollback
+
+Health: before → after
+----------------------
+  Overall health: PASS → PASS
+  Temperature C: 32 → 32
+Other reported counters unchanged; full native evidence above. Existing defects
+remain findings below.
+
+Stage results
+-------------
+COMPLETE baseline 0.0s Initial identity and health evidence
+COMPLETE short 0.0s Short internal self-test
+COMPLETE prepare 0.0s Temporary GPT and scratch partition
+COMPLETE front 0.0s Front sample write and comparison
+COMPLETE filesystem 0.0s Temporary ext4 creation and read-only check
+COMPLETE teardown 0.0s Required temporary metadata cleanup
+STOPPED zero 0.0s One full zero write with persistence
+NOT RUN post 0.0s Final health, coverage and conclusion
+[00:04:54] NOTE  Failure: Command failed with status 1: sg_sync /dev/sg77
+[00:04:54] NOTE  Review: Supplementary diagnostic unresolved: hdparm -I /dev/sdz
+[00:04:54] NOTE  Review: Diagnostic indicates a possible path/access fault;
+                 further workload is held: hdparm -I /dev/sdz
+F001 UNRESOLVED [path-or-media]: Native command failed
+F002 UNRESOLVED [path-or-media]: Additional report failed; checking a compatible
+alternative
+Procedure note: One bounded read-only investigation completed; its findings do
+not erase the original stopped stage
+[00:04:54] NOTE  An incomplete operation may have transferred additional bytes.
+                 Those bytes are not credited; partial changes have no automatic
+                 rollback.
+  Work order: checked by operator; technical result and company acceptance
+              remain distinct
+  Evidence:  Logging off; save the terminal buffer if required
+Coverage refers to exposed logical addresses. It does not certify future
+reliability, inaccessible media, sanitization or end-to-end protection tags.
+
+Final disposition
+-----------------
+  Target:    /dev/sdz | SIM-FLUSH-ERROR
+[00:04:54] FINAL CONCLUSION — HOLD CONNECTION
+  Next:      Do not grade the drive yet. Resolve the path/controller/cable issue
+             using a known-good isolated connection, then repeat the affected
+             checks.
+

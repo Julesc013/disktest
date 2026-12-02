@@ -1,0 +1,50 @@
+----------------------------
+   1  Workload deadline            auto
+   2  Self-test wait               auto
+   3  Self-test polling            30 s
+   4  Status updates               15 s
+   5  Target/use checks            15 s
+   6  No-progress timeout          300 s
+   7  Diagnostic retries           2
+   0  Return to settings           Enter
+Advanced setting [0]: 7
+Additional read-only diagnostic attempts [2]: 
+
+Timing and diagnostic limits
+----------------------------
+   1  Workload deadline            auto
+   2  Self-test wait               auto
+   3  Self-test polling            30 s
+   4  Status updates               15 s
+   5  Target/use checks            15 s
+   6  No-progress timeout          300 s
+   7  Diagnostic retries           2
+   0  Return to settings           Enter
+Advanced setting [0]: 0
+
+Optional test settings
+----------------------
+TEST COVERAGE
+   1  Self-tests                   short
+   2  Verified sample size         1 GiB
+   3  Temporary partition          1 GiB
+   4  Additional full reads        read off; compare off
+   5  Final SSD discard            unavailable
+   6  Individual steps             edit selections and parameters
+RUN CONTROLS
+   7  Pause after stages           off
+   8  Timing / deadlines           adjust waits and intervals
+   9  Automatic investigation      auto
+  10  Temperature safeguards       off
+OUTPUT
+  11  Display detail               normal
+  12  Log detail                   debug; logging off
+  13  Progress display             auto
+
+   0  Return to plan               Enter
+Setting [0]: 9
+Read-only investigation after a failure [auto] (auto/ask/stop): 
+   9  Automatic investigation      auto
+0 / Enter Return to plan | menu Show settings
+Setting [0]: 10
+Temperature safeguards (off, auto, or Celsius) [off]: 

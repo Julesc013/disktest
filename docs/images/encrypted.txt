@@ -1,0 +1,247 @@
+
+DISKTEST 0.8.3 | SIMULATION - no real device access
+---------------------------------------------------
+2026-12-03 00:04:52 AEDT
+SYNTHETIC: Inactive LUKS container preserved; no metadata/payload/discard,
+permitted full read
+[00:04:52] Checking identity, sector format, health and whether the drive is in
+           use...
+
+Selected drive
+--------------
+  Device:    /dev/sdz
+  Model:     SIMULATED WORKSHOP SSD
+  Serial:    SIM-ENCRYPTED-LAYOUT
+  Type:      SSD / ATA / SATA
+  Capacity:  2 GiB (2,147,484,160 bytes)
+  Sectors:   512 logical / 4096 physical bytes
+  Firmware:  SIM1
+  In use:    No mounts/holders; rechecked before work
+  Self-tests: supported
+  Health:    device reports passed
+  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
+  uncorrectable: 0 | Interface CRC errors: 0
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+File logging off; save the terminal buffer if needed.
+
+Procedure for this drive
+------------------------
+  Procedure: SSD procedure - verified sample writes and full read
+  Target:    /dev/sdz | SIMULATED WORKSHOP SSD | serial SIM-ENCRYPTED-LAYOUT
+No host data writes are planned.
+  Preserve:  Sector format, PI and security/encryption configuration
+Review: Existing encryption-container metadata is preserved; only nonmutating
+reads and diagnostics are permitted
+1. Initial identity and health evidence *
+2. Short internal self-test *
+3. One full logical read *
+4. Final health, coverage and conclusion *
+* Required evidence. Listed steps are planned, not yet verified.
+Required steps not available: Temporary GPT and scratch partition; Front sample
+write and comparison; Temporary ext4 creation and read-only check; Required
+temporary metadata cleanup; Tail sample write and comparison.
+BLOCKED: H-ENCRYPTED-LAYOUT: Existing encryption-container metadata is
+preserved; only nonmutating reads and diagnostics are permitted. Missing
+required evidence prevents PASS.
+  Coverage:  Requires verified samples + full read; not a full-capacity write.
+  Temperature: off; reported values are still recorded
+Work order confirmed for this procedure.
+Available alternative: Full reads use the verified Flexible I/O Tester;
+engine/depth are printed in the exact command. A compiled async engine can still
+be unavailable on this kernel.
+[00:04:52] STEP  CMD [SYNTHETIC] fio --version
+fio-3.38
+[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+
+Step 1 of 4 - Record starting health and supported native diagnostics.
+----------------------------------------------------------------------
+
+Initial SMART / health evidence
+-------------------------------
+Source: smartctl --json=o -x /dev/sdz (captured response)
+smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
+=== START OF INFORMATION SECTION ===
+Device Model: SIMULATED WORKSHOP SSD
+Serial Number: SIM-ENCRYPTED-LAYOUT
+Firmware Version: SIM1
+User Capacity: 2,147,484,160 bytes
+Sector Sizes: 512 bytes logical, 4096 bytes physical
+Rotation Rate: Solid State Device
+SMART overall-health self-assessment test result: PASSED
+ID# ATTRIBUTE_NAME          RAW_VALUE
+  5 Reallocated_Sector_Ct   0
+187 Reported_Uncorrect      0
+197 Current_Pending_Sector  0
+198 Offline_Uncorrectable   0
+199 UDMA_CRC_Error_Count    0
+Self-test idle; newest completed result sequence 10
+  Overall health: device reports passed
+  Temperature: 32 C
+  Reallocated sectors: 0
+  Pending sectors: 0
+  Offline uncorrectable: 0
+  Interface CRC errors: 0
+[00:04:52] Collecting additional native reports; missing optional reports are
+           recorded separately from required test coverage.
+Deep controller/inquiry output is available with --output native. Its full
+command responses are retained when debug logging is enabled.
+[00:04:52] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:52] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:52] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:52] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:52] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+Read Capacity results [SYNTHETIC]:
+  Last logical block address=4194304
+  Logical block length=512 bytes
+  Exposed capacity=2147484160 bytes
+[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:52] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:52] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:52] OK  Stage 1/4 complete.
+
+Step 2 of 4 - Run a short internal drive self-test and wait for a fresh result.
+-------------------------------------------------------------------------------
+short self-test wait: auto, at most 14400 seconds (4.0 hours); no usable device
+estimate.
+[00:04:52] STEP  CMD [SYNTHETIC] smartctl -t short /dev/sdz
+[SYNTHETIC] Device self-test command accepted; completion requires a fresh result.
+[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+short self-test RUNNING; elapsed 0s; 10% complete; ETA unknown
+[00:04:52] Self-test result: Completed without error
+Captured self-test entry (structured native response): {"lifetime_hours": 1011, "num": 1, "remaining_percent": 0, "status": {"string": "Completed without error", "value": 0}, "type": {"string": "Short offline", "value": 1}}
+[00:04:52] OK  Fresh short self-test completed successfully after observed
+               running state
+[00:04:52] OK  Stage 2/4 complete.
+
+Step 3 of 4 - Read the entire exposed disk: 2 GiB (2,147,484,160 bytes).
+------------------------------------------------------------------------
+[00:04:52] STEP  CMD [SYNTHETIC] fio --name=disktest --filename=/dev/sdz --ioengine=libaio --iodepth=8 --numjobs=1 --direct=1 --offset=0 --size=2147483648 --bs=1048576 --rw=read --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --readonly --verify=0 --status-interval=10
+[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+fio job: disktest; reported error code: 0
+  read: 2,147,483,648 bytes; 2,048 completed I/Os
+  write: 0 bytes
+  Verification verdict uses the checked error code and exact planned read/write byte counts.
+[00:04:52] STEP  CMD [SYNTHETIC] fio --name=disktest --filename=/dev/sdz --ioengine=libaio --iodepth=8 --numjobs=1 --direct=1 --offset=2147483648 --size=512 --bs=512 --rw=read --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --readonly --verify=0 --status-interval=10
+[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+fio job: disktest; reported error code: 0
+  read: 512 bytes; 1 completed I/Os
+  write: 0 bytes
+  Verification verdict uses the checked error code and exact planned read/write byte counts.
+[00:04:52] OK  Exact direct-read coverage: 2147484160 bytes
+[00:04:52] OK  Stage 3/4 complete.
+
+Step 4 of 4 - Check final health and errors; report completed coverage and
+result.
+--------------------------------------------------------------------------------
+
+Final SMART / health evidence
+-----------------------------
+Source: smartctl --json=o -x /dev/sdz (captured response)
+smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
+=== START OF INFORMATION SECTION ===
+Device Model: SIMULATED WORKSHOP SSD
+Serial Number: SIM-ENCRYPTED-LAYOUT
+Firmware Version: SIM1
+User Capacity: 2,147,484,160 bytes
+Sector Sizes: 512 bytes logical, 4096 bytes physical
+Rotation Rate: Solid State Device
+SMART overall-health self-assessment test result: PASSED
+ID# ATTRIBUTE_NAME          RAW_VALUE
+  5 Reallocated_Sector_Ct   0
+187 Reported_Uncorrect      0
+197 Current_Pending_Sector  0
+198 Offline_Uncorrectable   0
+199 UDMA_CRC_Error_Count    0
+Self-test idle; newest completed result sequence 11
+  Overall health: device reports passed
+  Temperature: 32 C
+  Reallocated sectors: 0
+  Pending sectors: 0
+  Offline uncorrectable: 0
+  Interface CRC errors: 0
+[00:04:52] Health comparison: no new issue found in the checked fields
+[00:04:52] Collecting additional native reports; missing optional reports are
+           recorded separately from required test coverage.
+Deep controller/inquiry output is available with --output native. Its full
+command responses are retained when debug logging is enabled.
+[00:04:52] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:52] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:52] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:52] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:52] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+Read Capacity results [SYNTHETIC]:
+  Last logical block address=4194304
+  Logical block length=512 bytes
+  Exposed capacity=2147484160 bytes
+[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:52] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:52] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:52] OK  Stage 4/4 complete.
+
+Test result
+------------
+  Result:    HOLD INCOMPLETE
+  Device:    /dev/sdz | SYNTHETIC SIMULATION
+  Identity:  SIMULATED WORKSHOP SSD | SIM-ENCRYPTED-LAYOUT
+  Procedure: SSD procedure - verified sample writes and full read
+  Steps:     4 complete / 4 planned | elapsed 0.0s
+  Native time: 0.0s active; 0.0s paused (including discovery commands)
+  Temperature guard: off — temperatures recorded; no thermal pauses/stops
+  Temperature: peak observed 32.0C across 6 readings; 0.0s cooling wait
+  Still required: Temporary ext4 creation and read-only check; Front sample
+                  write and comparison; Temporary GPT and scratch partition;
+                  Tail sample write and comparison; Required temporary metadata
+                  cleanup
+Verified coverage and condition
+  Full zero write: not required by this procedure
+  Logical reads: 2,147,484,160 / 2,147,484,160 unique bytes
+  Full readback: full logical read complete; original byte values were not
+                 compared
+  Payload:   0 unique bytes written; 0 compared; 0 persisted
+  Internal tests: short fresh completion verified
+  Final state: unchanged / not established
+
+Health: before → after
+----------------------
+  Overall health: PASS → PASS
+  Temperature C: 32 → 32
+Other reported counters unchanged; full native evidence above. Existing defects
+remain findings below.
+
+Stage results
+-------------
+COMPLETE baseline 0.0s Initial identity and health evidence
+COMPLETE short 0.0s Short internal self-test
+COMPLETE read 0.0s One full logical read
+COMPLETE post 0.0s Final health, coverage and conclusion
+Procedure note: Full reads use the verified Flexible I/O Tester; engine/depth
+are printed in the exact command. A compiled async engine can still be
+unavailable on this kernel.
+Procedure note: Existing encryption-container metadata is preserved; only
+nonmutating reads and diagnostics are permitted
+  Work order: checked by operator; technical result and company acceptance
+              remain distinct
+  Evidence:  Logging off; save the terminal buffer if required
+Coverage refers to exposed logical addresses. It does not certify future
+reliability, inaccessible media, sanitization or end-to-end protection tags.
+
+Final disposition
+-----------------
+  Target:    /dev/sdz | SIM-ENCRYPTED-LAYOUT
+[00:04:52] FINAL CONCLUSION — HOLD INCOMPLETE
+  Next:      Not qualified yet. Complete the missing required checks or resolve
+             the listed evidence before release; completed coverage is retained
+             in this record.

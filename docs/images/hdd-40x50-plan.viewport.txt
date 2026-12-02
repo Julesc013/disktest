@@ -1,0 +1,50 @@
+unreported; no unlock, key change or
+erase is performed
+Check model and serial against the
+physical drive.
+Does this model and serial match your
+drive
+[yes] (yes/no): 
+Use the carrier/label brand; Enter keeps
+the detected value.
+Brand/OEM on the physical label
+[SIMVENDOR]: 
+Save a log file [no] (yes/no): no
+File logging off; save the terminal
+buffer if needed.
+
+Procedure for this drive
+------------------------
+  Procedure: HDD procedure - one full
+  zero write with persistence
+  Target:    /dev/sdz | SIMULATED
+  WORKSHOP HDD | serial SIM-SATA-HDD
+ERASES existing partitions and data on
+this drive.
+  Preserve:  Sector format, PI and
+  security/encryption configuration
+1. * Initial identity and health
+    evidence
+2. * Short internal self-test
+3. * Temporary GPT and scratch partition
+4. * Front sample write and comparison
+5. * Temporary ext4 creation and
+    read-only check
+6. * Required temporary metadata cleanup
+7. * One full zero write with
+    persistence
+8. * Final health, coverage and
+    conclusion
+* Required evidence. Listed steps are
+planned, not yet verified.
+  Coverage:  Full zero write: 2 GiB
+  (2,147,484,160 bytes); full readback
+  off
+Written bytes count after persistence; a
+write is not read verification.
+  Finish:    No recognized
+  partition/filesystem signatures
+  Temperature: off; reported values are
+  still recorded
+
+

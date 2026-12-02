@@ -1,0 +1,239 @@
+
+DISKTEST 0.8.3 | SIMULATION - no real device access
+---------------------------------------------------
+2026-12-03 00:04:53 AEDT
+SYNTHETIC: Partition tool absent; independent full coverage remains available,
+missing requirement stays open
+[00:04:53] Checking identity, sector format, health and whether the drive is in
+           use...
+
+Selected drive
+--------------
+  Device:    /dev/sdz
+  Model:     SIMULATED WORKSHOP HDD
+  Serial:    SIM-MISSING-METADATA-TOOLS
+  Type:      HDD / ATA / SATA | 7200 rpm
+  Capacity:  2 GiB (2,147,484,160 bytes)
+  Sectors:   512 logical / 4096 physical bytes
+  Firmware:  SIM1
+  In use:    No mounts/holders; rechecked before work
+  Self-tests: supported
+  Health:    device reports passed
+  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
+  uncorrectable: 0 | Interface CRC errors: 0
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+File logging off; save the terminal buffer if needed.
+
+Procedure for this drive
+------------------------
+  Procedure: HDD procedure - one full zero write with persistence
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial
+             SIM-MISSING-METADATA-TOOLS
+ERASES existing partitions and data on this drive.
+  Preserve:  Sector format, PI and security/encryption configuration
+1. Initial identity and health evidence *
+2. Short internal self-test *
+3. One full zero write with persistence *
+4. Final health, coverage and conclusion *
+* Required evidence. Listed steps are planned, not yet verified.
+Required prepare: UNSUPPORTED - missing tools: parted. Completion cannot PASS
+without it.
+Required steps not available: Front sample write and comparison; Temporary ext4
+creation and read-only check; Required temporary metadata cleanup.
+OFF: requires prepare. Missing required evidence prevents PASS.
+  Coverage:  Full zero write: 2 GiB (2,147,484,160 bytes); full readback off
+Written bytes count after persistence; a write is not read verification.
+  Temperature: off; reported values are still recorded
+Work order confirmed for this procedure.
+Available alternative: Partition refresh uses blockdev --rereadpt followed by
+udev settle; partprobe is unavailable.
+
+Step 1 of 4 - Record starting health and supported native diagnostics.
+----------------------------------------------------------------------
+
+Initial SMART / health evidence
+-------------------------------
+Source: smartctl --json=o -x /dev/sdz (captured response)
+smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
+=== START OF INFORMATION SECTION ===
+Device Model: SIMULATED WORKSHOP HDD
+Serial Number: SIM-MISSING-METADATA-TOOLS
+Firmware Version: SIM1
+User Capacity: 2,147,484,160 bytes
+Sector Sizes: 512 bytes logical, 4096 bytes physical
+Rotation Rate: 7200 rpm
+SMART overall-health self-assessment test result: PASSED
+ID# ATTRIBUTE_NAME          RAW_VALUE
+  5 Reallocated_Sector_Ct   0
+187 Reported_Uncorrect      0
+197 Current_Pending_Sector  0
+198 Offline_Uncorrectable   0
+199 UDMA_CRC_Error_Count    0
+Self-test idle; newest completed result sequence 10
+  Overall health: device reports passed
+  Temperature: 32 C
+  Reallocated sectors: 0
+  Pending sectors: 0
+  Offline uncorrectable: 0
+  Interface CRC errors: 0
+[00:04:53] Collecting additional native reports; missing optional reports are
+           recorded separately from required test coverage.
+Deep controller/inquiry output is available with --output native. Its full
+command responses are retained when debug logging is enabled.
+[00:04:53] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+[00:04:53] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:53] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[00:04:53] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:53] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[00:04:53] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:53] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[00:04:53] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:53] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+Read Capacity results [SYNTHETIC]:
+  Last logical block address=4194304
+  Logical block length=512 bytes
+  Exposed capacity=2147484160 bytes
+[00:04:53] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:53] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[00:04:53] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:53] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[00:04:53] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:53] OK  Stage 1/4 complete.
+
+Step 2 of 4 - Run a short internal drive self-test and wait for a fresh result.
+-------------------------------------------------------------------------------
+short self-test wait: auto, at most 14400 seconds (4.0 hours); no usable device
+estimate.
+[00:04:53] STEP  CMD [SYNTHETIC] smartctl -t short /dev/sdz
+[SYNTHETIC] Device self-test command accepted; completion requires a fresh result.
+[00:04:53] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+short self-test RUNNING; elapsed 0s; 10% complete; ETA unknown
+[00:04:53] Self-test result: Completed without error
+Captured self-test entry (structured native response): {"lifetime_hours": 1011, "num": 1, "remaining_percent": 0, "status": {"string": "Completed without error", "value": 0}, "type": {"string": "Short offline", "value": 1}}
+[00:04:53] OK  Fresh short self-test completed successfully after observed
+               running state
+[00:04:53] OK  Stage 2/4 complete.
+
+Step 3 of 4 - Write zeroes across 2 GiB (2,147,484,160 bytes).
+--------------------------------------------------------------
+[00:04:53] STEP  CMD [SYNTHETIC] dd if=/dev/zero of=/dev/sdz bs=4M iflag=fullblock,count_bytes count=2147484160 conv=fdatasync,nocreat status=progress oflag=direct
+Transfer [SYNTHETIC] [##########] 100.0% 2GiB/2GiB 204.8MiB/s ETA ~0m00s
+512+1 records in
+512+1 records out
+2147484160 bytes (synthetic) copied, 10.000 s, 215 MB/s
+[00:04:53] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:53] STEP  CMD [SYNTHETIC] blockdev --flushbufs /dev/sdz
+[SYNTHETIC] blockdev completed; no hardware operation was performed.
+[00:04:53] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:53] STEP  CMD [SYNTHETIC] sg_sync /dev/sg77
+[SYNTHETIC] sg_sync completed; no hardware operation was performed.
+[00:04:53] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:53] OK  Stage 3/4 complete.
+
+Step 4 of 4 - Check final health and errors; report completed coverage and
+result.
+--------------------------------------------------------------------------------
+
+Final SMART / health evidence
+-----------------------------
+Source: smartctl --json=o -x /dev/sdz (captured response)
+smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
+=== START OF INFORMATION SECTION ===
+Device Model: SIMULATED WORKSHOP HDD
+Serial Number: SIM-MISSING-METADATA-TOOLS
+Firmware Version: SIM1
+User Capacity: 2,147,484,160 bytes
+Sector Sizes: 512 bytes logical, 4096 bytes physical
+Rotation Rate: 7200 rpm
+SMART overall-health self-assessment test result: PASSED
+ID# ATTRIBUTE_NAME          RAW_VALUE
+  5 Reallocated_Sector_Ct   0
+187 Reported_Uncorrect      0
+197 Current_Pending_Sector  0
+198 Offline_Uncorrectable   0
+199 UDMA_CRC_Error_Count    0
+Self-test idle; newest completed result sequence 11
+  Overall health: device reports passed
+  Temperature: 32 C
+  Reallocated sectors: 0
+  Pending sectors: 0
+  Offline uncorrectable: 0
+  Interface CRC errors: 0
+[00:04:53] Health comparison: no new issue found in the checked fields
+[00:04:53] Collecting additional native reports; missing optional reports are
+           recorded separately from required test coverage.
+Deep controller/inquiry output is available with --output native. Its full
+command responses are retained when debug logging is enabled.
+[00:04:53] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+[00:04:53] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:53] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[00:04:53] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:53] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[00:04:53] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:53] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[00:04:53] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:53] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+Read Capacity results [SYNTHETIC]:
+  Last logical block address=4194304
+  Logical block length=512 bytes
+  Exposed capacity=2147484160 bytes
+[00:04:53] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:53] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[00:04:53] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:53] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[00:04:53] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:53] OK  Stage 4/4 complete.
+
+Test result
+------------
+  Result:    HOLD INCOMPLETE
+  Device:    /dev/sdz | SYNTHETIC SIMULATION
+  Identity:  SIMULATED WORKSHOP HDD | SIM-MISSING-METADATA-TOOLS
+  Procedure: HDD procedure - one full zero write with persistence
+  Steps:     4 complete / 4 planned | elapsed 0.0s
+  Native time: 0.0s active; 0.0s paused (including discovery commands)
+  Temperature guard: off — temperatures recorded; no thermal pauses/stops
+  Temperature: peak observed 32.0C across 5 readings; 0.0s cooling wait
+  Still required: Temporary ext4 creation and read-only check; Front sample
+                  write and comparison; Temporary GPT and scratch partition;
+                  Required temporary metadata cleanup
+Verified coverage and condition
+  Full zero write: COMPLETE — 2,147,484,160 bytes; persistence barriers
+                   completed
+  Logical reads: 0 / 2,147,484,160 unique bytes
+  Full readback: not selected; a zero write does not prove readback
+  Payload:   2,147,484,160 unique bytes written; 0 compared; 2,147,484,160
+             persisted
+  Internal tests: short fresh completion verified
+  Final state: unpartitioned; full exposed range zero-written and persistence
+               barriers completed; no full readback claimed
+
+Health: before → after
+----------------------
+  Overall health: PASS → PASS
+  Temperature C: 32 → 32
+Other reported counters unchanged; full native evidence above. Existing defects
+remain findings below.
+
+Stage results
+-------------
+COMPLETE baseline 0.0s Initial identity and health evidence
+COMPLETE short 0.0s Short internal self-test
+COMPLETE zero 0.0s One full zero write with persistence
+COMPLETE post 0.0s Final health, coverage and conclusion
+Procedure note: Partition refresh uses blockdev --rereadpt followed by udev
+settle; partprobe is unavailable.
+  Work order: checked by operator; technical result and company acceptance
+              remain distinct
+  Evidence:  Logging off; save the terminal buffer if required
+Coverage refers to exposed logical addresses. It does not certify future
+reliability, inaccessible media, sanitization or end-to-end protection tags.
+
+Final disposition
+-----------------
+  Target:    /dev/sdz | SIM-MISSING-METADATA-TOOLS
+[00:04:53] FINAL CONCLUSION — HOLD INCOMPLETE
+  Next:      Not qualified yet. Complete the missing required checks or resolve
+             the listed evidence before release; completed coverage is retained
+             in this record.

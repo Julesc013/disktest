@@ -1,0 +1,25 @@
+--------------
+  Device:    /dev/sdz
+  Model:     SIMULATED WORKSHOP HDD
+  Serial:    SIM-SATA-HDD
+  Type:      HDD / ATA / SATA | 7200 rpm
+  Capacity:  2 GiB (2,147,484,160 bytes)
+  Sectors:   512 logical / 4096 physical
+  bytes
+  Firmware:  SIM1
+  In use:    No mounts/holders;
+  rechecked before work
+  Self-tests: supported
+  Health:    device reports passed
+  Temperature: 32 C | Reallocated
+  sectors: 0 | Pending sectors: 0 |
+  Offline uncorrectable: 0 | Interface
+  CRC errors: 0
+Security/encryption configuration:
+unreported; no unlock, key change or
+erase is performed
+Check model and serial against the
+physical drive.
+Does this model and serial match your
+drive
+[yes] (yes/no): 

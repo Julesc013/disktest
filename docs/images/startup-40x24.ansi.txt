@@ -1,13 +1,13 @@
 
-[1;36mDISKTEST 0.8.2 | SIMULATION - no real
+[1;36mDISKTEST 0.8.3 | SIMULATION - no real
 device access[0m
 [2m----------------------------------------[0m
-[2m2026-12-02 20:49:21 AEDT[0m
+[2m2026-12-03 00:04:36 AEDT[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata,
 sample, one full zero write
 Device (for example sda or nvme0n1)
 [1;36m[/dev/sdz]: [0m
-[2m[20:49:21] [0mChecking identity, sector
+[2m[00:04:36] [0mChecking identity, sector
   format, health and whether the drive
   is in use...
 
@@ -41,6 +41,7 @@ Use the carrier/label brand; Enter keeps
 the detected value.
 Brand/OEM on the physical label
 [1;36m[SIMVENDOR]: [0m
+[1;36mSave a log file [no] (yes/no): [0mno
 [2mFile logging off; save the terminal
 buffer if needed.[0m
 
@@ -54,18 +55,18 @@ buffer if needed.[0m
 this drive.[0m
 [1;36m  Preserve:  [0m[2mSector format, PI and[0m
 [2m  security/encryption configuration[0m
-1. Initial identity and health evidence
-    *
-2. Short internal self-test *
-[1m3. Temporary GPT and scratch partition *[0m
-[1m4. Front sample write and comparison *[0m
-[1m5. Temporary ext4 creation and read-only
-    check *[0m
-[1m6. Required temporary metadata cleanup *[0m
-[1m7. One full zero write with persistence
-    *[0m
-8. Final health, coverage and conclusion
-    *
+1. * Initial identity and health
+    evidence
+2. * Short internal self-test
+[1m3. * Temporary GPT and scratch partition[0m
+[1m4. * Front sample write and comparison[0m
+[1m5. * Temporary ext4 creation and
+    read-only check[0m
+[1m6. * Required temporary metadata cleanup[0m
+[1m7. * One full zero write with
+    persistence[0m
+8. * Final health, coverage and
+    conclusion
 [2m* Required evidence. Listed steps are
 planned, not yet verified.[0m
 [1;36m  Coverage:  [0m[1mFull zero write: 2 GiB[0m
@@ -108,8 +109,8 @@ edit | commands[0m
 [1;36m   1  [0m[1mSelf-tests: short[0m
 [1;36m   2  [0m[1mVerified sample size: 1 GiB[0m
 [1;36m   3  [0m[1mTemporary partition: 1 GiB[0m
-[1;36m   4  [0m[1mCoverage / read performance: read[0m
-[1m      off; compare off[0m
+[1;36m   4  [0m[1mAdditional full reads: read off;[0m
+[1m      compare off[0m
 [1;36m   5  [0m[1mFinal SSD discard: unavailable[0m
 [1;36m   6  [0m[1mIndividual steps: edit selections[0m
 [1m      and parameters[0m
@@ -120,47 +121,14 @@ edit | commands[0m
 [1;36m   9  [0m[1mAutomatic investigation: auto[0m
 [1;36m  10  [0m[1mTemperature safeguards: off[0m
 [1;36mOUTPUT[0m
-[1;36m  11  [0m[1mDisplay detail: readable[0m
+[1;36m  11  [0m[1mDisplay detail: normal[0m
 [1;36m  12  [0m[1mLog detail: debug; logging off[0m
 [1;36m  13  [0m[1mProgress display: auto[0m
 
 [1;36m   0  [0m[1mReturn to plan: Enter[0m
 [1;36mSetting [0]: [0m
-
-[1;36mProcedure for this drive[0m
-[2m------------------------[0m
-[1;36m  Procedure: [0m[1mHDD procedure - one full[0m
-[1m  zero write with persistence[0m
-[1;36m  Target:    [0m[1m/dev/sdz | SIMULATED[0m
-[1m  WORKSHOP HDD | serial SIM-SATA-HDD[0m
-[1;31mERASES existing partitions and data on
-this drive.[0m
-[1;36m  Preserve:  [0m[2mSector format, PI and[0m
-[2m  security/encryption configuration[0m
-1. Initial identity and health evidence
-    *
-2. Short internal self-test *
-[1m3. Temporary GPT and scratch partition *[0m
-[1m4. Front sample write and comparison *[0m
-[1m5. Temporary ext4 creation and read-only
-    check *[0m
-[1m6. Required temporary metadata cleanup *[0m
-[1m7. One full zero write with persistence
-    *[0m
-8. Final health, coverage and conclusion
-    *
-[2m* Required evidence. Listed steps are
-planned, not yet verified.[0m
-[1;36m  Coverage:  [0m[1mFull zero write: 2 GiB[0m
-[1m  (2,147,484,160 bytes); full readback
-  off[0m
-[2mWritten bytes count after persistence; a
-write is not read verification.[0m
-[1;36m  Finish:    [0mNo recognized
-  partition/filesystem signatures
-[1;36m  Temperature: [0m[2moff; reported values are[0m
-[2m  still recorded[0m
-[2mWork order confirmed for this procedure.[0m
+[2mPlan unchanged. Type plan to display it
+again.[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED[0m
 [1m  WORKSHOP HDD | SIM-SATA-HDD[0m
 [1;31mERASES existing partitions and data on
@@ -172,6 +140,6 @@ edit | commands[0m
 [1;36mStart this procedure [no]: [0mno
 Declined. No qualification stage
 executed.
-[2m[20:49:21] [0m[1;33m[0m[1;33mFINAL CONCLUSION — NOT[0m
+[2m[00:04:36] [0m[1;33m[0m[1;33mFINAL CONCLUSION — NOT[0m
 [1;33m  STARTED — operator declined; no
   workload executed[0m

@@ -1,0 +1,157 @@
+
+DISKTEST 0.8.1 | SIMULATION - no real device access
+---------------------------------------------------
+2026-12-03 00:04:56 AEDT
+Display: normal. Progress: auto. File logging is optional and selected
+separately.
+SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
+Device (for example sda or nvme0n1) [/dev/sdz]: 
+[00:04:56] Checking identity, sector format, health and whether the drive is in
+           use...
+
+Selected drive
+--------------
+  Device:    /dev/sdz
+  Model:     SIMULATED WORKSHOP HDD
+  Serial:    SIM-SATA-HDD
+  Type:      HDD / ATA / SATA | 7200 rpm
+  Capacity:  2 GiB (2,147,484,160 bytes)
+  Sectors:   512 logical / 4096 physical bytes
+  Firmware:  SIM1
+  In use:    No mounts/holders; rechecked before work
+  Self-tests: supported
+  Overall health: device reports passed | Temperature: 32 C | Reallocated
+  sectors: 0 | Pending sectors: 0 | Offline uncorrectable: 0 | Interface CRC
+  errors: 0
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+Check the serial against the physical drive. Choose no/back to select a
+different device.
+Does this model and serial match your drive [yes] (yes/no): 
+Enter the carrier/label brand, e.g. Dell, HP/HPE, EMC or Sun. An Intel model
+sold by Dell can correctly have Dell here. This does not alter measured hardware
+identity.
+Brand/OEM on the physical label [SIMVENDOR]: 
+Optional. The screen stays at normal detail; an enabled log defaults to debug
+detail, including commands and machine evidence.
+Save a log file [no] (yes/no): no
+File logging off. The terminal buffer remains available to save.
+
+Procedure for this drive
+------------------------
+  Procedure: HDD procedure - one full zero write with persistence
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD
+ERASES existing partitions and data on this drive.
+  Preserve:  Sector format, PI configuration and security/encryption
+             configuration
+Steps are derived from this drive and the integrated workshop rules.
+1. ON Initial identity and health evidence *
+2. ON Short internal self-test *
+3. ON Temporary GPT and scratch partition *
+4. ON Front sample write and comparison *
+5. ON Temporary ext4 creation and read-only check *
+6. ON Required temporary metadata cleanup *
+7. ON One full zero write with persistence *
+8. ON Final health, coverage and conclusion *
+* Required evidence; ON means planned, not yet verified.
+Full readback not selected; the write is not a read verification. Extended
+self-test: off.
+Coverage: 2,147,484,160 bytes (2 GiB); written bytes count only after
+persistence succeeds.
+Finish: no recognized partition/filesystem signatures. Payload state is stated
+in the final result.
+Internal tests: short ON; long OFF.
+Final discard: off/unavailable. Removal: none.
+short self-test wait: auto, at most 14400 seconds (4.0 hours); no usable device
+estimate.
+Identity/use/health checks remain active. Automatic bounded investigation is
+auto. Partial changes are not rolled back.
+Work order: confirmation required before any test.
+Start: yes/no | investigate | exceptions | commands | edit | settings | back.
+Default: no.
+  Temperature guard: off — observation only; no temperature-triggered pause or
+                     stop
+Reported temperatures remain in health evidence and the final summary. No
+temperature-triggered cooling wait or workload stop; drive-reported health
+warnings remain visible.
+
+Work-order check
+----------------
+Confirm these facts against the work order and physical drive:
+1. The QO specifications and additional instructions have been reviewed.
+2. The drive part/carrier matches those specifications and required
+   compatibility checks.
+3. This Linux bench is an allowed test environment for this part's intended
+   system. Dedicated storage/SAN parts need their specified storage system.
+4. All locally required tests are included in the stated requirements.
+   Unavailable or skipped required checks remain outstanding; add any extra QO
+   tests before Start.
+Are all these work-order checks complete [unsure] (yes/no/unsure): yes
+Work-order checks: confirmed by the operator for the procedure above.
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
+ERASES existing partitions and data on this drive.
+Choices: yes / no / investigate / exceptions / commands / edit / settings / back
+Start this procedure [no]: settings
+
+Optional test settings
+----------------------
+1 Self-tests: short
+2 Sample size: 1 GiB
+3 Temporary partition size: 1 GiB
+4 Final SSD discard: off
+5 Pause after stages: off
+6 Timing
+7 Display detail: normal
+8 Return to plan
+9 Log detail: debug
+10 Progress: auto
+11 Automatic investigation: auto
+12 Edit individual steps
+13 Coverage and read performance
+14 Temperature safeguards: off
+Setting [8] (1/2/3/4/5/6/7/8/9/10/11/12/13/14): 
+
+Procedure for this drive
+------------------------
+  Procedure: HDD procedure - one full zero write with persistence
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD
+ERASES existing partitions and data on this drive.
+  Preserve:  Sector format, PI configuration and security/encryption
+             configuration
+Steps are derived from this drive and the integrated workshop rules.
+1. ON Initial identity and health evidence *
+2. ON Short internal self-test *
+3. ON Temporary GPT and scratch partition *
+4. ON Front sample write and comparison *
+5. ON Temporary ext4 creation and read-only check *
+6. ON Required temporary metadata cleanup *
+7. ON One full zero write with persistence *
+8. ON Final health, coverage and conclusion *
+* Required evidence; ON means planned, not yet verified.
+Full readback not selected; the write is not a read verification. Extended
+self-test: off.
+Coverage: 2,147,484,160 bytes (2 GiB); written bytes count only after
+persistence succeeds.
+Finish: no recognized partition/filesystem signatures. Payload state is stated
+in the final result.
+Internal tests: short ON; long OFF.
+Final discard: off/unavailable. Removal: none.
+short self-test wait: auto, at most 14400 seconds (4.0 hours); no usable device
+estimate.
+Identity/use/health checks remain active. Automatic bounded investigation is
+auto. Partial changes are not rolled back.
+Work order: operator-confirmed for this procedure.
+Start: yes/no | investigate | exceptions | commands | edit | settings | back.
+Default: no.
+  Temperature guard: off — observation only; no temperature-triggered pause or
+                     stop
+Reported temperatures remain in health evidence and the final summary. No
+temperature-triggered cooling wait or workload stop; drive-reported health
+warnings remain visible.
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
+ERASES existing partitions and data on this drive.
+Choices: yes / no / investigate / exceptions / commands / edit / settings / back
+Start this procedure [no]: no
+Declined. No qualification stage executed.
+[00:04:56] FINAL CONCLUSION — NOT STARTED — operator declined; no workload
+           executed

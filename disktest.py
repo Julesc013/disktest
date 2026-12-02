@@ -7196,7 +7196,10 @@ def print_plan(device, config, policy, steps, ui, commands=False):
     for reason in list(dict.fromkeys(policy.reasons + policy.limitations + policy.notes)):
         ui.text("Review: " + reason, role="warning")
     for i, step in enumerate(steps, 1):
-        ui.text("%2d. %s%s" % (i, step.title, " *" if step.required else ""),
+        # A trailing required marker can otherwise occupy a line by itself on
+        # narrow terminals. Keep it with the numbered title in the compact view.
+        title = ("* " + step.title if ui.width < 60 else step.title + " *") if step.required else step.title
+        ui.text("%2d. %s" % (i, title),
                 role="strong" if step.mutation else None)
     ui.text("* Required evidence. Listed steps are planned, not yet verified.", role="secondary")
     states = operation_states(device, config, policy)
@@ -7837,15 +7840,16 @@ def settings_menu(config, device, ui):
         elif choice == "6":
             edit_steps(config, device, ui)
         elif choice == "4":
-            changed = edit_boolean_setting(config, "full_read_required", "Require a full logical read", ui,
-                hint="HDD defaults to one full zero write. A full read adds another complete pass; SSD already reads by default.")
-            if not changed:
-                show_menu = False
-                continue
-            if derive_policy(device, config).profile == "hdd":
-                edit_boolean_setting(config, "full_compare", "Add full zero readback/comparison", ui)
             if device.media == "ssd":
                 settings_submenu(config, device, ui, "Full-read performance", ("read_engine", "read_depth"))
+            else:
+                changed = edit_boolean_setting(config, "full_read_required", "Require a full logical read", ui,
+                    hint="HDD defaults to one full zero write. A full read adds another complete pass.")
+                if not changed:
+                    show_menu = False
+                    continue
+                if derive_policy(device, config).profile == "hdd":
+                    edit_boolean_setting(config, "full_compare", "Add full zero readback/comparison", ui)
         elif choice == "10":
             changed = edit_setting(config, "max_temperature", device, ui)
             if changed and config.max_temperature != 0:

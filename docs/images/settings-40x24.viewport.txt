@@ -1,0 +1,24 @@
+Optional test settings
+----------------------
+TEST COVERAGE
+   1  Self-tests: short
+   2  Verified sample size: 1 GiB
+   3  Temporary partition: 1 GiB
+   4  Additional full reads: read off;
+      compare off
+   5  Final SSD discard: unavailable
+   6  Individual steps: edit selections
+      and parameters
+RUN CONTROLS
+   7  Pause after stages: off
+   8  Timing / deadlines: adjust waits
+      and intervals
+   9  Automatic investigation: auto
+  10  Temperature safeguards: off
+OUTPUT
+  11  Display detail: normal
+  12  Log detail: debug; logging off
+  13  Progress display: auto
+
+   0  Return to plan: Enter
+Setting [0]: 

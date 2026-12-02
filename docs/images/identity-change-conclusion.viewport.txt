@@ -1,0 +1,50 @@
+  Steps:     2 complete / 8 planned | elapsed 0.0s
+  Native time: 0.0s active; 0.0s paused (including discovery commands)
+  Temperature guard: off — temperatures recorded; no thermal pauses/stops
+  Temperature: peak observed 32.0C across 5 readings; 0.0s cooling wait
+  Still required: Temporary ext4 creation and read-only check; Front sample
+                  write and comparison; Final health, coverage and conclusion;
+                  Temporary GPT and scratch partition; Required temporary
+                  metadata cleanup; One full zero write with persistence
+Verified coverage and condition
+  Full zero write: not completed
+  Logical reads: 0 / 2,147,484,160 unique bytes
+  Full readback: not selected; a zero write does not prove readback
+  Payload:   0 unique bytes written; 0 compared; 0 persisted
+  Internal tests: short fresh completion verified
+  Final state: mutation attempted; previous contents may have changed;
+               completion/cleanup not yet established; incomplete operation:
+               partial changes possible; no rollback
+  Final health: not established; baseline is not a final condition report
+
+Stage results
+-------------
+COMPLETE baseline 0.0s Initial identity and health evidence
+COMPLETE short 0.0s Short internal self-test
+STOPPED prepare 0.0s Temporary GPT and scratch partition
+NOT RUN front 0.0s Front sample write and comparison
+NOT RUN filesystem 0.0s Temporary ext4 creation and read-only check
+NOT RUN teardown 0.0s Required temporary metadata cleanup
+NOT RUN zero 0.0s One full zero write with persistence
+NOT RUN post 0.0s Final health, coverage and conclusion
+[00:04:54] NOTE  Failure: Synthetic target identity/instance changed; binding
+                 invalidated before next operation
+[00:04:54] NOTE  Limitation: Investigation incomplete: Original target binding
+                 changed; replacement-device evidence is not attributed to this
+                 test
+[00:04:54] NOTE  An incomplete operation may have transferred additional bytes.
+                 Those bytes are not credited; partial changes have no automatic
+                 rollback.
+  Work order: checked by operator; technical result and company acceptance
+              remain distinct
+  Evidence:  Logging off; save the terminal buffer if required
+Coverage refers to exposed logical addresses. It does not certify future
+reliability, inaccessible media, sanitization or end-to-end protection tags.
+
+Final disposition
+-----------------
+  Target:    /dev/sdz | SIM-IDENTITY-CHANGE
+[00:04:54] FINAL CONCLUSION — STOPPED UNSAFE
+  Next:      Resolve the target identity, ownership or safety conflict, then
+             review a fresh procedure before starting further work.
+

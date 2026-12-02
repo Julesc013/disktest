@@ -1,0 +1,163 @@
+
+DISKTEST 0.8.3 | SIMULATION - no real device access
+---------------------------------------------------
+2026-12-03 00:04:55 AEDT
+SYNTHETIC: Synthetic HDD at 65C; default observation-only mode completes the
+full zero write
+[00:04:55] Checking identity, sector format, health and whether the drive is in
+           use...
+
+Selected drive
+--------------
+  Device:    /dev/sdz
+  Model:     SIMULATED WORKSHOP HDD
+  Serial:    SIM-HOT-HDD
+  Type:      HDD / ATA / SATA | 7200 rpm
+  Capacity:  2 GiB (2,147,484,160 bytes)
+  Sectors:   512 logical / 4096 physical bytes
+  Firmware:  SIM1
+  In use:    No mounts/holders; rechecked before work
+  Self-tests: supported
+  Health:    device reports passed
+  Temperature: 65 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
+  uncorrectable: 0 | Interface CRC errors: 0
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+File logging off; save the terminal buffer if needed.
+
+Procedure for this drive
+------------------------
+  Procedure: HDD procedure - one full zero write with persistence
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-HOT-HDD
+ERASES existing partitions and data on this drive.
+  Preserve:  Sector format, PI and security/encryption configuration
+1. Initial identity and health evidence *
+2. Short internal self-test *
+3. Temporary GPT and scratch partition *
+4. Front sample write and comparison *
+5. Temporary ext4 creation and read-only check *
+6. Required temporary metadata cleanup *
+7. One full zero write with persistence *
+8. Final health, coverage and conclusion *
+* Required evidence. Listed steps are planned, not yet verified.
+  Coverage:  Full zero write: 2 GiB (2,147,484,160 bytes); full readback off
+Written bytes count after persistence; a write is not read verification.
+  Finish:    No recognized partition/filesystem signatures
+  Temperature: stop at 55.0 C — operator setting
+Work order confirmed for this procedure.
+[00:04:55] STEP  CMD [SYNTHETIC] fio --version
+fio-3.38
+[00:04:55] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:55] NOTE  Progression stopped. No automatic cleanup, reset, format or
+                 write retry.
+[00:04:55] STOP  Temperature 65.0C reached the 55.0C stop threshold
+[00:04:55] Automatic investigation: one bounded set of read-only health and
+           protocol queries.
+
+Read-only investigation evidence
+--------------------------------
+Source: smartctl --json=o -x /dev/sdz (captured response)
+smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
+=== START OF INFORMATION SECTION ===
+Device Model: SIMULATED WORKSHOP HDD
+Serial Number: SIM-HOT-HDD
+Firmware Version: SIM1
+User Capacity: 2,147,484,160 bytes
+Sector Sizes: 512 bytes logical, 4096 bytes physical
+Rotation Rate: 7200 rpm
+SMART overall-health self-assessment test result: PASSED
+ID# ATTRIBUTE_NAME          RAW_VALUE
+  5 Reallocated_Sector_Ct   0
+187 Reported_Uncorrect      0
+197 Current_Pending_Sector  0
+198 Offline_Uncorrectable   0
+199 UDMA_CRC_Error_Count    0
+Self-test idle; newest completed result sequence 10
+Temperature: 65 Celsius [SYNTHETIC]
+  Overall health: device reports passed
+  Temperature: 65 C
+  Reallocated sectors: 0
+  Pending sectors: 0
+  Offline uncorrectable: 0
+  Interface CRC errors: 0
+[00:04:55] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+[00:04:55] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:55] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[00:04:55] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:55] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[00:04:55] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:55] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[00:04:55] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:55] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+Read Capacity results [SYNTHETIC]:
+  Last logical block address=4194304
+  Logical block length=512 bytes
+  Exposed capacity=2147484160 bytes
+[00:04:55] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:55] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[00:04:55] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:55] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[00:04:55] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[00:04:55] NOTE  Disposition: preserve this record, inspect the recorded
+                 status/sense evidence, and re-audit before a new run. Partial
+                 destructive stages are never automatically resumed.
+
+Test result
+------------
+  Result:    HOLD INCOMPLETE — THERMAL
+  Device:    /dev/sdz | SYNTHETIC SIMULATION
+  Identity:  SIMULATED WORKSHOP HDD | SIM-HOT-HDD
+  Procedure: HDD procedure - one full zero write with persistence
+  Thermal action: Resolve the reported temperature condition and obtain fresh
+                  clear health evidence before restarting; an aggregate sensor
+                  alone cannot clear a critical flag
+  Steps:     0 complete / 8 planned | elapsed 0.0s
+  Native time: 0.0s active; 0.0s paused (including discovery commands)
+  Temperature guard: 55 — configured safeguards enabled
+  Temperature: peak observed 65.0C across 3 readings; 0.0s cooling wait
+  Still required: Initial identity and health evidence; Temporary ext4 creation
+                  and read-only check; Front sample write and comparison; Final
+                  health, coverage and conclusion; Temporary GPT and scratch
+                  partition; Short internal self-test; Required temporary
+                  metadata cleanup; One full zero write with persistence
+Verified coverage and condition
+  Full zero write: not completed
+  Logical reads: 0 / 2,147,484,160 unique bytes
+  Full readback: not selected; a zero write does not prove readback
+  Payload:   0 unique bytes written; 0 compared; 0 persisted
+  Internal tests: no fresh successful completion credited
+  Final state: unchanged / not established
+
+Health: before → after
+----------------------
+  Overall health: PASS → PASS
+  Temperature C: 65 → 65
+Other reported counters unchanged; full native evidence above. Existing defects
+remain findings below.
+
+Stage results
+-------------
+NOT RUN baseline 0.0s Initial identity and health evidence
+NOT RUN short 0.0s Short internal self-test
+NOT RUN prepare 0.0s Temporary GPT and scratch partition
+NOT RUN front 0.0s Front sample write and comparison
+NOT RUN filesystem 0.0s Temporary ext4 creation and read-only check
+NOT RUN teardown 0.0s Required temporary metadata cleanup
+NOT RUN zero 0.0s One full zero write with persistence
+NOT RUN post 0.0s Final health, coverage and conclusion
+[00:04:55] NOTE  Failure: Temperature 65.0C reached the 55.0C stop threshold
+Procedure note: One bounded read-only investigation completed; its findings do
+not erase the original stopped stage
+  Work order: checked by operator; technical result and company acceptance
+              remain distinct
+  Evidence:  Logging off; save the terminal buffer if required
+Coverage refers to exposed logical addresses. It does not certify future
+reliability, inaccessible media, sanitization or end-to-end protection tags.
+
+Final disposition
+-----------------
+  Target:    /dev/sdz | SIM-HOT-HDD
+[00:04:55] FINAL CONCLUSION — HOLD INCOMPLETE — THERMAL
+  Next:      Not qualified yet. Complete the missing required checks or resolve
+             the listed evidence before release; completed coverage is retained
+             in this record.

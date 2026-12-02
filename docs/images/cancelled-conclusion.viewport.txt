@@ -1,0 +1,50 @@
+             2,146,435,584 persisted
+  Internal tests: short fresh completion verified
+  Final state: unpartitioned; verified tail sample payload remains; no
+               sanitization claim; interrupted operation: partial changes
+               possible; no rollback
+
+Health: before → after
+----------------------
+  Overall health: PASS → PASS
+  Temperature C: 32 → 32
+Other reported counters unchanged; full native evidence above. Existing defects
+remain findings below.
+
+Stage results
+-------------
+COMPLETE baseline 0.0s Initial identity and health evidence
+COMPLETE short 0.0s Short internal self-test
+COMPLETE prepare 0.0s Temporary GPT and scratch partition
+COMPLETE front 0.0s Front sample write and comparison
+COMPLETE filesystem 0.0s Temporary ext4 creation and read-only check
+COMPLETE teardown 0.0s Required temporary metadata cleanup
+COMPLETE tail 0.0s Tail sample write and comparison
+INTERRUPTED read 0.0s One full logical read
+NOT RUN post 0.0s Final health, coverage and conclusion
+[00:04:54] NOTE  Failure: Command stopped or deadline reached; its stage is
+                 incomplete
+F001 UNRESOLVED [operator]: Command stopped or deadline reached; its stage is
+incomplete
+Procedure note: Full reads use the verified Flexible I/O Tester; engine/depth
+are printed in the exact command. A compiled async engine can still be
+unavailable on this kernel.
+Procedure note: One bounded read-only investigation completed; its findings do
+not erase the original stopped stage
+[00:04:54] NOTE  An incomplete operation may have transferred additional bytes.
+                 Those bytes are not credited; partial changes have no automatic
+                 rollback.
+  Work order: checked by operator; technical result and company acceptance
+              remain distinct
+  Evidence:  Logging off; save the terminal buffer if required
+Coverage refers to exposed logical addresses. It does not certify future
+reliability, inaccessible media, sanitization or end-to-end protection tags.
+
+Final disposition
+-----------------
+  Target:    /dev/sdz | SIM-CANCEL
+[00:04:54] FINAL CONCLUSION — HOLD INCOMPLETE — INTERRUPTED
+  Next:      Not qualified yet. Complete the missing required checks or resolve
+             the listed evidence before release; completed coverage is retained
+             in this record.
+

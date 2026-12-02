@@ -1,0 +1,50 @@
+Add full zero readback/comparison [no] (yes/no): 
+
+Optional test settings
+----------------------
+TEST COVERAGE
+   1  Self-tests                   short
+   2  Verified sample size         1 GiB
+   3  Temporary partition          1 GiB
+   4  Additional full reads        read off; compare off
+   5  Final SSD discard            unavailable
+   6  Individual steps             edit selections and parameters
+RUN CONTROLS
+   7  Pause after stages           off
+   8  Timing / deadlines           adjust waits and intervals
+   9  Automatic investigation      auto
+  10  Temperature safeguards       off
+OUTPUT
+  11  Display detail               normal
+  12  Log detail                   debug; logging off
+  13  Progress display             auto
+
+   0  Return to plan               Enter
+Setting [0]: 5
+Final discard is unavailable for this drive under the applicable restrictions.
+HP/HPE discard remains prohibited. No setting changed.
+Setting [0]: 6
+
+Edit procedure steps
+--------------------
+1. ON Initial identity and health evidence *
+2. ON Short internal self-test *
+3. ON Temporary GPT and scratch partition *
+4. ON Front sample write and comparison *
+5. ON Temporary ext4 creation and read-only check *
+6. ON Required temporary metadata cleanup *
+7. ON One full zero write with persistence *
+8. OFF Full zero readback and comparison
+9. OFF Tail sample write and comparison
+10. OFF One full logical read
+11. OFF Extended internal self-test
+12. PROHIBITED Optional final deallocation
+    discard is only available for an eligible SSD
+13. ON Final health, coverage and conclusion *
+14. OFF Approved local SCSI detach
+* Required evidence. Turning a required test off leaves HOLD INCOMPLETE.
+   0  Return to plan               Enter
+Step number, or done [0]: 2
+auto follows this drive's procedure. off omits the test but does not erase its
+required evidence. Dependencies are updated in the plan.
+short selection [auto] (auto/on/off): 

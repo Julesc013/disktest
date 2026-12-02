@@ -1,0 +1,50 @@
+  Device:    /dev/sdz | SYNTHETIC SIMULATION
+  Identity:  SIMULATED WORKSHOP HDD | SIM-MISSING-METADATA-TOOLS
+  Procedure: HDD procedure - one full zero write with persistence
+  Steps:     4 complete / 4 planned | elapsed 0.0s
+  Native time: 0.0s active; 0.0s paused (including discovery commands)
+  Temperature guard: off — temperatures recorded; no thermal pauses/stops
+  Temperature: peak observed 32.0C across 5 readings; 0.0s cooling wait
+  Still required: Temporary ext4 creation and read-only check; Front sample
+                  write and comparison; Temporary GPT and scratch partition;
+                  Required temporary metadata cleanup
+Verified coverage and condition
+  Full zero write: COMPLETE — 2,147,484,160 bytes; persistence barriers
+                   completed
+  Logical reads: 0 / 2,147,484,160 unique bytes
+  Full readback: not selected; a zero write does not prove readback
+  Payload:   2,147,484,160 unique bytes written; 0 compared; 2,147,484,160
+             persisted
+  Internal tests: short fresh completion verified
+  Final state: unpartitioned; full exposed range zero-written and persistence
+               barriers completed; no full readback claimed
+
+Health: before → after
+----------------------
+  Overall health: PASS → PASS
+  Temperature C: 32 → 32
+Other reported counters unchanged; full native evidence above. Existing defects
+remain findings below.
+
+Stage results
+-------------
+COMPLETE baseline 0.0s Initial identity and health evidence
+COMPLETE short 0.0s Short internal self-test
+COMPLETE zero 0.0s One full zero write with persistence
+COMPLETE post 0.0s Final health, coverage and conclusion
+Procedure note: Partition refresh uses blockdev --rereadpt followed by udev
+settle; partprobe is unavailable.
+  Work order: checked by operator; technical result and company acceptance
+              remain distinct
+  Evidence:  Logging off; save the terminal buffer if required
+Coverage refers to exposed logical addresses. It does not certify future
+reliability, inaccessible media, sanitization or end-to-end protection tags.
+
+Final disposition
+-----------------
+  Target:    /dev/sdz | SIM-MISSING-METADATA-TOOLS
+[00:04:53] FINAL CONCLUSION — HOLD INCOMPLETE
+  Next:      Not qualified yet. Complete the missing required checks or resolve
+             the listed evidence before release; completed coverage is retained
+             in this record.
+

@@ -76,7 +76,7 @@ The attestation must still be valid when a new plan starts. `approve_plan()` act
 
 | Work area | Start with these symbols | Responsibility |
 | --- | --- | --- |
-| Invocation and review | `argument_parser`, `validate_config`, `audit_settings`, `_run_main`, `main` | User input, default selection, work-order review, plan loop, entry/exit |
+| Invocation and review | `SettingSpec`, `SETTING_SPECS`, `argument_parser`, `validate_config`, `audit_settings`, `_run_main`, `main` | Shared typed settings, validated input, work-order review, plan loop, entry/exit |
 | Presentation | `UI`, `display_cells`, `wrap_cells`, `print_device_card`, `print_plan`, `print_command_detail` | Semantic emphasis, responsive width, prompts, progress, native evidence |
 | Optional log | `EvidenceLog`, `log_directory_guard`, `checkpoint_log`, `configure_logging` | Safe file creation, backing-storage checks, bounded writer supervision, record finalization |
 | Native process control | `Runner`, `CommandOutputCapture`, `supervised_io`, `owned_group_states`, `FioJSONStream` | Launch, bounded output decoding, progress, deadlines, pause/cancel, worker exit, local blocking I/O |
@@ -129,7 +129,7 @@ Interactive Ctrl-C requests a status/pause decision. A stoppable transfer worker
 
 ### A display or performance preference
 
-Extend the typed parser and appropriate choice/range definitions, then the CLI/editor path. Preferences must remain unable to persist a target, destructive consent, a procedure skip, or an exception. Add a test that an invalid value is rejected before device work and a test that changing a presentation-only value does not grant new effects.
+Extend `SETTING_SPECS` for reusable non-authority preferences so CLI defaults/parsing, simple interactive editing, help and the persistence allowlist share the same definition. Keep operation-local effects and conditional multi-field choices explicit. Preferences must remain unable to persist a target, destructive consent, a procedure skip, or an exception. Validate the candidate configuration, including effective step-local settings, before changing the live configuration. Add a test that an invalid combination is rejected before device work and a test that changing a presentation-only value does not grant new effects.
 
 ### A company rule or specialist destination
 
@@ -163,7 +163,7 @@ The single-file deployment is convenient, but it is not a claim that all interna
 | Operation metadata is centralized only in part | Tool requirements, command preview, builders, and handlers still span explicit functions | Consolidate into typed backend contracts gradually, retaining golden preview-versus-execution and effect tests |
 | Some legacy reason/warning lists remain | `_scoped_legacy_reason()` classifies recognized legacy text; verdict compatibility still needs `open_notices()` | Migrate producers to stable finding codes and typed evidence, retaining unknown findings as holds |
 | Runtime findings and several observations remain dictionaries | Ledger transitions and copied evidence are checked, but every nested source/time/unit field is not a frozen typed record | Extend validated records without discarding the original audit trail or conflating observations with decisions |
-| CLI, global settings, and per-step metadata are not generated entirely from one schema | A new option can require changes in multiple places | Extend the shared schema and regression checks; avoid storing authorization as a default |
+| Conditional procedure editors and per-operation parameters remain separate from the shared `SettingSpec` schema | Some multi-field or operation-specific changes still need explicit editor logic | Extend the shared schema only where semantics match; retain validation of effective step settings and keep authorization out of defaults |
 | Protocol parsing and recovery remain inside a large file | Native version quirks are easy to scatter | Keep exact parser fixtures and source references; extract protocol adapters when their interfaces are stable |
 | In-memory outcomes and text logs are not a restart ledger | A saved log cannot authorize automatic continuation after a crash | Add a separately reviewed, identity-bound resumable state design only with explicit recovery semantics |
 | Built-in rule data and synthetic scenarios live beside runtime code | The file is larger and some source updates require a release | A reproducible development-module-to-single-file build could improve maintenance while retaining one-file deployment |

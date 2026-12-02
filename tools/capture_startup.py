@@ -1,101 +1,351 @@
 #!/usr/bin/env python3
-"""Capture the real startup UI on synthetic hardware, then decline Start.
+"""Capture actual startup, review and conclusion output on synthetic hardware.
 
-Run from the repository: python3 tools/capture_startup.py
-Development dependency: Pillow and DejaVu Sans Mono fonts. Runtime DiskTest
-remains standard-library only. Reuses the retained PTY recorder/cell renderer;
-no terminal body text is drawn or supplied by this helper.
+Run: python3 tools/capture_startup.py [--output docs/images] [--case NAME]
+All program invocations use --simulate. Screens are replayed from real PTY
+bytes; no terminal body text is invented. Pillow/fonts are development-only.
 """
 import argparse
 import datetime
 import hashlib
+import html
 import json
+import os
 from pathlib import Path
+import re
 import shutil
+import subprocess
 import sys
 import tempfile
 
-
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
-import generate_previews_07 as capture  # noqa: E402
+import generate_previews_07 as capture
 
-
-class StartupAnswers(capture.WizardAnswers):
-    def __call__(self, prompt):
-        if prompt.startswith("Start this procedure"):
-            self.approvals += 1
-            return "settings" if self.approvals == 1 else "no"
-        if prompt.startswith("Setting"):
-            self.settings += 1
-            return ""  # Verify the actual Enter/default return path.
-        return super().__call__(prompt)
+ORIGINAL_ANSWERS = capture.WizardAnswers
+ORIGINAL_PROMPT_READER = capture.old_gallery.displayed_prompt
+BASELINE_COMMIT = "11a9c73f6b4ba06ad4a1f0494e4e0e94b656e723"
+BASELINE_SHA256 = "aeba785c263c1794852ba15364172eb72f49b3cb8e78498e96fdc7a18e0a20b1"
 
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+class JourneyAnswers(ORIGINAL_ANSWERS):
+    """Answer actual questions in a declared order, without bypassing the UI."""
+    def __init__(self, script=(), start="no", log_path=None):
+        super().__init__(edit=False)
+        self.script, self.start, self.log_path = list(script), start, log_path
+
+    def __call__(self, prompt):
+        if prompt.startswith(("Start this procedure", "Collect the diagnostic")):
+            self.approvals += 1
+        elif prompt.startswith("Setting"):
+            self.settings += 1
+        elif prompt.startswith("Step number"):
+            self.steps += 1
+        if self.script and prompt.startswith(self.script[0][0]):
+            return self.script.pop(0)[1]
+        if prompt.startswith(("Device (", "Does this model", "Brand/OEM")):
+            return ""
+        if prompt.startswith(("Save a log", "Save diagnostic")):
+            return "yes" if self.log_path else "no"
+        if prompt.startswith("Log destination") and self.log_path:
+            return str(self.log_path)
+        if prompt.startswith("Are all these work-order"):
+            return "yes"
+        if prompt.startswith(("Start this procedure", "Collect the diagnostic")):
+            if self.script:
+                raise RuntimeError("Journey missed question: " + repr(self.script[0]))
+            return self.start
+        if prompt.startswith("After "):
+            return "continue"
+        raise RuntimeError("Unexpected actual question: " + prompt)
+
+
+def prompt_reader(buffer):
+    last = capture.old_gallery.printable_terminal(buffer).rsplit("\n", 1)[-1]
+    for label in ("Authorized job/exception reference", "Reason for this exception", "Target serial and reference"):
+        if last == label + ": ":
+            return last
+    return ORIGINAL_PROMPT_READER(buffer)
+
+
+def cases():
+    """Representative terminal/route matrix; never a hardware-certification matrix."""
+    result = []
+    def add(name, scenario="sata-hdd", columns=80, rows=50, start="no", script=(),
+            term="xterm-256color", extra=(), interactive=True, expected=130,
+            images=("identity", "plan", "work-order", "start", "conclusion"), **kwargs):
+        result.append(dict(name=name, scenario=scenario, columns=columns, rows=rows,
+            start=start, script=list(script), term=term, extra=list(extra),
+            interactive=interactive, expected=expected, images=images, **kwargs))
+    settings = (("Start this procedure", "settings"), ("Setting", ""))
+    add("hdd-80x50", start="yes", expected=0)
+    add("ssd-80x50", "sata-ssd", start="yes", expected=0)
+    add("startup-80x24", rows=24, script=settings, images=("settings", "plan", "work-order"))
+    add("startup-40x24", columns=40, rows=24, script=settings, images=("settings",))
+    add("hdd-40x25", columns=40, rows=25, script=settings, images=("identity", "settings", "start"))
+    add("hdd-40x50", columns=40, script=settings, images=("plan", "settings", "work-order"))
+    add("ssd-80x25", "sata-ssd", rows=25, script=settings, images=("plan", "settings", "start"))
+    add("ssd-120x50", "sata-ssd", columns=120, script=settings, images=("plan", "settings"))
+    add("ssd-160x50", "sata-ssd", columns=160, script=settings, images=("plan", "settings"))
+    add("settings-coverage", script=(
+        ("Start this procedure", "settings"), ("Setting", "1"), ("Drive self-tests", ""),
+        ("Setting", "2"), ("Maximum bytes per verified sample", ""),
+        ("Setting", "3"), ("Maximum temporary partition size", ""),
+        ("Setting", "4"), ("Require a full logical read", ""), ("Add full zero", ""),
+        ("Setting", "5"), ("Setting", "6"), ("Step number", "2"),
+        ("short selection", "auto"), ("Parameter to adjust", "0"),
+        ("Step number", "0"), ("Setting", "0")), images=("settings", "edit", "step-options"))
+    timing = [("Start this procedure", "settings"), ("Setting", "7"),
+              ("Pause after every completed stage", ""), ("Setting", "8")]
+    for n, label in enumerate(("Workload deadline", "Self-test wait limit", "Self-test polling",
+            "Progress/status interval", "Target observation interval", "No byte progress limit",
+            "Additional read-only diagnostic"), 1):
+        timing.extend((("Advanced setting", str(n)), (label, "")))
+    timing.extend((("Advanced setting", "0"), ("Setting", "9"),
+        ("Read-only investigation", ""), ("Setting", "10"), ("Temperature safeguards", ""), ("Setting", "0")))
+    add("settings-controls", script=timing, images=("timing", "temperature"))
+    add("settings-output", script=(("Start this procedure", "settings"),
+        ("Setting", "11"), ("Display detail", "?"), ("Display detail", "normal"),
+        ("Setting", "12"), ("Log detail", "debug"), ("Setting", "13"),
+        ("Progress display", "plain"), ("Setting", "0")), images=("display-help", "logging-detail"))
+    add("settings-ssd-performance", "sata-ssd", script=(("Start this procedure", "settings"),
+        ("Setting", "4"), ("Advanced setting", "1"),
+        ("Full-read fio engine", ""), ("Advanced setting", "2"), ("Read queue depth", ""),
+        ("Advanced setting", "back"), ("Setting", "back")), images=("performance",))
+    add("review-routes", script=(("Start this procedure", "?"), ("Start this procedure", "plan"),
+        ("Start this procedure", "commands"), ("Start this procedure", "investigate"),
+        ("Start this procedure", "edit"), ("Step number", "0"),
+        ("Start this procedure", "settings"), ("Setting", "back")), images=("help", "commands", "edit"))
+    add("scoped-exception", "inactive-member", start="yes", expected=0, script=(
+        ("Start this procedure", "exceptions"), ("Exception number, or done", "1"),
+        ("Authorize this specific risk and scope", "yes"),
+        ("Authorized job/exception reference", "QO-SYNTHETIC-083"),
+        ("Reason for this exception", "Synthetic inactive member; explicit data erasure authority"),
+        ("Target serial and reference", "SIM-INACTIVE-MEMBER QO-SYNTHETIC-083")),
+        images=("exception", "exception-confirmation", "conclusion"))
+    add("logging-opt-in", log=True, images=("log-destination", "start", "conclusion"))
+    add("dumb-40x25", "sata-ssd", columns=40, rows=25, term="dumb", script=settings, images=("settings", "start"))
+    add("no-color-80x50", extra=("--color", "never", "--progress", "plain"), script=settings, images=("plan", "settings"))
+    add("resize", script=settings, images=("identity", "settings", "start"))
+    add("redirected", "sata-ssd", interactive=False, expected=0, redirected=True, images=("conclusion",))
+    for name, scenario, expected in (
+        ("hpe", "hpe-hdd", 0), ("emc", "emc-520", 4), ("sun", "sun-disk", 4),
+        ("sas-pi2", "sas-4kn-pi2", 0), ("physical-8k", "sata-8k-physical", 0),
+        ("logical-8k", "nvme-8k", 3),
+        ("native-format", "scsi-8k-native", 4), ("unsupported-selftest", "unsupported-selftest", 0),
+        ("encrypted", "encrypted-layout", 3), ("locked", "sed-locked", 4),
+        ("missing-tools", "missing-metadata-tools", 3), ("media-error", "medium-error", 2),
+        ("path-error", "crc-error", 3), ("identity-change", "identity-change", 2),
+        ("persistence-error", "flush-error", 3), ("cancelled", "cancel", 130), ("hot-default", "hot-hdd", 0)):
+        add(name, scenario, interactive=False, expected=expected, images=("conclusion",))
+    add("hot-guard", "hot-hdd", interactive=False, expected=3,
+        extra=("--max-temperature", "55", "--cooldown-seconds", "0"), images=("conclusion",))
+    return result
+
+
+def frame_offsets(raw, prompts):
+    frames, previous_starts, display_seen = {}, [], 0
+    for item in prompts:
+        prompt, offset = item["prompt"], item["byte_offset"]
+        mapping = (("Does this model", "identity"), ("Are all these work-order", "work-order"),
+            ("Setting", "settings"), ("Step number", "edit"), ("short selection", "step-options"),
+            ("Temperature safeguards", "temperature"), ("Log detail", "logging-detail"),
+            ("Log destination", "log-destination"), ("Exception number", "exception"),
+            ("Target serial and reference", "exception-confirmation"))
+        for prefix, name in mapping:
+            if prompt.startswith(prefix):
+                frames.setdefault(name, offset)
+        if prompt.startswith("Advanced setting"):
+            text = capture.old_gallery.printable_terminal(raw[:offset].decode("utf-8"))
+            name = "performance" if text.rfind("Full-read performance") > text.rfind("Timing and diagnostic limits") else "timing"
+            frames.setdefault(name, offset)
+        if prompt.startswith("Display detail"):
+            display_seen += 1
+            if display_seen == 2:
+                frames.setdefault("display-help", offset)
+        if prompt.startswith(("Start this procedure", "Collect the diagnostic")):
+            frames.setdefault("start", offset)
+            if previous_starts and previous_starts[-1]["answer"] in ("?", "commands"):
+                frames.setdefault("help" if previous_starts[-1]["answer"] == "?" else "commands", offset)
+            previous_starts.append(item)
+    order = raw.find(b"Work-order check")
+    if order >= 0:
+        frames["plan"] = raw.rfind(b"\n", 0, order) + 1
+    frames["conclusion"] = len(raw)
+    return frames
+
+
+def capture_one(case, runtime, temporary, destination):
+    capture.ROWS = case["rows"]
+    capture.DEST = temporary / case["name"]
+    capture.DEST.mkdir()
+    log_path = capture.DEST / "synthetic-session.log.txt" if case.get("log") else None
+    answers = JourneyAnswers(case["script"], case["start"], log_path)
+    capture.WizardAnswers = lambda edit=True: answers
+    # Interactive runs exercise the real optional log question (default no),
+    # rather than suppressing a normal first-run decision with --no-log.
+    extra = ["--output", "normal"] + ([] if case["interactive"] else ["--no-log"]) + case["extra"]
+    if case.get("redirected"):
+        command = [sys.executable, str(ROOT / "disktest.py"), "--simulate", case["scenario"],
+                   "--yes", "--allow-destructive", "--job-checked", "--no-log"] + extra
+        completed = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=45,
+            env=dict(os.environ, TERM="xterm-256color", COLUMNS=str(case["columns"]), LINES=str(case["rows"])))
+        raw = completed.stdout
+        result = {"command": command, "exit_status": completed.returncode, "prompts": [], "resize_events": []}
+        if b"\x1b" in raw:
+            raise RuntimeError("Redirected output contains terminal controls")
+    else:
+        name = "resize" if case["name"] == "resize" else "wizard" if case["interactive"] else "case"
+        result = capture.capture_case(name, (case["scenario"], case["interactive"], tuple(extra),
+                                     case["columns"], case["term"]), runtime)
+        raw = (capture.DEST / (name + ".ansi.txt")).read_bytes()
+    if result["exit_status"] != case["expected"]:
+        raise RuntimeError("%s: expected exit %s, got %s\n%s" %
+            (case["name"], case["expected"], result["exit_status"], raw[-8000:].decode("utf-8", "replace")))
+    if answers.script:
+        raise RuntimeError("Unvisited questions in " + case["name"] + ": " + repr(answers.script))
+    if case["name"].startswith("no-color") and b"\x1b" in raw:
+        raise RuntimeError("Explicit plain/no-colour output contains terminal controls")
+    plain = capture.old_gallery.printable_terminal(raw.decode("utf-8", "strict"))
+    if "Traceback" in plain or "FINAL CONCLUSION" not in plain:
+        raise RuntimeError("Incomplete captured result: " + case["name"])
+    record = {"name": case["name"], "scenario": case["scenario"], "columns": case["columns"],
+        "rows": case["rows"], "term": case["term"], "capture": "redirected stdout" if case.get("redirected") else "PTY",
+        "command": result["command"], "exit_status": result["exit_status"], "prompts": result["prompts"],
+        "resize_events": result["resize_events"], "files": [], "images": [], "line_count": len(plain.splitlines())}
+    record["program_version"] = runtime.VERSION
+    record["source_sha256"] = digest(capture.SCRIPT)
+    if case.get("baseline"):
+        record["historical_commit"] = BASELINE_COMMIT
+    first_start = next((p for p in result["prompts"] if p["prompt"].startswith("Start this procedure")), None)
+    if first_start:
+        before_start = capture.old_gallery.printable_terminal(raw[:first_start["byte_offset"]].decode("utf-8"))
+        record["startup_lines_through_first_start"] = len(before_start.splitlines())
+        record["startup_prompts_through_first_start"] = result["prompts"].index(first_start) + 1
+    def retain(source, name):
+        target = destination / name
+        shutil.copyfile(source, target)
+        record["files"].append({"file": name, "sha256": digest(target), "bytes": target.stat().st_size})
+    raw_path, plain_path = capture.DEST / "session.ansi.txt", capture.DEST / "session.txt"
+    raw_path.write_bytes(raw)
+    plain_path.write_text(plain, encoding="utf-8")
+    retain(raw_path, case["name"] + ".ansi.txt")
+    retain(plain_path, case["name"] + ".txt")
+    frames = frame_offsets(raw, result["prompts"])
+    for frame in case["images"]:
+        if frame not in frames:
+            raise RuntimeError("Missing actual screen: " + case["name"] + "/" + frame)
+        name = case["name"] + "-" + frame
+        details = capture.save_frame(name, raw, frames[frame], case["columns"],
+                                     result["resize_events"], case["name"] + " / " + frame)
+        published = {("startup-80x24", "settings"): "settings-80x24", ("startup-40x24", "settings"): "settings-40x24",
+            ("startup-80x24", "plan"): "plan-80x24", ("startup-80x24", "work-order"): "work-order-80x24"}.get((case["name"], frame), name)
+        retain(capture.DEST / (name + ".png"), published + ".png")
+        retain(capture.DEST / (name + ".viewport.txt"), published + ".viewport.txt")
+        details["file"] = published + ".png"
+        record["images"].append(details)
+    if log_path:
+        evidence = log_path.read_text(encoding="utf-8")
+        if "LOG CLOSED" not in evidence or "Log saved and synchronized" not in plain:
+            raise RuntimeError("Opt-in log did not close and synchronize")
+        record["log_check"] = {"closed_cleanly": True, "bytes": log_path.stat().st_size,
+            "sha256": digest(log_path), "log_retained": False, "reason": "Temporary synthetic log; transcript retains the actual result"}
+    return record
+
+
+def write_gallery(destination, manifest):
+    heading = "DiskTest %s — actual terminal evidence" % manifest["program_version"]
+    description = ("Every screen comes from actual executable output. Hardware replies are synthetic; these sessions "
+        "test decisions, navigation, display and failure handling, not controller or drive qualification. "
+        "Resize views replay emitted cells without inventing historical terminal reflow.")
+    lines = ["<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>",
+        "<title>" + html.escape(heading) + "</title><style>body{font:16px/1.5 system-ui,sans-serif;color:#172332;background:#f5f7fa;margin:2rem}"
+        "main{max-width:110rem;margin:auto}h1,h2{line-height:1.2}p{max-width:90ch}nav{display:flex;flex-wrap:wrap;gap:.5rem 1rem}"
+        "a{color:#145a9e}section{margin:3rem 0}figure{display:inline-block;vertical-align:top;margin:0 1rem 2rem 0;max-width:100%}"
+        "img{max-width:100%;height:auto;border-radius:5px}figcaption{font-size:.9rem}code{overflow-wrap:anywhere}</style><main>",
+        "<h1>" + html.escape(heading) + "</h1><p>" + html.escape(description) + "</p>",
+        "<p>Runtime SHA-256: <code>" + manifest["source_sha256"] + "</code></p><nav>"]
+    for case in manifest["cases"]:
+        lines.append('<a href="#%s">%s</a>' % (case["name"], case["name"]))
+    lines.append("</nav>")
+    for case in manifest["cases"]:
+        name = case["name"]
+        lines.append('<section id="%s"><h2>%s</h2><p>%s × %s cells · exit %s · %s · '
+            '<a href="%s.txt">Printable transcript</a> · <a href="%s.ansi.txt">Exact bytes</a></p>' %
+            (name, name, case["columns"], case["rows"], case["exit_status"], case["capture"], name, name))
+        for image in case["images"]:
+            lines.append('<figure><img loading="lazy" src="%s" alt="%s"><figcaption>%s</figcaption></figure>' %
+                (image["file"], html.escape(image["title"], quote=True), html.escape(image["title"])))
+        lines.append("</section>")
+    lines.append("</main></html>")
+    (destination / "index.html").write_text("\n".join(lines), encoding="utf-8")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "docs" / "images")
+    parser.add_argument("--case", action="append", default=[], help="Named subset for development; omit for complete release matrix")
+    parser.add_argument("--baseline", action="store_true", help="Also capture authentic 0.8.1 from the pinned Git commit; requires repository history")
     args = parser.parse_args()
     destination = args.output.resolve()
     destination.mkdir(parents=True, exist_ok=True)
-    source = ROOT / "disktest.py"
+    source, runtime = ROOT / "disktest.py", capture.load_runtime()
     before = digest(source)
-    capture.ROWS = 24
-    capture.WizardAnswers = StartupAnswers
-    runtime = capture.load_runtime()
-    manifest = {
-        "program_version": runtime.VERSION,
-        "captured_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-        "source_sha256": before,
+    labels = [capture.BASE_PROMPT_PATTERN] + [re.escape(spec.label) for spec in runtime.SETTING_SPECS]
+    labels += [r"Advanced setting", r"Require a full logical read", r"Add full zero readback/comparison",
+        r"Drive self-tests", r"Pause after every completed stage", r"Discard after testing",
+        r"Exception number, or done", r"Authorize this specific risk and scope"]
+    capture.BASE_PROMPT_PATTERN = "|".join(labels)
+    capture.old_gallery.displayed_prompt = prompt_reader
+    available = cases()
+    baseline_source = None
+    if args.baseline:
+        baseline_source = subprocess.run(["git", "show", BASELINE_COMMIT + ":disktest.py"], cwd=str(ROOT),
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True, timeout=15).stdout
+        if hashlib.sha256(baseline_source).hexdigest() != BASELINE_SHA256:
+            raise RuntimeError("Historical source does not match the independently recovered 0.8.1 digest")
+        historical = dict(available[0], name="baseline-081-hdd-80x50", start="no", expected=130,
+            script=[("Start this procedure", "settings"), ("Setting", "")],
+            images=("identity", "plan", "work-order", "start", "settings"), baseline=True)
+        available.append(historical)
+    selected = [case for case in available if not args.case or case["name"] in args.case]
+    if set(args.case) - {case["name"] for case in selected}:
+        parser.error("Unknown capture case")
+    manifest = {"schema_version": 2, "program_version": runtime.VERSION,
+        "captured_at": datetime.datetime.now(datetime.timezone.utc).isoformat(), "source_sha256": before,
         "hardware": "synthetic fixtures; no real disk commands or workload",
-        "method": "Actual PTY bytes replayed by the retained terminal-cell renderer",
-        "reproduce": "python3 tools/capture_startup.py",
-        "generator_inputs": {name: digest(ROOT / name) for name in (
-            "tools/capture_startup.py", "tests/generate_previews_07.py",
-            "tests/generate_previews_06.py", "tests/generate_mock_buffers.py")},
-        "cases": [],
-    }
-    with tempfile.TemporaryDirectory(prefix="disktest-startup-") as temporary:
-        for width in (80, 40):
-            capture.DEST = Path(temporary) / str(width)
-            capture.DEST.mkdir()
-            result = capture.capture_case("wizard", ("sata-hdd", True,
-                ("--output", "readable", "--no-log"), width, "xterm-256color"), runtime)
-            if result["exit_status"] != 130:
-                raise RuntimeError("Startup capture must decline Start, not execute a workload")
-            raw = (capture.DEST / "wizard.ansi.txt").read_bytes()
-            selected = {"wizard_settings.png": "settings-%sx24.png" % width}
-            if width == 80:
-                order_heading = raw.find(b"Work-order check")
-                if order_heading < 0:
-                    raise RuntimeError("The capture is missing the work-order boundary")
-                plan_end = raw.rfind(b"\n", 0, order_heading) + 1
-                capture.save_frame("full_plan", raw, plan_end, width, [],
-                                   "Procedure / before work-order confirmation")
-                selected["full_plan.png"] = "plan-80x24.png"
-                prompt = next(p for p in result["prompts"]
-                              if p["prompt"].startswith("Are all these work-order"))
-                capture.save_frame("work_order", raw, prompt["byte_offset"], width,
-                                   [], "Work-order confirmation / default unsure")
-                selected["work_order.png"] = "work-order-80x24.png"
-            case = {"columns": width, "rows": 24, "exit_status": 130,
-                    "command": result["command"], "prompts": result["prompts"], "files": []}
-            selected["wizard.ansi.txt"] = "startup-%sx24.ansi.txt" % width
-            for filename, published in selected.items():
-                output = destination / published
-                shutil.copyfile(capture.DEST / filename, output)
-                case["files"].append({"file": published, "sha256": digest(output),
-                                      "bytes": output.stat().st_size})
-            manifest["cases"].append(case)
+        "method": "Actual PTY/redirected bytes replayed by retained terminal-cell renderer",
+        "reproduce": "python3 tools/capture_startup.py" + (" --baseline" if args.baseline else ""), "complete_matrix": not bool(args.case),
+        "generator_inputs": {name: digest(ROOT / name) for name in ("tools/capture_startup.py",
+            "tests/generate_previews_07.py", "tests/generate_previews_06.py", "tests/generate_mock_buffers.py")}, "cases": []}
+    with tempfile.TemporaryDirectory(prefix="disktest-captures-") as temporary:
+        for case in selected:
+            print("Capturing " + case["name"], flush=True)
+            if case.get("baseline"):
+                historical_path = Path(temporary) / "disktest-0.8.1.py"
+                historical_path.write_bytes(baseline_source)
+                capture.SCRIPT = historical_path
+                historical_runtime = capture.load_runtime()
+                try:
+                    manifest["cases"].append(capture_one(case, historical_runtime, Path(temporary), destination))
+                finally:
+                    capture.SCRIPT = source
+            else:
+                manifest["cases"].append(capture_one(case, runtime, Path(temporary), destination))
     if digest(source) != before:
-        raise RuntimeError("Runtime changed during capture; regenerate previews")
-    (destination / "startup-manifest.json").write_text(
-        json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    print("Captured four startup previews and two raw PTY transcripts in " + str(destination))
+        raise RuntimeError("Runtime changed during capture; regenerate before publication")
+    manifest["summary"] = {"sessions": len(manifest["cases"]),
+        "images": sum(len(case["images"]) for case in manifest["cases"]),
+        "prompts": sum(len(case["prompts"]) for case in manifest["cases"]), "physical_hardware_qualified": False}
+    write_gallery(destination, manifest)
+    gallery = destination / "index.html"
+    manifest["gallery"] = {"file": gallery.name, "sha256": digest(gallery), "bytes": gallery.stat().st_size}
+    (destination / "startup-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(manifest["summary"], sort_keys=True))
 
 
 if __name__ == "__main__":

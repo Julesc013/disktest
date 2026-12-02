@@ -4,6 +4,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -97,6 +98,21 @@ class TransactionalEditorTests(unittest.TestCase):
         self.assertIn("Return to settings", output)
         self.assertFalse(any(prompt.startswith("Workload deadline") for prompt in prompts))
 
+    def test_ssd_performance_opens_directly_without_toggling_required_read_coverage(self):
+        original = dc.Config(job_check="yes")
+        result, output, prompts = self.menu(
+            ["4", "1", "libaio", "2", "8", "0", "0"], original, "sata-ssd")
+        self.assertEqual(prompts[1], "Advanced setting [0]: ")
+        self.assertFalse(any("Require a full logical read" in prompt for prompt in prompts))
+        self.assertNotIn("HDD defaults", output)
+        self.assertEqual((result.read_engine, result.read_depth), ("libaio", 8))
+        self.assertFalse(result.full_read_required)
+        self.assertEqual(result.job_check, "unknown")
+        read = next(row for row in dc.operation_states(dc.simulated_device("sata-ssd"), result)
+                    if row.key == "read")
+        self.assertEqual(read.state, "ON")
+        self.assertTrue(read.required)
+
     def test_one_timing_edit_invalidates_start_but_preserves_work_order_scope(self):
         config = dc.Config(job_check="yes", allow_destructive=True,
                            approved_plan_digest="old-approval")
@@ -181,6 +197,28 @@ class TransactionalEditorTests(unittest.TestCase):
 
 
 class ReviewJourneyTests(unittest.TestCase):
+    def test_required_plan_markers_do_not_wrap_onto_an_empty_line(self):
+        for scenario in ("sata-hdd", "sata-ssd"):
+            for width in (40, 80):
+                for color in ("always", "never"):
+                    with self.subTest(scenario=scenario, width=width, color=color):
+                        device, config = dc.simulated_device(scenario), dc.Config()
+                        policy = dc.derive_policy(device, config)
+                        steps = dc.build_plan(device, config, policy)
+                        stream = io.StringIO()
+                        with mock.patch.dict(os.environ, {"COLUMNS": str(width), "LINES": "50"}):
+                            dc.print_plan(device, config, policy, steps, dc.UI(color, stream))
+                        output = re.sub(r"\x1b\[[0-9;]*m", "", stream.getvalue())
+                        self.assertNotIn("*", [line.strip() for line in output.splitlines()])
+                        self.assertTrue(all(dc.display_cells(line) <= width for line in output.splitlines()))
+                        if width == 40:
+                            marked = re.findall(r"(?m)^\s*\d+\. \* ", output)
+                            self.assertEqual(len(marked), sum(step.required for step in steps))
+                        else:
+                            for i, step in enumerate(steps, 1):
+                                if step.required:
+                                    self.assertIn("%d. %s *" % (i, step.title), output)
+
     def journey(self, answers):
         result = subprocess.run([sys.executable, str(ROOT / "disktest.py"),
             "--simulate", "sata-hdd", "--interactive", "--no-log",

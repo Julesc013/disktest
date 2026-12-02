@@ -421,7 +421,8 @@ class EvidenceLedger:
     CLOSED_STATES = frozenset(("resolved", "not-applicable", "unsupported-optional", "observed"))
     CLOSURE_STATES = frozenset(("resolved", "not-applicable", "unsupported-optional"))
     COVERAGE_FIELDS = {"read": "read_bytes", "write": "written_bytes",
-                       "compare": "compared_bytes", "persist": "persisted_bytes"}
+                       "compare": "compared_bytes", "persist": "persisted_bytes",
+                       "deallocate": None}
 
     def __init__(self, outcome, capacity):
         self.outcome = outcome
@@ -462,7 +463,9 @@ class EvidenceLedger:
             raise CheckError("Unknown coverage kind: " + str(kind))
         ranges = merge_ranges(self.outcome.coverage.get(kind, []), start, length, self.capacity)
         self.outcome.coverage[kind] = ranges
-        setattr(self.outcome, self.COVERAGE_FIELDS[kind], coverage_bytes(ranges))
+        counter = self.COVERAGE_FIELDS[kind]
+        if counter is not None:
+            setattr(self.outcome, counter, coverage_bytes(ranges))
 
     def missing_requirements(self, required, ignore_remove=False):
         complete = {key for key in self.outcome.completed if ":" not in key}
@@ -2294,6 +2297,8 @@ class UI:
             if choices and answer.lower() not in choices:
                 self.text("No selection made. Choose %s; ? explains this question." % ", ".join(choices))
                 continue
+            if choices:
+                answer = answer.lower()
             if validator:
                 try:
                     return validator(answer)
@@ -4545,6 +4550,101 @@ def independent_block_geometry(path, expected_major_minor):
         os.close(fd)
 
 
+def reconcile_native_identity(dev, obj):
+    """Reconcile supplied kernel/native identities without further device I/O."""
+    dtype = obj.get("device", {}).get("type", "")
+    protocol = str(obj.get("device", {}).get("protocol", "")).lower()
+    if protocol == "ata":
+        dev.protocol = "ata"
+        dev.smart_type = dtype if dtype in ("ata", "sat", "sat,12", "sat,16") else ""
+    elif protocol == "scsi":
+        dev.protocol, dev.smart_type = "scsi", "scsi"
+    elif protocol == "nvme":
+        dev.protocol = "nvme" if dev.controller else "nvme-bridge"
+        dev.smart_type = dtype
+    try:
+        reported_wwn = smart_wwn(obj)
+    except CheckError as exc:
+        dev.reasons.append(str(exc))
+        reported_wwn = ""
+    kernel_wwn = "" if absent_wwn(dev.wwn) else normalized_wwn(dev.wwn) or dev.wwn
+    if reported_wwn and kernel_wwn and reported_wwn != kernel_wwn:
+        dev.reasons.append("Kernel and device WWN disagree: %s / %s" % (dev.wwn, reported_wwn))
+    reported_serial = obj.get("serial_number")
+    serial_agrees = bool(isinstance(reported_serial, str) and dev.serial
+                         and dev.serial == reported_serial.strip())
+    wwn_agrees = bool(normalized_wwn(kernel_wwn) and reported_wwn == kernel_wwn)
+    # Compare normalized IDs, but retain valid source spelling in the bound
+    # identity/lock key so existing participating versions share the anchor.
+    unit_id = obj.get("logical_unit_id")
+    dev.wwn = dev.wwn if kernel_wwn else (unit_id.strip() if normalized_wwn(unit_id) else reported_wwn)
+    for attribute, observed in (("serial", obj.get("serial_number")),
+                                ("model", obj.get("model_name") or obj.get("product")),
+                                ("vendor", obj.get("vendor"))):
+        if observed is None or observed == "":
+            continue
+        if not isinstance(observed, str):
+            dev.reasons.append("Malformed device identity: " + attribute)
+            continue
+        observed = observed.strip()
+        previous = getattr(dev, attribute)
+        # Whitespace differences in fixed-width inquiry fields are harmless;
+        # identity disagreements are not overrides of the kernel observation.
+        if previous and " ".join(previous.split()) != " ".join(observed.split()):
+            if attribute == "model" and (serial_agrees or wwn_agrees) and ata_inquiry_model(previous, observed, dev.protocol):
+                dev.identity_notes.append("Model display reconciled: Linux reports the 16-character prefix %s; ATA reports %s. The %s also matches. Confirm the full model and serial below." %
+                                          (previous, observed, "serial" if serial_agrees else "WWN"))
+            else:
+                dev.reasons.append("Kernel and device %s disagree: %s / %s" %
+                                   (attribute, previous, observed))
+        setattr(dev, attribute, observed)
+    firmware = obj.get("firmware_version") or obj.get("revision")
+    if firmware:
+        if not isinstance(firmware, str):
+            dev.reasons.append("Malformed device identity: firmware")
+        elif dev.firmware and dev.firmware.strip() != firmware.strip():
+            dev.reasons.append("Kernel and device firmware disagree: %s / %s" % (dev.firmware, firmware))
+        else:
+            dev.firmware = firmware.strip()
+
+
+def reconcile_native_geometry(dev, obj):
+    """Retain exact native geometry/media observations and contradictions."""
+    for attr, key in (("logical", "logical_block_size"), ("physical", "physical_block_size")):
+        value = exact_int(obj.get(key))
+        if key in obj and (value is None or value <= 0):
+            dev.reasons.append("Malformed device geometry: " + key)
+        elif value and getattr(dev, attr) and value != getattr(dev, attr):
+            dev.reasons.append("Contradictory %s block sizes: kernel=%s telemetry=%s" % (attr, getattr(dev, attr), value))
+        elif value:
+            setattr(dev, attr, value)
+    capacity = obj.get("user_capacity", {})
+    reported = exact_int(capacity.get("bytes"))
+    dev.native_capacity = {"logical": exact_int(obj.get("logical_block_size")), "size": reported,
+                           "source": "SMART native capacity; does not establish Linux block access"}
+    if "bytes" in capacity and (reported is None or reported <= 0):
+        dev.reasons.append("Malformed device capacity")
+    if reported and dev.size and reported != dev.size:
+        dev.reasons.append("Kernel and device capacity disagree")
+    if not dev.size and reported:
+        dev.size = reported
+    if "rotation_rate" in obj:
+        rpm = exact_int(obj["rotation_rate"])
+        if rpm is None or rpm == 1:
+            dev.reasons.append("Malformed or unresolved rotational speed")
+        else:
+            actual_media = "ssd" if rpm == 0 else "hdd"
+            if dev.media != "unknown" and dev.media != actual_media:
+                dev.reasons.append("Kernel and device rotational-media indications disagree")
+            dev.rpm, dev.media = rpm, actual_media
+    pdt = obj.get("device_type", {})
+    if isinstance(pdt, dict) and "scsi_value" in pdt:
+        if exact_int(pdt["scsi_value"]) is None:
+            dev.reasons.append("Malformed SCSI peripheral device type")
+        elif pdt["scsi_value"] != 0:
+            dev.peripheral = "scsi-type-" + str(pdt["scsi_value"])
+
+
 class Probe:
     def __init__(self, runner, ui=None):
         self.runner = runner
@@ -5135,97 +5235,8 @@ class Probe:
             if key in obj and not isinstance(obj[key], dict):
                 dev.reasons.append("Malformed telemetry object: " + key)
                 return
-        dtype = obj.get("device", {}).get("type", "")
-        protocol = str(obj.get("device", {}).get("protocol", "")).lower()
-        if protocol == "ata":
-            dev.protocol = "ata"
-            dev.smart_type = dtype if dtype in ("ata", "sat", "sat,12", "sat,16") else ""
-        elif protocol == "scsi":
-            dev.protocol, dev.smart_type = "scsi", "scsi"
-        elif protocol == "nvme":
-            dev.protocol = "nvme" if dev.controller else "nvme-bridge"
-            dev.smart_type = dtype
-        try:
-            reported_wwn = smart_wwn(obj)
-        except CheckError as exc:
-            dev.reasons.append(str(exc))
-            reported_wwn = ""
-        kernel_wwn = "" if absent_wwn(dev.wwn) else normalized_wwn(dev.wwn) or dev.wwn
-        if reported_wwn and kernel_wwn and reported_wwn != kernel_wwn:
-            dev.reasons.append("Kernel and device WWN disagree: %s / %s" % (dev.wwn, reported_wwn))
-        reported_serial = obj.get("serial_number")
-        serial_agrees = bool(isinstance(reported_serial, str) and dev.serial
-                             and dev.serial == reported_serial.strip())
-        wwn_agrees = bool(normalized_wwn(kernel_wwn) and reported_wwn == kernel_wwn)
-        # Compare normalized IDs, but retain valid source spelling in the bound
-        # identity/lock key so existing participating versions share the anchor.
-        unit_id = obj.get("logical_unit_id")
-        dev.wwn = dev.wwn if kernel_wwn else (unit_id.strip() if normalized_wwn(unit_id) else reported_wwn)
-        for attribute, observed in (("serial", obj.get("serial_number")),
-                                    ("model", obj.get("model_name") or obj.get("product")),
-                                    ("vendor", obj.get("vendor"))):
-            if observed is None or observed == "":
-                continue
-            if not isinstance(observed, str):
-                dev.reasons.append("Malformed device identity: " + attribute)
-                continue
-            observed = observed.strip()
-            previous = getattr(dev, attribute)
-            # Whitespace differences in fixed-width inquiry fields are harmless;
-            # identity disagreements are not overrides of the kernel observation.
-            if previous and " ".join(previous.split()) != " ".join(observed.split()):
-                if attribute == "model" and (serial_agrees or wwn_agrees) and ata_inquiry_model(previous, observed, dev.protocol):
-                    dev.identity_notes.append("Model display reconciled: Linux reports the 16-character prefix %s; ATA reports %s. The %s also matches. Confirm the full model and serial below." %
-                                              (previous, observed, "serial" if serial_agrees else "WWN"))
-                else:
-                    dev.reasons.append("Kernel and device %s disagree: %s / %s" %
-                                       (attribute, previous, observed))
-            setattr(dev, attribute, observed)
-        firmware = obj.get("firmware_version") or obj.get("revision")
-        if firmware:
-            if not isinstance(firmware, str):
-                dev.reasons.append("Malformed device identity: firmware")
-            elif dev.firmware and dev.firmware.strip() != firmware.strip():
-                dev.reasons.append("Kernel and device firmware disagree: %s / %s" % (dev.firmware, firmware))
-            else:
-                dev.firmware = firmware.strip()
-        def exact_int(value):
-            if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
-                return value
-            return None
-        for attr, key in (("logical", "logical_block_size"), ("physical", "physical_block_size")):
-            value = exact_int(obj.get(key))
-            if key in obj and (value is None or value <= 0):
-                dev.reasons.append("Malformed device geometry: " + key)
-            elif value and getattr(dev, attr) and value != getattr(dev, attr):
-                dev.reasons.append("Contradictory %s block sizes: kernel=%s telemetry=%s" % (attr, getattr(dev, attr), value))
-            elif value:
-                setattr(dev, attr, value)
-        capacity = obj.get("user_capacity", {})
-        reported = exact_int(capacity.get("bytes"))
-        dev.native_capacity = {"logical": exact_int(obj.get("logical_block_size")), "size": reported,
-                               "source": "SMART native capacity; does not establish Linux block access"}
-        if "bytes" in capacity and (reported is None or reported <= 0):
-            dev.reasons.append("Malformed device capacity")
-        if reported and dev.size and reported != dev.size:
-            dev.reasons.append("Kernel and device capacity disagree")
-        if not dev.size and reported:
-            dev.size = reported
-        if "rotation_rate" in obj:
-            rpm = exact_int(obj["rotation_rate"])
-            if rpm is None or rpm == 1:
-                dev.reasons.append("Malformed or unresolved rotational speed")
-            else:
-                actual_media = "ssd" if rpm == 0 else "hdd"
-                if dev.media != "unknown" and dev.media != actual_media:
-                    dev.reasons.append("Kernel and device rotational-media indications disagree")
-                dev.rpm, dev.media = rpm, actual_media
-        pdt = obj.get("device_type", {})
-        if isinstance(pdt, dict) and "scsi_value" in pdt:
-            if exact_int(pdt["scsi_value"]) is None:
-                dev.reasons.append("Malformed SCSI peripheral device type")
-            elif pdt["scsi_value"] != 0:
-                dev.peripheral = "scsi-type-" + str(pdt["scsi_value"])
+        reconcile_native_identity(dev, obj)
+        reconcile_native_geometry(dev, obj)
         # SMART success is a required observation, not the absence of a failure bit.
         passed = obj.get("smart_status", {}).get("passed")
         if passed is not True and passed is not False:
@@ -7428,6 +7439,7 @@ class SettingSpec:
     choices: Tuple[str, ...] = ()
     help_text: str = ""
     persistent: bool = False
+    menu_label: str = ""
 
 
 SETTING_SPECS = (
@@ -7438,21 +7450,21 @@ SETTING_SPECS = (
     SettingSpec("scratch_bytes", "Maximum temporary partition size", "parameter", help_text=
                 "Contains temporary ext4 metadata and permitted samples. Existing disk layout is destroyed even for a small partition. Use e.g. 1GiB."),
     SettingSpec("read_engine", PARAMETERS["read_engine"][0], "parameter", PARAMETERS["read_engine"][2],
-                "auto uses an available supported engine; psync uses depth 1. Per-step overrides are shown in the step editor.", True),
+                "auto uses an available supported engine; psync uses depth 1. Per-step overrides are shown in the step editor.", True, "Read engine"),
     SettingSpec("read_depth", PARAMETERS["read_depth"][0], "parameter", help_text=
-                "0 selects a conservative automatic depth; synchronous psync accepts only 0 or 1.", persistent=True),
+                "0 selects a conservative automatic depth; synchronous psync accepts only 0 or 1.", persistent=True, menu_label="Queue depth"),
     SettingSpec("timeout", PARAMETERS["timeout"][0], "parameter", help_text=
-                "0 selects the automatic bound. A deadline never proves a worker exited or undoes a partial write."),
+                "0 selects the automatic bound. A deadline never proves a worker exited or undoes a partial write.", menu_label="Workload deadline"),
     SettingSpec("selftest_timeout", "Self-test wait limit (auto or seconds)", "parameter", help_text=
-                "auto uses the device estimate plus 50% and 30 minutes, at least 4 hours and at most 7 days. Explicit seconds are never silently extended."),
+                "auto uses the device estimate plus 50% and 30 minutes, at least 4 hours and at most 7 days. Explicit seconds are never silently extended.", menu_label="Self-test wait"),
     SettingSpec("poll_seconds", PARAMETERS["poll_seconds"][0], "parameter", help_text=
-                "Interval between read-only self-test status queries; must be positive."),
+                "Interval between read-only self-test status queries; must be positive.", menu_label="Self-test polling"),
     SettingSpec("heartbeat", "Progress/status interval seconds", "positive", help_text=
-                "Status reporting interval; must be positive. This does not change coverage.", persistent=True),
+                "Status reporting interval; must be positive. This does not change coverage.", persistent=True, menu_label="Status updates"),
     SettingSpec("watch_seconds", "Target observation interval seconds (1..60)", "watch", help_text=
-                "Recheck target identity and current consumers during work. Accepted range: 1 through 60 seconds.", persistent=True),
+                "Recheck target identity and current consumers during work. Accepted range: 1 through 60 seconds.", persistent=True, menu_label="Target/use checks"),
     SettingSpec("stall_seconds", "No byte progress limit seconds (0 disables)", "seconds", help_text=
-                "Applies after a transfer reports bytes. Repeated messages are not progress; paused time is excluded.", persistent=True),
+                "Applies after a transfer reports bytes. Repeated messages are not progress; paused time is excluded.", persistent=True, menu_label="No-progress timeout"),
     SettingSpec("cooldown_seconds", "Total idle cooling budget seconds (0 disables waiting)", "seconds", help_text=
                 "Wait only at safe boundaries while rechecking identity and health. Zero disables waiting, not the enabled threshold; never restarts a write.", persistent=True),
     SettingSpec("max_temperature", "Temperature safeguards (off, auto, or Celsius)", "temperature", help_text=
@@ -7460,7 +7472,7 @@ SETTING_SPECS = (
     SettingSpec("recovery", "Read-only investigation after a failure", "choice", ("auto", "ask", "stop"),
                 "auto uses bounded safe diagnostics and known equivalent alternatives; ask asks first; stop adds no investigation. Original evidence is retained. Ambiguous writes are never retried automatically.", True),
     SettingSpec("retries", "Additional read-only diagnostic attempts", "retries", help_text=
-                "0 through 5 additional attempts for eligible transient diagnostics. This never authorizes a write retry.", persistent=True),
+                "0 through 5 additional attempts for eligible transient diagnostics. This never authorizes a write retry.", persistent=True, menu_label="Diagnostic retries"),
     SettingSpec("audit_output", "Display detail", "choice", LOG_LEVELS,
                 "readable: summaries; normal: key native SMART reports and test results; native: all human diagnostics; debug: raw JSON and repeated probes. Log detail is independent.", True),
     SettingSpec("log_level", "Log detail", "choice", LOG_LEVELS,
@@ -7506,8 +7518,10 @@ def setting_display(config, name):
         return temperature_setting(config)
     if name in ("sample_bytes", "scratch_bytes"):
         return readable_bytes(value)
-    if name in ("selftest_timeout", "read_depth") and not value:
+    if name in ("timeout", "selftest_timeout", "read_depth") and not value:
         return "auto"
+    if name in ("timeout", "selftest_timeout", "poll_seconds", "heartbeat", "watch_seconds", "stall_seconds", "cooldown_seconds"):
+        return ("off" if name == "stall_seconds" else "no waiting") if not value else "%g s" % value
     return str(value)
 
 
@@ -7532,14 +7546,16 @@ def edit_setting(config, name, device, ui):
     """Validate a candidate before publishing it to the active configuration."""
     spec = SETTING_BY_NAME[name]
     default = setting_display(config, name)
-    if name in ("sample_bytes", "scratch_bytes"):
+    if name not in ("max_temperature", "selftest_timeout"):
         default = str(getattr(config, name))
-    if name == "read_depth":
-        default = str(config.read_depth)
+    elif name == "selftest_timeout" and config.selftest_timeout:
+        default = str(config.selftest_timeout)
     def validated(text):
         value = setting_value(name, text)
         candidate = dataclasses.replace(config, **{name: value})
         validate_config(candidate, device)
+        for key in candidate.step_parameters:
+            validate_config(step_config(candidate, key), device)
         return value
     try:
         value = ui.question(spec.label, default, spec.choices or None,
@@ -7564,13 +7580,26 @@ def settings_submenu(config, device, ui, title, names):
     while True:
         ui.section(title)
         for index, name in enumerate(names, 1):
-            ui.menu_item(index, SETTING_BY_NAME[name].label, setting_display(config, name))
+            spec = SETTING_BY_NAME[name]
+            ui.menu_item(index, spec.menu_label or spec.label, setting_display(config, name))
         ui.menu_item(0, "Return to settings", "Enter")
         choice = ui.question("Advanced setting", "0", tuple(str(n) for n in range(len(names) + 1)),
             show_choices=False, back_value="0", help_text="Choose one field; ? at its question explains it. 0, Enter or back returns to optional settings. No workload starts here.")
         if choice == "0":
             return
         edit_setting(config, names[int(choice) - 1], device, ui)
+
+
+def edit_boolean_setting(config, name, label, ui, hint="", help_text=""):
+    """A local yes/no edit; back cancels this field without device reselection."""
+    try:
+        answer = ui.question(label, "yes" if getattr(config, name) else "no", ("yes", "no"),
+            hint=hint, help_text=help_text or hint or "yes enables this setting; no disables it. back cancels this edit.")
+    except Back:
+        ui.text("Setting unchanged.", role="secondary")
+        return False
+    setattr(config, name, answer == "yes")
+    return True
 
 
 def read_preferences_file(filename):
@@ -7702,8 +7731,12 @@ def edit_steps(config, device, ui):
         if locked:
             ui.text("This safety/evidence/cleanup operation follows its dependency and cannot be disabled independently.", role="strong")
         else:
-            state = ui.question(row.key + " selection", config.step_overrides.get(row.key, "auto"), ("auto", "on", "off"),
-                hint="auto follows this drive's procedure. off omits the test but does not erase its required evidence. Dependencies are updated in the plan.")
+            try:
+                state = ui.question(row.key + " selection", config.step_overrides.get(row.key, "auto"), ("auto", "on", "off"),
+                    hint="auto follows this drive's procedure. off omits the test but does not erase its required evidence. Dependencies are updated in the plan.")
+            except Back:
+                ui.text("Step selection unchanged.", role="secondary")
+                continue
             config.step_overrides[row.key] = state
             if row.key == "discard":
                 config.discard = state == "on" if state != "auto" else config.discard
@@ -7713,42 +7746,68 @@ def edit_steps(config, device, ui):
             if name not in ("0", "done"):
                 current = config.step_parameters.get(row.key, {}).get(name, getattr(config, name))
                 shown = "auto" if name == "selftest_timeout" and not current else str(current)
-                value = ui.question(PARAMETERS[name][0], shown, PARAMETERS[name][2], validator=lambda text: parameter_value(name, text))
+                def validated_parameter(text):
+                    value = parameter_value(name, text)
+                    parameters = copy.deepcopy(config.step_parameters)
+                    parameters.setdefault(row.key, {})[name] = value
+                    candidate = dataclasses.replace(config, step_parameters=parameters)
+                    validate_config(candidate, device)
+                    validate_config(step_config(candidate, row.key), device)
+                    return value
+                try:
+                    value = ui.question(PARAMETERS[name][0], shown, PARAMETERS[name][2], validator=validated_parameter)
+                except Back:
+                    ui.text("Step parameter unchanged.", role="secondary")
+                    continue
                 config.step_parameters.setdefault(row.key, {})[name] = value
         validate_config(config, device)
+
+
+def settings_rows(config, device, ui):
+    """Current display values; permission still comes from the evaluated plan."""
+    profile = derive_policy(device, config).profile
+    selected = {row.key for row in operation_states(device, config) if row.state == "ON"}
+    read_settings = step_config(config, "read")
+    coverage = ("read %s; compare %s" % ("on" if "read" in selected else "off",
+                "on" if "compare" in selected else "off") if device.media != "ssd" else
+                "engine %s; depth %s" % (read_settings.read_engine, read_settings.read_depth or "auto"))
+    return (
+        ("TEST COVERAGE", (
+            (1, "Self-tests", config.self_test),
+            (2, "Verified sample size", readable_bytes(config.sample_bytes)),
+            (3, "Temporary partition", readable_bytes(config.scratch_bytes)),
+            (4, "Full-read performance" if device.media == "ssd" else "Additional full reads", coverage),
+            (5, "Final SSD discard", "unavailable" if profile != "ssd" else "on" if "discard" in selected else "off"),
+            (6, "Individual steps", "edit selections and parameters"))),
+        ("RUN CONTROLS", (
+            (7, "Pause after stages", "on" if config.step else "off"),
+            (8, "Timing / deadlines", "adjust waits and intervals"),
+            (9, "Automatic investigation", config.recovery),
+            (10, "Temperature safeguards", temperature_setting(config)))),
+        ("OUTPUT", (
+            (11, "Display detail", config.audit_output),
+            (12, "Log detail", config.log_level + ("; logging off" if not ui.log or not ui.log.active else "")),
+            (13, "Progress display", config.progress))))
 
 
 def settings_menu(config, device, ui):
     previous_scope = job_scope(config)
     previous_plan = plan_fingerprint(device, config)
+    show_menu = True
     while True:
-        ui.section("Optional test settings")
-        profile = derive_policy(device, config).profile
-        selected = {row.key for row in operation_states(device, config) if row.state == "ON"}
-        read_settings = step_config(config, "read")
-        coverage = ("read %s; compare %s" % ("on" if "read" in selected else "off",
-                    "on" if "compare" in selected else "off") if device.media != "ssd" else
-                    "engine %s; depth %s" % (read_settings.read_engine, read_settings.read_depth or "auto"))
-        ui.subheading("TEST COVERAGE")
-        ui.menu_item(1, "Self-tests", config.self_test)
-        ui.menu_item(2, "Verified sample size", readable_bytes(config.sample_bytes))
-        ui.menu_item(3, "Temporary partition", readable_bytes(config.scratch_bytes))
-        ui.menu_item(4, "Coverage / read performance", coverage)
-        ui.menu_item(5, "Final SSD discard", "unavailable" if profile != "ssd" else "on" if "discard" in selected else "off")
-        ui.menu_item(6, "Individual steps", "edit selections and parameters")
-        ui.subheading("RUN CONTROLS")
-        ui.menu_item(7, "Pause after stages", "on" if config.step else "off")
-        ui.menu_item(8, "Timing / deadlines", "adjust waits and intervals")
-        ui.menu_item(9, "Automatic investigation", config.recovery)
-        ui.menu_item(10, "Temperature safeguards", temperature_setting(config))
-        ui.subheading("OUTPUT")
-        ui.menu_item(11, "Display detail", config.audit_output)
-        ui.menu_item(12, "Log detail", config.log_level + ("; logging off" if not ui.log or not ui.log.active else ""))
-        ui.menu_item(13, "Progress display", config.progress)
-        ui.text()
-        ui.menu_item(0, "Return to plan", "Enter")
-        choice = ui.question("Setting", "0", tuple(str(n) for n in range(14)), show_choices=False,
-            back_value="0", help_text="Choose a numbered setting to edit it; group headings are not choices. 0, Enter or back returns to the plan. Changes do not start any test. Use ? at a setting for its explanation; quit stops.")
+        if show_menu:
+            ui.section("Optional test settings")
+            for heading, rows in settings_rows(config, device, ui):
+                ui.subheading(heading)
+                for row in rows:
+                    ui.menu_item(*row)
+            ui.text()
+            ui.menu_item(0, "Return to plan", "Enter")
+        choice = ui.question("Setting", "0", tuple(str(n) for n in range(14)) + ("menu",), show_choices=False,
+            back_value="0", help_text="Choose a numbered setting to edit it; group headings are not choices. 0, Enter or back returns to the plan. Type menu to display all settings again. Changes do not start a test; quit stops.")
+        if choice == "menu":
+            show_menu = True
+            continue
         if choice == "0":
             if plan_fingerprint(device, config) != previous_plan:
                 config.allow_destructive = False
@@ -7764,12 +7823,13 @@ def settings_menu(config, device, ui):
         elif choice == "5":
             if derive_policy(device, config).profile != "ssd":
                 ui.text("Final discard is unavailable for this drive under the applicable restrictions. HP/HPE discard remains prohibited. No setting changed.")
+                show_menu = False
                 continue
             ui.text("Discard/TRIM tells an SSD that blocks are no longer needed. It is not a verification test or secure erase. Default off; if selected, it runs after verification. HP/HPE payload/discard restrictions remain.")
-            config.discard = ui.question("Discard after testing", "yes" if config.discard else "no", ("yes", "no"),
-                help_text="yes sends discard/TRIM after verification and releases the SSD blocks; previous contents are not retained. It is not another verification test or secure erase. Choose no to leave discard off.") == "yes"
+            edit_boolean_setting(config, "discard", "Discard after testing", ui,
+                help_text="yes sends discard/TRIM after verification and releases the SSD blocks; previous contents are not retained. It is not another verification test or secure erase. Choose no to leave discard off.")
         elif choice == "7":
-            config.step = ui.question("Pause after every completed stage", "yes" if config.step else "no", ("yes", "no")) == "yes"
+            edit_boolean_setting(config, "step", "Pause after every completed stage", ui)
         elif choice == "8":
             settings_submenu(config, device, ui, "Timing and diagnostic limits", (
                 "timeout", "selftest_timeout", "poll_seconds", "heartbeat",
@@ -7777,10 +7837,13 @@ def settings_menu(config, device, ui):
         elif choice == "6":
             edit_steps(config, device, ui)
         elif choice == "4":
-            config.full_read_required = ui.question("Require a full logical read", "yes" if config.full_read_required else "no", ("yes", "no"),
-                hint="HDD defaults to one full zero write. A full read adds another complete pass; SSD already reads by default.") == "yes"
+            changed = edit_boolean_setting(config, "full_read_required", "Require a full logical read", ui,
+                hint="HDD defaults to one full zero write. A full read adds another complete pass; SSD already reads by default.")
+            if not changed:
+                show_menu = False
+                continue
             if derive_policy(device, config).profile == "hdd":
-                config.full_compare = ui.question("Add full zero readback/comparison", "yes" if config.full_compare else "no", ("yes", "no")) == "yes"
+                edit_boolean_setting(config, "full_compare", "Add full zero readback/comparison", ui)
             if device.media == "ssd":
                 settings_submenu(config, device, ui, "Full-read performance", ("read_engine", "read_depth"))
         elif choice == "10":
@@ -7788,6 +7851,14 @@ def settings_menu(config, device, ui):
             if changed and config.max_temperature != 0:
                 edit_setting(config, "cooldown_seconds", device, ui)
         validate_config(config, device)
+        # Keep related advanced controls together, but do not append the entire
+        # unchanged root menu after every single scalar answer.
+        show_menu = choice in ("4", "6", "8")
+        if not show_menu:
+            row = next(row for _, rows in settings_rows(config, device, ui)
+                       for row in rows if str(row[0]) == choice)
+            ui.menu_item(*row)
+            ui.text("0 / Enter Return to plan  |  menu Show settings", role="secondary")
 
 
 
@@ -9680,6 +9751,7 @@ SCENARIOS = {
     "cancel": "Interrupted full read/comparison; incomplete, no automatic mutation retry",
     "sata-hdd-1k": "Synthetic Linux-exposed 1024-byte logical HDD",
     "sata-hdd-2k": "Synthetic Linux-exposed 2048-byte logical HDD",
+    "sata-8k-physical": "Synthetic ATA HDD with 512-byte logical and 8192-byte physical sectors",
     "nvme-8k": "Synthetic kernel exposes 8192-byte logical NVMe; metadata backend may be unavailable",
     "sas-4kn-pi2": "Synthetic native SCSI 4096-byte data plus separate type-2 protection",
     "scsi-8k-native": "Native 8192-byte SCSI capacity without an ordinary Linux block route",
@@ -9722,6 +9794,8 @@ def simulated_device(scenario):
                  sg="" if nvme else "/dev/sg77", diskseq="7701", selftest_supported=True)
     if scenario == "hpe-hdd":
         dev.vendor, dev.model = "ATA", "MM2000JEFRC"
+    if scenario == "sata-8k-physical":
+        dev.physical = 8192
     if scenario == "hpe-unknown-defects":
         dev.vendor, dev.model = "HPE", "VO000960JWZJF"
         dev.telemetry_limitations = ["Optional grown-defect list has an unknown number of elements; no zero count inferred"]
@@ -10168,6 +10242,13 @@ def argument_parser():
     return parser
 
 
+def validate_read_settings(engine, depth, context="Read settings"):
+    if engine not in PARAMETERS["read_engine"][2] or type(depth) is not int or not 0 <= depth <= 64:
+        raise CheckError(context + ": read engine/depth is invalid; queue depth must be 0 through 64")
+    if engine == "psync" and depth not in (0, 1):
+        raise CheckError(context + ": psync is synchronous and cannot use queue depth above 1")
+
+
 def validate_config(config, device=None):
     if config.audit_output not in ("readable", "normal", "native", "debug", "full", "compact"):
         raise CheckError("Unknown display detail")
@@ -10208,10 +10289,7 @@ def validate_config(config, device=None):
         raise CheckError("Sample must contain at least one whole logical sector")
     if type(config.retries) is not int or not 0 <= config.retries <= 5:
         raise CheckError("Diagnostic retries must be an integer from 0 through 5")
-    if config.read_engine not in PARAMETERS["read_engine"][2] or type(config.read_depth) is not int or not 0 <= config.read_depth <= 64:
-        raise CheckError("Read engine/depth is invalid; queue depth must be 0 through 64")
-    if config.read_engine == "psync" and config.read_depth not in (0, 1):
-        raise CheckError("psync is synchronous and cannot use queue depth above 1")
+    validate_read_settings(config.read_engine, config.read_depth)
     if not isinstance(config.step_overrides, dict) or not isinstance(config.step_parameters, dict):
         raise CheckError("Step selections/parameters must be mappings")
     for key, state in config.step_overrides.items():
@@ -10224,6 +10302,8 @@ def validate_config(config, device=None):
                 raise CheckError("Invalid typed parameter for " + key + "." + name)
             if name == "sample_bytes" and device is not None and conventional_block_length(device.logical) and value < device.logical:
                 raise CheckError("Step sample must contain at least one whole logical block")
+        validate_read_settings(parameters.get("read_engine", config.read_engine),
+                               parameters.get("read_depth", config.read_depth), "Step " + key)
     for fieldname in ("expect_rpm", "expect_logical", "expect_physical", "expect_size"):
         value = getattr(config, fieldname)
         if value is not None and exact_int(value) is None:
@@ -10415,6 +10495,9 @@ def collect_host_capabilities(runner=None):
                 lines = [safe_text(line.strip()) for line in (result.stdout + "\n" + result.stderr).splitlines() if line.strip()]
                 record.update(returncode=result.returncode, version_text=lines[0][:512] if lines else "",
                               status="reported" if result.returncode == 0 and complete and lines else "unverified")
+                if result.provenance is not None:
+                    record["provenance"] = dataclasses.asdict(result.provenance)
+                    record["resolved_executable"] = result.provenance.resolved_executable
                 if not complete:
                     record["reason"] = "Version query did not complete with untruncated evidence"
             except (CheckError, OSError) as exc:

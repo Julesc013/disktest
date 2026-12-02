@@ -56,6 +56,18 @@ class HostInventoryTests(unittest.TestCase):
         self.assertEqual(records["dd"]["status"], "unverified")
         self.assertIn("refused", records["dd"]["reason"])
 
+    def test_report_binds_the_actual_launched_path_instead_of_an_earlier_lookup(self):
+        provenance = dc.CommandProvenance(("dd", "--version"), "/usr/bin/actual-dd",
+                                         (1, 2, 3, 4, 5), "dd 9", "reported",
+                                         "2026-12-02T00:00:00+00:00", "2026-12-02T00:00:01+00:00")
+        result = dc.CommandResult(["dd", "--version"], 0, "dd 9", provenance=provenance)
+        with mock.patch.object(dc.shutil, "which", return_value="/usr/bin/earlier-path"):
+            records = dc.collect_host_capabilities(self.runner({"dd": result}))["tools"]
+        record = next(row for row in records if row["name"] == "dd")
+        self.assertEqual(record["resolved_executable"], "/usr/bin/actual-dd")
+        self.assertEqual(record["provenance"]["executable_identity"], (1, 2, 3, 4, 5))
+        self.assertEqual(record["provenance"]["finished_utc"], "2026-12-02T00:00:01+00:00")
+
     def test_json_mode_outputs_one_document_and_does_not_enter_workflow(self):
         expected = {"schema_version": 1, "target_accessed": False, "version": dc.VERSION}
         output = io.StringIO()

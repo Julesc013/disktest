@@ -50,6 +50,33 @@ class SettingsSchemaTests(unittest.TestCase):
             dc.argument_parser().parse_args(["--watch-seconds", "61"])
         self.assertEqual(caught.exception.code, 2)
 
+    def test_effective_step_read_combination_is_validated_without_changing_base(self):
+        for depth in (0, 1, 8):
+            with self.subTest(depth=depth):
+                config = dc.Config(read_engine="libaio", read_depth=8,
+                    step_parameters={"read": {"read_engine": "psync", "read_depth": depth}})
+                before = copy.deepcopy(config)
+                if depth == 8:
+                    with self.assertRaisesRegex(dc.CheckError, "Step read: psync"):
+                        dc.validate_config(config)
+                else:
+                    dc.validate_config(config)
+                self.assertEqual(config, before)
+
+    def test_invalid_effective_cli_or_preference_combo_stops_before_discovery(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "preferences.json"
+            path.write_text(json.dumps({"schema_version": 1, "preferences": {"read_depth": 8}}))
+            for options in (["--read-depth", "8"], ["--preferences-file", str(path)]):
+                result = subprocess.run([sys.executable, str(ROOT / "disktest.py"),
+                    "--simulate", "sata-ssd", "--plan-only", "--no-log", "--color", "never",
+                    "--step-param", "read.read_engine=psync"] + options,
+                    text=True, capture_output=True, timeout=20)
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertIn("Step read: psync", " ".join(result.stdout.split()))
+                self.assertNotIn("Checking identity", result.stdout)
+                self.assertNotIn("CMD [SYNTHETIC]", result.stdout)
+
 
 class TransactionalEditorTests(unittest.TestCase):
     def menu(self, answers, config=None, scenario="sata-hdd"):
@@ -107,6 +134,42 @@ class TransactionalEditorTests(unittest.TestCase):
         self.assertEqual(config.max_temperature, 60)
         self.assertFalse(any("cooling budget" in prompt.lower() for prompt in prompts))
 
+    def test_interactive_choices_accept_case_without_weakening_cli_choices(self):
+        config, _, _ = self.menu(["11", "NATIVE", "0"])
+        self.assertEqual(config.audit_output, "native")
+        with self.assertRaises(dc.CheckError):
+            dc.setting_value("audit_output", "NATIVE")
+
+    def test_back_from_binary_settings_cancels_only_the_current_field(self):
+        for key, scenario, config in (("5", "sata-ssd", dc.Config(discard=True)),
+                ("7", "sata-hdd", dc.Config(step=True)),
+                ("4", "sata-hdd", dc.Config(full_read_required=True))):
+            with self.subTest(key=key):
+                original = copy.deepcopy(config)
+                actual, _, prompts = self.menu([key, "back", "0"], config, scenario)
+                self.assertEqual(actual, original)
+                self.assertEqual(len(prompts), 3)
+
+    def test_invalid_step_engine_depth_pair_is_reprompted_without_mutation(self):
+        config = dc.Config(read_engine="psync", read_depth=1)
+        device = dc.simulated_device("sata-ssd")
+        rows = dc.operation_states(device, config)
+        read_index = str(next(i for i, row in enumerate(rows, 1) if row.key == "read"))
+        stream = io.StringIO()
+        with mock.patch("builtins.input", side_effect=[read_index, "auto", "read_depth", "8", "back", "0"]):
+            dc.edit_steps(config, device, dc.UI("never", stream))
+        self.assertEqual(config.step_parameters, {})
+        self.assertIn("psync is synchronous", stream.getvalue())
+        self.assertIn("Step parameter unchanged", stream.getvalue())
+
+    def test_global_change_cannot_conflict_with_a_retained_step_parameter(self):
+        config = dc.Config(read_engine="libaio", step_parameters={"read": {"read_depth": 8}})
+        stream = io.StringIO()
+        with mock.patch("builtins.input", side_effect=["psync", "back"]):
+            self.assertFalse(dc.edit_setting(config, "read_engine", dc.simulated_device("sata-ssd"), dc.UI("never", stream)))
+        self.assertEqual(config.read_engine, "libaio")
+        self.assertEqual(config.step_parameters, {"read": {"read_depth": 8}})
+
     def test_step_editor_enter_and_zero_preserve_the_existing_plan(self):
         for answer in ("", "0", "back", "done"):
             with self.subTest(answer=answer):
@@ -144,6 +207,23 @@ class ReviewJourneyTests(unittest.TestCase):
         output = self.journey(["", "", "", "yes", "plan", "no"])
         self.assertEqual(output.count("Procedure for this drive"), 2)
         self.assertEqual(output.count("Are all these work-order checks complete"), 1)
+
+    def test_simulation_distinguishes_8k_physical_from_8k_logical_geometry(self):
+        device = dc.simulated_device("sata-8k-physical")
+        self.assertEqual((device.logical, device.physical), (512, 8192))
+        self.assertEqual(device.block_geometry["physical"], 8192)
+        self.assertEqual(dc.block_geometry_reason(device), "")
+        config = dc.Config()
+        plan = dc.build_plan(device, config)
+        self.assertIn("zero", {step.key for step in plan})
+        self.assertIn("filesystem", {step.key for step in plan})
+        logical = dc.simulated_device("nvme-8k")
+        self.assertEqual((logical.logical, logical.physical), (8192, 8192))
+        # On the ordinary 4KiB-page host the ext4 requirement remains missing;
+        # the fixture does not infer support from a different sector field.
+        if os.sysconf("SC_PAGE_SIZE") < 8192:
+            row = next(row for row in dc.operation_states(logical, config) if row.key == "filesystem")
+            self.assertEqual(row.state, "UNSUPPORTED")
 
 
 if __name__ == "__main__":

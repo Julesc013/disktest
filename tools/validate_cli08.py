@@ -27,6 +27,7 @@ EXPECTED = {
     'unsupported-selftest': (0, 'PASS'), 'identity-change': (2, 'STOPPED UNSAFE'),
     'discard-error': (3, 'HOLD INCOMPLETE'), 'cancel': (130, 'HOLD INCOMPLETE — INTERRUPTED'),
     'sata-hdd-1k': (0, 'PASS'), 'sata-hdd-2k': (0, 'PASS'),
+    'sata-8k-physical': (0, 'PASS'),
     'nvme-8k': (3, 'HOLD INCOMPLETE'), 'sas-4kn-pi2': (0, 'PASS'),
     'scsi-8k-native': (4, 'TRANSFER'), 'ata-pending': (2, 'FAIL DRIVE'),
     'nvme-worn': (3, 'HOLD INCOMPLETE'), 'scsi-history': (3, 'HOLD INCOMPLETE'),

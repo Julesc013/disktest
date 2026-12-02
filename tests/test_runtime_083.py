@@ -252,6 +252,15 @@ class EvidenceLedgerTests(unittest.TestCase):
         self.assertEqual(out.coverage, {})
         self.assertEqual(out.read_bytes, 0)
 
+    def test_deallocation_retains_its_range_without_granting_test_or_persistence_credit(self):
+        out = dc.Outcome()
+        ledger = dc.EvidenceLedger(out, 4096)
+        ledger.record_range("deallocate", 0, 3072)
+        ledger.record_range("deallocate", 2048, 2048)
+        self.assertEqual(out.coverage["deallocate"], [(0, 4096)])
+        self.assertEqual((out.read_bytes, out.written_bytes, out.compared_bytes, out.persisted_bytes), (0, 0, 0, 0))
+        self.assertEqual(ledger.missing_requirements({"zero", "read", "compare"}), ["compare", "read", "zero"])
+
     def test_coverage_types_remain_separate_and_overlap_is_not_double_counted(self):
         out = dc.Outcome()
         ledger = dc.EvidenceLedger(out, 4096)
@@ -311,6 +320,59 @@ class EvidenceLedgerTests(unittest.TestCase):
         self.assertEqual(result.open_notices, ("unrelated issue",))
         self.assertEqual(result.required_missing, ("read",))
         self.assertEqual(out.warnings, ["specific issue", "unrelated issue"])
+
+
+class NativeObservationReconciliationTests(unittest.TestCase):
+    def test_documented_ata_prefix_reconciliation_needs_independent_agreement(self):
+        model = "SYNTHETIC-MODEL-123456789"
+        for serial, expected_note in (("SYNTHETIC-SERIAL", True), ("different", False)):
+            with self.subTest(serial=serial):
+                dev = dc.Device("/dev/NOT-OPENED", model=model[:16], serial="SYNTHETIC-SERIAL",
+                                vendor="ATA", transport="sas")
+                obj = {"device": {"protocol": "ATA", "type": "sat"},
+                       "model_name": model, "serial_number": serial, "vendor": "ATA"}
+                with mock.patch.object(dc.os, "stat", side_effect=AssertionError("device I/O")), \
+                        mock.patch.object(dc.subprocess, "Popen", side_effect=AssertionError("native command")):
+                    dc.reconcile_native_identity(dev, obj)
+                self.assertEqual(bool(dev.identity_notes), expected_note)
+                self.assertEqual(dev.protocol, "ata")
+                self.assertEqual(dev.transport, "sas")
+                if not expected_note:
+                    self.assertTrue(any("serial disagree" in reason for reason in dev.reasons))
+                    self.assertTrue(any("model disagree" in reason for reason in dev.reasons))
+
+    def test_identity_conflict_and_native_spelling_are_both_retained(self):
+        dev = dc.Device("/dev/NOT-OPENED", model="kernel model", serial="kernel serial",
+                        firmware="kernel firmware")
+        dc.reconcile_native_identity(dev, {"device": {"protocol": "SCSI"},
+            "product": "native model", "serial_number": "native serial", "revision": "native firmware"})
+        self.assertEqual(dev.model, "native model")
+        self.assertEqual(dev.serial, "native serial")
+        self.assertEqual(dev.firmware, "kernel firmware")
+        self.assertEqual(len(dev.reasons), 3)
+
+    def test_geometry_conflict_does_not_replace_observed_kernel_bounds(self):
+        dev = dc.Device("/dev/NOT-OPENED", logical=512, physical=4096, size=8192, media="hdd")
+        obj = {"logical_block_size": 4096, "physical_block_size": 8192,
+               "user_capacity": {"bytes": 16384}, "rotation_rate": 0}
+        with mock.patch.object(dc.os, "stat", side_effect=AssertionError("device I/O")), \
+                mock.patch.object(dc.subprocess, "Popen", side_effect=AssertionError("native command")):
+            dc.reconcile_native_geometry(dev, obj)
+        self.assertEqual((dev.logical, dev.physical, dev.size), (512, 4096, 8192))
+        self.assertEqual(dev.native_capacity["size"], 16384)
+        self.assertEqual(len(dev.reasons), 4)
+
+    def test_noninteger_geometry_is_unknown_not_coerced(self):
+        for value in (True, 512.0, "512", -1, None):
+            with self.subTest(value=value):
+                dev = dc.Device("/dev/NOT-OPENED")
+                dc.reconcile_native_geometry(dev, {"logical_block_size": value,
+                    "physical_block_size": value, "user_capacity": {"bytes": value}, "rotation_rate": value})
+                self.assertEqual((dev.logical, dev.physical, dev.size), (0, 0, 0))
+                self.assertEqual(dev.media, "unknown")
+                self.assertIsNone(dev.native_capacity["logical"])
+                self.assertIsNone(dev.native_capacity["size"])
+                self.assertEqual(len(dev.reasons), 4)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,156 @@
+"""Release packages contain a deterministic, attributable committed snapshot."""
+import datetime
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest import mock
+import zipfile
+
+
+ROOT = Path(__file__).resolve().parent.parent
+SPEC = importlib.util.spec_from_file_location("disktest_release_builder", ROOT / "tools" / "build_release.py")
+builder = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(builder)
+
+
+class ReleasePackagingTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix="disktest-package-test-")
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name) / "repo"
+        self.root.mkdir()
+        self.output = Path(self.temporary.name) / "dist"
+        self.git("init", "-q")
+        self.git("config", "user.name", "DiskTest fixture")
+        self.git("config", "user.email", "fixture@example.invalid")
+        self.write("disktest.py", 'VERSION = "0.8.2"\n')
+        self.write("README.md", "# Synthetic release fixture\n")
+        self.write("docs/guide.md", "Public guide.\n")
+        self.write("tests/example.txt", "Synthetic fixture.\n")
+        self.write("tools/runner.py", "#!/usr/bin/env python3\n")
+        self.write("evidence/private.log", "EXCLUDED PRIVATE MATERIAL\n")
+        self.write("docs/private/source.txt", "EXCLUDED PRIVATE MATERIAL\n")
+        self.write("unrelated.txt", "Not a package member.\n")
+        self.git("add", ".")
+        self.git("update-index", "--chmod=+x", "disktest.py", "tools/runner.py")
+        os.chmod(str(self.root / "disktest.py"), 0o755)
+        os.chmod(str(self.root / "tools/runner.py"), 0o755)
+        self.commit()
+
+    def git(self, *arguments):
+        return subprocess.run(["git", "-C", str(self.root)] + list(arguments), check=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE).stdout
+
+    def write(self, name, text):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def commit(self):
+        self.git("add", ".")
+        self.git("commit", "-qm", "Synthetic fixture snapshot")
+
+    def build(self, expected_version="0.8.2"):
+        return builder.build_release(self.root, self.output, expected_version)
+
+    def test_reproducible_despite_mtimes_enumeration_and_untracked_files(self):
+        first, _ = self.build()
+        expected = first.read_bytes()
+        for path in self.root.rglob("*"):
+            if path.is_file() and ".git" not in path.parts:
+                os.utime(str(path), (1234567890, 1234567890))
+        self.write("docs/untracked-secret.txt", "Never include untracked files.\n")
+        actual_git = builder.git
+        def reordered(root, *arguments):
+            result = actual_git(root, *arguments)
+            if arguments[0] == "ls-tree":
+                return b"\0".join(reversed(result.rstrip(b"\0").split(b"\0"))) + b"\0"
+            return result
+        with mock.patch.object(builder, "git", side_effect=reordered):
+            second, _ = self.build()
+        self.assertEqual(expected, second.read_bytes())
+        with zipfile.ZipFile(second) as archive:
+            names = archive.namelist()
+            self.assertEqual(names, sorted(names))
+            self.assertFalse(any("private" in name or "untracked" in name or "evidence" in name or
+                                 "unrelated" in name for name in names))
+
+    def test_manifest_checksums_commit_time_and_executable_modes(self):
+        path, manifest = self.build()
+        self.assertEqual(manifest["commit"], self.git("rev-parse", "HEAD").decode().strip())
+        self.assertEqual(manifest["tree"], self.git("rev-parse", "HEAD^{tree}").decode().strip())
+        self.assertFalse(manifest["physical_qualification"])
+        prefix = "DiskTest-0.8.2-python/"
+        with zipfile.ZipFile(path) as archive:
+            stored = json.loads(archive.read(prefix + "RELEASE_MANIFEST.json"))
+            self.assertEqual(stored, manifest)
+            records = {item["path"]: item for item in stored["files"]}
+            for name, record in records.items():
+                data = archive.read(prefix + name)
+                self.assertEqual(len(data), record["bytes"])
+                self.assertEqual(hashlib.sha256(data).hexdigest(), record["sha256"])
+                self.assertEqual(archive.getinfo(prefix + name).external_attr >> 16, int(record["mode"], 8))
+            self.assertEqual(records["disktest.py"]["mode"], "100755")
+            self.assertEqual(manifest["runtime_sha256"], records["disktest.py"]["sha256"])
+            sums = dict(line.split("  ", 1)[::-1] for line in archive.read(prefix + "SHA256SUMS").decode().splitlines())
+            self.assertEqual(set(sums), set(records) | {"RELEASE_MANIFEST.json"})
+            for name, value in sums.items():
+                self.assertEqual(value, hashlib.sha256(archive.read(prefix + name)).hexdigest())
+            moment = datetime.datetime.fromtimestamp(int(self.git("show", "-s", "--format=%ct", "HEAD")),
+                                                     datetime.timezone.utc)
+            expected_time = (moment.year, moment.month, moment.day, moment.hour, moment.minute, moment.second // 2 * 2)
+            self.assertEqual({entry.date_time for entry in archive.infolist()}, {expected_time})
+            self.assertTrue(all(entry.compress_type == zipfile.ZIP_STORED for entry in archive.infolist()))
+        self.assertEqual((self.output / "SHA256SUMS").read_text(),
+                         hashlib.sha256(path.read_bytes()).hexdigest() + "  " + path.name + "\n")
+
+    def test_dirty_unstaged_and_staged_changes_are_rejected(self):
+        self.write("README.md", "Uncommitted changes.\n")
+        with self.assertRaisesRegex(builder.PackageError, "uncommitted"):
+            self.build()
+        self.git("add", "README.md")
+        with self.assertRaisesRegex(builder.PackageError, "uncommitted"):
+            self.build()
+        self.assertFalse(self.output.exists())
+
+    def test_symlink_is_rejected_even_outside_payload_allowlist(self):
+        os.symlink("README.md", str(self.root / "unrelated-link"))
+        self.commit()
+        with self.assertRaisesRegex(builder.PackageError, "links and submodules"):
+            self.build()
+
+    def test_submodule_mode_is_rejected(self):
+        commit = self.git("rev-parse", "HEAD").decode().strip()
+        self.git("update-index", "--add", "--cacheinfo", "160000," + commit + ",docs/submodule")
+        self.git("commit", "-qm", "Synthetic gitlink")
+        (self.root / "docs/submodule").mkdir()
+        with self.assertRaisesRegex(builder.PackageError, "links and submodules"):
+            self.build()
+
+    def test_invalid_or_executable_version_is_rejected_without_execution(self):
+        for version in ('"0.08.2"', '"0.8"', '"0.8.2-01"', '"0.8.2-rc..1"',
+                        '__import__("builtins").print("DO NOT EXECUTE")'):
+            with self.subTest(version=version):
+                self.write("disktest.py", "VERSION = " + version + "\n")
+                self.commit()
+                with self.assertRaises(builder.PackageError):
+                    self.build(expected_version=None)
+
+    def test_expected_release_version_must_match(self):
+        with self.assertRaisesRegex(builder.PackageError, "Expected version 0.8.3"):
+            self.build(expected_version="0.8.3")
+
+    def test_output_cannot_overwrite_tracked_file(self):
+        self.write("SHA256SUMS", "Historical committed file.\n")
+        self.commit()
+        with self.assertRaisesRegex(builder.PackageError, "replace a tracked file"):
+            builder.build_release(self.root, self.root)
+
+
+if __name__ == "__main__":
+    unittest.main()

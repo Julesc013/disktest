@@ -1,0 +1,939 @@
+DISKTEST 0.5.1 | Local Linux workshop
+-------------------------------------
+2026-11-30 16:45:15 AEDT
+Display: normal. Progress: auto. File logging is optional and selected separately.
+Device (for example sda or nvme0n1): sdi
+[16:45:16] Checking identity, sector format, health and whether the drive is in use...
+
+Selected drive
+--------------
+  Device:        /dev/sdi
+  Model:         MZ7KM1T9HMJP0D3
+  Serial:        FIELD08-014
+  Type:          SSD / ATA / SAS
+  Capacity:      1.75 TiB (1,920,383,410,176 bytes)
+  Sectors:       512 logical / 512 physical bytes
+  Firmware:      GD57
+  In use:        No mount/holder found; further checks run before testing
+  Self-tests:    supported
+  Overall health: device reports passed
+  Temperature: 32 C
+  Reallocated sectors: 0
+  Offline uncorrectable: 0
+  Interface CRC errors: 0
+Check the serial against the physical drive. Choose no/back to select a different device.
+Does this model and serial match your drive [yes] (yes/no): yes
+Enter the carrier/label brand, e.g. Dell, HP/HPE, EMC or Sun. An Intel model sold by Dell can correctly have Dell here.
+This does not alter measured hardware identity.
+Brand/OEM on the physical label [unknown]: Dell
+Optional. The screen stays at normal detail; an enabled log defaults to debug detail, including commands and machine
+evidence.
+Save a log file [no] (yes/no): yes
+A new private UTF-8 file is required; existing files are never overwritten. Choose storage outside the disk being
+tested.
+Log destination [/home/fixture-user/source-025.log.txt]: 
+  Log:           /home/fixture-user/source-025.log.txt
+  Log detail:    debug (independent of the display)
+
+Procedure for this drive
+------------------------
+  Procedure:     SSD procedure - verified sample writes and full read
+  Target:        /dev/sdi | MZ7KM1T9HMJP0D3 | serial FIELD08-014
+ERASES existing partitions and data on this drive.
+Steps are derived from this drive and the integrated workshop rules.
+1. Record starting health and supported native diagnostics.
+2. Run a short internal drive self-test and wait for a fresh result.
+3. Replace the partition table with GPT; create a temporary 1 GiB partition.
+4. Write and read-verify up to 1 GiB in the temporary partition.
+5. Create ext4 without discard, check it without repairs, then read the temporary partition.
+6. Remove temporary filesystem signatures and partition table; verify cleanup.
+7. Write and read-verify up to 1 GiB at the end of the SSD.
+8. Read the entire exposed disk: 1.75 TiB (1,920,383,410,176 bytes).
+9. Run an extended internal drive self-test and wait for a fresh result.
+10. Check final health and errors; report completed coverage and result.
+SSD coverage: verified sample writes plus a full read. This is not a full-capacity write test.
+Finish: no recognized partition/filesystem signatures. SSD tail sample data remains unless discard was selected.
+Self-tests: both. Final discard: off. Removal: none.
+short self-test wait: auto, at most 14400 seconds (4.0 hours); device estimate 120 seconds (2.0 minutes).
+long self-test wait: auto, at most 14400 seconds (4.0 hours); device estimate 6000 seconds (1.7 hours).
+Identity, use and health checks repeat before operations. Errors stop further writes; partial writes are not rolled
+back.
+Work order: confirmation required before any test.
+At the Start prompt, type commands for exact command lines, or settings to change test options.
+
+Work-order check
+----------------
+Confirm these facts against the work order and physical drive:
+1. The QO specifications and additional instructions have been reviewed.
+2. The drive part/carrier matches those specifications and required compatibility checks.
+3. This Linux bench is an allowed test environment for this part's intended system. Dedicated storage/SAN parts need
+   their specified storage system.
+4. The procedure just shown covers the tests this order requires, including any additional full-write or vendor test
+   requirement.
+Are all these work-order checks complete [unsure] (yes/no/unsure): yes
+Work-order checks: confirmed by the operator for the procedure above.
+Start this procedure [no] (yes/no/commands/settings/back): yes
+[16:51:01] $ fio --version
+fio-3.39
+[16:51:01] Command ended: status=0, elapsed=0.03s
+[16:51:01] Pinned descriptor /proc/self/fd/6 -> /dev/sdi (8:128). Native tools reopen this descriptor path; immediate
+           identity checks remain required.
+
+Step 1 of 10 - Record starting health and supported native diagnostics.
+-----------------------------------------------------------------------
+
+Initial SMART / health evidence
+-------------------------------
+Source: smartctl --json=o -x -d sat /dev/sdi (captured response)
+smartctl 7.4 2023-08-01 r5530 [x86_64-linux-6.12.116+deb13-amd64] (local build)
+Copyright (C) 2002-23, Bruce Allen, Christian Franke, www.smartmontools.org
+
+=== START OF INFORMATION SECTION ===
+Model Family:     Samsung based SSDs
+Device Model:     MZ7KM1T9HMJP0D3
+Serial Number:    FIELD08-014
+LU WWN Device Id: 5 000000 00000000e
+Add. Product Id:  DELL(tm)
+Firmware Version: GD57
+User Capacity:    1,920,383,410,176 bytes [1.92 TB]
+Sector Size:      512 bytes logical/physical
+Rotation Rate:    Solid State Device
+Form Factor:      2.5 inches
+TRIM Command:     Available, deterministic, zeroed
+Device is:        In smartctl database 7.3/5528
+ATA Version is:   ACS-3 T13/2161-D revision 5
+SATA Version is:  SATA 3.2, 6.0 Gb/s (current: 6.0 Gb/s)
+Local Time is:    Mon Nov 30 16:51:01 2026 AEDT
+SMART support is: Available - device has SMART capability.
+SMART support is: Enabled
+AAM feature is:   Unavailable
+APM feature is:   Unavailable
+Rd look-ahead is: Enabled
+Write cache is:   Enabled
+DSN feature is:   Unavailable
+ATA Security is:  Disabled, NOT FROZEN [SEC1]
+Wt Cache Reorder: Enabled
+
+=== START OF READ SMART DATA SECTION ===
+SMART overall-health self-assessment test result: PASSED
+
+General SMART Values:
+Offline data collection status:  (0x02)	Offline data collection activity
+					was completed without error.
+					Auto Offline Data Collection: Disabled.
+Self-test execution status:      (   0)	The previous self-test routine completed
+					without error or no self-test has ever 
+					been run.
+Total time to complete Offline 
+data collection: 		( 6000) seconds.
+Offline data collection
+capabilities: 			 (0x5b) SMART execute Offline immediate.
+					Auto Offline data collection on/off support.
+					Suspend Offline collection upon new
+					command.
+					Offline surface scan supported.
+					Self-test supported.
+					No Conveyance Self-test supported.
+					Selective Self-test supported.
+SMART capabilities:            (0x0003)	Saves SMART data before entering
+					power-saving mode.
+					Supports SMART auto save timer.
+Error logging capability:        (0x01)	Error logging supported.
+					General Purpose Logging supported.
+Short self-test routine 
+recommended polling time: 	 (   2) minutes.
+Extended self-test routine
+recommended polling time: 	 ( 100) minutes.
+SCT capabilities: 	       (0x003d)	SCT Status supported.
+					SCT Error Recovery Control supported.
+					SCT Feature Control supported.
+					SCT Data Table supported.
+
+SMART Attributes Data Structure revision number: 1
+Vendor Specific SMART Attributes with Thresholds:
+ID# ATTRIBUTE_NAME          FLAGS    VALUE WORST THRESH FAIL RAW_VALUE
+  1 Raw_Read_Error_Rate     -O-RC-   200   200   000    -    0
+  5 Reallocated_Sector_Ct   PO--CK   100   100   010    -    0
+  9 Power_On_Hours          -O--CK   090   090   000    -    46717
+ 12 Power_Cycle_Count       -O--CK   099   099   000    -    270
+ 13 Read_Soft_Error_Rate    -O-RC-   200   200   000    -    0
+177 Wear_Leveling_Count     PO--C-   099   099   005    -    85
+179 Used_Rsvd_Blk_Cnt_Tot   PO--C-   100   100   010    -    0
+180 Unused_Rsvd_Blk_Cnt_Tot -O--C-   100   100   000    -    11006
+181 Program_Fail_Cnt_Total  -O--CK   100   100   000    -    0
+182 Erase_Fail_Count_Total  -O--CK   100   100   000    -    0
+184 End-to-End_Error        PO--CK   100   100   097    -    0
+194 Temperature_Celsius     -O---K   064   051   000    -    36
+195 ECC_Error_Rate          -O-RC-   100   100   000    -    0
+198 Offline_Uncorrectable   ----CK   100   100   000    -    0
+199 CRC_Error_Count         -OSRCK   100   100   000    -    0
+201 Supercap_Status         PO--CK   100   100   001    -    0
+202 Exception_Mode_Status   PO--CK   100   100   010    -    0
+233 Media_Wearout_Indicator -O--CK   099   099   000    -    217648039197
+235 POR_Recovery_Count      -O--C-   099   099   000    -    259
+242 Total_LBAs_Read         -O--CK   099   099   000    -    69587352102
+243 SATA_Downshift_Ct       -O--CK   100   100   000    -    0
+244 Thermal_Throttle_St     -O--CK   100   100   000    -    0
+245 Timed_Workld_Media_Wear -O-RCK   099   099   000    -    99
+246 Timed_Workld_RdWr_Ratio -O--CK   100   100   000    -    65535
+247 Timed_Workld_Timer      -O--CK   100   100   000    -    65535
+248 Unknown_Attribute       -O--CK   100   100   000    -    65535
+251 NAND_Writes             -O--CK   100   100   000    -    357698718592
+                            ||||||_ K auto-keep
+                            |||||__ C event count
+                            ||||___ R error rate
+                            |||____ S speed/performance
+                            ||_____ O updated online
+                            |______ P prefailure warning
+
+General Purpose Log Directory Version 1
+SMART           Log Directory Version 1 [multi-sector log support]
+Address    Access  R/W   Size  Description
+0x00       GPL,SL  R/O      1  Log Directory
+0x01           SL  R/O      1  Summary SMART error log
+0x02           SL  R/O      1  Comprehensive SMART error log
+0x03       GPL     R/O      1  Ext. Comprehensive SMART error log
+0x04       GPL,SL  R/O      8  Device Statistics log
+0x06           SL  R/O      1  SMART self-test log
+0x07       GPL     R/O      1  Extended self-test log
+0x09           SL  R/W      1  Selective self-test log
+0x10       GPL     R/O      1  NCQ Command Error log
+0x11       GPL     R/O      1  SATA Phy Event Counters log
+0x13       GPL     R/O      1  SATA NCQ Send and Receive log
+0x24       GPL     R/O      8  Current Device Internal Status Data log
+0x30       GPL,SL  R/O      9  IDENTIFY DEVICE data log
+0x80-0x98  GPL,SL  R/W     16  Host vendor specific log
+0x99-0x9a  GPL,SL  R/W      1  Host vendor specific log
+0x9b-0x9f  GPL,SL  R/W     16  Host vendor specific log
+0xce           SL  VS      16  Device vendor specific log
+0xe0       GPL,SL  R/W      1  SCT Command/Status
+0xe1       GPL,SL  R/W      1  SCT Data Transfer
+
+SMART Extended Comprehensive Error Log Version: 1 (1 sectors)
+No Errors Logged
+
+SMART Extended Self-test Log Version: 1 (1 sectors)
+Num  Test_Description    Status                  Remaining  LifeTime(hours)  LBA_of_first_error
+# 1  Short offline       Completed without error       00%         3         -
+# 2  Extended offline    Completed without error       00%         2         -
+
+SMART Selective self-test log data structure revision number 1
+ SPAN  MIN_LBA  MAX_LBA  CURRENT_TEST_STATUS
+    1        0        0  Not_testing
+    2        0        0  Not_testing
+    3        0        0  Not_testing
+    4        0        0  Not_testing
+    5        0        0  Not_testing
+  255        0    65535  Read_scanning was completed without error
+Selective self-test flags (0x0):
+  After scanning selected spans, do NOT read-scan remainder of disk.
+If Selective self-test is pending on power-up, resume after 0 minute delay.
+
+SCT Status Version:                  3
+SCT Version (vendor specific):       256 (0x0100)
+Device State:                        SCT command executing in background (5)
+Current Temperature:                    36 Celsius
+Power Cycle Min/Max Temperature:     28/36 Celsius
+Lifetime    Min/Max Temperature:     22/49 Celsius
+Under/Over Temperature Limit Count:   0/0
+
+SCT Temperature History Version:     2
+Temperature Sampling Period:         1 minute
+Temperature Logging Interval:        1 minute
+Min/Max recommended Temperature:      0/70 Celsius
+Min/Max Temperature Limit:            0/70 Celsius
+Temperature History Size (Index):    128 (40)
+
+Index    Estimated Time   Temperature Celsius
+  41    2026-11-30 14:44    31  ************
+ ...    ..( 52 skipped).    ..  ************
+  94    2026-11-30 15:37    31  ************
+  95    2026-11-30 15:38    32  *************
+  96    2026-11-30 15:39    31  ************
+ ...    ..(  4 skipped).    ..  ************
+ 101    2026-11-30 15:44    31  ************
+ 102    2026-11-30 15:45    32  *************
+ 103    2026-11-30 15:46    31  ************
+ ...    ..(  3 skipped).    ..  ************
+ 107    2026-11-30 15:50    31  ************
+ 108    2026-11-30 15:51    32  *************
+ ...    ..(  2 skipped).    ..  *************
+ 111    2026-11-30 15:54    32  *************
+ 112    2026-11-30 15:55    31  ************
+ ...    ..( 31 skipped).    ..  ************
+  16    2026-11-30 16:27    31  ************
+  17    2026-11-30 16:28    32  *************
+  18    2026-11-30 16:29    31  ************
+ ...    ..( 10 skipped).    ..  ************
+  29    2026-11-30 16:40    31  ************
+  30    2026-11-30 16:41     ?  -
+  31    2026-11-30 16:42    28  *********
+  32    2026-11-30 16:43     ?  -
+  33    2026-11-30 16:44    31  ************
+  34    2026-11-30 16:45    32  *************
+  35    2026-11-30 16:46    33  **************
+  36    2026-11-30 16:47    34  ***************
+  37    2026-11-30 16:48    34  ***************
+  38    2026-11-30 16:49    35  ****************
+  39    2026-11-30 16:50    35  ****************
+  40    2026-11-30 16:51    36  *****************
+
+SCT Error Recovery Control:
+           Read:     80 (8.0 seconds)
+          Write:     80 (8.0 seconds)
+
+Device Statistics (GP Log 0x04)
+Page  Offset Size        Value Flags Description
+0x01  =====  =               =  ===  == General Statistics (rev 1) ==
+0x01  0x008  4             270  ---  Lifetime Power-On Resets
+0x01  0x010  4           46717  ---  Power-on Hours
+0x01  0x018  6    217648039197  ---  Logical Sectors Written
+0x01  0x020  6      9762312680  ---  Number of Write Commands
+0x01  0x028  6     69587352102  ---  Logical Sectors Read
+0x01  0x030  6      2209779829  ---  Number of Read Commands
+0x01  0x038  6         2830000  ---  Date and Time TimeStamp
+0x04  =====  =               =  ===  == General Errors Statistics (rev 1) ==
+0x04  0x008  4               0  ---  Number of Reported Uncorrectable Errors
+0x04  0x010  4              26  ---  Resets Between Cmd Acceptance and Completion
+0x05  =====  =               =  ===  == Temperature Statistics (rev 1) ==
+0x05  0x008  1              36  ---  Current Temperature
+0x05  0x020  1              49  ---  Highest Temperature
+0x05  0x028  1              22  ---  Lowest Temperature
+0x05  0x058  1              70  ---  Specified Maximum Operating Temperature
+0x06  =====  =               =  ===  == Transport Statistics (rev 1) ==
+0x06  0x008  4            1040  ---  Number of Hardware Resets
+0x06  0x010  4               0  ---  Number of ASR Events
+0x06  0x018  4               0  ---  Number of Interface CRC Errors
+0x07  =====  =               =  ===  == Solid State Device Statistics (rev 1) ==
+0x07  0x008  1               0  N--  Percentage Used Endurance Indicator
+                                |||_ C monitored condition met
+                                ||__ D supports DSN
+                                |___ N normalized value
+
+Pending Defects log (GP Log 0x0c) not supported
+
+SATA Phy Event Counters (GP Log 0x11)
+ID      Size     Value  Description
+0x0001  2            0  Command failed due to ICRC error
+0x0002  2            0  R_ERR response for data FIS
+0x0003  2            0  R_ERR response for device-to-host data FIS
+0x0004  2            0  R_ERR response for host-to-device data FIS
+0x0005  2            0  R_ERR response for non-data FIS
+0x0006  2            0  R_ERR response for device-to-host non-data FIS
+0x0007  2            0  R_ERR response for host-to-device non-data FIS
+0x0008  2            0  Device-to-host non-data FIS retries
+0x0009  2            0  Transition from drive PhyRdy to drive PhyNRdy
+0x000a  2            0  Device-to-host register FISes sent due to a COMRESET
+0x000b  2            0  CRC errors within host-to-device FIS
+0x000d  2            0  Non-CRC errors within host-to-device FIS
+0x000f  2            0  R_ERR response for host-to-device data FIS, CRC
+0x0010  2            0  R_ERR response for host-to-device data FIS, non-CRC
+0x0012  2            0  R_ERR response for host-to-device non-data FIS, CRC
+0x0013  2            0  R_ERR response for host-to-device non-data FIS, non-CRC
+
+  Overall health: device reports passed
+  Temperature: 36 C
+  Reallocated sectors: 0
+  Offline uncorrectable: 0
+  Interface CRC errors: 0
+[16:51:01] Collecting supported diagnostics; missing/failed queries remain explicit limitations.
+Deep controller/inquiry output is available with --output native. Its full command responses are retained when debug
+logging is enabled.
+[16:51:01] $ hdparm -I /dev/sdi
+[16:51:01] Command ended: status=0, elapsed=0.01s
+[16:51:01] $ sg_inq /dev/sg8
+[16:51:01] Command ended: status=0, elapsed=0.00s
+[16:51:01] $ sg_inq --page=0x80 /dev/sg8
+[16:51:01] Command ended: status=0, elapsed=0.00s
+[16:51:01] $ sg_inq --page=0x83 /dev/sg8
+[16:51:01] Command ended: status=0, elapsed=0.00s
+[16:51:01] $ sg_readcap --readonly /dev/sg8
+Read Capacity results:
+   Last LBA=3750748847 (0xdf8fe2af), Number of logical blocks=3750748848
+   Logical block length=512 bytes
+Hence:
+   Device size: 1920383410176 bytes, 1831420.3 MiB, 1920.38 GB
+[16:51:01] Command ended: status=0, elapsed=0.00s
+[16:51:01] $ sg_logs --list /dev/sg8
+[16:51:01] Command ended: status=0, elapsed=0.00s
+[16:51:01] $ sg_logs --all /dev/sg8
+[16:51:01] Command ended: status=0, elapsed=0.01s
+[16:51:01] OK  Stage 1/10 complete.
+
+Step 2 of 10 - Run a short internal drive self-test and wait for a fresh result.
+--------------------------------------------------------------------------------
+short self-test wait: auto, at most 14400 seconds (4.0 hours); device estimate 120 seconds (2.0 minutes).
+[16:51:01] $ smartctl -t short -d sat /dev/sdi
+smartctl 7.4 2023-08-01 r5530 [x86_64-linux-6.12.116+deb13-amd64] (local build)
+Copyright (C) 2002-23, Bruce Allen, Christian Franke, www.smartmontools.org
+
+=== START OF OFFLINE IMMEDIATE AND SELF-TEST SECTION ===
+Sending command: "Execute SMART Short self-test routine immediately in off-line mode".
+Drive command "Execute SMART Short self-test routine immediately in off-line mode" successful.
+Testing has begun.
+Please wait 2 minutes for test to complete.
+Test will complete after Mon Nov 30 16:53:01 2026 AEDT
+Use smartctl -X to abort test.
+[16:51:01] Command ended: status=0, elapsed=0.02s
+[16:51:31] Self-test result: Completed without error
+[16:51:31] OK  Fresh short self-test completed successfully
+[16:51:31] OK  Stage 2/10 complete.
+
+Step 3 of 10 - Replace the partition table with GPT; create a temporary 1 GiB partition.
+----------------------------------------------------------------------------------------
+[16:51:32] $ parted --script /proc/self/fd/6 mklabel gpt
+[16:51:32] Command ended: status=0, elapsed=0.30s
+[16:51:33] $ parted --script /proc/self/fd/6 unit B mkpart primary ext4 1048576B 1074790399B
+[16:51:33] Command ended: status=0, elapsed=0.29s
+[16:51:33] $ partprobe /proc/self/fd/6
+[16:51:33] Command ended: status=0, elapsed=0.07s
+[16:51:33] $ udevadm settle --timeout=20
+[16:51:33] Command ended: status=0, elapsed=0.09s
+[16:51:33] Verified scratch partition /dev/sdi1: offset=1048576 length=1073741824
+[16:51:33] OK  Stage 3/10 complete.
+
+Step 4 of 10 - Write and read-verify up to 1 GiB in the temporary partition.
+----------------------------------------------------------------------------
+[16:51:33] Pinned descriptor /proc/self/fd/7 -> /dev/sdi1 (8:129). Native tools reopen this descriptor path; immediate
+           identity checks remain required.
+[16:51:33] $ fio --name=disktest --filename=/proc/self/fd/7 --ioengine=psync --iodepth=1 --numjobs=1 --direct=1 --offset=0 --size=1073741824 --bs=1048576 --rw=write --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --verify=crc32c --do_verify=1 --refill_buffers=1 --end_fsync=1
+[16:51:39] Command ended: status=0, elapsed=5.93s
+fio job: disktest; reported error code: 0
+  read: 1,073,741,824 bytes; 427,274,900 bytes/s; runtime 2,513 ms; 1,024 completed I/Os
+  write: 1,073,741,824 bytes; 355,543,650 bytes/s; runtime 3,020 ms; 1,024 completed I/Os
+  Verification verdict uses the checked error code and exact planned read/write byte counts.
+[16:51:39] OK  Exact verification complete: read/compared=1073741824 bytes, written=1073741824 bytes
+[16:51:39] OK  Stage 4/10 complete.
+
+Step 5 of 10 - Create ext4 without discard, check it without repairs, then read the temporary partition.
+--------------------------------------------------------------------------------------------------------
+[16:51:40] $ mkfs.ext4 -E nodiscard,lazy_itable_init=1,lazy_journal_init=1 /proc/self/fd/7
+mke2fs 1.47.2 (1-Jan-2025)
+Creating filesystem with 262144 4k blocks and 65536 inodes
+Filesystem UUID: 31599acf-297f-44f7-9683-89f38af974c7
+Superblock backups stored on blocks: 
+	32768, 98304, 163840, 229376
+
+Allocating group tables: 0/8\x08\x08\x08   \x08\x08\x08done                            
+Writing inode tables: 0/8\x08\x08\x08   \x08\x08\x08done                            
+Creating journal (8192 blocks): done
+Writing superblocks and filesystem accounting information: 0/8\x08\x08\x08   \x08\x08\x08done
+
+[16:51:40] Command ended: status=0, elapsed=0.01s
+[16:51:40] $ blockdev --flushbufs /proc/self/fd/7
+[16:51:40] Command ended: status=0, elapsed=0.00s
+[16:51:40] $ sg_sync /dev/sg8
+[16:51:40] Command ended: status=0, elapsed=0.00s
+[16:51:40] $ e2fsck -f -n /proc/self/fd/7
+e2fsck 1.47.2 (1-Jan-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+/proc/self/fd/7: 12/65536 files (0.0% non-contiguous), 13019/262144 blocks
+[16:51:40] Command ended: status=0, elapsed=0.01s
+[16:51:40] $ dd if=/proc/self/fd/7 of=/dev/null bs=4M iflag=direct,fullblock,count_bytes count=1073741824 status=progress
+Transfer [################] 100.0% 1GiB/1GiB 498.83MiB/s ETA ~0m00s | 0m02s elapsed
+256+0 records in
+256+0 records out
+1073741824 bytes (1.1 GB, 1.0 GiB) copied, 2.05282 s, 523 MB/s
+[16:51:42] Command ended: status=0, elapsed=2.30s
+[16:51:42] OK  Exact direct-read coverage: 1073741824 bytes
+[16:51:42] OK  Stage 5/10 complete.
+
+Step 6 of 10 - Remove temporary filesystem signatures and partition table; verify cleanup.
+------------------------------------------------------------------------------------------
+[16:51:42] $ blockdev --flushbufs /proc/self/fd/7
+[16:51:42] Command ended: status=0, elapsed=0.00s
+[16:51:42] $ sg_sync /dev/sg8
+[16:51:42] Command ended: status=0, elapsed=0.00s
+[16:51:42] $ wipefs --all /proc/self/fd/7
+/proc/self/fd/7: 2 bytes were erased at offset 0x00000438 (ext4): 53 ef
+[16:51:42] Command ended: status=0, elapsed=0.01s
+[16:51:42] $ blockdev --flushbufs /proc/self/fd/7
+[16:51:42] Command ended: status=0, elapsed=0.00s
+[16:51:42] $ sg_sync /dev/sg8
+[16:51:42] Command ended: status=0, elapsed=0.00s
+[16:51:43] $ wipefs --all /proc/self/fd/6
+/proc/self/fd/6: 8 bytes were erased at offset 0x00000200 (gpt): 45 46 49 20 50 41 52 54
+/proc/self/fd/6: 8 bytes were erased at offset 0x1bf1fc55e00 (gpt): 45 46 49 20 50 41 52 54
+/proc/self/fd/6: 2 bytes were erased at offset 0x000001fe (PMBR): 55 aa
+/proc/self/fd/6: calling ioctl to re-read partition table: Success
+[16:51:43] Command ended: status=0, elapsed=0.29s
+[16:51:43] $ blockdev --flushbufs /proc/self/fd/6
+[16:51:43] Command ended: status=0, elapsed=0.04s
+[16:51:43] $ sg_sync /dev/sg8
+[16:51:43] Command ended: status=0, elapsed=0.00s
+[16:51:43] $ partprobe /proc/self/fd/6
+[16:51:43] Command ended: status=0, elapsed=0.31s
+[16:51:43] $ udevadm settle --timeout=20
+[16:51:43] Command ended: status=0, elapsed=0.01s
+[16:51:43] $ wipefs --json /proc/self/fd/6
+[16:51:43] Command ended: status=0, elapsed=0.00s
+[16:51:43] OK  Stage 6/10 complete.
+
+Step 7 of 10 - Write and read-verify up to 1 GiB at the end of the SSD.
+-----------------------------------------------------------------------
+[16:51:44] $ fio --name=disktest --filename=/proc/self/fd/6 --ioengine=psync --iodepth=1 --numjobs=1 --direct=1 --offset=1919309668352 --size=1073741824 --bs=1048576 --rw=write --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --verify=crc32c --do_verify=1 --refill_buffers=1 --end_fsync=1
+[16:51:50] Command ended: status=0, elapsed=5.93s
+fio job: disktest; reported error code: 0
+  read: 1,073,741,824 bytes; 421,240,417 bytes/s; runtime 2,549 ms; 1,024 completed I/Os
+  write: 1,073,741,824 bytes; 362,505,679 bytes/s; runtime 2,962 ms; 1,024 completed I/Os
+  Verification verdict uses the checked error code and exact planned read/write byte counts.
+[16:51:50] OK  Exact verification complete: read/compared=1073741824 bytes, written=1073741824 bytes
+[16:51:50] OK  Stage 7/10 complete.
+
+Step 8 of 10 - Read the entire exposed disk: 1.75 TiB (1,920,383,410,176 bytes).
+--------------------------------------------------------------------------------
+[16:51:50] $ dd if=/proc/self/fd/6 of=/dev/null bs=4M iflag=direct,fullblock,count_bytes count=1920383410176 status=progress
+Transfer [################] 100.0% 1.75TiB/1.75TiB 497.77MiB/s ETA ~0m00s | 1h01m elapsed
+457855+1 records in
+457855+1 records out
+1920383410176 bytes (1.9 TB, 1.7 TiB) copied, 3679.24 s, 522 MB/s
+[17:53:09] Command ended: status=0, elapsed=3679.49s
+[17:53:09] OK  Exact direct-read coverage: 1920383410176 bytes
+[17:53:09] OK  Stage 8/10 complete.
+
+Step 9 of 10 - Run an extended internal drive self-test and wait for a fresh result.
+------------------------------------------------------------------------------------
+long self-test wait: auto, at most 14400 seconds (4.0 hours); device estimate 6000 seconds (1.7 hours).
+[17:53:10] $ smartctl -t long -d sat /dev/sdi
+smartctl 7.4 2023-08-01 r5530 [x86_64-linux-6.12.116+deb13-amd64] (local build)
+Copyright (C) 2002-23, Bruce Allen, Christian Franke, www.smartmontools.org
+
+=== START OF OFFLINE IMMEDIATE AND SELF-TEST SECTION ===
+Sending command: "Execute SMART Extended self-test routine immediately in off-line mode".
+Drive command "Execute SMART Extended self-test routine immediately in off-line mode" successful.
+Testing has begun.
+Please wait 100 minutes for test to complete.
+Test will complete after Mon Nov 30 19:33:10 2026 AEDT
+Use smartctl -X to abort test.
+[17:53:10] Command ended: status=0, elapsed=0.02s
+long self-test RUNNING; elapsed 30s; 10% complete; ETA unknown
+long self-test RUNNING; elapsed 60s; 10% complete; ETA unknown
+long self-test RUNNING; elapsed 90s; 10% complete; ETA unknown
+long self-test RUNNING; elapsed 120s; 10% complete; ETA unknown
+long self-test RUNNING; elapsed 151s; 20% complete; ETA unknown
+long self-test RUNNING; elapsed 181s; 20% complete; ETA unknown
+long self-test RUNNING; elapsed 211s; 20% complete; ETA unknown
+long self-test RUNNING; elapsed 241s; 20% complete; ETA unknown
+long self-test RUNNING; elapsed 271s; 30% complete; ETA unknown
+long self-test RUNNING; elapsed 301s; 30% complete; ETA unknown
+long self-test RUNNING; elapsed 331s; 30% complete; ETA unknown
+long self-test RUNNING; elapsed 361s; 30% complete; ETA unknown
+long self-test RUNNING; elapsed 391s; 40% complete; ETA unknown
+long self-test RUNNING; elapsed 422s; 40% complete; ETA unknown
+long self-test RUNNING; elapsed 452s; 40% complete; ETA unknown
+long self-test RUNNING; elapsed 482s; 40% complete; ETA unknown
+long self-test RUNNING; elapsed 512s; 50% complete; ETA unknown
+long self-test RUNNING; elapsed 542s; 50% complete; ETA unknown
+long self-test RUNNING; elapsed 572s; 50% complete; ETA unknown
+long self-test RUNNING; elapsed 602s; 50% complete; ETA unknown
+long self-test RUNNING; elapsed 632s; 60% complete; ETA unknown
+long self-test RUNNING; elapsed 662s; 60% complete; ETA unknown
+long self-test RUNNING; elapsed 693s; 60% complete; ETA unknown
+long self-test RUNNING; elapsed 723s; 60% complete; ETA unknown
+long self-test RUNNING; elapsed 753s; 70% complete; ETA unknown
+long self-test RUNNING; elapsed 783s; 70% complete; ETA unknown
+long self-test RUNNING; elapsed 813s; 70% complete; ETA unknown
+long self-test RUNNING; elapsed 843s; 70% complete; ETA unknown
+long self-test RUNNING; elapsed 873s; 80% complete; ETA unknown
+long self-test RUNNING; elapsed 903s; 80% complete; ETA unknown
+long self-test RUNNING; elapsed 933s; 80% complete; ETA unknown
+long self-test RUNNING; elapsed 964s; 80% complete; ETA unknown
+long self-test RUNNING; elapsed 994s; 80% complete; ETA unknown
+long self-test RUNNING; elapsed 1024s; 90% complete; ETA unknown
+long self-test RUNNING; elapsed 1054s; 90% complete; ETA unknown
+long self-test RUNNING; elapsed 1084s; 90% complete; ETA unknown
+long self-test RUNNING; elapsed 1114s; 90% complete; ETA unknown
+[18:12:14] Self-test result: Completed without error
+[18:12:14] OK  Fresh long self-test completed successfully after observed running state
+[18:12:14] OK  Stage 9/10 complete.
+
+Step 10 of 10 - Check final health and errors; report completed coverage and result.
+------------------------------------------------------------------------------------
+
+Final SMART / health evidence
+-----------------------------
+Source: smartctl --json=o -x -d sat /dev/sdi (captured response)
+smartctl 7.4 2023-08-01 r5530 [x86_64-linux-6.12.116+deb13-amd64] (local build)
+Copyright (C) 2002-23, Bruce Allen, Christian Franke, www.smartmontools.org
+
+=== START OF INFORMATION SECTION ===
+Model Family:     Samsung based SSDs
+Device Model:     MZ7KM1T9HMJP0D3
+Serial Number:    FIELD08-014
+LU WWN Device Id: 5 000000 00000000e
+Add. Product Id:  DELL(tm)
+Firmware Version: GD57
+User Capacity:    1,920,383,410,176 bytes [1.92 TB]
+Sector Size:      512 bytes logical/physical
+Rotation Rate:    Solid State Device
+Form Factor:      2.5 inches
+TRIM Command:     Available, deterministic, zeroed
+Device is:        In smartctl database 7.3/5528
+ATA Version is:   ACS-3 T13/2161-D revision 5
+SATA Version is:  SATA 3.2, 6.0 Gb/s (current: 6.0 Gb/s)
+Local Time is:    Mon Nov 30 18:12:14 2026 AEDT
+SMART support is: Available - device has SMART capability.
+SMART support is: Enabled
+AAM feature is:   Unavailable
+APM feature is:   Unavailable
+Rd look-ahead is: Enabled
+Write cache is:   Enabled
+DSN feature is:   Unavailable
+ATA Security is:  Disabled, NOT FROZEN [SEC1]
+Wt Cache Reorder: Enabled
+
+=== START OF READ SMART DATA SECTION ===
+SMART overall-health self-assessment test result: PASSED
+
+General SMART Values:
+Offline data collection status:  (0x02)	Offline data collection activity
+					was completed without error.
+					Auto Offline Data Collection: Disabled.
+Self-test execution status:      (   0)	The previous self-test routine completed
+					without error or no self-test has ever 
+					been run.
+Total time to complete Offline 
+data collection: 		( 6000) seconds.
+Offline data collection
+capabilities: 			 (0x5b) SMART execute Offline immediate.
+					Auto Offline data collection on/off support.
+					Suspend Offline collection upon new
+					command.
+					Offline surface scan supported.
+					Self-test supported.
+					No Conveyance Self-test supported.
+					Selective Self-test supported.
+SMART capabilities:            (0x0003)	Saves SMART data before entering
+					power-saving mode.
+					Supports SMART auto save timer.
+Error logging capability:        (0x01)	Error logging supported.
+					General Purpose Logging supported.
+Short self-test routine 
+recommended polling time: 	 (   2) minutes.
+Extended self-test routine
+recommended polling time: 	 ( 100) minutes.
+SCT capabilities: 	       (0x003d)	SCT Status supported.
+					SCT Error Recovery Control supported.
+					SCT Feature Control supported.
+					SCT Data Table supported.
+
+SMART Attributes Data Structure revision number: 1
+Vendor Specific SMART Attributes with Thresholds:
+ID# ATTRIBUTE_NAME          FLAGS    VALUE WORST THRESH FAIL RAW_VALUE
+  1 Raw_Read_Error_Rate     -O-RC-   200   200   000    -    0
+  5 Reallocated_Sector_Ct   PO--CK   100   100   010    -    0
+  9 Power_On_Hours          -O--CK   090   090   000    -    46719
+ 12 Power_Cycle_Count       -O--CK   099   099   000    -    270
+ 13 Read_Soft_Error_Rate    -O-RC-   200   200   000    -    0
+177 Wear_Leveling_Count     PO--C-   099   099   005    -    85
+179 Used_Rsvd_Blk_Cnt_Tot   PO--C-   100   100   010    -    0
+180 Unused_Rsvd_Blk_Cnt_Tot -O--C-   100   100   000    -    11006
+181 Program_Fail_Cnt_Total  -O--CK   100   100   000    -    0
+182 Erase_Fail_Count_Total  -O--CK   100   100   000    -    0
+184 End-to-End_Error        PO--CK   100   100   097    -    0
+194 Temperature_Celsius     -O---K   051   047   000    -    49
+195 ECC_Error_Rate          -O-RC-   100   100   000    -    0
+198 Offline_Uncorrectable   ----CK   100   100   000    -    0
+199 CRC_Error_Count         -OSRCK   100   100   000    -    0
+201 Supercap_Status         PO--CK   100   100   001    -    0
+202 Exception_Mode_Status   PO--CK   100   100   010    -    0
+233 Media_Wearout_Indicator -O--CK   099   099   000    -    217652235621
+235 POR_Recovery_Count      -O--C-   099   099   000    -    259
+242 Total_LBAs_Read         -O--CK   099   099   000    -    73344446262
+243 SATA_Downshift_Ct       -O--CK   100   100   000    -    0
+244 Thermal_Throttle_St     -O--CK   100   100   000    -    0
+245 Timed_Workld_Media_Wear -O-RCK   099   099   000    -    99
+246 Timed_Workld_RdWr_Ratio -O--CK   100   100   000    -    65535
+247 Timed_Workld_Timer      -O--CK   100   100   000    -    65535
+248 Unknown_Attribute       -O--CK   100   100   000    -    65535
+251 NAND_Writes             -O--CK   100   100   000    -    357703864192
+                            ||||||_ K auto-keep
+                            |||||__ C event count
+                            ||||___ R error rate
+                            |||____ S speed/performance
+                            ||_____ O updated online
+                            |______ P prefailure warning
+
+General Purpose Log Directory Version 1
+SMART           Log Directory Version 1 [multi-sector log support]
+Address    Access  R/W   Size  Description
+0x00       GPL,SL  R/O      1  Log Directory
+0x01           SL  R/O      1  Summary SMART error log
+0x02           SL  R/O      1  Comprehensive SMART error log
+0x03       GPL     R/O      1  Ext. Comprehensive SMART error log
+0x04       GPL,SL  R/O      8  Device Statistics log
+0x06           SL  R/O      1  SMART self-test log
+0x07       GPL     R/O      1  Extended self-test log
+0x09           SL  R/W      1  Selective self-test log
+0x10       GPL     R/O      1  NCQ Command Error log
+0x11       GPL     R/O      1  SATA Phy Event Counters log
+0x13       GPL     R/O      1  SATA NCQ Send and Receive log
+0x24       GPL     R/O      8  Current Device Internal Status Data log
+0x30       GPL,SL  R/O      9  IDENTIFY DEVICE data log
+0x80-0x98  GPL,SL  R/W     16  Host vendor specific log
+0x99-0x9a  GPL,SL  R/W      1  Host vendor specific log
+0x9b-0x9f  GPL,SL  R/W     16  Host vendor specific log
+0xce           SL  VS      16  Device vendor specific log
+0xe0       GPL,SL  R/W      1  SCT Command/Status
+0xe1       GPL,SL  R/W      1  SCT Data Transfer
+
+SMART Extended Comprehensive Error Log Version: 1 (1 sectors)
+No Errors Logged
+
+SMART Extended Self-test Log Version: 1 (1 sectors)
+Num  Test_Description    Status                  Remaining  LifeTime(hours)  LBA_of_first_error
+# 1  Extended offline    Completed without error       00%     46719         -
+# 2  Short offline       Completed without error       00%     46717         -
+# 3  Short offline       Completed without error       00%         3         -
+# 4  Extended offline    Completed without error       00%         2         -
+
+SMART Selective self-test log data structure revision number 1
+ SPAN  MIN_LBA  MAX_LBA  CURRENT_TEST_STATUS
+    1        0        0  Not_testing
+    2        0        0  Not_testing
+    3        0        0  Not_testing
+    4        0        0  Not_testing
+    5        0        0  Not_testing
+  255        0    65535  Read_scanning was completed without error
+Selective self-test flags (0x0):
+  After scanning selected spans, do NOT read-scan remainder of disk.
+If Selective self-test is pending on power-up, resume after 0 minute delay.
+
+SCT Status Version:                  3
+SCT Version (vendor specific):       256 (0x0100)
+Device State:                        SCT command executing in background (5)
+Current Temperature:                    49 Celsius
+Power Cycle Min/Max Temperature:     28/53 Celsius
+Lifetime    Min/Max Temperature:     22/53 Celsius
+Under/Over Temperature Limit Count:   0/0
+
+SCT Temperature History Version:     2
+Temperature Sampling Period:         1 minute
+Temperature Logging Interval:        1 minute
+Min/Max recommended Temperature:      0/70 Celsius
+Min/Max Temperature Limit:            0/70 Celsius
+Temperature History Size (Index):    128 (121)
+
+Index    Estimated Time   Temperature Celsius
+ 122    2026-11-30 16:05    31  ************
+ ...    ..( 21 skipped).    ..  ************
+  16    2026-11-30 16:27    31  ************
+  17    2026-11-30 16:28    32  *************
+  18    2026-11-30 16:29    31  ************
+ ...    ..( 10 skipped).    ..  ************
+  29    2026-11-30 16:40    31  ************
+  30    2026-11-30 16:41     ?  -
+  31    2026-11-30 16:42    28  *********
+  32    2026-11-30 16:43     ?  -
+  33    2026-11-30 16:44    31  ************
+  34    2026-11-30 16:45    32  *************
+  35    2026-11-30 16:46    33  **************
+  36    2026-11-30 16:47    34  ***************
+  37    2026-11-30 16:48    34  ***************
+  38    2026-11-30 16:49    35  ****************
+  39    2026-11-30 16:50    35  ****************
+  40    2026-11-30 16:51    36  *****************
+  41    2026-11-30 16:52    38  *******************
+  42    2026-11-30 16:53    41  **********************
+  43    2026-11-30 16:54    43  ************************
+  44    2026-11-30 16:55    44  *************************
+  45    2026-11-30 16:56    45  **************************
+  46    2026-11-30 16:57    46  ***************************
+  47    2026-11-30 16:58    47  ****************************
+  48    2026-11-30 16:59    47  ****************************
+  49    2026-11-30 17:00    48  *****************************
+  50    2026-11-30 17:01    49  ******************************
+  51    2026-11-30 17:02    49  ******************************
+  52    2026-11-30 17:03    49  ******************************
+  53    2026-11-30 17:04    50  *******************************
+  54    2026-11-30 17:05    50  *******************************
+  55    2026-11-30 17:06    50  *******************************
+  56    2026-11-30 17:07    51  ********************************
+ ...    ..(  4 skipped).    ..  ********************************
+  61    2026-11-30 17:12    51  ********************************
+  62    2026-11-30 17:13    52  *********************************
+ ...    ..( 14 skipped).    ..  *********************************
+  77    2026-11-30 17:28    52  *********************************
+  78    2026-11-30 17:29    53  **********************************
+ ...    ..( 23 skipped).    ..  **********************************
+ 102    2026-11-30 17:53    53  **********************************
+ 103    2026-11-30 17:54    52  *********************************
+ 104    2026-11-30 17:55    52  *********************************
+ 105    2026-11-30 17:56    52  *********************************
+ 106    2026-11-30 17:57    51  ********************************
+ ...    ..( 10 skipped).    ..  ********************************
+ 117    2026-11-30 18:08    51  ********************************
+ 118    2026-11-30 18:09    50  *******************************
+ ...    ..(  2 skipped).    ..  *******************************
+ 121    2026-11-30 18:12    50  *******************************
+
+SCT Error Recovery Control:
+           Read:     80 (8.0 seconds)
+          Write:     80 (8.0 seconds)
+
+Device Statistics (GP Log 0x04)
+Page  Offset Size        Value Flags Description
+0x01  =====  =               =  ===  == General Statistics (rev 1) ==
+0x01  0x008  4             270  ---  Lifetime Power-On Resets
+0x01  0x010  4           46719  ---  Power-on Hours
+0x01  0x018  6    217652235621  ---  Logical Sectors Written
+0x01  0x020  6      9762316801  ---  Number of Write Commands
+0x01  0x028  6     73344446262  ---  Logical Sectors Read
+0x01  0x030  6      2212074975  ---  Number of Read Commands
+0x01  0x038  6          503000  ---  Date and Time TimeStamp
+0x04  =====  =               =  ===  == General Errors Statistics (rev 1) ==
+0x04  0x008  4               0  ---  Number of Reported Uncorrectable Errors
+0x04  0x010  4              26  ---  Resets Between Cmd Acceptance and Completion
+0x05  =====  =               =  ===  == Temperature Statistics (rev 1) ==
+0x05  0x008  1              49  ---  Current Temperature
+0x05  0x020  1              53  ---  Highest Temperature
+0x05  0x028  1              22  ---  Lowest Temperature
+0x05  0x058  1              70  ---  Specified Maximum Operating Temperature
+0x06  =====  =               =  ===  == Transport Statistics (rev 1) ==
+0x06  0x008  4            1040  ---  Number of Hardware Resets
+0x06  0x010  4               0  ---  Number of ASR Events
+0x06  0x018  4               0  ---  Number of Interface CRC Errors
+0x07  =====  =               =  ===  == Solid State Device Statistics (rev 1) ==
+0x07  0x008  1               0  N--  Percentage Used Endurance Indicator
+                                |||_ C monitored condition met
+                                ||__ D supports DSN
+                                |___ N normalized value
+
+Pending Defects log (GP Log 0x0c) not supported
+
+SATA Phy Event Counters (GP Log 0x11)
+ID      Size     Value  Description
+0x0001  2            0  Command failed due to ICRC error
+0x0002  2            0  R_ERR response for data FIS
+0x0003  2            0  R_ERR response for device-to-host data FIS
+0x0004  2            0  R_ERR response for host-to-device data FIS
+0x0005  2            0  R_ERR response for non-data FIS
+0x0006  2            0  R_ERR response for device-to-host non-data FIS
+0x0007  2            0  R_ERR response for host-to-device non-data FIS
+0x0008  2            0  Device-to-host non-data FIS retries
+0x0009  2            0  Transition from drive PhyRdy to drive PhyNRdy
+0x000a  2            0  Device-to-host register FISes sent due to a COMRESET
+0x000b  2            0  CRC errors within host-to-device FIS
+0x000d  2            0  Non-CRC errors within host-to-device FIS
+0x000f  2            0  R_ERR response for host-to-device data FIS, CRC
+0x0010  2            0  R_ERR response for host-to-device data FIS, non-CRC
+0x0012  2            0  R_ERR response for host-to-device non-data FIS, CRC
+0x0013  2            0  R_ERR response for host-to-device non-data FIS, non-CRC
+
+  Overall health: device reports passed
+  Temperature: 49 C
+  Reallocated sectors: 0
+  Offline uncorrectable: 0
+  Interface CRC errors: 0
+[18:12:14] Health comparison: no new issue found in the checked fields
+[18:12:14] Collecting supported diagnostics; missing/failed queries remain explicit limitations.
+Deep controller/inquiry output is available with --output native. Its full command responses are retained when debug
+logging is enabled.
+[18:12:14] $ hdparm -I /dev/sdi
+[18:12:14] Command ended: status=0, elapsed=0.00s
+[18:12:14] $ sg_inq /dev/sg8
+[18:12:14] Command ended: status=0, elapsed=0.00s
+[18:12:14] $ sg_inq --page=0x80 /dev/sg8
+[18:12:14] Command ended: status=0, elapsed=0.00s
+[18:12:14] $ sg_inq --page=0x83 /dev/sg8
+[18:12:14] Command ended: status=0, elapsed=0.00s
+[18:12:14] $ sg_readcap --readonly /dev/sg8
+Read Capacity results:
+   Last LBA=3750748847 (0xdf8fe2af), Number of logical blocks=3750748848
+   Logical block length=512 bytes
+Hence:
+   Device size: 1920383410176 bytes, 1831420.3 MiB, 1920.38 GB
+[18:12:14] Command ended: status=0, elapsed=0.00s
+[18:12:14] $ sg_logs --list /dev/sg8
+[18:12:14] Command ended: status=0, elapsed=0.00s
+[18:12:14] $ sg_logs --all /dev/sg8
+[18:12:14] Command ended: status=0, elapsed=0.01s
+[18:12:14] $ journalctl --dmesg --since '2026-11-30 16:51:00' --no-pager -o short-iso
+[18:12:14] Command ended: status=0, elapsed=0.01s
+Other kernel event: 2026-11-30T17:46:00+11:00 fixture-host kernel: sd 0:0:4:0: [sdf] tag#8764 FAILED Result:
+hostbyte=DID_OK driverbyte=DRIVER_OK cmd_age=0s
+Other kernel event: 2026-11-30T17:46:00+11:00 fixture-host kernel: critical target error, dev sdf, sector 7499401232
+op 0x3:(DISCARD) flags 0x0 phys_seg 1 prio class 2
+Other kernel event: 2026-11-30T17:48:30+11:00 fixture-host kernel: "echo 0 > /proc/sys/kernel/hung_task_timeout_secs"
+disables this message.
+Other kernel event: 2026-11-30T17:48:52+11:00 fixture-host kernel: sd 0:0:5:0: [sdg] tag#1802 FAILED Result:
+hostbyte=DID_OK driverbyte=DRIVER_OK cmd_age=0s
+Other kernel event: 2026-11-30T17:48:52+11:00 fixture-host kernel: critical target error, dev sdg, sector 7499401232
+op 0x3:(DISCARD) flags 0x0 phys_seg 1 prio class 2
+[18:12:14] OK  Stage 10/10 complete.
+
+Test result
+------------
+[18:12:14] NOTE  FINAL CONCLUSION — LIMITED / REVIEW REQUIRED
+  Device:        /dev/sdi
+  Model:         MZ7KM1T9HMJP0D3
+  Serial:        FIELD08-014
+  Procedure:     SSD procedure - verified sample writes and full read
+  Self-tests:    Short and long requested; see stage results below
+  Full read:     COMPLETE — 1,920,383,410,176 B (1788.496 GiB)
+  Payload written: 2,147,483,648 B (2.000 GiB)
+  Compared:      2,147,483,648 B (2.000 GiB)
+  Elapsed:       4873.90 seconds
+[18:12:14] Confirmed completed bytes ONLY: full-range read=1920383410176 / 1920383410176; payload written=2147483648;
+           compared=2147483648; elapsed=4873.90s
+
+Stages and coverage
+-------------------
+1. COMPLETE Record starting health and supported native diagnostics. (0.05s)
+2. COMPLETE Run a short internal drive self-test and wait for a fresh result. (30.46s)
+3. COMPLETE Replace the partition table with GPT; create a temporary 1 GiB partition. (1.56s)
+4. COMPLETE Write and read-verify up to 1 GiB in the temporary partition. (6.18s)
+5. COMPLETE Create ext4 without discard, check it without repairs, then read the temporary partition. (2.86s)
+6. COMPLETE Remove temporary filesystem signatures and partition table; verify cleanup. (1.31s)
+7. COMPLETE Write and read-verify up to 1 GiB at the end of the SSD. (6.15s)
+8. COMPLETE Read the entire exposed disk: 1.75 TiB (1,920,383,410,176 bytes). (3679.77s)
+9. COMPLETE Run an extended internal drive self-test and wait for a fresh result. (1144.56s)
+10. COMPLETE Check final health and errors; report completed coverage and result. (0.37s)
+  Final state:   unpartitioned; front/tail samples compared and full logical range read; tail payload remains
+
+Health: before → after
+----------------------
+  Overall health: True → True
+  Temperature C: 32 → 49
+  ATA attr 1:    0 → 0
+  ATA attr 12:   270 → 270
+  ATA attr 13:   0 → 0
+  ATA attr 177:  85 → 85
+  ATA attr 179:  0 → 0
+  ATA attr 180:  11006 → 11006
+  ATA attr 181:  0 → 0
+  ATA attr 182:  0 → 0
+  ATA attr 184:  0 → 0
+  ATA attr 194:  32 → 49
+  ATA attr 195:  0 → 0
+  ATA attr 198:  0 → 0
+  ATA attr 199:  0 → 0
+  ATA attr 201:  0 → 0
+  ATA attr 202:  0 → 0
+  ATA attr 233:  217648039197 → 217652235621
+  ATA attr 235:  259 → 259
+  ATA attr 242:  69587349366 → 73344446262
+  ATA attr 243:  0 → 0
+  ATA attr 244:  0 → 0
+  ATA attr 245:  99 → 99
+  ATA attr 246:  65535 → 65535
+  ATA attr 247:  65535 → 65535
+  ATA attr 248:  65535 → 65535
+  ATA attr 251:  357698718592 → 357703864192
+  ATA attr 5:    0 → 0
+  ATA attr 9:    46717 → 46719
+[18:12:14] NOTE  Warning: Other kernel fault/reset events occurred in the same interval; relationship to this job is
+                 unresolved, not assigned as drive failure
+  Next action:   Review the specific limitations/failures above against the work order. Resolve access/tool/path issues
+                 and re-audit before further testing; a later healthy snapshot does not cancel an incomplete or failed
+                 stage.
+[18:12:14] Work-order checks: confirmed by operator. Final company disposition and required records remain the
+           operator's responsibility.
+  Evidence:      Log: /home/fixture-user/source-025.log.txt | detail debug | final sync pending
+This conclusion applies only to the reported steps and confirmed coverage. A log is evidence, not a resume checkpoint.
+[18:12:14] Log saved and synchronized: /home/fixture-user/source-025.log.txt
+░▒▓     ~                                                                                                                                   3 ✘  1h 26m 59s    18:12:14   ▓▒░

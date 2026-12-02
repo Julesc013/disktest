@@ -1,0 +1,712 @@
+DISKTEST 0.5.1 | Local Linux workshop
+-------------------------------------
+2026-12-01 14:06:06 AEDT
+Display: normal. Progress: auto. File logging is optional and selected separately.
+Device (for example sda or nvme0n1): sdh
+[14:06:08] Checking identity, sector format, health and whether the drive is in use...
+
+Selected drive
+--------------
+  Device:        /dev/sdh
+  Model:         KPM51VUG3T20
+  Serial:        FIELD08-005
+  Type:          SSD / SCSI / SAS
+  Capacity:      2.91 TiB (3,200,631,791,616 bytes)
+  Sectors:       512 logical / 4096 physical bytes
+  Firmware:      0108
+  In use:        No mount/holder found; further checks run before testing
+  Self-tests:    Current SCSI state; REQUEST SENSE reports NO SENSE, ASC/ASCQ 00/00; no completion result inferred
+  Overall health: device reports passed
+  Temperature: 28 C
+  Grown defects: 0
+  Uncorrected read errors: 0
+  Uncorrected write errors: 0
+  Uncorrected verify errors: 0
+Check the serial against the physical drive. Choose no/back to select a different device.
+Does this model and serial match your drive [yes] (yes/no): 
+Enter the carrier/label brand, e.g. Dell, HP/HPE, EMC or Sun. An Intel model sold by Dell can correctly have Dell here.
+This does not alter measured hardware identity.
+Brand/OEM on the physical label [TOSHIBA]: Cisco
+Optional. The screen stays at normal detail; an enabled log defaults to debug detail, including commands and machine
+evidence.
+Save a log file [no] (yes/no): yes
+A new private UTF-8 file is required; existing files are never overwritten. Choose storage outside the disk being
+tested.
+Log destination [/home/fixture-user/Cisco_KPM51VUG3T20_FIELD08-005.log.txt]: 
+  Log:           /home/fixture-user/Cisco_KPM51VUG3T20_FIELD08-005.log.txt
+  Log detail:    debug (independent of the display)
+
+Procedure for this drive
+------------------------
+  Procedure:     SSD procedure - verified sample writes and full read
+  Target:        /dev/sdh | KPM51VUG3T20 | serial FIELD08-005
+ERASES existing partitions and data on this drive.
+Steps are derived from this drive and the integrated workshop rules.
+1. Record starting health and supported native diagnostics.
+2. Run a short internal drive self-test and wait for a fresh result.
+3. Replace the partition table with GPT; create a temporary 1 GiB partition.
+4. Write and read-verify up to 1 GiB in the temporary partition.
+5. Create ext4 without discard, check it without repairs, then read the temporary partition.
+6. Remove temporary filesystem signatures and partition table; verify cleanup.
+7. Write and read-verify up to 1 GiB at the end of the SSD.
+8. Read the entire exposed disk: 2.91 TiB (3,200,631,791,616 bytes).
+9. Run an extended internal drive self-test and wait for a fresh result.
+10. Check final health and errors; report completed coverage and result.
+SSD coverage: verified sample writes plus a full read. This is not a full-capacity write test.
+Finish: no recognized partition/filesystem signatures. SSD tail sample data remains unless discard was selected.
+Self-tests: both. Final discard: off. Removal: none.
+short self-test wait: auto, at most 14400 seconds (4.0 hours); no usable device estimate.
+long self-test wait: auto, at most 14400 seconds (4.0 hours); device estimate 1800 seconds (30.0 minutes).
+Identity, use and health checks repeat before operations. Errors stop further writes; partial writes are not rolled
+back.
+Work order: confirmation required before any test.
+At the Start prompt, type commands for exact command lines, or settings to change test options.
+
+Work-order check
+----------------
+Confirm these facts against the work order and physical drive:
+1. The QO specifications and additional instructions have been reviewed.
+2. The drive part/carrier matches those specifications and required compatibility checks.
+3. This Linux bench is an allowed test environment for this part's intended system. Dedicated storage/SAN parts need
+   their specified storage system.
+4. The procedure just shown covers the tests this order requires, including any additional full-write or vendor test
+   requirement.
+Are all these work-order checks complete [unsure] (yes/no/unsure): yes
+Work-order checks: confirmed by the operator for the procedure above.
+Start this procedure [no] (yes/no/commands/settings/back): yes
+[14:07:22] $ fio --version
+fio-3.39
+[14:07:22] Command ended: status=0, elapsed=0.03s
+[14:07:23] Pinned descriptor /proc/self/fd/6 -> /dev/sdh (8:112). Native tools reopen this descriptor path; immediate
+           identity checks remain required.
+
+Step 1 of 10 - Record starting health and supported native diagnostics.
+-----------------------------------------------------------------------
+
+Initial SMART / health evidence
+-------------------------------
+Source: smartctl --json=o -x -d scsi /dev/sdh (captured response)
+smartctl 7.4 2023-08-01 r5530 [x86_64-linux-6.12.116+deb13-amd64] (local build)
+Copyright (C) 2002-23, Bruce Allen, Christian Franke, www.smartmontools.org
+
+=== START OF INFORMATION SECTION ===
+Vendor:               TOSHIBA
+Product:              KPM51VUG3T20
+Revision:             0108
+Compliance:           SPC-5
+User Capacity:        3,200,631,791,616 bytes [3.20 TB]
+Logical block size:   512 bytes
+Physical block size:  4096 bytes
+LU is resource provisioned, LBPRZ=1
+Rotation Rate:        Solid State Device
+Form Factor:          2.5 inches
+Logical Unit id:      0x5000000000000013
+Serial number:        FIELD08-005
+Device type:          disk
+Transport protocol:   SAS (SPL-4)
+Local Time is:        Tue Dec  1 14:07:22 2026 AEDT
+SMART support is:     Available - device has SMART capability.
+SMART support is:     Disabled
+Temperature Warning:  Disabled or Not Supported
+Read Cache is:        Enabled
+Writeback Cache is:   Disabled
+
+=== START OF READ SMART DATA SECTION ===
+SMART Health Status: OK
+
+Percentage used endurance indicator: 0%
+Current Drive Temperature:     30 C
+Drive Trip Temperature:        70 C
+
+Manufactured in week 21 of year 2021
+Elements in grown defect list: 0
+
+Error counter log:
+           Errors Corrected by           Total   Correction     Gigabytes    Total
+               ECC          rereads/    errors   algorithm      processed    uncorrected
+           fast | delayed   rewrites  corrected  invocations   [10^9 bytes]  errors
+read:          0        0         0         0          0       6401.434           0
+write:         0        0         0         0          0          0.149           0
+verify:        0        0         0         0          0       6401.404           0
+
+Non-medium error count:      136
+
+SMART Self-test log
+Num  Test              Status                 segment  LifeTime  LBA_first_err [SK ASC ASQ]
+     Description                              number   (hours)
+# 1  Background short  Completed                   -       4                 - [-   -    -]
+# 2  Background short  Completed                   -       0                 - [-   -    -]
+
+Long (extended) Self-test duration: 1800 seconds [30.0 minutes]
+
+Background scan results log
+  Status: no scans active
+    Accumulated power on time, hours:minutes 8:49 [529 minutes]
+    Number of background scans performed: 0,  scan progress: 0.00%
+    Number of background medium scans performed: 0
+
+General statistics and performance log page:
+  General access statistics and performance:
+    Number of read commands: 1540
+    Number of write commands: 4979
+    number of logical blocks received: 291002
+    number of logical blocks transmitted: 58886
+    read command processing intervals: 0
+    write command processing intervals: 0
+    weighted number of read commands plus write commands: 0
+    weighted read command processing plus write command processing: 0
+  Idle time:
+    Idle time intervals: 0
+
+Protocol Specific port log page for SAS SSP
+relative target port id = 1
+  generation code = 1
+  number of phys = 2
+  phy identifier = 0
+    attached device type: SAS or SATA device
+    attached reason: loss of dword synchronization
+    reason: power on
+    negotiated logical link rate: phy enabled; 6 Gbps
+    attached initiator port: ssp=1 stp=1 smp=1
+    attached target port: ssp=0 stp=0 smp=0
+    SAS address = 0x5000000000000014
+    attached SAS address = 0x500000000000000c
+    attached phy identifier = 5
+    Invalid DWORD count = 61
+    Running disparity error count = 58
+    Loss of DWORD synchronization count = 15
+    Phy reset problem count = 0
+  phy identifier = 2
+    attached device type: no device attached
+    attached reason: unknown
+    reason: unknown
+    negotiated logical link rate: phy enabled; unknown
+    attached initiator port: ssp=0 stp=0 smp=0
+    attached target port: ssp=0 stp=0 smp=0
+    SAS address = 0x5000000000000014
+    attached SAS address = 0x0
+    attached phy identifier = 0
+    Invalid DWORD count = 0
+    Running disparity error count = 0
+    Loss of DWORD synchronization count = 0
+    Phy reset problem count = 0
+relative target port id = 2
+  generation code = 1
+  number of phys = 2
+  phy identifier = 1
+    attached device type: no device attached
+    attached reason: unknown
+    reason: unknown
+    negotiated logical link rate: phy enabled; unknown
+    attached initiator port: ssp=0 stp=0 smp=0
+    attached target port: ssp=0 stp=0 smp=0
+    SAS address = 0x5000000000000015
+    attached SAS address = 0x0
+    attached phy identifier = 0
+    Invalid DWORD count = 0
+    Running disparity error count = 0
+    Loss of DWORD synchronization count = 0
+    Phy reset problem count = 0
+  phy identifier = 3
+    attached device type: no device attached
+    attached reason: unknown
+    reason: unknown
+    negotiated logical link rate: phy enabled; unknown
+    attached initiator port: ssp=0 stp=0 smp=0
+    attached target port: ssp=0 stp=0 smp=0
+    SAS address = 0x5000000000000015
+    attached SAS address = 0x0
+    attached phy identifier = 0
+    Invalid DWORD count = 0
+    Running disparity error count = 0
+    Loss of DWORD synchronization count = 0
+    Phy reset problem count = 0
+
+  Overall health: device reports passed
+  Temperature: 30 C
+  Grown defects: 0
+  Uncorrected read errors: 0
+  Uncorrected write errors: 0
+  Uncorrected verify errors: 0
+[14:07:23] Collecting supported diagnostics; missing/failed queries remain explicit limitations.
+Deep controller/inquiry output is available with --output native. Its full command responses are retained when debug
+logging is enabled.
+[14:07:23] $ sg_inq /dev/sg7
+[14:07:23] Command ended: status=0, elapsed=0.00s
+[14:07:23] $ sg_inq --page=0x80 /dev/sg7
+[14:07:23] Command ended: status=0, elapsed=0.00s
+[14:07:23] $ sg_inq --page=0x83 /dev/sg7
+[14:07:23] Command ended: status=0, elapsed=0.00s
+[14:07:23] $ sg_readcap --readonly /dev/sg7
+READ CAPACITY (10) indicates device capacity too large
+  now trying 16 byte cdb variant
+Read Capacity results:
+   Protection: prot_en=0, p_type=0, p_i_exponent=0
+   Logical block provisioning: lbpme=1, lbprz=1
+   Last LBA=6251233967 (0x1749a42af), Number of logical blocks=6251233968
+   Logical block length=512 bytes
+   Logical blocks per physical block exponent=3 [so physical block length=4096 bytes]
+   Lowest aligned LBA=0
+Hence:
+   Device size: 3200631791616 bytes, 3052360.3 MiB, 3200.63 GB, 3.20 TB
+[14:07:23] Command ended: status=0, elapsed=0.00s
+[14:07:23] $ sg_logs --list /dev/sg7
+[14:07:23] Command ended: status=0, elapsed=0.00s
+[14:07:23] $ sg_logs --all /dev/sg7
+[14:07:23] Command ended: status=0, elapsed=0.07s
+[14:07:23] OK  Stage 1/10 complete.
+
+Step 2 of 10 - Run a short internal drive self-test and wait for a fresh result.
+--------------------------------------------------------------------------------
+short self-test wait: auto, at most 14400 seconds (4.0 hours); no usable device estimate.
+[14:07:23] $ smartctl -t short -d scsi /dev/sdh
+smartctl 7.4 2023-08-01 r5530 [x86_64-linux-6.12.116+deb13-amd64] (local build)
+Copyright (C) 2002-23, Bruce Allen, Christian Franke, www.smartmontools.org
+
+Short Background Self Test has begun
+Use smartctl -X to abort test
+[14:07:23] Command ended: status=0, elapsed=0.01s
+short self-test RUNNING; elapsed 30s; 26% complete; ETA unknown
+short self-test RUNNING; elapsed 60s; 53% complete; ETA unknown
+short self-test RUNNING; elapsed 90s; 80% complete; ETA unknown
+[14:09:23] Self-test result: Completed
+[14:09:23] OK  Fresh short self-test completed successfully after observed running state
+[14:09:23] OK  Stage 2/10 complete.
+
+Step 3 of 10 - Replace the partition table with GPT; create a temporary 1 GiB partition.
+----------------------------------------------------------------------------------------
+[14:09:24] $ parted --script /proc/self/fd/6 mklabel gpt
+[14:09:24] Command ended: status=0, elapsed=0.29s
+[14:09:24] $ parted --script /proc/self/fd/6 unit B mkpart primary ext4 1048576B 1074790399B
+[14:09:25] Command ended: status=0, elapsed=0.29s
+[14:09:25] $ partprobe /proc/self/fd/6
+[14:09:25] Command ended: status=0, elapsed=0.29s
+[14:09:25] $ udevadm settle --timeout=20
+[14:09:25] Command ended: status=0, elapsed=0.01s
+[14:09:25] Verified scratch partition /dev/sdh1: offset=1048576 length=1073741824
+[14:09:25] OK  Stage 3/10 complete.
+
+Step 4 of 10 - Write and read-verify up to 1 GiB in the temporary partition.
+----------------------------------------------------------------------------
+[14:09:25] Pinned descriptor /proc/self/fd/7 -> /dev/sdh1 (8:113). Native tools reopen this descriptor path; immediate
+           identity checks remain required.
+[14:09:25] $ fio --name=disktest --filename=/proc/self/fd/7 --ioengine=psync --iodepth=1 --numjobs=1 --direct=1 --offset=0 --size=1073741824 --bs=1048576 --rw=write --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --verify=crc32c --do_verify=1 --refill_buffers=1 --end_fsync=1
+[14:09:31] Command ended: status=0, elapsed=5.93s
+fio job: disktest; reported error code: 0
+  read: 1,073,741,824 bytes; 436,303,057 bytes/s; runtime 2,461 ms; 1,024 completed I/Os
+  write: 1,073,741,824 bytes; 373,735,406 bytes/s; runtime 2,873 ms; 1,024 completed I/Os
+  Verification verdict uses the checked error code and exact planned read/write byte counts.
+[14:09:31] OK  Exact verification complete: read/compared=1073741824 bytes, written=1073741824 bytes
+[14:09:31] OK  Stage 4/10 complete.
+
+Step 5 of 10 - Create ext4 without discard, check it without repairs, then read the temporary partition.
+--------------------------------------------------------------------------------------------------------
+[14:09:32] $ mkfs.ext4 -E nodiscard,lazy_itable_init=1,lazy_journal_init=1 /proc/self/fd/7
+mke2fs 1.47.2 (1-Jan-2025)
+Creating filesystem with 262144 4k blocks and 65536 inodes
+Filesystem UUID: f0c7354f-d117-4ccd-b19d-6da5b942867b
+Superblock backups stored on blocks: 
+	32768, 98304, 163840, 229376
+
+Allocating group tables: 0/8\x08\x08\x08   \x08\x08\x08done                            
+Writing inode tables: 0/8\x08\x08\x08   \x08\x08\x08done                            
+Creating journal (8192 blocks): done
+Writing superblocks and filesystem accounting information: 0/8\x08\x08\x08   \x08\x08\x08done
+
+[14:09:32] Command ended: status=0, elapsed=0.01s
+[14:09:32] $ blockdev --flushbufs /proc/self/fd/7
+[14:09:32] Command ended: status=0, elapsed=0.03s
+[14:09:32] $ sg_sync /dev/sg7
+[14:09:32] Command ended: status=0, elapsed=0.00s
+[14:09:32] $ e2fsck -f -n /proc/self/fd/7
+e2fsck 1.47.2 (1-Jan-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+/proc/self/fd/7: 12/65536 files (0.0% non-contiguous), 13019/262144 blocks
+[14:09:32] Command ended: status=0, elapsed=0.01s
+[14:09:32] $ dd if=/proc/self/fd/7 of=/dev/null bs=4M iflag=direct,fullblock,count_bytes count=1073741824 status=progress
+Transfer [################] 100.0% 1GiB/1GiB 516.4MiB/s ETA ~0m00s | 0m01s elapsed
+256+0 records in
+256+0 records out
+1073741824 bytes (1.1 GB, 1.0 GiB) copied, 1.98296 s, 541 MB/s
+[14:09:34] Command ended: status=0, elapsed=1.99s
+[14:09:34] OK  Exact direct-read coverage: 1073741824 bytes
+[14:09:34] OK  Stage 5/10 complete.
+
+Step 6 of 10 - Remove temporary filesystem signatures and partition table; verify cleanup.
+------------------------------------------------------------------------------------------
+[14:09:34] $ blockdev --flushbufs /proc/self/fd/7
+[14:09:34] Command ended: status=0, elapsed=0.00s
+[14:09:34] $ sg_sync /dev/sg7
+[14:09:34] Command ended: status=0, elapsed=0.00s
+[14:09:34] $ wipefs --all /proc/self/fd/7
+/proc/self/fd/7: 2 bytes were erased at offset 0x00000438 (ext4): 53 ef
+[14:09:34] Command ended: status=0, elapsed=0.01s
+[14:09:34] $ blockdev --flushbufs /proc/self/fd/7
+[14:09:34] Command ended: status=0, elapsed=0.00s
+[14:09:34] $ sg_sync /dev/sg7
+[14:09:34] Command ended: status=0, elapsed=0.00s
+[14:09:34] $ wipefs --all /proc/self/fd/6
+/proc/self/fd/6: 8 bytes were erased at offset 0x00000200 (gpt): 45 46 49 20 50 41 52 54
+/proc/self/fd/6: 8 bytes were erased at offset 0x2e934855e00 (gpt): 45 46 49 20 50 41 52 54
+/proc/self/fd/6: 2 bytes were erased at offset 0x000001fe (PMBR): 55 aa
+/proc/self/fd/6: calling ioctl to re-read partition table: Success
+[14:09:35] Command ended: status=0, elapsed=0.30s
+[14:09:35] $ blockdev --flushbufs /proc/self/fd/6
+[14:09:35] Command ended: status=0, elapsed=0.00s
+[14:09:35] $ sg_sync /dev/sg7
+[14:09:35] Command ended: status=0, elapsed=0.00s
+[14:09:35] $ partprobe /proc/self/fd/6
+[14:09:35] Command ended: status=0, elapsed=0.34s
+[14:09:35] $ udevadm settle --timeout=20
+[14:09:35] Command ended: status=0, elapsed=0.04s
+[14:09:35] $ wipefs --json /proc/self/fd/6
+[14:09:35] Command ended: status=0, elapsed=0.00s
+[14:09:35] OK  Stage 6/10 complete.
+
+Step 7 of 10 - Write and read-verify up to 1 GiB at the end of the SSD.
+-----------------------------------------------------------------------
+[14:09:35] $ fio --name=disktest --filename=/proc/self/fd/6 --ioengine=psync --iodepth=1 --numjobs=1 --direct=1 --offset=3199558049792 --size=1073741824 --bs=1048576 --rw=write --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --verify=crc32c --do_verify=1 --refill_buffers=1 --end_fsync=1
+[14:09:41] Command ended: status=0, elapsed=5.93s
+fio job: disktest; reported error code: 0
+  read: 1,073,741,824 bytes; 430,530,001 bytes/s; runtime 2,494 ms; 1,024 completed I/Os
+  write: 1,073,741,824 bytes; 378,878,554 bytes/s; runtime 2,834 ms; 1,024 completed I/Os
+  Verification verdict uses the checked error code and exact planned read/write byte counts.
+[14:09:41] OK  Exact verification complete: read/compared=1073741824 bytes, written=1073741824 bytes
+[14:09:41] OK  Stage 7/10 complete.
+
+Step 8 of 10 - Read the entire exposed disk: 2.91 TiB (3,200,631,791,616 bytes).
+--------------------------------------------------------------------------------
+[14:09:42] $ dd if=/proc/self/fd/6 of=/dev/null bs=4M iflag=direct,fullblock,count_bytes count=3200631791616 status=progress
+Transfer [################] 100.0% 2.91TiB/2.91TiB 520.44MiB/s ETA ~0m00s | 1h37m elapsed
+763090+1 records in
+763090+1 records out
+3200631791616 bytes (3.2 TB, 2.9 TiB) copied, 5864.94 s, 546 MB/s
+[15:47:27] Command ended: status=0, elapsed=5865.19s
+[15:47:27] OK  Exact direct-read coverage: 3200631791616 bytes
+[15:47:27] OK  Stage 8/10 complete.
+
+Step 9 of 10 - Run an extended internal drive self-test and wait for a fresh result.
+------------------------------------------------------------------------------------
+long self-test wait: auto, at most 14400 seconds (4.0 hours); device estimate 1800 seconds (30.0 minutes).
+[15:47:27] $ smartctl -t long -d scsi /dev/sdh
+smartctl 7.4 2023-08-01 r5530 [x86_64-linux-6.12.116+deb13-amd64] (local build)
+Copyright (C) 2002-23, Bruce Allen, Christian Franke, www.smartmontools.org
+
+Extended Background Self Test has begun
+Please wait 30 minutes for test to complete.
+Estimated completion time: Tue Dec  1 16:17:27 2026 AEDT
+Use smartctl -X to abort test
+[15:47:27] Command ended: status=0, elapsed=0.02s
+long self-test RUNNING; elapsed 30s; 1% complete; ETA unknown
+long self-test RUNNING; elapsed 62s; 3% complete; ETA unknown
+long self-test RUNNING; elapsed 92s; 5% complete; ETA unknown
+long self-test RUNNING; elapsed 123s; 7% complete; ETA unknown
+long self-test RUNNING; elapsed 153s; 9% complete; ETA unknown
+long self-test RUNNING; elapsed 183s; 10% complete; ETA unknown
+long self-test RUNNING; elapsed 213s; 12% complete; ETA unknown
+long self-test RUNNING; elapsed 243s; 14% complete; ETA unknown
+long self-test RUNNING; elapsed 273s; 16% complete; ETA unknown
+long self-test RUNNING; elapsed 303s; 18% complete; ETA unknown
+long self-test RUNNING; elapsed 333s; 19% complete; ETA unknown
+long self-test RUNNING; elapsed 363s; 21% complete; ETA unknown
+long self-test RUNNING; elapsed 394s; 23% complete; ETA unknown
+long self-test RUNNING; elapsed 424s; 25% complete; ETA unknown
+long self-test RUNNING; elapsed 454s; 27% complete; ETA unknown
+long self-test RUNNING; elapsed 484s; 28% complete; ETA unknown
+long self-test RUNNING; elapsed 514s; 30% complete; ETA unknown
+long self-test RUNNING; elapsed 544s; 32% complete; ETA unknown
+long self-test RUNNING; elapsed 574s; 34% complete; ETA unknown
+long self-test RUNNING; elapsed 604s; 36% complete; ETA unknown
+long self-test RUNNING; elapsed 634s; 37% complete; ETA unknown
+long self-test RUNNING; elapsed 665s; 39% complete; ETA unknown
+long self-test RUNNING; elapsed 695s; 41% complete; ETA unknown
+long self-test RUNNING; elapsed 725s; 43% complete; ETA unknown
+long self-test RUNNING; elapsed 755s; 45% complete; ETA unknown
+long self-test RUNNING; elapsed 785s; 46% complete; ETA unknown
+long self-test RUNNING; elapsed 815s; 48% complete; ETA unknown
+long self-test RUNNING; elapsed 845s; 50% complete; ETA unknown
+long self-test RUNNING; elapsed 875s; 52% complete; ETA unknown
+long self-test RUNNING; elapsed 905s; 54% complete; ETA unknown
+long self-test RUNNING; elapsed 936s; 55% complete; ETA unknown
+long self-test RUNNING; elapsed 966s; 57% complete; ETA unknown
+long self-test RUNNING; elapsed 996s; 59% complete; ETA unknown
+long self-test RUNNING; elapsed 1026s; 61% complete; ETA unknown
+long self-test RUNNING; elapsed 1056s; 63% complete; ETA unknown
+long self-test RUNNING; elapsed 1086s; 64% complete; ETA unknown
+long self-test RUNNING; elapsed 1116s; 66% complete; ETA unknown
+long self-test RUNNING; elapsed 1146s; 68% complete; ETA unknown
+long self-test RUNNING; elapsed 1176s; 70% complete; ETA unknown
+long self-test RUNNING; elapsed 1207s; 72% complete; ETA unknown
+long self-test RUNNING; elapsed 1237s; 73% complete; ETA unknown
+long self-test RUNNING; elapsed 1267s; 75% complete; ETA unknown
+long self-test RUNNING; elapsed 1297s; 77% complete; ETA unknown
+long self-test RUNNING; elapsed 1327s; 79% complete; ETA unknown
+long self-test RUNNING; elapsed 1357s; 81% complete; ETA unknown
+long self-test RUNNING; elapsed 1387s; 82% complete; ETA unknown
+long self-test RUNNING; elapsed 1417s; 84% complete; ETA unknown
+long self-test RUNNING; elapsed 1447s; 86% complete; ETA unknown
+long self-test RUNNING; elapsed 1477s; 88% complete; ETA unknown
+long self-test RUNNING; elapsed 1508s; 90% complete; ETA unknown
+long self-test RUNNING; elapsed 1538s; 91% complete; ETA unknown
+long self-test RUNNING; elapsed 1568s; 93% complete; ETA unknown
+long self-test RUNNING; elapsed 1598s; 95% complete; ETA unknown
+long self-test RUNNING; elapsed 1628s; 97% complete; ETA unknown
+long self-test RUNNING; elapsed 1658s; 99% complete; ETA unknown
+[16:15:35] Self-test result: Completed
+[16:15:35] OK  Fresh long self-test completed successfully after observed running state
+[16:15:35] OK  Stage 9/10 complete.
+
+Step 10 of 10 - Check final health and errors; report completed coverage and result.
+------------------------------------------------------------------------------------
+
+Final SMART / health evidence
+-----------------------------
+Source: smartctl --json=o -x -d scsi /dev/sdh (captured response)
+smartctl 7.4 2023-08-01 r5530 [x86_64-linux-6.12.116+deb13-amd64] (local build)
+Copyright (C) 2002-23, Bruce Allen, Christian Franke, www.smartmontools.org
+
+=== START OF INFORMATION SECTION ===
+Vendor:               TOSHIBA
+Product:              KPM51VUG3T20
+Revision:             0108
+Compliance:           SPC-5
+User Capacity:        3,200,631,791,616 bytes [3.20 TB]
+Logical block size:   512 bytes
+Physical block size:  4096 bytes
+LU is resource provisioned, LBPRZ=1
+Rotation Rate:        Solid State Device
+Form Factor:          2.5 inches
+Logical Unit id:      0x5000000000000013
+Serial number:        FIELD08-005
+Device type:          disk
+Transport protocol:   SAS (SPL-4)
+Local Time is:        Tue Dec  1 16:15:36 2026 AEDT
+SMART support is:     Available - device has SMART capability.
+SMART support is:     Disabled
+Temperature Warning:  Disabled or Not Supported
+Read Cache is:        Enabled
+Writeback Cache is:   Disabled
+
+=== START OF READ SMART DATA SECTION ===
+SMART Health Status: OK
+
+Percentage used endurance indicator: 0%
+Current Drive Temperature:     56 C
+Drive Trip Temperature:        70 C
+
+Manufactured in week 21 of year 2021
+Elements in grown defect list: 0
+
+Error counter log:
+           Errors Corrected by           Total   Correction     Gigabytes    Total
+               ECC          rereads/    errors   algorithm      processed    uncorrected
+           fast | delayed   rewrites  corrected  invocations   [10^9 bytes]  errors
+read:          0        0         0         0          0       9605.319           0
+write:         0        0         0         0          0          2.298           0
+verify:        0        0         0         0          0       6401.404           0
+
+Non-medium error count:      136
+
+SMART Self-test log
+Num  Test              Status                 segment  LifeTime  LBA_first_err [SK ASC ASQ]
+     Description                              number   (hours)
+# 1  Background long   Completed                   -      10                 - [-   -    -]
+# 2  Background short  Completed                   -       8                 - [-   -    -]
+# 3  Background short  Completed                   -       4                 - [-   -    -]
+# 4  Background short  Completed                   -       0                 - [-   -    -]
+
+Long (extended) Self-test duration: 1800 seconds [30.0 minutes]
+
+Background scan results log
+  Status: no scans active
+    Accumulated power on time, hours:minutes 10:58 [658 minutes]
+    Number of background scans performed: 0,  scan progress: 0.00%
+    Number of background medium scans performed: 0
+
+General statistics and performance log page:
+  General access statistics and performance:
+    Number of read commands: 3822923
+    Number of write commands: 9097
+    number of logical blocks received: 4487282
+    number of logical blocks transmitted: 6257646550
+    read command processing intervals: 0
+    write command processing intervals: 0
+    weighted number of read commands plus write commands: 0
+    weighted read command processing plus write command processing: 0
+  Idle time:
+    Idle time intervals: 0
+
+Protocol Specific port log page for SAS SSP
+relative target port id = 1
+  generation code = 1
+  number of phys = 2
+  phy identifier = 0
+    attached device type: SAS or SATA device
+    attached reason: loss of dword synchronization
+    reason: power on
+    negotiated logical link rate: phy enabled; 6 Gbps
+    attached initiator port: ssp=1 stp=1 smp=1
+    attached target port: ssp=0 stp=0 smp=0
+    SAS address = 0x5000000000000014
+    attached SAS address = 0x500000000000000c
+    attached phy identifier = 5
+    Invalid DWORD count = 61
+    Running disparity error count = 58
+    Loss of DWORD synchronization count = 15
+    Phy reset problem count = 0
+  phy identifier = 2
+    attached device type: no device attached
+    attached reason: unknown
+    reason: unknown
+    negotiated logical link rate: phy enabled; unknown
+    attached initiator port: ssp=0 stp=0 smp=0
+    attached target port: ssp=0 stp=0 smp=0
+    SAS address = 0x5000000000000014
+    attached SAS address = 0x0
+    attached phy identifier = 0
+    Invalid DWORD count = 0
+    Running disparity error count = 0
+    Loss of DWORD synchronization count = 0
+    Phy reset problem count = 0
+relative target port id = 2
+  generation code = 1
+  number of phys = 2
+  phy identifier = 1
+    attached device type: no device attached
+    attached reason: unknown
+    reason: unknown
+    negotiated logical link rate: phy enabled; unknown
+    attached initiator port: ssp=0 stp=0 smp=0
+    attached target port: ssp=0 stp=0 smp=0
+    SAS address = 0x5000000000000015
+    attached SAS address = 0x0
+    attached phy identifier = 0
+    Invalid DWORD count = 0
+    Running disparity error count = 0
+    Loss of DWORD synchronization count = 0
+    Phy reset problem count = 0
+  phy identifier = 3
+    attached device type: no device attached
+    attached reason: unknown
+    reason: unknown
+    negotiated logical link rate: phy enabled; unknown
+    attached initiator port: ssp=0 stp=0 smp=0
+    attached target port: ssp=0 stp=0 smp=0
+    SAS address = 0x5000000000000015
+    attached SAS address = 0x0
+    attached phy identifier = 0
+    Invalid DWORD count = 0
+    Running disparity error count = 0
+    Loss of DWORD synchronization count = 0
+    Phy reset problem count = 0
+
+  Overall health: device reports passed
+  Temperature: 56 C
+  Grown defects: 0
+  Uncorrected read errors: 0
+  Uncorrected write errors: 0
+  Uncorrected verify errors: 0
+[16:15:36] Health comparison: no new issue found in the checked fields
+[16:15:36] Collecting supported diagnostics; missing/failed queries remain explicit limitations.
+Deep controller/inquiry output is available with --output native. Its full command responses are retained when debug
+logging is enabled.
+[16:15:36] $ sg_inq /dev/sg7
+[16:15:36] Command ended: status=0, elapsed=0.00s
+[16:15:36] $ sg_inq --page=0x80 /dev/sg7
+[16:15:36] Command ended: status=0, elapsed=0.00s
+[16:15:36] $ sg_inq --page=0x83 /dev/sg7
+[16:15:36] Command ended: status=0, elapsed=0.00s
+[16:15:36] $ sg_readcap --readonly /dev/sg7
+READ CAPACITY (10) indicates device capacity too large
+  now trying 16 byte cdb variant
+Read Capacity results:
+   Protection: prot_en=0, p_type=0, p_i_exponent=0
+   Logical block provisioning: lbpme=1, lbprz=1
+   Last LBA=6251233967 (0x1749a42af), Number of logical blocks=6251233968
+   Logical block length=512 bytes
+   Logical blocks per physical block exponent=3 [so physical block length=4096 bytes]
+   Lowest aligned LBA=0
+Hence:
+   Device size: 3200631791616 bytes, 3052360.3 MiB, 3200.63 GB, 3.20 TB
+[16:15:36] Command ended: status=0, elapsed=0.00s
+[16:15:36] $ sg_logs --list /dev/sg7
+[16:15:36] Command ended: status=0, elapsed=0.00s
+[16:15:36] $ sg_logs --all /dev/sg7
+[16:15:36] Command ended: status=0, elapsed=0.05s
+[16:15:36] $ journalctl --dmesg --since '2026-12-01 14:07:22' --no-pager -o short-iso
+[16:15:36] Command ended: status=0, elapsed=0.01s
+Other kernel event: 2026-12-01T14:08:39+11:00 fixture-host kernel: sd 0:0:8:0: [sdf] tag#443 Sense Key : Recovered
+Error [current]
+Other kernel event: 2026-12-01T14:08:41+11:00 fixture-host kernel: sd 0:0:9:0: [sdg] tag#9897 Sense Key : Recovered
+Error [current]
+Other kernel event: 2026-12-01T14:08:48+11:00 fixture-host kernel: sd 0:0:9:0: [sdg] tag#3710 Sense Key : Recovered
+Error [current]
+Other kernel event: 2026-12-01T14:08:50+11:00 fixture-host kernel: sd 0:0:8:0: [sdf] tag#9893 Sense Key : Recovered
+Error [current]
+Other kernel event: 2026-12-01T15:14:49+11:00 fixture-host kernel: sd 0:0:9:0: [sdg] tag#611 Sense Key : Recovered
+Error [current]
+Other kernel event: 2026-12-01T15:14:51+11:00 fixture-host kernel: sd 0:0:8:0: [sdf] tag#697 Sense Key : Recovered
+Error [current]
+Other kernel event: 2026-12-01T15:17:44+11:00 fixture-host kernel: sd 0:0:9:0: [sdg] Read Capacity(16) failed:
+Result: hostbyte=DID_ERROR driverbyte=DRIVER_OK
+Other kernel event: 2026-12-01T15:17:44+11:00 fixture-host kernel: sd 0:0:9:0: [sdg] Read Capacity(10) failed:
+Result: hostbyte=DID_ERROR driverbyte=DRIVER_OK
+Other kernel event: 2026-12-01T15:17:46+11:00 fixture-host kernel: sd 0:0:8:0: [sdf] Read Capacity(16) failed:
+Result: hostbyte=DID_ERROR driverbyte=DRIVER_OK
+Other kernel event: 2026-12-01T15:17:46+11:00 fixture-host kernel: sd 0:0:8:0: [sdf] Read Capacity(10) failed:
+Result: hostbyte=DID_ERROR driverbyte=DRIVER_OK
+Other kernel event: 2026-12-01T15:18:13+11:00 fixture-host kernel: sd 0:0:3:0: [sde] Read Capacity(16) failed:
+Result: hostbyte=DID_ERROR driverbyte=DRIVER_OK
+Other kernel event: 2026-12-01T15:18:13+11:00 fixture-host kernel: sd 0:0:3:0: [sde] Read Capacity(10) failed:
+Result: hostbyte=DID_ERROR driverbyte=DRIVER_OK
+[16:15:36] OK  Stage 10/10 complete.
+
+Test result
+------------
+[16:15:36] NOTE  FINAL CONCLUSION — LIMITED / REVIEW REQUIRED
+  Device:        /dev/sdh
+  Model:         KPM51VUG3T20
+  Serial:        FIELD08-005
+  Procedure:     SSD procedure - verified sample writes and full read
+  Self-tests:    Short and long requested; see stage results below
+  Full read:     COMPLETE — 3,200,631,791,616 B (2980.821 GiB)
+  Payload written: 2,147,483,648 B (2.000 GiB)
+  Compared:      2,147,483,648 B (2.000 GiB)
+  Elapsed:       7693.61 seconds
+[16:15:36] Confirmed completed bytes ONLY: full-range read=3200631791616 / 3200631791616; payload written=2147483648;
+           compared=2147483648; elapsed=7693.61s
+
+Stages and coverage
+-------------------
+1. COMPLETE Record starting health and supported native diagnostics. (0.10s)
+2. COMPLETE Run a short internal drive self-test and wait for a fresh result. (120.70s)
+3. COMPLETE Replace the partition table with GPT; create a temporary 1 GiB partition. (1.70s)
+4. COMPLETE Write and read-verify up to 1 GiB in the temporary partition. (6.18s)
+5. COMPLETE Create ext4 without discard, check it without repairs, then read the temporary partition. (2.56s)
+6. COMPLETE Remove temporary filesystem signatures and partition table; verify cleanup. (1.31s)
+7. COMPLETE Write and read-verify up to 1 GiB at the end of the SSD. (6.18s)
+8. COMPLETE Read the entire exposed disk: 2.91 TiB (3,200,631,791,616 bytes). (5865.49s)
+9. COMPLETE Run an extended internal drive self-test and wait for a fresh result. (1688.51s)
+10. COMPLETE Check final health and errors; report completed coverage and result. (0.36s)
+  Final state:   unpartitioned; front/tail samples compared and full logical range read; tail payload remains
+
+Health: before → after
+----------------------
+  Overall health: True → True
+  Temperature C: 28 → 56
+  Grown defects: 0 → 0
+[16:15:36] NOTE  Warning: Other kernel fault/reset events occurred in the same interval; relationship to this job is
+                 unresolved, not assigned as drive failure
+  Next action:   Review the specific limitations/failures above against the work order. Resolve access/tool/path issues
+                 and re-audit before further testing; a later healthy snapshot does not cancel an incomplete or failed
+                 stage.
+[16:15:36] Work-order checks: confirmed by operator. Final company disposition and required records remain the
+           operator's responsibility.
+  Evidence:      Log: /home/fixture-user/Cisco_KPM51VUG3T20_FIELD08-005.log.txt | detail debug | final sync pending
+This conclusion applies only to the reported steps and confirmed coverage. A log is evidence, not a resume checkpoint.
+[16:15:36] Log saved and synchronized: /home/fixture-user/Cisco_KPM51VUG3T20_FIELD08-005.log.txt
+░▒▓     ~                                                                                                                                    3 ✘  2h 9m 30s    16:15:36   ▓▒░

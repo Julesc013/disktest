@@ -1,0 +1,95 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - disktest.py
+      - .github/workflows/release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+  publish:
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Build verified release commit
+        run: python -B tools/build_release.py --output-dir dist
+      - name: Preserve release validation receipts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --name validation-3.8 --dir "$RUNNER_TEMP/validation-3.8"
+          gh run download "$GITHUB_RUN_ID" --name validation-3.12 --dir "$RUNNER_TEMP/validation-3.12"
+          python - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          source = hashlib.sha256(Path('disktest.py').read_bytes()).hexdigest()
+          receipt = {'schema': 1, 'commit': os.environ['GITHUB_SHA'], 'runtime_sha256': source,
+                     'workflow_url': os.environ['GITHUB_SERVER_URL'] + '/' + os.environ['GITHUB_REPOSITORY'] + '/actions/runs/' + os.environ['GITHUB_RUN_ID'],
+                     'scope': 'Offline regressions, simulated hardware and disposable regular files; no physical-drive qualification',
+                     'interpreters': {}}
+          for version in ('3.8', '3.12'):
+              directory = Path(os.environ['RUNNER_TEMP']) / ('validation-' + version)
+              suite = json.loads((directory / ('suite-' + version + '.json')).read_text())
+              cli = json.loads((directory / ('cli-' + version) / 'results.json').read_text())
+              package = json.loads((directory / ('package-verification-' + version + '.json')).read_text())
+              assert suite['status'] == cli['status'] == package['status'] == 'passed'
+              assert suite['source_sha256'] == cli['source_sha256'] == package['runtime_sha256'] == source
+              receipt['interpreters'][version] = {'suite': suite, 'cli': cli, 'package': package}
+          native = json.loads((Path(os.environ['RUNNER_TEMP']) / 'validation-3.12/native/native_regular_file_results.json').read_text())
+          assert native['status'] == 'passed' and native['source_sha256'] == source
+          receipt['native_regular_files'] = native
+          path = Path('dist/VALIDATION.json')
+          path.write_text(json.dumps(receipt, indent=2) + '\n')
+          with Path('dist/SHA256SUMS').open('a') as stream:
+              stream.write(hashlib.sha256(path.read_bytes()).hexdigest() + '  VALIDATION.json\n')
+          PY
+      - name: Publish Python package from main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          version=$(python -I -B disktest.py --version | cut -d ' ' -f 2)
+          tag="v${version}"
+          asset="dist/DiskTest-${version}-python.zip"
+          notes="docs/RELEASE_${version}.md"
+          test -f "$asset"
+          test -f "$notes"
+          if gh release view "$tag" --json tagName >/dev/null 2>&1; then
+            echo "Release $tag already exists; refusing to replace published assets."
+            exit 1
+          fi
+          if gh api "repos/$GH_REPO/git/ref/tags/$tag" >/dev/null 2>&1; then
+            echo "Tag $tag already exists without this release; resolve it explicitly."
+            exit 1
+          fi
+          gh release create "$tag" \
+            "$asset#DiskTest ${version} (python)" \
+            "dist/SHA256SUMS#SHA-256 checksums" \
+            "dist/VALIDATION.json#Software validation receipts" \
+            --target "$GITHUB_SHA" \
+            --title "DiskTest ${version}" \
+            --notes-file "$notes"

@@ -1,0 +1,223 @@
+"""CLI, actual shell launch, wizard and parallel synthetic-run tests."""
+import concurrent.futures
+import contextlib
+import io
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+from test_foundation import ROOT, dc
+
+
+def cli(*args, input_text=None, cwd=None):
+    return subprocess.run([sys.executable, str(ROOT / "disktest.py")] + list(args),
+                          input=input_text, text=True, capture_output=True, cwd=cwd or str(ROOT), timeout=15)
+
+
+class CLITests(unittest.TestCase):
+    def test_help_and_scenario_inventory_need_no_privileges_or_devices(self):
+        for args in (("--help",), ("--version",), ("--list-scenarios",)):
+            with self.subTest(args=args):
+                result = cli(*args)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertTrue(result.stdout)
+
+    def test_all_synthetic_fixtures_have_expected_dispositions_in_parallel(self):
+        cases = (("sata-hdd", 0, "PASS"), ("sas-hdd", 0, "PASS"), ("sata-ssd", 0, "PASS"),
+                 ("nvme-ssd", 0, "PASS"), ("nvme-4kn", 0, "PASS"), ("hpe-hdd", 0, "PASS"),
+                 ("emc-520", 4, "TRANSFER"), ("sun-disk", 4, "TRANSFER"), ("usb-limited", 4, "TRANSFER"),
+                 ("medium-error", 2, "FAIL DRIVE"), ("crc-error", 3, "HOLD CONNECTION"),
+                 ("unsupported-selftest", 0, "PASS"), ("identity-change", 2, "STOPPED UNSAFE"),
+                 ("discard-error", 3, "HOLD INCOMPLETE"), ("cancel", 130, "HOLD INCOMPLETE — INTERRUPTED"))
+        def run_case(case):
+            name, expected, disposition = case
+            args = ["--simulate", name, "--job-checked", "--allow-destructive", "--yes",
+                    "--self-test", "both", "--color", "never", "--recovery", "auto"]
+            if name == "discard-error":
+                args.append("--discard")
+            return case, cli(*args)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+            for case, result in pool.map(run_case, cases):
+                with self.subTest(scenario=case[0]):
+                    self.assertEqual(result.returncode, case[1], result.stdout[-6000:] + result.stderr)
+                    self.assertIn("FINAL CONCLUSION — " + case[2], result.stdout)
+                    self.assertIn("SYNTHETIC", result.stdout)
+                    self.assertNotIn("Traceback", result.stdout + result.stderr)
+                    if case[0] == "crc-error":
+                        self.assertIn("HOLD CONNECTION", result.stdout)
+                        self.assertIn("ATA attribute 199 increased", result.stdout)
+
+    def test_bash_zsh_and_sh_launch_the_same_single_file(self):
+        for shell in ("bash", "zsh", "sh"):
+            with self.subTest(shell=shell):
+                executable = shutil.which(shell)
+                if not executable:
+                    self.skipTest(shell + " not installed")
+                command = 'exec "$1" "$2" --simulate sata-hdd --job-checked --allow-destructive --self-test short --yes --color never'
+                result = subprocess.run([executable, "-c", command, "disktest-shell-test", sys.executable,
+                                         str(ROOT / "disktest.py")], capture_output=True, text=True, timeout=15)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn("FINAL CONCLUSION", result.stdout)
+
+    def test_simulation_creates_no_log_or_checkpoint_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result = cli("--simulate", "nvme-4kn", "--job-checked", "--allow-destructive", "--yes",
+                         "--color", "never", cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(list(Path(directory).iterdir()), [])
+
+    def test_plan_only_does_not_start_the_workflow(self):
+        result = cli("--simulate", "sata-hdd", "--plan-only", "--color", "never")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("PLAN ONLY", result.stdout)
+        self.assertNotIn("CMD [SYNTHETIC] parted", result.stdout)
+        self.assertNotIn("CMD [SYNTHETIC] smartctl -t", result.stdout)
+
+    def test_yes_never_bypasses_mutation_authorization(self):
+        result = cli("--simulate", "sata-hdd", "--job-checked", "--yes", "--color", "never")
+        self.assertEqual(result.returncode, 3)
+        self.assertIn("HOLD INCOMPLETE", result.stdout)
+        self.assertNotIn("CMD [SYNTHETIC] parted", result.stdout)
+        self.assertIn("allow-destructive", result.stdout)
+
+    def test_expected_serial_mismatch_stops_before_workload(self):
+        result = cli("--simulate", "sata-hdd", "--expect-serial", "WRONG", "--yes", "--color", "never")
+        self.assertEqual(result.returncode, 2)
+        self.assertNotIn("CMD [SYNTHETIC] dd", result.stdout)
+        self.assertIn("contradicts observed", result.stdout)
+
+    def test_invalid_finite_parameters_are_rejected(self):
+        for option, value in (("--timeout", "nan"), ("--timeout", "inf"), ("--timeout", "-1"),
+                              ("--heartbeat", "0"), ("--selftest-timeout", "0"),
+                              ("--max-temperature", "nan"), ("--sample-bytes", "0")):
+            with self.subTest(option=option, value=value):
+                result = cli("--simulate", "sata-hdd", option, value, "--yes")
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertNotIn("CMD [SYNTHETIC] dd", result.stdout)
+
+    def test_unknown_arguments_cannot_be_passed_through_to_native_tools(self):
+        result = cli("--simulate", "sata-hdd", "--native-argument=--sanitize", "--yes")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("unrecognized arguments", result.stderr)
+
+    def test_no_tty_without_yes_never_executes_a_plan(self):
+        result = cli("--simulate", "sata-hdd", "--job-checked", "--color", "never", input_text="yes\n")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("No interactive terminal", result.stdout)
+        self.assertNotIn("CMD [SYNTHETIC] dd", result.stdout)
+
+    def test_color_control_does_not_change_conclusion(self):
+        plain = cli("--simulate", "sata-hdd", "--job-checked", "--allow-destructive", "--yes", "--color", "never")
+        colored = cli("--simulate", "sata-hdd", "--job-checked", "--allow-destructive", "--yes", "--color", "always")
+        self.assertEqual(plain.returncode, colored.returncode)
+        self.assertNotIn("\x1b[", plain.stdout)
+        self.assertIn("\x1b[", colored.stdout)
+
+
+class WizardTests(unittest.TestCase):
+    def run_wizard(self, response):
+        output = io.StringIO()
+        prompts = []
+        def read(prompt):
+            prompts.append(prompt)
+            if len(prompts) > 30:
+                self.fail("Wizard made no progress within 30 input questions: " + repr(prompts))
+            return response(prompt, prompts)
+        with contextlib.redirect_stdout(output), mock.patch("builtins.input", side_effect=read):
+            code = dc.main(["--simulate", "sata-hdd", "--interactive", "--self-test", "short", "--color", "never"])
+        return code, prompts, output.getvalue()
+
+    @staticmethod
+    def approve(prompt, seen):
+        return "yes" if prompt.startswith("Start this procedure") or "(yes/no/unsure)" in prompt else ""
+
+    def test_device_then_one_identity_review_then_consequential_choices(self):
+        code, prompts, output = self.run_wizard(self.approve)
+        self.assertEqual(code, 0, output)
+        expected = ("Device (", "Does this model and serial match your drive", "Brand/OEM on the physical label")
+        self.assertLessEqual(len(prompts), 6, prompts)
+        for prompt, prefix in zip(prompts[:3], expected):
+            self.assertTrue(prompt.startswith(prefix), (prefix, prompts))
+            self.assertIn("[", prompt)
+        self.assertEqual(sum("(yes/no/unsure)" in prompt for prompt in prompts), 1, prompts)
+        self.assertTrue(prompts[-1].startswith("Start this procedure"), prompts)
+        self.assertFalse(any("workshop/read/info" in prompt or "technical/company" in prompt for prompt in prompts))
+        self.assertIn("SIM-SATA-HDD", output)
+        self.assertIn("SIMULATED WORKSHOP HDD", output)
+        self.assertFalse(any(prompt.startswith(("Serial number", "Model [", "Vendor [", "Firmware [",
+                         "Command protocol", "Logical sector", "Rotation RPM")) for prompt in prompts))
+        self.assertIn("FINAL CONCLUSION", output)
+
+    def test_serial_or_model_no_returns_to_selection_before_any_workload(self):
+        checkpoints = []
+        def response(prompt, seen):
+            if prompt.startswith("Does this model and serial match your drive") and sum(
+                    p.startswith("Does this model and serial match your drive") for p in seen) == 1:
+                checkpoints.append("rejected")
+                return "no"
+            return self.approve(prompt, seen)
+        original_execute = dc.execute
+        executions = []
+        def checked_execute(device, config, runner, probe, ui=None):
+            executions.append((config.audited, config.expect_serial, device.serial))
+            self.assertEqual(checkpoints, ["rejected"])
+            return original_execute(device, config, runner, probe, ui)
+        with mock.patch.object(dc, "execute", side_effect=checked_execute):
+            code, prompts, output = self.run_wizard(response)
+        self.assertEqual(code, 0, output)
+        self.assertEqual(sum(p.startswith("Device (") for p in prompts), 2)
+        self.assertEqual(sum(p.startswith("Does this model and serial match your drive") for p in prompts), 2)
+        self.assertEqual(executions, [(True, "SIM-SATA-HDD", "SIM-SATA-HDD")])
+        self.assertIn("Back to device selection", output)
+
+    def test_back_at_final_approval_reaudits_before_one_execution(self):
+        def response(prompt, seen):
+            if prompt.startswith("Start this procedure") and sum(p.startswith("Start this procedure") for p in seen) == 1:
+                return "back"
+            return self.approve(prompt, seen)
+        original_execute = dc.execute
+        with mock.patch.object(dc, "execute", wraps=original_execute) as execute:
+            code, prompts, output = self.run_wizard(response)
+        self.assertEqual(code, 0, output)
+        self.assertEqual(sum(p.startswith("Device (") for p in prompts), 2)
+        self.assertEqual(sum(p.startswith("Does this model and serial match your drive") for p in prompts), 2)
+        self.assertEqual(execute.call_count, 1)
+
+    def test_declined_default_confirmation_does_not_execute(self):
+        with mock.patch.object(dc, "execute", side_effect=AssertionError("Decline executed a workflow")):
+            code, prompts, output = self.run_wizard(lambda prompt, seen: "yes" if "(yes/no/unsure)" in prompt else "")
+        self.assertEqual(code, 130)
+        self.assertTrue(prompts[-1].startswith("Start this procedure [no]"), prompts)
+        self.assertNotIn("CMD [SYNTHETIC] dd", output)
+        self.assertIn("Declined", output)
+
+    def test_rejected_identity_then_eof_never_executes(self):
+        def response(prompt, seen):
+            if prompt.startswith("Does this model and serial match your drive"):
+                return "no"
+            if prompt.startswith("Device (") and sum(p.startswith("Device (") for p in seen) > 1:
+                raise EOFError()
+            return ""
+        with mock.patch.object(dc, "execute", side_effect=AssertionError("Rejected target executed")):
+            code, prompts, output = self.run_wizard(response)
+        self.assertEqual(code, 130)
+        self.assertEqual(sum(p.startswith("Device (") for p in prompts), 2)
+        self.assertNotIn("CMD [SYNTHETIC] dd", output)
+        self.assertIn("FINAL CONCLUSION", output)
+
+    def test_eof_at_first_question_gives_incomplete_conclusion(self):
+        def response(prompt, seen):
+            raise EOFError()
+        code, prompts, output = self.run_wizard(response)
+        self.assertEqual(code, 130)
+        self.assertEqual(len(prompts), 1)
+        self.assertIn("FINAL CONCLUSION", output)
+
+
+if __name__ == "__main__":
+    unittest.main()

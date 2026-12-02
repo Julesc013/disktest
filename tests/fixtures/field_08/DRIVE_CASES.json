@@ -1,0 +1,692 @@
+{
+  "source_sha256": "dc5823eafa37c5ab014f625c17700a34690d73da24f36926b0da8a14130fc8bc",
+  "case_count": 22,
+  "scope": "Pure policy/planner projection only. Safe bench, available tools, confirmed identity and live ownership are assumptions for the conditional case, NOT observed facts. No workload execution; no pass asserted. Unresolved historical hold represented separately. Label from filename where no physical-label confirmation exists. Nonzero capacity is historical. Actual raw discovery replay separately provided.",
+  "cases": [
+    {
+      "serial": "FIELD08-004",
+      "model": "SV9SLM6B120GLM22D",
+      "brand_label_or_QO": "Dell",
+      "protocol": "ata",
+      "media": "ssd",
+      "observed_capacity_bytes": 120034123776,
+      "logical_bytes": 512,
+      "physical_bytes": 512,
+      "source": "source-002.log.txt",
+      "lines": "47–58; 341–427; 481–492",
+      "observation": "Manual fio; DISCARD illegal LBA near tail; backup adds no new drive.",
+      "conditional_current_plan": {
+        "profile": "ssd",
+        "steps": [
+          "baseline",
+          "short",
+          "prepare",
+          "front",
+          "filesystem",
+          "teardown",
+          "tail",
+          "read",
+          "post"
+        ],
+        "reasons": []
+      },
+      "represented_historical_hold": null
+    },
+    {
+      "serial": "FIELD08-009",
+      "model": "Dell Ent NVMe P5600 MU U.2 3.2TB",
+      "brand_label_or_QO": "Dell",
+      "protocol": "nvme",
+      "media": "ssd",
+      "observed_capacity_bytes": 3200631791616,
+      "logical_bytes": 512,
+      "physical_bytes": 512,
+      "source": "source-003.log.txt",
+      "lines": "40–113; 489; 551; 868–974; 1002–1021",
+      "observation": "2.5 GT/s x4 downgraded; 949 MB/s read; intermittent slow sample workload; repeated manual work.",
+      "conditional_current_plan": {
+        "profile": "ssd",
+        "steps": [
+          "baseline",
+          "short",
+          "prepare",
+          "front",
+          "filesystem",
+          "teardown",
+          "tail",
+          "read",
+          "post"
+        ],
+        "reasons": []
+      },
+      "represented_historical_hold": null
+    },
+    {
+      "serial": "FIELD08-010",
+      "model": "Dell Ent NVMe P5600 MU U.2 3.2TB",
+      "brand_label_or_QO": "Dell",
+      "protocol": "nvme",
+      "media": "ssd",
+      "observed_capacity_bytes": 3200631791616,
+      "logical_bytes": 512,
+      "physical_bytes": 512,
+      "source": "source-004.log.txt",
+      "lines": "36–95; 547–580; 608–627",
+      "observation": "8 GT/s x4 downgraded; 3682 MB/s read; health counters zero.",
+      "conditional_current_plan": {
+        "profile": "ssd",
+        "steps": [
+          "baseline",
+          "short",
+          "prepare",
+          "front",
+          "filesystem",
+          "teardown",
+          "tail",
+          "read",
+          "post"
+        ],
+        "reasons": []
+      },
+      "represented_historical_hold": null
+    },
+    {
+      "serial": "FIELD08-019",
+      "model": "ST16000NM005G-2KH133",
+      "brand_label_or_QO": "Dell",
+      "protocol": "ata",
+      "media": "hdd",
+      "observed_capacity_bytes": 16000900661248,
+      "logical_bytes": 512,
+      "physical_bytes": 4096,
+      "source": "source-005.log.txt",
+      "lines": "62–83; 457–485; 490–511",
+      "observation": "SCT Get Feature Control aborted; exact-capacity manual dd followed by intentional overflow.",
+      "conditional_current_plan": {
+        "profile": "hdd",
+        "steps": [
+          "baseline",
+          "short",
+          "prepare",
+          "front",
+          "filesystem",
+          "teardown",
+          "zero",
+          "post"
+        ],
+        "reasons": []
+      },
+      "represented_historical_hold": null
+    },
+    {
+      "serial": "FIELD08-020",
+      "model": "ST16000NM005G-2KH133",
+      "brand_label_or_QO": "Dell",
+      "protocol": "ata",
+      "media": "hdd",
+      "observed_capacity_bytes": 16000900661248,
+      "logical_bytes": 512,
+      "physical_bytes": 4096,
+      "source": "source-006.log.txt",
+      "lines": "51; 76–97; 453–480; 485–506",
+      "observation": "READ CAPACITY(10) Unit Attention; SCT abort; exact-capacity manual write.",
+      "conditional_current_plan": {
+        "profile": "hdd",
+        "steps": [
+          "baseline",
+          "short",
+          "prepare",
+          "front",
+          "filesystem",
+          "teardown",
+          "zero",
+          "post"
+        ],
+        "reasons": []
+      },
+      "represented_historical_hold": null
+    },
+    {
+      "serial": "FIELD08-018",
+      "model": "MM2000JEFRC",
+      "brand_label_or_QO": "HPE",
+      "protocol": "scsi",
+      "media": "hdd",
+      "observed_capacity_bytes": 2000398934016,
+      "logical_bytes": 512,
+      "physical_bytes": 4096,
+      "source": "source-007.log.txt",
+      "lines": "57–97; 353–356; 401–420; 644–663",
+      "observation": "Full read completed on later attempt; prior target READ timeouts and reset, non-medium count 58888→58898. Investigate path; no payload writes.",
+      "conditional_current_plan": {
+        "profile": "metadata",
+        "steps": [
+          "baseline",
+          "short",
+          "prepare",
+          "filesystem",
+          "teardown",
+          "read",
+          "post"
+        ],
+        "reasons": []
+      },
+      "represented_historical_hold": null
+    },
+    {
+      "serial": "FIELD08-003",
+      "model": "KPM5XRUG3T84",
+      "brand_label_or_QO": "Dell",
+      "protocol": "scsi",
+      "media": "ssd",
+      "observed_capacity_bytes": 3840755982336,
+      "logical_bytes": 512,
+      "physical_bytes": 4096,
+      "source": "source-008.log.txt",
+      "lines": "49–87; 333; 350–365",
+      "observation": "Reported fio 564 MB/s full-size read; endurance 1%; temp 48→56 C, non-medium count stable.",
+      "conditional_current_plan": {
+        "profile": "ssd",
+        "steps": [
+          "baseline",
+          "short",
+          "prepare",
+          "front",
+          "filesystem",
+          "teardown",
+          "tail",
+          "read",
+          "post"
+        ],
+        "reasons": []
+      },
+      "represented_historical_hold": null
+    },
+    {
+      "serial": "FIELD08-011",
+      "model": "SSDSC2KG480G7R",
+      "brand_label_or_QO": "Dell",
+      "protocol": "ata",
+      "media": "ssd",
+      "observed_capacity_bytes": 480103981056,
+      "logical_bytes": 512,
+      "physical_bytes": 4096,
+      "source": "source-009.log.txt",
+      "lines": "50–63; 338; 535; 703; 799; 819–854",
+      "observation": "Selective self-test log aborted; standard self-test history exists; final SMART Error Log not supported; repeat fio reads.",
+      "conditional_current_plan": {
+        "profile": "ssd",
+        "steps": [
+          "baseline",
+          "short",
+          "prepare",
+          "front",
+          "filesystem",
+          "teardown",
+          "tail",
+          "read",
+          "post"
+        ],
+        "reasons": []
+      },
+      "represented_historical_hold": null
+    },
+    {
+      "serial": "FIELD08-015",
+      "model": "MK000960GWCFA",
+      "brand_label_or_QO": "HP",
+      "protocol": "ata",
+      "media": "ssd",
+      "observed_capacity_bytes": 960197124096,
+      "logical_bytes": 512,
+      "physical_bytes": 512,
+      "source": "source-011.log.txt",
+      "lines": "60–83; 317; 405; 563; 592; 611",
+      "observation": "Self-test history explicitly unsupported; optional report gap; DISCARD illegal LBA. Manual payload writes conflict with existing restriction.",
+      "conditional_current_plan": {
+        "profile": "metadata",
+        "steps": [
+          "baseline",
+          "short",
+          "prepare",
+          "filesystem",
+          "teardown",
+          "read",
+          "post"
+        ],
+        "reasons": []
+      },
+      "represented_historical_hold": null
+    },
+    {
+      "serial": "FIELD08-008",
+      "model": "EG1200FDNJT",
+      "brand_label_or_QO": "HP",
+      "protocol": "scsi",
+      "media": "hdd",
+      "observed_capacity_bytes": 0,
+      "logical_bytes": 512,
+      "physical_bytes": 512,
+      "source": "source-012.log.txt",
+      "lines": "29–51; source-013.log.txt: 607–735",
+      "observation": "Zero Linux capacity and INQUIRY timeout; later attempts reference empty generic device and target aborts. Do not attribute good disk SMART to this serial.",
+      "conditional_current_plan": {
+        "profile": "inventory",
+        "steps": [
+          "inventory",
+          "post"
+        ],
+        "reasons": [
+          "Missing, invalid or contradictory capacity/alignment"
+        ]
+      },
+      "represented_historical_hold": {
+        "profile": "inventory",
+        "steps": [
+          "inventory",
+          "post"
+        ],
+        "reasons": [
+          "Missing, invalid or contradictory capacity/alignment",
+          "Zero exposed capacity and unresolved access"
+        ]
+      }
+    },
+    {
+      "serial": "FIELD08-006",
+      "model": "EG1200JETKC",
+      "brand_label_or_QO": "HPE",
+      "protocol": "scsi",
+      "media": "hdd",
+      "observed_capacity_bytes": 1200243695616,
+      "logical_bytes": 512,
+      "physical_bytes": 512,
+      "source": "source-013.log.txt",
+      "lines": "29–51; 75–100; 204–242",
+      "observation": "Good-device audit, health OK, 0 grown defects, 268 historical non-medium errors, old self-test time 65535. Not full coverage.",
+      "conditional_current_plan": {
+        "profile": "metadata",
+        "steps": [
+          "baseline",
+          "short",
+          "prepare",
+          "filesystem",
+          "teardown",
+          "read",
+          "post"
+        ],
+        "reasons": []
+      },
+      "represented_historical_hold": null
+    },
+    {
+      "serial": "FIELD08-005",
+      "model": "KPM51VUG3T20",
+      "brand_label_or_QO": "Cisco",
+      "protocol": "scsi",
+      "media": "ssd",
+      "observed_capacity_bytes": 3200631791616,
+      "logical_bytes": 512,
+      "physical_bytes": 4096,
+      "source": "source-014.log.txt",
+      "lines": "136–175; 430; 516–555; 683–755",
+      "observation": "All 10 stages complete; exact read 3200631791616 B; 0 grown defects, non-medium 136 unchanged; LIMITED from other-drive events.",
+      "conditional_current_plan": {
+        "profile": "ssd",
+        "steps": [
+          "baseline",
+          "short",
+          "prepare",
+          "front",
+          "filesystem",
+          "teardown",
+          "tail",
+          "read",
+          "post"
+        ],
+        "reasons": []
+      },
+      "represented_historical_hold": null
+    },
+    {
+      "serial": "FIELD08-016",
+      "model": "VO000960JWZJF",
+      "brand_label_or_QO": "HPE",
+      "protocol": "scsi",
+      "media": "ssd",
+      "observed_capacity_bytes": 960197124096,
+      "logical_bytes": 512,
+      "physical_bytes": 4096,
+      "source": "source-016.log.txt",
+      "lines": "52–90; 102–154; 376; 391–438",
+      "observation": "Status 4 admission block; unknown defect-list format, 1% wear, 0 pending/read/write uncorrected; recovered defect-list sense; non-medium 518→533. Manual writes not automatically authorized.",
+      "conditional_current_plan": {
+        "profile": "metadata",
+        "steps": [
+          "baseline",
+          "short",
+          "prepare",
+          "filesystem",
+          "teardown",
+          "read",
+          "post"
+        ],
+        "reasons": []
+      },
+      "represented_historical_hold": {
+        "profile": "inventory",
+        "steps": [
+          "inventory",
+          "post"
+        ],
+        "reasons": [
+          "Historical unresolved SMART command failure (represented as a reason for this projection; not a fresh replay)"
+        ]
+      }
+    },
+    {
+      "serial": "FIELD08-017",
+      "model": "VO000960JWZJF",
+      "brand_label_or_QO": "HPE",
+      "protocol": "scsi",
+      "media": "ssd",
+      "observed_capacity_bytes": 960197124096,
+      "logical_bytes": 512,
+      "physical_bytes": 4096,
+      "source": "source-015.log.txt",
+      "lines": "51–89; 112–164; 386; 401–448",
+      "observation": "Same status-4/defect-list issue; 1% wear; non-medium 522→538. Raw failed JSON and exact subcommand missing.",
+      "conditional_current_plan": {
+        "profile": "metadata",
+        "steps": [
+          "baseline",
+          "short",
+          "prepare",
+          "filesystem",
+          "teardown",
+          "read",
+          "post"
+        ],
+        "reasons": []
+      },
+      "represented_historical_hold": {
+        "profile": "inventory",
+        "steps": [
+          "inventory",
+          "post"
+        ],
+        "reasons": [
+          "Historical unresolved SMART command failure (represented as a reason for this projection; not a fresh replay)"
+        ]
+      }
+    },
+    {
+      "serial": "FIELD08-001",
+      "model": "Micron_5200_MTFDDAK3T8TDC_SED",
+      "brand_label_or_QO": "Cisco",
+      "protocol": "ata",
+      "media": "ssd",
+      "observed_capacity_bytes": 3840755982336,
+      "logical_bytes": 512,
+      "physical_bytes": 8192,
+      "source": "source-020.log.txt",
+      "lines": "52–75; 589; 603–660",
+      "observation": "Earlier 0.5.0 status 4 and truncation; later manual fio reports ~547 MB/s; discard LBA out of range, no need to erase physical 8K format.",
+      "conditional_current_plan": {
+        "profile": "ssd",
+        "steps": [
+          "baseline",
+          "short",
+          "prepare",
+          "front",
+          "filesystem",
+          "teardown",
+          "tail",
+          "read",
+          "post"
+        ],
+        "reasons": []
+      },
+      "represented_historical_hold": {
+        "profile": "inventory",
+        "steps": [
+          "inventory",
+          "post"
+        ],
+        "reasons": [
+          "Historical unresolved SMART command failure (represented as a reason for this projection; not a fresh replay)"
+        ]
+      }
+    },
+    {
+      "serial": "FIELD08-002",
+      "model": "Micron_5200_MTFDDAK3T8TDC_SED",
+      "brand_label_or_QO": "Cisco",
+      "protocol": "ata",
+      "media": "ssd",
+      "observed_capacity_bytes": 3840755982336,
+      "logical_bytes": 512,
+      "physical_bytes": 8192,
+      "source": "source-019.log.txt",
+      "lines": "52–75; 577; 591–648",
+      "observation": "Same general classes; physical 8192 and logical 512; manual fio reported complete rounded capacity, discard rejected.",
+      "conditional_current_plan": {
+        "profile": "ssd",
+        "steps": [
+          "baseline",
+          "short",
+          "prepare",
+          "front",
+          "filesystem",
+          "teardown",
+          "tail",
+          "read",
+          "post"
+        ],
+        "reasons": []
+      },
+      "represented_historical_hold": {
+        "profile": "inventory",
+        "steps": [
+          "inventory",
+          "post"
+        ],
+        "reasons": [
+          "Historical unresolved SMART command failure (represented as a reason for this projection; not a fresh replay)"
+        ]
+      }
+    },
+    {
+      "serial": "FIELD08-012",
+      "model": "ST4000NM0023",
+      "brand_label_or_QO": "IBM",
+      "protocol": "scsi",
+      "media": "hdd",
+      "observed_capacity_bytes": 4000787030016,
+      "logical_bytes": 512,
+      "physical_bytes": 512,
+      "source": "source-021.log.txt",
+      "lines": "68–104; 182–205; 215–251; source-022.log.txt:49–195",
+      "observation": "Three status-4 holds, later exact-capacity manual write, final health OK, non-medium count 1→3; raw failed SMART unknown.",
+      "conditional_current_plan": {
+        "profile": "hdd",
+        "steps": [
+          "baseline",
+          "short",
+          "prepare",
+          "front",
+          "filesystem",
+          "teardown",
+          "zero",
+          "post"
+        ],
+        "reasons": []
+      },
+      "represented_historical_hold": {
+        "profile": "inventory",
+        "steps": [
+          "inventory",
+          "post"
+        ],
+        "reasons": [
+          "Historical unresolved SMART command failure (represented as a reason for this projection; not a fresh replay)"
+        ]
+      }
+    },
+    {
+      "serial": "FIELD08-013",
+      "model": "MZ7KM1T9HMJP0D3",
+      "brand_label_or_QO": "Dell",
+      "protocol": "ata",
+      "media": "ssd",
+      "observed_capacity_bytes": 1920383410176,
+      "logical_bytes": 512,
+      "physical_bytes": 512,
+      "source": "source-018.log.txt",
+      "lines": "137–162; 550; 622–647; 927–1010",
+      "observation": "All stages complete; exact read; unrelated Micron DISCARD failures and hung-task guidance cause LIMITED; early debug exists.",
+      "conditional_current_plan": {
+        "profile": "ssd",
+        "steps": [
+          "baseline",
+          "short",
+          "prepare",
+          "front",
+          "filesystem",
+          "teardown",
+          "tail",
+          "read",
+          "post"
+        ],
+        "reasons": []
+      },
+      "represented_historical_hold": null
+    },
+    {
+      "serial": "FIELD08-014",
+      "model": "MZ7KM1T9HMJP0D3",
+      "brand_label_or_QO": "Dell",
+      "protocol": "ata",
+      "media": "ssd",
+      "observed_capacity_bytes": 1920383410176,
+      "logical_bytes": 512,
+      "physical_bytes": 512,
+      "source": "source-017.log.txt",
+      "lines": "138–162; 537; 609–634; 900–983",
+      "observation": "Same issue; exact read, independent full SMART JSON debug earlier.",
+      "conditional_current_plan": {
+        "profile": "ssd",
+        "steps": [
+          "baseline",
+          "short",
+          "prepare",
+          "front",
+          "filesystem",
+          "teardown",
+          "tail",
+          "read",
+          "post"
+        ],
+        "reasons": []
+      },
+      "represented_historical_hold": null
+    },
+    {
+      "serial": "FIELD08-021",
+      "model": "ST16000NM002J-2TW133",
+      "brand_label_or_QO": "Dell",
+      "protocol": "ata",
+      "media": "hdd",
+      "observed_capacity_bytes": 16000900661248,
+      "logical_bytes": 512,
+      "physical_bytes": 4096,
+      "source": "source-023.log.txt",
+      "lines": "268–381; selected-drive and stage-7 records",
+      "observation": "Historical model truncation fixed. SCT abort text with status 0 in captured query. Debug ends during write.",
+      "conditional_current_plan": {
+        "profile": "hdd",
+        "steps": [
+          "baseline",
+          "short",
+          "prepare",
+          "front",
+          "filesystem",
+          "teardown",
+          "zero",
+          "post"
+        ],
+        "reasons": []
+      },
+      "represented_historical_hold": null
+    },
+    {
+      "serial": "FIELD08-022",
+      "model": "ST16000NM002J-2TW133",
+      "brand_label_or_QO": "Dell",
+      "protocol": "ata",
+      "media": "hdd",
+      "observed_capacity_bytes": 16000900661248,
+      "logical_bytes": 512,
+      "physical_bytes": 4096,
+      "source": "source-027.log.txt",
+      "lines": "268–381; selected-drive and stage-7 records",
+      "observation": "Same model/capability class; different serial and history. Debug ends during write.",
+      "conditional_current_plan": {
+        "profile": "hdd",
+        "steps": [
+          "baseline",
+          "short",
+          "prepare",
+          "front",
+          "filesystem",
+          "teardown",
+          "zero",
+          "post"
+        ],
+        "reasons": []
+      },
+      "represented_historical_hold": null
+    },
+    {
+      "serial": "FIELD08-007",
+      "model": "HUH721212AL4200",
+      "brand_label_or_QO": "IBM",
+      "protocol": "scsi",
+      "media": "hdd",
+      "observed_capacity_bytes": 11916386762752,
+      "logical_bytes": 4096,
+      "physical_bytes": 4096,
+      "source": "source-026.log.txt",
+      "lines": "268–628; selected-drive and stage-7 records",
+      "observation": "PI type 2, 8 B protection metadata, current background scan; raw sense NO SENSE; debug ends during write.",
+      "conditional_current_plan": {
+        "profile": "hdd",
+        "steps": [
+          "baseline",
+          "short",
+          "prepare",
+          "front",
+          "filesystem",
+          "teardown",
+          "zero",
+          "post"
+        ],
+        "reasons": []
+      },
+      "represented_historical_hold": null
+    }
+  ],
+  "anonymization": {
+    "kind": "Anonymized derivative of recorded workshop evidence; not untouched source bytes",
+    "date_utc": "2026-12-02",
+    "redactions": [
+      "Serials replaced consistently with FIELD08 synthetic identifiers",
+      "WWNs, logical unit IDs and SAS addresses replaced with synthetic identifiers",
+      "Source/customer/order filenames replaced with source-NNN aliases",
+      "Host/user names and home paths replaced with fixture labels",
+      "Desktop/network and unrelated inventory preamble omitted from completion buffers"
+    ],
+    "preserved": "Models, firmware, geometry, native status/diagnostics, counters, coverage, timestamps and test claims",
+    "limits": "Original private logs are not distributed; their hashes identify provenance only. Anonymized fixture hashes identify the distributed bytes. No physical qualification is established."
+  }
+}

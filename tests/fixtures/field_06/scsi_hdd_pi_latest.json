@@ -1,0 +1,365 @@
+{
+  "json_format_version": [
+    1,
+    0
+  ],
+  "smartctl": {
+    "version": [
+      7,
+      4
+    ],
+    "pre_release": false,
+    "svn_revision": "5530",
+    "platform_info": "x86_64-linux-6.12.116+deb13-amd64",
+    "build_info": "(local build)",
+    "argv": [
+      "smartctl",
+      "--json=o",
+      "-x",
+      "/dev/sdz"
+    ],
+    "output": [
+      "smartctl 7.4 2023-08-01 r5530 [x86_64-linux-6.12.116+deb13-amd64] (local build)",
+      "Copyright (C) 2002-23, Bruce Allen, Christian Franke, www.smartmontools.org",
+      "",
+      "=== START OF INFORMATION SECTION ===",
+      "Vendor:               IBM-E050",
+      "Product:              HUH721212AL4200",
+      "Revision:             J6T4",
+      "Compliance:           SPC-4",
+      "User Capacity:        11,916,386,762,752 bytes [11.9 TB]",
+      "Logical block size:   4096 bytes",
+      "Formatted with type 2 protection",
+      "8 bytes of protection information per logical block",
+      "LU is fully provisioned",
+      "Rotation Rate:        7200 rpm",
+      "Form Factor:          3.5 inches",
+      "Logical Unit id: 0x5000000000000003",
+      "Serial number:        FIELD-FIXTURE-03",
+      "Device type:          disk",
+      "Transport protocol:   SAS (SPL-4)",
+      "Local Time is:        Mon Nov 30 16:52:13 2026 AEDT",
+      "SMART support is:     Available - device has SMART capability.",
+      "SMART support is:     Enabled",
+      "Temperature Warning:  Enabled",
+      "Read Cache is:        Enabled",
+      "Writeback Cache is:   Enabled",
+      "",
+      "=== START OF READ SMART DATA SECTION ===",
+      "SMART Health Status: OK",
+      "",
+      "Grown defects during certification = 0",
+      "Total blocks reassigned during format = 0",
+      "Total new blocks reassigned = 0",
+      "Power on minutes since format = 4493",
+      "Current Drive Temperature:     38 C",
+      "Drive Trip Temperature:        65 C",
+      "",
+      "Manufactured in week 34 of year 2018",
+      "Specified cycle count over device lifetime:  50000",
+      "Accumulated start-stop cycles:  16",
+      "Specified load-unload count over device lifetime:  600000",
+      "Accumulated load-unload cycles:  1782",
+      "Elements in grown defect list: 0",
+      "",
+      "Error counter log:",
+      "           Errors Corrected by           Total   Correction     Gigabytes    Total",
+      "               ECC          rereads/    errors   algorithm      processed    uncorrected",
+      "           fast | delayed   rewrites  corrected  invocations   [10^9 bytes]  errors",
+      "read:          0      385         0       385   154315625    8174194.636           0",
+      "write:         0        0         0         0    1514636     205457.342           0",
+      "verify:        0        3         0         3       1908      17014.634           0",
+      "",
+      "Non-medium error count:        0",
+      "",
+      "SMART Self-test log",
+      "Num  Test              Status                 segment  LifeTime  LBA_first_err [SK ASC ASQ]",
+      "     Description                              number   (hours)",
+      "# 1  Background short  Completed                   -   49051                 - [-   -    -]",
+      "# 2  Background short  Completed                   -       0                 - [-   -    -]",
+      "",
+      "Long (extended) Self-test duration: 73800 seconds [20.5 hours]",
+      "",
+      "Background scan results log",
+      "  Status: scan is active",
+      "    Accumulated power on time, hours:minutes 49051:43 [2943103 minutes]",
+      "    Number of background scans performed: 5,  scan progress: 0.69%",
+      "    Number of background medium scans performed: 5",
+      "",
+      "General statistics and performance log page:",
+      "  General access statistics and performance:",
+      "    Number of read commands: 30547114111",
+      "    Number of write commands: 769416398",
+      "    number of logical blocks received: 50160483909",
+      "    number of logical blocks transmitted: 1995652987388",
+      "    read command processing intervals: 0",
+      "    write command processing intervals: 0",
+      "    weighted number of read commands plus write commands: 0",
+      "    weighted read command processing plus write command processing: 0",
+      "  Idle time:",
+      "    Idle time intervals: 745632815",
+      "      in seconds: 37281640.750",
+      "      in hours: 10356.011",
+      "",
+      "Protocol Specific port log page for SAS SSP",
+      "relative target port id = 1",
+      "  generation code = 2",
+      "  number of phys = 1",
+      "  phy identifier = 0",
+      "    attached device type: SAS or SATA device",
+      "    attached reason: unknown",
+      "    reason: unknown",
+      "    negotiated logical link rate: phy enabled; 6 Gbps",
+      "    attached initiator port: ssp=1 stp=1 smp=1",
+      "    attached target port: ssp=0 stp=0 smp=0",
+      "    SAS address = 0x5000000000000130",
+      "    attached SAS address = 0x5000000000000131",
+      "    attached phy identifier = 1",
+      "    Invalid DWORD count = 0",
+      "    Running disparity error count = 0",
+      "    Loss of DWORD synchronization count = 0",
+      "    Phy reset problem count = 0",
+      "relative target port id = 2",
+      "  generation code = 2",
+      "  number of phys = 1",
+      "  phy identifier = 1",
+      "    attached device type: no device attached",
+      "    attached reason: unknown",
+      "    reason: power on",
+      "    negotiated logical link rate: phy enabled; unknown",
+      "    attached initiator port: ssp=0 stp=0 smp=0",
+      "    attached target port: ssp=0 stp=0 smp=0",
+      "    SAS address = 0x5000000000000132",
+      "    attached SAS address = 0x0",
+      "    attached phy identifier = 0",
+      "    Invalid DWORD count = 0",
+      "    Running disparity error count = 0",
+      "    Loss of DWORD synchronization count = 0",
+      "    Phy reset problem count = 0",
+      ""
+    ],
+    "exit_status": 0
+  },
+  "local_time": {
+    "time_t": 1796017933,
+    "asctime": "Mon Nov 30 16:52:13 2026 AEDT"
+  },
+  "device": {
+    "name": "/dev/sdz",
+    "info_name": "/dev/sdz",
+    "type": "scsi",
+    "protocol": "SCSI"
+  },
+  "scsi_vendor": "IBM-E050",
+  "scsi_product": "HUH721212AL4200",
+  "scsi_model_name": "IBM-E050 HUH721212AL4200",
+  "scsi_revision": "J6T4",
+  "scsi_version": "SPC-4",
+  "user_capacity": {
+    "blocks": 2909274112,
+    "bytes": 11916386762752
+  },
+  "logical_block_size": 4096,
+  "scsi_protection_type": 2,
+  "scsi_protection_interval_bytes_per_lb": 8,
+  "scsi_lb_provisioning": {
+    "name": "fully provisioned",
+    "value": 0,
+    "management_enabled": {
+      "name": "LBPME",
+      "value": 0
+    },
+    "read_zeros": {
+      "name": "LBPRZ",
+      "value": 0
+    }
+  },
+  "rotation_rate": 7200,
+  "form_factor": {
+    "scsi_value": 2,
+    "name": "3.5 inches"
+  },
+  "logical_unit_id": "0x5000000000000003",
+  "serial_number": "FIELD-FIXTURE-03",
+  "device_type": {
+    "scsi_terminology": "Peripheral Device Type [PDT]",
+    "scsi_value": 0,
+    "name": "disk"
+  },
+  "scsi_transport_protocol": {
+    "name": "SAS (SPL-4)",
+    "value": 6
+  },
+  "smart_support": {
+    "available": true,
+    "enabled": true
+  },
+  "temperature_warning": {
+    "enabled": true
+  },
+  "smart_status": {
+    "passed": true
+  },
+  "scsi_format_status": {
+    "grown_defects_during_cert": 0,
+    "blocks_reassigned_during_format": 0,
+    "total_new_block_since_format": 0,
+    "power_on_minutes_since_format": 4493
+  },
+  "temperature": {
+    "current": 38,
+    "drive_trip": 65
+  },
+  "scsi_start_stop_cycle_counter": {
+    "year_of_manufacture": "2018",
+    "week_of_manufacture": "34",
+    "specified_cycle_count_over_device_lifetime": 50000,
+    "accumulated_start_stop_cycles": 16,
+    "specified_load_unload_count_over_device_lifetime": 600000,
+    "accumulated_load_unload_cycles": 1782
+  },
+  "scsi_grown_defect_list": 0,
+  "seagate_farm_log": {
+    "supported": false
+  },
+  "scsi_error_counter_log": {
+    "read": {
+      "errors_corrected_by_eccfast": 0,
+      "errors_corrected_by_eccdelayed": 385,
+      "errors_corrected_by_rereads_rewrites": 0,
+      "total_errors_corrected": 385,
+      "correction_algorithm_invocations": 154315625,
+      "gigabytes_processed": "8174194.636",
+      "total_uncorrected_errors": 0
+    },
+    "write": {
+      "errors_corrected_by_eccfast": 0,
+      "errors_corrected_by_eccdelayed": 0,
+      "errors_corrected_by_rereads_rewrites": 0,
+      "total_errors_corrected": 0,
+      "correction_algorithm_invocations": 1514636,
+      "gigabytes_processed": "205457.342",
+      "total_uncorrected_errors": 0
+    },
+    "verify": {
+      "errors_corrected_by_eccfast": 0,
+      "errors_corrected_by_eccdelayed": 3,
+      "errors_corrected_by_rereads_rewrites": 0,
+      "total_errors_corrected": 3,
+      "correction_algorithm_invocations": 1908,
+      "gigabytes_processed": "17014.634",
+      "total_uncorrected_errors": 0
+    }
+  },
+  "scsi_self_test_0": {
+    "code": {
+      "value": 1,
+      "string": "Background short"
+    },
+    "result": {
+      "value": 0,
+      "string": "Completed"
+    },
+    "power_on_time": {
+      "hours": 49051,
+      "aka": "accumulated_power_on_hours"
+    }
+  },
+  "scsi_self_test_1": {
+    "code": {
+      "value": 1,
+      "string": "Background short"
+    },
+    "result": {
+      "value": 0,
+      "string": "Completed"
+    },
+    "power_on_time": {
+      "hours": 0,
+      "aka": "accumulated_power_on_hours"
+    }
+  },
+  "scsi_extended_self_test_seconds": 73800,
+  "scsi_background_scan": {
+    "status": {
+      "value": 1,
+      "string": "scan is active",
+      "number_scans_performed": 5,
+      "scan_progress": "0.69%",
+      "number_medium_scans_performed": 5
+    }
+  },
+  "power_on_time": {
+    "hours": 49051,
+    "minutes": 43
+  },
+  "scsi_general_statistics_and_performance_log": {
+    "general_access": {
+      "number_of_read_commands": 30547114111,
+      "number_of_write_commands": 769416398,
+      "number_of_logical_blocks_received": 50160483909,
+      "number_of_logical_blocks_transmitted": 1995652987388,
+      "read_command_processing_intervals": 0,
+      "write_command_processing_intervals": 0,
+      "weighted_number_of_read_commands_plus_write_commands": 0,
+      "weighted_read_command_processing_plus_write_command_processing": 0
+    },
+    "idle_time": {
+      "idle_time_intervals": 745632815
+    },
+    "time_interval": {
+      "exponent": 2,
+      "integer": 5
+    }
+  },
+  "scsi_sas_port_0": {
+    "relative_target_port_id": 1,
+    "generation_code": 2,
+    "number_of_phys": 1,
+    "phy_0": {
+      "identifier": 0,
+      "attached_device_type": "SAS or SATA device",
+      "attached_reason": "unknown",
+      "reason": "unknown",
+      "negotiated_logical_link_rate": "phy enabled; 6 Gbps",
+      "attached_initiator_port": {
+        "ssp_stp_smp": "111"
+      },
+      "attached_target_port": {
+        "ssp_stp_smp": "000"
+      },
+      "sas_address": "0x5000000000000130",
+      "attached_sas_address": "0x5000000000000131",
+      "attached_phy_identifier": 1,
+      "invalid_dword_count": 0,
+      "running_disparity_error_count": 0,
+      "loss_of_dword_synchronization_count": 0,
+      "phy_reset_problem_count": 0
+    }
+  },
+  "scsi_sas_port_1": {
+    "relative_target_port_id": 2,
+    "generation_code": 2,
+    "number_of_phys": 1,
+    "phy_0": {
+      "identifier": 1,
+      "attached_device_type": "no device attached",
+      "attached_reason": "unknown",
+      "reason": "power on",
+      "negotiated_logical_link_rate": "phy enabled; unknown",
+      "attached_initiator_port": {
+        "ssp_stp_smp": "000"
+      },
+      "attached_target_port": {
+        "ssp_stp_smp": "000"
+      },
+      "sas_address": "0x5000000000000132",
+      "attached_sas_address": "0x0",
+      "attached_phy_identifier": 0,
+      "invalid_dword_count": 0,
+      "running_disparity_error_count": 0,
+      "loss_of_dword_synchronization_count": 0,
+      "phy_reset_problem_count": 0
+    }
+  }
+}

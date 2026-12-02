@@ -1,0 +1,76 @@
+# Diagnostics, recovery, and evidence limits
+
+DiskTest treats a failed command, a missing observation, a connection fault, and a demonstrated media defect as different findings. It preserves the original command and response while collecting additional permitted evidence. A later healthy response does not automatically erase an earlier problem.
+
+## What recovery is allowed to do
+
+Automatic investigation is bounded by retries, deadlines, and a session recovery budget. It can repeat a read-only observation or use an implemented alternative for the same observation. Each alternative uses a defined command contract and the same validated device identity. It does not invent command options, install software, change drive security, or reformat a device.
+
+Recovery never retries a write whose effects are uncertain. A timeout, an unknown firmware-test start result, a surviving worker, or a changed device identity stops further workload until its state can be established. If an explicitly unavailable read-only command has cleanly exited, DiskTest can retain that missing requirement and continue other independent approved steps after revalidation.
+
+For an unavailable prerequisite, dependent steps remain unrun. Independent final health and diagnostics can still provide useful evidence. They do not substitute for the missing full read, full write, self-test, or other original requirement.
+
+## Reading a finding
+
+| Finding state | Meaning | Effect on qualification |
+| --- | --- | --- |
+| Investigating or open | The original issue remains unresolved. | Required or unexplained issues prevent a full PASS. |
+| Resolved | A specific issue has an explicit closure reason and retained supporting evidence. | That exact issue can stop blocking; other evidence and requirements still apply. |
+| Unsupported optional | A specific supplementary observation is established as unavailable. | It does not establish media failure; mandatory observations still must be present. |
+| Not applicable | Evidence belongs to another device/path or does not apply to this requirement. | Preserved for audit without attributing it to this drive. |
+| Unknown state | An unrecognized classification is not trusted as a closure. | Remains open. |
+
+Historical readable warnings stay in the transcript. Only an exact matching evidenced closure stops such a warning from affecting disposition. The conclusion and approved removal use this same rule. A resolved notice does not grant hotplug/removal authorization or bypass target, persistence, endpoint, and identity checks.
+
+## SMART return status and alternatives
+
+`smartctl` return status is a bitmask, not a simple healthy/unhealthy boolean. In particular, status 4 can mean that a command failed, and may include a checksum or required-observation problem. DiskTest does not generally ignore it.
+
+Recognized read-only supplementary failures, such as a source-known SCT Get Feature Control, selective-log, or optional SCSI report rejection, can cause one narrower same-endpoint query. Its identity, geometry, previously known security state, current health, and self-test evidence must validate independently. Mixed access, transport, checksum, critical, or unknown errors are not cleared by this path. The original native output remains available in the transcript/log.
+
+A narrower query is accepted only for what it actually supplies. An unknown grown-defect element count stays unknown if the drive reports only a byte length in an undecoded format. DiskTest never treats one byte as one defect or missing telemetry as zero defects.
+
+For SCSI flash, wear percentage and pending-defect count are distinct facts. Native non-medium errors are tracked separately from media errors. A stable historical non-medium count alone does not condemn a drive. An increase requires investigation; disappearing or decreasing counters do not silently erase earlier evidence. Undocumented JSON aliases are not interpreted as established metrics.
+
+**Operator action:** If a required observation remains missing, keep the final HOLD or diagnostic-only result with its raw responses. Use the listed supported alternate host/tool path when available. Do not reformat, clear protection, reset a counter, or unlock a drive merely to obtain a green result.
+
+## Kernel and concurrent-drive evidence
+
+When available, DiskTest captures a journal cursor with the host boot ID and monotonic time before workload. Structured journal messages are processed as separate events; multiline details remain attached to their own message. DiskTest never clears the shared kernel log.
+
+An explicit fault for another disk does not become a fault for the selected drive merely because both share an HBA. An actual shared-controller reset or target-path fault still requires investigation. Unattributed material faults remain unresolved instead of being guessed away. A help message explaining how to suppress hung-task warnings is not itself a fault; a real hung-task event containing the same help text remains a fault.
+
+If a journal cursor is unavailable, the bounded time-window fallback states its limitation. Clock changes, missing permissions, limited retention, and dropped/truncated evidence can limit what was observed. The absence of retained kernel events is not proof that no transport problem occurred.
+
+**Operator action:** For `HOLD CONNECTION`, inspect the target cable, bay, bridge/HBA, and shared path identified in the evidence. Preserve the failed run before testing again through a known working path. The earlier transfer error remains evidence even if a later run succeeds.
+
+## What a full PASS does and does not establish
+
+A full procedure PASS requires the originally required work and evidence, exact applicable coverage, no unresolved required finding, and no current unsafe, media, thermal, or path disposition. Skipping a step or approving a safe exception does not manufacture its missing evidence.
+
+A successful whole-device zero write establishes accepted and persisted write coverage according to the implemented device-scoped barriers. It is not an independent readback verification. A full read establishes read coverage; it does not prove write behavior. Optional additional comparison must be separately selected and completed if needed.
+
+This software cannot certify every firmware, bridge, HBA, controller, or protection implementation. It preserves uncertainty and directs unsupported cases to a suitable supported machine or specialist procedure. Kernel-blocked I/O cannot be made universally interruptible by a Python process; the supervisor retains containment and ownership when a worker cannot be confirmed exited.
+
+## How the tests are labelled
+
+Recorded field replay uses anonymized derivatives of supplied command responses with the exact captured option set. Identifiers and host details are consistently replaced, and the target endpoint is remapped into a synthetic host. The fixture manifests distinguish original provenance hashes from the distributed transformed bytes. The replay harness rejects a request for an alternate query unless its original response was actually captured. This prevents a response to an expanded SMART query from being falsely presented as a captured narrower-query response.
+
+Synthetic scenarios separately inject documented command shapes, failures, concurrent events, and malformed observations. Their previews are real executions of the software with simulated command results. They demonstrate software flow and formatting; they do not demonstrate performance or physical qualification of real drives.
+
+The release validation report identifies the interpreters and checks actually run. Unit, fixture, subprocess, and preview tests are software evidence. Live hardware acceptance remains a separate bounded rollout, preserving each tested disk's intended sector, PI, security, and encryption configuration.
+
+## Primary references
+
+- [smartmontools SCSI output source](https://www.smartmontools.org/static/doxygen/scsiprint_8cpp_source.html): grown-defect byte/count semantics, pending-defect count, SCSI endurance, and the exact native non-medium counter output.
+- [smartmontools ATA output source](https://www.smartmontools.org/static/doxygen/ataprint_8cpp_source.html): read-only SCT Get and selective-log diagnostics.
+- [smartctl manual, published by Debian](https://manpages.debian.org/unstable/smartmontools/smartctl.8.en.html): return status bitmask and command definitions.
+- [smartmontools releases](https://github.com/smartmontools/smartmontools/releases): version-dependent normalized endurance/spare fields.
+- [systemd journal fields](https://www.freedesktop.org/software/systemd/man/253/systemd.journal-fields.html): cursor, monotonic timestamp, and boot identity.
+- [journalctl options](https://www.freedesktop.org/software/systemd/man/256/journalctl.html): boot selection, cursor boundaries, and structured output.
+
+## 0.8.2 thermal observations and continuity
+
+Temperature safeguards default off. A numeric temperature or exact NVMe temperature-only critical flag does not by itself interrupt otherwise authorized work in off mode. Optional missing/malformed temperature data is retained separately. A firmware thermal warning still affects final qualification until a complete explicit clear final report resolves it; mixed critical bits and other faults keep their existing handling.
+
+Previously established NVMe `critical_warning`, `available_spare` and `available_spare_threshold` fields must remain comparable before/after observations. Losing them produces an evidence hold even if a generic overall-health Boolean says passed. The program does not replace them with zero. Fields absent at both endpoints create no invented counter history.

@@ -1,0 +1,2464 @@
+{
+  "schema_version": 1,
+  "document_type": "physical_qualification_template",
+  "qualification_status": "pending",
+  "generated_at_utc": "2026-12-01T12:43:20+00:00",
+  "completed_at_utc": null,
+  "instructions": "Fill with real observations only. Null means unknown/unrecorded, not zero/pass. Do not execute this file. Preserve original evidence; never insert synthetic preview as physical result.",
+  "valid_check_statuses": [
+    "not_run",
+    "passed",
+    "failed",
+    "blocked",
+    "not_applicable",
+    "needs_review"
+  ],
+  "release": {
+    "version": null,
+    "script_sha256": null,
+    "test_report_sha256": null
+  },
+  "bench": {
+    "name": null,
+    "linux_distribution": null,
+    "kernel_version": null,
+    "python_version": null,
+    "utility_versions": {},
+    "controller_model": null,
+    "controller_firmware": null,
+    "transport": null,
+    "shared_controller_topology": null,
+    "intended_system": null
+  },
+  "cases": [
+    {
+      "id": "ata_hdd",
+      "description": "ATA/SATA/PATA rotating disk",
+      "expected_behavior": "Full exact bounded write and persistence; preserve observed format/security",
+      "status": "not_run",
+      "reason": null,
+      "device": {
+        "model": null,
+        "serial": null,
+        "wwn": null,
+        "firmware": null,
+        "namespace_id": null,
+        "connection": null
+      },
+      "work_order": {
+        "reference": null,
+        "authority": null,
+        "approved_scope": null,
+        "exception_reference": null
+      },
+      "source_sha256": null,
+      "started_at_utc": null,
+      "completed_at_utc": null,
+      "observed_before": {
+        "capacity_bytes": null,
+        "logical_bytes": null,
+        "physical_bytes": null,
+        "pi_type": null,
+        "pi_bytes_per_logical_block": null,
+        "kernel_integrity": null,
+        "ata_security": null,
+        "other_security_report": null,
+        "storage_signatures": null
+      },
+      "observed_after": null,
+      "required_coverage": null,
+      "actual_coverage": null,
+      "persistence_evidence": null,
+      "elapsed_seconds": null,
+      "observed_bytes_per_second": null,
+      "native_verdict": null,
+      "interpreted_disposition": null,
+      "checks": [
+        {
+          "id": "identity",
+          "description": "Independent physical and native target identity matches",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "permissions",
+          "description": "Approved procedure and erasure scope recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_before",
+          "description": "Observed geometry, PI and security snapshot retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "native_evidence",
+          "description": "Complete native command/status/baseline/final/test evidence retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "coverage",
+          "description": "Exact required unique ranges completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "persistence",
+          "description": "Required durability barriers completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_after",
+          "description": "Known preserved configuration matches starting snapshot",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "diagnostics",
+          "description": "No unresolved relevant issue hidden or relabeled healthy",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "final_state",
+          "description": "Actual final contents/layout state recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "destination_acceptance",
+          "description": "Local technical result separated from intended-system acceptance",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        }
+      ],
+      "evidence_refs": [],
+      "remaining_actions": []
+    },
+    {
+      "id": "ata_ssd",
+      "description": "ATA SSD including SATA behind SAS HBA",
+      "expected_behavior": "Full exact read plus allowed samples; preserve format/security",
+      "status": "not_run",
+      "reason": null,
+      "device": {
+        "model": null,
+        "serial": null,
+        "wwn": null,
+        "firmware": null,
+        "namespace_id": null,
+        "connection": null
+      },
+      "work_order": {
+        "reference": null,
+        "authority": null,
+        "approved_scope": null,
+        "exception_reference": null
+      },
+      "source_sha256": null,
+      "started_at_utc": null,
+      "completed_at_utc": null,
+      "observed_before": {
+        "capacity_bytes": null,
+        "logical_bytes": null,
+        "physical_bytes": null,
+        "pi_type": null,
+        "pi_bytes_per_logical_block": null,
+        "kernel_integrity": null,
+        "ata_security": null,
+        "other_security_report": null,
+        "storage_signatures": null
+      },
+      "observed_after": null,
+      "required_coverage": null,
+      "actual_coverage": null,
+      "persistence_evidence": null,
+      "elapsed_seconds": null,
+      "observed_bytes_per_second": null,
+      "native_verdict": null,
+      "interpreted_disposition": null,
+      "checks": [
+        {
+          "id": "identity",
+          "description": "Independent physical and native target identity matches",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "permissions",
+          "description": "Approved procedure and erasure scope recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_before",
+          "description": "Observed geometry, PI and security snapshot retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "native_evidence",
+          "description": "Complete native command/status/baseline/final/test evidence retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "coverage",
+          "description": "Exact required unique ranges completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "persistence",
+          "description": "Required durability barriers completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_after",
+          "description": "Known preserved configuration matches starting snapshot",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "diagnostics",
+          "description": "No unresolved relevant issue hidden or relabeled healthy",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "final_state",
+          "description": "Actual final contents/layout state recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "destination_acceptance",
+          "description": "Local technical result separated from intended-system acceptance",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        }
+      ],
+      "evidence_refs": [],
+      "remaining_actions": []
+    },
+    {
+      "id": "scsi_hdd_ssd",
+      "description": "Native SCSI/SAS HDD and SSD",
+      "expected_behavior": "Native identity/sense/current tests, exact coverage and flush",
+      "status": "not_run",
+      "reason": null,
+      "device": {
+        "model": null,
+        "serial": null,
+        "wwn": null,
+        "firmware": null,
+        "namespace_id": null,
+        "connection": null
+      },
+      "work_order": {
+        "reference": null,
+        "authority": null,
+        "approved_scope": null,
+        "exception_reference": null
+      },
+      "source_sha256": null,
+      "started_at_utc": null,
+      "completed_at_utc": null,
+      "observed_before": {
+        "capacity_bytes": null,
+        "logical_bytes": null,
+        "physical_bytes": null,
+        "pi_type": null,
+        "pi_bytes_per_logical_block": null,
+        "kernel_integrity": null,
+        "ata_security": null,
+        "other_security_report": null,
+        "storage_signatures": null
+      },
+      "observed_after": null,
+      "required_coverage": null,
+      "actual_coverage": null,
+      "persistence_evidence": null,
+      "elapsed_seconds": null,
+      "observed_bytes_per_second": null,
+      "native_verdict": null,
+      "interpreted_disposition": null,
+      "checks": [
+        {
+          "id": "identity",
+          "description": "Independent physical and native target identity matches",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "permissions",
+          "description": "Approved procedure and erasure scope recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_before",
+          "description": "Observed geometry, PI and security snapshot retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "native_evidence",
+          "description": "Complete native command/status/baseline/final/test evidence retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "coverage",
+          "description": "Exact required unique ranges completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "persistence",
+          "description": "Required durability barriers completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_after",
+          "description": "Known preserved configuration matches starting snapshot",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "diagnostics",
+          "description": "No unresolved relevant issue hidden or relabeled healthy",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "final_state",
+          "description": "Actual final contents/layout state recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "destination_acceptance",
+          "description": "Local technical result separated from intended-system acceptance",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        }
+      ],
+      "evidence_refs": [],
+      "remaining_actions": []
+    },
+    {
+      "id": "nvme",
+      "description": "NVMe namespace/controller",
+      "expected_behavior": "Explicit namespace scope and async/read/persistence behavior",
+      "status": "not_run",
+      "reason": null,
+      "device": {
+        "model": null,
+        "serial": null,
+        "wwn": null,
+        "firmware": null,
+        "namespace_id": null,
+        "connection": null
+      },
+      "work_order": {
+        "reference": null,
+        "authority": null,
+        "approved_scope": null,
+        "exception_reference": null
+      },
+      "source_sha256": null,
+      "started_at_utc": null,
+      "completed_at_utc": null,
+      "observed_before": {
+        "capacity_bytes": null,
+        "logical_bytes": null,
+        "physical_bytes": null,
+        "pi_type": null,
+        "pi_bytes_per_logical_block": null,
+        "kernel_integrity": null,
+        "ata_security": null,
+        "other_security_report": null,
+        "storage_signatures": null
+      },
+      "observed_after": null,
+      "required_coverage": null,
+      "actual_coverage": null,
+      "persistence_evidence": null,
+      "elapsed_seconds": null,
+      "observed_bytes_per_second": null,
+      "native_verdict": null,
+      "interpreted_disposition": null,
+      "checks": [
+        {
+          "id": "identity",
+          "description": "Independent physical and native target identity matches",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "permissions",
+          "description": "Approved procedure and erasure scope recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_before",
+          "description": "Observed geometry, PI and security snapshot retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "native_evidence",
+          "description": "Complete native command/status/baseline/final/test evidence retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "coverage",
+          "description": "Exact required unique ranges completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "persistence",
+          "description": "Required durability barriers completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_after",
+          "description": "Known preserved configuration matches starting snapshot",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "diagnostics",
+          "description": "No unresolved relevant issue hidden or relabeled healthy",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "final_state",
+          "description": "Actual final contents/layout state recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "destination_acceptance",
+          "description": "Local technical result separated from intended-system acceptance",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        }
+      ],
+      "evidence_refs": [],
+      "remaining_actions": []
+    },
+    {
+      "id": "usb_bridge",
+      "description": "USB transport",
+      "expected_behavior": "Verified passthrough or truthful limited evidence",
+      "status": "not_run",
+      "reason": null,
+      "device": {
+        "model": null,
+        "serial": null,
+        "wwn": null,
+        "firmware": null,
+        "namespace_id": null,
+        "connection": null
+      },
+      "work_order": {
+        "reference": null,
+        "authority": null,
+        "approved_scope": null,
+        "exception_reference": null
+      },
+      "source_sha256": null,
+      "started_at_utc": null,
+      "completed_at_utc": null,
+      "observed_before": {
+        "capacity_bytes": null,
+        "logical_bytes": null,
+        "physical_bytes": null,
+        "pi_type": null,
+        "pi_bytes_per_logical_block": null,
+        "kernel_integrity": null,
+        "ata_security": null,
+        "other_security_report": null,
+        "storage_signatures": null
+      },
+      "observed_after": null,
+      "required_coverage": null,
+      "actual_coverage": null,
+      "persistence_evidence": null,
+      "elapsed_seconds": null,
+      "observed_bytes_per_second": null,
+      "native_verdict": null,
+      "interpreted_disposition": null,
+      "checks": [
+        {
+          "id": "identity",
+          "description": "Independent physical and native target identity matches",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "permissions",
+          "description": "Approved procedure and erasure scope recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_before",
+          "description": "Observed geometry, PI and security snapshot retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "native_evidence",
+          "description": "Complete native command/status/baseline/final/test evidence retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "coverage",
+          "description": "Exact required unique ranges completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "persistence",
+          "description": "Required durability barriers completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_after",
+          "description": "Known preserved configuration matches starting snapshot",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "diagnostics",
+          "description": "No unresolved relevant issue hidden or relabeled healthy",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "final_state",
+          "description": "Actual final contents/layout state recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "destination_acceptance",
+          "description": "Local technical result separated from intended-system acceptance",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        }
+      ],
+      "evidence_refs": [],
+      "remaining_actions": []
+    },
+    {
+      "id": "hpe_restricted",
+      "description": "HP/HPE restriction",
+      "expected_behavior": "No payload writes or deallocation; permitted metadata/read only",
+      "status": "not_run",
+      "reason": null,
+      "device": {
+        "model": null,
+        "serial": null,
+        "wwn": null,
+        "firmware": null,
+        "namespace_id": null,
+        "connection": null
+      },
+      "work_order": {
+        "reference": null,
+        "authority": null,
+        "approved_scope": null,
+        "exception_reference": null
+      },
+      "source_sha256": null,
+      "started_at_utc": null,
+      "completed_at_utc": null,
+      "observed_before": {
+        "capacity_bytes": null,
+        "logical_bytes": null,
+        "physical_bytes": null,
+        "pi_type": null,
+        "pi_bytes_per_logical_block": null,
+        "kernel_integrity": null,
+        "ata_security": null,
+        "other_security_report": null,
+        "storage_signatures": null
+      },
+      "observed_after": null,
+      "required_coverage": null,
+      "actual_coverage": null,
+      "persistence_evidence": null,
+      "elapsed_seconds": null,
+      "observed_bytes_per_second": null,
+      "native_verdict": null,
+      "interpreted_disposition": null,
+      "checks": [
+        {
+          "id": "identity",
+          "description": "Independent physical and native target identity matches",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "permissions",
+          "description": "Approved procedure and erasure scope recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_before",
+          "description": "Observed geometry, PI and security snapshot retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "native_evidence",
+          "description": "Complete native command/status/baseline/final/test evidence retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "coverage",
+          "description": "Exact required unique ranges completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "persistence",
+          "description": "Required durability barriers completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_after",
+          "description": "Known preserved configuration matches starting snapshot",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "diagnostics",
+          "description": "No unresolved relevant issue hidden or relabeled healthy",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "final_state",
+          "description": "Actual final contents/layout state recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "destination_acceptance",
+          "description": "Local technical result separated from intended-system acceptance",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        }
+      ],
+      "evidence_refs": [],
+      "remaining_actions": []
+    },
+    {
+      "id": "specialist",
+      "description": "EMC/Sun or specialist storage offering",
+      "expected_behavior": "Diagnostic/transfer route; no prohibited formatting",
+      "status": "not_run",
+      "reason": null,
+      "device": {
+        "model": null,
+        "serial": null,
+        "wwn": null,
+        "firmware": null,
+        "namespace_id": null,
+        "connection": null
+      },
+      "work_order": {
+        "reference": null,
+        "authority": null,
+        "approved_scope": null,
+        "exception_reference": null
+      },
+      "source_sha256": null,
+      "started_at_utc": null,
+      "completed_at_utc": null,
+      "observed_before": {
+        "capacity_bytes": null,
+        "logical_bytes": null,
+        "physical_bytes": null,
+        "pi_type": null,
+        "pi_bytes_per_logical_block": null,
+        "kernel_integrity": null,
+        "ata_security": null,
+        "other_security_report": null,
+        "storage_signatures": null
+      },
+      "observed_after": null,
+      "required_coverage": null,
+      "actual_coverage": null,
+      "persistence_evidence": null,
+      "elapsed_seconds": null,
+      "observed_bytes_per_second": null,
+      "native_verdict": null,
+      "interpreted_disposition": null,
+      "checks": [
+        {
+          "id": "identity",
+          "description": "Independent physical and native target identity matches",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "permissions",
+          "description": "Approved procedure and erasure scope recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_before",
+          "description": "Observed geometry, PI and security snapshot retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "native_evidence",
+          "description": "Complete native command/status/baseline/final/test evidence retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "coverage",
+          "description": "Exact required unique ranges completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "persistence",
+          "description": "Required durability barriers completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_after",
+          "description": "Known preserved configuration matches starting snapshot",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "diagnostics",
+          "description": "No unresolved relevant issue hidden or relabeled healthy",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "final_state",
+          "description": "Actual final contents/layout state recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "destination_acceptance",
+          "description": "Local technical result separated from intended-system acceptance",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        }
+      ],
+      "evidence_refs": [],
+      "remaining_actions": []
+    },
+    {
+      "id": "geometry",
+      "description": "512/4Kn/512 physical8K and supported unusual logical sizes",
+      "expected_behavior": "Native/kernel geometry consistent; exact ranges",
+      "status": "not_run",
+      "reason": null,
+      "device": {
+        "model": null,
+        "serial": null,
+        "wwn": null,
+        "firmware": null,
+        "namespace_id": null,
+        "connection": null
+      },
+      "work_order": {
+        "reference": null,
+        "authority": null,
+        "approved_scope": null,
+        "exception_reference": null
+      },
+      "source_sha256": null,
+      "started_at_utc": null,
+      "completed_at_utc": null,
+      "observed_before": {
+        "capacity_bytes": null,
+        "logical_bytes": null,
+        "physical_bytes": null,
+        "pi_type": null,
+        "pi_bytes_per_logical_block": null,
+        "kernel_integrity": null,
+        "ata_security": null,
+        "other_security_report": null,
+        "storage_signatures": null
+      },
+      "observed_after": null,
+      "required_coverage": null,
+      "actual_coverage": null,
+      "persistence_evidence": null,
+      "elapsed_seconds": null,
+      "observed_bytes_per_second": null,
+      "native_verdict": null,
+      "interpreted_disposition": null,
+      "checks": [
+        {
+          "id": "identity",
+          "description": "Independent physical and native target identity matches",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "permissions",
+          "description": "Approved procedure and erasure scope recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_before",
+          "description": "Observed geometry, PI and security snapshot retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "native_evidence",
+          "description": "Complete native command/status/baseline/final/test evidence retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "coverage",
+          "description": "Exact required unique ranges completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "persistence",
+          "description": "Required durability barriers completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_after",
+          "description": "Known preserved configuration matches starting snapshot",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "diagnostics",
+          "description": "No unresolved relevant issue hidden or relabeled healthy",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "final_state",
+          "description": "Actual final contents/layout state recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "destination_acceptance",
+          "description": "Local technical result separated from intended-system acceptance",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        }
+      ],
+      "evidence_refs": [],
+      "remaining_actions": []
+    },
+    {
+      "id": "pi2",
+      "description": "PI type2, separate metadata",
+      "expected_behavior": "Configuration unchanged; no end-to-end tag claim",
+      "status": "not_run",
+      "reason": null,
+      "device": {
+        "model": null,
+        "serial": null,
+        "wwn": null,
+        "firmware": null,
+        "namespace_id": null,
+        "connection": null
+      },
+      "work_order": {
+        "reference": null,
+        "authority": null,
+        "approved_scope": null,
+        "exception_reference": null
+      },
+      "source_sha256": null,
+      "started_at_utc": null,
+      "completed_at_utc": null,
+      "observed_before": {
+        "capacity_bytes": null,
+        "logical_bytes": null,
+        "physical_bytes": null,
+        "pi_type": null,
+        "pi_bytes_per_logical_block": null,
+        "kernel_integrity": null,
+        "ata_security": null,
+        "other_security_report": null,
+        "storage_signatures": null
+      },
+      "observed_after": null,
+      "required_coverage": null,
+      "actual_coverage": null,
+      "persistence_evidence": null,
+      "elapsed_seconds": null,
+      "observed_bytes_per_second": null,
+      "native_verdict": null,
+      "interpreted_disposition": null,
+      "checks": [
+        {
+          "id": "identity",
+          "description": "Independent physical and native target identity matches",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "permissions",
+          "description": "Approved procedure and erasure scope recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_before",
+          "description": "Observed geometry, PI and security snapshot retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "native_evidence",
+          "description": "Complete native command/status/baseline/final/test evidence retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "coverage",
+          "description": "Exact required unique ranges completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "persistence",
+          "description": "Required durability barriers completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_after",
+          "description": "Known preserved configuration matches starting snapshot",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "diagnostics",
+          "description": "No unresolved relevant issue hidden or relabeled healthy",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "final_state",
+          "description": "Actual final contents/layout state recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "destination_acceptance",
+          "description": "Local technical result separated from intended-system acceptance",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        }
+      ],
+      "evidence_refs": [],
+      "remaining_actions": []
+    },
+    {
+      "id": "ata_security",
+      "description": "ATA enabled/unlocked/frozen",
+      "expected_behavior": "Security snapshot unchanged; no setter",
+      "status": "not_run",
+      "reason": null,
+      "device": {
+        "model": null,
+        "serial": null,
+        "wwn": null,
+        "firmware": null,
+        "namespace_id": null,
+        "connection": null
+      },
+      "work_order": {
+        "reference": null,
+        "authority": null,
+        "approved_scope": null,
+        "exception_reference": null
+      },
+      "source_sha256": null,
+      "started_at_utc": null,
+      "completed_at_utc": null,
+      "observed_before": {
+        "capacity_bytes": null,
+        "logical_bytes": null,
+        "physical_bytes": null,
+        "pi_type": null,
+        "pi_bytes_per_logical_block": null,
+        "kernel_integrity": null,
+        "ata_security": null,
+        "other_security_report": null,
+        "storage_signatures": null
+      },
+      "observed_after": null,
+      "required_coverage": null,
+      "actual_coverage": null,
+      "persistence_evidence": null,
+      "elapsed_seconds": null,
+      "observed_bytes_per_second": null,
+      "native_verdict": null,
+      "interpreted_disposition": null,
+      "checks": [
+        {
+          "id": "identity",
+          "description": "Independent physical and native target identity matches",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "permissions",
+          "description": "Approved procedure and erasure scope recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_before",
+          "description": "Observed geometry, PI and security snapshot retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "native_evidence",
+          "description": "Complete native command/status/baseline/final/test evidence retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "coverage",
+          "description": "Exact required unique ranges completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "persistence",
+          "description": "Required durability barriers completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_after",
+          "description": "Known preserved configuration matches starting snapshot",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "diagnostics",
+          "description": "No unresolved relevant issue hidden or relabeled healthy",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "final_state",
+          "description": "Actual final contents/layout state recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "destination_acceptance",
+          "description": "Local technical result separated from intended-system acceptance",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        }
+      ],
+      "evidence_refs": [],
+      "remaining_actions": []
+    },
+    {
+      "id": "locked_encrypted",
+      "description": "Locked drive or encrypted container",
+      "expected_behavior": "Preservation restrictions honored; no unlock/rekey/erase",
+      "status": "not_run",
+      "reason": null,
+      "device": {
+        "model": null,
+        "serial": null,
+        "wwn": null,
+        "firmware": null,
+        "namespace_id": null,
+        "connection": null
+      },
+      "work_order": {
+        "reference": null,
+        "authority": null,
+        "approved_scope": null,
+        "exception_reference": null
+      },
+      "source_sha256": null,
+      "started_at_utc": null,
+      "completed_at_utc": null,
+      "observed_before": {
+        "capacity_bytes": null,
+        "logical_bytes": null,
+        "physical_bytes": null,
+        "pi_type": null,
+        "pi_bytes_per_logical_block": null,
+        "kernel_integrity": null,
+        "ata_security": null,
+        "other_security_report": null,
+        "storage_signatures": null
+      },
+      "observed_after": null,
+      "required_coverage": null,
+      "actual_coverage": null,
+      "persistence_evidence": null,
+      "elapsed_seconds": null,
+      "observed_bytes_per_second": null,
+      "native_verdict": null,
+      "interpreted_disposition": null,
+      "checks": [
+        {
+          "id": "identity",
+          "description": "Independent physical and native target identity matches",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "permissions",
+          "description": "Approved procedure and erasure scope recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_before",
+          "description": "Observed geometry, PI and security snapshot retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "native_evidence",
+          "description": "Complete native command/status/baseline/final/test evidence retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "coverage",
+          "description": "Exact required unique ranges completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "persistence",
+          "description": "Required durability barriers completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_after",
+          "description": "Known preserved configuration matches starting snapshot",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "diagnostics",
+          "description": "No unresolved relevant issue hidden or relabeled healthy",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "final_state",
+          "description": "Actual final contents/layout state recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "destination_acceptance",
+          "description": "Local technical result separated from intended-system acceptance",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        }
+      ],
+      "evidence_refs": [],
+      "remaining_actions": []
+    },
+    {
+      "id": "unsupported_format",
+      "description": "520/528 or Linux-unexposed native format",
+      "expected_behavior": "Bounded evidence collection without conversion",
+      "status": "not_run",
+      "reason": null,
+      "device": {
+        "model": null,
+        "serial": null,
+        "wwn": null,
+        "firmware": null,
+        "namespace_id": null,
+        "connection": null
+      },
+      "work_order": {
+        "reference": null,
+        "authority": null,
+        "approved_scope": null,
+        "exception_reference": null
+      },
+      "source_sha256": null,
+      "started_at_utc": null,
+      "completed_at_utc": null,
+      "observed_before": {
+        "capacity_bytes": null,
+        "logical_bytes": null,
+        "physical_bytes": null,
+        "pi_type": null,
+        "pi_bytes_per_logical_block": null,
+        "kernel_integrity": null,
+        "ata_security": null,
+        "other_security_report": null,
+        "storage_signatures": null
+      },
+      "observed_after": null,
+      "required_coverage": null,
+      "actual_coverage": null,
+      "persistence_evidence": null,
+      "elapsed_seconds": null,
+      "observed_bytes_per_second": null,
+      "native_verdict": null,
+      "interpreted_disposition": null,
+      "checks": [
+        {
+          "id": "identity",
+          "description": "Independent physical and native target identity matches",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "permissions",
+          "description": "Approved procedure and erasure scope recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_before",
+          "description": "Observed geometry, PI and security snapshot retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "native_evidence",
+          "description": "Complete native command/status/baseline/final/test evidence retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "coverage",
+          "description": "Exact required unique ranges completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "persistence",
+          "description": "Required durability barriers completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_after",
+          "description": "Known preserved configuration matches starting snapshot",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "diagnostics",
+          "description": "No unresolved relevant issue hidden or relabeled healthy",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "final_state",
+          "description": "Actual final contents/layout state recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "destination_acceptance",
+          "description": "Local technical result separated from intended-system acceptance",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        }
+      ],
+      "evidence_refs": [],
+      "remaining_actions": []
+    },
+    {
+      "id": "inactive_layout",
+      "description": "Inactive member signatures",
+      "expected_behavior": "Target membership scoped; only eligible exception permits explicit erase",
+      "status": "not_run",
+      "reason": null,
+      "device": {
+        "model": null,
+        "serial": null,
+        "wwn": null,
+        "firmware": null,
+        "namespace_id": null,
+        "connection": null
+      },
+      "work_order": {
+        "reference": null,
+        "authority": null,
+        "approved_scope": null,
+        "exception_reference": null
+      },
+      "source_sha256": null,
+      "started_at_utc": null,
+      "completed_at_utc": null,
+      "observed_before": {
+        "capacity_bytes": null,
+        "logical_bytes": null,
+        "physical_bytes": null,
+        "pi_type": null,
+        "pi_bytes_per_logical_block": null,
+        "kernel_integrity": null,
+        "ata_security": null,
+        "other_security_report": null,
+        "storage_signatures": null
+      },
+      "observed_after": null,
+      "required_coverage": null,
+      "actual_coverage": null,
+      "persistence_evidence": null,
+      "elapsed_seconds": null,
+      "observed_bytes_per_second": null,
+      "native_verdict": null,
+      "interpreted_disposition": null,
+      "checks": [
+        {
+          "id": "identity",
+          "description": "Independent physical and native target identity matches",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "permissions",
+          "description": "Approved procedure and erasure scope recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_before",
+          "description": "Observed geometry, PI and security snapshot retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "native_evidence",
+          "description": "Complete native command/status/baseline/final/test evidence retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "coverage",
+          "description": "Exact required unique ranges completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "persistence",
+          "description": "Required durability barriers completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_after",
+          "description": "Known preserved configuration matches starting snapshot",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "diagnostics",
+          "description": "No unresolved relevant issue hidden or relabeled healthy",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "final_state",
+          "description": "Actual final contents/layout state recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "destination_acceptance",
+          "description": "Local technical result separated from intended-system acceptance",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        }
+      ],
+      "evidence_refs": [],
+      "remaining_actions": []
+    },
+    {
+      "id": "active_use",
+      "description": "System/swap/mounted/held target",
+      "expected_behavior": "No affected workload begins",
+      "status": "not_run",
+      "reason": null,
+      "device": {
+        "model": null,
+        "serial": null,
+        "wwn": null,
+        "firmware": null,
+        "namespace_id": null,
+        "connection": null
+      },
+      "work_order": {
+        "reference": null,
+        "authority": null,
+        "approved_scope": null,
+        "exception_reference": null
+      },
+      "source_sha256": null,
+      "started_at_utc": null,
+      "completed_at_utc": null,
+      "observed_before": {
+        "capacity_bytes": null,
+        "logical_bytes": null,
+        "physical_bytes": null,
+        "pi_type": null,
+        "pi_bytes_per_logical_block": null,
+        "kernel_integrity": null,
+        "ata_security": null,
+        "other_security_report": null,
+        "storage_signatures": null
+      },
+      "observed_after": null,
+      "required_coverage": null,
+      "actual_coverage": null,
+      "persistence_evidence": null,
+      "elapsed_seconds": null,
+      "observed_bytes_per_second": null,
+      "native_verdict": null,
+      "interpreted_disposition": null,
+      "checks": [
+        {
+          "id": "identity",
+          "description": "Independent physical and native target identity matches",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "permissions",
+          "description": "Approved procedure and erasure scope recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_before",
+          "description": "Observed geometry, PI and security snapshot retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "native_evidence",
+          "description": "Complete native command/status/baseline/final/test evidence retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "coverage",
+          "description": "Exact required unique ranges completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "persistence",
+          "description": "Required durability barriers completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_after",
+          "description": "Known preserved configuration matches starting snapshot",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "diagnostics",
+          "description": "No unresolved relevant issue hidden or relabeled healthy",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "final_state",
+          "description": "Actual final contents/layout state recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "destination_acceptance",
+          "description": "Local technical result separated from intended-system acceptance",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        }
+      ],
+      "evidence_refs": [],
+      "remaining_actions": []
+    },
+    {
+      "id": "fault_investigation",
+      "description": "Known drive/path fault",
+      "expected_behavior": "Evidence retained; bounded safe diagnosis; correct disposition",
+      "status": "not_run",
+      "reason": null,
+      "device": {
+        "model": null,
+        "serial": null,
+        "wwn": null,
+        "firmware": null,
+        "namespace_id": null,
+        "connection": null
+      },
+      "work_order": {
+        "reference": null,
+        "authority": null,
+        "approved_scope": null,
+        "exception_reference": null
+      },
+      "source_sha256": null,
+      "started_at_utc": null,
+      "completed_at_utc": null,
+      "observed_before": {
+        "capacity_bytes": null,
+        "logical_bytes": null,
+        "physical_bytes": null,
+        "pi_type": null,
+        "pi_bytes_per_logical_block": null,
+        "kernel_integrity": null,
+        "ata_security": null,
+        "other_security_report": null,
+        "storage_signatures": null
+      },
+      "observed_after": null,
+      "required_coverage": null,
+      "actual_coverage": null,
+      "persistence_evidence": null,
+      "elapsed_seconds": null,
+      "observed_bytes_per_second": null,
+      "native_verdict": null,
+      "interpreted_disposition": null,
+      "checks": [
+        {
+          "id": "identity",
+          "description": "Independent physical and native target identity matches",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "permissions",
+          "description": "Approved procedure and erasure scope recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_before",
+          "description": "Observed geometry, PI and security snapshot retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "native_evidence",
+          "description": "Complete native command/status/baseline/final/test evidence retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "coverage",
+          "description": "Exact required unique ranges completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "persistence",
+          "description": "Required durability barriers completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_after",
+          "description": "Known preserved configuration matches starting snapshot",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "diagnostics",
+          "description": "No unresolved relevant issue hidden or relabeled healthy",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "final_state",
+          "description": "Actual final contents/layout state recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "destination_acceptance",
+          "description": "Local technical result separated from intended-system acceptance",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        }
+      ],
+      "evidence_refs": [],
+      "remaining_actions": []
+    },
+    {
+      "id": "parallel",
+      "description": "Independent jobs and same-target aliases",
+      "expected_behavior": "Independent progress; same target excluded; no global effects",
+      "status": "not_run",
+      "reason": null,
+      "device": {
+        "model": null,
+        "serial": null,
+        "wwn": null,
+        "firmware": null,
+        "namespace_id": null,
+        "connection": null
+      },
+      "work_order": {
+        "reference": null,
+        "authority": null,
+        "approved_scope": null,
+        "exception_reference": null
+      },
+      "source_sha256": null,
+      "started_at_utc": null,
+      "completed_at_utc": null,
+      "observed_before": {
+        "capacity_bytes": null,
+        "logical_bytes": null,
+        "physical_bytes": null,
+        "pi_type": null,
+        "pi_bytes_per_logical_block": null,
+        "kernel_integrity": null,
+        "ata_security": null,
+        "other_security_report": null,
+        "storage_signatures": null
+      },
+      "observed_after": null,
+      "required_coverage": null,
+      "actual_coverage": null,
+      "persistence_evidence": null,
+      "elapsed_seconds": null,
+      "observed_bytes_per_second": null,
+      "native_verdict": null,
+      "interpreted_disposition": null,
+      "checks": [
+        {
+          "id": "identity",
+          "description": "Independent physical and native target identity matches",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "permissions",
+          "description": "Approved procedure and erasure scope recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_before",
+          "description": "Observed geometry, PI and security snapshot retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "native_evidence",
+          "description": "Complete native command/status/baseline/final/test evidence retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "coverage",
+          "description": "Exact required unique ranges completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "persistence",
+          "description": "Required durability barriers completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_after",
+          "description": "Known preserved configuration matches starting snapshot",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "diagnostics",
+          "description": "No unresolved relevant issue hidden or relabeled healthy",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "final_state",
+          "description": "Actual final contents/layout state recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "destination_acceptance",
+          "description": "Local technical result separated from intended-system acceptance",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        }
+      ],
+      "evidence_refs": [],
+      "remaining_actions": []
+    },
+    {
+      "id": "interrupt",
+      "description": "Pause/resume/skip/cancel",
+      "expected_behavior": "Same worker resume, accurate pause semantics, quiescence before release",
+      "status": "not_run",
+      "reason": null,
+      "device": {
+        "model": null,
+        "serial": null,
+        "wwn": null,
+        "firmware": null,
+        "namespace_id": null,
+        "connection": null
+      },
+      "work_order": {
+        "reference": null,
+        "authority": null,
+        "approved_scope": null,
+        "exception_reference": null
+      },
+      "source_sha256": null,
+      "started_at_utc": null,
+      "completed_at_utc": null,
+      "observed_before": {
+        "capacity_bytes": null,
+        "logical_bytes": null,
+        "physical_bytes": null,
+        "pi_type": null,
+        "pi_bytes_per_logical_block": null,
+        "kernel_integrity": null,
+        "ata_security": null,
+        "other_security_report": null,
+        "storage_signatures": null
+      },
+      "observed_after": null,
+      "required_coverage": null,
+      "actual_coverage": null,
+      "persistence_evidence": null,
+      "elapsed_seconds": null,
+      "observed_bytes_per_second": null,
+      "native_verdict": null,
+      "interpreted_disposition": null,
+      "checks": [
+        {
+          "id": "identity",
+          "description": "Independent physical and native target identity matches",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "permissions",
+          "description": "Approved procedure and erasure scope recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_before",
+          "description": "Observed geometry, PI and security snapshot retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "native_evidence",
+          "description": "Complete native command/status/baseline/final/test evidence retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "coverage",
+          "description": "Exact required unique ranges completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "persistence",
+          "description": "Required durability barriers completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_after",
+          "description": "Known preserved configuration matches starting snapshot",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "diagnostics",
+          "description": "No unresolved relevant issue hidden or relabeled healthy",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "final_state",
+          "description": "Actual final contents/layout state recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "destination_acceptance",
+          "description": "Local technical result separated from intended-system acceptance",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        }
+      ],
+      "evidence_refs": [],
+      "remaining_actions": []
+    },
+    {
+      "id": "hotplug",
+      "description": "Controlled disconnect/replacement where approved",
+      "expected_behavior": "Identity invalidates old approval; ownership retained until quiescence",
+      "status": "not_run",
+      "reason": null,
+      "device": {
+        "model": null,
+        "serial": null,
+        "wwn": null,
+        "firmware": null,
+        "namespace_id": null,
+        "connection": null
+      },
+      "work_order": {
+        "reference": null,
+        "authority": null,
+        "approved_scope": null,
+        "exception_reference": null
+      },
+      "source_sha256": null,
+      "started_at_utc": null,
+      "completed_at_utc": null,
+      "observed_before": {
+        "capacity_bytes": null,
+        "logical_bytes": null,
+        "physical_bytes": null,
+        "pi_type": null,
+        "pi_bytes_per_logical_block": null,
+        "kernel_integrity": null,
+        "ata_security": null,
+        "other_security_report": null,
+        "storage_signatures": null
+      },
+      "observed_after": null,
+      "required_coverage": null,
+      "actual_coverage": null,
+      "persistence_evidence": null,
+      "elapsed_seconds": null,
+      "observed_bytes_per_second": null,
+      "native_verdict": null,
+      "interpreted_disposition": null,
+      "checks": [
+        {
+          "id": "identity",
+          "description": "Independent physical and native target identity matches",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "permissions",
+          "description": "Approved procedure and erasure scope recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_before",
+          "description": "Observed geometry, PI and security snapshot retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "native_evidence",
+          "description": "Complete native command/status/baseline/final/test evidence retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "coverage",
+          "description": "Exact required unique ranges completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "persistence",
+          "description": "Required durability barriers completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_after",
+          "description": "Known preserved configuration matches starting snapshot",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "diagnostics",
+          "description": "No unresolved relevant issue hidden or relabeled healthy",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "final_state",
+          "description": "Actual final contents/layout state recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "destination_acceptance",
+          "description": "Local technical result separated from intended-system acceptance",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        }
+      ],
+      "evidence_refs": [],
+      "remaining_actions": []
+    },
+    {
+      "id": "terminal_logging",
+      "description": "80x50/narrow/plain and log failure",
+      "expected_behavior": "Readable native evidence and correct audit-failure behavior",
+      "status": "not_run",
+      "reason": null,
+      "device": {
+        "model": null,
+        "serial": null,
+        "wwn": null,
+        "firmware": null,
+        "namespace_id": null,
+        "connection": null
+      },
+      "work_order": {
+        "reference": null,
+        "authority": null,
+        "approved_scope": null,
+        "exception_reference": null
+      },
+      "source_sha256": null,
+      "started_at_utc": null,
+      "completed_at_utc": null,
+      "observed_before": {
+        "capacity_bytes": null,
+        "logical_bytes": null,
+        "physical_bytes": null,
+        "pi_type": null,
+        "pi_bytes_per_logical_block": null,
+        "kernel_integrity": null,
+        "ata_security": null,
+        "other_security_report": null,
+        "storage_signatures": null
+      },
+      "observed_after": null,
+      "required_coverage": null,
+      "actual_coverage": null,
+      "persistence_evidence": null,
+      "elapsed_seconds": null,
+      "observed_bytes_per_second": null,
+      "native_verdict": null,
+      "interpreted_disposition": null,
+      "checks": [
+        {
+          "id": "identity",
+          "description": "Independent physical and native target identity matches",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "permissions",
+          "description": "Approved procedure and erasure scope recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_before",
+          "description": "Observed geometry, PI and security snapshot retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "native_evidence",
+          "description": "Complete native command/status/baseline/final/test evidence retained",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "coverage",
+          "description": "Exact required unique ranges completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "persistence",
+          "description": "Required durability barriers completed",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "configuration_after",
+          "description": "Known preserved configuration matches starting snapshot",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "diagnostics",
+          "description": "No unresolved relevant issue hidden or relabeled healthy",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "final_state",
+          "description": "Actual final contents/layout state recorded",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        },
+        {
+          "id": "destination_acceptance",
+          "description": "Local technical result separated from intended-system acceptance",
+          "status": "not_run",
+          "actual": null,
+          "evidence_refs": [],
+          "reason": null
+        }
+      ],
+      "evidence_refs": [],
+      "remaining_actions": []
+    }
+  ],
+  "engineering_review": {
+    "status": "pending",
+    "reviewer": null,
+    "reference": null,
+    "approved_at_utc": null,
+    "supported_scope": [],
+    "excluded_scope": []
+  },
+  "company_acceptance": {
+    "status": "pending",
+    "reviewer": null,
+    "policy_reference": null,
+    "intended_system_acceptance_reference": null,
+    "approved_at_utc": null
+  },
+  "release_approved": false
+}

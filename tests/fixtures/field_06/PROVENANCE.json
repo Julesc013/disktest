@@ -1,0 +1,145 @@
+{
+  "schema": 1,
+  "origin": "User-supplied Disktest 0.5.1 partial field-run logs, 30 November 2026",
+  "redactions": [
+    "serial numbers",
+    "WWNs and SAS addresses",
+    "device endpoint names"
+  ],
+  "preserved": "Model/firmware, protocol, geometry, counters, native diagnostic wording, native status and self-test history remain captured observations.",
+  "limits": "All five logs stop during a full write/read. Latest means last SMART response captured before that ongoing stage; it is not a final qualification result. No raw SMART response or exact failed subcommand exists for the blocked IBM disk.",
+  "sources": [
+    {
+      "alias": "ata_hdd_a",
+      "bytes": 1456508,
+      "sha256": "48cc69140b202e457396211e27d0d09c23555a9cfd6e5bde5d51fd1db60eeca7",
+      "smart_responses": 18
+    },
+    {
+      "alias": "ata_hdd_b",
+      "bytes": 1482992,
+      "sha256": "cd7884096216cc9cfe1fbac357ce54f83bcd5e5630fa606d3fb25efc67e57d6d",
+      "smart_responses": 18
+    },
+    {
+      "alias": "scsi_hdd_pi",
+      "bytes": 411262,
+      "sha256": "62e50a321e2af034c0d40ec9d912eb17e4a28ac87f0b3fa543971ae369249fb7",
+      "smart_responses": 18
+    },
+    {
+      "alias": "ata_ssd_a",
+      "bytes": 1206299,
+      "sha256": "b62c69b7d64a873f1f39ac27050ad87c56734b2568b0909303aab279543a6ce1",
+      "smart_responses": 18
+    },
+    {
+      "alias": "ata_ssd_b",
+      "bytes": 1192341,
+      "sha256": "ec9c365b4b93de8180add5bf92800d206935aa78c2a4fbb04ac7887735cdcab3",
+      "smart_responses": 18
+    },
+    {
+      "alias": "blocked_scsi",
+      "bytes": 10337,
+      "sha256": "c305d86c1074a60703321cd897108be4243c71c7b4bf1695f5c5e0204a3dac36",
+      "smart_responses": 0
+    }
+  ],
+  "artifacts": [
+    {
+      "file": "ata_hdd_a_initial.json",
+      "source_alias": "ata_hdd_a",
+      "response_index_zero_based": 0,
+      "original_json_sha256": "1bb0403e9a562b495d7cbe86314fc9d836488bdea2860bd86246dc35fd44e147",
+      "sha256": "ea6bd1e8fc50a09dad918da2030b78f0459c57626a4f3b386bd1c461ce328af9",
+      "bytes": 69348
+    },
+    {
+      "file": "ata_hdd_a_latest.json",
+      "source_alias": "ata_hdd_a",
+      "response_index_zero_based": 17,
+      "original_json_sha256": "c4d02d8f8c587fe655a27c58ee2f4ca7ec8c8ba73b178bbe4410b1be1faee931",
+      "sha256": "49162f5d0340450fb02ecbd62dceacb58f83e710a7e436532e11fb46e3ea2f55",
+      "bytes": 69721
+    },
+    {
+      "file": "ata_hdd_b_initial.json",
+      "source_alias": "ata_hdd_b",
+      "response_index_zero_based": 0,
+      "original_json_sha256": "837e500f7f31d8533c7a9460a4b1d4d8df084cefeb7b37856367e1686579b997",
+      "sha256": "e29bbeb7dae8170f1f4bb5d67d8925559c6a2a8ea9155f1516af5d67b517fabd",
+      "bytes": 70860
+    },
+    {
+      "file": "ata_hdd_b_latest.json",
+      "source_alias": "ata_hdd_b",
+      "response_index_zero_based": 17,
+      "original_json_sha256": "285229d35ca15b88032980475c9876af073e474f29bc8c36dba3edc0e3f5d379",
+      "sha256": "901fe4f5edb8195aa2650ecd7943fbbdda293832de860e3615a7f240f2e94b22",
+      "bytes": 71228
+    },
+    {
+      "file": "scsi_hdd_pi_initial.json",
+      "source_alias": "scsi_hdd_pi",
+      "response_index_zero_based": 0,
+      "original_json_sha256": "d1dc11d77e4ccaf9d9dbdf64c6a5327703215630aaeeec6302a6d67e93791ecc",
+      "sha256": "3e193c927d2c07222251c804810eb6f76830f57cb447b78487764d1b8fceda07",
+      "bytes": 11612
+    },
+    {
+      "file": "scsi_hdd_pi_latest.json",
+      "source_alias": "scsi_hdd_pi",
+      "response_index_zero_based": 17,
+      "original_json_sha256": "e6b29a706b705147fa10857f24553c785503713981f2d0b70bf9b1614c28cd48",
+      "sha256": "3d23e22c58f31c8ce033d0ed648cb0e817afde29734a217d8233e2fdeb8975e0",
+      "bytes": 11978
+    },
+    {
+      "file": "scsi_hdd_pi_requestsense.txt",
+      "source_alias": "scsi_hdd_pi",
+      "selection": "first successful sg_requests stdout, unchanged",
+      "sha256": "5800a5c037b160565829dff8b36a2289f77dfb55e38f1d69acbb9b9d0808e18d",
+      "bytes": 114
+    },
+    {
+      "file": "ata_ssd_a_initial.json",
+      "source_alias": "ata_ssd_a",
+      "response_index_zero_based": 0,
+      "original_json_sha256": "60a9f2b160b40d0688ee10f25b0a4dc87c455cb9052407216ed215a743178b7d",
+      "sha256": "a2dd52953a6068ecca8c5c891f88ed0b264bc66efca12abc3ab1b7283213fb7f",
+      "bytes": 55070
+    },
+    {
+      "file": "ata_ssd_a_latest.json",
+      "source_alias": "ata_ssd_a",
+      "response_index_zero_based": 17,
+      "original_json_sha256": "1f4b703dc5e674545bf8352ac715d45a9b5334305b2505088a39bedb0a8934cb",
+      "sha256": "698bd4bab118bae2a72af68ac8a63b4d337902cda0ffe051bbfe1f030e7deb8a",
+      "bytes": 55797
+    },
+    {
+      "file": "ata_ssd_b_initial.json",
+      "source_alias": "ata_ssd_b",
+      "response_index_zero_based": 0,
+      "original_json_sha256": "331ff5d244254a9385eef1a6f2c5513f6d69bb783bd9cb72cb3e8f32a25dbc8a",
+      "sha256": "8e66f100ba9d1e30f949c5c7d3f6d392d5517903831cba152c3a22cad5180cab",
+      "bytes": 54301
+    },
+    {
+      "file": "ata_ssd_b_latest.json",
+      "source_alias": "ata_ssd_b",
+      "response_index_zero_based": 17,
+      "original_json_sha256": "233d4edbe4fc858a1b46c35be476b7a3d5efbdc92a28c05022a9f274391c4583",
+      "sha256": "9195aaae28cd9722e50e919abaca719ad615e1eb92c54ec054dce2e6ba347ffc",
+      "bytes": 55019
+    },
+    {
+      "file": "blocked_scsi_excerpt.txt",
+      "source_alias": "blocked_scsi",
+      "selection": "first complete discovery attempt only",
+      "sha256": "4c429802a1a503549cd5afb81247e5473965e2451797b12ab5fe522c4fc803a3",
+      "bytes": 2124
+    }
+  ]
+}

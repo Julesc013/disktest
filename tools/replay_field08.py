@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Replay anonymized recorded field facts in a fully synthetic host; never access real drives."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tests"))
+from test_field_08 import CATALOG, REPLAY, project_case, replay_capture, dc
+from test_field_final_08 import COMPLETED, project_completed_log
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", required=True, type=Path)
+    args = parser.parse_args()
+    report = {"version": dc.VERSION, "source_sha256": hashlib.sha256((ROOT / "disktest.py").read_bytes()).hexdigest(),
+              "scope": "Five anonymized captured responses in synthetic Linux state; 22 conditional planner projections; three explicitly conditional final assessments from recorded text; no hardware workload or qualification",
+              "raw_replays": [replay_capture(row) for row in REPLAY["raw_discovery_replays"]],
+              "conditional_projections": [], "kernel_replay": [],
+              "conditional_final_assessments": [project_completed_log(row)[0] for row in COMPLETED['cases']]}
+    for row in CATALOG["cases"]:
+        device, cfg, policy, steps = project_case(row)
+        report["conditional_projections"].append({"serial": device.serial, "model": device.model,
+            "steps": [step.key for step in steps], "profile": policy.profile,
+            "required": sorted(dc.plan_requirements(device, cfg, policy)), "reasons": policy.reasons})
+    for row in REPLAY["kernel_scope_replays"]:
+        device = dc.Device(row["target"], kname=Path(row["target"]).name)
+        report["kernel_replay"].append({"source": row["file"], "line": row["line"], "event": row["event"],
+                                        "scope": dc.kernel_event_scope(row["event"], device)})
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print("disktest " + dc.VERSION + ": 5 anonymized response replays, 22 conditional plans, 22 scoped kernel observations")
+    print("Three anonymized completion excerpts projected into the assessor conditionally; no retrospective hardware PASS")
+    print("No physical drive accessed; complete receipt: " + str(args.output))
+
+
+if __name__ == "__main__":
+    main()

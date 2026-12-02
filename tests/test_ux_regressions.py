@@ -1,0 +1,263 @@
+"""Transcript-driven UX checks; all disk data are synthetic, no block I/O."""
+import contextlib
+import copy
+import io
+import os
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+from unittest import mock
+
+from test_foundation import ROOT, dc
+
+
+def invoke(args, choose=None):
+    out, prompts, runners = io.StringIO(), [], []
+    real_runner = dc.SimRunner
+    def factory(*a, **kw):
+        result = real_runner(*a, **kw)
+        runners.append(result)
+        return result
+    def answer(prompt):
+        prompts.append(prompt)
+        if len(prompts) > 30:
+            raise AssertionError('Unbounded prompt loop: ' + repr(prompts))
+        return choose(prompt, prompts) if choose else ''
+    with contextlib.redirect_stdout(out), mock.patch('builtins.input', side_effect=answer), \
+            mock.patch.object(dc, 'SimRunner', side_effect=factory):
+        code = dc.main(args)
+    return code, out.getvalue(), prompts, runners
+
+
+class TranscriptUX(unittest.TestCase):
+    def test_nonroot_stops_before_questions_or_probe_and_gives_quoted_invocation(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), mock.patch.object(dc.os, 'geteuid', return_value=1000), \
+                mock.patch.object(dc.Probe, 'discover') as probe, \
+                mock.patch.object(dc.Runner, 'run') as run, mock.patch('builtins.input') as prompt:
+            code = dc.main(['nvme0n1', '--interactive', '--color', 'never'])
+        self.assertEqual(code, 2)
+        probe.assert_not_called()
+        run.assert_not_called()
+        prompt.assert_not_called()
+        self.assertIn('sudo python3 ', out.getvalue())
+        self.assertIn('NOT STARTED', out.getvalue())
+        self.assertIn('not evidence of a faulty disk', ' '.join(out.getvalue().split()))
+        self.assertLessEqual(len(out.getvalue().splitlines()), 20)
+
+    def test_permission_denial_offers_diagnostic_plan_without_starting_workload(self):
+        with mock.patch.object(dc, 'execute') as execute:
+            code, output, prompts, runners = invoke(['--simulate', 'nvme-permission-denied', '--interactive', '--color', 'never'],
+                lambda prompt, seen: 'no' if prompt.startswith('Save diagnostic evidence') else '')
+        self.assertEqual(code, 130, output)
+        execute.assert_not_called()
+        self.assertTrue(prompts[0].startswith('Device'))
+        self.assertTrue(prompts[-1].startswith('Collect the diagnostic information'))
+        self.assertIn('Permission denied', ' '.join(output.split()))
+        self.assertIn('Available diagnostics and testing restrictions', output)
+        self.assertIn('NOT STARTED', output)
+        self.assertIn('Procedure for this drive', output)
+        self.assertNotIn('Start this procedure', ''.join(prompts))
+        self.assertEqual(sum(a[0] == 'smartctl' for a in runners[0].history), 1)
+        self.assertFalse(runners[0].payload_mutations)
+        self.assertNotIn('"json_format_version"', output)
+        self.assertLess(len(output.splitlines()), 125)
+
+    def test_blank_reported_vendor_accepts_dell_without_rediscovery(self):
+        def response(prompt, seen):
+            return 'Dell' if prompt.startswith('Brand/OEM') else ''
+        code, output, prompts, runners = invoke(['--simulate', 'nvme-legacy-dell', '--interactive', '--plan-only', '--color', 'never'], response)
+        self.assertEqual(code, 0, output)
+        self.assertEqual(sum(a[0] == 'smartctl' for a in runners[0].history), 1)
+        self.assertEqual(sum(p.startswith('Brand/OEM') for p in prompts), 1)
+        self.assertEqual(runners[0].device.vendor, '')
+        self.assertIn('SSD procedure - verified sample writes and full read', output)
+        self.assertNotIn('Conflict:', output)
+        self.assertNotIn('Workshop OEM restriction: emc', output)
+        self.assertNotIn('self-test-log ', output)
+        self.assertNotIn('device-self-test ', output)
+        self.assertFalse(runners[0].payload_mutations)
+
+    def test_normal_wizard_has_one_job_confirmation_and_no_workflow_or_tuning_interrogation(self):
+        code, output, prompts, runners = invoke(['--simulate', 'sata-ssd', '--interactive', '--color', 'never'],
+            lambda prompt, seen: 'yes' if '(yes/no/unsure)' in prompt else '')
+        self.assertEqual(code, 130)
+        self.assertLessEqual(len(prompts), 6, prompts)
+        self.assertEqual(sum('(yes/no/unsure)' in prompt for prompt in prompts), 1)
+        forbidden = ('policy', 'context', 'platform', 'part number', 'rpm', 'deadline', 'heartbeat', 'discard', 'temperature', 'test to run')
+        for prompt in prompts:
+            self.assertFalse(any(token in prompt.lower() for token in forbidden), prompt)
+        self.assertIn('ERASES existing partitions', output)
+        self.assertIn('One full logical read', output)
+        self.assertFalse(runners[0].payload_mutations)
+
+    def test_confused_prose_gets_help_without_approval_or_new_probe(self):
+        def response(prompt, seen):
+            if '(yes/no/unsure)' in prompt:
+                return 'what am I confirming?' if sum('(yes/no/unsure)' in p for p in seen) == 1 else 'yes'
+            if prompt.startswith('Start this procedure'):
+                return 'what steps will actually run and what commands and arguments will be used?????????' if sum(p.startswith('Start this procedure') for p in seen) == 1 else 'no'
+            return ''
+        code, output, prompts, runners = invoke(['--simulate', 'nvme-ssd', '--interactive', '--color', 'never'], response)
+        self.assertEqual(code, 130, output)
+        self.assertGreaterEqual(sum('(yes/no/unsure)' in p for p in prompts), 2)
+        self.assertIn('QO', output)
+        self.assertIn('Command detail - review before starting', output)
+        self.assertIn('--allow_file_create=0', output)
+        self.assertFalse(runners[0].payload_mutations)
+        self.assertEqual(sum(a[0] == 'smartctl' for a in runners[0].history), 1)
+
+    def test_commands_preview_is_pure_and_contains_workload_order(self):
+        def response(prompt, seen):
+            if '(yes/no/unsure)' in prompt:
+                return 'yes'
+            if prompt.startswith('Start this procedure'):
+                return 'commands' if sum(p.startswith('Start this procedure') for p in seen) == 1 else 'no'
+            return ''
+        code, output, prompts, runners = invoke(['--simulate', 'sata-hdd', '--interactive', '--color', 'never'], response)
+        self.assertEqual(code, 130)
+        self.assertLess(output.index('mklabel gpt'), output.index('nodiscard,lazy_itable'))
+        self.assertLess(output.index('nodiscard,lazy_itable'), output.index('if=/dev/zero'))
+        self.assertIn('<verified-scratch-partition>', output)
+        # Tool version metadata is allowed in preview; no storage workload is.
+        self.assertEqual(runners[0].history, [
+            ['smartctl', '--json=o', '-x', runners[0].device.path], ['fio', '--version']])
+        self.assertFalse(runners[0].payload_mutations)
+
+    def test_declined_job_stops_without_starting_an_alternative_procedure(self):
+        def response(prompt, seen):
+            return 'no' if '(yes/no/unsure)' in prompt else ''
+        with mock.patch.object(dc, 'execute', side_effect=AssertionError('A rejected job cannot execute another workload')):
+            code, output, prompts, runners = invoke(['--simulate', 'nvme-ssd', '--interactive', '--color', 'never'], response)
+        self.assertIn(code, (2, 130), output)
+        self.assertIn('SSD procedure - verified sample writes and full read', output)
+        self.assertFalse(any(p.startswith('Start this procedure') for p in prompts))
+        self.assertFalse(runners[0].payload_mutations)
+        self.assertEqual(runners[0].device.children, [])
+
+    def test_readable_hides_machine_bodies_but_preserves_exact_fio_command(self):
+        # Keep readable/short explicit. The 0.7 ordinary default is short;
+        # normal output and independent logging have separate coverage.
+        code, output, prompts, runners = invoke(['--simulate', 'nvme-4kn', '--job-checked', '--allow-destructive', '--yes', '--output', 'readable', '--self-test', 'short', '--color', 'never'])
+        self.assertEqual(code, 0, output)
+        self.assertIn('--output-format=json', output)
+        self.assertIn('--verify=crc32c', output)
+        self.assertNotIn('"jobs":', output)
+        self.assertNotIn('"nvme_smart_health_information_log":', output)
+        self.assertNotIn('Revalidating identity, geometry', output)
+        self.assertNotIn('Audited completion record: {', output)
+        self.assertIn('Exact verification complete', output)
+        # Additional persistence barriers and interpreted findings remain
+        # visible; still bound an entire ordinary synthetic run to <300 lines.
+        self.assertLess(len(output.splitlines()), 300)
+
+    def test_debug_explicitly_restores_raw_machine_bodies(self):
+        for args in (['--output', 'debug'], ['--audit-output', 'full']):
+            with self.subTest(args=args):
+                code, output, prompts, runners = invoke(['--simulate', 'nvme-ssd', '--job-checked', '--allow-destructive', '--yes', '--color', 'never'] + args)
+                self.assertEqual(code, 0, output[-2000:])
+                self.assertIn('"nvme_smart_health_information_log":', output)
+                self.assertIn('Revalidating identity, geometry', output)
+
+    def test_legacy_compact_alias_is_readable_before_first_probe(self):
+        code, output, prompts, runners = invoke(['--simulate', 'nvme-ssd', '--plan-only', '--audit-output', 'compact', '--color', 'never'])
+        self.assertEqual(code, 0)
+        self.assertEqual(runners[0].audit_output, 'readable')
+        self.assertNotIn('"smartctl":', output)
+
+    def test_plain_readable_output_has_no_terminal_control_or_overlong_prose(self):
+        with mock.patch.object(dc.shutil, 'get_terminal_size', return_value=os.terminal_size((80, 24))):
+            code, output, prompts, runners = invoke(['--simulate', 'sata-ssd', '--job-checked', '--allow-destructive', '--yes', '--output', 'readable', '--color', 'never'])
+        self.assertEqual(code, 0)
+        self.assertFalse(any(ord(c) < 32 and c not in '\n\t' for c in output))
+        long_prose = [line for line in output.splitlines() if len(line) > 80 and 'CMD [SYNTHETIC]' not in line]
+        self.assertEqual(long_prose, [])
+
+    def test_help_about_discard_never_counts_as_yes(self):
+        out = io.StringIO()
+        ui = dc.UI('never', out)
+        config = dc.Config()
+        dev = dc.simulated_device('sata-ssd')
+        with mock.patch('builtins.input', side_effect=['5', 'what does this do???', '', '0']):
+            dc.settings_menu(config, dev, ui)
+        self.assertFalse(config.discard)
+        self.assertIn('not a verification test or secure erase', ' '.join(out.getvalue().split()))
+
+    def test_settings_reprompts_invalid_size_without_changing_other_choices(self):
+        out = io.StringIO()
+        ui = dc.UI('never', out)
+        config = dc.Config()
+        with mock.patch('builtins.input', side_effect=['3', '1MiB', '64MiB', '0']):
+            dc.settings_menu(config, dc.simulated_device('sata-ssd'), ui)
+        self.assertEqual(config.scratch_bytes, 64 * dc.MIB)
+        self.assertFalse(config.discard)
+        self.assertIn('at least 32MiB', out.getvalue())
+
+    def test_hpe_settings_cannot_enable_discard(self):
+        out = io.StringIO()
+        ui = dc.UI('never', out)
+        config = dc.Config()
+        with mock.patch('builtins.input', side_effect=['5', '0']):
+            dc.settings_menu(config, dc.simulated_device('hpe-hdd'), ui)
+        self.assertFalse(config.discard)
+        self.assertIn('No setting changed', ' '.join(out.getvalue().split()))
+
+    def test_explicitly_unsupported_optional_selftest_never_runs_or_fails_the_drive(self):
+        code, output, prompts, runners = invoke(['--simulate', 'nvme-legacy-dell', '--job-checked', '--brand', 'Dell', '--self-test', 'both', '--allow-destructive', '--yes', '--color', 'never'])
+        self.assertEqual(code, 0, output)
+        self.assertIn('PASS — PROCEDURE COMPLETED', output)
+        self.assertIn('explicitly unsupported', output)
+        self.assertFalse(any(a[0] == 'nvme' and a[1] in ('device-self-test', 'self-test-log') for a in runners[0].history))
+        self.assertTrue(runners[0].full_read)
+        self.assertTrue(runners[0].payload_mutations)
+
+    def test_native_warning_with_zero_status_is_visible_and_stops_work(self):
+        output = io.StringIO()
+        ui = dc.UI('never', output)
+        runner = dc.SimRunner('sata-hdd', ui)
+        ex = dc.Execution(runner.device, dc.Config(profile='hdd'), runner, dc.SimProbe(runner, ui), ui)
+        result = dc.CommandResult(['sg_inq', '/SYNTHETIC'], 0, 'WARNING: synthetic transport evidence is incomplete\n')
+        runner.report_suppressed_error(result, False)
+        with mock.patch.object(runner, 'run', return_value=result):
+            with self.assertRaises(dc.ReviewRequired):
+                ex.optional(result.argv)
+        self.assertIn('WARNING:', output.getvalue())
+        self.assertFalse(runner.payload_mutations)
+
+    def test_diagnostic_counter_headings_are_not_invented_warnings(self):
+        result = dc.CommandResult(['fixture'], 0, 'Critical Warning: 0x00\nError Information Log Entries: 0\nCompleted without error\n')
+        self.assertEqual(dc.native_warning_lines(result), [])
+
+    def test_selftest_start_warning_holds_even_with_status_zero(self):
+        ui = dc.UI('never', io.StringIO())
+        runner = dc.SimRunner('sata-hdd', ui)
+        ex = dc.Execution(runner.device, dc.Config(profile='hdd'), runner, dc.SimProbe(runner, ui), ui)
+        ex.gate = lambda: runner.device
+        original = runner.run
+        def start_warning(argv, **kwargs):
+            if argv[0] == 'smartctl' and '-t' in argv:
+                runner.selftest_active = True
+                return dc.CommandResult(argv, 0, 'WARNING: synthetic start outcome needs review\n')
+            return original(argv, **kwargs)
+        with mock.patch.object(runner, 'run', side_effect=start_warning):
+            with self.assertRaisesRegex(dc.ReviewRequired, 'may already be active'):
+                ex.run_selftest('short')
+        self.assertTrue(runner.selftest_active)
+        self.assertFalse(runner.payload_mutations)
+
+    def test_nvme_identify_warning_does_not_establish_unsupported(self):
+        import json
+        ui = dc.UI('never', io.StringIO())
+        runner = dc.SimRunner('nvme-ssd', ui)
+        probe = dc.Probe(runner, ui)
+        dev = runner.device
+        data = {'sn': dev.serial, 'mn': dev.model, 'fr': dev.firmware, 'oacs': 6}
+        with mock.patch.object(runner, 'run', return_value=dc.CommandResult(['nvme', 'id-ctrl'], 0, json.dumps(data), 'WARNING: synthetic incomplete controller query\n')):
+            probe.nvme_selftest_support(dev)
+        self.assertIsNone(dev.selftest_supported)
+        self.assertTrue(any('warning' in reason for reason in dev.reasons))
+
+
+if __name__ == '__main__':
+    unittest.main()

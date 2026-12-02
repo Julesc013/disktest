@@ -1,0 +1,68 @@
+name: Verify
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [main]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline:
+    name: Python ${{ matrix.python }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.8', '3.12']
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      LC_ALL: C.UTF-8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install native test utilities
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fio e2fsprogs util-linux zsh
+      - name: Offline regression suite
+        run: python -B tests/run_suite_08.py --report-json evidence/suite-${{ matrix.python }}.json
+      - name: All synthetic CLI scenarios
+        run: python -B tools/validate_cli08.py --output-dir evidence/cli-${{ matrix.python }}
+      - name: Native commands on disposable regular files
+        if: matrix.python == '3.12'
+        run: python -B tests/native_08/run_native_file_checks.py --output-dir evidence/native
+      - name: Verify public source and packaged CLI
+        run: python -B tools/verify_release08.py --root . --suite-report evidence/suite-${{ matrix.python }}.json --output evidence/verification-${{ matrix.python }}.json
+      - name: Build reproducible release package
+        run: python -B tools/build_release.py --output-dir dist
+      - name: Verify the extracted release package
+        run: |
+          set -euo pipefail
+          version=$(python -I -B disktest.py --version | cut -d ' ' -f 2)
+          python -m zipfile -e "dist/DiskTest-${version}-python.zip" "$RUNNER_TEMP/disktest-package"
+          python -B tools/verify_release08.py \
+            --root "$RUNNER_TEMP/disktest-package/DiskTest-${version}-python" \
+            --suite-report evidence/suite-${{ matrix.python }}.json \
+            --output evidence/package-verification-${{ matrix.python }}.json
+      - name: Retain validation receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: validation-${{ matrix.python }}
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: error

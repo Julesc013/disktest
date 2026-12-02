@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Replay saved field facts in a fully synthetic host; never access real drives."""
+"""Replay anonymized recorded field facts in a fully synthetic host; never access real drives."""
 import argparse
 import hashlib
 import json
@@ -17,7 +17,7 @@ def main():
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     report = {"version": dc.VERSION, "source_sha256": hashlib.sha256((ROOT / "disktest.py").read_bytes()).hexdigest(),
-              "scope": "Five real captured responses in synthetic Linux state; 22 conditional planner projections; three explicitly conditional final assessments from recorded text; no hardware workload or qualification",
+              "scope": "Five anonymized captured responses in synthetic Linux state; 22 conditional planner projections; three explicitly conditional final assessments from recorded text; no hardware workload or qualification",
               "raw_replays": [replay_capture(row) for row in REPLAY["raw_discovery_replays"]],
               "conditional_projections": [], "kernel_replay": [],
               "conditional_final_assessments": [project_completed_log(row)[0] for row in COMPLETED['cases']]}
@@ -32,8 +32,8 @@ def main():
                                         "scope": dc.kernel_event_scope(row["event"], device)})
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    print("disktest " + dc.VERSION + ": 5 raw response replays, 22 conditional plans, 22 scoped kernel observations")
-    print("Three recorded completion buffers projected into the assessor conditionally; no retrospective hardware PASS")
+    print("disktest " + dc.VERSION + ": 5 anonymized response replays, 22 conditional plans, 22 scoped kernel observations")
+    print("Three anonymized completion excerpts projected into the assessor conditionally; no retrospective hardware PASS")
     print("No physical drive accessed; complete receipt: " + str(args.output))
 
 

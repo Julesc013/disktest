@@ -1,0 +1,222 @@
+#!/usr/bin/env python3
+"""Verify current source or an extracted package using synthetic-only checks.
+
+This verifier accepts no device. Historical receipts are not current evidence.
+An optional suite receipt must bind the exact supplied source and fixture bytes.
+"""
+import argparse
+import hashlib
+import json
+import platform
+import re
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+from validate_cli08 import runtime_metadata
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def verify(root, suite_report=None):
+    root = root.resolve()
+    source = root / 'disktest.py'
+    source_hash = digest(source)
+    version, _scenarios = runtime_metadata(source)
+    checks = []
+
+    def require(value, message):
+        if not value:
+            raise AssertionError(message)
+        checks.append(message)
+
+    required = ('README.md', 'disktest.py', 'policy.example.json',
+                'preferences.example.json', 'docs/ARCHITECTURE.md',
+                'docs/WORKSHOP_PROCEDURE.md', 'docs/SETTINGS_AND_POLICY.md',
+                'docs/DIAGNOSTICS_AND_LIMITS.md', 'docs/RECOVERY.md',
+                'docs/RELEASE_' + version + '.md', 'tests/run_suite_08.py')
+    require(all((root / name).is_file() for name in required),
+            'Current runtime, usage, recovery, release and regression files exist')
+
+    broken = []
+    for document in [root / 'README.md'] + sorted((root / 'docs').glob('*.md')):
+        for target in re.findall(r'\]\(([^)]+)\)', document.read_text(encoding='utf-8')):
+            if '://' in target or target.startswith(('#', 'mailto:')):
+                continue
+            target = target.split('#', 1)[0]
+            if target and not (document.parent / target).exists():
+                broken.append(str(document.relative_to(root)) + ': ' + target)
+    require(not broken, 'README/document relative links resolve' +
+            (': ' + repr(broken) if broken else ''))
+
+    images = root / 'docs/images'
+    if images.exists():
+        capture_file = images / 'startup-manifest.json'
+        require(capture_file.is_file(), 'Published startup images include their capture manifest')
+        capture = json.loads(capture_file.read_text())
+        require(capture['program_version'] == version and capture['source_sha256'] == source_hash,
+                'Startup captures bind the current executable version and source bytes')
+        require(bool(capture['generator_inputs']) and bool(capture['cases']),
+                'Startup capture manifest records its generators and actual sessions')
+        for name, expected in capture['generator_inputs'].items():
+            relative = Path(name)
+            path = root / relative
+            require(not relative.is_absolute() and '..' not in relative.parts and
+                    path.is_file() and not path.is_symlink() and digest(path) == expected,
+                    'Startup capture generator matches: ' + name)
+        capture_names = set()
+        for case in capture['cases']:
+            require('--simulate' in case['command'] and case['columns'] > 0 and case['rows'] > 0,
+                    'Captured startup session uses explicit synthetic hardware: %sx%s' %
+                    (case['columns'], case['rows']))
+            for artifact in case['files']:
+                name = artifact['file']
+                relative = Path(name)
+                path = images / relative
+                require(name not in capture_names and not relative.is_absolute() and
+                        '..' not in relative.parts and path.is_file() and not path.is_symlink() and
+                        path.stat().st_size == artifact['bytes'] and digest(path) == artifact['sha256'],
+                        'Captured startup artifact hash/size matches: ' + name)
+                capture_names.add(name)
+
+    field = root / 'tests/fixtures/field_08'
+    replay = json.loads((field / 'FIELD_REPLAY.json').read_text())
+    catalog = json.loads((field / 'DRIVE_CASES.json').read_text())
+    completed = json.loads((field / 'completed/PROVENANCE.json').read_text())
+    require(len(catalog['cases']) == 22 and
+            len({row['serial'] for row in catalog['cases']}) == 22,
+            'Anonymized catalog preserves 22 distinct target cases')
+    require(len(replay['raw_discovery_replays']) == 5 and
+            len(replay['kernel_scope_replays']) == 22 and len(completed['cases']) == 3,
+            'Five anonymized response fixtures, 22 events and three completion excerpts exist')
+    require(all(row['serial'].startswith('FIELD08-') for row in catalog['cases']) and
+            'anonymization' in replay and 'anonymization' in completed,
+            'Distributed field fixtures explicitly identify synthetic identities and transformation')
+    for row in replay['raw_discovery_replays']:
+        data = row['smart_raw_json'].encode('utf-8')
+        require(hashlib.sha256(data).hexdigest() == row['smart_raw_sha256'] and
+                len(data) == row['smart_raw_bytes'],
+                'Distributed response hash/size: ' + row['serial'])
+    for row in completed['cases']:
+        path = field / 'completed' / row['fixture_file']
+        require(digest(path) == row['sha256'] and path.stat().st_size == row['bytes'],
+                'Distributed completion hash/size: ' + row['serial'])
+
+    manifest_file = root / 'RELEASE_MANIFEST.json'
+    if manifest_file.exists():
+        manifest = json.loads(manifest_file.read_text())
+        require(manifest['schema'] == 1 and manifest['version'] == version and
+                manifest['runtime_sha256'] == source_hash and
+                re.fullmatch(r'[0-9a-f]{40}', manifest['commit']) is not None and
+                re.fullmatch(r'[0-9a-f]{40}', manifest['tree']) is not None and
+                manifest['physical_qualification'] is False,
+                'Package manifest identifies source commit/tree and current runtime without a hardware claim')
+        payload_names = set()
+        for row in manifest['files']:
+            name = row['path']
+            path = Path(name)
+            require(name not in payload_names and not path.is_absolute() and
+                    '..' not in path.parts and name not in ('RELEASE_MANIFEST.json', 'SHA256SUMS'),
+                    'Unique bounded release manifest path: ' + name)
+            payload_names.add(name)
+            path = root / path
+            require(path.is_file() and not path.is_symlink() and
+                    path.stat().st_size == row['bytes'] and digest(path) == row['sha256'],
+                    'Release manifest hash/size matches: ' + name)
+        require(bool(payload_names) and 'disktest.py' in payload_names,
+                'Release manifest includes the executable payload')
+
+    checksum_status = 'not present: source-tree check only'
+    checksum_file = root / 'SHA256SUMS'
+    if checksum_file.exists():
+        names = set()
+        for line in checksum_file.read_text().splitlines():
+            expected, name = line.split('  ', 1)
+            relative = Path(name)
+            require(re.fullmatch(r'[0-9a-f]{64}', expected) is not None and
+                    name not in names and not relative.is_absolute() and
+                    '..' not in relative.parts and name != 'SHA256SUMS',
+                    'Unique bounded checksum path: ' + name)
+            names.add(name)
+            path = root / relative
+            require(path.is_file() and not path.is_symlink() and digest(path) == expected,
+                    'Delivered checksum matches: ' + name)
+        actual = {str(p.relative_to(root)) for p in root.rglob('*')
+                  if p.is_file() and '.git' not in p.relative_to(root).parts and
+                  '__pycache__' not in p.relative_to(root).parts and p.name != 'SHA256SUMS'}
+        require(actual == names, 'Checksum manifest covers every delivered payload file exactly once')
+        checksum_status = 'verified %d payload files' % len(names)
+
+    suite = None
+    if suite_report is not None:
+        report = json.loads(suite_report.read_text())
+        require(report['status'] == 'passed' and report['suite_successful'] and
+                report['source_tests_and_fixtures_unchanged'] and
+                report['source_sha256'] == source_hash and
+                report['failure_entries'] == report['error_entries'] == 0 and
+                not report['unexpected_successes'],
+                'Supplied suite receipt passed against unchanged current source')
+        inputs = dict(report['test_source_hashes'])
+        inputs.update(report['fixture_and_config_hashes'])
+        require(all((root / name).is_file() and digest(root / name) == expected
+                    for name, expected in inputs.items()),
+                'Supplied suite receipt binds the current tests, fixtures and configuration')
+        suite = {'sha256': digest(suite_report), 'python_version': report['python_version'],
+                 'test_methods_run': report['test_methods_run'], 'skips': report['skips']}
+
+    cases = ((['--version'], 0, 'disktest ' + version),
+             (['--simulate', 'sata-hdd'], 0, 'PASS'),
+             (['--simulate', 'sata-ssd'], 0, 'PASS'),
+             (['--simulate', 'hpe-hdd'], 0, 'PASS'),
+             (['--simulate', 'encrypted-layout', '--plan-only'], 0, 'PLAN ONLY: no test'),
+             (['--simulate', 'hot-hdd'], 0, 'PASS'),
+             (['--simulate', 'hot-hdd', '--max-temperature', '55', '--cooldown-seconds', '0'],
+              3, 'HOLD INCOMPLETE'),
+             (['--simulate', 'nvme-temperature'], 3, 'HOLD INCOMPLETE'))
+    runs = []
+    for options, expected_code, expected in cases:
+        options = list(options)
+        if '--simulate' in options:
+            options += ['--yes', '--job-checked', '--allow-destructive', '--no-log', '--color', 'never']
+        argv = [sys.executable, '-I', '-B', str(source)] + options
+        result = subprocess.run(argv, text=True, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, timeout=30)
+        output = result.stdout + result.stderr
+        require(result.returncode == expected_code and expected in result.stdout and
+                'Traceback' not in output, 'Delivered synthetic CLI: ' + ' '.join(options))
+        runs.append({'options': options, 'exit_status': result.returncode,
+                     'expected_exit_status': expected_code, 'expected_text': expected,
+                     'stdout_sha256': hashlib.sha256(result.stdout.encode()).hexdigest(),
+                     'stderr_sha256': hashlib.sha256(result.stderr.encode()).hexdigest()})
+    require(digest(source) == source_hash, 'Runtime remained unchanged through verification')
+    return {'release': version, 'status': 'passed', 'runtime_sha256': source_hash,
+            'utc': datetime.now(timezone.utc).isoformat(timespec='seconds'),
+            'python_version': platform.python_version(), 'check_count': len(checks),
+            'checks': checks, 'checksums': checksum_status, 'suite_receipt': suite,
+            'cli_runs': runs, 'physical_qualification_performed': False,
+            'scope': 'Current files, anonymized fixture integrity and synthetic executable checks; '
+                     'no physical target or hardware qualification'}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parent.parent)
+    parser.add_argument('--output', required=True, type=Path,
+                        help='Write the receipt outside a checksummed payload')
+    parser.add_argument('--suite-report', type=Path,
+                        help='Optional fresh tests/run_suite_08.py receipt; stale inputs are rejected')
+    args = parser.parse_args()
+    result = verify(args.root, args.suite_report)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(result, indent=2) + '\n')
+    print('DiskTest %s verification passed: %d checks' % (result['release'], result['check_count']))
+    print('Runtime SHA-256:', result['runtime_sha256'])
+    print('Physical qualification: not performed')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

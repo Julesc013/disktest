@@ -1,0 +1,131 @@
+# Settings, policy and authorization — 0.8.2
+
+There is one public workflow. The internal `inventory`, `read`, `metadata`, `hdd` and `ssd` scopes are implementation details, not a menu of competing procedures.
+
+## Optional settings navigation
+
+Settings are grouped under unnumbered **Test coverage**, **Run controls** and **Output** headings. Only selectable entries carry numbers. **0 — Return to plan** is separate and is the default when Enter is pressed. Each row shows its current value. Explanations and parameter prompts appear after selecting the relevant setting.
+
+| Group | Entries |
+|---|---|
+| Test coverage | 1 Self-tests; 2 Verified sample size; 3 Temporary partition; 4 Coverage / read performance; 5 Final SSD discard; 6 Individual steps |
+| Run controls | 7 Pause after stages; 8 Timing / deadlines; 9 Automatic investigation; 10 Temperature safeguards |
+| Output | 11 Display detail; 12 Log detail; 13 Progress display |
+
+A test-setting change refreshes the plan and invalidates applicable approval; a display-only change does not grant authority or enable logging. Required checks and cleanup remain enforced by the planner and executor.
+
+## Defaults and their purpose
+
+| Setting | Default | Meaning |
+|---|---|---|
+| Final Start | `no` | Enter never starts testing. |
+| File logging | Off / ask in wizard | No log file without selection. |
+| Display detail | `normal` | Key native SMART evidence and final command results, compact decisions and progress. |
+| File detail when logging | `debug` | Structured evidence and repeated probes retained independently of display. |
+| Color / progress | `auto` | Semantic ANSI foreground emphasis and one live progress row on supported terminals; readable plain fallback. |
+| Self-test | `short` | Fresh supported short test. Long tests require selection or policy/job need. |
+| HDD full coverage | One zero write plus persistence | No default second whole-device read. |
+| SSD full coverage | One complete logical read plus applicable samples | No default whole-device overwrite. |
+| Maximum sample / scratch | 1 GiB each | Clamped/aligned to the actual verified target/partition range. |
+| Final discard / detach | Off | Must be explicitly selected and independently eligible. |
+| Recovery | `auto` | Known alternatives and finite safe investigation; no reset, unlock, repair or ambiguous write retry. |
+| Diagnostic additional retries | 2, allowed 0–5 | Applies only where the code has a safe retry contract. |
+| SSD read engine | `auto` | Available validated `libaio`, otherwise synchronous `psync`; `io_uring` is explicit. |
+| Read queue depth | 0 = derive conservatively | Bounded to 1–64; synchronous path uses 1. Not an arbitrary multi-worker splitter. |
+| Heartbeat / live target observation | 15 s / 15 s | Status remains visible while the operation is monitored. Observation interval is bounded to 1–60 s. |
+| Established transfer stall budget | 300 s | Measures absence of forward transfer progress, excluding actual paused time; not a promise that kernel I/O can be killed. |
+| Idle cooling budget | 900 s total, inactive while safeguards are off | With safeguards enabled, wait only at idle boundaries and resume after fresh eligibility/temperature checks. Zero disables waiting, not the chosen threshold. |
+| Temperature safeguards | **Off** | Record temperatures without temperature-triggered waiting or interruption. Explicit `auto` uses 55 °C HDD / 70 °C SSD or a lower exposed trip threshold; a positive number supplies your own limit. These are workshop settings, not universal model ratings. |
+| Firmware self-test wait | Automatic | Reported estimate +50% +30 minutes, bounded from 4 hours to 7 days; no estimate uses 4 hours. An explicit timeout is never silently extended. |
+
+A deadline, heartbeat and ETA serve different purposes. A flush or firmware wait without useful progress shows elapsed state and remaining wait budget instead of an invented percentage or completion time. The exact values above are code defaults; physical tuning remains subject to the qualified bench and model.
+
+## Temperature configuration
+
+Use **settings → 10 Temperature safeguards** directly from plan review. Enter accepts the displayed setting. `off` leaves temperature control disabled and skips the cooling-budget question. `auto` or a positive Celsius number enables the guard and exposes the cumulative cooling budget. A settings change is included in the reviewed plan fingerprint.
+
+The CLI equivalents are `--max-temperature off`, `--max-temperature auto`, and `--max-temperature 65`. The last number is an example operator limit, not a recommendation for every model. `--cooldown-seconds 0` suppresses idle waiting when an enabled guard trips; it does not disable the threshold. The guard does not change drive firmware thresholds, cooling, PI, encryption or security settings.
+
+With safeguards off, the watchdog continues identity/consumer checks and deliberately does not depend on optional hwmon reads. Normal SMART/health reports retain temperatures and peak observations. No continuous thermal monitoring is claimed in this mode. Malformed or missing optional temperature data is printed as unavailable, not invented as zero and not allowed to invalidate otherwise complete media-health evidence. With safeguards enabled, loss of a required reading remains a hold.
+
+Only the exact decoded NVMe temperature-only critical flag follows this setting; mixed critical bits, media errors, missing required health evidence and other faults remain consequential. An unresolved firmware temperature warning at the final report produces `HOLD INCOMPLETE — THERMAL`. Explicit, complete, identity-bound clear final health can resolve a prior thermal-only event while preserving its history. A real earlier guard interruption does not become completed coverage merely because a later reading cools down.
+
+## Display and colors
+
+| Meaning | SGR code | Use |
+|---|---|---|
+| Important normal text | `1` | Target identity, planned/required work, clear labels. |
+| Cyan, bold | `1;36` | Section headings, questions, commands and current activity. |
+| Green, bold | `1;32` | Verified success/completion and explicitly resolved findings. |
+| Amber, bold | `1;33` | Unresolved restrictions, missing evidence and incomplete work. |
+| Red, bold | `1;31` | Erasure notices, prohibited effects, hazards and failures. |
+| Magenta, bold | `1;35` | Recovery and a explained change of path. |
+| Dim | `2` | Secondary timestamps/context and disabled optional choices. |
+
+These are native ANSI foreground roles, not hard-coded RGB backgrounds; the terminal chooses its palette. Every state also has text. Program emphasis does not rewrite the native SMART values. Native control bytes are escaped before display/logging, so a device string cannot inject terminal commands. The preview gallery supplies a dark terminal palette for illustration and records actual emitted colors.
+
+`readable` is the shortest display; `normal` is the default; `native` adds complete human-oriented diagnostic reports; `debug` adds structured replies and repeated probes. File levels are independent. `normal` and `native` file levels have the same human-output scope because files are not filtered by the terminal's compact diagnostic presentation.
+
+## Individual steps
+
+Use `--list-steps` for the registry and the interactive **edit** screen for applicability and typed parameters. IDs are stable:
+
+| Step | Effect / purpose | Adjustable local parameters |
+|---|---|---|
+| `baseline`, `post` | Initial/final evidence and assessment | No arbitrary command parameters |
+| `short`, `long` | Firmware self-test | `selftest_timeout`, `poll_seconds` |
+| `prepare` | Temporary GPT and verified scratch partition | `scratch_bytes` |
+| `front`, `tail` | Verified sample payload | `sample_bytes` |
+| `filesystem`, `teardown` | Temporary ext4 check / mandatory cleanup | Fixed validated command contract |
+| `zero`, `compare` | Full zero write / optional independent readback comparison | `timeout` |
+| `read` | Exact full logical read | `timeout`, `read_engine`, `read_depth` |
+| `discard` | Optional deallocation | `timeout` |
+| `remove` | Explicit local SCSI detach | Global exact slot/hotplug approval still required |
+
+`--set-step zero=off` leaves the original full-write requirement unmet. A useful read can be selected automatically, but it cannot earn write coverage. Turning a prohibited step on does not make it legal. Selecting preparation also obligates cleanup. Operation dependency and applicability checks run again when the plan is built and at execution boundaries.
+
+For a safe synthetic example of a per-step parameter:
+
+```sh
+python3 -I disktest.py --simulate sata-ssd --plan-only --step-param read.read_depth=4
+```
+
+## Preferences are convenience, never authority
+
+`preferences.example.json` uses schema 1 and is opt-in through `--preferences-file PATH`. Explicit CLI values override preferences. The allowed keys cover display/log detail, color, progress, recovery, timing, temperature safeguards, retries and read engine/depth. Use `"max_temperature": "off"`, `"auto"`, or a positive Celsius number. JSON null/Booleans are invalid. They cannot store a target, erasure permission, job approval, exception, step skip or identity override.
+
+Unknown fields, invalid ranges, duplicate JSON keys, non-finite values and unsupported schemas are rejected before device work. This is intentional; a typo must not silently select a different policy. Preference files are bounded regular files and checked for changes during reading.
+
+## Policy data is restrictive and attributable
+
+`policy.example.json` is a demonstration, not company approval. Its schema 1 stores policy ID, explanatory text, named sources, specialist platform routes and matching restrictions. A rule can match observed vendor/model/serial/firmware/protocol/transport/media, the audited OEM, intended platform or physical part number; supported prefix matching is explicit.
+
+Rules can narrow the permitted scope, forbid discard/removal, add requirements or direct the operator to a reviewed specialist environment. They cannot inject argv, call shell code, replace built-in routes, weaken mandatory identity/security/format protections, supply fake measurements or authorize an arbitrary brand bypass. New platform IDs use the reserved `site-` prefix.
+
+Validate without opening a target:
+
+```sh
+python3 -I disktest.py --policy-file policy.example.json --check-policy
+```
+
+The result prints the exact policy digest. Schema/trust validation establishes what file was interpreted; it does not ratify its business authority. Supply an explicit controlled policy file for company deployment. Retain its source revision and independent review. Do not replace source-code command contracts with an executable configuration language.
+
+An intended server platform and a required dedicated storage-array route are different. Permitted local technical work may proceed for a server part, while its intended-system acceptance stays open. EMC/Sun and actual dedicated-storage restrictions remain specialist routes. An unrecognized destination is not automatically treated as a compatible array or silently accepted.
+
+## Implemented exceptions
+
+The only erasure exception currently implemented is **`H-INACTIVE-LAYOUT`**: eligible inactive, non-encrypted storage-member metadata. Current ownership, unique target identity, usable geometry and all hard restrictions must still pass. The exception does not waive acceptance requirements, clear defects or certify company authorization.
+
+The interactive sequence is: choose the eligible finding; acknowledge the printed risk with default no; enter a nonempty authority/job reference and reason; type the exact verified serial/WWN followed by that reference; review the changed procedure; deliberately Start. Empty second confirmation cancels the exception.
+
+Argument mode accepts a bounded structured `--exception` JSON object with exactly `code`, `reference`, `reason`, `acknowledge:true` and `confirmation`. It additionally requires an exact `--expect-serial` or `--expect-id`. `--yes`, preferences and a copied log are not exception authority. Use the interactive workflow unless unattended authorization has been explicitly reviewed for that target.
+
+A record binds its affected operations, local actor, attested authority reference, target, material settings, policy and backend observations. It expires for a new Start after four hours. Once an unchanged reviewed run begins, in-memory activation remains valid for that same PID/UID/target/plan until the run ends, so a multi-hour full write can finish its exact tail and persistence. It is not saved, transferable or a crash-resume permission. Target or material plan changes require review again.
+
+There is no general policy/acceptance waiver engine and no `--force`. If a company-approved exception needs broader scope, implement and independently qualify a specific contract and its governance before exposing it. Until then, safe useful work and an explicit transfer/hold are the supported result.
+
+## Dependency and version handling
+
+`--doctor` reports the host/tool environment without target I/O. The ordinary families are smartmontools, util-linux/lsblk/blockdev/wipefs, GNU dd, fio, sg3_utils, nvme-cli, hdparm, parted/partprobe, e2fsprogs and udev utilities; only operations needing an available validated tool are enabled. Missing `partprobe` may use the validated `blockdev` refresh path; `mkfs.ext4` may use `mke2fs` with the same restricted semantics. Known read-only diagnostic option incompatibilities may use supported alternatives. No tool is downloaded or installed by the runtime.
+
+Record actual command versions and results during qualification. Current release validation is described in [the release notes](RELEASE_0.8.2.md); historical receipts do not qualify later source or utility versions. Availability is not proof that every legacy/newer version has the same options. Runtime capability probes and closed argv contracts do not replace physical validation or a published supported-host matrix.

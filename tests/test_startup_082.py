@@ -126,6 +126,23 @@ class StartupTests(unittest.TestCase):
         self.assertIn("operator declined; no workload executed", " ".join(run.stdout.split()))
         self.assertNotIn("FINAL CONCLUSION — PASS", run.stdout)
 
+    def test_ssd_finish_summary_tracks_selected_tail_and_discard_operations(self):
+        device = dc.SimRunner("sata-ssd").device
+        cases = (
+            (dc.Config(), True),
+            (dc.Config(step_overrides={"tail": "off"}), False),
+            (dc.Config(discard=True), False),
+            (dc.Config(discard=True, step_overrides={"discard": "off"}), True),
+        )
+        for config, residue_warning in cases:
+            with self.subTest(discard=config.discard, overrides=config.step_overrides):
+                policy = dc.derive_policy(device, config)
+                stream = io.StringIO()
+                dc.print_plan(device, config, policy, dc.build_plan(device, config, policy),
+                              dc.UI("never", stream))
+                self.assertEqual("SSD tail sample remains" in " ".join(stream.getvalue().split()),
+                                 residue_warning)
+
 
 if __name__ == "__main__":
     unittest.main()

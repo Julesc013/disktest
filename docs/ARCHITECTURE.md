@@ -1,0 +1,178 @@
+# Disktest 0.8.2 architecture and maintenance guide
+
+This guide describes the implementation in [disktest.py](../disktest.py). It uses searchable class and function names rather than line numbers, so ordinary edits do not invalidate navigation. The [diagnostics guide](DIAGNOSTICS_AND_LIMITS.md) explains what the evidence can establish; this document explains where those decisions happen and how to change them safely.
+
+## 1. What runs and what is separate
+
+The deployed runtime is one Python 3.8+ file using the Python standard library and Linux interfaces. It invokes installed native utilities through argument vectors. It does not require the test corpus, a Python package installation, a database, a daemon, an external service, or network access for normal execution.
+
+Optional JSON preferences and policy files are inputs, not executable extensions. The supplied examples are starting points to review, not implicit permission or company approval. Test fixtures, replay tools, preview generators, rendered terminal images, and release reports remain outside the runtime. Built-in synthetic scenarios are the exception: `SimRunner`, `SimProbe`, and their scenario data are embedded so the same file can demonstrate its planner, executor, and presentation without device I/O.
+
+| File area | Purpose | Loaded during an ordinary live run? |
+| --- | --- | --- |
+| `disktest.py` | Runtime, built-in restrictions/routes, command builders, simulation backend | Yes |
+| An explicitly selected preferences file | Display, recovery, timing, temperature safeguards, and read-performance defaults | Only when requested |
+| An explicitly selected policy file | Source-labelled restrictions, obligations, and specialist routes | Only when requested |
+| `tests/` and `tests/fixtures/` | Unit, process, integration, recorded-response, and synthetic tests | No |
+| `tools/replay_field08.py` | Produce the field-replay validation report | No |
+| `tests/generate_previews_08.py` and `previews/` | Execute synthetic sessions and show actual captured terminal output | No |
+| `docs/` and `evidence/` | Instructions, provenance, limits, and validation records | No |
+
+## 2. The main flow
+
+`main()` installs orderly termination handling. `_main()` owns the display and optional evidence-log lifetime, including final synchronization. `_run_main()` handles arguments, preferences, policy, discovery, the interactive review loop, approval, and entry into `Execution`.
+
+```mermaid
+flowchart TD
+    A["CLI, preferences and policy"] --> B["Probe identity and current state"]
+    B --> C["Evaluate permissions and requirements"]
+    C --> D["Review and edit concrete plan"]
+    D --> E["Bind deliberate approval"]
+    E --> F["Execution: fresh gates"]
+    F --> G["Runner: supervised operation"]
+    G --> H["Validate and retain evidence"]
+    H --> I["Next step or final assessment"]
+    I -->|"Permitted next step"| F
+    H -->|"Bounded permitted investigation"| F
+    I --> J["Disposition and next action"]
+```
+
+The diagram describes decision flow, not automatic permission to repeat a command. Every recovery branch has its own permitted effects and evidence conditions. Unknown write effects, changed identity, active consumers, or surviving workers do not take the normal continuation route.
+
+Interactive and argument-based invocations enter the same planner and executor. Public users do not choose an internal `hdd`, `ssd`, `metadata`, or `inventory` profile. Those names describe an automatically derived procedure family inside the code. Editing a step changes the proposed plan; it does not rewrite the facts about the disk or prove a skipped requirement.
+
+## 3. The objects and their authority
+
+| Object | What it holds | What it does not grant |
+| --- | --- | --- |
+| `Device`, `Child` | Observed identity, geometry, endpoints, children, current use, health, PI and security facts | Permission to write merely because a path exists |
+| `AdmissionFinding` | A stable code, category, explanation, affected operations, source, and hard/waivable scope | A generic override or a pass for missing evidence |
+| `Config` | Operator selections, expected identity, defaults, tool snapshot, reviewed parameters, and session attestations | Persistent authority from a preferences file |
+| `Policy` | Permitted family, blocked operations, fixed requirements, acceptance gaps, and explanatory notes | Hardware capability or completed test evidence |
+| `OperationSpec` | Code-owned operation identity, effect, dependencies, editable parameters, and executor handler | Arbitrary commands supplied by policy |
+| `Step` | One evaluated operation with its state, reason, dependencies, and required status | Successful completion before execution |
+| `CommandResult` | Exact requested arguments, status, output, timing, interruption and truncation facts | Success inferred from a zero return code alone |
+| `Outcome` | Completed stages, coverage, findings, health deltas, disposition flags, limitations, and final state | A warranty about future reliability or unobserved media |
+
+`Device.identity()` binds more than a serial: it includes observed capacity, logical/physical geometry, device number, Linux instance number, controller/namespace, known PI configuration, and known security fields. Fresh validation additionally checks protocol, transport, firmware, and relevant endpoint continuity. A short `/dev/sdX` name is never the lasting identity by itself.
+
+Three decisions deliberately remain separate:
+
+1. **Permission:** can this operation safely and legitimately be attempted now? `admission_findings()`, `hardware_policy()`, `derive_policy()`, and `operation_gate_reasons()` answer this.
+2. **Selection:** is the operation included in the reviewed procedure, and are its tools and prerequisites available? `operation_states()` and `build_plan()` answer this.
+3. **Acceptance:** was the original required evidence actually obtained? `plan_requirements()`, exact coverage checks, open findings, and `Execution.conclude()` answer this.
+
+A missing write tool may leave a useful read in the selected plan. It does not convert a required write into a completed read-equivalent test. A specialist intended-system requirement can remain an acceptance gap even where safe local observations are available.
+
+### Session exceptions are a separate, narrow permission record
+
+`exception_candidates()` currently exposes the eligible inactive, non-encrypted layout case (`H-INACTIVE-LAYOUT`). It is not a blanket exception engine for unknown health, active use, OEM restrictions, or preservation conflicts. `grant_exception()` requires a reason/reference, explicit risk acknowledgement, and a second confirmation naming the verified target and reference. The record is an operator attestation; the tool does not authenticate a company approval service.
+
+The attestation must still be valid when a new plan starts. `approve_plan()` activates it only for the same process/user, target, material settings, record, and approved plan. This allows an already authorized long write to finish without its start-time expiry interrupting the tail or flush. `Execution.execute()` clears activation on exit. Plan changes and new invocations need valid fresh review; no acceptance requirement is waived by the exception.
+
+## 4. Source navigation
+
+| Work area | Start with these symbols | Responsibility |
+| --- | --- | --- |
+| Invocation and review | `argument_parser`, `validate_config`, `audit_settings`, `_run_main`, `main` | User input, default selection, work-order review, plan loop, entry/exit |
+| Presentation | `UI`, `display_cells`, `wrap_cells`, `print_device_card`, `print_plan`, `print_command_detail` | Semantic emphasis, responsive width, prompts, progress, native evidence |
+| Optional log | `EvidenceLog`, `log_directory_guard`, `checkpoint_log`, `configure_logging` | Safe file creation, backing-storage checks, bounded writer supervision, record finalization |
+| Native process control | `Runner`, `supervised_io`, `owned_group_states`, `FioJSONStream` | Launch, output draining, progress, deadlines, pause/cancel, worker exit, local blocking I/O |
+| Local coordination | `Ownership`, `OwnershipSet`, `collect_target_state` | Cooperative leases and fresh target/consumer observations |
+| Discovery | `Probe.discover`, `Probe._discover`, `Probe._enrich`, `Probe.revalidate` | Kernel, native tool and current-use observations; cross-checks |
+| Health and continuity | `Probe._smart`, `smart_response`, `decode_health`, `compare_health`, `validate_smart_binding` | SMART query recovery, parsing, units, identity/protection continuity, health deltas |
+| Protection and security | `protection_observation`, `security_observation`, `compare_security`, `block_geometry_reason` | Preserve known configuration and reject contradictory observations |
+| Admission and exceptions | `scope_admission_findings`, `admission_findings`, `exception_candidates`, `grant_exception`, `validate_exception` | Operation-specific restrictions and tightly scoped session attestations |
+| Policy and routes | `validate_policy_document`, `read_policy_file`, `routing_decision`, `derive_policy` | Reviewed source data, intended-system requirements, restrictive rules |
+| Planning | `OPERATIONS`, `operation_states`, `plan_requirements`, `build_plan`, `command_plan` | One evaluated sequence, visible omissions, independent obligations, command preview |
+| Approval binding | `plan_fingerprint`, `approve_plan`, `validate_approved_plan` | Bind the reviewed target, effects, ranges, settings, backends, and obligations |
+| Command construction | `smart_command`, `fio_commands`, `zero_command`, `discard_command`, `flush_commands`, `step_command_rows` | Exact tool-specific argument vectors and preview rows |
+| Command preservation | `validate_command_contract`, `command_effect`, `command_failure_kind` | Reject forbidden storage options/effects and classify known command failures |
+| Execution and result | `Execution` | Gates, dispatch, verified coverage, bounded investigation, conclusion and summary |
+| Safe demonstration | `SCENARIOS`, `simulated_device`, `SimRunner`, `SimProbe` | Synthetic observations and command responses through the common workflow |
+
+## 5. How a reviewed operation becomes a command
+
+`OPERATIONS` and `OPERATION_BY_KEY` describe named operations. `operation_states()` combines the applicable family, operator selections, restrictions, required evidence, available tools, and dependencies. It retains the reasons for OFF, BLOCKED, PROHIBITED, or UNSUPPORTED operations. `build_plan()` selects the ON rows. `command_plan()` and `step_command_rows()` produce the reviewable command descriptions using the same command builders used by execution.
+
+`plan_fingerprint()` hashes the material facts and plan: identity, geometry, policy digest, exceptions, acceptance obligations, selected effects, parameters, backend choices, and generated command arguments. `approve_plan()` binds that review. `validate_approved_plan()` detects material changes before continued work. `step_config()` creates operation-local settings without changing the approved base configuration's authority.
+
+`Execution.preflight()` checks authorization and actual dependencies, obtains or retains ownership, establishes current autonomous-test state, and opens the permitted target. `Execution.execute()` dispatches through `run_operation()` to the registry's named handler. It tracks completion separately from whether a command merely ran.
+
+At each relevant boundary, `Execution.gate()` checks the approved plan, fresh device binding, use, operation-specific permission, health and explicitly enabled temperature safeguards. Temperature controls default off in 0.8.2; normal health reports still provide observations. Long work also calls `watch_target()` through the runner's monitoring hook. `pin()` verifies the opened block-device descriptor and passes its `/proc/self/fd/...` path to supported native operations; the implementation still rechecks identity because tools may reopen that path.
+
+`Runner.run()` checks the built-in command preservation contract, resolves the program through `SAFE_PATH`, records an argument vector, and starts a private process session with a constrained environment. It does not use shell evaluation. The command contract has explicit grammars for configuration-capable storage utilities; it is an additional guard, not a security sandbox for arbitrary Python code. The workflow constructs commands only through trusted code-owned builders.
+
+Completion validators then inspect the actual result. `fio_coverage()`, `parse_fio_result()`, `dd_completion_text()`, range checks, and the operation handler determine what can be credited. `merge_ranges()` unions verified byte intervals, so repeated or overlapping work does not inflate coverage. Device-scoped persistence barriers are recorded separately from bytes accepted by a writer. No global `sync` substitutes for a target-specific persistence result.
+
+## 6. Concurrency, interruption, and evidence
+
+Separate invocations may work on independent eligible devices. `OwnershipSet` acquires nonblocking leases progressively: kernel endpoint, physical path, controller where applicable, canonical unit identity, and the compatible legacy physical key. Aliases contend for the same relevant identity; NVMe namespaces share controller ownership. The legacy `/run/drivecheck` lock namespace is intentional so renamed releases still coordinate.
+
+Leases are local cooperative controls. They cannot stop an unrelated privileged program or another host from accessing shared storage. `Probe.revalidate()` and `collect_target_state()` add current mount, holder, swap, management-endpoint, and process-consumer checks. These observations narrow the race window; they are not an external reservation system. No global disk roster is assumed stable while other devices appear or disappear.
+
+`Runner` supervises commands and `supervised_io()` isolates potentially blocking local operations in child processes. Ownership descriptors are inherited deliberately, and the supervisor checks owned process-group state rather than trusting closed output pipes as proof of exit. An uninterruptible kernel task may remain alive after signals; the tool must preserve containment and ownership rather than claim it stopped.
+
+Interactive Ctrl-C requests a status/pause decision. A stoppable transfer worker can be suspended and resumed as the same worker, preserving progress; a boundary-only metadata operation may finish its current command before presenting the decision. Firmware self-tests are autonomous and cannot be truthfully described as paused merely because host polling pauses. Skip/cancel wait for the required worker state, retain missing coverage, and do not roll back partially applied changes. Noninteractive interruption cancels without waiting for an impossible prompt.
+
+`UI` owns terminal rendering. `EvidenceLog` owns a separate optional record with independent verbosity and supervised file I/O. Evidence location is checked against target and backing storage; a failed requested audit sink blocks later native work. `_main()` only reports successful log synchronization after close completes. Truncated or malformed machine responses cannot establish the facts that require their complete contents.
+
+`Execution.finding()`, `resolve_finding()`, `open_findings()`, and `open_notices()` retain issues and their specific closure. `record_thermal_health()` separates a recorded firmware thermal event from an enabled guard interruption; only complete explicit final health can close the former. `runtime_smart_issues_allowed()` recognizes only the exact thermal-only status allowed by the chosen setting. `conclude()` applies safety/media/thermal/path dispositions and then checks requirements and remaining unresolved evidence. `summary()` explains coverage, stages, health changes, final state, disposition, and next action. A normal policy restriction is context, not a repaired fault.
+
+## 7. Extending the tool without adding another decision system
+
+### A display or performance preference
+
+Extend the typed parser and appropriate choice/range definitions, then the CLI/editor path. Preferences must remain unable to persist a target, destructive consent, a procedure skip, or an exception. Add a test that an invalid value is rejected before device work and a test that changing a presentation-only value does not grant new effects.
+
+### A company rule or specialist destination
+
+Use the policy schema when the change is a fact or restriction: source and revision, match criteria, required checks, a more restrictive scope, deallocation/removal prohibition, or a manual destination. `validate_policy_document()` rejects unknown fields, executable expressions, and permissive route changes. Policy files can restrict or require evidence; they cannot introduce new native commands, override hard preservation rules, or turn a manual route into generic Linux permission.
+
+Changing a built-in HP/HPE, EMC, Sun, protection, or security rule needs an explicit source review and code/tests where the current implementation owns that rule. A source-labelled business restriction should not be presented as a universal physical property of every product carrying that brand.
+
+### A newly understood response or diagnostic alternative
+
+Keep the original captured response and its provenance. Add a parser test that preserves units, missing values, exact status, identity, and malformed/contradictory cases. Put classification in the health/diagnostic layer. Add a narrow alternative only when its effects, target binding, command syntax, completion evidence, timeout, and failure handling are established. Preserve the first failure and prove the exact condition the alternative resolves. A generic healthy follow-up must not clear an unrelated problem.
+
+### A new operation or backend
+
+1. Define the operation's effect, prerequisites, parameters, and required evidence in code. Add an `OperationSpec` only for a genuinely new operation; use a backend for an equivalent implementation of an existing one.
+2. Implement the exact argument builder and extend `validate_command_contract()` only for those reviewed forms. Explicitly reject dangerous adjacent forms.
+3. Add capability checks, tool identity/features, exact bounds/alignment, and the command preview. Do not use an actual write as a capability probe.
+4. Implement completion validation, partial-effect handling, target gates, persistence where required, and bounded recovery. Unknown effects must not launch another writer.
+5. Update operation tool requirements, selection/dependency logic, approval fingerprint inputs, dispatch, and summaries where applicable. Check preview and execution agree.
+6. Add both positive and negative tests: an eligible case really runs, prohibited effects do not reach process launch, missing evidence cannot pass, target replacement and interruption retain containment, and recorded fixtures are not repurposed into invented responses.
+7. Run the release suite and actual synthetic previews. Add native disposable-file checks where meaningful. Any new physical transport/protection behavior needs representative hardware qualification before being advertised as supported.
+
+Do not add a model to a broad success allowlist to make a failing case pass. Fix the smallest evidenced observation, capability, or permission rule. If the required operation remains unsupported, improve the diagnostic result and handoff instead.
+
+## 8. Structural debt that remains
+
+The single-file deployment is convenient, but it is not a claim that all internal boundaries are ideal.
+
+| Existing debt | Practical consequence | Appropriate future change |
+| --- | --- | --- |
+| Large `Execution` and `Probe` classes | Gates, decoding, workflow, recovery, and presentation are close together; a new fast-return branch can accidentally omit a boundary check | Extract small observation, executor, and assessment components behind the existing tested entry points; keep one approval model |
+| Operation metadata is centralized only in part | Tool requirements, command preview, builders, and handlers still span explicit functions | Consolidate into typed backend contracts gradually, retaining golden preview-versus-execution and effect tests |
+| Some legacy reason/warning lists remain | `_scoped_legacy_reason()` classifies recognized legacy text; verdict compatibility still needs `open_notices()` | Migrate producers to stable finding codes and typed evidence, retaining unknown findings as holds |
+| Runtime findings and several evidence records are dictionaries | State names and field shapes are checked in code rather than all enforced by dataclass types | Introduce validated result/finding types without discarding the audit trail |
+| CLI, global settings, and per-step metadata are not generated entirely from one schema | A new option can require changes in multiple places | Extend the shared schema and regression checks; avoid storing authorization as a default |
+| Protocol parsing and recovery remain inside a large file | Native version quirks are easy to scatter | Keep exact parser fixtures and source references; extract protocol adapters when their interfaces are stable |
+| In-memory outcomes and text logs are not a restart ledger | A saved log cannot authorize automatic continuation after a crash | Add a separately reviewed, identity-bound resumable state design only with explicit recovery semantics |
+| Built-in rule data and synthetic scenarios live beside runtime code | The file is larger and some source updates require a release | A reproducible development-module-to-single-file build could improve maintenance while retaining one-file deployment |
+
+These are maintainability improvements, not reasons to weaken existing gates or rewrite tested supervision in one large change. The imported dataclasses and standard-library functions do not themselves enforce correctness; the contracts and positive/negative tests carry that responsibility.
+
+## 9. Features deliberately not claimed in 0.8
+
+- **Native unusual-format surface I/O:** native identity/capacity diagnostics can be useful where the ordinary block path is unavailable. A validated `sg` surface reader for unusual formats is not provided. A numeric sector-size match alone does not prove a usable Linux path.
+- **Native deallocation alternatives:** no automatic SCSI UNMAP or NVMe DSM fallback after a failed `blkdiscard`; no speculative second mutation after ambiguous effects.
+- **Complete PI and encryption qualification:** known observed configuration is bound and preservation is enforced. The script does not verify every end-to-end protection tag path or decode every vendor's security/encryption mechanism.
+- **Segmented multi-worker reads:** fio queue depth and supported asynchronous read engines are implemented. Splitting one disk into concurrently managed worker sections is deferred; the fio contract uses one job.
+- **Unlimited parallel throughput:** independent jobs coordinate local ownership, but there is no global HBA bandwidth, power, thermal, queue, or admission scheduler. Queue-depth limits do not prove arbitrary numbers of disks are safe for a particular host.
+- **External ownership and remote orchestration:** no cross-host persistent reservation manager, automated array lifecycle, SSH execution, or controller reset. Handoff routes are instructions.
+- **Automatic crash resume or rollback:** session approvals and exceptions are not reusable across a restart. Interrupted mutations require fresh observation and review.
+- **Universal vintage/media coverage:** optical, tape, SD/MMC, opaque RAID volumes, and all historic transport/tool combinations are not certified by the ordinary local disk procedure.
+
+The release reports distinguish software validation from the remaining physical/company acceptance work. This distinction is part of the architecture: unsupported facts remain unknown, and useful safe diagnostics do not become an invented qualification pass.

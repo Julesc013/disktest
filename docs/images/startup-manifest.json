@@ -1,0 +1,162 @@
+{
+  "program_version": "0.8.2",
+  "captured_at": "2026-12-02T09:49:20.336299+00:00",
+  "source_sha256": "ddfe472aff07f8f86fbb8a470deee0bcfafea3be97a5fa2f3a574772132cb2c5",
+  "hardware": "synthetic fixtures; no real disk commands or workload",
+  "method": "Actual PTY bytes replayed by the retained terminal-cell renderer",
+  "reproduce": "python3 tools/capture_startup.py",
+  "generator_inputs": {
+    "tools/capture_startup.py": "6889bad33fac7d0340304aa353389c25fdfe15d8db6cf467bd9193e66017dbe2",
+    "tests/generate_previews_07.py": "15b8c060408a8a9a505265507af62ec1112407f24b4c84e37bba5ed3cfa12701",
+    "tests/generate_previews_06.py": "482146652e8d0df7611b4a8afffa6b5921c27196b2b11f3ea3a5f805f4428ded",
+    "tests/generate_mock_buffers.py": "f4b93ab1875effba18c971cc0588595bb4f86c36923193de8b97445bd30cd219"
+  },
+  "cases": [
+    {
+      "columns": 80,
+      "rows": 24,
+      "exit_status": 130,
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "/workspace/scratch/727a4f0bd6a2/disktest/disktest.py",
+        "--simulate",
+        "sata-hdd",
+        "--color",
+        "auto",
+        "--progress",
+        "auto",
+        "--interactive",
+        "--output",
+        "readable",
+        "--no-log"
+      ],
+      "prompts": [
+        {
+          "prompt": "Device (for example sda or nvme0n1) [/dev/sdz]:",
+          "answer": "",
+          "byte_offset": 289
+        },
+        {
+          "prompt": "Does this model and serial match your drive [yes] (yes/no):",
+          "answer": "",
+          "byte_offset": 1319
+        },
+        {
+          "prompt": "Brand/OEM on the physical label [SIMVENDOR]:",
+          "answer": "",
+          "byte_offset": 1439
+        },
+        {
+          "prompt": "Are all these work-order checks complete [unsure] (yes/no/unsure):",
+          "answer": "yes",
+          "byte_offset": 3163
+        },
+        {
+          "prompt": "Start this procedure [no]:",
+          "answer": "settings",
+          "byte_offset": 3523
+        },
+        {
+          "prompt": "Setting [0]:",
+          "answer": "",
+          "byte_offset": 4630
+        },
+        {
+          "prompt": "Start this procedure [no]:",
+          "answer": "no",
+          "byte_offset": 6161
+        }
+      ],
+      "files": [
+        {
+          "file": "settings-80x24.png",
+          "sha256": "a8b36a27c70ab9f86d88bab0fcd7049cd518e2d2b57a9b7a96ed9e5f05bb3d4a",
+          "bytes": 59108
+        },
+        {
+          "file": "plan-80x24.png",
+          "sha256": "b186d5bf1c001903dd2c1e6f94d36077cf3d53ca625b19d7fe5c47189579f48f",
+          "bytes": 72075
+        },
+        {
+          "file": "work-order-80x24.png",
+          "sha256": "41f9535d26ed9a9e4e5c24435e6ff50f75324c88a2f0d0f1ed3361b62fb800c8",
+          "bytes": 77588
+        },
+        {
+          "file": "startup-80x24.ansi.txt",
+          "sha256": "4e7a6e46d6b7ab9d489c4aebe608f0ef029d47a1eaf2363928a5b6b260aedd23",
+          "bytes": 6351
+        }
+      ]
+    },
+    {
+      "columns": 40,
+      "rows": 24,
+      "exit_status": 130,
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "/workspace/scratch/727a4f0bd6a2/disktest/disktest.py",
+        "--simulate",
+        "sata-hdd",
+        "--color",
+        "auto",
+        "--progress",
+        "auto",
+        "--interactive",
+        "--output",
+        "readable",
+        "--no-log"
+      ],
+      "prompts": [
+        {
+          "prompt": "Device (for example sda or nvme0n1) [/dev/sdz]:",
+          "answer": "",
+          "byte_offset": 281
+        },
+        {
+          "prompt": "Does this model and serial match your drive [yes] (yes/no):",
+          "answer": "",
+          "byte_offset": 1329
+        },
+        {
+          "prompt": "Brand/OEM on the physical label [SIMVENDOR]:",
+          "answer": "",
+          "byte_offset": 1451
+        },
+        {
+          "prompt": "Are all these work-order checks complete [unsure] (yes/no/unsure):",
+          "answer": "yes",
+          "byte_offset": 3262
+        },
+        {
+          "prompt": "Start this procedure [no]:",
+          "answer": "settings",
+          "byte_offset": 3636
+        },
+        {
+          "prompt": "Setting [0]:",
+          "answer": "",
+          "byte_offset": 4654
+        },
+        {
+          "prompt": "Start this procedure [no]:",
+          "answer": "no",
+          "byte_offset": 6283
+        }
+      ],
+      "files": [
+        {
+          "file": "settings-40x24.png",
+          "sha256": "ee3c77c13caf97febc2e05ffa62a5e34dd9907856cc440bab047888d6bf5fc8b",
+          "bytes": 38676
+        },
+        {
+          "file": "startup-40x24.ansi.txt",
+          "sha256": "cac86a017d8d171768c370b1ab065e318962e0a909c214d1da2d3306ac42998b",
+          "bytes": 6468
+        }
+      ]
+    }
+  ]
+}

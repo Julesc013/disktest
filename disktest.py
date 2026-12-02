@@ -6994,7 +6994,7 @@ def print_plan(device, config, policy, steps, ui, commands=False):
             ui.field("Self-test", "%s unsupported: %s" % (row.key, row.reason), role="warning")
     if "teardown" in selected_keys:
         ui.field("Finish", "No recognized partition/filesystem signatures" +
-            ("; SSD tail sample remains" if policy.profile == "ssd" and not config.discard else ""))
+            ("; SSD tail sample remains" if "tail" in selected_keys and "discard" not in selected_keys else ""))
     if "discard" in selected_keys:
         ui.text("Final discard releases SSD blocks; it is not secure erase.", role="warning")
     if device.telemetry_limitations:

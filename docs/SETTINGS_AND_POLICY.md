@@ -1,4 +1,4 @@
-# Settings, policy and authorization — 0.8.2
+# Settings, policy and authorization — 0.8.3
 
 There is one public workflow. The internal `inventory`, `read`, `metadata`, `hdd` and `ssd` scopes are implementation details, not a menu of competing procedures.
 
@@ -128,4 +128,4 @@ There is no general policy/acceptance waiver engine and no `--force`. If a compa
 
 `--doctor` reports the host/tool environment without target I/O. The ordinary families are smartmontools, util-linux/lsblk/blockdev/wipefs, GNU dd, fio, sg3_utils, nvme-cli, hdparm, parted/partprobe, e2fsprogs and udev utilities; only operations needing an available validated tool are enabled. Missing `partprobe` may use the validated `blockdev` refresh path; `mkfs.ext4` may use `mke2fs` with the same restricted semantics. Known read-only diagnostic option incompatibilities may use supported alternatives. No tool is downloaded or installed by the runtime.
 
-Record actual command versions and results during qualification. Current release validation is described in [the release notes](RELEASE_0.8.2.md); historical receipts do not qualify later source or utility versions. Availability is not proof that every legacy/newer version has the same options. Runtime capability probes and closed argv contracts do not replace physical validation or a published supported-host matrix.
+Record actual command versions and results during qualification. Current release validation is described in [the release notes](RELEASE_0.8.3.md); historical receipts do not qualify later source or utility versions. Availability is not proof that every legacy/newer version has the same options. Runtime capability probes and closed argv contracts do not replace physical validation or a published supported-host matrix.

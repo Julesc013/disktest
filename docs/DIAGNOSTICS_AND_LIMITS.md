@@ -69,7 +69,7 @@ The release validation report identifies the interpreters and checks actually ru
 - [systemd journal fields](https://www.freedesktop.org/software/systemd/man/253/systemd.journal-fields.html): cursor, monotonic timestamp, and boot identity.
 - [journalctl options](https://www.freedesktop.org/software/systemd/man/256/journalctl.html): boot selection, cursor boundaries, and structured output.
 
-## 0.8.2 thermal observations and continuity
+## Thermal observations and continuity
 
 Temperature safeguards default off. A numeric temperature or exact NVMe temperature-only critical flag does not by itself interrupt otherwise authorized work in off mode. Optional missing/malformed temperature data is retained separately. A firmware thermal warning still affects final qualification until a complete explicit clear final report resolves it; mixed critical bits and other faults keep their existing handling.
 

@@ -1,0 +1,52 @@
+# DiskTest support envelope
+
+This matrix describes the software implemented in 0.8.3. **Physical qualification of the workshop's hardware remains pending** until completed records name the bench, controller/firmware, tools, target classes and results. A technical PASS applies to the selected procedure and obtained evidence; it is not a guarantee of future reliability or acceptance by an intended storage system.
+
+## Runtime and deployment
+
+| Area | Implemented scope | Boundary |
+| --- | --- | --- |
+| Host | Linux, standard-library Python 3.8 or newer, a trusted root-owned installation and installed native utilities | Executed interpreter/tool versions are those in the release receipt; syntax compatibility does not certify every OS/tool combination |
+| Deployment | One runtime file; no daemon, service, database, network access or Python package installation needed for ordinary use | Development tests, screenshot rendering and release tooling have separate dependencies |
+| Operator interfaces | Interactive review, explicit command-line invocation, plan-only review, target-free doctor, synthetic demonstration | No GUI, remote array orchestration or automatic package installation |
+| Configuration | Typed optional preferences and restrictive, source-labelled JSON policy | Preferences cannot persist approval, target identity, exceptions or destructive consent; policy cannot add native commands or override hard gates |
+| Concurrency | Separate independent-device processes; cooperative local endpoint, identity and relevant controller ownership | No remote fencing or global HBA queue/power/thermal/bandwidth scheduler; actual safe concurrency is a bench measurement |
+| Evidence | Exact command results, recorded provenance, optional independent logs, separate required/completed coverage and source-bound release reports | Command metadata is not cryptographic executable attestation; unknown versions remain unknown; logs do not authorize crash resume |
+
+## Device and connection paths
+
+| Class or condition | Available procedure | Required observations and restrictions | Evidence still needed on the bench |
+| --- | --- | --- | --- |
+| Ordinary ATA/SATA rotating disk | Applicable metadata/sample work, supported short self-test, one full zero write with persistence | Verified ordinary block endpoint, exact bounds, no active use, consistent identity/security/geometry and deliberate erasure permission | Actual adapter/HBA path, native final reports and completed/persisted byte counts |
+| ATA/SATA SSD | Applicable metadata and bounded compared samples plus one full logical read | Same admission checks; final discard is opt-in and must be permitted | Actual SATA-behind-SAS/bridge telemetry, sample/read completion, cache and discard behavior where selected |
+| Native SCSI/SAS HDD or SSD | Media-appropriate local procedure, supported native health/self-test observations and device-scoped synchronization | Actual block/management endpoint binding, native/kernel geometry and any protection configuration must agree | Real sense/log variants, firmware, HBA and synchronization behavior |
+| NVMe namespace | Explicit namespace/controller binding, permitted samples/full read and namespace-bound synchronization | Correct NSID/controller and geometry; shared controller ownership; supported tool features and self-test capability | Actual namespace sharing, async engine, firmware and exact tail behavior |
+| HPE-restricted media | Permitted metadata/read work and available diagnostics | No payload writes or deallocation, including after an inactive-layout exception | Actual permitted stages and intended-system requirements; the software rule is not a substitute for company acceptance |
+| EMC/Sun or explicit specialist route | Supported identity/health diagnostics and transfer guidance | No local formatting, low-level conversion or blanket generic qualification | The separately approved specialist/destination-system procedure |
+| USB bridge | Only what authoritative identity, telemetry and the exposed endpoint support | Opaque or inconsistent passthrough remains limited or diagnostic-only | The exact bridge/firmware/transport combination; the limited fixture does not certify all USB devices |
+| Unknown media type with verified block geometry | Safe read-only fallback and supported diagnostics | No automatic payload or metadata mutation based on guessed media type | Reliable classification if a different procedure is required |
+| Inactive encrypted container | Permitted nonmutating reads/diagnostics | Preserve encryption metadata; no generic erasure exception, unlock, rekey or reset | Actual configuration and the authorized preservation requirement |
+| ATA locked or unresolved security state | Scoped restricted or diagnostic-only behavior | Do not infer unlocked state or send security setters; exposed ATA fields are separate from unseen TCG keys | Actual state and an independently authorized specialist workflow |
+| Inactive non-encrypted array/member metadata | Read-only by default; eligible scoped erasure exception only after explicit review | Current-use checks and double confirmation remain required; no exception for active storage or hard OEM/protection restrictions | Actual inactive membership and valid work-order/exception authority |
+| Active/mounted/swap/held/system target | Affected operations refused before work | No broad `yes`, exception or forced process termination bypasses current use | Resolve the actual consumer outside the procedure and perform fresh discovery/review |
+
+## Geometry, protection and workload semantics
+
+The program uses capability and observed endpoint conditions rather than assuming that a sector-size label alone establishes a usable path. Native capacity, Linux logical/physical data geometry and separate protection metadata retain their own units.
+
+| Feature | Software behavior | Claim excluded |
+| --- | --- | --- |
+| Conventional and corroborated power-of-two block geometry | Exact aligned ranges and tails through the verified Linux block path; physical 8 KiB is not a blanket prohibition | Every large-logical-sector/backend combination is supported |
+| Unexposed 520/528 or sg-only native format | Bounded useful diagnostics and handoff without conversion | Active native surface I/O through a new generic SCSI reader |
+| Reported PI type/length and kernel integrity controls | Bind known values to identity and revalidate preservation | Complete generation, transport and verification of end-to-end protection tags |
+| ATA security observations | Preserve known enabled/locked/frozen/raw fields and reject contradictory or changed evidence | Complete TCG/Opal key, locking-range or encryption validation |
+| Full zero write | Exact accepted and persisted bytes are accounted separately | Independent readback, secure sanitization or hidden-media coverage |
+| Full read | One exact read stream; a supported asynchronous engine may use an equivalent read-only fallback | Full payload write, independently measured optimal queue depth or parallel segmented reads |
+| Optional discard | Exact approved range through the existing `blkdiscard` contract, no outward rounding or forced alternative | Sanitization, automatic SCSI UNMAP/NVMe DSM retry or proof of physical zeroes |
+| Interruption | Owned-worker pause/resume where possible; truthful boundary/firmware semantics; quiescence before conflicting work | Guaranteed kernel D-state exit, destructive rollback or automatic crash resume |
+
+## Release evidence and acceptance
+
+The [qualification guide](QUALIFICATION_0.8.3.md) links every physical checklist item to software evidence and explains what the evidence cannot replace. The [requirements crosswalk](REQUIREMENTS_CROSSWALK.md) retains all inherited IDs with current scope and residuals. The permanent release validation asset records the checks actually run against the packaged version.
+
+Physical compatibility should be advertised only for completed rows in a named bench record. Keep untested hardware classes explicit, preserve unresolved observations, and update the support record after a relevant runtime, kernel, utility, controller or firmware change.

@@ -1,4 +1,4 @@
-# Linux workshop procedure — Disktest 0.8.2
+# Linux workshop procedure — Disktest 0.8.3
 
 This is the human-readable procedure implemented by the supplied runtime. It is one procedure with operation-specific applicability. Exact commands are generated from the measured device and available backends; select **commands** in the review screen to inspect them. A manual substitution must satisfy the same identity, range, effect and evidence requirements.
 

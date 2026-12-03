@@ -1,10 +1,10 @@
 
-DISKTEST 0.8.3 | SIMULATION - no real device access
----------------------------------------------------
-2026-12-03 11:29:05 AEDT
+DISKTEST 0.8.4-dev.1 | SIMULATION - no real device access
+---------------------------------------------------------
+2026-12-03 16:26:09 AEDT
 SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
 Device (for example sda or nvme0n1) [/dev/sdz]: 
-[11:29:05] Checking identity, sector format, health and whether the drive is in
+[16:26:09] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -142,5 +142,5 @@ yes Start | no Exit (Enter) | settings | edit | commands
 More: investigate / exceptions / back | ? help
 Start this procedure [no]: no
 Declined. No qualification stage executed.
-[11:29:05] FINAL CONCLUSION — NOT STARTED — operator declined; no workload
+[16:26:09] FINAL CONCLUSION — NOT STARTED — operator declined; no workload
            executed

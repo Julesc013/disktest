@@ -1,10 +1,10 @@
 
-DISKTEST 0.8.3 | SIMULATION - no real de
+DISKTEST 0.8.4-dev.1 | SIMULATION - no r
 ----------------------------------------
-2026-12-03 11:29:10 AEDT
+2026-12-03 16:26:14 AEDT
 SYNTHETIC: 512e ATA/SATA HDD; metadata, 
 Device (for example sda or nvme0n1) [/de
-[11:29:10] Checking identity, sector
+[16:26:14] Checking identity, sector
   format, health and whether the drive
   is in use...
 

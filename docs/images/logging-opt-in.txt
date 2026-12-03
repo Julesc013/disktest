@@ -1,10 +1,10 @@
 
-DISKTEST 0.8.3 | SIMULATION - no real device access
----------------------------------------------------
-2026-12-03 11:29:08 AEDT
+DISKTEST 0.8.4-dev.1 | SIMULATION - no real device access
+---------------------------------------------------------
+2026-12-03 16:26:12 AEDT
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Device (for example sda or nvme0n1) [/dev/sdz]: 
-[11:29:08] Checking identity, sector format, health and whether the drive is in
+[16:26:12] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -33,8 +33,8 @@ Choose storage outside the disk being tested.
 Log destination
 [/workspace/scratch/f30a99b24f8a/disktest/SIMVENDOR_SIMULATED_WORKSHOP_HDD_SIM-S
 ATA-HDD.log.txt]
-> /tmp/disktest-captures-wpuar916/logging-opt-in/synthetic-session.log.txt
-  Log:       /tmp/disktest-captures-wpuar916/logging-opt-in/synthetic-session.lo
+> /tmp/disktest-captures-rwkopm81/logging-opt-in/synthetic-session.log.txt
+  Log:       /tmp/disktest-captures-rwkopm81/logging-opt-in/synthetic-session.lo
              g.txt
   Log detail: debug (independent of the display)
 
@@ -73,8 +73,8 @@ yes Start | no Exit (Enter) | settings | edit | commands
 More: investigate / exceptions / back | ? help
 Start this procedure [no]: no
 Declined. No qualification stage executed.
-[11:29:08] FINAL CONCLUSION — NOT STARTED — operator declined; no workload
+[16:26:12] FINAL CONCLUSION — NOT STARTED — operator declined; no workload
            executed
-[11:29:08] Log saved and synchronized:
-           /tmp/disktest-captures-wpuar916/logging-opt-in/synthetic-session.log.
+[16:26:12] Log saved and synchronized:
+           /tmp/disktest-captures-rwkopm81/logging-opt-in/synthetic-session.log.
            txt

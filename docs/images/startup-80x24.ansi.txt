@@ -1,10 +1,10 @@
 
-[1;36mDISKTEST 0.8.3 | SIMULATION - no real device access[0m
-[2m---------------------------------------------------[0m
-[2m2026-12-03 11:28:57 AEDT[0m
+[1;36mDISKTEST 0.8.4-dev.1 | SIMULATION - no real device access[0m
+[2m---------------------------------------------------------[0m
+[2m2026-12-03 16:26:01 AEDT[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 [1;36mDevice (for example sda or nvme0n1) [/dev/sdz]: [0m
-[2m[11:28:57] [0mChecking identity, sector format, health and whether the drive is in
+[2m[16:26:01] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -92,5 +92,5 @@ Use the carrier/label brand; Enter keeps the detected value.
 [2mMore: investigate / exceptions / back | ? help[0m
 [1;36mStart this procedure [no]: [0mno
 Declined. No qualification stage executed.
-[2m[11:28:57] [0m[1;33m[0m[1;33mFINAL CONCLUSION — NOT STARTED — operator declined; no workload[0m
+[2m[16:26:01] [0m[1;33m[0m[1;33mFINAL CONCLUSION — NOT STARTED — operator declined; no workload[0m
 [1;33m           executed[0m

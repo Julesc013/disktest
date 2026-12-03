@@ -9,8 +9,8 @@ Choose storage outside the disk being tested.
 Log destination
 [/workspace/scratch/f30a99b24f8a/disktest/SIMVENDOR_SIMULATED_WORKSHOP_HDD_SIM-S
 ATA-HDD.log.txt]
-> /tmp/disktest-captures-wpuar916/logging-opt-in/synthetic-session.log.txt
-  Log:       /tmp/disktest-captures-wpuar916/logging-opt-in/synthetic-session.lo
+> /tmp/disktest-captures-rwkopm81/logging-opt-in/synthetic-session.log.txt
+  Log:       /tmp/disktest-captures-rwkopm81/logging-opt-in/synthetic-session.lo
              g.txt
   Log detail: debug (independent of the display)
 

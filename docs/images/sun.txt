@@ -1,9 +1,9 @@
 
-DISKTEST 0.8.3 | SIMULATION - no real device access
----------------------------------------------------
-2026-12-03 11:29:11 AEDT
+DISKTEST 0.8.4-dev.1 | SIMULATION - no real device access
+---------------------------------------------------------
+2026-12-03 16:26:15 AEDT
 SYNTHETIC: Embedded SUN OEM model marker; inventory only
-[11:29:11] Checking identity, sector format, health and whether the drive is in
+[16:26:15] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -29,23 +29,23 @@ Available diagnostics and testing restrictions
 - Workshop OEM restriction: sun
 No workload, format, write, discard or removal has started. No disk pass/fail
 verdict is established.
-[11:29:11] NOTE  HANDOFF sun-unspecified: Unresolved Sun offering; station:
+[16:26:15] NOTE  HANDOFF sun-unspecified: Unresolved Sun offering; station:
                  Identify the applicable Solaris or storage fixture
-[11:29:11] NOTE  Required before platform work: A Linux scan does not replace
+[16:26:15] NOTE  Required before platform work: A Linux scan does not replace
                  the documented Sun acceptance route.
-[11:29:11] Route source sun-solaris: Solaris Disk Testing2, supplied Publisher
+[16:26:15] Route source sun-solaris: Solaris Disk Testing2, supplied Publisher
            procedure, rendered pp. 1-7
-[11:29:11] Route source sun-fc: Testing SUN FC Drives, supplied FC-AL procedure,
+[16:26:15] Route source sun-fc: Testing SUN FC Drives, supplied FC-AL procedure,
            pp. 1-21
-[11:29:11] Route source project: Project safety policy: verified Linux/backend
+[16:26:15] Route source project: Project safety policy: verified Linux/backend
            geometry; EMC/Sun specialist handoff; HPE no payload writes
-[11:29:11] Remote work is a separate reviewed session. Establish the approved
+[16:26:15] Remote work is a separate reviewed session. Establish the approved
            station and ownership before login, then re-audit there; this program
            never selects a host or invokes SSH.
 
 Procedure for this drive
 ------------------------
-  Procedure: Available diagnostics and specialist/issue handoff
+  Procedure: Diagnostic information only
   Target:    /dev/sdz | ST330055SSUN300G | serial SIM-SUN-DISK
 Information collection only. This will not qualify the disk.
   Preserve:  Sector format, PI and security/encryption configuration
@@ -55,17 +55,17 @@ or array mutation will be executed
 1. Collect supported identity, capacity and diagnostics *
 2. Report restrictions and observed health; no qualification *
 * Required evidence. Listed steps are planned, not yet verified.
-[11:29:11] NOTE  HANDOFF sun-unspecified: Unresolved Sun offering; station:
+[16:26:15] NOTE  HANDOFF sun-unspecified: Unresolved Sun offering; station:
                  Identify the applicable Solaris or storage fixture
-[11:29:11] NOTE  Required before platform work: A Linux scan does not replace
+[16:26:15] NOTE  Required before platform work: A Linux scan does not replace
                  the documented Sun acceptance route.
-[11:29:11] Route source sun-solaris: Solaris Disk Testing2, supplied Publisher
+[16:26:15] Route source sun-solaris: Solaris Disk Testing2, supplied Publisher
            procedure, rendered pp. 1-7
-[11:29:11] Route source sun-fc: Testing SUN FC Drives, supplied FC-AL procedure,
+[16:26:15] Route source sun-fc: Testing SUN FC Drives, supplied FC-AL procedure,
            pp. 1-21
-[11:29:11] Route source project: Project safety policy: verified Linux/backend
+[16:26:15] Route source project: Project safety policy: verified Linux/backend
            geometry; EMC/Sun specialist handoff; HPE no payload writes
-[11:29:11] Remote work is a separate reviewed session. Establish the approved
+[16:26:15] Remote work is a separate reviewed session. Establish the approved
            station and ownership before login, then re-audit there; this program
            never selects a host or invokes SSH.
 
@@ -93,27 +93,27 @@ Self-test idle; newest completed result sequence 10
   Uncorrected read errors: 0
   Uncorrected write errors: 0
   Uncorrected verify errors: 0
-[11:29:11] Collecting additional native reports; missing optional reports are
+[16:26:15] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output native. Its full
 command responses are retained when debug logging is enabled.
-[11:29:11] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:11] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:11] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:11] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+[16:26:15] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[16:26:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[16:26:15] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[16:26:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[16:26:15] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[16:26:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[16:26:15] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
   Last logical block address=4194304
   Logical block length=512 bytes
   Exposed capacity=2147484160 bytes
-[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:11] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:11] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:11] OK  Stage 1/2 complete.
+[16:26:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[16:26:15] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[16:26:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[16:26:15] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[16:26:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[16:26:15] OK  Stage 1/2 complete.
 
 Step 2 of 2 - Check final health and errors; report completed coverage and
 result.
@@ -140,35 +140,35 @@ Self-test idle; newest completed result sequence 10
   Uncorrected read errors: 0
   Uncorrected write errors: 0
   Uncorrected verify errors: 0
-[11:29:11] Health comparison: no new issue found in the checked fields
-[11:29:11] Collecting additional native reports; missing optional reports are
+[16:26:15] Health comparison: no new issue found in the checked fields
+[16:26:15] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output native. Its full
 command responses are retained when debug logging is enabled.
-[11:29:11] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:11] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:11] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:11] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+[16:26:15] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[16:26:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[16:26:15] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[16:26:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[16:26:15] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[16:26:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[16:26:15] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
   Last logical block address=4194304
   Logical block length=512 bytes
   Exposed capacity=2147484160 bytes
-[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:11] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:11] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:11] OK  Stage 2/2 complete.
+[16:26:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[16:26:15] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[16:26:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[16:26:15] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[16:26:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[16:26:15] OK  Stage 2/2 complete.
 
 Test result
 ------------
   Result:    TRANSFER — DIAGNOSTICS ONLY
   Device:    /dev/sdz | SYNTHETIC SIMULATION
   Identity:  ST330055SSUN300G | SIM-SUN-DISK
-  Procedure: Available diagnostics and specialist/issue handoff
+  Procedure: Diagnostic information only
   Continue on: Identify the applicable Solaris or storage fixture
 A Linux scan does not replace the documented Sun acceptance route.
   Steps:     2 complete / 2 planned | elapsed 0.0s
@@ -199,7 +199,7 @@ Stage results
 -------------
 COMPLETE inventory 0.0s Collect supported identity, capacity and diagnostics
 COMPLETE post 0.0s Report restrictions and observed health; no qualification
-[11:29:11] NOTE  Limitation: Workshop OEM restriction: sun
+[16:26:15] NOTE  Limitation: Workshop OEM restriction: sun
 Procedure note: Manual handoff is informational only: no SSH connection, remote
 program or array mutation will be executed
   Work order: checked by operator; technical result and company acceptance
@@ -211,7 +211,7 @@ reliability, inaccessible media, sanitization or end-to-end protection tags.
 Final disposition
 -----------------
   Target:    /dev/sdz | SIM-SUN-DISK
-[11:29:11] FINAL CONCLUSION — TRANSFER — DIAGNOSTICS ONLY
+[16:26:15] FINAL CONCLUSION — TRANSFER — DIAGNOSTICS ONLY
   Next:      Use the documented compatible specialist system. Preserve the
              current format and protection information; local diagnostics are
              not a qualification pass.

@@ -1,10 +1,10 @@
 
-DISKTEST 0.8.3 | SIMULATION - no real device access
----------------------------------------------------
-2026-12-03 11:29:16 AEDT
+DISKTEST 0.8.4-dev.1 | SIMULATION - no real device access
+---------------------------------------------------------
+2026-12-03 16:26:21 AEDT
 SYNTHETIC: Synthetic HDD at 65C; default observation-only mode completes the
 full zero write
-[11:29:16] Checking identity, sector format, health and whether the drive is in
+[16:26:21] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -45,13 +45,13 @@ Written bytes count after persistence; a write is not read verification.
   Finish:    No recognized partition/filesystem signatures
   Temperature: stop at 55.0 C — operator setting
 Work order confirmed for this procedure.
-[11:29:16] STEP  CMD [SYNTHETIC] fio --version
+[16:26:21] STEP  CMD [SYNTHETIC] fio --version
 fio-3.38
-[11:29:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:16] NOTE  Progression stopped. No automatic cleanup, reset, format or
+[16:26:21] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[16:26:21] NOTE  Progression stopped. No automatic cleanup, reset, format or
                  write retry.
-[11:29:16] STOP  Temperature 65.0C reached the 55.0C stop threshold
-[11:29:16] Automatic investigation: one bounded set of read-only health and
+[16:26:21] STOP  Temperature 65.0C reached the 55.0C stop threshold
+[16:26:21] Automatic investigation: one bounded set of read-only health and
            protocol queries.
 
 Read-only investigation evidence
@@ -80,25 +80,25 @@ Temperature: 65 Celsius [SYNTHETIC]
   Pending sectors: 0
   Offline uncorrectable: 0
   Interface CRC errors: 0
-[11:29:16] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
-[11:29:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:16] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[11:29:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:16] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[11:29:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:16] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[11:29:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:16] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+[16:26:21] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+[16:26:21] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[16:26:21] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[16:26:21] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[16:26:21] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[16:26:21] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[16:26:21] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[16:26:21] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[16:26:21] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
   Last logical block address=4194304
   Logical block length=512 bytes
   Exposed capacity=2147484160 bytes
-[11:29:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:16] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[11:29:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:16] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[11:29:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:16] NOTE  Disposition: preserve this record, inspect the recorded
+[16:26:21] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[16:26:21] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[16:26:21] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[16:26:21] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[16:26:21] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[16:26:21] NOTE  Disposition: preserve this record, inspect the recorded
                  status/sense evidence, and re-audit before a new run. Partial
                  destructive stages are never automatically resumed.
 
@@ -145,7 +145,7 @@ NOT RUN filesystem 0.0s Temporary ext4 creation and read-only check
 NOT RUN teardown 0.0s Required temporary metadata cleanup
 NOT RUN zero 0.0s One full zero write with persistence
 NOT RUN post 0.0s Final health, coverage and conclusion
-[11:29:16] NOTE  Failure: Temperature 65.0C reached the 55.0C stop threshold
+[16:26:21] NOTE  Failure: Temperature 65.0C reached the 55.0C stop threshold
 Procedure note: One bounded read-only investigation completed; its findings do
 not erase the original stopped stage
   Work order: checked by operator; technical result and company acceptance
@@ -157,7 +157,7 @@ reliability, inaccessible media, sanitization or end-to-end protection tags.
 Final disposition
 -----------------
   Target:    /dev/sdz | SIM-HOT-HDD
-[11:29:16] FINAL CONCLUSION — HOLD INCOMPLETE — THERMAL
+[16:26:21] FINAL CONCLUSION — HOLD INCOMPLETE — THERMAL
   Next:      Not qualified yet. Complete the missing required checks or resolve
              the listed evidence before release; completed coverage is retained
              in this record.

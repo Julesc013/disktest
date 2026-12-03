@@ -22,16 +22,16 @@ COMPLETE filesystem 0.0s Temporary ext4 creation and read-only check
 COMPLETE teardown 0.0s Required temporary metadata cleanup
 STOPPED zero 0.0s One full zero write with persistence
 NOT RUN post 0.0s Final health, coverage and conclusion
-[11:29:15] NOTE  Failure: Command failed with status 1: sg_sync /dev/sg77
-[11:29:15] NOTE  Review: Supplementary diagnostic unresolved: hdparm -I /dev/sdz
-[11:29:15] NOTE  Review: Diagnostic indicates a possible path/access fault;
+[16:26:20] NOTE  Failure: Command failed with status 1: sg_sync /dev/sg77
+[16:26:20] NOTE  Review: Supplementary diagnostic unresolved: hdparm -I /dev/sdz
+[16:26:20] NOTE  Review: Diagnostic indicates a possible path/access fault;
                  further workload is held: hdparm -I /dev/sdz
 F001 UNRESOLVED [path-or-media]: Native command failed
 F002 UNRESOLVED [path-or-media]: Additional report failed; checking a compatible
 alternative
 Procedure note: One bounded read-only investigation completed; its findings do
 not erase the original stopped stage
-[11:29:15] NOTE  An incomplete operation may have transferred additional bytes.
+[16:26:20] NOTE  An incomplete operation may have transferred additional bytes.
                  Those bytes are not credited; partial changes have no automatic
                  rollback.
   Work order: checked by operator; technical result and company acceptance
@@ -43,7 +43,7 @@ reliability, inaccessible media, sanitization or end-to-end protection tags.
 Final disposition
 -----------------
   Target:    /dev/sdz | SIM-FLUSH-ERROR
-[11:29:15] FINAL CONCLUSION — HOLD CONNECTION
+[16:26:20] FINAL CONCLUSION — HOLD CONNECTION
   Next:      Do not grade the drive yet. Resolve the path/controller/cable issue
              using a known-good isolated connection, then repeat the affected
              checks.

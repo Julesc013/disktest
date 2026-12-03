@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
-  "program_version": "0.8.3",
-  "captured_at": "2026-12-03T00:28:55.257733+00:00",
-  "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3",
+  "program_version": "0.8.4-dev.1",
+  "captured_at": "2026-12-03T05:25:58.574441+00:00",
+  "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122",
   "hardware": "synthetic fixtures; no real disk commands or workload",
   "method": "Actual PTY/redirected bytes replayed by retained terminal-cell renderer",
   "reproduce": "python3 tools/capture_startup.py --baseline",
   "complete_matrix": true,
   "generator_inputs": {
-    "tools/capture_startup.py": "7f0e0d285e756dcadf8b023ac2312286be22c0983d95877e16b36c737e60e3e3",
+    "tools/capture_startup.py": "e6075efee5eb0ce13e84f0a3ecfc838bfd2330d9895d3662f32d0dad9fb33eef",
     "tests/generate_previews_07.py": "15b8c060408a8a9a505265507af62ec1112407f24b4c84e37bba5ed3cfa12701",
     "tests/generate_previews_06.py": "482146652e8d0df7611b4a8afffa6b5921c27196b2b11f3ea3a5f805f4428ded",
     "tests/generate_mock_buffers.py": "f4b93ab1875effba18c971cc0588595bb4f86c36923193de8b97445bd30cd219"
@@ -22,7 +22,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "sata-hdd",
@@ -39,64 +39,64 @@
         {
           "prompt": "Device (for example sda or nvme0n1) [/dev/sdz]:",
           "answer": "",
-          "byte_offset": 289
+          "byte_offset": 301
         },
         {
           "prompt": "Does this model and serial match your drive [yes] (yes/no):",
           "answer": "",
-          "byte_offset": 1319
+          "byte_offset": 1331
         },
         {
           "prompt": "Brand/OEM on the physical label [SIMVENDOR]:",
           "answer": "",
-          "byte_offset": 1439
+          "byte_offset": 1451
         },
         {
           "prompt": "Save a log file [no] (yes/no):",
           "answer": "no",
-          "byte_offset": 1483
+          "byte_offset": 1495
         },
         {
           "prompt": "Are all these work-order checks complete [unsure] (yes/no/unsure):",
           "answer": "yes",
-          "byte_offset": 3209
+          "byte_offset": 3221
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "yes",
-          "byte_offset": 3569
+          "byte_offset": 3581
         }
       ],
       "resize_events": [],
       "files": [
         {
           "file": "hdd-80x50.ansi.txt",
-          "sha256": "178dc5961ef922f2905598bbf95760a00d5e6b14a1ca2912b2ef7745d55a31f7",
-          "bytes": 20843
+          "sha256": "e2e297cb9783b353d5309e84db2761ddc88fe136dec38aba0754dcce7f20e3f6",
+          "bytes": 20855
         },
         {
           "file": "hdd-80x50.txt",
-          "sha256": "88759a8958ea8df3c088b0d34f035acc573940f35dab1a41358b8a23afffbd3e",
-          "bytes": 17395
+          "sha256": "934640c5bd2a162a194b21dc2f74b6718038633806b4783bab703f15870e575b",
+          "bytes": 17407
         },
         {
           "file": "hdd-80x50-identity.png",
-          "sha256": "983dce8fc5331174718097c6a3b3171cb5d1c9c5686c8f4dddbe98be45f45c6a",
-          "bytes": 76255
+          "sha256": "69fa52d134da30a8f0d0ea51ee20ca3ae7933a8d8aaed25555e69298367f7849",
+          "bytes": 76546
         },
         {
           "file": "hdd-80x50-identity.viewport.txt",
-          "sha256": "462045140637f1a71ea044b3d6b09bf17035b2d87c9eee5958602549a062515e",
-          "bytes": 1067
+          "sha256": "12d079deaee89f7dcfe76da91c461388c4694b7602ac383ccd2a7110c7a334ff",
+          "bytes": 1079
         },
         {
           "file": "hdd-80x50-plan.png",
-          "sha256": "b3397c1c54b131e665ee0ac560d0e43e0a0d577fbf2d144c4ea1a52d1e691c32",
-          "bytes": 140785
+          "sha256": "353939b7ac2f7cb56e920eeace1c5d8263283062c8f7a3d4bd1b415b66a5c09c",
+          "bytes": 141069
         },
         {
           "file": "hdd-80x50-plan.viewport.txt",
-          "sha256": "3bc252b24c1b5bb01619910c17c6fef4fe5ad1f3bba429c614a1b61a6138f6d2",
+          "sha256": "110eba832efaee8da81bcb9e3fdc88418ce65d2929d06917fec1bc5c8d432028",
           "bytes": 2098
         },
         {
@@ -121,12 +121,12 @@
         },
         {
           "file": "hdd-80x50-conclusion.png",
-          "sha256": "885ec8ec0cded16bab67dc47ac8325fe01360d8e1bdbcb84c1ed3388c4e9e94d",
-          "bytes": 146902
+          "sha256": "04f556b1afe35fc90ed0f3dd55078f2da15652189aa8cc6f22ff458ef5f34571",
+          "bytes": 147167
         },
         {
           "file": "hdd-80x50-conclusion.viewport.txt",
-          "sha256": "089800d37b77eef3d7cb5073a61473d4b916985d3dbed5edff8d6a05a6f62e6f",
+          "sha256": "207083dde3e9857c7f52d6a5836ad53f21244b203b886c99d16aad9c2894d169",
           "bytes": 2362
         }
       ],
@@ -135,9 +135,9 @@
           "file": "hdd-80x50-identity.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 1319,
-          "source_sha256": "178dc5961ef922f2905598bbf95760a00d5e6b14a1ca2912b2ef7745d55a31f7",
-          "viewport_sha256": "462045140637f1a71ea044b3d6b09bf17035b2d87c9eee5958602549a062515e",
+          "source_end_byte": 1331,
+          "source_sha256": "e2e297cb9783b353d5309e84db2761ddc88fe136dec38aba0754dcce7f20e3f6",
+          "viewport_sha256": "12d079deaee89f7dcfe76da91c461388c4694b7602ac383ccd2a7110c7a334ff",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "hdd-80x50 / identity",
@@ -147,9 +147,9 @@
           "file": "hdd-80x50-plan.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 2726,
-          "source_sha256": "178dc5961ef922f2905598bbf95760a00d5e6b14a1ca2912b2ef7745d55a31f7",
-          "viewport_sha256": "3bc252b24c1b5bb01619910c17c6fef4fe5ad1f3bba429c614a1b61a6138f6d2",
+          "source_end_byte": 2738,
+          "source_sha256": "e2e297cb9783b353d5309e84db2761ddc88fe136dec38aba0754dcce7f20e3f6",
+          "viewport_sha256": "110eba832efaee8da81bcb9e3fdc88418ce65d2929d06917fec1bc5c8d432028",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "hdd-80x50 / plan",
@@ -159,8 +159,8 @@
           "file": "hdd-80x50-work-order.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 3209,
-          "source_sha256": "178dc5961ef922f2905598bbf95760a00d5e6b14a1ca2912b2ef7745d55a31f7",
+          "source_end_byte": 3221,
+          "source_sha256": "e2e297cb9783b353d5309e84db2761ddc88fe136dec38aba0754dcce7f20e3f6",
           "viewport_sha256": "638ae3c4720f9e40d392e7d07166d8f713091b4b3bf5212328464cec8533f7f1",
           "pixel_width": 824,
           "pixel_height": 1076,
@@ -171,8 +171,8 @@
           "file": "hdd-80x50-start.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 3569,
-          "source_sha256": "178dc5961ef922f2905598bbf95760a00d5e6b14a1ca2912b2ef7745d55a31f7",
+          "source_end_byte": 3581,
+          "source_sha256": "e2e297cb9783b353d5309e84db2761ddc88fe136dec38aba0754dcce7f20e3f6",
           "viewport_sha256": "faa39c43daa8f41dab4934a1b865e05f3ef3293d91d528fc33549da639961937",
           "pixel_width": 824,
           "pixel_height": 1076,
@@ -183,9 +183,9 @@
           "file": "hdd-80x50-conclusion.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 20843,
-          "source_sha256": "178dc5961ef922f2905598bbf95760a00d5e6b14a1ca2912b2ef7745d55a31f7",
-          "viewport_sha256": "089800d37b77eef3d7cb5073a61473d4b916985d3dbed5edff8d6a05a6f62e6f",
+          "source_end_byte": 20855,
+          "source_sha256": "e2e297cb9783b353d5309e84db2761ddc88fe136dec38aba0754dcce7f20e3f6",
+          "viewport_sha256": "207083dde3e9857c7f52d6a5836ad53f21244b203b886c99d16aad9c2894d169",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "hdd-80x50 / conclusion",
@@ -193,8 +193,8 @@
         }
       ],
       "line_count": 355,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3",
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122",
       "startup_lines_through_first_start": 66,
       "startup_prompts_through_first_start": 6
     },
@@ -206,7 +206,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "sata-ssd",
@@ -223,55 +223,55 @@
         {
           "prompt": "Device (for example sda or nvme0n1) [/dev/sdz]:",
           "answer": "",
-          "byte_offset": 288
+          "byte_offset": 300
         },
         {
           "prompt": "Does this model and serial match your drive [yes] (yes/no):",
           "answer": "",
-          "byte_offset": 1307
+          "byte_offset": 1319
         },
         {
           "prompt": "Brand/OEM on the physical label [SIMVENDOR]:",
           "answer": "",
-          "byte_offset": 1427
+          "byte_offset": 1439
         },
         {
           "prompt": "Save a log file [no] (yes/no):",
           "answer": "no",
-          "byte_offset": 1471
+          "byte_offset": 1483
         },
         {
           "prompt": "Are all these work-order checks complete [unsure] (yes/no/unsure):",
           "answer": "yes",
-          "byte_offset": 3375
+          "byte_offset": 3387
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "yes",
-          "byte_offset": 3735
+          "byte_offset": 3747
         }
       ],
       "resize_events": [],
       "files": [
         {
           "file": "ssd-80x50.ansi.txt",
-          "sha256": "50a1dc857759c062835d26df6e749929a1d753f2f14dd76e54c470b15197397c",
-          "bytes": 23257
+          "sha256": "d8214f416598fc29799ac819eea09f995791c23cd7878c3fbf1476485d63772b",
+          "bytes": 23269
         },
         {
           "file": "ssd-80x50.txt",
-          "sha256": "e173d43130f0f4d801e8e6e2171868dc13b542ff9bc202b217f112334a7c52e7",
-          "bytes": 19596
+          "sha256": "da04db8a3efaee2f4e77a823c54e2e76c8bf772e0b3edfd7231d8bce26fe45ab",
+          "bytes": 19608
         },
         {
           "file": "ssd-80x50-identity.png",
-          "sha256": "ee6d746625ad646a037954e1e9de17c2025b59515960865ee00c3ce68bfb09a8",
-          "bytes": 75876
+          "sha256": "2cac2587ecba029fd9b20ee7ecc64d89ce7bfadadb0b64c47c0931dbd8f0a15b",
+          "bytes": 75526
         },
         {
           "file": "ssd-80x50-identity.viewport.txt",
-          "sha256": "e11e39283febfa9d0374990e67e02bcdf2af386685fb55ad3154643df848c3e4",
-          "bytes": 1055
+          "sha256": "770aac6425887dcc033391b581d1596d9c7d9662ee06206b6cf0f38272914ce4",
+          "bytes": 1067
         },
         {
           "file": "ssd-80x50-plan.png",
@@ -305,12 +305,12 @@
         },
         {
           "file": "ssd-80x50-conclusion.png",
-          "sha256": "b5483658364ba8f5f25f1b72330f3cf417010acb4cd45bf4a2dad40ec9a9ae19",
-          "bytes": 142210
+          "sha256": "e178c6e050263710e9c7c9a9b16ae1f7ee8463886ccc5889b0bab435c80f797b",
+          "bytes": 142075
         },
         {
           "file": "ssd-80x50-conclusion.viewport.txt",
-          "sha256": "4794472809ba4a686d84876746ec3d0afa20dfa8cb6e343b67a67062ee7c02d7",
+          "sha256": "a648995c9991cfd775d01a4a117dd6a30c8500db3b3bd256fa065986681f772b",
           "bytes": 2319
         }
       ],
@@ -319,9 +319,9 @@
           "file": "ssd-80x50-identity.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 1307,
-          "source_sha256": "50a1dc857759c062835d26df6e749929a1d753f2f14dd76e54c470b15197397c",
-          "viewport_sha256": "e11e39283febfa9d0374990e67e02bcdf2af386685fb55ad3154643df848c3e4",
+          "source_end_byte": 1319,
+          "source_sha256": "d8214f416598fc29799ac819eea09f995791c23cd7878c3fbf1476485d63772b",
+          "viewport_sha256": "770aac6425887dcc033391b581d1596d9c7d9662ee06206b6cf0f38272914ce4",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "ssd-80x50 / identity",
@@ -331,8 +331,8 @@
           "file": "ssd-80x50-plan.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 2892,
-          "source_sha256": "50a1dc857759c062835d26df6e749929a1d753f2f14dd76e54c470b15197397c",
+          "source_end_byte": 2904,
+          "source_sha256": "d8214f416598fc29799ac819eea09f995791c23cd7878c3fbf1476485d63772b",
           "viewport_sha256": "cb4ed088c51ee79979c03a83dde2933739141df633a6f345ba4fa1b80bb1115c",
           "pixel_width": 824,
           "pixel_height": 1076,
@@ -343,8 +343,8 @@
           "file": "ssd-80x50-work-order.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 3375,
-          "source_sha256": "50a1dc857759c062835d26df6e749929a1d753f2f14dd76e54c470b15197397c",
+          "source_end_byte": 3387,
+          "source_sha256": "d8214f416598fc29799ac819eea09f995791c23cd7878c3fbf1476485d63772b",
           "viewport_sha256": "e5b2f41de72e2936e356cc298375633d3256919ff907d342d3dfffb1467f2aa7",
           "pixel_width": 824,
           "pixel_height": 1076,
@@ -355,8 +355,8 @@
           "file": "ssd-80x50-start.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 3735,
-          "source_sha256": "50a1dc857759c062835d26df6e749929a1d753f2f14dd76e54c470b15197397c",
+          "source_end_byte": 3747,
+          "source_sha256": "d8214f416598fc29799ac819eea09f995791c23cd7878c3fbf1476485d63772b",
           "viewport_sha256": "49829cf72e7b264cf9224d5ed36dad1ee2ec1bb24b7c341053a3c030e2b57294",
           "pixel_width": 824,
           "pixel_height": 1076,
@@ -367,9 +367,9 @@
           "file": "ssd-80x50-conclusion.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 23257,
-          "source_sha256": "50a1dc857759c062835d26df6e749929a1d753f2f14dd76e54c470b15197397c",
-          "viewport_sha256": "4794472809ba4a686d84876746ec3d0afa20dfa8cb6e343b67a67062ee7c02d7",
+          "source_end_byte": 23269,
+          "source_sha256": "d8214f416598fc29799ac819eea09f995791c23cd7878c3fbf1476485d63772b",
+          "viewport_sha256": "a648995c9991cfd775d01a4a117dd6a30c8500db3b3bd256fa065986681f772b",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "ssd-80x50 / conclusion",
@@ -377,8 +377,8 @@
         }
       ],
       "line_count": 382,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3",
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122",
       "startup_lines_through_first_start": 70,
       "startup_prompts_through_first_start": 6
     },
@@ -390,7 +390,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "sata-hdd",
@@ -407,55 +407,55 @@
         {
           "prompt": "Device (for example sda or nvme0n1) [/dev/sdz]:",
           "answer": "",
-          "byte_offset": 289
+          "byte_offset": 301
         },
         {
           "prompt": "Does this model and serial match your drive [yes] (yes/no):",
           "answer": "",
-          "byte_offset": 1319
+          "byte_offset": 1331
         },
         {
           "prompt": "Brand/OEM on the physical label [SIMVENDOR]:",
           "answer": "",
-          "byte_offset": 1439
+          "byte_offset": 1451
         },
         {
           "prompt": "Save a log file [no] (yes/no):",
           "answer": "no",
-          "byte_offset": 1483
+          "byte_offset": 1495
         },
         {
           "prompt": "Are all these work-order checks complete [unsure] (yes/no/unsure):",
           "answer": "yes",
-          "byte_offset": 3209
+          "byte_offset": 3221
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "settings",
-          "byte_offset": 3569
+          "byte_offset": 3581
         },
         {
           "prompt": "Setting [0]:",
           "answer": "",
-          "byte_offset": 4607
+          "byte_offset": 4619
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "no",
-          "byte_offset": 4970
+          "byte_offset": 4982
         }
       ],
       "resize_events": [],
       "files": [
         {
           "file": "startup-80x24.ansi.txt",
-          "sha256": "cc55b3ed536741f9c35e9e9b308681a5146502d76870c330bb99928d6b755942",
-          "bytes": 5160
+          "sha256": "8b300ddddc20a92271e449e71665bf8e659e73817a19d8313fd6e14b182f7650",
+          "bytes": 5172
         },
         {
           "file": "startup-80x24.txt",
-          "sha256": "23e7126039dd9d1e35f2d8df92a1786475ea237f2ccf840281b21fc39ee9a02d",
-          "bytes": 4037
+          "sha256": "f54997097d767c5172c6967611fe72401dc81011811f0f50eb106130a4eaddaf",
+          "bytes": 4049
         },
         {
           "file": "settings-80x24.png",
@@ -493,8 +493,8 @@
           "file": "settings-80x24.png",
           "columns": 80,
           "rows": 24,
-          "source_end_byte": 4607,
-          "source_sha256": "cc55b3ed536741f9c35e9e9b308681a5146502d76870c330bb99928d6b755942",
+          "source_end_byte": 4619,
+          "source_sha256": "8b300ddddc20a92271e449e71665bf8e659e73817a19d8313fd6e14b182f7650",
           "viewport_sha256": "5eacda0911ccee3430b2f65b0301f8efb16521b08a03a20ef6b10536901eec97",
           "pixel_width": 824,
           "pixel_height": 556,
@@ -505,8 +505,8 @@
           "file": "plan-80x24.png",
           "columns": 80,
           "rows": 24,
-          "source_end_byte": 2726,
-          "source_sha256": "cc55b3ed536741f9c35e9e9b308681a5146502d76870c330bb99928d6b755942",
+          "source_end_byte": 2738,
+          "source_sha256": "8b300ddddc20a92271e449e71665bf8e659e73817a19d8313fd6e14b182f7650",
           "viewport_sha256": "0066513b2e462757e66f5fac07d0b0025ce55612a31ba87fdb33a4c9953c0e12",
           "pixel_width": 824,
           "pixel_height": 556,
@@ -517,8 +517,8 @@
           "file": "work-order-80x24.png",
           "columns": 80,
           "rows": 24,
-          "source_end_byte": 3209,
-          "source_sha256": "cc55b3ed536741f9c35e9e9b308681a5146502d76870c330bb99928d6b755942",
+          "source_end_byte": 3221,
+          "source_sha256": "8b300ddddc20a92271e449e71665bf8e659e73817a19d8313fd6e14b182f7650",
           "viewport_sha256": "2df91a20384b1ee878a6dd949cebd59e1589dae5a9c34ccb61bc71a711f9e740",
           "pixel_width": 824,
           "pixel_height": 556,
@@ -527,8 +527,8 @@
         }
       ],
       "line_count": 96,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3",
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122",
       "startup_lines_through_first_start": 66,
       "startup_prompts_through_first_start": 6
     },
@@ -540,7 +540,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "sata-hdd",
@@ -557,55 +557,55 @@
         {
           "prompt": "Device (for example sda or nvme0n1) [/dev/sdz]:",
           "answer": "",
-          "byte_offset": 281
+          "byte_offset": 287
         },
         {
           "prompt": "Does this model and serial match your drive [yes] (yes/no):",
           "answer": "",
-          "byte_offset": 1329
+          "byte_offset": 1335
         },
         {
           "prompt": "Brand/OEM on the physical label [SIMVENDOR]:",
           "answer": "",
-          "byte_offset": 1451
+          "byte_offset": 1457
         },
         {
           "prompt": "Save a log file [no] (yes/no):",
           "answer": "no",
-          "byte_offset": 1495
+          "byte_offset": 1501
         },
         {
           "prompt": "Are all these work-order checks complete [unsure] (yes/no/unsure):",
           "answer": "yes",
-          "byte_offset": 3308
+          "byte_offset": 3314
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "settings",
-          "byte_offset": 3682
+          "byte_offset": 3688
         },
         {
           "prompt": "Setting [0]:",
           "answer": "",
-          "byte_offset": 4635
+          "byte_offset": 4641
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "no",
-          "byte_offset": 5013
+          "byte_offset": 5019
         }
       ],
       "resize_events": [],
       "files": [
         {
           "file": "startup-40x24.ansi.txt",
-          "sha256": "bb20620001feca016f4df1c2c14a110bdb1581677f30b75fcf9f86c423a1a66c",
-          "bytes": 5198
+          "sha256": "b63dd5e6ac9117421a92b929c62521af4265b24f299cb8da72f7fb0434eb77ff",
+          "bytes": 5204
         },
         {
           "file": "startup-40x24.txt",
-          "sha256": "9656ceac8831d8dbbe3678044682d41307c8716817e587ec302272809a3298ca",
-          "bytes": 3939
+          "sha256": "18df6721e92fa480591dab190bef4d32318c795c28a2d7725af3040a7c8ff853",
+          "bytes": 3945
         },
         {
           "file": "settings-40x24.png",
@@ -623,8 +623,8 @@
           "file": "settings-40x24.png",
           "columns": 40,
           "rows": 24,
-          "source_end_byte": 4635,
-          "source_sha256": "bb20620001feca016f4df1c2c14a110bdb1581677f30b75fcf9f86c423a1a66c",
+          "source_end_byte": 4641,
+          "source_sha256": "b63dd5e6ac9117421a92b929c62521af4265b24f299cb8da72f7fb0434eb77ff",
           "viewport_sha256": "4574c49eb0d497bded4bed2f954ef23eaedcbd4493529fdbe1109231807f953b",
           "pixel_width": 424,
           "pixel_height": 556,
@@ -633,8 +633,8 @@
         }
       ],
       "line_count": 144,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3",
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122",
       "startup_lines_through_first_start": 104,
       "startup_prompts_through_first_start": 6
     },
@@ -646,7 +646,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "sata-hdd",
@@ -663,55 +663,55 @@
         {
           "prompt": "Device (for example sda or nvme0n1) [/dev/sdz]:",
           "answer": "",
-          "byte_offset": 281
+          "byte_offset": 287
         },
         {
           "prompt": "Does this model and serial match your drive [yes] (yes/no):",
           "answer": "",
-          "byte_offset": 1329
+          "byte_offset": 1335
         },
         {
           "prompt": "Brand/OEM on the physical label [SIMVENDOR]:",
           "answer": "",
-          "byte_offset": 1451
+          "byte_offset": 1457
         },
         {
           "prompt": "Save a log file [no] (yes/no):",
           "answer": "no",
-          "byte_offset": 1495
+          "byte_offset": 1501
         },
         {
           "prompt": "Are all these work-order checks complete [unsure] (yes/no/unsure):",
           "answer": "yes",
-          "byte_offset": 3308
+          "byte_offset": 3314
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "settings",
-          "byte_offset": 3682
+          "byte_offset": 3688
         },
         {
           "prompt": "Setting [0]:",
           "answer": "",
-          "byte_offset": 4635
+          "byte_offset": 4641
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "no",
-          "byte_offset": 5013
+          "byte_offset": 5019
         }
       ],
       "resize_events": [],
       "files": [
         {
           "file": "hdd-40x25.ansi.txt",
-          "sha256": "bb20620001feca016f4df1c2c14a110bdb1581677f30b75fcf9f86c423a1a66c",
-          "bytes": 5198
+          "sha256": "1682557ea993af47b6db7000001ddb266260afcb9b96f832b6f1ba01e0ad57ae",
+          "bytes": 5204
         },
         {
           "file": "hdd-40x25.txt",
-          "sha256": "9656ceac8831d8dbbe3678044682d41307c8716817e587ec302272809a3298ca",
-          "bytes": 3939
+          "sha256": "7adfb8f77ba479baeec872c0f65ec330b47560534c6f8859afd6c8c62b4b1577",
+          "bytes": 3945
         },
         {
           "file": "hdd-40x25-identity.png",
@@ -749,8 +749,8 @@
           "file": "hdd-40x25-identity.png",
           "columns": 40,
           "rows": 25,
-          "source_end_byte": 1329,
-          "source_sha256": "bb20620001feca016f4df1c2c14a110bdb1581677f30b75fcf9f86c423a1a66c",
+          "source_end_byte": 1335,
+          "source_sha256": "1682557ea993af47b6db7000001ddb266260afcb9b96f832b6f1ba01e0ad57ae",
           "viewport_sha256": "3d5ed66ec872a3f948e21ff8fe847e218b3b2a2505f25bc7a6093695a0156fa2",
           "pixel_width": 424,
           "pixel_height": 576,
@@ -761,8 +761,8 @@
           "file": "hdd-40x25-settings.png",
           "columns": 40,
           "rows": 25,
-          "source_end_byte": 4635,
-          "source_sha256": "bb20620001feca016f4df1c2c14a110bdb1581677f30b75fcf9f86c423a1a66c",
+          "source_end_byte": 4641,
+          "source_sha256": "1682557ea993af47b6db7000001ddb266260afcb9b96f832b6f1ba01e0ad57ae",
           "viewport_sha256": "9be33359f7a959c2fbc37e58885313acf64dac0cc9437420b98d8dceb86a7993",
           "pixel_width": 424,
           "pixel_height": 576,
@@ -773,8 +773,8 @@
           "file": "hdd-40x25-start.png",
           "columns": 40,
           "rows": 25,
-          "source_end_byte": 3682,
-          "source_sha256": "bb20620001feca016f4df1c2c14a110bdb1581677f30b75fcf9f86c423a1a66c",
+          "source_end_byte": 3688,
+          "source_sha256": "1682557ea993af47b6db7000001ddb266260afcb9b96f832b6f1ba01e0ad57ae",
           "viewport_sha256": "0feb05b863e5293ec7fe17eba635523314bfe4f4ee9353e18ab4a9498c7324e6",
           "pixel_width": 424,
           "pixel_height": 576,
@@ -783,8 +783,8 @@
         }
       ],
       "line_count": 144,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3",
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122",
       "startup_lines_through_first_start": 104,
       "startup_prompts_through_first_start": 6
     },
@@ -796,7 +796,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "sata-hdd",
@@ -813,55 +813,55 @@
         {
           "prompt": "Device (for example sda or nvme0n1) [/dev/sdz]:",
           "answer": "",
-          "byte_offset": 281
+          "byte_offset": 287
         },
         {
           "prompt": "Does this model and serial match your drive [yes] (yes/no):",
           "answer": "",
-          "byte_offset": 1329
+          "byte_offset": 1335
         },
         {
           "prompt": "Brand/OEM on the physical label [SIMVENDOR]:",
           "answer": "",
-          "byte_offset": 1451
+          "byte_offset": 1457
         },
         {
           "prompt": "Save a log file [no] (yes/no):",
           "answer": "no",
-          "byte_offset": 1495
+          "byte_offset": 1501
         },
         {
           "prompt": "Are all these work-order checks complete [unsure] (yes/no/unsure):",
           "answer": "yes",
-          "byte_offset": 3308
+          "byte_offset": 3314
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "settings",
-          "byte_offset": 3682
+          "byte_offset": 3688
         },
         {
           "prompt": "Setting [0]:",
           "answer": "",
-          "byte_offset": 4635
+          "byte_offset": 4641
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "no",
-          "byte_offset": 5013
+          "byte_offset": 5019
         }
       ],
       "resize_events": [],
       "files": [
         {
           "file": "hdd-40x50.ansi.txt",
-          "sha256": "db4d67cf1c172bfa13f14b6bfafaaab591df8e77d4068cdbeb4764b94eda214f",
-          "bytes": 5198
+          "sha256": "1682557ea993af47b6db7000001ddb266260afcb9b96f832b6f1ba01e0ad57ae",
+          "bytes": 5204
         },
         {
           "file": "hdd-40x50.txt",
-          "sha256": "564d3ff5779ab23581a4da0d1f6cce24d624a7956ce45847e6d07a647214d13f",
-          "bytes": 3939
+          "sha256": "7adfb8f77ba479baeec872c0f65ec330b47560534c6f8859afd6c8c62b4b1577",
+          "bytes": 3945
         },
         {
           "file": "hdd-40x50-plan.png",
@@ -899,8 +899,8 @@
           "file": "hdd-40x50-plan.png",
           "columns": 40,
           "rows": 50,
-          "source_end_byte": 2823,
-          "source_sha256": "db4d67cf1c172bfa13f14b6bfafaaab591df8e77d4068cdbeb4764b94eda214f",
+          "source_end_byte": 2829,
+          "source_sha256": "1682557ea993af47b6db7000001ddb266260afcb9b96f832b6f1ba01e0ad57ae",
           "viewport_sha256": "2c007b7c5bf2f1e8247d1e231ef954993884c071971e32dc42b189c99fcf313e",
           "pixel_width": 424,
           "pixel_height": 1076,
@@ -911,8 +911,8 @@
           "file": "hdd-40x50-settings.png",
           "columns": 40,
           "rows": 50,
-          "source_end_byte": 4635,
-          "source_sha256": "db4d67cf1c172bfa13f14b6bfafaaab591df8e77d4068cdbeb4764b94eda214f",
+          "source_end_byte": 4641,
+          "source_sha256": "1682557ea993af47b6db7000001ddb266260afcb9b96f832b6f1ba01e0ad57ae",
           "viewport_sha256": "775fed149fc65646d364e35097f7c2face3423ee80b52f4b177e97dfae1b979e",
           "pixel_width": 424,
           "pixel_height": 1076,
@@ -923,8 +923,8 @@
           "file": "hdd-40x50-work-order.png",
           "columns": 40,
           "rows": 50,
-          "source_end_byte": 3308,
-          "source_sha256": "db4d67cf1c172bfa13f14b6bfafaaab591df8e77d4068cdbeb4764b94eda214f",
+          "source_end_byte": 3314,
+          "source_sha256": "1682557ea993af47b6db7000001ddb266260afcb9b96f832b6f1ba01e0ad57ae",
           "viewport_sha256": "b4c7399b7b8251032cdd9c7dd44be5ab12ee827da3b3aa012f3506fd35aa513a",
           "pixel_width": 424,
           "pixel_height": 1076,
@@ -933,8 +933,8 @@
         }
       ],
       "line_count": 144,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3",
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122",
       "startup_lines_through_first_start": 104,
       "startup_prompts_through_first_start": 6
     },
@@ -946,7 +946,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "sata-ssd",
@@ -963,55 +963,55 @@
         {
           "prompt": "Device (for example sda or nvme0n1) [/dev/sdz]:",
           "answer": "",
-          "byte_offset": 288
+          "byte_offset": 300
         },
         {
           "prompt": "Does this model and serial match your drive [yes] (yes/no):",
           "answer": "",
-          "byte_offset": 1307
+          "byte_offset": 1319
         },
         {
           "prompt": "Brand/OEM on the physical label [SIMVENDOR]:",
           "answer": "",
-          "byte_offset": 1427
+          "byte_offset": 1439
         },
         {
           "prompt": "Save a log file [no] (yes/no):",
           "answer": "no",
-          "byte_offset": 1471
+          "byte_offset": 1483
         },
         {
           "prompt": "Are all these work-order checks complete [unsure] (yes/no/unsure):",
           "answer": "yes",
-          "byte_offset": 3375
+          "byte_offset": 3387
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "settings",
-          "byte_offset": 3735
+          "byte_offset": 3747
         },
         {
           "prompt": "Setting [0]:",
           "answer": "",
-          "byte_offset": 4834
+          "byte_offset": 4846
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "no",
-          "byte_offset": 5197
+          "byte_offset": 5209
         }
       ],
       "resize_events": [],
       "files": [
         {
           "file": "ssd-80x25.ansi.txt",
-          "sha256": "4f209058e5a47ce41f11113bfeadceb0c874677681edea7f63371d80dbbc385e",
-          "bytes": 5387
+          "sha256": "218a5ab3db71b86efc1584b0d1f78fa95d39b19d3bd6b22f4aed3e2ce2e645da",
+          "bytes": 5399
         },
         {
           "file": "ssd-80x25.txt",
-          "sha256": "50ced49429638a69d25bf71aac2610e3020cdb330f3888c407649eb33a0f54bf",
-          "bytes": 4240
+          "sha256": "0fd7679d16f19f7d1ecff5598256bec51c75dc22c70f26e9cd034441512d8b65",
+          "bytes": 4252
         },
         {
           "file": "ssd-80x25-plan.png",
@@ -1049,8 +1049,8 @@
           "file": "ssd-80x25-plan.png",
           "columns": 80,
           "rows": 25,
-          "source_end_byte": 2892,
-          "source_sha256": "4f209058e5a47ce41f11113bfeadceb0c874677681edea7f63371d80dbbc385e",
+          "source_end_byte": 2904,
+          "source_sha256": "218a5ab3db71b86efc1584b0d1f78fa95d39b19d3bd6b22f4aed3e2ce2e645da",
           "viewport_sha256": "f110ee9c2ef0e6fa72f76f5093e1be2aac241f47ad0036d59d5051cfacd1db8e",
           "pixel_width": 824,
           "pixel_height": 576,
@@ -1061,8 +1061,8 @@
           "file": "ssd-80x25-settings.png",
           "columns": 80,
           "rows": 25,
-          "source_end_byte": 4834,
-          "source_sha256": "4f209058e5a47ce41f11113bfeadceb0c874677681edea7f63371d80dbbc385e",
+          "source_end_byte": 4846,
+          "source_sha256": "218a5ab3db71b86efc1584b0d1f78fa95d39b19d3bd6b22f4aed3e2ce2e645da",
           "viewport_sha256": "7d5d16158f8744fe0a297a4b7b23d7b5ea19b2db75de46e3d0740c2633424c23",
           "pixel_width": 824,
           "pixel_height": 576,
@@ -1073,8 +1073,8 @@
           "file": "ssd-80x25-start.png",
           "columns": 80,
           "rows": 25,
-          "source_end_byte": 3735,
-          "source_sha256": "4f209058e5a47ce41f11113bfeadceb0c874677681edea7f63371d80dbbc385e",
+          "source_end_byte": 3747,
+          "source_sha256": "218a5ab3db71b86efc1584b0d1f78fa95d39b19d3bd6b22f4aed3e2ce2e645da",
           "viewport_sha256": "e3df223438d51ccca3d25bfbcc5084a953bb41a65753cc27a68d07484c72a1a3",
           "pixel_width": 824,
           "pixel_height": 576,
@@ -1083,8 +1083,8 @@
         }
       ],
       "line_count": 101,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3",
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122",
       "startup_lines_through_first_start": 70,
       "startup_prompts_through_first_start": 6
     },
@@ -1096,7 +1096,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "sata-ssd",
@@ -1113,65 +1113,65 @@
         {
           "prompt": "Device (for example sda or nvme0n1) [/dev/sdz]:",
           "answer": "",
-          "byte_offset": 288
+          "byte_offset": 300
         },
         {
           "prompt": "Does this model and serial match your drive [yes] (yes/no):",
           "answer": "",
-          "byte_offset": 1291
+          "byte_offset": 1303
         },
         {
           "prompt": "Brand/OEM on the physical label [SIMVENDOR]:",
           "answer": "",
-          "byte_offset": 1411
+          "byte_offset": 1423
         },
         {
           "prompt": "Save a log file [no] (yes/no):",
           "answer": "no",
-          "byte_offset": 1455
+          "byte_offset": 1467
         },
         {
           "prompt": "Are all these work-order checks complete [unsure] (yes/no/unsure):",
           "answer": "yes",
-          "byte_offset": 3330
+          "byte_offset": 3342
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "settings",
-          "byte_offset": 3690
+          "byte_offset": 3702
         },
         {
           "prompt": "Setting [0]:",
           "answer": "",
-          "byte_offset": 4789
+          "byte_offset": 4801
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "no",
-          "byte_offset": 5152
+          "byte_offset": 5164
         }
       ],
       "resize_events": [],
       "files": [
         {
           "file": "ssd-120x50.ansi.txt",
-          "sha256": "4f720cfccfb56bf7ae385578b7a356e9f8957dba9450fb5988c6823f4d2ef096",
-          "bytes": 5319
+          "sha256": "1693bef921d6d94fd7163816a30a9617ad7b3ba52060f3b796936808e0393a56",
+          "bytes": 5331
         },
         {
           "file": "ssd-120x50.txt",
-          "sha256": "07502bd7e9761d70e4292a4ca79c9a825c588452fc691667b27a942ade9e9afb",
-          "bytes": 4190
+          "sha256": "95661a1f32546f7c1e0c072cc879b36753eea5493af6da258def7ec97bd5febe",
+          "bytes": 4202
         },
         {
           "file": "ssd-120x50-plan.png",
-          "sha256": "4dbc8621f48c2196e905d79e3607abd90300efdf147b807869551ee8aa36a2b4",
-          "bytes": 146784
+          "sha256": "0cd662a35685f2ee215d17ac899137358fc219e8cbc8978439cc6aaac68a12e9",
+          "bytes": 146788
         },
         {
           "file": "ssd-120x50-plan.viewport.txt",
-          "sha256": "aa3af0e16b8aad82de9474230fccb5697905bb52b6aaf87369127b91b040f8df",
-          "bytes": 2286
+          "sha256": "5ec4e3ffe6c37ede6c8e9dabacbfecd9643c5179706f5a3dfee36a8f45bada4d",
+          "bytes": 2292
         },
         {
           "file": "ssd-120x50-settings.png",
@@ -1189,9 +1189,9 @@
           "file": "ssd-120x50-plan.png",
           "columns": 120,
           "rows": 50,
-          "source_end_byte": 2861,
-          "source_sha256": "4f720cfccfb56bf7ae385578b7a356e9f8957dba9450fb5988c6823f4d2ef096",
-          "viewport_sha256": "aa3af0e16b8aad82de9474230fccb5697905bb52b6aaf87369127b91b040f8df",
+          "source_end_byte": 2873,
+          "source_sha256": "1693bef921d6d94fd7163816a30a9617ad7b3ba52060f3b796936808e0393a56",
+          "viewport_sha256": "5ec4e3ffe6c37ede6c8e9dabacbfecd9643c5179706f5a3dfee36a8f45bada4d",
           "pixel_width": 1224,
           "pixel_height": 1076,
           "title": "ssd-120x50 / plan",
@@ -1201,8 +1201,8 @@
           "file": "ssd-120x50-settings.png",
           "columns": 120,
           "rows": 50,
-          "source_end_byte": 4789,
-          "source_sha256": "4f720cfccfb56bf7ae385578b7a356e9f8957dba9450fb5988c6823f4d2ef096",
+          "source_end_byte": 4801,
+          "source_sha256": "1693bef921d6d94fd7163816a30a9617ad7b3ba52060f3b796936808e0393a56",
           "viewport_sha256": "4957e4de9405c5d2d3ae66eeb97a30b4310b08c9a83b497fd17135f7bb6b2975",
           "pixel_width": 1224,
           "pixel_height": 1076,
@@ -1211,8 +1211,8 @@
         }
       ],
       "line_count": 94,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3",
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122",
       "startup_lines_through_first_start": 64,
       "startup_prompts_through_first_start": 6
     },
@@ -1224,7 +1224,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "sata-ssd",
@@ -1241,65 +1241,65 @@
         {
           "prompt": "Device (for example sda or nvme0n1) [/dev/sdz]:",
           "answer": "",
-          "byte_offset": 288
+          "byte_offset": 300
         },
         {
           "prompt": "Does this model and serial match your drive [yes] (yes/no):",
           "answer": "",
-          "byte_offset": 1291
+          "byte_offset": 1303
         },
         {
           "prompt": "Brand/OEM on the physical label [SIMVENDOR]:",
           "answer": "",
-          "byte_offset": 1411
+          "byte_offset": 1423
         },
         {
           "prompt": "Save a log file [no] (yes/no):",
           "answer": "no",
-          "byte_offset": 1455
+          "byte_offset": 1467
         },
         {
           "prompt": "Are all these work-order checks complete [unsure] (yes/no/unsure):",
           "answer": "yes",
-          "byte_offset": 3330
+          "byte_offset": 3342
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "settings",
-          "byte_offset": 3690
+          "byte_offset": 3702
         },
         {
           "prompt": "Setting [0]:",
           "answer": "",
-          "byte_offset": 4789
+          "byte_offset": 4801
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "no",
-          "byte_offset": 5152
+          "byte_offset": 5164
         }
       ],
       "resize_events": [],
       "files": [
         {
           "file": "ssd-160x50.ansi.txt",
-          "sha256": "a62b06219d5652170a7913e0c322af7dda82bb69df1aefa581659870160acb74",
-          "bytes": 5319
+          "sha256": "4984e4254f3656f9206df86b11346be165920441fc5006693958a512901d6e25",
+          "bytes": 5331
         },
         {
           "file": "ssd-160x50.txt",
-          "sha256": "b045c9a863025f6f3fb693575a156411e13d64c3739d6fc2b6f4f6d3ce139853",
-          "bytes": 4190
+          "sha256": "f8b7a08be711ca0df2ca38e213bb9816cccf423b9b23cf0548d2121b3f0064ba",
+          "bytes": 4202
         },
         {
           "file": "ssd-160x50-plan.png",
-          "sha256": "4bd6056ea92f722db1a2c35d9d1480cdb19f7769f7d79e3d9db723a50b9b5d1f",
-          "bytes": 150041
+          "sha256": "c10a44e280f34bd4444cf26d3c77cdd44eac674fc81c7bd2bd9f8b20e6148199",
+          "bytes": 150160
         },
         {
           "file": "ssd-160x50-plan.viewport.txt",
-          "sha256": "39d8cb64fa968db40aed73ca11133df4d1a1987dc4f0e234e6023fed17a65939",
-          "bytes": 2286
+          "sha256": "cd7f766dad31c5c75ef4ab86c9c51e6f7e4ffc6c4a05029b8376c4369ab0fdeb",
+          "bytes": 2292
         },
         {
           "file": "ssd-160x50-settings.png",
@@ -1317,9 +1317,9 @@
           "file": "ssd-160x50-plan.png",
           "columns": 160,
           "rows": 50,
-          "source_end_byte": 2861,
-          "source_sha256": "a62b06219d5652170a7913e0c322af7dda82bb69df1aefa581659870160acb74",
-          "viewport_sha256": "39d8cb64fa968db40aed73ca11133df4d1a1987dc4f0e234e6023fed17a65939",
+          "source_end_byte": 2873,
+          "source_sha256": "4984e4254f3656f9206df86b11346be165920441fc5006693958a512901d6e25",
+          "viewport_sha256": "cd7f766dad31c5c75ef4ab86c9c51e6f7e4ffc6c4a05029b8376c4369ab0fdeb",
           "pixel_width": 1624,
           "pixel_height": 1076,
           "title": "ssd-160x50 / plan",
@@ -1329,8 +1329,8 @@
           "file": "ssd-160x50-settings.png",
           "columns": 160,
           "rows": 50,
-          "source_end_byte": 4789,
-          "source_sha256": "a62b06219d5652170a7913e0c322af7dda82bb69df1aefa581659870160acb74",
+          "source_end_byte": 4801,
+          "source_sha256": "4984e4254f3656f9206df86b11346be165920441fc5006693958a512901d6e25",
           "viewport_sha256": "0b8ba84c31c7cdb5fa279d6e9b9caad98ae685e3bb6e88633b83209b0603ece5",
           "pixel_width": 1624,
           "pixel_height": 1076,
@@ -1339,8 +1339,8 @@
         }
       ],
       "line_count": 94,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3",
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122",
       "startup_lines_through_first_start": 64,
       "startup_prompts_through_first_start": 6
     },
@@ -1352,7 +1352,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "sata-hdd",
@@ -1369,135 +1369,135 @@
         {
           "prompt": "Device (for example sda or nvme0n1) [/dev/sdz]:",
           "answer": "",
-          "byte_offset": 289
+          "byte_offset": 301
         },
         {
           "prompt": "Does this model and serial match your drive [yes] (yes/no):",
           "answer": "",
-          "byte_offset": 1319
+          "byte_offset": 1331
         },
         {
           "prompt": "Brand/OEM on the physical label [SIMVENDOR]:",
           "answer": "",
-          "byte_offset": 1439
+          "byte_offset": 1451
         },
         {
           "prompt": "Save a log file [no] (yes/no):",
           "answer": "no",
-          "byte_offset": 1483
+          "byte_offset": 1495
         },
         {
           "prompt": "Are all these work-order checks complete [unsure] (yes/no/unsure):",
           "answer": "yes",
-          "byte_offset": 3209
+          "byte_offset": 3221
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "settings",
-          "byte_offset": 3569
+          "byte_offset": 3581
         },
         {
           "prompt": "Setting [0]:",
           "answer": "1",
-          "byte_offset": 4607
+          "byte_offset": 4619
         },
         {
           "prompt": "Drive self-tests [short] (short/long/both/none):",
           "answer": "",
-          "byte_offset": 4670
+          "byte_offset": 4682
         },
         {
           "prompt": "Setting [0]:",
           "answer": "2",
-          "byte_offset": 4812
+          "byte_offset": 4824
         },
         {
           "prompt": "Maximum bytes per verified sample [1073741824]:",
           "answer": "",
-          "byte_offset": 4874
+          "byte_offset": 4886
         },
         {
           "prompt": "Setting [0]:",
           "answer": "3",
-          "byte_offset": 5016
+          "byte_offset": 5028
         },
         {
           "prompt": "Maximum temporary partition size [1073741824]:",
           "answer": "",
-          "byte_offset": 5077
+          "byte_offset": 5089
         },
         {
           "prompt": "Setting [0]:",
           "answer": "4",
-          "byte_offset": 5219
+          "byte_offset": 5231
         },
         {
           "prompt": "Require a full logical read [no] (yes/no):",
           "answer": "",
-          "byte_offset": 5354
+          "byte_offset": 5366
         },
         {
           "prompt": "Add full zero readback/comparison [no] (yes/no):",
           "answer": "",
-          "byte_offset": 5416
+          "byte_offset": 5428
         },
         {
           "prompt": "Setting [0]:",
           "answer": "5",
-          "byte_offset": 6446
+          "byte_offset": 6458
         },
         {
           "prompt": "Setting [0]:",
           "answer": "6",
-          "byte_offset": 6609
+          "byte_offset": 6621
         },
         {
           "prompt": "Step number, or done [0]:",
           "answer": "2",
-          "byte_offset": 7628
+          "byte_offset": 7640
         },
         {
           "prompt": "short selection [auto] (auto/on/off):",
           "answer": "auto",
-          "byte_offset": 7818
+          "byte_offset": 7830
         },
         {
           "prompt": "Parameter to adjust, or done [0] (selftest_timeout/poll_seconds/0/done):",
           "answer": "0",
-          "byte_offset": 7952
+          "byte_offset": 7964
         },
         {
           "prompt": "Step number, or done [0]:",
           "answer": "0",
-          "byte_offset": 8971
+          "byte_offset": 8983
         },
         {
           "prompt": "Setting [0]:",
           "answer": "0",
-          "byte_offset": 10002
+          "byte_offset": 10014
         },
         {
           "prompt": "Are all these work-order checks complete [unsure] (yes/no/unsure):",
           "answer": "yes",
-          "byte_offset": 11759
+          "byte_offset": 11771
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "no",
-          "byte_offset": 12119
+          "byte_offset": 12131
         }
       ],
       "resize_events": [],
       "files": [
         {
           "file": "settings-coverage.ansi.txt",
-          "sha256": "cec7e4dd881cf504cbed2fdc39358e795ecb2f1f4fab8eabea5ac070aa13628d",
-          "bytes": 12309
+          "sha256": "4279990eebdbb2dbc8d67361d1fa687b219148e3241c6b642a7d2bdd2b1b43a6",
+          "bytes": 12321
         },
         {
           "file": "settings-coverage.txt",
-          "sha256": "ecaffbb3aa6ebab324b68cacc6b621fd0c4221cd72b3a86b3f2f211d27da7aa8",
-          "bytes": 9577
+          "sha256": "dd7eb3e0cfd17faaaa516a86bf00b0dcadab27712dff4dd957cff52206e58c83",
+          "bytes": 9589
         },
         {
           "file": "settings-coverage-settings.png",
@@ -1535,8 +1535,8 @@
           "file": "settings-coverage-settings.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 4607,
-          "source_sha256": "cec7e4dd881cf504cbed2fdc39358e795ecb2f1f4fab8eabea5ac070aa13628d",
+          "source_end_byte": 4619,
+          "source_sha256": "4279990eebdbb2dbc8d67361d1fa687b219148e3241c6b642a7d2bdd2b1b43a6",
           "viewport_sha256": "6fb05370c96e081ae0e1696590a2f8995f3528df26e7aeceb8536c98406a1b9f",
           "pixel_width": 824,
           "pixel_height": 1076,
@@ -1547,8 +1547,8 @@
           "file": "settings-coverage-edit.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 7628,
-          "source_sha256": "cec7e4dd881cf504cbed2fdc39358e795ecb2f1f4fab8eabea5ac070aa13628d",
+          "source_end_byte": 7640,
+          "source_sha256": "4279990eebdbb2dbc8d67361d1fa687b219148e3241c6b642a7d2bdd2b1b43a6",
           "viewport_sha256": "6934ca40b80d4dd60bb316d974fcbcda3fa7f1303c99bdfefde0b847598f6424",
           "pixel_width": 824,
           "pixel_height": 1076,
@@ -1559,8 +1559,8 @@
           "file": "settings-coverage-step-options.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 7818,
-          "source_sha256": "cec7e4dd881cf504cbed2fdc39358e795ecb2f1f4fab8eabea5ac070aa13628d",
+          "source_end_byte": 7830,
+          "source_sha256": "4279990eebdbb2dbc8d67361d1fa687b219148e3241c6b642a7d2bdd2b1b43a6",
           "viewport_sha256": "50ae3b860ac6cae93791a49164ad40113d70088b8549353e5a3bc508dfcd1b27",
           "pixel_width": 824,
           "pixel_height": 1076,
@@ -1569,8 +1569,8 @@
         }
       ],
       "line_count": 234,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3",
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122",
       "startup_lines_through_first_start": 66,
       "startup_prompts_through_first_start": 6
     },
@@ -1582,7 +1582,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "sata-hdd",
@@ -1599,165 +1599,165 @@
         {
           "prompt": "Device (for example sda or nvme0n1) [/dev/sdz]:",
           "answer": "",
-          "byte_offset": 289
+          "byte_offset": 301
         },
         {
           "prompt": "Does this model and serial match your drive [yes] (yes/no):",
           "answer": "",
-          "byte_offset": 1319
+          "byte_offset": 1331
         },
         {
           "prompt": "Brand/OEM on the physical label [SIMVENDOR]:",
           "answer": "",
-          "byte_offset": 1439
+          "byte_offset": 1451
         },
         {
           "prompt": "Save a log file [no] (yes/no):",
           "answer": "no",
-          "byte_offset": 1483
+          "byte_offset": 1495
         },
         {
           "prompt": "Are all these work-order checks complete [unsure] (yes/no/unsure):",
           "answer": "yes",
-          "byte_offset": 3209
+          "byte_offset": 3221
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "settings",
-          "byte_offset": 3569
+          "byte_offset": 3581
         },
         {
           "prompt": "Setting [0]:",
           "answer": "7",
-          "byte_offset": 4607
+          "byte_offset": 4619
         },
         {
           "prompt": "Pause after every completed stage [no] (yes/no):",
           "answer": "",
-          "byte_offset": 4670
+          "byte_offset": 4682
         },
         {
           "prompt": "Setting [0]:",
           "answer": "8",
-          "byte_offset": 4810
+          "byte_offset": 4822
         },
         {
           "prompt": "Advanced setting [0]:",
           "answer": "1",
-          "byte_offset": 5406
+          "byte_offset": 5418
         },
         {
           "prompt": "Workload deadline seconds (0 = automatic) [0.0]:",
           "answer": "",
-          "byte_offset": 5469
+          "byte_offset": 5481
         },
         {
           "prompt": "Advanced setting [0]:",
           "answer": "2",
-          "byte_offset": 6064
+          "byte_offset": 6076
         },
         {
           "prompt": "Self-test wait limit (auto or seconds) [auto]:",
           "answer": "",
-          "byte_offset": 6125
+          "byte_offset": 6137
         },
         {
           "prompt": "Advanced setting [0]:",
           "answer": "3",
-          "byte_offset": 6720
+          "byte_offset": 6732
         },
         {
           "prompt": "Self-test polling interval seconds [30.0]:",
           "answer": "",
-          "byte_offset": 6777
+          "byte_offset": 6789
         },
         {
           "prompt": "Advanced setting [0]:",
           "answer": "4",
-          "byte_offset": 7372
+          "byte_offset": 7384
         },
         {
           "prompt": "Progress/status interval seconds [15.0]:",
           "answer": "",
-          "byte_offset": 7427
+          "byte_offset": 7439
         },
         {
           "prompt": "Advanced setting [0]:",
           "answer": "5",
-          "byte_offset": 8022
+          "byte_offset": 8034
         },
         {
           "prompt": "Target observation interval seconds (1..60) [15.0]:",
           "answer": "",
-          "byte_offset": 8088
+          "byte_offset": 8100
         },
         {
           "prompt": "Advanced setting [0]:",
           "answer": "6",
-          "byte_offset": 8683
+          "byte_offset": 8695
         },
         {
           "prompt": "No byte progress limit seconds (0 disables) [300.0]:",
           "answer": "",
-          "byte_offset": 8750
+          "byte_offset": 8762
         },
         {
           "prompt": "Advanced setting [0]:",
           "answer": "7",
-          "byte_offset": 9345
+          "byte_offset": 9357
         },
         {
           "prompt": "Additional read-only diagnostic attempts [2]:",
           "answer": "",
-          "byte_offset": 9405
+          "byte_offset": 9417
         },
         {
           "prompt": "Advanced setting [0]:",
           "answer": "0",
-          "byte_offset": 10000
+          "byte_offset": 10012
         },
         {
           "prompt": "Setting [0]:",
           "answer": "9",
-          "byte_offset": 11031
+          "byte_offset": 11043
         },
         {
           "prompt": "Read-only investigation after a failure [auto] (auto/ask/stop):",
           "answer": "",
-          "byte_offset": 11109
+          "byte_offset": 11121
         },
         {
           "prompt": "Setting [0]:",
           "answer": "10",
-          "byte_offset": 11250
+          "byte_offset": 11262
         },
         {
           "prompt": "Temperature safeguards (off, auto, or Celsius) [off]:",
           "answer": "",
-          "byte_offset": 11319
+          "byte_offset": 11331
         },
         {
           "prompt": "Setting [0]:",
           "answer": "0",
-          "byte_offset": 11459
+          "byte_offset": 11471
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "no",
-          "byte_offset": 11823
+          "byte_offset": 11835
         }
       ],
       "resize_events": [],
       "files": [
         {
           "file": "settings-controls.ansi.txt",
-          "sha256": "f7b64d6c06476d12c2565abfa1e3c970005bd6b38695a5eb2103345bbfed59e1",
-          "bytes": 12013
+          "sha256": "40ec7c097e1ab9aa89c1797253cd64518d8ab6a029812ab81632c773cf899c80",
+          "bytes": 12025
         },
         {
           "file": "settings-controls.txt",
-          "sha256": "716fb53f0a685ef69830931a3e90c017715c88a546c42fd2cdc17fb047dc8618",
-          "bytes": 8764
+          "sha256": "b5b22f8ea24fd66a4f424dc23bd428ec4f0ab7a2992667d1bd3d943435742d08",
+          "bytes": 8776
         },
         {
           "file": "settings-controls-timing.png",
@@ -1785,8 +1785,8 @@
           "file": "settings-controls-timing.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 5406,
-          "source_sha256": "f7b64d6c06476d12c2565abfa1e3c970005bd6b38695a5eb2103345bbfed59e1",
+          "source_end_byte": 5418,
+          "source_sha256": "40ec7c097e1ab9aa89c1797253cd64518d8ab6a029812ab81632c773cf899c80",
           "viewport_sha256": "0782a163328e8fcb4969644410211b1e16a50c668b993f2607718c74a0457309",
           "pixel_width": 824,
           "pixel_height": 1076,
@@ -1797,8 +1797,8 @@
           "file": "settings-controls-temperature.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 11319,
-          "source_sha256": "f7b64d6c06476d12c2565abfa1e3c970005bd6b38695a5eb2103345bbfed59e1",
+          "source_end_byte": 11331,
+          "source_sha256": "40ec7c097e1ab9aa89c1797253cd64518d8ab6a029812ab81632c773cf899c80",
           "viewport_sha256": "d74400c4b3674bb51016250bd0736c2b5ccf4c73c3d2985f4cc825d7152cbd07",
           "pixel_width": 824,
           "pixel_height": 1076,
@@ -1807,8 +1807,8 @@
         }
       ],
       "line_count": 232,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3",
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122",
       "startup_lines_through_first_start": 66,
       "startup_prompts_through_first_start": 6
     },
@@ -1820,7 +1820,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "sata-hdd",
@@ -1837,90 +1837,90 @@
         {
           "prompt": "Device (for example sda or nvme0n1) [/dev/sdz]:",
           "answer": "",
-          "byte_offset": 289
+          "byte_offset": 301
         },
         {
           "prompt": "Does this model and serial match your drive [yes] (yes/no):",
           "answer": "",
-          "byte_offset": 1319
+          "byte_offset": 1331
         },
         {
           "prompt": "Brand/OEM on the physical label [SIMVENDOR]:",
           "answer": "",
-          "byte_offset": 1439
+          "byte_offset": 1451
         },
         {
           "prompt": "Save a log file [no] (yes/no):",
           "answer": "no",
-          "byte_offset": 1483
+          "byte_offset": 1495
         },
         {
           "prompt": "Are all these work-order checks complete [unsure] (yes/no/unsure):",
           "answer": "yes",
-          "byte_offset": 3209
+          "byte_offset": 3221
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "settings",
-          "byte_offset": 3569
+          "byte_offset": 3581
         },
         {
           "prompt": "Setting [0]:",
           "answer": "11",
-          "byte_offset": 4607
+          "byte_offset": 4619
         },
         {
           "prompt": "Display detail [normal] (readable/normal/native/debug):",
           "answer": "?",
-          "byte_offset": 4678
+          "byte_offset": 4690
         },
         {
           "prompt": "Display detail [normal] (readable/normal/native/debug):",
           "answer": "normal",
-          "byte_offset": 4942
+          "byte_offset": 4954
         },
         {
           "prompt": "Setting [0]:",
           "answer": "12",
-          "byte_offset": 5091
+          "byte_offset": 5103
         },
         {
           "prompt": "Log detail [debug] (readable/normal/native/debug):",
           "answer": "debug",
-          "byte_offset": 5157
+          "byte_offset": 5169
         },
         {
           "prompt": "Setting [0]:",
           "answer": "13",
-          "byte_offset": 5317
+          "byte_offset": 5329
         },
         {
           "prompt": "Progress display [auto] (auto/plain):",
           "answer": "plain",
-          "byte_offset": 5370
+          "byte_offset": 5382
         },
         {
           "prompt": "Setting [0]:",
           "answer": "0",
-          "byte_offset": 5517
+          "byte_offset": 5529
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "no",
-          "byte_offset": 5881
+          "byte_offset": 5893
         }
       ],
       "resize_events": [],
       "files": [
         {
           "file": "settings-output.ansi.txt",
-          "sha256": "7698164f99d55cfc83d8cf72dbfd8c70b4af373b590d56e8e7f6ac62fb6dc694",
-          "bytes": 6071
+          "sha256": "dc3c92221a87075b4b4c67c8f3a8555d396c5f63f0eea6ac353c0e9d06452c13",
+          "bytes": 6083
         },
         {
           "file": "settings-output.txt",
-          "sha256": "fea348b3cc017a47c5bfeb2ac4f543145917e6b2d229469f944613aaedb98b49",
-          "bytes": 4774
+          "sha256": "1d8b68c6bcd8292f0e4a10be185b9bffa82f2a1673c53a3c80ca18e872d03762",
+          "bytes": 4786
         },
         {
           "file": "settings-output-display-help.png",
@@ -1948,8 +1948,8 @@
           "file": "settings-output-display-help.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 4942,
-          "source_sha256": "7698164f99d55cfc83d8cf72dbfd8c70b4af373b590d56e8e7f6ac62fb6dc694",
+          "source_end_byte": 4954,
+          "source_sha256": "dc3c92221a87075b4b4c67c8f3a8555d396c5f63f0eea6ac353c0e9d06452c13",
           "viewport_sha256": "a6d1553abb1e5c9488140915b998f20dabc3a41028cf68089683e7c188688ef6",
           "pixel_width": 824,
           "pixel_height": 1076,
@@ -1960,8 +1960,8 @@
           "file": "settings-output-logging-detail.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 5157,
-          "source_sha256": "7698164f99d55cfc83d8cf72dbfd8c70b4af373b590d56e8e7f6ac62fb6dc694",
+          "source_end_byte": 5169,
+          "source_sha256": "dc3c92221a87075b4b4c67c8f3a8555d396c5f63f0eea6ac353c0e9d06452c13",
           "viewport_sha256": "5722a13dfcefad56c444af5cb777205e567656f11d0437b386b89bb28ca1ee60",
           "pixel_width": 824,
           "pixel_height": 1076,
@@ -1970,8 +1970,8 @@
         }
       ],
       "line_count": 112,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3",
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122",
       "startup_lines_through_first_start": 66,
       "startup_prompts_through_first_start": 6
     },
@@ -1983,7 +1983,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "sata-ssd",
@@ -2000,143 +2000,7 @@
         {
           "prompt": "Device (for example sda or nvme0n1) [/dev/sdz]:",
           "answer": "",
-          "byte_offset": 288
-        },
-        {
-          "prompt": "Does this model and serial match your drive [yes] (yes/no):",
-          "answer": "",
-          "byte_offset": 1307
-        },
-        {
-          "prompt": "Brand/OEM on the physical label [SIMVENDOR]:",
-          "answer": "",
-          "byte_offset": 1427
-        },
-        {
-          "prompt": "Save a log file [no] (yes/no):",
-          "answer": "no",
-          "byte_offset": 1471
-        },
-        {
-          "prompt": "Are all these work-order checks complete [unsure] (yes/no/unsure):",
-          "answer": "yes",
-          "byte_offset": 3375
-        },
-        {
-          "prompt": "Start this procedure [no]:",
-          "answer": "settings",
-          "byte_offset": 3735
-        },
-        {
-          "prompt": "Setting [0]:",
-          "answer": "4",
-          "byte_offset": 4834
-        },
-        {
-          "prompt": "Advanced setting [0]:",
-          "answer": "1",
-          "byte_offset": 5118
-        },
-        {
-          "prompt": "Full-read fio engine [auto] (auto/psync/libaio/io_uring):",
-          "answer": "",
-          "byte_offset": 5190
-        },
-        {
-          "prompt": "Advanced setting [0]:",
-          "answer": "2",
-          "byte_offset": 5473
-        },
-        {
-          "prompt": "Read queue depth (0 = automatic, maximum 64) [0]:",
-          "answer": "",
-          "byte_offset": 5537
-        },
-        {
-          "prompt": "Advanced setting [0]:",
-          "answer": "back",
-          "byte_offset": 5820
-        },
-        {
-          "prompt": "Setting [0]:",
-          "answer": "back",
-          "byte_offset": 6915
-        },
-        {
-          "prompt": "Start this procedure [no]:",
-          "answer": "no",
-          "byte_offset": 7282
-        }
-      ],
-      "resize_events": [],
-      "files": [
-        {
-          "file": "settings-ssd-performance.ansi.txt",
-          "sha256": "cc6c2d23386b678f6e096cee3332f43ee56625e56fa035064a149bacefa7651c",
-          "bytes": 7472
-        },
-        {
-          "file": "settings-ssd-performance.txt",
-          "sha256": "7d55143884618a3b25579fac59c3dbec144e38108cb65e1bb9f5e110a4ff699d",
-          "bytes": 5668
-        },
-        {
-          "file": "settings-ssd-performance-performance.png",
-          "sha256": "d24ce690d8970d47006e1a9a47210ded27bb4e94a47f860470ab0b88180d68ae",
-          "bytes": 123242
-        },
-        {
-          "file": "settings-ssd-performance-performance.viewport.txt",
-          "sha256": "e7c9bdeac9c7b9203b5e3661275bb22795521238204084a1f66771adbe5a7313",
-          "bytes": 1967
-        }
-      ],
-      "images": [
-        {
-          "file": "settings-ssd-performance-performance.png",
-          "columns": 80,
-          "rows": 50,
-          "source_end_byte": 5118,
-          "source_sha256": "cc6c2d23386b678f6e096cee3332f43ee56625e56fa035064a149bacefa7651c",
-          "viewport_sha256": "e7c9bdeac9c7b9203b5e3661275bb22795521238204084a1f66771adbe5a7313",
-          "pixel_width": 824,
-          "pixel_height": 1076,
-          "title": "settings-ssd-performance / performance",
-          "native_regular_file": false
-        }
-      ],
-      "line_count": 146,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3",
-      "startup_lines_through_first_start": 70,
-      "startup_prompts_through_first_start": 6
-    },
-    {
-      "name": "review-routes",
-      "scenario": "sata-hdd",
-      "columns": 80,
-      "rows": 50,
-      "term": "xterm-256color",
-      "capture": "PTY",
-      "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
-        "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
-        "--simulate",
-        "sata-hdd",
-        "--color",
-        "auto",
-        "--progress",
-        "auto",
-        "--interactive",
-        "--output",
-        "normal"
-      ],
-      "exit_status": 130,
-      "prompts": [
-        {
-          "prompt": "Device (for example sda or nvme0n1) [/dev/sdz]:",
-          "answer": "",
-          "byte_offset": 289
+          "byte_offset": 300
         },
         {
           "prompt": "Does this model and serial match your drive [yes] (yes/no):",
@@ -2156,65 +2020,201 @@
         {
           "prompt": "Are all these work-order checks complete [unsure] (yes/no/unsure):",
           "answer": "yes",
-          "byte_offset": 3209
-        },
-        {
-          "prompt": "Start this procedure [no]:",
-          "answer": "?",
-          "byte_offset": 3569
-        },
-        {
-          "prompt": "Start this procedure [no]:",
-          "answer": "plan",
-          "byte_offset": 3982
-        },
-        {
-          "prompt": "Start this procedure [no]:",
-          "answer": "commands",
-          "byte_offset": 5517
-        },
-        {
-          "prompt": "Start this procedure [no]:",
-          "answer": "investigate",
-          "byte_offset": 14920
-        },
-        {
-          "prompt": "Start this procedure [no]:",
-          "answer": "edit",
-          "byte_offset": 17459
-        },
-        {
-          "prompt": "Step number, or done [0]:",
-          "answer": "0",
-          "byte_offset": 18481
+          "byte_offset": 3387
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "settings",
-          "byte_offset": 18845
+          "byte_offset": 3747
+        },
+        {
+          "prompt": "Setting [0]:",
+          "answer": "4",
+          "byte_offset": 4846
+        },
+        {
+          "prompt": "Advanced setting [0]:",
+          "answer": "1",
+          "byte_offset": 5130
+        },
+        {
+          "prompt": "Full-read fio engine [auto] (auto/psync/libaio/io_uring):",
+          "answer": "",
+          "byte_offset": 5202
+        },
+        {
+          "prompt": "Advanced setting [0]:",
+          "answer": "2",
+          "byte_offset": 5485
+        },
+        {
+          "prompt": "Read queue depth (0 = automatic, maximum 64) [0]:",
+          "answer": "",
+          "byte_offset": 5549
+        },
+        {
+          "prompt": "Advanced setting [0]:",
+          "answer": "back",
+          "byte_offset": 5832
         },
         {
           "prompt": "Setting [0]:",
           "answer": "back",
-          "byte_offset": 19883
+          "byte_offset": 6927
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "no",
-          "byte_offset": 20250
+          "byte_offset": 7294
+        }
+      ],
+      "resize_events": [],
+      "files": [
+        {
+          "file": "settings-ssd-performance.ansi.txt",
+          "sha256": "ceed36ef290cf319cc5257a99a223ac80afe13b056d40278c359a01434e9fe0a",
+          "bytes": 7484
+        },
+        {
+          "file": "settings-ssd-performance.txt",
+          "sha256": "147b43f29f605003a8da01932c89c7b42d47e9ed3d0b3b24569fc69ed8a11530",
+          "bytes": 5680
+        },
+        {
+          "file": "settings-ssd-performance-performance.png",
+          "sha256": "d24ce690d8970d47006e1a9a47210ded27bb4e94a47f860470ab0b88180d68ae",
+          "bytes": 123242
+        },
+        {
+          "file": "settings-ssd-performance-performance.viewport.txt",
+          "sha256": "e7c9bdeac9c7b9203b5e3661275bb22795521238204084a1f66771adbe5a7313",
+          "bytes": 1967
+        }
+      ],
+      "images": [
+        {
+          "file": "settings-ssd-performance-performance.png",
+          "columns": 80,
+          "rows": 50,
+          "source_end_byte": 5130,
+          "source_sha256": "ceed36ef290cf319cc5257a99a223ac80afe13b056d40278c359a01434e9fe0a",
+          "viewport_sha256": "e7c9bdeac9c7b9203b5e3661275bb22795521238204084a1f66771adbe5a7313",
+          "pixel_width": 824,
+          "pixel_height": 1076,
+          "title": "settings-ssd-performance / performance",
+          "native_regular_file": false
+        }
+      ],
+      "line_count": 146,
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122",
+      "startup_lines_through_first_start": 70,
+      "startup_prompts_through_first_start": 6
+    },
+    {
+      "name": "review-routes",
+      "scenario": "sata-hdd",
+      "columns": 80,
+      "rows": 50,
+      "term": "xterm-256color",
+      "capture": "PTY",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
+        "--simulate",
+        "sata-hdd",
+        "--color",
+        "auto",
+        "--progress",
+        "auto",
+        "--interactive",
+        "--output",
+        "normal"
+      ],
+      "exit_status": 130,
+      "prompts": [
+        {
+          "prompt": "Device (for example sda or nvme0n1) [/dev/sdz]:",
+          "answer": "",
+          "byte_offset": 301
+        },
+        {
+          "prompt": "Does this model and serial match your drive [yes] (yes/no):",
+          "answer": "",
+          "byte_offset": 1331
+        },
+        {
+          "prompt": "Brand/OEM on the physical label [SIMVENDOR]:",
+          "answer": "",
+          "byte_offset": 1451
+        },
+        {
+          "prompt": "Save a log file [no] (yes/no):",
+          "answer": "no",
+          "byte_offset": 1495
+        },
+        {
+          "prompt": "Are all these work-order checks complete [unsure] (yes/no/unsure):",
+          "answer": "yes",
+          "byte_offset": 3221
+        },
+        {
+          "prompt": "Start this procedure [no]:",
+          "answer": "?",
+          "byte_offset": 3581
+        },
+        {
+          "prompt": "Start this procedure [no]:",
+          "answer": "plan",
+          "byte_offset": 3994
+        },
+        {
+          "prompt": "Start this procedure [no]:",
+          "answer": "commands",
+          "byte_offset": 5529
+        },
+        {
+          "prompt": "Start this procedure [no]:",
+          "answer": "investigate",
+          "byte_offset": 14932
+        },
+        {
+          "prompt": "Start this procedure [no]:",
+          "answer": "edit",
+          "byte_offset": 17471
+        },
+        {
+          "prompt": "Step number, or done [0]:",
+          "answer": "0",
+          "byte_offset": 18493
+        },
+        {
+          "prompt": "Start this procedure [no]:",
+          "answer": "settings",
+          "byte_offset": 18857
+        },
+        {
+          "prompt": "Setting [0]:",
+          "answer": "back",
+          "byte_offset": 19895
+        },
+        {
+          "prompt": "Start this procedure [no]:",
+          "answer": "no",
+          "byte_offset": 20262
         }
       ],
       "resize_events": [],
       "files": [
         {
           "file": "review-routes.ansi.txt",
-          "sha256": "1d0d74fa3416745bb2c53c830b3f0abf6109604bef00f94688b188864200772c",
-          "bytes": 20440
+          "sha256": "5bb24ce122033e4cf229f364d8e77bc7b56469850eb1911fe20b64039f58a40b",
+          "bytes": 20452
         },
         {
           "file": "review-routes.txt",
-          "sha256": "5943826decbb8f3ff63bfb56dcc1a88061d5ab4632f36667dec0b5eb69874899",
-          "bytes": 16734
+          "sha256": "e458c63a7c618cf6a1c1cad5b3021a324d6a6cf6680106257e2f5b2b8dc812e9",
+          "bytes": 16746
         },
         {
           "file": "review-routes-help.png",
@@ -2228,12 +2228,12 @@
         },
         {
           "file": "review-routes-commands.png",
-          "sha256": "5bbaa395999ca525815fa183b50c7222cf63739dba3f10a492b1ab2542722103",
-          "bytes": 146579
+          "sha256": "fa061c1e9752747e9f6b82a8ad7120812fb5bd03b72e4e0a5edc484113f82c8f",
+          "bytes": 147743
         },
         {
           "file": "review-routes-commands.viewport.txt",
-          "sha256": "70f7b915d3c71c9cdc95acdcd338b14f9a41253c1866ffbee2222d685dba3d6f",
+          "sha256": "05ea90a9a31dc6bbca0067db81faa50d2031b7294ec3f21c2eb065eac1481ac4",
           "bytes": 2168
         },
         {
@@ -2252,8 +2252,8 @@
           "file": "review-routes-help.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 3982,
-          "source_sha256": "1d0d74fa3416745bb2c53c830b3f0abf6109604bef00f94688b188864200772c",
+          "source_end_byte": 3994,
+          "source_sha256": "5bb24ce122033e4cf229f364d8e77bc7b56469850eb1911fe20b64039f58a40b",
           "viewport_sha256": "237c43c63e7753cbc46d05e94a06a39d84fcc3b1be8439237173617dbdf16811",
           "pixel_width": 824,
           "pixel_height": 1076,
@@ -2264,9 +2264,9 @@
           "file": "review-routes-commands.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 14920,
-          "source_sha256": "1d0d74fa3416745bb2c53c830b3f0abf6109604bef00f94688b188864200772c",
-          "viewport_sha256": "70f7b915d3c71c9cdc95acdcd338b14f9a41253c1866ffbee2222d685dba3d6f",
+          "source_end_byte": 14932,
+          "source_sha256": "5bb24ce122033e4cf229f364d8e77bc7b56469850eb1911fe20b64039f58a40b",
+          "viewport_sha256": "05ea90a9a31dc6bbca0067db81faa50d2031b7294ec3f21c2eb065eac1481ac4",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "review-routes / commands",
@@ -2276,8 +2276,8 @@
           "file": "review-routes-edit.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 18481,
-          "source_sha256": "1d0d74fa3416745bb2c53c830b3f0abf6109604bef00f94688b188864200772c",
+          "source_end_byte": 18493,
+          "source_sha256": "5bb24ce122033e4cf229f364d8e77bc7b56469850eb1911fe20b64039f58a40b",
           "viewport_sha256": "2460923e2c9713289fc8719df9d3afb0ffa3f59d11eaeff823f1068aebb75ca8",
           "pixel_width": 824,
           "pixel_height": 1076,
@@ -2286,8 +2286,8 @@
         }
       ],
       "line_count": 375,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3",
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122",
       "startup_lines_through_first_start": 66,
       "startup_prompts_through_first_start": 6
     },
@@ -2299,7 +2299,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "inactive-member",
@@ -2316,80 +2316,80 @@
         {
           "prompt": "Device (for example sda or nvme0n1) [/dev/sdz]:",
           "answer": "",
-          "byte_offset": 323
+          "byte_offset": 335
         },
         {
           "prompt": "Does this model and serial match your drive [yes] (yes/no):",
           "answer": "",
-          "byte_offset": 1360
+          "byte_offset": 1372
         },
         {
           "prompt": "Brand/OEM on the physical label [SIMVENDOR]:",
           "answer": "",
-          "byte_offset": 1480
+          "byte_offset": 1492
         },
         {
           "prompt": "Save a log file [no] (yes/no):",
           "answer": "no",
-          "byte_offset": 1524
+          "byte_offset": 1536
         },
         {
           "prompt": "Are all these work-order checks complete [unsure] (yes/no/unsure):",
           "answer": "yes",
-          "byte_offset": 3506
+          "byte_offset": 3518
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "exceptions",
-          "byte_offset": 3885
+          "byte_offset": 3897
         },
         {
           "prompt": "Exception number, or done [done] (1/done):",
           "answer": "1",
-          "byte_offset": 4442
+          "byte_offset": 4454
         },
         {
           "prompt": "Authorize this specific risk and scope [no] (yes/no):",
           "answer": "yes",
-          "byte_offset": 4868
+          "byte_offset": 4880
         },
         {
           "prompt": "Authorized job/exception reference: ",
           "answer": "QO-SYNTHETIC-083",
-          "byte_offset": 4997
+          "byte_offset": 5009
         },
         {
           "prompt": "Reason for this exception: ",
           "answer": "Synthetic inactive member; explicit data erasure authority",
-          "byte_offset": 5053
+          "byte_offset": 5065
         },
         {
           "prompt": "Target serial and reference: ",
           "answer": "SIM-INACTIVE-MEMBER QO-SYNTHETIC-083",
-          "byte_offset": 5278
+          "byte_offset": 5290
         },
         {
           "prompt": "Are all these work-order checks complete [unsure] (yes/no/unsure):",
           "answer": "yes",
-          "byte_offset": 7451
+          "byte_offset": 7463
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "yes",
-          "byte_offset": 7818
+          "byte_offset": 7830
         }
       ],
       "resize_events": [],
       "files": [
         {
           "file": "scoped-exception.ansi.txt",
-          "sha256": "4cae2905cbefff5f25fd161b96b1443cbb8df942b408cade91f78554504d2af9",
-          "bytes": 25267
+          "sha256": "5bfe1fa64ba306f89b3e1530ebb7ff74fea6804eb711420e85ea8f327b01c58b",
+          "bytes": 25279
         },
         {
           "file": "scoped-exception.txt",
-          "sha256": "cef5af1a9513dd1b56195328c3870a77a9b2f226f4882746270b00683c505379",
-          "bytes": 21213
+          "sha256": "d27df91629032d1cbc8d2c290150ad4a9a0a5c1877d149bdd24a0733de1ea44c",
+          "bytes": 21225
         },
         {
           "file": "scoped-exception-exception.png",
@@ -2413,12 +2413,12 @@
         },
         {
           "file": "scoped-exception-conclusion.png",
-          "sha256": "41801cae86d808f7a3f9db17658a11d268a5452f55bbcc9985d180b380bbb207",
-          "bytes": 149393
+          "sha256": "761115448a11ce6f27c0d8d11a338ff60092fdeccbd77fee43fb706222e66407",
+          "bytes": 149042
         },
         {
           "file": "scoped-exception-conclusion.viewport.txt",
-          "sha256": "016e70d883992e9ab961bac23b83a7a042f8ebf8c3ed7d2fb0f0ff60e15d82b1",
+          "sha256": "aaed4caee495eacfb4c4e77127911b3a2b985974e0b276271fbe97d7c1703b48",
           "bytes": 2434
         }
       ],
@@ -2427,8 +2427,8 @@
           "file": "scoped-exception-exception.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 4442,
-          "source_sha256": "4cae2905cbefff5f25fd161b96b1443cbb8df942b408cade91f78554504d2af9",
+          "source_end_byte": 4454,
+          "source_sha256": "5bfe1fa64ba306f89b3e1530ebb7ff74fea6804eb711420e85ea8f327b01c58b",
           "viewport_sha256": "410ecef89aebe20874231282cbcf5098e04cc8d0a4780e95e953c883a4125858",
           "pixel_width": 824,
           "pixel_height": 1076,
@@ -2439,8 +2439,8 @@
           "file": "scoped-exception-exception-confirmation.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 5278,
-          "source_sha256": "4cae2905cbefff5f25fd161b96b1443cbb8df942b408cade91f78554504d2af9",
+          "source_end_byte": 5290,
+          "source_sha256": "5bfe1fa64ba306f89b3e1530ebb7ff74fea6804eb711420e85ea8f327b01c58b",
           "viewport_sha256": "dc1f685a33939eadcdf2232fa059e2af9b467776e531dcdbbcfab45d7257f7c1",
           "pixel_width": 824,
           "pixel_height": 1076,
@@ -2451,9 +2451,9 @@
           "file": "scoped-exception-conclusion.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 25267,
-          "source_sha256": "4cae2905cbefff5f25fd161b96b1443cbb8df942b408cade91f78554504d2af9",
-          "viewport_sha256": "016e70d883992e9ab961bac23b83a7a042f8ebf8c3ed7d2fb0f0ff60e15d82b1",
+          "source_end_byte": 25279,
+          "source_sha256": "5bfe1fa64ba306f89b3e1530ebb7ff74fea6804eb711420e85ea8f327b01c58b",
+          "viewport_sha256": "aaed4caee495eacfb4c4e77127911b3a2b985974e0b276271fbe97d7c1703b48",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "scoped-exception / conclusion",
@@ -2461,8 +2461,8 @@
         }
       ],
       "line_count": 424,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3",
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122",
       "startup_lines_through_first_start": 70,
       "startup_prompts_through_first_start": 6
     },
@@ -2474,7 +2474,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "sata-hdd",
@@ -2491,79 +2491,79 @@
         {
           "prompt": "Device (for example sda or nvme0n1) [/dev/sdz]:",
           "answer": "",
-          "byte_offset": 289
+          "byte_offset": 301
         },
         {
           "prompt": "Does this model and serial match your drive [yes] (yes/no):",
           "answer": "",
-          "byte_offset": 1319
+          "byte_offset": 1331
         },
         {
           "prompt": "Brand/OEM on the physical label [SIMVENDOR]:",
           "answer": "",
-          "byte_offset": 1439
+          "byte_offset": 1451
         },
         {
           "prompt": "Save a log file [no] (yes/no):",
           "answer": "yes",
-          "byte_offset": 1483
+          "byte_offset": 1495
         },
         {
           "prompt": "Log destination [/workspace/scratch/f30a99b24f8a/disktest/SIMVENDOR_SIMULATED_WORKSHOP_HDD_SIM-S ATA-HDD.log.txt] >",
-          "answer": "/tmp/disktest-captures-wpuar916/logging-opt-in/synthetic-session.log.txt",
-          "byte_offset": 1742
+          "answer": "/tmp/disktest-captures-rwkopm81/logging-opt-in/synthetic-session.log.txt",
+          "byte_offset": 1754
         },
         {
           "prompt": "Are all these work-order checks complete [unsure] (yes/no/unsure):",
           "answer": "yes",
-          "byte_offset": 3649
+          "byte_offset": 3661
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "no",
-          "byte_offset": 4009
+          "byte_offset": 4021
         }
       ],
       "resize_events": [],
       "files": [
         {
           "file": "logging-opt-in.ansi.txt",
-          "sha256": "7afe6953dbea6691b150917f10093e5e20263bdf65be2f512a2aedfe6c66beca",
-          "bytes": 4345
+          "sha256": "d01a824be80da06806bfd7372963976cf923e08eb60a2b123c4f8ece3d51bc08",
+          "bytes": 4357
         },
         {
           "file": "logging-opt-in.txt",
-          "sha256": "3d1406f93981bc65e2e39a1f14d924b027a81e78977192ed04f7d1ab1fa1b358",
-          "bytes": 3580
+          "sha256": "a0d7542bb9f803111a757350beaf2d828b45822bdc20423f71c2ace718e523c1",
+          "bytes": 3592
         },
         {
           "file": "logging-opt-in-log-destination.png",
-          "sha256": "dee72a3c07293c59bcd75ef9459ca6ac6e4020fa9bfecaea5426f72b9492607d",
-          "bytes": 102511
+          "sha256": "17ead86ff29bb7d935d245abfbcdb70956869f328107c8bc0aa23ede5f34ba22",
+          "bytes": 101710
         },
         {
           "file": "logging-opt-in-log-destination.viewport.txt",
-          "sha256": "4d9449cbb1340bde932871941b7602fbbbd15ea2d9b43a274fd7054306c2bd5e",
-          "bytes": 1439
+          "sha256": "6c6079dc5660f79c18391e7793a2d80db170d882fd6eee112f5ae850247b644a",
+          "bytes": 1451
         },
         {
           "file": "logging-opt-in-start.png",
-          "sha256": "b014784399355d775f4f2aefeb5678ff7c2a82314b512ecb59527688f3cec223",
-          "bytes": 154332
+          "sha256": "47a11748c44bcd72501b0fb9f9bb762ac17cdcbf558cfbc2a297109bf34fa6cc",
+          "bytes": 153943
         },
         {
           "file": "logging-opt-in-start.viewport.txt",
-          "sha256": "3e637bcd2dfdffdad199b15aeaed4e5c67e2e4ff62d2f035d59d1affb2b07ba6",
+          "sha256": "180c0df7963a70c1664a264cbfd4c79dae06798dafee1e48af654a2aaa5405c1",
           "bytes": 2379
         },
         {
           "file": "logging-opt-in-conclusion.png",
-          "sha256": "a93e3c361f701500fb127e9a16dfc7dc8c065bb75391daed9d49e5fe3ec45acd",
-          "bytes": 149617
+          "sha256": "a36b9a30d213e10bd592cac27ae8c5bee02ed9ca64587718dfab8702f4e16487",
+          "bytes": 148181
         },
         {
           "file": "logging-opt-in-conclusion.viewport.txt",
-          "sha256": "cf7bb753148de58e3b8442a99b0d7111101eceaa14d4a4e9881caa68733a6349",
+          "sha256": "dfb9f3b2d27cedcf28dc647a7dbf8eaa0e941eee0d966b9278ddb257de342eed",
           "bytes": 2319
         }
       ],
@@ -2572,9 +2572,9 @@
           "file": "logging-opt-in-log-destination.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 1742,
-          "source_sha256": "7afe6953dbea6691b150917f10093e5e20263bdf65be2f512a2aedfe6c66beca",
-          "viewport_sha256": "4d9449cbb1340bde932871941b7602fbbbd15ea2d9b43a274fd7054306c2bd5e",
+          "source_end_byte": 1754,
+          "source_sha256": "d01a824be80da06806bfd7372963976cf923e08eb60a2b123c4f8ece3d51bc08",
+          "viewport_sha256": "6c6079dc5660f79c18391e7793a2d80db170d882fd6eee112f5ae850247b644a",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "logging-opt-in / log-destination",
@@ -2584,9 +2584,9 @@
           "file": "logging-opt-in-start.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 4009,
-          "source_sha256": "7afe6953dbea6691b150917f10093e5e20263bdf65be2f512a2aedfe6c66beca",
-          "viewport_sha256": "3e637bcd2dfdffdad199b15aeaed4e5c67e2e4ff62d2f035d59d1affb2b07ba6",
+          "source_end_byte": 4021,
+          "source_sha256": "d01a824be80da06806bfd7372963976cf923e08eb60a2b123c4f8ece3d51bc08",
+          "viewport_sha256": "180c0df7963a70c1664a264cbfd4c79dae06798dafee1e48af654a2aaa5405c1",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "logging-opt-in / start",
@@ -2596,9 +2596,9 @@
           "file": "logging-opt-in-conclusion.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 4345,
-          "source_sha256": "7afe6953dbea6691b150917f10093e5e20263bdf65be2f512a2aedfe6c66beca",
-          "viewport_sha256": "cf7bb753148de58e3b8442a99b0d7111101eceaa14d4a4e9881caa68733a6349",
+          "source_end_byte": 4357,
+          "source_sha256": "d01a824be80da06806bfd7372963976cf923e08eb60a2b123c4f8ece3d51bc08",
+          "viewport_sha256": "dfb9f3b2d27cedcf28dc647a7dbf8eaa0e941eee0d966b9278ddb257de342eed",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "logging-opt-in / conclusion",
@@ -2606,14 +2606,14 @@
         }
       ],
       "line_count": 80,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3",
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122",
       "startup_lines_through_first_start": 74,
       "startup_prompts_through_first_start": 7,
       "log_check": {
         "closed_cleanly": true,
-        "bytes": 7527,
-        "sha256": "dfa734a08e73706a6c80b9932f1af92ac1c3310ce18149b38229a346f8bd3655",
+        "bytes": 7539,
+        "sha256": "a1d20ea9b864bcfee46d452e4e649147f249cfa9e2a3a4cfd430877932947b95",
         "log_retained": false,
         "reason": "Temporary synthetic log; transcript retains the actual result"
       }
@@ -2626,7 +2626,7 @@
       "term": "dumb",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "sata-ssd",
@@ -2643,55 +2643,55 @@
         {
           "prompt": "Device (for example sda or nvme0n1) [/dev/sdz]:",
           "answer": "",
-          "byte_offset": 242
+          "byte_offset": 248
         },
         {
           "prompt": "Does this model and serial match your drive [yes] (yes/no):",
           "answer": "",
-          "byte_offset": 1059
+          "byte_offset": 1065
         },
         {
           "prompt": "Brand/OEM on the physical label [SIMVENDOR]:",
           "answer": "",
-          "byte_offset": 1170
+          "byte_offset": 1176
         },
         {
           "prompt": "Save a log file [no] (yes/no):",
           "answer": "no",
-          "byte_offset": 1203
+          "byte_offset": 1209
         },
         {
           "prompt": "Are all these work-order checks complete [unsure] (yes/no/unsure):",
           "answer": "yes",
-          "byte_offset": 2862
+          "byte_offset": 2868
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "settings",
-          "byte_offset": 3163
+          "byte_offset": 3169
         },
         {
           "prompt": "Setting [0]:",
           "answer": "",
-          "byte_offset": 3814
+          "byte_offset": 3820
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "no",
-          "byte_offset": 4119
+          "byte_offset": 4125
         }
       ],
       "resize_events": [],
       "files": [
         {
           "file": "dumb-40x25.ansi.txt",
-          "sha256": "1ee633ed6521148be3cf34785b26017395dc5d83797936c25c6b653b0106a848",
-          "bytes": 4263
+          "sha256": "23e42c8e93c286dbb673366a7fc90090e0d8ac814250c9fcce39199286ed9119",
+          "bytes": 4269
         },
         {
           "file": "dumb-40x25.txt",
-          "sha256": "e66692e55c3023a0d7a568f2ca2af3408fb7d9024c108e348ab361d864170c77",
-          "bytes": 4115
+          "sha256": "348770bb89ef90eee8f903ad527f7436fbaf03a73fba13679d194ce14511e931",
+          "bytes": 4121
         },
         {
           "file": "dumb-40x25-settings.png",
@@ -2719,8 +2719,8 @@
           "file": "dumb-40x25-settings.png",
           "columns": 40,
           "rows": 25,
-          "source_end_byte": 3814,
-          "source_sha256": "1ee633ed6521148be3cf34785b26017395dc5d83797936c25c6b653b0106a848",
+          "source_end_byte": 3820,
+          "source_sha256": "23e42c8e93c286dbb673366a7fc90090e0d8ac814250c9fcce39199286ed9119",
           "viewport_sha256": "886c71bc36f57480c1937b121dc4c51776e556cf808c2c56057cf05926e1849c",
           "pixel_width": 424,
           "pixel_height": 576,
@@ -2731,8 +2731,8 @@
           "file": "dumb-40x25-start.png",
           "columns": 40,
           "rows": 25,
-          "source_end_byte": 3163,
-          "source_sha256": "1ee633ed6521148be3cf34785b26017395dc5d83797936c25c6b653b0106a848",
+          "source_end_byte": 3169,
+          "source_sha256": "23e42c8e93c286dbb673366a7fc90090e0d8ac814250c9fcce39199286ed9119",
           "viewport_sha256": "6a7e6bc5b325b2370951955af2585b6ee6f25ecab4f2fe4d0b3c70d281cf47cd",
           "pixel_width": 424,
           "pixel_height": 576,
@@ -2741,8 +2741,8 @@
         }
       ],
       "line_count": 148,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3",
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122",
       "startup_lines_through_first_start": 107,
       "startup_prompts_through_first_start": 6
     },
@@ -2754,7 +2754,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "sata-hdd",
@@ -2775,64 +2775,64 @@
         {
           "prompt": "Device (for example sda or nvme0n1) [/dev/sdz]:",
           "answer": "",
-          "byte_offset": 251
+          "byte_offset": 263
         },
         {
           "prompt": "Does this model and serial match your drive [yes] (yes/no):",
           "answer": "",
-          "byte_offset": 1069
+          "byte_offset": 1081
         },
         {
           "prompt": "Brand/OEM on the physical label [SIMVENDOR]:",
           "answer": "",
-          "byte_offset": 1178
+          "byte_offset": 1190
         },
         {
           "prompt": "Save a log file [no] (yes/no):",
           "answer": "no",
-          "byte_offset": 1211
+          "byte_offset": 1223
         },
         {
           "prompt": "Are all these work-order checks complete [unsure] (yes/no/unsure):",
           "answer": "yes",
-          "byte_offset": 2663
+          "byte_offset": 2675
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "settings",
-          "byte_offset": 2958
+          "byte_offset": 2970
         },
         {
           "prompt": "Setting [0]:",
           "answer": "",
-          "byte_offset": 3687
+          "byte_offset": 3699
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "no",
-          "byte_offset": 3985
+          "byte_offset": 3997
         }
       ],
       "resize_events": [],
       "files": [
         {
           "file": "no-color-80x50.ansi.txt",
-          "sha256": "4d215f20ee4adee8bfc01953eddb44518c50c82583219ba0ffd0b111ae78ae90",
-          "bytes": 4134
+          "sha256": "3da4793c4c21a3de2072a49a1dbfc4798af6b18f27927ba9b51f1e7d03f7e304",
+          "bytes": 4146
         },
         {
           "file": "no-color-80x50.txt",
-          "sha256": "577eb962cf9d55f7d321845363de36ff2e0f40f0a60cec2dac9c8e2c7cc93468",
-          "bytes": 4038
+          "sha256": "c14d1139be500283af8009a3b8307af8fe6d5148a3e9762de326b5c80b87c8f1",
+          "bytes": 4050
         },
         {
           "file": "no-color-80x50-plan.png",
-          "sha256": "24795bc21a33d28c1f1bcedcb802f7fd6e22dfdba08b53a44e165d2814d61fb6",
-          "bytes": 130160
+          "sha256": "ab4cc5d762d31039df7c51ddf034d5d6778b59a8c231468759e810ef12baf0bd",
+          "bytes": 129891
         },
         {
           "file": "no-color-80x50-plan.viewport.txt",
-          "sha256": "84909588fdff6e19c5ef6cd17ac4400d601242f7bf9d8d1a6199479a80c25a2e",
+          "sha256": "7b25900f9ac14f7a811d0ce01b0abe665ec4bd6bfc458d2eac4ea14e0904bf72",
           "bytes": 2098
         },
         {
@@ -2851,9 +2851,9 @@
           "file": "no-color-80x50-plan.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 2254,
-          "source_sha256": "4d215f20ee4adee8bfc01953eddb44518c50c82583219ba0ffd0b111ae78ae90",
-          "viewport_sha256": "84909588fdff6e19c5ef6cd17ac4400d601242f7bf9d8d1a6199479a80c25a2e",
+          "source_end_byte": 2266,
+          "source_sha256": "3da4793c4c21a3de2072a49a1dbfc4798af6b18f27927ba9b51f1e7d03f7e304",
+          "viewport_sha256": "7b25900f9ac14f7a811d0ce01b0abe665ec4bd6bfc458d2eac4ea14e0904bf72",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "no-color-80x50 / plan",
@@ -2863,8 +2863,8 @@
           "file": "no-color-80x50-settings.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 3687,
-          "source_sha256": "4d215f20ee4adee8bfc01953eddb44518c50c82583219ba0ffd0b111ae78ae90",
+          "source_end_byte": 3699,
+          "source_sha256": "3da4793c4c21a3de2072a49a1dbfc4798af6b18f27927ba9b51f1e7d03f7e304",
           "viewport_sha256": "0ccc6cfe48d2ce3b442a5f0c3525351dda16da665ac471ae615c589df36ba9ed",
           "pixel_width": 824,
           "pixel_height": 1076,
@@ -2873,8 +2873,8 @@
         }
       ],
       "line_count": 96,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3",
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122",
       "startup_lines_through_first_start": 66,
       "startup_prompts_through_first_start": 6
     },
@@ -2886,7 +2886,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "sata-hdd",
@@ -2903,55 +2903,55 @@
         {
           "prompt": "Device (for example sda or nvme0n1) [/dev/sdz]:",
           "answer": "",
-          "byte_offset": 289
+          "byte_offset": 301
         },
         {
           "prompt": "Does this model and serial match your drive [yes] (yes/no):",
           "answer": "",
-          "byte_offset": 1337
+          "byte_offset": 1349
         },
         {
           "prompt": "Brand/OEM on the physical label [SIMVENDOR]:",
           "answer": "",
-          "byte_offset": 1457
+          "byte_offset": 1469
         },
         {
           "prompt": "Save a log file [no] (yes/no):",
           "answer": "no",
-          "byte_offset": 1501
+          "byte_offset": 1513
         },
         {
           "prompt": "Are all these work-order checks complete [unsure] (yes/no/unsure):",
           "answer": "yes",
-          "byte_offset": 3213
+          "byte_offset": 3225
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "settings",
-          "byte_offset": 3573
+          "byte_offset": 3585
         },
         {
           "prompt": "Setting [0]:",
           "answer": "",
-          "byte_offset": 4611
+          "byte_offset": 4623
         },
         {
           "prompt": "Start this procedure [no]:",
           "answer": "no",
-          "byte_offset": 4974
+          "byte_offset": 4986
         }
       ],
       "resize_events": [
         {
           "kind": "resize",
-          "byte_offset": 289,
+          "byte_offset": 301,
           "columns": 40,
           "rows": 50,
           "trigger": "Device (for example sda or nvme0n1) [/dev/sdz]:"
         },
         {
           "kind": "resize",
-          "byte_offset": 1337,
+          "byte_offset": 1349,
           "columns": 120,
           "rows": 50,
           "trigger": "Does this model and serial match your drive [yes] (yes/no):"
@@ -2960,22 +2960,22 @@
       "files": [
         {
           "file": "resize.ansi.txt",
-          "sha256": "9a19fd665da8095f98887601944353d29750ea9cb5b98a992db9381d9dfb4e1c",
-          "bytes": 5141
+          "sha256": "4b11b3f7def68f73c9b58a4c8db96a45feabc1bf334b14742a95cf882202331f",
+          "bytes": 5153
         },
         {
           "file": "resize.txt",
-          "sha256": "cac5fc89241d0528b8be089432601a758e5955571474f4c8dc181b6b871b8aa0",
-          "bytes": 4014
+          "sha256": "0eedaac34162ceada29e38694f537ebac91460b144aa832325e1d04439b2c732",
+          "bytes": 4026
         },
         {
           "file": "resize-identity.png",
-          "sha256": "bedce9439df47e306ca82f6b42b523e54f5866d5d6bc6b6c986ccaa87e4e9d6a",
-          "bytes": 66762
+          "sha256": "273d92a032e112f4886a2383cbdc82cc1485fb312a6050061268ad21227dd246",
+          "bytes": 66624
         },
         {
           "file": "resize-identity.viewport.txt",
-          "sha256": "7e30500e27d342f2e676189e0605f319115983abeb1a20fed9935cae5920f075",
+          "sha256": "768292607361cbcab1a523951589edaf298c999ef3eddfb224f54ae6ec46cd90",
           "bytes": 1002
         },
         {
@@ -3004,9 +3004,9 @@
           "file": "resize-identity.png",
           "columns": 40,
           "rows": 50,
-          "source_end_byte": 1337,
-          "source_sha256": "9a19fd665da8095f98887601944353d29750ea9cb5b98a992db9381d9dfb4e1c",
-          "viewport_sha256": "7e30500e27d342f2e676189e0605f319115983abeb1a20fed9935cae5920f075",
+          "source_end_byte": 1349,
+          "source_sha256": "4b11b3f7def68f73c9b58a4c8db96a45feabc1bf334b14742a95cf882202331f",
+          "viewport_sha256": "768292607361cbcab1a523951589edaf298c999ef3eddfb224f54ae6ec46cd90",
           "pixel_width": 424,
           "pixel_height": 1076,
           "title": "resize / identity",
@@ -3016,8 +3016,8 @@
           "file": "resize-settings.png",
           "columns": 120,
           "rows": 50,
-          "source_end_byte": 4611,
-          "source_sha256": "9a19fd665da8095f98887601944353d29750ea9cb5b98a992db9381d9dfb4e1c",
+          "source_end_byte": 4623,
+          "source_sha256": "4b11b3f7def68f73c9b58a4c8db96a45feabc1bf334b14742a95cf882202331f",
           "viewport_sha256": "7be672b162f204ba539debdc3a9874c8f3f9ea57df9bfc5d9b5499f003ddccd4",
           "pixel_width": 1224,
           "pixel_height": 1076,
@@ -3028,8 +3028,8 @@
           "file": "resize-start.png",
           "columns": 120,
           "rows": 50,
-          "source_end_byte": 3573,
-          "source_sha256": "9a19fd665da8095f98887601944353d29750ea9cb5b98a992db9381d9dfb4e1c",
+          "source_end_byte": 3585,
+          "source_sha256": "4b11b3f7def68f73c9b58a4c8db96a45feabc1bf334b14742a95cf882202331f",
           "viewport_sha256": "99c61fbd4280bc81ec6623e48d4e205dbff2eb0c0bc7e0bf16b1a3b6e8c74bb4",
           "pixel_width": 1224,
           "pixel_height": 1076,
@@ -3038,8 +3038,8 @@
         }
       ],
       "line_count": 103,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3",
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122",
       "startup_lines_through_first_start": 74,
       "startup_prompts_through_first_start": 6
     },
@@ -3051,7 +3051,7 @@
       "term": "xterm-256color",
       "capture": "redirected stdout",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "sata-ssd",
@@ -3069,22 +3069,22 @@
       "files": [
         {
           "file": "redirected.ansi.txt",
-          "sha256": "c12092ec1aca808ab86103de9ca60a0fdc60477ef58456a1ae8920b51085a0a6",
-          "bytes": 18650
+          "sha256": "c763607e67df0473f714f1dede8af39077514a4592bcfe81a233030859d74eea",
+          "bytes": 18662
         },
         {
           "file": "redirected.txt",
-          "sha256": "c12092ec1aca808ab86103de9ca60a0fdc60477ef58456a1ae8920b51085a0a6",
-          "bytes": 18650
+          "sha256": "c763607e67df0473f714f1dede8af39077514a4592bcfe81a233030859d74eea",
+          "bytes": 18662
         },
         {
           "file": "redirected-conclusion.png",
-          "sha256": "42cd4f268f47720afee26a44f5180690dd2cfad5d6dc77b074007a80a23fb513",
-          "bytes": 129781
+          "sha256": "c954ccff6317059e7d39162e2b6b9662594cf313bee34b30166c73687c1dcf13",
+          "bytes": 129961
         },
         {
           "file": "redirected-conclusion.viewport.txt",
-          "sha256": "9eadac4906fcadfb745790d311a603da67662aad2a52d0a5fb396a257fa3f9bd",
+          "sha256": "24fb5ad4208371d4334232183e264759480223460300f14a04200fd7de200d33",
           "bytes": 2319
         }
       ],
@@ -3093,9 +3093,9 @@
           "file": "redirected-conclusion.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 18650,
-          "source_sha256": "c12092ec1aca808ab86103de9ca60a0fdc60477ef58456a1ae8920b51085a0a6",
-          "viewport_sha256": "9eadac4906fcadfb745790d311a603da67662aad2a52d0a5fb396a257fa3f9bd",
+          "source_end_byte": 18662,
+          "source_sha256": "c763607e67df0473f714f1dede8af39077514a4592bcfe81a233030859d74eea",
+          "viewport_sha256": "24fb5ad4208371d4334232183e264759480223460300f14a04200fd7de200d33",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "redirected / conclusion",
@@ -3103,8 +3103,8 @@
         }
       ],
       "line_count": 362,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3"
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122"
     },
     {
       "name": "hpe",
@@ -3114,7 +3114,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "hpe-hdd",
@@ -3136,22 +3136,22 @@
       "files": [
         {
           "file": "hpe.ansi.txt",
-          "sha256": "7fb8e06264de5243c2787f4e73552eca20c2a97b64c2dcd4cfe11ecbbf1e954b",
-          "bytes": 17439
+          "sha256": "69d6826b638044c86d04b88ee7b5c8e6e3311966fba8ab1fb10cadb47f07bde3",
+          "bytes": 17451
         },
         {
           "file": "hpe.txt",
-          "sha256": "180b2297f94862fc41767e667ce0f5e4e8b13c29a363df0dbaf02153863888c5",
-          "bytes": 14514
+          "sha256": "9d48994699884a45a03c0ea132f773761a3a15df6c988c66497bc14a33d007e3",
+          "bytes": 14526
         },
         {
           "file": "hpe-conclusion.png",
-          "sha256": "53106e3d45f95a89d90b074b4adc106bccb7b8a0fb601ad9d4eb05b1eba6546b",
-          "bytes": 138226
+          "sha256": "489a563ba72702fcb7ac9fa3334645f63e79820c6e9298b4a121eb1cde3a4e7c",
+          "bytes": 138412
         },
         {
           "file": "hpe-conclusion.viewport.txt",
-          "sha256": "7119b28f6bf676470477bf5a11ace66b1d6d28c036d71a74fdb178f0a001d42b",
+          "sha256": "47a9b89aead1911aef423c99dfe293faf86f38c846b22d7447846f2595e2edc4",
           "bytes": 2242
         }
       ],
@@ -3160,9 +3160,9 @@
           "file": "hpe-conclusion.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 17439,
-          "source_sha256": "7fb8e06264de5243c2787f4e73552eca20c2a97b64c2dcd4cfe11ecbbf1e954b",
-          "viewport_sha256": "7119b28f6bf676470477bf5a11ace66b1d6d28c036d71a74fdb178f0a001d42b",
+          "source_end_byte": 17451,
+          "source_sha256": "69d6826b638044c86d04b88ee7b5c8e6e3311966fba8ab1fb10cadb47f07bde3",
+          "viewport_sha256": "47a9b89aead1911aef423c99dfe293faf86f38c846b22d7447846f2595e2edc4",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "hpe / conclusion",
@@ -3170,8 +3170,8 @@
         }
       ],
       "line_count": 309,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3"
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122"
     },
     {
       "name": "emc",
@@ -3181,7 +3181,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "emc-520",
@@ -3203,22 +3203,22 @@
       "files": [
         {
           "file": "emc.ansi.txt",
-          "sha256": "8618750041a8c21397c55c25200a7fd76125a0d2a27093f9824284ce0f17a5e7",
-          "bytes": 13599
+          "sha256": "67e8e9e0554349cfa9d0b3f79406e1f925f866428f122e248504c1ac5b494f65",
+          "bytes": 13565
         },
         {
           "file": "emc.txt",
-          "sha256": "a1d58f91b17d212fb9cb5a61b7efaaba0d77158f5dbd7c4aa678fba9055545db",
-          "bytes": 11376
+          "sha256": "065c14b1386b440dc6c12caa012e2fe4c8ce2dda316e763896291326ebf89cfd",
+          "bytes": 11342
         },
         {
           "file": "emc-conclusion.png",
-          "sha256": "bea826d7154fe71b0bf83d76b24ee8413868df9cb07b0e83a58a9467b40d81ce",
-          "bytes": 141820
+          "sha256": "d98ac759626fb7b49d6aa4a02c7c186e83e3ff7dff16b9bb19ec5a38503a4cca",
+          "bytes": 142697
         },
         {
           "file": "emc-conclusion.viewport.txt",
-          "sha256": "6e2168629af3b39cbcc8600c3bc2e41b19ab069e24c72a9139cf9de6adedf420",
+          "sha256": "ca817aab8ced793fcb6f6c55e6ed2791cae73755b210aa53cdf0c00412ca9ba1",
           "bytes": 2413
         }
       ],
@@ -3227,9 +3227,9 @@
           "file": "emc-conclusion.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 13599,
-          "source_sha256": "8618750041a8c21397c55c25200a7fd76125a0d2a27093f9824284ce0f17a5e7",
-          "viewport_sha256": "6e2168629af3b39cbcc8600c3bc2e41b19ab069e24c72a9139cf9de6adedf420",
+          "source_end_byte": 13565,
+          "source_sha256": "67e8e9e0554349cfa9d0b3f79406e1f925f866428f122e248504c1ac5b494f65",
+          "viewport_sha256": "ca817aab8ced793fcb6f6c55e6ed2791cae73755b210aa53cdf0c00412ca9ba1",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "emc / conclusion",
@@ -3237,8 +3237,8 @@
         }
       ],
       "line_count": 236,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3"
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122"
     },
     {
       "name": "sun",
@@ -3248,7 +3248,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "sun-disk",
@@ -3270,23 +3270,23 @@
       "files": [
         {
           "file": "sun.ansi.txt",
-          "sha256": "3e8481e7961108adec04dabb141a3e9337d50d1a99f153b1f6074a8082171162",
-          "bytes": 12228
+          "sha256": "2dac5878d1df8f38efcdd028c9981ccb1648907bac0479d81b2311b25ba3d026",
+          "bytes": 12194
         },
         {
           "file": "sun.txt",
-          "sha256": "2d5599f08880ae230a99dd008e57a972ddb0ae26cb34224cb62c04f0aaf1e077",
-          "bytes": 10198
+          "sha256": "ff65e43a8c8d7f9f45c7a0c08f135d97889e981e9c3d2ae0ce5dd56f411797cd",
+          "bytes": 10164
         },
         {
           "file": "sun-conclusion.png",
-          "sha256": "f2012f6b1f4cd9ed2fbf4e16e4fff6838cc77f2eeab90da202d2c16f0ad97eb4",
-          "bytes": 143884
+          "sha256": "1c672f8b505c570a2bf530b92a178c8fabe75c32a1c02d493023318340cedd11",
+          "bytes": 143304
         },
         {
           "file": "sun-conclusion.viewport.txt",
-          "sha256": "649770cfec01a0fd94914e7e0dd48d9fb07c589bf84f027c8c5e0216b3da9ed0",
-          "bytes": 2468
+          "sha256": "ce0a4ce1e8cfa07cf465c478e6f41ae213d0937f7e403c16e8f416e2de13c69c",
+          "bytes": 2445
         }
       ],
       "images": [
@@ -3294,9 +3294,9 @@
           "file": "sun-conclusion.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 12228,
-          "source_sha256": "3e8481e7961108adec04dabb141a3e9337d50d1a99f153b1f6074a8082171162",
-          "viewport_sha256": "649770cfec01a0fd94914e7e0dd48d9fb07c589bf84f027c8c5e0216b3da9ed0",
+          "source_end_byte": 12194,
+          "source_sha256": "2dac5878d1df8f38efcdd028c9981ccb1648907bac0479d81b2311b25ba3d026",
+          "viewport_sha256": "ce0a4ce1e8cfa07cf465c478e6f41ae213d0937f7e403c16e8f416e2de13c69c",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "sun / conclusion",
@@ -3304,8 +3304,8 @@
         }
       ],
       "line_count": 217,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3"
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122"
     },
     {
       "name": "sas-pi2",
@@ -3315,7 +3315,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "sas-4kn-pi2",
@@ -3337,22 +3337,22 @@
       "files": [
         {
           "file": "sas-pi2.ansi.txt",
-          "sha256": "b67ab20d0f70b21465b18be05f50c6b06e7d885bc97a5284504d67653cce980a",
-          "bytes": 19545
+          "sha256": "9fb473834402acd07156446c63a108226f86561a174ae79f87cd182b74fd52ad",
+          "bytes": 19557
         },
         {
           "file": "sas-pi2.txt",
-          "sha256": "14b20f5173fd8c7ac599018860934ab0c4e172f34ea8b92e1b02afb465ce70dc",
-          "bytes": 16368
+          "sha256": "4e49b51c5c9f803afa9686aa8e32131cdd97bb73314fa5f31fec7d8fbcba9cad",
+          "bytes": 16380
         },
         {
           "file": "sas-pi2-conclusion.png",
-          "sha256": "41978e2f9ac8eadf4dedf8ec15e410e93fed242357cbcd5fd6f4aa6bed749297",
-          "bytes": 145676
+          "sha256": "8d87879de06526a6b5a1e4b6debaf91c77e02f7eb6c4ce3191afa38f58757a02",
+          "bytes": 145683
         },
         {
           "file": "sas-pi2-conclusion.viewport.txt",
-          "sha256": "00eeb49af09824099fc9ffca2d3fd390f66740f805bbc17abde584e431d7773b",
+          "sha256": "3150d7d05f14e8ea4004bd43655353aaf5fface3654de0a29a4d551952cfaa07",
           "bytes": 2409
         }
       ],
@@ -3361,9 +3361,9 @@
           "file": "sas-pi2-conclusion.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 19545,
-          "source_sha256": "b67ab20d0f70b21465b18be05f50c6b06e7d885bc97a5284504d67653cce980a",
-          "viewport_sha256": "00eeb49af09824099fc9ffca2d3fd390f66740f805bbc17abde584e431d7773b",
+          "source_end_byte": 19557,
+          "source_sha256": "9fb473834402acd07156446c63a108226f86561a174ae79f87cd182b74fd52ad",
+          "viewport_sha256": "3150d7d05f14e8ea4004bd43655353aaf5fface3654de0a29a4d551952cfaa07",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "sas-pi2 / conclusion",
@@ -3371,8 +3371,8 @@
         }
       ],
       "line_count": 329,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3"
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122"
     },
     {
       "name": "physical-8k",
@@ -3382,7 +3382,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "sata-8k-physical",
@@ -3404,22 +3404,22 @@
       "files": [
         {
           "file": "physical-8k.ansi.txt",
-          "sha256": "96126611f4234eeeb0ba6c2311783d6a219ad68dbdfa43595c454bdad69939e9",
-          "bytes": 19754
+          "sha256": "252b44383ce93bfed10942643946ee4f48adc89f0a72330a3cfeb0589a0a74f8",
+          "bytes": 19766
         },
         {
           "file": "physical-8k.txt",
-          "sha256": "3547cb6691a54a9207fc43576e7fe322b47c63efc4c2e6848fe114366aac087d",
-          "bytes": 16500
+          "sha256": "7a74e1fc96ee5299cdedc21e1ad4112653d0483de18379b105f4e165f02e02e2",
+          "bytes": 16512
         },
         {
           "file": "physical-8k-conclusion.png",
-          "sha256": "8dec6e0eb6b7567da37b78b6d3b9fd5d4fb7a0a64f99097bdab0d388595985db",
-          "bytes": 148093
+          "sha256": "f5cd7fc07614e0ef743e4313758a32113af70ec9262bb9cd785d142d775b932a",
+          "bytes": 148099
         },
         {
           "file": "physical-8k-conclusion.viewport.txt",
-          "sha256": "91a2b2a2f47ba2b72c7e1a7ffadcfc2ef182d7749e4e310b0b14695a1f271410",
+          "sha256": "53fada85b247a1751d853f9a7ed580ec91184cb1dd03f421d03cad6e677a1c93",
           "bytes": 2378
         }
       ],
@@ -3428,9 +3428,9 @@
           "file": "physical-8k-conclusion.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 19754,
-          "source_sha256": "96126611f4234eeeb0ba6c2311783d6a219ad68dbdfa43595c454bdad69939e9",
-          "viewport_sha256": "91a2b2a2f47ba2b72c7e1a7ffadcfc2ef182d7749e4e310b0b14695a1f271410",
+          "source_end_byte": 19766,
+          "source_sha256": "252b44383ce93bfed10942643946ee4f48adc89f0a72330a3cfeb0589a0a74f8",
+          "viewport_sha256": "53fada85b247a1751d853f9a7ed580ec91184cb1dd03f421d03cad6e677a1c93",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "physical-8k / conclusion",
@@ -3438,8 +3438,8 @@
         }
       ],
       "line_count": 336,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3"
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122"
     },
     {
       "name": "logical-8k",
@@ -3449,7 +3449,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "nvme-8k",
@@ -3471,22 +3471,22 @@
       "files": [
         {
           "file": "logical-8k.ansi.txt",
-          "sha256": "b39aef935fc0cf659dec7d777492f7d2b9ec7051d32c504e35a65374f4376d27",
-          "bytes": 14944
+          "sha256": "f349788ad0c1fd98defa4d5e5ca69e79441a051af8eb95a0dfb31d871eae0e36",
+          "bytes": 14956
         },
         {
           "file": "logical-8k.txt",
-          "sha256": "ba24513abab426070c325df23c2da5018cacbdd3bfa7a63f14cb47e7fc3c3790",
-          "bytes": 12612
+          "sha256": "81ec47727d1c458bd72efa804ddf488c72eec0299c92438b31e0bf0c05da6cea",
+          "bytes": 12624
         },
         {
           "file": "logical-8k-conclusion.png",
-          "sha256": "826ef91c46bfd44f3eac9de123af68d4ef0b1c3e530ddee433ce70d44497d0c8",
-          "bytes": 141318
+          "sha256": "4686f71fd404f006daa43c936a1f9d82417e4dc1175e7741ca5be98ce569985f",
+          "bytes": 141438
         },
         {
           "file": "logical-8k-conclusion.viewport.txt",
-          "sha256": "ab9d91deb50d31185ed04b5054fcbc3e3318af6470bb048d4f38ddabbe9ec76e",
+          "sha256": "ad0111e49ba19de7103788bf6a86521eb38904eb0b36d2f3cd9111bc34a9da18",
           "bytes": 2356
         }
       ],
@@ -3495,9 +3495,9 @@
           "file": "logical-8k-conclusion.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 14944,
-          "source_sha256": "b39aef935fc0cf659dec7d777492f7d2b9ec7051d32c504e35a65374f4376d27",
-          "viewport_sha256": "ab9d91deb50d31185ed04b5054fcbc3e3318af6470bb048d4f38ddabbe9ec76e",
+          "source_end_byte": 14956,
+          "source_sha256": "f349788ad0c1fd98defa4d5e5ca69e79441a051af8eb95a0dfb31d871eae0e36",
+          "viewport_sha256": "ad0111e49ba19de7103788bf6a86521eb38904eb0b36d2f3cd9111bc34a9da18",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "logical-8k / conclusion",
@@ -3505,8 +3505,8 @@
         }
       ],
       "line_count": 253,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3"
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122"
     },
     {
       "name": "native-format",
@@ -3516,7 +3516,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "scsi-8k-native",
@@ -3538,23 +3538,23 @@
       "files": [
         {
           "file": "native-format.ansi.txt",
-          "sha256": "c2e8c8d6e84ca795fd8e7af43863ddd7be088de2b9a0e49cc6f9585545bc5df4",
-          "bytes": 10633
+          "sha256": "8118c2d31a02a87659b1b1a4b03fd78e34a94ada9d3ae0795d3387541cdfa02d",
+          "bytes": 10599
         },
         {
           "file": "native-format.txt",
-          "sha256": "4bbe23df42302b53e2dd89472afece25546eb8889d0acdd5af0930a685ae430a",
-          "bytes": 8916
+          "sha256": "7a5f25412463f9a67f0a3516808fe068f1f29a863025c712f319cdc8f4e0eccf",
+          "bytes": 8882
         },
         {
           "file": "native-format-conclusion.png",
-          "sha256": "8b505a366f85af2a205a2c052cabb0a6d247ca970de92c3d365083655e6fe28a",
-          "bytes": 147028
+          "sha256": "48578ac494af611f96ec18f908cce79e489b95f35e928bb1f72f1b5fe9080a29",
+          "bytes": 145862
         },
         {
           "file": "native-format-conclusion.viewport.txt",
-          "sha256": "aaf473173eec0da14ed05603f44b8ab87b29d8d578c60edf050b329d4a440c87",
-          "bytes": 2423
+          "sha256": "98e3e0d97b794847c6578ea21c995fb84454735e16de51e392c672d688475d0d",
+          "bytes": 2400
         }
       ],
       "images": [
@@ -3562,9 +3562,9 @@
           "file": "native-format-conclusion.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 10633,
-          "source_sha256": "c2e8c8d6e84ca795fd8e7af43863ddd7be088de2b9a0e49cc6f9585545bc5df4",
-          "viewport_sha256": "aaf473173eec0da14ed05603f44b8ab87b29d8d578c60edf050b329d4a440c87",
+          "source_end_byte": 10599,
+          "source_sha256": "8118c2d31a02a87659b1b1a4b03fd78e34a94ada9d3ae0795d3387541cdfa02d",
+          "viewport_sha256": "98e3e0d97b794847c6578ea21c995fb84454735e16de51e392c672d688475d0d",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "native-format / conclusion",
@@ -3572,8 +3572,8 @@
         }
       ],
       "line_count": 194,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3"
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122"
     },
     {
       "name": "unsupported-selftest",
@@ -3583,7 +3583,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "unsupported-selftest",
@@ -3605,22 +3605,22 @@
       "files": [
         {
           "file": "unsupported-selftest.ansi.txt",
-          "sha256": "196c0cb8712fcd808e1804b53897e5034bbeba3a88454678d1964eb94e452b57",
-          "bytes": 18776
+          "sha256": "7f2ab31fffde3d722becbbf1a3548e8b4f30c57456ad640b61203f3d9035dc38",
+          "bytes": 18788
         },
         {
           "file": "unsupported-selftest.txt",
-          "sha256": "e30cb92ab634f9e28e78cf3442df704053737d89a129fb0c516148bb07511697",
-          "bytes": 15652
+          "sha256": "d999f964c546ead51d2c019c1172ce1998236103b44683d7b8c35aa3fb8a4e02",
+          "bytes": 15664
         },
         {
           "file": "unsupported-selftest-conclusion.png",
-          "sha256": "3ce16749b71bccb1274bc297f3669301399c1522d3676d5c8322672fc5ff35b7",
-          "bytes": 144974
+          "sha256": "1b20955d3d710984a1b2c81ac4a634531e4ad073e94927c711f0fcb359a8ff59",
+          "bytes": 144920
         },
         {
           "file": "unsupported-selftest-conclusion.viewport.txt",
-          "sha256": "0965fba0de0ff501f877925f0c3069d456e7ca02c9af9923cddef0fabdd95637",
+          "sha256": "bef356e82ece56c7d211c2befdfe0946f170e0999cb3284253f5f3280870462f",
           "bytes": 2362
         }
       ],
@@ -3629,9 +3629,9 @@
           "file": "unsupported-selftest-conclusion.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 18776,
-          "source_sha256": "196c0cb8712fcd808e1804b53897e5034bbeba3a88454678d1964eb94e452b57",
-          "viewport_sha256": "0965fba0de0ff501f877925f0c3069d456e7ca02c9af9923cddef0fabdd95637",
+          "source_end_byte": 18788,
+          "source_sha256": "7f2ab31fffde3d722becbbf1a3548e8b4f30c57456ad640b61203f3d9035dc38",
+          "viewport_sha256": "bef356e82ece56c7d211c2befdfe0946f170e0999cb3284253f5f3280870462f",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "unsupported-selftest / conclusion",
@@ -3639,8 +3639,8 @@
         }
       ],
       "line_count": 321,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3"
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122"
     },
     {
       "name": "encrypted",
@@ -3650,7 +3650,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "encrypted-layout",
@@ -3672,22 +3672,22 @@
       "files": [
         {
           "file": "encrypted.ansi.txt",
-          "sha256": "638b7b51e9a121ff95caea148b5803a4367a7597cc2331326097a91f3f48fd2b",
-          "bytes": 14024
+          "sha256": "45e38248c285b17c41a1784d92ba547a5201618b52ce5bc4de518f5d3b83a193",
+          "bytes": 14036
         },
         {
           "file": "encrypted.txt",
-          "sha256": "6d9408db8fe1b2dbed39120fcf3cf696006390020bac629cdcc5d4903c7687bc",
-          "bytes": 11926
+          "sha256": "4a1ef5e62e9999ec1fa5a6b022124c9830d61c1aba39f89cc351bcb593af352f",
+          "bytes": 11938
         },
         {
           "file": "encrypted-conclusion.png",
-          "sha256": "6f16f3b12d6466ff6285a2f2e8a5fba6faf68337cf199bd4bb3ef363100b085c",
-          "bytes": 141263
+          "sha256": "d7b6abbd9be5ad563ccdf7b0b0ba2fa74317f0ade42ea97d24162ddde085e516",
+          "bytes": 141314
         },
         {
           "file": "encrypted-conclusion.viewport.txt",
-          "sha256": "a62f1725ab1adc58f723de9fb3b988c1a62efd4531c023f9ef922be6f22a4bc6",
+          "sha256": "66f1b46b9489d03dd85c55baf559595843b606e1a456634674a384fb9ac55f6e",
           "bytes": 2372
         }
       ],
@@ -3696,9 +3696,9 @@
           "file": "encrypted-conclusion.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 14024,
-          "source_sha256": "638b7b51e9a121ff95caea148b5803a4367a7597cc2331326097a91f3f48fd2b",
-          "viewport_sha256": "a62f1725ab1adc58f723de9fb3b988c1a62efd4531c023f9ef922be6f22a4bc6",
+          "source_end_byte": 14036,
+          "source_sha256": "45e38248c285b17c41a1784d92ba547a5201618b52ce5bc4de518f5d3b83a193",
+          "viewport_sha256": "66f1b46b9489d03dd85c55baf559595843b606e1a456634674a384fb9ac55f6e",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "encrypted / conclusion",
@@ -3706,8 +3706,8 @@
         }
       ],
       "line_count": 247,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3"
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122"
     },
     {
       "name": "locked",
@@ -3717,7 +3717,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "sed-locked",
@@ -3733,29 +3733,29 @@
         "normal",
         "--no-log"
       ],
-      "exit_status": 4,
+      "exit_status": 3,
       "prompts": [],
       "resize_events": [],
       "files": [
         {
           "file": "locked.ansi.txt",
-          "sha256": "afd2630b484d7aa96639c26a8f061fcc0ca8f02fc71e26e05ed4f8ea5561e58b",
-          "bytes": 10814
+          "sha256": "8bc5b2ff1e6882810b03d8682720fa448b170a35f97d0ed095b8cc438bd5dae6",
+          "bytes": 10769
         },
         {
           "file": "locked.txt",
-          "sha256": "41bdbd70a688d5072e1dc2a5a1d430ffca18d51aae8247a32e80320f8a5f89ed",
-          "bytes": 9102
+          "sha256": "6581eb3e1c3ed4a2ebc0b36857cf816b67766e65da94cdb99aeeddd0abf55bf1",
+          "bytes": 9057
         },
         {
           "file": "locked-conclusion.png",
-          "sha256": "c1e880fe997d8cb0c06b1a66c9db5ce25f4800f1283f7bb3ece06b6a5672771a",
-          "bytes": 143775
+          "sha256": "0a3f8922a2e6da4e7eff045b089c5a4aa40c3560057f3dd97ef1b1260612558d",
+          "bytes": 143198
         },
         {
           "file": "locked-conclusion.viewport.txt",
-          "sha256": "a4812c5084bf5b2f99678548a57d0e657ec4f261322ad0af7a4c900c5f13f53c",
-          "bytes": 2454
+          "sha256": "8217f976993b73eae7da2c790621a58c3016f3f33d2c6fe69c145b0592d237cf",
+          "bytes": 2424
         }
       ],
       "images": [
@@ -3763,9 +3763,9 @@
           "file": "locked-conclusion.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 10814,
-          "source_sha256": "afd2630b484d7aa96639c26a8f061fcc0ca8f02fc71e26e05ed4f8ea5561e58b",
-          "viewport_sha256": "a4812c5084bf5b2f99678548a57d0e657ec4f261322ad0af7a4c900c5f13f53c",
+          "source_end_byte": 10769,
+          "source_sha256": "8bc5b2ff1e6882810b03d8682720fa448b170a35f97d0ed095b8cc438bd5dae6",
+          "viewport_sha256": "8217f976993b73eae7da2c790621a58c3016f3f33d2c6fe69c145b0592d237cf",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "locked / conclusion",
@@ -3773,8 +3773,8 @@
         }
       ],
       "line_count": 204,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3"
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122"
     },
     {
       "name": "missing-tools",
@@ -3784,7 +3784,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "missing-metadata-tools",
@@ -3806,22 +3806,22 @@
       "files": [
         {
           "file": "missing-tools.ansi.txt",
-          "sha256": "65623a49257244ed03980d495c048bffe5d899b5b795624f6f11129fde143c7f",
-          "bytes": 13177
+          "sha256": "daa44448d2867171183cce75ab3ec2e89c4aebbef4a494e41b8abd0c78e3d050",
+          "bytes": 13189
         },
         {
           "file": "missing-tools.txt",
-          "sha256": "0a4ed716d5583227736bf075ad6052fa9c649b99e32da333d9168e0bec4dcdb9",
-          "bytes": 11075
+          "sha256": "4f767778defe073e621827fc7fac7ba26dde6c64083175b2e59412644ecd424a",
+          "bytes": 11087
         },
         {
           "file": "missing-tools-conclusion.png",
-          "sha256": "fe59aebfe35d5bba1cdba5a1b2760767b89541fac6291af51253f3dc4a2938d2",
-          "bytes": 143176
+          "sha256": "8e4048b7bf30db46f8084b789dfaef276351c7c8c3207f0837201ae559b23ae8",
+          "bytes": 143291
         },
         {
           "file": "missing-tools-conclusion.viewport.txt",
-          "sha256": "aa788df246ebd7c23c05d5070bbbc768f3d09fc83f8010ee6aa74c49e234e712",
+          "sha256": "233b99a93ae9d0b6e2235da9ca24fba827e25e3479af692b1f037bd3205104e5",
           "bytes": 2402
         }
       ],
@@ -3830,9 +3830,9 @@
           "file": "missing-tools-conclusion.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 13177,
-          "source_sha256": "65623a49257244ed03980d495c048bffe5d899b5b795624f6f11129fde143c7f",
-          "viewport_sha256": "aa788df246ebd7c23c05d5070bbbc768f3d09fc83f8010ee6aa74c49e234e712",
+          "source_end_byte": 13189,
+          "source_sha256": "daa44448d2867171183cce75ab3ec2e89c4aebbef4a494e41b8abd0c78e3d050",
+          "viewport_sha256": "233b99a93ae9d0b6e2235da9ca24fba827e25e3479af692b1f037bd3205104e5",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "missing-tools / conclusion",
@@ -3840,8 +3840,8 @@
         }
       ],
       "line_count": 239,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3"
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122"
     },
     {
       "name": "media-error",
@@ -3851,7 +3851,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "medium-error",
@@ -3873,22 +3873,22 @@
       "files": [
         {
           "file": "media-error.ansi.txt",
-          "sha256": "fa743e961989ba35f99e024bfd9343a7333271dbab0b5dd0520a109c4f0b15b7",
-          "bytes": 23671
+          "sha256": "0256b6b840ff981cbf05ca0a93acc9b66d0955182adbbaa1bcb0999f404a65b5",
+          "bytes": 23683
         },
         {
           "file": "media-error.txt",
-          "sha256": "664dd2444b93f5a2435e186159f7ebbcd0ffbd8f374c469bd7a30b466f92660e",
-          "bytes": 19913
+          "sha256": "fe59c03125a84692d90634997289687c9c1eddcd94fc453ede1cfc47244a4324",
+          "bytes": 19925
         },
         {
           "file": "media-error-conclusion.png",
-          "sha256": "18325ad8618db2b3455bdc8a354cd1f2354787deab59e3090f9bc3e961b40fc1",
-          "bytes": 151243
+          "sha256": "7b67d89d5e046f83b3f2e1c78b978255e28568f28d9e3b64a8dbded3000ad3b0",
+          "bytes": 152056
         },
         {
           "file": "media-error-conclusion.viewport.txt",
-          "sha256": "e3141878a81f82c06d75f2f1c5652945ff2ee262bfc9e8fcbc90021ba282877a",
+          "sha256": "0df512709d43e96eeb89d71670ce9f19a187ac98205c8dd50135484fcd33e7ee",
           "bytes": 2693
         }
       ],
@@ -3897,9 +3897,9 @@
           "file": "media-error-conclusion.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 23671,
-          "source_sha256": "fa743e961989ba35f99e024bfd9343a7333271dbab0b5dd0520a109c4f0b15b7",
-          "viewport_sha256": "e3141878a81f82c06d75f2f1c5652945ff2ee262bfc9e8fcbc90021ba282877a",
+          "source_end_byte": 23683,
+          "source_sha256": "0256b6b840ff981cbf05ca0a93acc9b66d0955182adbbaa1bcb0999f404a65b5",
+          "viewport_sha256": "0df512709d43e96eeb89d71670ce9f19a187ac98205c8dd50135484fcd33e7ee",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "media-error / conclusion",
@@ -3907,8 +3907,8 @@
         }
       ],
       "line_count": 377,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3"
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122"
     },
     {
       "name": "path-error",
@@ -3918,7 +3918,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "crc-error",
@@ -3940,22 +3940,22 @@
       "files": [
         {
           "file": "path-error.ansi.txt",
-          "sha256": "669e81119f49c12cef91d548ef0afdbe2fd59ab9b130f5d2e95c919abec17463",
-          "bytes": 19806
+          "sha256": "21e121b401960119ac8507c38e68a14f56a1591927fbf4f5fff50ff0b999e7a8",
+          "bytes": 19818
         },
         {
           "file": "path-error.txt",
-          "sha256": "2a2714b32b7c0ccd5db04cc7ac15e328f710b4ae324c831e21c3e6483aec3a78",
-          "bytes": 16510
+          "sha256": "8cc785633498e09545ea0afa6defa073f1cbc953e744009978ede60a23252ff3",
+          "bytes": 16522
         },
         {
           "file": "path-error-conclusion.png",
-          "sha256": "9f29328808c0474567b9fe358b494aee0528eb8c552dc2ee592f0fd816ef1ac3",
-          "bytes": 146324
+          "sha256": "f4284e2046fb71a62c3e4608acfe0764ea6a8a818fbf4b45a96fe7ee0e919b1b",
+          "bytes": 146521
         },
         {
           "file": "path-error-conclusion.viewport.txt",
-          "sha256": "0e11249a4117a81bd690288b689f140096a2728dadf50cb2c1ca93caf0bab102",
+          "sha256": "b6150261aeef41607209a4f7d109124cd6c92a80c7925d65e28c18910125d5e8",
           "bytes": 2354
         }
       ],
@@ -3964,9 +3964,9 @@
           "file": "path-error-conclusion.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 19806,
-          "source_sha256": "669e81119f49c12cef91d548ef0afdbe2fd59ab9b130f5d2e95c919abec17463",
-          "viewport_sha256": "0e11249a4117a81bd690288b689f140096a2728dadf50cb2c1ca93caf0bab102",
+          "source_end_byte": 19818,
+          "source_sha256": "21e121b401960119ac8507c38e68a14f56a1591927fbf4f5fff50ff0b999e7a8",
+          "viewport_sha256": "b6150261aeef41607209a4f7d109124cd6c92a80c7925d65e28c18910125d5e8",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "path-error / conclusion",
@@ -3974,8 +3974,8 @@
         }
       ],
       "line_count": 337,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3"
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122"
     },
     {
       "name": "identity-change",
@@ -3985,7 +3985,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "identity-change",
@@ -4007,22 +4007,22 @@
       "files": [
         {
           "file": "identity-change.ansi.txt",
-          "sha256": "5253da72457221a11c058cb31e692c770ebadce0d5d375408208f6068cb20029",
-          "bytes": 10933
+          "sha256": "7453ced72df4071a8d7eec4725f7e606dc0a7da4493052dc2e0fd4f419df0a1e",
+          "bytes": 10945
         },
         {
           "file": "identity-change.txt",
-          "sha256": "b0317f5c91aabcf3accadfa8fe5482616f7e3ea30476e87343863aa2496e844d",
-          "bytes": 9045
+          "sha256": "7ce7eec510a926fc07e536eeb3cc0fd2e7378700c0b7ca903e71ffcc5940c75c",
+          "bytes": 9057
         },
         {
           "file": "identity-change-conclusion.png",
-          "sha256": "9664d20970e51659ddf3fc25552135a4628c14544b11f42c04646ba980243fc0",
-          "bytes": 154960
+          "sha256": "549a7c1777885fd937b6ae50e86b80955c98cef9ee39be4dcd66ac1befe059d3",
+          "bytes": 155276
         },
         {
           "file": "identity-change-conclusion.viewport.txt",
-          "sha256": "8a6cfa378bf13dd4f5bb88ee22f7d6c93bdd81f769a82396c4f3759d01e892e4",
+          "sha256": "403b690508d82d1f15b584054b5c7ba5e5fd67e0ad1d02c00a0ec3745428fb46",
           "bytes": 2710
         }
       ],
@@ -4031,9 +4031,9 @@
           "file": "identity-change-conclusion.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 10933,
-          "source_sha256": "5253da72457221a11c058cb31e692c770ebadce0d5d375408208f6068cb20029",
-          "viewport_sha256": "8a6cfa378bf13dd4f5bb88ee22f7d6c93bdd81f769a82396c4f3759d01e892e4",
+          "source_end_byte": 10945,
+          "source_sha256": "7453ced72df4071a8d7eec4725f7e606dc0a7da4493052dc2e0fd4f419df0a1e",
+          "viewport_sha256": "403b690508d82d1f15b584054b5c7ba5e5fd67e0ad1d02c00a0ec3745428fb46",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "identity-change / conclusion",
@@ -4041,8 +4041,8 @@
         }
       ],
       "line_count": 187,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3"
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122"
     },
     {
       "name": "persistence-error",
@@ -4052,7 +4052,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "flush-error",
@@ -4074,22 +4074,22 @@
       "files": [
         {
           "file": "persistence-error.ansi.txt",
-          "sha256": "f2f52612759d45dfda1e39091915fd0cf03339076e74649ac6005997b152b194",
-          "bytes": 21220
+          "sha256": "b6636dd1098afc3feb4ebb135f6c7b01b7755ed2104e49a70ba15cac7f2b52a2",
+          "bytes": 21232
         },
         {
           "file": "persistence-error.txt",
-          "sha256": "46afd815c6ef2fc7e33874b68abc95353b58eec67d5836be5672a1514d7543e1",
-          "bytes": 17607
+          "sha256": "2f8d3473a514663d695185e1b93426057b2a8f6a217865531abdd4a7d39e91f2",
+          "bytes": 17619
         },
         {
           "file": "persistence-error-conclusion.png",
-          "sha256": "5e8b39f4b137bd1ff27c0341f7d0e7a8f67aafd12c3f2a23751069507022b47a",
-          "bytes": 143047
+          "sha256": "fab3723586bcbc65a4df939ec860de06cc38c539419c0f1759199c9c4eacf1e6",
+          "bytes": 143433
         },
         {
           "file": "persistence-error-conclusion.viewport.txt",
-          "sha256": "055e867931404039025c4f0ed759d19522c9cc1819249e59944a3c07a5bce106",
+          "sha256": "5019175f799f9110622665c5abfccc7eb4305d585b15c5c4b4b7a498051fbba5",
           "bytes": 2426
         }
       ],
@@ -4098,9 +4098,9 @@
           "file": "persistence-error-conclusion.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 21220,
-          "source_sha256": "f2f52612759d45dfda1e39091915fd0cf03339076e74649ac6005997b152b194",
-          "viewport_sha256": "055e867931404039025c4f0ed759d19522c9cc1819249e59944a3c07a5bce106",
+          "source_end_byte": 21232,
+          "source_sha256": "b6636dd1098afc3feb4ebb135f6c7b01b7755ed2104e49a70ba15cac7f2b52a2",
+          "viewport_sha256": "5019175f799f9110622665c5abfccc7eb4305d585b15c5c4b4b7a498051fbba5",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "persistence-error / conclusion",
@@ -4108,8 +4108,8 @@
         }
       ],
       "line_count": 353,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3"
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122"
     },
     {
       "name": "cancelled",
@@ -4119,7 +4119,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "cancel",
@@ -4141,22 +4141,22 @@
       "files": [
         {
           "file": "cancelled.ansi.txt",
-          "sha256": "f4e769d27cad856f8885bfce99f406e074eb725561f33198b8c413a2e167380d",
-          "bytes": 22388
+          "sha256": "b03397f67ca62cde2e18d7b5ee833f8efe591d30462fe50676bc34c9ba7f7f5f",
+          "bytes": 22400
         },
         {
           "file": "cancelled.txt",
-          "sha256": "30fd39eae92dfd58cd5bee2181887848ff61f0d38edd202e5f0f12962899fe48",
-          "bytes": 18819
+          "sha256": "43a317c8ed78f61b56b9739a08e37eea1763170326bb2399a587b07bf58bde83",
+          "bytes": 18831
         },
         {
           "file": "cancelled-conclusion.png",
-          "sha256": "5f4ec89aa1df4a45a0b68dedd48d458c7850012bb16cf63268eb9eb396eb4354",
-          "bytes": 133696
+          "sha256": "158fd4a9b895f95bd5be00510cff9a473c6bfa2a5ce3380a7fd7744311854d02",
+          "bytes": 133686
         },
         {
           "file": "cancelled-conclusion.viewport.txt",
-          "sha256": "c573c3a920239f3cdeb8cf3f97afdba66385863ab2062b09f3884e29caaee78e",
+          "sha256": "fd65172e672a42830c327fe197b443fd369c07dfff8296d267da2fddb401a162",
           "bytes": 2324
         }
       ],
@@ -4165,9 +4165,9 @@
           "file": "cancelled-conclusion.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 22388,
-          "source_sha256": "f4e769d27cad856f8885bfce99f406e074eb725561f33198b8c413a2e167380d",
-          "viewport_sha256": "c573c3a920239f3cdeb8cf3f97afdba66385863ab2062b09f3884e29caaee78e",
+          "source_end_byte": 22400,
+          "source_sha256": "b03397f67ca62cde2e18d7b5ee833f8efe591d30462fe50676bc34c9ba7f7f5f",
+          "viewport_sha256": "fd65172e672a42830c327fe197b443fd369c07dfff8296d267da2fddb401a162",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "cancelled / conclusion",
@@ -4175,8 +4175,8 @@
         }
       ],
       "line_count": 363,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3"
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122"
     },
     {
       "name": "hot-default",
@@ -4186,7 +4186,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "hot-hdd",
@@ -4208,22 +4208,22 @@
       "files": [
         {
           "file": "hot-default.ansi.txt",
-          "sha256": "7db6bf8203f1fad108f1a0816c4973d583002b9dac0783b688642efd3fbcdb3d",
-          "bytes": 19785
+          "sha256": "df8a6e4d4900979e315dc5334e5551e32448c23fa1543c83550d9b7f1fe9dad8",
+          "bytes": 19797
         },
         {
           "file": "hot-default.txt",
-          "sha256": "666f85564555eb7bbe853ca670047ba6458fa27bedad72764ea5b44c534c7bda",
-          "bytes": 16529
+          "sha256": "fec99f76ce88a358f2b850a0328efcf9ce22e0b4104d41def618d107cf02c0d0",
+          "bytes": 16541
         },
         {
           "file": "hot-default-conclusion.png",
-          "sha256": "3896c74d0e3722defa6f0f30ec4e06cbc714d3c82de25a4f8ad86197ba546cf4",
-          "bytes": 146761
+          "sha256": "c488e1bce2d6a6dde246bcf553a387117920124d7876706c9fc2c2bcc24b151c",
+          "bytes": 146536
         },
         {
           "file": "hot-default-conclusion.viewport.txt",
-          "sha256": "c31c714131d5a0c91e1fdbd6a052365f9598f43beda189006dea3d572b96e79d",
+          "sha256": "3a35fd63aafa2c201513353356332f9b33246fda09bea6a4cebe7f05d18b55d1",
           "bytes": 2360
         }
       ],
@@ -4232,9 +4232,9 @@
           "file": "hot-default-conclusion.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 19785,
-          "source_sha256": "7db6bf8203f1fad108f1a0816c4973d583002b9dac0783b688642efd3fbcdb3d",
-          "viewport_sha256": "c31c714131d5a0c91e1fdbd6a052365f9598f43beda189006dea3d572b96e79d",
+          "source_end_byte": 19797,
+          "source_sha256": "df8a6e4d4900979e315dc5334e5551e32448c23fa1543c83550d9b7f1fe9dad8",
+          "viewport_sha256": "3a35fd63aafa2c201513353356332f9b33246fda09bea6a4cebe7f05d18b55d1",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "hot-default / conclusion",
@@ -4242,8 +4242,8 @@
         }
       ],
       "line_count": 338,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3"
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122"
     },
     {
       "name": "hot-guard",
@@ -4253,7 +4253,7 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "/workspace/scratch/f30a99b24f8a/disktest/disktest.py",
         "--simulate",
         "hot-hdd",
@@ -4279,22 +4279,22 @@
       "files": [
         {
           "file": "hot-guard.ansi.txt",
-          "sha256": "72b21e355467201cefb875762ff1bc3c996800d55cff0416a56f5c6a508272ae",
-          "bytes": 8859
+          "sha256": "ae45fc5166abf9e95a94fe3180e2026f56003877b6f7dafe1878df7d090c05f1",
+          "bytes": 8871
         },
         {
           "file": "hot-guard.txt",
-          "sha256": "b09ef0e43d2f834ec56b3622894e063f46c8ceeb29e899d504acc7f6015b90b7",
-          "bytes": 7326
+          "sha256": "4f2d755cb458e67841c6235640e8e85fe0df3a2200b4260cbc2afc627c592558",
+          "bytes": 7338
         },
         {
           "file": "hot-guard-conclusion.png",
-          "sha256": "1b59417a46aea75e3fd0af9e1c287a3cd5fa556c9d1efc06dec2a788d3fcfbbc",
-          "bytes": 144614
+          "sha256": "c3e1e5124e89386f7c889da972bc4a25d4ca1b88a3fbbe8562982bc4c3b7a1bc",
+          "bytes": 144164
         },
         {
           "file": "hot-guard-conclusion.viewport.txt",
-          "sha256": "41ef4d2698755ff70cd31e91c2558e49fcad6f299eba8c8edd739f19427d7a68",
+          "sha256": "0d0e2065d15f382d85b376256e0307c671f28ba9377ae280b81b34bf1b6fa762",
           "bytes": 2452
         }
       ],
@@ -4303,9 +4303,9 @@
           "file": "hot-guard-conclusion.png",
           "columns": 80,
           "rows": 50,
-          "source_end_byte": 8859,
-          "source_sha256": "72b21e355467201cefb875762ff1bc3c996800d55cff0416a56f5c6a508272ae",
-          "viewport_sha256": "41ef4d2698755ff70cd31e91c2558e49fcad6f299eba8c8edd739f19427d7a68",
+          "source_end_byte": 8871,
+          "source_sha256": "ae45fc5166abf9e95a94fe3180e2026f56003877b6f7dafe1878df7d090c05f1",
+          "viewport_sha256": "0d0e2065d15f382d85b376256e0307c671f28ba9377ae280b81b34bf1b6fa762",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "hot-guard / conclusion",
@@ -4313,8 +4313,8 @@
         }
       ],
       "line_count": 163,
-      "program_version": "0.8.3",
-      "source_sha256": "3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3"
+      "program_version": "0.8.4-dev.1",
+      "source_sha256": "2cbadd1566fcddf3b0363207c8c8349dab5b3c8ec1735049f9ee07a68983f122"
     },
     {
       "name": "baseline-081-hdd-80x50",
@@ -4324,8 +4324,8 @@
       "term": "xterm-256color",
       "capture": "PTY",
       "command": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
-        "/tmp/disktest-captures-wpuar916/disktest-0.8.1.py",
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "/tmp/disktest-captures-rwkopm81/disktest-0.8.1.py",
         "--simulate",
         "sata-hdd",
         "--color",
@@ -4383,22 +4383,22 @@
       "files": [
         {
           "file": "baseline-081-hdd-80x50.ansi.txt",
-          "sha256": "f4136917b866403676adeb632260aa7693b5bccd06a1c58850450ce4748438e5",
+          "sha256": "adde34fe3fee67b2eaeb6f2eabe5368b58325818429ba299ec89cd88104d69d2",
           "bytes": 7979
         },
         {
           "file": "baseline-081-hdd-80x50.txt",
-          "sha256": "f59788542bfaadb85a69d5744c68ebcf89abc1d2cac6c8a9c8a9585b5bcf3575",
+          "sha256": "1abf013afa83cedeee510930dda84f87a3546b60a19078ba231d3737cf7d7296",
           "bytes": 6990
         },
         {
           "file": "baseline-081-hdd-80x50-identity.png",
-          "sha256": "9aacb34e1215bdfbcb17350e2ad760b8d0bba2b278b67a56b58698505e160fe6",
-          "bytes": 81414
+          "sha256": "302b6265d200242365cb2bfdcac455e25b0c10be6051c8a8df1f67a017dbbc4d",
+          "bytes": 80857
         },
         {
           "file": "baseline-081-hdd-80x50-identity.viewport.txt",
-          "sha256": "222483fc72014c2ebf10db4ebad59d8f23e8a3257c65f8ba3adf13a8de4526e4",
+          "sha256": "9b43d1ae7adc8e0a9f67b250e3f5c0a932cfe578c93ced862152e1f2fd0832f3",
           "bytes": 1193
         },
         {
@@ -4448,8 +4448,8 @@
           "columns": 80,
           "rows": 50,
           "source_end_byte": 1408,
-          "source_sha256": "f4136917b866403676adeb632260aa7693b5bccd06a1c58850450ce4748438e5",
-          "viewport_sha256": "222483fc72014c2ebf10db4ebad59d8f23e8a3257c65f8ba3adf13a8de4526e4",
+          "source_sha256": "adde34fe3fee67b2eaeb6f2eabe5368b58325818429ba299ec89cd88104d69d2",
+          "viewport_sha256": "9b43d1ae7adc8e0a9f67b250e3f5c0a932cfe578c93ced862152e1f2fd0832f3",
           "pixel_width": 824,
           "pixel_height": 1076,
           "title": "baseline-081-hdd-80x50 / identity",
@@ -4460,7 +4460,7 @@
           "columns": 80,
           "rows": 50,
           "source_end_byte": 3931,
-          "source_sha256": "f4136917b866403676adeb632260aa7693b5bccd06a1c58850450ce4748438e5",
+          "source_sha256": "adde34fe3fee67b2eaeb6f2eabe5368b58325818429ba299ec89cd88104d69d2",
           "viewport_sha256": "6937f077ccbecf1287d7adfff7ea7297934adc730c9fb370b3f9af79b4eea931",
           "pixel_width": 824,
           "pixel_height": 1076,
@@ -4472,7 +4472,7 @@
           "columns": 80,
           "rows": 50,
           "source_end_byte": 4627,
-          "source_sha256": "f4136917b866403676adeb632260aa7693b5bccd06a1c58850450ce4748438e5",
+          "source_sha256": "adde34fe3fee67b2eaeb6f2eabe5368b58325818429ba299ec89cd88104d69d2",
           "viewport_sha256": "632b13c9223a19931023c0b75ffd7a120bdfeba37185fee8220e20a5da20ccf9",
           "pixel_width": 824,
           "pixel_height": 1076,
@@ -4484,7 +4484,7 @@
           "columns": 80,
           "rows": 50,
           "source_end_byte": 4976,
-          "source_sha256": "f4136917b866403676adeb632260aa7693b5bccd06a1c58850450ce4748438e5",
+          "source_sha256": "adde34fe3fee67b2eaeb6f2eabe5368b58325818429ba299ec89cd88104d69d2",
           "viewport_sha256": "ee9cb920a59adbd4586bcac95f3058d8d24fcbb3bb7931ceb8681f567030af7c",
           "pixel_width": 824,
           "pixel_height": 1076,
@@ -4496,7 +4496,7 @@
           "columns": 80,
           "rows": 50,
           "source_end_byte": 5465,
-          "source_sha256": "f4136917b866403676adeb632260aa7693b5bccd06a1c58850450ce4748438e5",
+          "source_sha256": "adde34fe3fee67b2eaeb6f2eabe5368b58325818429ba299ec89cd88104d69d2",
           "viewport_sha256": "92e5584de2db5cd8a126ad36ff6eb1a499dbde0b0d0997caade87c00aeceacb7",
           "pixel_width": 824,
           "pixel_height": 1076,
@@ -4520,7 +4520,7 @@
   },
   "gallery": {
     "file": "index.html",
-    "sha256": "c6ffc7769870b02ee1fede891c25e13f32831ef1a04fb30f00b6c5d047ecc7e6",
-    "bytes": 21710
+    "sha256": "f6bb82c000a6761f1a4a52fac6e2dbde1b9f923180c4eb871e5338a356fb15c3",
+    "bytes": 21722
   }
 }

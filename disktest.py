@@ -6309,7 +6309,7 @@ def grant_exception(device, config, code, reference="", reason="", confirmed_ris
             raise CheckError("The displayed scoped changes require an explicit yes; Enter/default is no")
         # This records the actual interaction, never a fabricated typed target
         # or company authority reference. Target and evidence bind separately.
-        reference, reason = "current interactive session", candidates[code].message[:240]
+        reference, reason = "current interactive session", safe_text(candidates[code].message)[:240]
     for label, value in (("reference", reference), ("reason", reason)):
         if not isinstance(value, str) or not value.strip() or len(value) > 240 or any(not c.isprintable() for c in value):
             raise CheckError("Exception %s must be a nonempty printable value of at most 240 characters" % label)

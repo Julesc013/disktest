@@ -7448,8 +7448,14 @@ def print_device_card(device, ui):
 
 
 def plan_name(profile, device=None, steps=None):
-    if steps is not None and not any(step.key in ACTIVE_OPERATIONS for step in steps):
-        profile = "inventory"
+    if steps is not None:
+        selected = {step.key for step in steps}
+        if not selected.intersection(ACTIVE_OPERATIONS):
+            profile = "inventory"
+        elif profile == "hdd" and "zero" not in selected:
+            return "HDD procedure - limited coverage"
+        elif profile == "ssd" and not {"front", "tail", "read"} <= selected:
+            return "SSD procedure - limited coverage"
     names = {"inventory": "Diagnostic information only",
              "read": "Full read and diagnostics within the permitted scope",
              "hdd": "HDD procedure - one full zero write with persistence",

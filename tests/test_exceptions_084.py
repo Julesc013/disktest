@@ -98,6 +98,9 @@ class DiagnosticException084(unittest.TestCase):
             obj.pop("smart_status", None)
             return obj
         device, config, runner, probe, ui = setup("sata-ssd", missing, allow_destructive=True)
+        limited = dc.build_plan(device, config)
+        self.assertEqual(dc.plan_name(dc.derive_policy(device, config).profile, device, limited),
+                         "SSD procedure - limited coverage")
         grant(device, config)
         dc.approve_plan(device, config)
         result = dc.Execution(device, config, runner, probe, ui).execute()
@@ -108,6 +111,7 @@ class DiagnosticException084(unittest.TestCase):
         self.assertEqual(result.compared_bytes, device.size - dc.MIB)
         self.assertEqual(result.verdict, "HOLD INCOMPLETE")
         self.assertNotIn("short", result.completed)
+        self.assertIn("SSD procedure - verified sample writes and full read", " ".join(ui.stream.getvalue().split()))
 
     def test_no_generic_yes_or_wrong_second_confirmation_grants_scope(self):
         device, config, _, _, _ = setup(yes=True, allow_destructive=True)

@@ -88,6 +88,10 @@ class ExceptionUI084Tests(unittest.TestCase):
     def test_default_keeps_safe_read_plan_and_offers_exception_only_once(self):
         code, prompts, output, executions = self.journey("diagnostic-gap", start="yes")
         self.assert_read_only_completion(code, output, executions)
+        compact = re.sub(r"\s+", " ", output)
+        self.assertGreaterEqual(compact.count("Procedure: HDD procedure - limited coverage"), 2,
+                                "Both the offered plan and the conclusion must describe the selected coverage")
+        self.assertNotIn("Procedure: HDD procedure - one full zero write", compact)
         offers = [prompt for prompt in prompts if prompt.startswith("Review a scoped exception")]
         self.assertEqual(len(offers), 1, prompts)
         self.assertIn("[0]", offers[0])

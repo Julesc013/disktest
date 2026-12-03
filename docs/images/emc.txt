@@ -1,9 +1,9 @@
 
-DISKTEST 0.8.3 | SIMULATION - no real device access
+DISKTEST 0.8.4 | SIMULATION - no real device access
 ---------------------------------------------------
-2026-12-03 11:29:11 AEDT
+2026-12-03 18:00:23 AEDT
 SYNTHETIC: EMC/DGC 520-byte generic SCSI endpoint; inventory only
-[11:29:11] Checking identity, sector format, health and whether the drive is in
+[18:00:23] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -33,25 +33,25 @@ backends; collect native capacity/protection evidence without converting format
 - Synthetic generic endpoint has no established ordinary block-data target
 No workload, format, write, discard or removal has started. No disk pass/fail
 verdict is established.
-[11:29:11] NOTE  HANDOFF emc-unspecified: Unresolved Dell EMC family; station:
+[18:00:23] NOTE  HANDOFF emc-unspecified: Unresolved Dell EMC family; station:
                  Identify the exact array family and compatible fixture
-[11:29:11] NOTE  Required before platform work: Match carrier TLA, marketing
+[18:00:23] NOTE  Required before platform work: Match carrier TLA, marketing
                  part, enclosure, platform and current OE compatibility before
                  insertion.
-[11:29:11] NOTE  Required before platform work: Do not infer test eligibility
+[18:00:23] NOTE  Required before platform work: Do not infer test eligibility
                  from unbound status; system disks require independent
                  protection.
-[11:29:11] Route source emc-training: Lakrisi Training day EMC, 26 June 2025,
+[18:00:23] Route source emc-training: Lakrisi Training day EMC, 26 June 2025,
            pp. 1-2
-[11:29:11] Route source emc-matrix: VNX/CLARiiON/Celerra compatibility matrix,
+[18:00:23] Route source emc-matrix: VNX/CLARiiON/Celerra compatibility matrix,
            28 February 2020; current revision unverified
-[11:29:11] Remote work is a separate reviewed session. Establish the approved
+[18:00:23] Remote work is a separate reviewed session. Establish the approved
            station and ownership before login, then re-audit there; this program
            never selects a host or invokes SSH.
 
 Procedure for this drive
 ------------------------
-  Procedure: Available diagnostics and specialist/issue handoff
+  Procedure: Diagnostic information only
   Target:    /dev/sg77 | EMC VNX SIMULATION | serial SIM-EMC-520
 Information collection only. This will not qualify the disk.
   Preserve:  Sector format, PI and security/encryption configuration
@@ -65,19 +65,19 @@ or array mutation will be executed
 1. Collect supported identity, capacity and diagnostics *
 2. Report restrictions and observed health; no qualification *
 * Required evidence. Listed steps are planned, not yet verified.
-[11:29:11] NOTE  HANDOFF emc-unspecified: Unresolved Dell EMC family; station:
+[18:00:23] NOTE  HANDOFF emc-unspecified: Unresolved Dell EMC family; station:
                  Identify the exact array family and compatible fixture
-[11:29:11] NOTE  Required before platform work: Match carrier TLA, marketing
+[18:00:23] NOTE  Required before platform work: Match carrier TLA, marketing
                  part, enclosure, platform and current OE compatibility before
                  insertion.
-[11:29:11] NOTE  Required before platform work: Do not infer test eligibility
+[18:00:23] NOTE  Required before platform work: Do not infer test eligibility
                  from unbound status; system disks require independent
                  protection.
-[11:29:11] Route source emc-training: Lakrisi Training day EMC, 26 June 2025,
+[18:00:23] Route source emc-training: Lakrisi Training day EMC, 26 June 2025,
            pp. 1-2
-[11:29:11] Route source emc-matrix: VNX/CLARiiON/Celerra compatibility matrix,
+[18:00:23] Route source emc-matrix: VNX/CLARiiON/Celerra compatibility matrix,
            28 February 2020; current revision unverified
-[11:29:11] Remote work is a separate reviewed session. Establish the approved
+[18:00:23] Remote work is a separate reviewed session. Establish the approved
            station and ownership before login, then re-audit there; this program
            never selects a host or invokes SSH.
 
@@ -105,27 +105,27 @@ Self-test idle; newest completed result sequence 10
   Uncorrected read errors: 0
   Uncorrected write errors: 0
   Uncorrected verify errors: 0
-[11:29:11] Collecting additional native reports; missing optional reports are
+[18:00:23] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output native. Its full
 command responses are retained when debug logging is enabled.
-[11:29:11] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:11] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:11] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:11] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+[18:00:23] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[18:00:23] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:23] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[18:00:23] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:23] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[18:00:23] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:23] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
   Last logical block address=4129776
   Logical block length=520 bytes
   Exposed capacity=2147484040 bytes
-[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:11] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:11] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:11] OK  Stage 1/2 complete.
+[18:00:23] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:23] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[18:00:23] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:23] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[18:00:23] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:23] OK  Stage 1/2 complete.
 
 Step 2 of 2 - Check final health and errors; report completed coverage and
 result.
@@ -152,35 +152,35 @@ Self-test idle; newest completed result sequence 10
   Uncorrected read errors: 0
   Uncorrected write errors: 0
   Uncorrected verify errors: 0
-[11:29:11] Health comparison: no new issue found in the checked fields
-[11:29:11] Collecting additional native reports; missing optional reports are
+[18:00:23] Health comparison: no new issue found in the checked fields
+[18:00:23] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output native. Its full
 command responses are retained when debug logging is enabled.
-[11:29:11] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:11] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:11] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:11] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+[18:00:23] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[18:00:23] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:23] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[18:00:23] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:23] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[18:00:23] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:23] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
   Last logical block address=4129776
   Logical block length=520 bytes
   Exposed capacity=2147484040 bytes
-[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:11] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:11] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:29:11] OK  Stage 2/2 complete.
+[18:00:23] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:23] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[18:00:23] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:23] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[18:00:23] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:23] OK  Stage 2/2 complete.
 
 Test result
 ------------
   Result:    TRANSFER — DIAGNOSTICS ONLY
   Device:    /dev/sg77 | SYNTHETIC SIMULATION
   Identity:  EMC VNX SIMULATION | SIM-EMC-520
-  Procedure: Available diagnostics and specialist/issue handoff
+  Procedure: Diagnostic information only
   Continue on: Identify the exact array family and compatible fixture
 Match carrier TLA, marketing part, enclosure, platform and current OE
 compatibility before insertion.
@@ -209,13 +209,13 @@ Stage results
 -------------
 COMPLETE inventory 0.0s Collect supported identity, capacity and diagnostics
 COMPLETE post 0.0s Report restrictions and observed health; no qualification
-[11:29:11] NOTE  Limitation: Workshop OEM restriction: emc
-[11:29:11] NOTE  Limitation: Logical data length 520 B is not supported by these
+[18:00:23] NOTE  Limitation: Workshop OEM restriction: emc
+[18:00:23] NOTE  Limitation: Logical data length 520 B is not supported by these
                  ordinary Linux I/O backends; collect native capacity/protection
                  evidence without converting format
-[11:29:11] NOTE  Limitation: Endpoint is generic, not an established ordinary
+[18:00:23] NOTE  Limitation: Endpoint is generic, not an established ordinary
                  disk data endpoint
-[11:29:11] NOTE  Limitation: Synthetic generic endpoint has no established
+[18:00:23] NOTE  Limitation: Synthetic generic endpoint has no established
                  ordinary block-data target
 Procedure note: Synthetic generic endpoint has no established ordinary
 block-data target
@@ -230,7 +230,7 @@ reliability, inaccessible media, sanitization or end-to-end protection tags.
 Final disposition
 -----------------
   Target:    /dev/sg77 | SIM-EMC-520
-[11:29:11] FINAL CONCLUSION — TRANSFER — DIAGNOSTICS ONLY
+[18:00:23] FINAL CONCLUSION — TRANSFER — DIAGNOSTICS ONLY
   Next:      Use the documented compatible specialist system. Preserve the
              current format and protection information; local diagnostics are
              not a qualification pass.

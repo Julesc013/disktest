@@ -1,10 +1,10 @@
 
-[1;36mDISKTEST 0.8.3 | SIMULATION - no real device access[0m
+[1;36mDISKTEST 0.8.4 | SIMULATION - no real device access[0m
 [2m---------------------------------------------------[0m
-[2m2026-12-03 11:29:16 AEDT[0m
+[2m2026-12-03 18:00:29 AEDT[0m
 SYNTHETIC: Synthetic HDD at 65C; default observation-only mode completes the
 full zero write
-[2m[11:29:16] [0mChecking identity, sector format, health and whether the drive is in
+[2m[18:00:29] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -45,13 +45,13 @@ performed[0m
 [1;36m  Finish:    [0mNo recognized partition/filesystem signatures
 [1;36m  Temperature: [0m[1mstop at 55.0 C — operator setting[0m
 [2mWork order confirmed for this procedure.[0m
-[2m[11:29:16] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] fio --version[0m
+[2m[18:00:29] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] fio --version[0m
 fio-3.38
-[2m[11:29:16] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[11:29:16] [0m[1;33mNOTE  [0m[1;33mProgression stopped. No automatic cleanup, reset, format or[0m
+[2m[18:00:29] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[18:00:29] [0m[1;33mNOTE  [0m[1;33mProgression stopped. No automatic cleanup, reset, format or[0m
 [1;33m                 write retry.[0m
-[2m[11:29:16] [0m[1;31mSTOP  [0m[1;31mTemperature 65.0C reached the 55.0C stop threshold[0m
-[2m[11:29:16] [0mAutomatic investigation: one bounded set of read-only health and
+[2m[18:00:29] [0m[1;31mSTOP  [0m[1;31mTemperature 65.0C reached the 55.0C stop threshold[0m
+[2m[18:00:29] [0mAutomatic investigation: one bounded set of read-only health and
            protocol queries.
 
 [1;36mRead-only investigation evidence[0m
@@ -80,25 +80,25 @@ Temperature: 65 Celsius [SYNTHETIC]
   Pending sectors: 0
   Offline uncorrectable: 0
   Interface CRC errors: 0
-[2m[11:29:16] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] hdparm -I /dev/sdz[0m
-[2m[11:29:16] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[11:29:16] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_inq /dev/sg77[0m
-[2m[11:29:16] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[11:29:16] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77[0m
-[2m[11:29:16] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[11:29:16] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77[0m
-[2m[11:29:16] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[11:29:16] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_readcap --readonly /dev/sg77[0m
+[2m[18:00:29] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] hdparm -I /dev/sdz[0m
+[2m[18:00:29] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[18:00:29] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_inq /dev/sg77[0m
+[2m[18:00:29] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[18:00:29] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77[0m
+[2m[18:00:29] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[18:00:29] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77[0m
+[2m[18:00:29] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[18:00:29] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_readcap --readonly /dev/sg77[0m
 Read Capacity results [SYNTHETIC]:
   Last logical block address=4194304
   Logical block length=512 bytes
   Exposed capacity=2147484160 bytes
-[2m[11:29:16] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[11:29:16] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_logs --list /dev/sg77[0m
-[2m[11:29:16] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[11:29:16] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_logs --all /dev/sg77[0m
-[2m[11:29:16] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[11:29:16] [0m[1;33mNOTE  [0m[1;33mDisposition: preserve this record, inspect the recorded[0m
+[2m[18:00:29] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[18:00:29] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_logs --list /dev/sg77[0m
+[2m[18:00:29] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[18:00:29] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_logs --all /dev/sg77[0m
+[2m[18:00:29] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[18:00:29] [0m[1;33mNOTE  [0m[1;33mDisposition: preserve this record, inspect the recorded[0m
 [1;33m                 status/sense evidence, and re-audit before a new run. Partial
                  destructive stages are never automatically resumed.[0m
 
@@ -145,7 +145,7 @@ remain findings below.
 [2mNOT RUN teardown 0.0s Required temporary metadata cleanup[0m
 [2mNOT RUN zero 0.0s One full zero write with persistence[0m
 [2mNOT RUN post 0.0s Final health, coverage and conclusion[0m
-[2m[11:29:16] [0m[1;33mNOTE  [0m[1;33mFailure: Temperature 65.0C reached the 55.0C stop threshold[0m
+[2m[18:00:29] [0m[1;33mNOTE  [0m[1;33mFailure: Temperature 65.0C reached the 55.0C stop threshold[0m
 Procedure note: One bounded read-only investigation completed; its findings do
 not erase the original stopped stage
 [1;36m  Work order: [0mchecked by operator; technical result and company acceptance
@@ -157,7 +157,7 @@ reliability, inaccessible media, sanitization or end-to-end protection tags.
 [1;36mFinal disposition[0m
 [2m-----------------[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIM-HOT-HDD[0m
-[2m[11:29:16] [0m[1;33m[0m[1;33mFINAL CONCLUSION — HOLD INCOMPLETE — THERMAL[0m
+[2m[18:00:29] [0m[1;33m[0m[1;33mFINAL CONCLUSION — HOLD INCOMPLETE — THERMAL[0m
 [1;36m  Next:      [0m[1mNot qualified yet. Complete the missing required checks or resolve[0m
 [1m             the listed evidence before release; completed coverage is retained
              in this record.[0m

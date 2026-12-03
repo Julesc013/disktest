@@ -1,0 +1,50 @@
+  Health:    unavailable; this is not a healthy-drive result
+  Temperature: 32 C | Grown defects: 0 | Uncorrected read errors: 0 |
+  Uncorrected write errors: 0 | Uncorrected verify errors: 0
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+Check model and serial against the physical drive.
+Does this model and serial match your drive [yes] (yes/no): 
+Use the carrier/label brand; Enter keeps the detected value.
+Brand/OEM on the physical label [SIMVENDOR]: 
+Save a log file [no] (yes/no): no
+File logging off; save the terminal buffer if needed.
+
+Procedure for this drive
+------------------------
+  Procedure: HDD procedure - limited coverage
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-DIAGNOSTIC-GAP
+No host data writes are planned.
+  Preserve:  Sector format, PI and security/encryption configuration
+1. Initial identity and health evidence *
+2. One full logical read
+3. Final health, coverage and conclusion *
+* Required evidence. Listed steps are planned, not yet verified.
+Required steps not available: Short internal self-test; Temporary GPT and
+scratch partition; Front sample write and comparison; Temporary ext4 creation
+and read-only check; Required temporary metadata cleanup; One full zero write
+with persistence.
+BLOCKED: H-DIAGNOSTIC-EVIDENCE: Required diagnostic evidence is incomplete:
+current overall health is unavailable. Missing required evidence prevents PASS.
+  Coverage:  Full logical read: 2 GiB (2,147,484,160 bytes); no full write
+             selected
+  Temperature: off; reported values are still recorded
+A scoped exception is available for the displayed restriction. Required evidence
+and final acceptance remain unchanged.
+1 Review scoped exception | 0 Keep safe limited plan (Enter)
+Review a scoped exception [0]: 0
+
+Work-order check
+----------------
+  Order:     QO specifications and additional instructions reviewed.
+  Part:      Drive/carrier and compatibility match the order.
+  System:    This bench is allowed; SAN parts use their specified system.
+  Coverage:  All QO tests included; unavailable/skipped checks remain
+             outstanding.
+Are all these work-order checks complete [unsure] (yes/no/unsure): yes
+Work order confirmed for this procedure.
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-DIAGNOSTIC-GAP
+This plan does not write host payload or change the drive format.
+yes Start | no Exit (Enter) | settings | edit | commands
+More: investigate / exceptions / back | ? help
+Start this procedure [no]: 

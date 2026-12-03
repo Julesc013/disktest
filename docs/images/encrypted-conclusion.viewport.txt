@@ -1,4 +1,4 @@
-  Procedure: SSD procedure - verified sample writes and full read
+  Procedure: SSD procedure - limited coverage
   Steps:     4 complete / 4 planned | elapsed 0.0s
   Native time: 0.0s active; 0.0s paused (including discovery commands)
   Temperature guard: off — temperatures recorded; no thermal pauses/stops
@@ -43,7 +43,7 @@ reliability, inaccessible media, sanitization or end-to-end protection tags.
 Final disposition
 -----------------
   Target:    /dev/sdz | SIM-ENCRYPTED-LAYOUT
-[11:29:13] FINAL CONCLUSION — HOLD INCOMPLETE
+[18:00:26] FINAL CONCLUSION — HOLD INCOMPLETE
   Next:      Not qualified yet. Complete the missing required checks or resolve
              the listed evidence before release; completed coverage is retained
              in this record.

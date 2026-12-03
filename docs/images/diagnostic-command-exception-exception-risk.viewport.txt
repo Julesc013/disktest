@@ -1,0 +1,50 @@
+File logging off; save the terminal buffer if needed.
+
+Procedure for this drive
+------------------------
+  Procedure: Diagnostic information only
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial
+             SIM-DIAGNOSTIC-COMMAND-GAP
+Information collection only. This will not qualify the disk.
+  Preserve:  Sector format, PI and security/encryption configuration
+1. Initial identity and health evidence *
+2. Final health, coverage and conclusion *
+* Required evidence. Listed steps are planned, not yet verified.
+Required steps not available: Short internal self-test; Temporary GPT and
+scratch partition; Front sample write and comparison; Temporary ext4 creation
+and read-only check; Required temporary metadata cleanup; One full zero write
+with persistence.
+BLOCKED: H-DIAGNOSTIC-EVIDENCE: Required diagnostic evidence is incomplete: a
+command failed; core SMART fallback did not establish complete required
+evidence: Core SMART query reported an error or unresolved diagnostic. Missing
+required evidence prevents PASS.
+  Coverage:  No full-capacity pass selected
+  Temperature: off; reported values are still recorded
+A scoped exception is available for the displayed restriction. Required evidence
+and final acceptance remain unchanged.
+1 Review scoped exception | 0 Keep safe limited plan (Enter)
+Review a scoped exception [0]: 1
+
+Scoped exceptions
+-----------------
+An exception permits only the stated work. It does not change disk facts, clear
+a defect or turn missing evidence into a PASS.
+1. BLOCKED H-DIAGNOSTIC-EVIDENCE
+    Required diagnostic evidence is incomplete: a command failed; core SMART
+    fallback did not establish complete required evidence: Core SMART query
+    reported an error or unresolved diagnostic
+  Permits:   Temporary GPT and scratch partition; Front sample write and
+             comparison; Temporary ext4 creation and read-only check; Required
+             temporary metadata cleanup; One full zero write with persistence;
+             Full zero readback and comparison; Tail sample write and
+             comparison; One full logical read
+   0  Return to plan               Enter
+Exception number, or 0 to return [0] (1/0/done/back): 1
+Risk: Required diagnostic evidence is incomplete: a command failed; core SMART
+fallback did not establish complete required evidence: Core SMART query reported
+an error or unresolved diagnostic
+Required health evidence remains unavailable. The listed host tests may erase
+existing data and cannot establish a full PASS. Firmware self-tests, discard and
+removal are not authorized by this exception. Current target, ownership and
+activity checks remain mandatory.
+Authorize this specific risk and scope [no] (yes/no): 

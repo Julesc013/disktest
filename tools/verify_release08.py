@@ -89,8 +89,11 @@ def verify_startup_captures(root, version, source_hash, require):
     require({'hdd-80x50', 'ssd-80x50', 'startup-80x24', 'startup-40x24', 'hdd-40x25',
              'hdd-40x50', 'ssd-120x50', 'ssd-160x50', 'settings-controls',
              'settings-ssd-performance', 'review-routes', 'scoped-exception', 'logging-opt-in',
-             'dumb-40x25', 'no-color-80x50', 'resize', 'redirected'}.issubset(case_names),
-            'Terminal matrix covers ordinary startup, advanced navigation and terminal modes')
+             'dumb-40x25', 'no-color-80x50', 'resize', 'redirected',
+             'diagnostic-gap-default', 'diagnostic-exception', 'diagnostic-exception-narrow',
+             'diagnostic-exception-declined', 'diagnostic-exception-cancelled',
+             'locked-exception-unavailable', 'diagnostic-command-exception'}.issubset(case_names),
+            'Terminal matrix covers ordinary startup, advanced navigation, terminal modes and scoped exception decisions')
     artifact_check(capture['gallery'])
     summary = capture['summary']
     require(summary['sessions'] == len(capture['cases']) and

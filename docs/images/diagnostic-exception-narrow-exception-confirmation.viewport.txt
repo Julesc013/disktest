@@ -1,0 +1,25 @@
+Risk: Required diagnostic evidence is
+incomplete: current overall health is
+unavailable
+Required health evidence remains
+unavailable. The listed host tests may
+erase existing data and cannot establish
+a full PASS. Firmware self-tests,
+discard and removal are not authorized
+by this exception. Current target,
+ownership and activity checks remain
+mandatory.
+Authorize this specific risk and scope
+[no] (yes/no): yes
+Operator-attested authority. The program
+does not certify company approval.
+Authorized job/exception reference: QO-S
+YNTHETIC-084
+Reason for this exception: Run the appro
+ved host tests with the recorded health 
+evidence gap
+Second confirmation: type exactly
+SIM-DIAGNOSTIC-GAP QO-SYNTHETIC-084
+Enter cancels. This is not a saved
+default.
+Target serial and reference: 

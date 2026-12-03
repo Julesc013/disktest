@@ -1,0 +1,25 @@
+  diagnostic evidence is incomplete:
+  current overall health is unavailable
+  Work order: checked by operator;
+  technical result and company
+  acceptance remain distinct
+  Evidence:  Logging off; save the
+  terminal buffer if required
+Coverage refers to exposed logical
+addresses. It does not certify future
+reliability, inaccessible media,
+sanitization or end-to-end protection
+tags.
+
+Final disposition
+-----------------
+  Target:    /dev/sdz |
+  SIM-DIAGNOSTIC-GAP
+[18:00:18] FINAL CONCLUSION — HOLD
+  INCOMPLETE
+  Next:      Not qualified yet. Complete
+  the missing required checks or resolve
+  the listed evidence before release;
+  completed coverage is retained in this
+  record.
+

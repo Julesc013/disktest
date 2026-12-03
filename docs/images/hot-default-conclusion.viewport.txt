@@ -2,7 +2,7 @@
   Device:    /dev/sdz | SYNTHETIC SIMULATION
   Identity:  SIMULATED WORKSHOP HDD | SIM-HOT-HDD
   Procedure: HDD procedure - one full zero write with persistence
-  Steps:     8 complete / 8 planned | elapsed 0.0s
+  Steps:     8 complete / 8 planned | elapsed 0.1s
   Native time: 0.0s active; 0.0s paused (including discovery commands)
   Temperature guard: off — temperatures recorded; no thermal pauses/stops
   Temperature: peak observed 65.0C across 12 readings; 0.0s cooling wait
@@ -43,7 +43,7 @@ reliability, inaccessible media, sanitization or end-to-end protection tags.
 Final disposition
 -----------------
   Target:    /dev/sdz | SIM-HOT-HDD
-[11:29:16] FINAL CONCLUSION — PASS — PROCEDURE COMPLETED
+[18:00:29] FINAL CONCLUSION — PASS — PROCEDURE COMPLETED
   Next:      Required technical checks completed. Ready for the recorded work
              order, subject to its deployment and company acceptance
              requirements.

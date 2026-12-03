@@ -28,11 +28,23 @@ Historical readable warnings stay in the transcript. Only an exact matching evid
 
 Recognized read-only supplementary failures, such as a source-known SCT Get Feature Control, selective-log, or optional SCSI report rejection, can cause one narrower same-endpoint query. Its identity, geometry, previously known security state, current health, and self-test evidence must validate independently. Mixed access, transport, checksum, critical, or unknown errors are not cleared by this path. The original native output remains available in the transcript/log.
 
+The exact SCSI message `Device does not support General statistics and performance logging` is one recognized absent optional page. A complete independent core response can recover the necessary observations. Unchanged, structurally valid historical reserved/abort-type records remain uninterpreted history; they are neither a new test failure nor completion credit for a newly requested short/long test. Current SCSI activity is established separately. Changed, newly introduced, active, failed or malformed history cannot inherit the old recovery.
+
 A narrower query is accepted only for what it actually supplies. An unknown grown-defect element count stays unknown if the drive reports only a byte length in an undecoded format. DiskTest never treats one byte as one defect or missing telemetry as zero defects.
 
 For SCSI flash, wear percentage and pending-defect count are distinct facts. Native non-medium errors are tracked separately from media errors. A stable historical non-medium count alone does not condemn a drive. An increase requires investigation; disappearing or decreasing counters do not silently erase earlier evidence. Undocumented JSON aliases are not interpreted as established metrics.
 
-**Operator action:** If a required observation remains missing, keep the final HOLD or diagnostic-only result with its raw responses. Use the listed supported alternate host/tool path when available. Do not reformat, clear protection, reset a counter, or unlock a drive merely to obtain a green result.
+### Continuing with a missing observation
+
+If supported recovery cannot supply a required health observation, DiskTest first retains any independently safe work already permitted by the plan. The executor evaluates that operation's prerequisites rather than turning every diagnostic failure into a global stop. A useful full read still cannot satisfy an original full-write or missing-health requirement.
+
+An eligible **`H-DIAGNOSTIC-EVIDENCE`** exception can authorize the displayed host workload when identity, geometry, ownership, required security observations and current activity have been established independently and the remaining condition is a bounded missing-health observation. The review names the cause, permitted effects and final qualification limit, and requires the same two-stage target-bound confirmation as other scoped exceptions. The record binds the underlying evidence state; it cannot excuse a later new fault or changed target. Firmware self-tests, discard and removal still require their own applicable observations.
+
+The missing observation remains missing. The original command responses and completed coverage are retained, and a required unresolved health gap keeps the final result at **HOLD**. A real media/path fault, checksum/unreliable observation, unknown identity/geometry/ownership/activity, unresolved required security observation, unsupported backend or ambiguous outstanding mutation is not turned into permission by this exception. See [settings and policy](SETTINGS_AND_POLICY.md#implemented-exceptions) for the complete attestation scope.
+
+**Operator action:** Review an offered eligible exception only for its stated scope, or use the listed supported alternate host/tool path. Preserve the final HOLD and raw responses when required evidence remains missing. Do not reformat, clear protection, reset a counter, or unlock a drive merely to obtain a green result.
+
+Local unresolved access/evidence conditions use **HOLD — DIAGNOSTICS ONLY** and exit 3 when no active procedure is available. **TRANSFER — DIAGNOSTICS ONLY** and exit 4 require an established specialist route or unsupported native format. These labels describe the available procedure; neither is a media-health verdict by itself.
 
 ## Kernel and concurrent-drive evidence
 

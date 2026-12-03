@@ -1,4 +1,4 @@
-# DiskTest 0.8.3 architecture and maintenance guide
+# DiskTest 0.8.4 architecture and maintenance guide
 
 This guide describes the implementation in [disktest.py](../disktest.py). It uses searchable class and function names rather than line numbers, so ordinary edits do not invalidate navigation. The [diagnostics guide](DIAGNOSTICS_AND_LIMITS.md) explains what the evidence can establish; this document explains where those decisions happen and how to change them safely.
 
@@ -68,9 +68,9 @@ A missing write tool may leave a useful read in the selected plan. It does not c
 
 ### Session exceptions are a separate, narrow permission record
 
-`exception_candidates()` currently exposes the eligible inactive, non-encrypted layout case (`H-INACTIVE-LAYOUT`). It is not a blanket exception engine for unknown health, active use, OEM restrictions, or preservation conflicts. `grant_exception()` requires a reason/reference, explicit risk acknowledgement, and a second confirmation naming the verified target and reference. The record is an operator attestation; the tool does not authenticate a company approval service.
+`exception_candidates()` exposes eligible inactive, non-encrypted layout (`H-INACTIVE-LAYOUT`) and bounded missing-health evidence (`H-DIAGNOSTIC-EVIDENCE`). The latter requires independent identity, geometry, ownership, required security observations and current activity, and authorizes only the listed host operations while preserving missing qualification evidence. It cannot authorize a firmware self-test, discard or removal without their required observations. Active use, actual media/path faults, unreliable/contradictory observations, OEM restrictions and preservation conflicts remain outside this exception. `grant_exception()` requires a reason/reference, case-specific risk acknowledgement, and a second confirmation naming the verified target and reference. The record is an operator attestation; the tool does not authenticate a company approval service.
 
-The attestation must still be valid when a new plan starts. `approve_plan()` activates it only for the same process/user, target, material settings, record, and approved plan. This allows an already authorized long write to finish without its start-time expiry interrupting the tail or flush. `Execution.execute()` clears activation on exit. Plan changes and new invocations need valid fresh review; no acceptance requirement is waived by the exception.
+The attestation must still be valid when a new plan starts. `approve_plan()` activates it only for the same process/user, target, material settings, record, and approved plan. A diagnostic record also binds its underlying cause and missing-evidence state, so an old acknowledgement cannot cover a later changed fault. This allows an already authorized long write to finish without its start-time expiry interrupting the tail or flush. `Execution.execute()` clears activation on exit. Plan/evidence changes and new invocations need valid fresh review; no acceptance requirement is waived by the exception.
 
 ## 4. Source navigation
 

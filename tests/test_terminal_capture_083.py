@@ -16,6 +16,8 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+import capture_startup as startup_capture
+
 spec = importlib.util.spec_from_file_location("verify_terminal_test083", ROOT / "tools/verify_release08.py")
 verifier = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(verifier)
@@ -23,7 +25,44 @@ PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4
 NAMES = ("hdd-80x50", "ssd-80x50", "startup-80x24", "startup-40x24", "hdd-40x25",
          "hdd-40x50", "ssd-120x50", "ssd-160x50", "settings-controls",
          "settings-ssd-performance", "review-routes", "scoped-exception", "logging-opt-in",
-         "dumb-40x25", "no-color-80x50", "resize", "redirected")
+         "dumb-40x25", "no-color-80x50", "resize", "redirected",
+         "diagnostic-gap-default", "diagnostic-exception", "diagnostic-exception-narrow",
+         "diagnostic-exception-declined", "diagnostic-exception-cancelled",
+         "locked-exception-unavailable", "diagnostic-command-exception")
+
+
+class TerminalPromptFramingTests(unittest.TestCase):
+    def test_prompt_reader_tolerates_every_split_of_colored_prompt_bytes(self):
+        prompts = [
+            ("Authorized job/exception reference", "Authorized job/exception reference: "),
+            ("Reason for this exception", "Reason for this exception: "),
+            ("Target serial and reference", "Target serial and reference: "),
+            ("Start this procedure [no]", "Start this procedure [no]:"),
+        ]
+        for label, expected in prompts:
+            # These are the controls emitted by the real narrow-screen capture.
+            raw = ("\x1b[1mSecond confirmation\x1b[0m\r\n"
+                   "\x1b[1;36m" + label + ": \x1b[0m").encode("utf-8")
+            for boundary in range(len(raw) + 1):
+                with self.subTest(label=label, boundary=boundary):
+                    partial = raw[:boundary].decode("utf-8")
+                    result = startup_capture.prompt_reader(partial)
+                    self.assertIn(result, (None, expected))
+                    self.assertEqual(startup_capture.prompt_reader(raw.decode("utf-8")), expected)
+
+    def test_prompt_reader_still_rejects_invalid_complete_controls(self):
+        for control in ("\x1b[2J", "\x1b[1A", "\x1b]0;title\x07"):
+            with self.subTest(control=repr(control)):
+                with self.assertRaisesRegex(RuntimeError, "terminal control|cursor/screen control"):
+                    startup_capture.prompt_reader(control + "Target serial and reference: ")
+
+    def test_incomplete_controls_are_waited_for_but_rejected_at_capture_end(self):
+        for control in ("\x1b", "\x1b[", "\x1b[1;36", "\x1b[0"):
+            with self.subTest(control=repr(control)):
+                raw = "\x1b[1;36mTarget serial and reference: " + control
+                self.assertIsNone(startup_capture.prompt_reader(raw))
+                with self.assertRaisesRegex(RuntimeError, "Unrecognized terminal control"):
+                    startup_capture.capture.old_gallery.printable_terminal(raw)
 
 
 class TerminalCaptureIntegrityTests(unittest.TestCase):
@@ -73,6 +112,15 @@ class TerminalCaptureIntegrityTests(unittest.TestCase):
 
     def test_current_capture_manifest_accepts_intact_records(self):
         self.verify()
+
+    def test_exception_decision_paths_cannot_be_omitted_from_complete_matrix(self):
+        original = copy.deepcopy(self.manifest["cases"])
+        for name in NAMES[-7:]:
+            with self.subTest(missing=name):
+                self.manifest["cases"] = [case for case in original if case["name"] != name]
+                self.summary()
+                with self.assertRaisesRegex(AssertionError, "scoped exception decisions"):
+                    self.verify()
 
     def test_gallery_is_bound_by_size_and_digest(self):
         (self.images / "index.html").write_text("<html>Altered</html>")

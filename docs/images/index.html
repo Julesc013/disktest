@@ -1,7 +1,7 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>
-<title>DiskTest 0.8.3 — actual terminal evidence</title><style>body{font:16px/1.5 system-ui,sans-serif;color:#172332;background:#f5f7fa;margin:2rem}main{max-width:110rem;margin:auto}h1,h2{line-height:1.2}p{max-width:90ch}nav{display:flex;flex-wrap:wrap;gap:.5rem 1rem}a{color:#145a9e}section{margin:3rem 0}figure{display:inline-block;vertical-align:top;margin:0 1rem 2rem 0;max-width:100%}img{max-width:100%;height:auto;border-radius:5px}figcaption{font-size:.9rem}code{overflow-wrap:anywhere}</style><main>
-<h1>DiskTest 0.8.3 — actual terminal evidence</h1><p>Every screen comes from actual executable output. Hardware replies are synthetic; these sessions test decisions, navigation, display and failure handling, not controller or drive qualification. Resize views replay emitted cells without inventing historical terminal reflow.</p>
-<p>Runtime SHA-256: <code>3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3</code></p><nav>
+<title>DiskTest 0.8.4 — actual terminal evidence</title><style>body{font:16px/1.5 system-ui,sans-serif;color:#172332;background:#f5f7fa;margin:2rem}main{max-width:110rem;margin:auto}h1,h2{line-height:1.2}p{max-width:90ch}nav{display:flex;flex-wrap:wrap;gap:.5rem 1rem}a{color:#145a9e}section{margin:3rem 0}figure{display:inline-block;vertical-align:top;margin:0 1rem 2rem 0;max-width:100%}img{max-width:100%;height:auto;border-radius:5px}figcaption{font-size:.9rem}code{overflow-wrap:anywhere}</style><main>
+<h1>DiskTest 0.8.4 — actual terminal evidence</h1><p>Every screen comes from actual executable output. Hardware replies are synthetic; these sessions test decisions, navigation, display and failure handling, not controller or drive qualification. Resize views replay emitted cells without inventing historical terminal reflow.</p>
+<p>Runtime SHA-256: <code>f173145907a520dac0aee75eeb22e8adab760fec487375585154b0106149ded7</code></p><nav>
 <a href="#hdd-80x50">hdd-80x50</a>
 <a href="#ssd-80x50">ssd-80x50</a>
 <a href="#startup-80x24">startup-80x24</a>
@@ -17,6 +17,13 @@
 <a href="#settings-ssd-performance">settings-ssd-performance</a>
 <a href="#review-routes">review-routes</a>
 <a href="#scoped-exception">scoped-exception</a>
+<a href="#diagnostic-gap-default">diagnostic-gap-default</a>
+<a href="#diagnostic-exception">diagnostic-exception</a>
+<a href="#diagnostic-exception-narrow">diagnostic-exception-narrow</a>
+<a href="#diagnostic-command-exception">diagnostic-command-exception</a>
+<a href="#diagnostic-exception-declined">diagnostic-exception-declined</a>
+<a href="#diagnostic-exception-cancelled">diagnostic-exception-cancelled</a>
+<a href="#locked-exception-unavailable">locked-exception-unavailable</a>
 <a href="#logging-opt-in">logging-opt-in</a>
 <a href="#dumb-40x25">dumb-40x25</a>
 <a href="#no-color-80x50">no-color-80x50</a>
@@ -109,9 +116,53 @@
 <figure><img loading="lazy" src="review-routes-edit.png" alt="review-routes / edit"><figcaption>review-routes / edit</figcaption></figure>
 </section>
 <section id="scoped-exception"><h2>scoped-exception</h2><p>80 × 50 cells · exit 0 · PTY · <a href="scoped-exception.txt">Printable transcript</a> · <a href="scoped-exception.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="scoped-exception-exception-offer.png" alt="scoped-exception / exception-offer"><figcaption>scoped-exception / exception-offer</figcaption></figure>
 <figure><img loading="lazy" src="scoped-exception-exception.png" alt="scoped-exception / exception"><figcaption>scoped-exception / exception</figcaption></figure>
 <figure><img loading="lazy" src="scoped-exception-exception-confirmation.png" alt="scoped-exception / exception-confirmation"><figcaption>scoped-exception / exception-confirmation</figcaption></figure>
 <figure><img loading="lazy" src="scoped-exception-conclusion.png" alt="scoped-exception / conclusion"><figcaption>scoped-exception / conclusion</figcaption></figure>
+</section>
+<section id="diagnostic-gap-default"><h2>diagnostic-gap-default</h2><p>80 × 50 cells · exit 3 · PTY · <a href="diagnostic-gap-default.txt">Printable transcript</a> · <a href="diagnostic-gap-default.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="diagnostic-gap-default-exception-offer.png" alt="diagnostic-gap-default / exception-offer"><figcaption>diagnostic-gap-default / exception-offer</figcaption></figure>
+<figure><img loading="lazy" src="diagnostic-gap-default-start.png" alt="diagnostic-gap-default / start"><figcaption>diagnostic-gap-default / start</figcaption></figure>
+<figure><img loading="lazy" src="diagnostic-gap-default-conclusion.png" alt="diagnostic-gap-default / conclusion"><figcaption>diagnostic-gap-default / conclusion</figcaption></figure>
+</section>
+<section id="diagnostic-exception"><h2>diagnostic-exception</h2><p>80 × 50 cells · exit 3 · PTY · <a href="diagnostic-exception.txt">Printable transcript</a> · <a href="diagnostic-exception.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="diagnostic-exception-exception-offer.png" alt="diagnostic-exception / exception-offer"><figcaption>diagnostic-exception / exception-offer</figcaption></figure>
+<figure><img loading="lazy" src="diagnostic-exception-exception.png" alt="diagnostic-exception / exception"><figcaption>diagnostic-exception / exception</figcaption></figure>
+<figure><img loading="lazy" src="diagnostic-exception-exception-risk.png" alt="diagnostic-exception / exception-risk"><figcaption>diagnostic-exception / exception-risk</figcaption></figure>
+<figure><img loading="lazy" src="diagnostic-exception-exception-confirmation.png" alt="diagnostic-exception / exception-confirmation"><figcaption>diagnostic-exception / exception-confirmation</figcaption></figure>
+<figure><img loading="lazy" src="diagnostic-exception-start.png" alt="diagnostic-exception / start"><figcaption>diagnostic-exception / start</figcaption></figure>
+<figure><img loading="lazy" src="diagnostic-exception-conclusion.png" alt="diagnostic-exception / conclusion"><figcaption>diagnostic-exception / conclusion</figcaption></figure>
+</section>
+<section id="diagnostic-exception-narrow"><h2>diagnostic-exception-narrow</h2><p>40 × 25 cells · exit 3 · PTY · <a href="diagnostic-exception-narrow.txt">Printable transcript</a> · <a href="diagnostic-exception-narrow.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="diagnostic-exception-narrow-exception.png" alt="diagnostic-exception-narrow / exception"><figcaption>diagnostic-exception-narrow / exception</figcaption></figure>
+<figure><img loading="lazy" src="diagnostic-exception-narrow-exception-risk.png" alt="diagnostic-exception-narrow / exception-risk"><figcaption>diagnostic-exception-narrow / exception-risk</figcaption></figure>
+<figure><img loading="lazy" src="diagnostic-exception-narrow-exception-confirmation.png" alt="diagnostic-exception-narrow / exception-confirmation"><figcaption>diagnostic-exception-narrow / exception-confirmation</figcaption></figure>
+<figure><img loading="lazy" src="diagnostic-exception-narrow-start.png" alt="diagnostic-exception-narrow / start"><figcaption>diagnostic-exception-narrow / start</figcaption></figure>
+<figure><img loading="lazy" src="diagnostic-exception-narrow-conclusion.png" alt="diagnostic-exception-narrow / conclusion"><figcaption>diagnostic-exception-narrow / conclusion</figcaption></figure>
+</section>
+<section id="diagnostic-command-exception"><h2>diagnostic-command-exception</h2><p>80 × 50 cells · exit 3 · PTY · <a href="diagnostic-command-exception.txt">Printable transcript</a> · <a href="diagnostic-command-exception.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="diagnostic-command-exception-exception-offer.png" alt="diagnostic-command-exception / exception-offer"><figcaption>diagnostic-command-exception / exception-offer</figcaption></figure>
+<figure><img loading="lazy" src="diagnostic-command-exception-exception-risk.png" alt="diagnostic-command-exception / exception-risk"><figcaption>diagnostic-command-exception / exception-risk</figcaption></figure>
+<figure><img loading="lazy" src="diagnostic-command-exception-exception-confirmation.png" alt="diagnostic-command-exception / exception-confirmation"><figcaption>diagnostic-command-exception / exception-confirmation</figcaption></figure>
+<figure><img loading="lazy" src="diagnostic-command-exception-start.png" alt="diagnostic-command-exception / start"><figcaption>diagnostic-command-exception / start</figcaption></figure>
+<figure><img loading="lazy" src="diagnostic-command-exception-conclusion.png" alt="diagnostic-command-exception / conclusion"><figcaption>diagnostic-command-exception / conclusion</figcaption></figure>
+</section>
+<section id="diagnostic-exception-declined"><h2>diagnostic-exception-declined</h2><p>80 × 50 cells · exit 3 · PTY · <a href="diagnostic-exception-declined.txt">Printable transcript</a> · <a href="diagnostic-exception-declined.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="diagnostic-exception-declined-exception.png" alt="diagnostic-exception-declined / exception"><figcaption>diagnostic-exception-declined / exception</figcaption></figure>
+<figure><img loading="lazy" src="diagnostic-exception-declined-exception-risk.png" alt="diagnostic-exception-declined / exception-risk"><figcaption>diagnostic-exception-declined / exception-risk</figcaption></figure>
+<figure><img loading="lazy" src="diagnostic-exception-declined-start.png" alt="diagnostic-exception-declined / start"><figcaption>diagnostic-exception-declined / start</figcaption></figure>
+<figure><img loading="lazy" src="diagnostic-exception-declined-conclusion.png" alt="diagnostic-exception-declined / conclusion"><figcaption>diagnostic-exception-declined / conclusion</figcaption></figure>
+</section>
+<section id="diagnostic-exception-cancelled"><h2>diagnostic-exception-cancelled</h2><p>40 × 25 cells · exit 3 · PTY · <a href="diagnostic-exception-cancelled.txt">Printable transcript</a> · <a href="diagnostic-exception-cancelled.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="diagnostic-exception-cancelled-exception-risk.png" alt="diagnostic-exception-cancelled / exception-risk"><figcaption>diagnostic-exception-cancelled / exception-risk</figcaption></figure>
+<figure><img loading="lazy" src="diagnostic-exception-cancelled-exception-confirmation.png" alt="diagnostic-exception-cancelled / exception-confirmation"><figcaption>diagnostic-exception-cancelled / exception-confirmation</figcaption></figure>
+<figure><img loading="lazy" src="diagnostic-exception-cancelled-start.png" alt="diagnostic-exception-cancelled / start"><figcaption>diagnostic-exception-cancelled / start</figcaption></figure>
+<figure><img loading="lazy" src="diagnostic-exception-cancelled-conclusion.png" alt="diagnostic-exception-cancelled / conclusion"><figcaption>diagnostic-exception-cancelled / conclusion</figcaption></figure>
+</section>
+<section id="locked-exception-unavailable"><h2>locked-exception-unavailable</h2><p>80 × 50 cells · exit 130 · PTY · <a href="locked-exception-unavailable.txt">Printable transcript</a> · <a href="locked-exception-unavailable.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="locked-exception-unavailable-exceptions-unavailable.png" alt="locked-exception-unavailable / exceptions-unavailable"><figcaption>locked-exception-unavailable / exceptions-unavailable</figcaption></figure>
+<figure><img loading="lazy" src="locked-exception-unavailable-conclusion.png" alt="locked-exception-unavailable / conclusion"><figcaption>locked-exception-unavailable / conclusion</figcaption></figure>
 </section>
 <section id="logging-opt-in"><h2>logging-opt-in</h2><p>80 × 50 cells · exit 130 · PTY · <a href="logging-opt-in.txt">Printable transcript</a> · <a href="logging-opt-in.ansi.txt">Exact bytes</a></p>
 <figure><img loading="lazy" src="logging-opt-in-log-destination.png" alt="logging-opt-in / log-destination"><figcaption>logging-opt-in / log-destination</figcaption></figure>
@@ -161,7 +212,7 @@
 <section id="encrypted"><h2>encrypted</h2><p>80 × 50 cells · exit 3 · PTY · <a href="encrypted.txt">Printable transcript</a> · <a href="encrypted.ansi.txt">Exact bytes</a></p>
 <figure><img loading="lazy" src="encrypted-conclusion.png" alt="encrypted / conclusion"><figcaption>encrypted / conclusion</figcaption></figure>
 </section>
-<section id="locked"><h2>locked</h2><p>80 × 50 cells · exit 4 · PTY · <a href="locked.txt">Printable transcript</a> · <a href="locked.ansi.txt">Exact bytes</a></p>
+<section id="locked"><h2>locked</h2><p>80 × 50 cells · exit 3 · PTY · <a href="locked.txt">Printable transcript</a> · <a href="locked.ansi.txt">Exact bytes</a></p>
 <figure><img loading="lazy" src="locked-conclusion.png" alt="locked / conclusion"><figcaption>locked / conclusion</figcaption></figure>
 </section>
 <section id="missing-tools"><h2>missing-tools</h2><p>80 × 50 cells · exit 3 · PTY · <a href="missing-tools.txt">Printable transcript</a> · <a href="missing-tools.ansi.txt">Exact bytes</a></p>

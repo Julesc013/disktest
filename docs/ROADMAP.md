@@ -72,5 +72,7 @@ Develop and checkpoint changes on `dev`. Merge into `main` only after the
 applicable exact-source validation passes; publish packages and permanent
 receipts from that commit. A workshop defect should lead to a focused patch and
 requalification of the affected scope. Broader capability or architecture work
-can follow the measured workshop evidence. A stable-release claim must identify
-the supported bench/device envelope and its completed qualification records.
+can follow the measured workshop evidence. A stable software release identifies
+its implemented contract and exact-source validation. Hardware-support claims
+must additionally identify the named bench/device envelope and its completed
+qualification records; a stable version number does not supply that evidence.

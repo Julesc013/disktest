@@ -21,8 +21,8 @@ ROOT = Path(__file__).resolve().parent.parent
 EXPECTED = {
     'sata-hdd': (0, 'PASS'), 'sas-hdd': (0, 'PASS'), 'sata-ssd': (0, 'PASS'),
     'nvme-ssd': (0, 'PASS'), 'nvme-4kn': (0, 'PASS'), 'nvme-legacy-dell': (0, 'PASS'),
-    'nvme-permission-denied': (4, 'TRANSFER'), 'hpe-hdd': (0, 'PASS'),
-    'emc-520': (4, 'TRANSFER'), 'sun-disk': (4, 'TRANSFER'), 'usb-limited': (4, 'TRANSFER'),
+    'nvme-permission-denied': (3, 'HOLD'), 'hpe-hdd': (0, 'PASS'),
+    'emc-520': (4, 'TRANSFER'), 'sun-disk': (4, 'TRANSFER'), 'usb-limited': (3, 'HOLD'),
     'medium-error': (2, 'FAIL DRIVE'), 'crc-error': (3, 'HOLD CONNECTION'),
     'unsupported-selftest': (0, 'PASS'), 'identity-change': (2, 'STOPPED UNSAFE'),
     'discard-error': (3, 'HOLD INCOMPLETE'), 'cancel': (130, 'HOLD INCOMPLETE — INTERRUPTED'),
@@ -33,11 +33,13 @@ EXPECTED = {
     'nvme-worn': (3, 'HOLD INCOMPLETE'), 'scsi-history': (3, 'HOLD INCOMPLETE'),
     'async-fallback': (0, 'PASS'), 'flush-error': (3, 'HOLD CONNECTION'),
     'unknown-media': (0, 'PASS'), 'encrypted-layout': (3, 'HOLD INCOMPLETE'),
-    'inactive-member': (3, 'HOLD INCOMPLETE'), 'sed-locked': (4, 'TRANSFER'),
+    'inactive-member': (3, 'HOLD INCOMPLETE'), 'sed-locked': (3, 'HOLD'),
     'missing-metadata-tools': (3, 'HOLD INCOMPLETE'),
     'hpe-unknown-defects': (3, 'HOLD INCOMPLETE'), 'other-disk-events': (0, 'PASS'),
     'hot-hdd': (0, 'PASS'), 'hot-ssd': (0, 'PASS'),
     'nvme-temperature': (3, 'HOLD INCOMPLETE — THERMAL'),
+    'diagnostic-gap': (3, 'HOLD INCOMPLETE'),
+    'diagnostic-command-gap': (3, 'HOLD INCOMPLETE'),
 }
 
 
@@ -83,10 +85,21 @@ def check_cli_result(name, returncode, buffer):
     expected_code, expected_text = EXPECTED[name]
     ok = (returncode == expected_code and 'FINAL CONCLUSION — ' + expected_text in buffer
           and 'Traceback' not in buffer and 'SYNTHETIC' in buffer)
-    if name in ('unknown-media', 'encrypted-layout', 'inactive-member'):
+    if name in ('unknown-media', 'encrypted-layout', 'inactive-member', 'diagnostic-gap',
+                'diagnostic-command-gap'):
         emitted = [line for line in buffer.splitlines() if 'CMD [SYNTHETIC]' in line]
         ok = ok and not any('parted ' in line or 'wipefs --all' in line or '--rw=write' in line
                             or 'dd if=/dev/zero' in line or 'blkdiscard ' in line for line in emitted)
+        if name == 'diagnostic-gap':
+            compact = re.sub(r'\s+', ' ', buffer)
+            ok = ok and 'Full readback: full logical read complete' in compact
+        if name in ('diagnostic-gap', 'diagnostic-command-gap'):
+            ok = ok and not any('smartctl -t ' in line or 'device-self-test' in line for line in emitted)
+        if name == 'diagnostic-command-gap':
+            compact = re.sub(r'\s+', ' ', buffer)
+            ok = ok and 'Logical reads: 0 /' in compact and 'Payload: 0 unique bytes written; 0 compared; 0 persisted' in compact
+            ok = ok and not any('--rw=read' in line or re.search(r'\bif=(?:/dev/|/proc/self/fd/)', line)
+                                for line in emitted)
     if name in ('hot-hdd', 'hot-ssd', 'nvme-temperature'):
         compact = re.sub(r'\s+', ' ', buffer)
         stages = re.search(r'Steps: (\d+) complete / (\d+) planned', compact)

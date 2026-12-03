@@ -1,6 +1,6 @@
 # DiskTest support envelope
 
-This matrix describes the software implemented in 0.8.3. **Physical qualification of the workshop's hardware remains pending** until completed records name the bench, controller/firmware, tools, target classes and results. A technical PASS applies to the selected procedure and obtained evidence; it is not a guarantee of future reliability or acceptance by an intended storage system.
+This matrix describes the software implemented in 0.8.4. **Physical qualification of the workshop's hardware remains pending** until completed records name the bench, controller/firmware, tools, target classes and results. A technical PASS applies to the selected procedure and obtained evidence; it is not a guarantee of future reliability or acceptance by an intended storage system.
 
 ## Runtime and deployment
 
@@ -21,13 +21,14 @@ This matrix describes the software implemented in 0.8.3. **Physical qualificatio
 | ATA/SATA SSD | Applicable metadata and bounded compared samples plus one full logical read | Same admission checks; final discard is opt-in and must be permitted | Actual SATA-behind-SAS/bridge telemetry, sample/read completion, cache and discard behavior where selected |
 | Native SCSI/SAS HDD or SSD | Media-appropriate local procedure, supported native health/self-test observations and device-scoped synchronization | Actual block/management endpoint binding, native/kernel geometry and any protection configuration must agree | Real sense/log variants, firmware, HBA and synchronization behavior |
 | NVMe namespace | Explicit namespace/controller binding, permitted samples/full read and namespace-bound synchronization | Correct NSID/controller and geometry; shared controller ownership; supported tool features and self-test capability | Actual namespace sharing, async engine, firmware and exact tail behavior |
-| HPE-restricted media | Permitted metadata/read work and available diagnostics | No payload writes or deallocation, including after an inactive-layout exception | Actual permitted stages and intended-system requirements; the software rule is not a substitute for company acceptance |
+| HPE-restricted media | Permitted metadata/read work and available diagnostics | No payload writes or deallocation, including after a scoped exception | Actual permitted stages and intended-system requirements; the software rule is not a substitute for company acceptance |
 | EMC/Sun or explicit specialist route | Supported identity/health diagnostics and transfer guidance | No local formatting, low-level conversion or blanket generic qualification | The separately approved specialist/destination-system procedure |
 | USB bridge | Only what authoritative identity, telemetry and the exposed endpoint support | Opaque or inconsistent passthrough remains limited or diagnostic-only | The exact bridge/firmware/transport combination; the limited fixture does not certify all USB devices |
 | Unknown media type with verified block geometry | Safe read-only fallback and supported diagnostics | No automatic payload or metadata mutation based on guessed media type | Reliable classification if a different procedure is required |
 | Inactive encrypted container | Permitted nonmutating reads/diagnostics | Preserve encryption metadata; no generic erasure exception, unlock, rekey or reset | Actual configuration and the authorized preservation requirement |
 | ATA locked or unresolved security state | Scoped restricted or diagnostic-only behavior | Do not infer unlocked state or send security setters; exposed ATA fields are separate from unseen TCG keys | Actual state and an independently authorized specialist workflow |
 | Inactive non-encrypted array/member metadata | Read-only by default; eligible scoped erasure exception only after explicit review | Current-use checks and double confirmation remain required; no exception for active storage or hard OEM/protection restrictions | Actual inactive membership and valid work-order/exception authority |
+| Bounded missing-health evidence after supported recovery | Independent safe work, or an eligible explicitly confirmed `H-DIAGNOSTIC-EVIDENCE` host-workload scope | Independent identity, geometry, ownership, required security observations and current activity; no actual adverse/unreliable evidence is waived; original missing health keeps final HOLD | Fresh actual evidence, the approved operations and truthful resulting coverage; a simulated continuation is not physical qualification |
 | Active/mounted/swap/held/system target | Affected operations refused before work | No broad `yes`, exception or forced process termination bypasses current use | Resolve the actual consumer outside the procedure and perform fresh discovery/review |
 
 ## Geometry, protection and workload semantics
@@ -47,6 +48,6 @@ The program uses capability and observed endpoint conditions rather than assumin
 
 ## Release evidence and acceptance
 
-The [qualification guide](QUALIFICATION_0.8.3.md) links every physical checklist item to software evidence and explains what the evidence cannot replace. The [requirements crosswalk](REQUIREMENTS_CROSSWALK.md) retains all inherited IDs with current scope and residuals. The permanent release validation asset records the checks actually run against the packaged version.
+The [qualification method and 0.8.3 baseline](QUALIFICATION_0.8.3.md) link every physical checklist item to software evidence and explain what the evidence cannot replace. The [requirements crosswalk](REQUIREMENTS_CROSSWALK.md) preserves the inherited IDs and reviewed 0.8.3 scope; the [0.8.4 work record](WORK_0.8.4.md) describes the new recovery and continuation contract. The permanent validation asset for the selected release records the checks actually run against that packaged version.
 
 Physical compatibility should be advertised only for completed rows in a named bench record. Keep untested hardware classes explicit, preserve unresolved observations, and update the support record after a relevant runtime, kernel, utility, controller or firmware change.

@@ -1,6 +1,6 @@
   Device:    /dev/sdz | SYNTHETIC SIMULATION
   Identity:  SIMULATED WORKSHOP SSD | SIM-SED-LOCKED
-  Procedure: Available diagnostics and specialist/issue handoff
+  Procedure: Diagnostic information only
   Steps:     2 complete / 2 planned | elapsed 0.0s
   Native time: 0.0s active; 0.0s paused (including discovery commands)
   Temperature guard: off — temperatures recorded; no thermal pauses/stops
@@ -29,7 +29,7 @@ Stage results
 -------------
 COMPLETE inventory 0.0s Collect supported identity, capacity and diagnostics
 COMPLETE post 0.0s Report restrictions and observed health; no qualification
-[11:29:14] NOTE  Limitation: ATA security is enabled and locked; no automatic
+[18:00:26] NOTE  Limitation: ATA security is enabled and locked; no automatic
                  unlock or erasure
 Procedure note: Full reads use the verified Flexible I/O Tester; engine/depth
 are printed in the exact command. A compiled async engine can still be
@@ -43,8 +43,8 @@ reliability, inaccessible media, sanitization or end-to-end protection tags.
 Final disposition
 -----------------
   Target:    /dev/sdz | SIM-SED-LOCKED
-[11:29:14] FINAL CONCLUSION — TRANSFER — DIAGNOSTICS ONLY
-  Next:      Use the documented compatible specialist system. Preserve the
-             current format and protection information; local diagnostics are
-             not a qualification pass.
+[18:00:26] FINAL CONCLUSION — HOLD — DIAGNOSTICS ONLY
+  Next:      Not qualified yet. Complete the missing required checks or resolve
+             the listed evidence before release; completed coverage is retained
+             in this record.
 

@@ -1,10 +1,10 @@
 
-[1;36mDISKTEST 0.8.3 | SIMULATION - no real device access[0m
+[1;36mDISKTEST 0.8.4 | SIMULATION - no real device access[0m
 [2m---------------------------------------------------[0m
-[2m2026-12-03 11:29:01 AEDT[0m
+[2m2026-12-03 18:00:06 AEDT[0m
 SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
 [1;36mDevice (for example sda or nvme0n1) [/dev/sdz]: [0m
-[2m[11:29:01] [0mChecking identity, sector format, health and whether the drive is in use...
+[2m[18:00:06] [0mChecking identity, sector format, health and whether the drive is in use...
 
 [1;36mSelected drive[0m
 [2m--------------[0m
@@ -91,4 +91,4 @@ unavailable on this kernel.[0m
 [2mMore: investigate / exceptions / back | ? help[0m
 [1;36mStart this procedure [no]: [0mno
 Declined. No qualification stage executed.
-[2m[11:29:01] [0m[1;33m[0m[1;33mFINAL CONCLUSION — NOT STARTED — operator declined; no workload executed[0m
+[2m[18:00:06] [0m[1;33m[0m[1;33mFINAL CONCLUSION — NOT STARTED — operator declined; no workload executed[0m

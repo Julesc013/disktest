@@ -1,7 +1,7 @@
   Result:    TRANSFER — DIAGNOSTICS ONLY
   Device:    /dev/sg77 | SYNTHETIC SIMULATION
   Identity:  SIMULATED WORKSHOP HDD | SIM-SCSI-8K-NATIVE
-  Procedure: Available diagnostics and specialist/issue handoff
+  Procedure: Diagnostic information only
   Steps:     2 complete / 2 planned | elapsed 0.0s
   Native time: 0.0s active; 0.0s paused (including discovery commands)
   Temperature guard: off — temperatures recorded; no thermal pauses/stops
@@ -25,12 +25,12 @@ Stage results
 -------------
 COMPLETE inventory 0.0s Collect supported identity, capacity and diagnostics
 COMPLETE post 0.0s Report restrictions and observed health; no qualification
-[11:29:13] NOTE  Limitation: This logical block exceeds the host page size and
+[18:00:25] NOTE  Limitation: This logical block exceeds the host page size and
                  has no independently verified Linux block geometry; collect
                  native diagnostics for a specialist route
-[11:29:13] NOTE  Limitation: Endpoint is generic, not an established ordinary
+[18:00:25] NOTE  Limitation: Endpoint is generic, not an established ordinary
                  disk data endpoint
-[11:29:13] NOTE  Limitation: Native capacity is not exposed by this simulated
+[18:00:25] NOTE  Limitation: Native capacity is not exposed by this simulated
                  Linux SCSI block route
 Procedure note: Native capacity is not exposed by this simulated Linux SCSI
 block route
@@ -43,7 +43,7 @@ reliability, inaccessible media, sanitization or end-to-end protection tags.
 Final disposition
 -----------------
   Target:    /dev/sg77 | SIM-SCSI-8K-NATIVE
-[11:29:13] FINAL CONCLUSION — TRANSFER — DIAGNOSTICS ONLY
+[18:00:25] FINAL CONCLUSION — TRANSFER — DIAGNOSTICS ONLY
   Next:      Use the documented compatible specialist system. Preserve the
              current format and protection information; local diagnostics are
              not a qualification pass.

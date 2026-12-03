@@ -4,6 +4,48 @@ Published release assets and validation receipts identify the exact delivered
 source. Historical entries describe their own revisions, not a validation of
 later changes.
 
+## 0.8.4
+
+- Review newly supplied workshop logs separately from historical source,
+  generated simulations, duplicate transcripts and unrelated appliance logs.
+- Correct diagnostic-only disposition: local access, telemetry and locked-device
+  problems produce HOLD; TRANSFER requires an established specialist route or
+  unsupported native format. This changes presentation and exit classification,
+  not permission to execute a workload.
+- Recover a source-known unsupported SCSI general statistics/performance page
+  through independently checked core SMART evidence. Reserved historical
+  self-test types do not become current test failures or completion credit.
+- Retain actual media, path, checksum, ownership, unknown current activity and
+  incomplete coverage findings. No general SMART-status override is added.
+- Add `H-DIAGNOSTIC-EVIDENCE` for a bounded missing-health condition when
+  independent target, geometry, ownership, required security and current-activity checks
+  establish the permitted host-workload scope. The original missing evidence
+  remains open and prevents a full technical PASS.
+- Offer eligible exception review directly, with case-specific risk/effects,
+  default-no acknowledgement, authority/job reference and reason, a second
+  target-bound confirmation, and separate approval of the resulting plan.
+- Bind diagnostic exceptions to their observed cause and evidence state;
+  target, material plan or evidence changes require fresh review. Firmware
+  self-test, discard and removal do not inherit missing-health permission.
+- Retain health observations from every diagnostic attempt. Worsening, reset or
+  lost counters in an alternative query remain visible and stop progression;
+  a later investigation cannot replace the observations originally approved.
+- Let independently safe selected work proceed without an unnecessary override;
+  missing evidence or an unavailable prerequisite cannot earn omitted coverage.
+- Name partial HDD/SSD plans from their selected coverage, and retain captured
+  partial SMART output with an explicit unverified label and command provenance.
+- Make terminal capture tolerate PTY reads split inside a colour sequence while
+  continuing to reject invalid controls in completed captures.
+- Extend recorded-response, invalidation and terminal-flow regressions while
+  preserving real faults and unsafe-state fixtures as restrictive cases.
+- Accept the current literal version in the performance harness while retaining
+  the immutable 0.8.2 comparison baseline and strict source/receipt bindings.
+
+See the [field findings](docs/WORK_0.8.4.md) for scope, evidence boundaries and
+remaining workshop observations, and [release notes](docs/RELEASE_0.8.4.md) for
+the stable software contract. The release's `VALIDATION.json` identifies the
+executed final checks and their exact packaged source.
+
 ## 0.8.3
 
 ### Improved

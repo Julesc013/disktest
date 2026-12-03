@@ -52,6 +52,25 @@ class ProfileBoundaryTests(unittest.TestCase):
                     profile.baseline_source(ROOT, value)
             query.assert_not_called()
 
+    def test_current_version_requires_one_literal_semantic_version(self):
+        for version in ("0.8.3", "0.8.4-dev.1", "0.8.4", "1.0.0-rc.2+build.01"):
+            with self.subTest(version=version):
+                self.assertEqual(profile.literal_version(('VERSION = %r\n' % version).encode()), version)
+        for source in (b'', b'VERSION = True\n', b'VERSION = ["0.8.4"]\n',
+                       b'VERSION = str("0.8.4")\n', b'VERSION = "0.8.4"\nVERSION = "0.8.4"\n',
+                       b'VERSION = ""\n', b'VERSION = "v0.8.4"\n', b'VERSION = "0.8.04"\n',
+                       b'VERSION = "0.8.4-dev.01"\n', b'VERSION = "0.8.4-dev..1"\n',
+                       b'VERSION = "0.8.4+build..1"\n', b'VERSION = (\n', b'\xff'):
+            with self.subTest(source=source), self.assertRaises(profile.ProfileError):
+                profile.literal_version(source)
+
+    def test_baseline_still_requires_published_version_082(self):
+        for version in ("0.8.3", "0.8.4-dev.1", "0.8.4"):
+            with self.subTest(version=version), mock.patch.object(profile.subprocess, "check_output",
+                    side_effect=[("a" * 40 + "\n").encode(), ('VERSION = %r\n' % version).encode()]):
+                with self.assertRaisesRegex(profile.ProfileError, "baseline must actually declare VERSION 0.8.2"):
+                    profile.baseline_source(ROOT, "v0.8.2")
+
     @unittest.skipUnless(sys.platform == "linux" and hasattr(os, "wait4"), "Linux per-child accounting")
     def test_actual_fresh_python_child_has_individual_cpu_rss_and_output_receipt(self):
         row, stdout, stderr = profile.measure([sys.executable, "-I", "-B", "-c", "print('fresh child')"], 3, ROOT)
@@ -100,6 +119,26 @@ class ProfileReceiptTests(unittest.TestCase):
                "stdout_bytes": len(stdout.encode()), "stderr_bytes": 0,
                "stdout_sha256": profile.digest(stdout.encode()), "stderr_sha256": profile.digest(b"")}
         return row, stdout, ""
+
+    def test_later_development_and_stable_versions_are_bound_to_the_current_source(self):
+        for version in ("0.8.4-dev.1", "0.8.4"):
+            with self.subTest(version=version), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                source = ('VERSION = %r\n' % version).encode()
+                (root / "disktest.py").write_bytes(source)
+                with mock.patch.object(profile, "baseline_source", return_value=("a" * 40, b'VERSION = "0.8.2"\n')), \
+                        mock.patch.object(profile, "measure", side_effect=self.fake_measure):
+                    report = profile.profile(root, repeats=1)
+                    self.assertEqual(report["version"], version)
+                    self.assertEqual(report["source_sha256"], profile.digest(source))
+                    self.assertEqual(report["baseline"]["version"], "0.8.2")
+                    self.assertEqual(profile.verify_report(root, report)["measured_processes"], 10)
+                    for wrong_version in (None, True, "0.8.3", version + "-mismatched"):
+                        changed = copy.deepcopy(report)
+                        changed["version"] = wrong_version
+                        with self.subTest(receipt_version=wrong_version), self.assertRaisesRegex(
+                                profile.ProfileError, "version differs from the runtime"):
+                            profile.verify_report(root, changed)
 
     def test_receipt_verifier_rejects_stale_sources_forged_counts_and_contradictory_metrics(self):
         with tempfile.TemporaryDirectory() as temporary:

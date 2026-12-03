@@ -1,0 +1,50 @@
+scratch partition; Front sample write and comparison; Temporary ext4 creation
+and read-only check; Required temporary metadata cleanup; One full zero write
+with persistence.
+BLOCKED: H-DIAGNOSTIC-EVIDENCE: Required diagnostic evidence is incomplete:
+current overall health is unavailable. Missing required evidence prevents PASS.
+  Coverage:  Full logical read: 2 GiB (2,147,484,160 bytes); no full write
+             selected
+  Temperature: off; reported values are still recorded
+A scoped exception is available for the displayed restriction. Required evidence
+and final acceptance remain unchanged.
+1 Review scoped exception | 0 Keep safe limited plan (Enter)
+Review a scoped exception [0]: 1
+
+Scoped exceptions
+-----------------
+An exception permits only the stated work. It does not change disk facts, clear
+a defect or turn missing evidence into a PASS.
+1. BLOCKED H-DIAGNOSTIC-EVIDENCE
+    Required diagnostic evidence is incomplete: current overall health is
+    unavailable
+  Permits:   Temporary GPT and scratch partition; Front sample write and
+             comparison; Temporary ext4 creation and read-only check; Required
+             temporary metadata cleanup; One full zero write with persistence;
+             Tail sample write and comparison
+   0  Return to plan               Enter
+Exception number, or 0 to return [0] (1/0/done/back): 1
+Risk: Required diagnostic evidence is incomplete: current overall health is
+unavailable
+Required health evidence remains unavailable. The listed host tests may erase
+existing data and cannot establish a full PASS. Firmware self-tests, discard and
+removal are not authorized by this exception. Current target, ownership and
+activity checks remain mandatory.
+Authorize this specific risk and scope [no] (yes/no): no
+No exception recorded.
+Plan unchanged. Type plan to display it again.
+
+Work-order check
+----------------
+  Order:     QO specifications and additional instructions reviewed.
+  Part:      Drive/carrier and compatibility match the order.
+  System:    This bench is allowed; SAN parts use their specified system.
+  Coverage:  All QO tests included; unavailable/skipped checks remain
+             outstanding.
+Are all these work-order checks complete [unsure] (yes/no/unsure): yes
+Work order confirmed for this procedure.
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-DIAGNOSTIC-GAP
+This plan does not write host payload or change the drive format.
+yes Start | no Exit (Enter) | settings | edit | commands
+More: investigate / exceptions / back | ? help
+Start this procedure [no]: 

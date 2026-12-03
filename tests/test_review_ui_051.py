@@ -46,6 +46,8 @@ class OptionalEvidenceApprovalTests(unittest.TestCase):
             if prompt.startswith("Device"):
                 devices.append(prompt)
                 return "quit" if len(devices) > 1 else ""
+            if prompt.startswith("Does this model"):
+                return "yes"
             if "work-order checks complete" in prompt:
                 return "yes"
             if prompt.startswith("Start this procedure"):
@@ -80,7 +82,7 @@ class OptionalEvidenceApprovalTests(unittest.TestCase):
         self.assertIn("stated SMART limitation", prompt)
         self.assertIn("SYNTHETIC OPTIONAL GAP", preceding)
         self.assertIn("Required telemetry gaps prevent PASS", preceding)
-        self.assertIn("ERASES existing partitions", preceding)
+        self.assertIn("Erases existing partitions", preceding)
         self.assertFalse(runners[0].payload_mutations)
 
     def test_ordinary_yes_does_not_create_a_blanket_optional_gap_approval(self):
@@ -122,7 +124,7 @@ class OptionalEvidenceApprovalTests(unittest.TestCase):
         self.assertEqual(starts, [])
         self.assertIn("Available diagnostics and testing restrictions", output)
         self.assertIn("Information collection only", output)
-        self.assertNotIn("ERASES existing partitions", output)
+        self.assertNotIn("Erases existing partitions", output)
         self.assertIn("serial disagree", output)
         self.assertFalse(runners[0].payload_mutations)
 

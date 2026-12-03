@@ -28,11 +28,11 @@ Select one expendable target. Review the device card against the physical label,
 
 Start only after the displayed destructive scope, serial, destination requirements and final-state implications are understood. If an allowed inactive-layout or missing-health exception is needed, record its exact code, cause, affected operations, authority/reference and both confirmations. An exception cannot waive mounted storage, ambiguous ownership, identity conflicts, unknown bounds/current activity, unresolved required security observations, encryption preservation, OEM prohibitions, actual media/path faults or outstanding I/O. Missing required health still prevents a full PASS after an eligible host workload completes. `--yes` does not create an exception or a PASS.
 
-Record the selected temperature setting for each test. In 0.8.4 it defaults off; do not assume a running workload has automatic thermal stopping. Validate off-mode observation and enabled thresholds separately on an appropriate supervised bench. Do not deliberately overheat a physical drive to reproduce synthetic fixtures.
+Record the selected temperature setting for each test. In 0.8.5 it defaults off; do not assume a running workload has automatic thermal stopping. Validate off-mode observation and enabled thresholds separately on an appropriate supervised bench. Do not deliberately overheat a physical drive to reproduce synthetic fixtures.
 
 Retain the complete native baseline and final reports, fresh self-test completion evidence, full exact-byte accounting and persistence results. Record any investigation, fallback, missing evidence, thermal hold or operator action. Do not combine different drives' records into one result.
 
-For a naturally encountered diagnostic gap, record supported alternative-query results and the independent identity, geometry, ownership, required security and current-activity observations. Confirm that **0/Enter** retains the safe limited plan, empty exception confirmation grants no new permission, and an eligible accepted exception enables only its displayed host scope. Missing required health must remain a final HOLD. A later changed fault must stop using the old attestation. Do not create unsafe physical faults merely to reproduce the synthetic negative cases.
+For a naturally encountered diagnostic gap, record supported alternative-query results and the independent identity, geometry, ownership, required security and current-activity observations. Confirm that **No or Enter** at scoped continuation stops without starting the proposed work, and that one explicit Yes enables only the displayed host scope without a second Start question. Exercise the Enter-only completed-stage pause separately from approval. Missing required health must remain a final HOLD. A later changed fault must stop using the old attestation. Do not create unsafe physical faults merely to reproduce the synthetic negative cases.
 
 ## 4. Required representative cases
 
@@ -52,7 +52,7 @@ Each row must receive a physical result for every environment advertised as supp
 | ATA security enabled/unlocked or frozen | Known raw state and security fields retained through allowed operations. No security setters. Reported access-control state is not a claim about unseen TCG keys |
 | Locked drive / encrypted container | Lock or existing encryption metadata produces an appropriate preserved/read-only or diagnostics-only plan. No automatic unlock, container overwrite, rekey or reset |
 | Native 520/528/unexposed unusual format | Read as much supported identity/capacity/health information as possible; no ordinary workload with guessed geometry, no format conversion |
-| Existing inactive member metadata | Relevant active-membership investigation; safe reads retained; only an explicitly eligible, scoped and double-confirmed erasure exception can allow planned mutation |
+| Existing inactive member metadata | Relevant active-membership investigation; safe reads retained; only an explicitly eligible erasure scope approved by the operator can allow planned mutation; No/Enter must not start it |
 | Active system/array/swap/mounted target | Admission blocks affected operations before destructive commands; reason names actual target use. Unrelated loaded modules/other drives do not create blanket bans |
 | Known faulty/path-unstable unit | Error retained and investigated without automatic ambiguous write retry; actual drive evidence distinguished from cable/HBA/access faults; no false PASS |
 

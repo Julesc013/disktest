@@ -4,11 +4,11 @@
 
 DiskTest identifies a drive, checks whether it can be tested safely, builds an applicable procedure, and records what actually completed. It combines native Linux storage utilities with explicit target approval, exact byte accounting, and a readable final disposition.
 
-[Download 0.8.4](https://github.com/Julesc013/disktest/releases/tag/v0.8.4) · [Workshop procedure](docs/WORKSHOP_PROCEDURE.md) · [Support matrix](docs/SUPPORT_MATRIX.md) · [Release notes](docs/RELEASE_0.8.4.md) · [Contributing](CONTRIBUTING.md)
+[Download 0.8.5](https://github.com/Julesc013/disktest/releases/tag/v0.8.5) · [Workshop procedure](docs/WORKSHOP_PROCEDURE.md) · [Support matrix](docs/SUPPORT_MATRIX.md) · [Release notes](docs/RELEASE_0.8.5.md) · [Contributing](CONTRIBUTING.md)
 
-**Status:** 0.8.4 is the stable software release for supervised Linux Workshop/Lab use, with reproducible packages and source-bound validation receipts. Automated regressions, simulations and native regular-file checks validate the software; qualification of a workshop's drives, controllers and intended systems remains a separate recorded activity. The [support matrix](docs/SUPPORT_MATRIX.md) defines the implemented scope, and the [physical qualification guide](docs/PHYSICAL_QUALIFICATION.md) defines the bench evidence still needed.
+**Status:** 0.8.5 is the stable software release for supervised Linux Workshop/Lab use, with reproducible packages and source-bound validation receipts. Automated regressions, simulations and native regular-file checks validate the software; qualification of a workshop's drives, controllers and intended systems remains a separate recorded activity. The [support matrix](docs/SUPPORT_MATRIX.md) defines the implemented scope, and the [physical qualification guide](docs/PHYSICAL_QUALIFICATION.md) defines the bench evidence still needed.
 
-**In 0.8.4:** corrected SCSI diagnostic recovery preserves useful supported evidence, safe independent work can continue, and eligible missing-health cases receive an explicit scoped-exception review. Local diagnostic holds are distinct from established specialist-transfer requirements. See the [field findings and implementation record](docs/WORK_0.8.4.md).
+**In 0.8.5:** eligible continuation uses one concise Yes/No decision. The screen explains the condition, what will change and what remains incomplete; Yes approves that scope and starts it, while No or Enter stops. Binary prompts use consistent wording, and optional pauses between completed stages wait for Enter. See the [patch work record](docs/WORK_0.8.5.md). The [0.8.4 field findings](docs/WORK_0.8.4.md) retain the diagnostic-recovery evidence behind this workflow.
 
 ![DiskTest optional settings in an 80-column terminal](docs/images/settings-80x24.png)
 
@@ -49,20 +49,20 @@ python3 -I disktest.py --help
 - **Explicit coverage.** A completed write is not presented as a readback. Missing, skipped, or interrupted required work prevents a full technical PASS.
 - **Native evidence with a concise interface.** Important SMART and command results remain visible; optional logs retain independently selected detail.
 - **Bounded recovery.** Known read-only diagnostic alternatives can recover missing observations. Ambiguous writes are not blindly retried.
-- **Useful work despite a known evidence gap.** An already-permitted independent read needs no override. When an eligible missing-health condition still blocks host testing, a separately confirmed scoped exception can authorize the displayed workload while preserving the missing evidence and final HOLD.
+- **Useful work despite a known evidence gap.** An already-permitted independent read needs no override. When an eligible missing-health condition still blocks host testing, one scoped Yes/No decision can authorize the displayed workload while preserving the missing evidence and final HOLD.
 - **Traceable evidence.** Each command retains its exact arguments, observed executable identity, version state and timing. Coverage, findings and final assessment remain separate from presentation.
 - **One deployable file.** No Python package installation, service, database, network connection, or adjacent fixture directory is required at runtime.
 
 ## Install
 
-Download the **DiskTest 0.8.4 (python)** ZIP from the [release page](https://github.com/Julesc013/disktest/releases/tag/v0.8.4). Its portable filename is `DiskTest-0.8.4-python.zip`. Extract it and work from the directory containing `disktest.py`. Check the published `SHA256SUMS` before installation.
+Download the **DiskTest 0.8.5 (python)** ZIP from the [release page](https://github.com/Julesc013/disktest/releases/tag/v0.8.5). Its portable filename is `DiskTest-0.8.5-python.zip`. Extract it and work from the directory containing `disktest.py`. Check the published `SHA256SUMS` before installation.
 
 With the ZIP, `VALIDATION.json` and the release's `SHA256SUMS` in the same directory:
 
 ```sh
 sha256sum -c SHA256SUMS
-unzip DiskTest-0.8.4-python.zip
-cd DiskTest-0.8.4-python
+unzip DiskTest-0.8.5-python.zip
+cd DiskTest-0.8.5-python
 ```
 
 For a permanent privileged installation, use an administrator-owned path whose parent directories are not writable by ordinary users:
@@ -104,9 +104,9 @@ sudo python3 -I /usr/local/lib/disktest/disktest.py
 
 1. Enter the exact device reference and compare its model, serial, capacity, and physical label.
 2. Select optional logging and review the generated procedure.
-3. If an eligible exception is offered, keep the safe limited plan with **0/Enter**, or review the explicitly listed expanded host-workload scope.
-4. Confirm the work-order, part, intended-system, and required-coverage checks. Make any needed changes through `edit` or `settings` and review the resulting plan again.
-5. Deliberately choose **yes** at Start. **Enter means no.**
+3. Confirm the work-order, part, intended-system, and required-coverage checks. **No** also covers a check that is not yet established.
+4. Make any needed changes through `edit` or `settings`. If a scoped continuation is offered, read its cause, changed operations and consequences.
+5. Choose **Yes** to start the displayed procedure, including the stated exception when applicable. **No or Enter stops.** The exception decision is the Start approval; no second confirmation or typed reference follows.
 
 To inspect a real target without executing its test procedure, replace both placeholders with verified values:
 
@@ -149,11 +149,11 @@ Sector compatibility depends on the actual Linux endpoint and validated backend.
 | `exceptions` | Review explicitly eligible, scoped exceptions; hard restrictions remain binding |
 | `back` | Return to target selection, or end a target-bound logged invocation |
 
-Settings use unnumbered group headings and numbered editable controls. **`0 — Return to plan` is separate and is the Enter default.** Timing and read-performance settings open focused submenus. Changing one setting confirms that row; `menu` shows the complete settings again. Returning without a material change keeps the review compact; `plan` displays the full procedure on demand. Changes to approved effects require fresh approval. Status words accompany color, and text wraps for narrower terminals.
+Settings use unnumbered group headings and numbered editable controls. **`0 — Return to plan` is separate and is the Enter default.** Timing and read-performance settings open focused submenus. Changing one setting confirms that row; `menu` shows the complete settings again. Returning without a material change keeps the review compact; `plan` displays the full procedure on demand. Changes to approved effects require fresh approval. Binary questions show **Yes / No** with the Enter default identified; `y` and `n` are accepted. Status words accompany restrained color and emphasis, and text wraps for narrower terminals. Optional pauses after completed stages use **Enter to continue**, with no repeated Yes approval.
 
 ### When a diagnostic cannot be recovered
 
-DiskTest first tries supported read-only alternatives. If identity, geometry, current ownership, required security observations and current activity are independently established, an eligible missing-health condition can be reviewed through the offered exception flow or `exceptions`. Before the work-order check, **1 — Review scoped exception** opens that review and **0 — Keep safe limited plan (Enter)** retains the existing scope. The review states the missing evidence, permitted effects and remaining qualification limit. It requires a risk acknowledgement, authority/job reference, reason, and a second confirmation naming the verified target and reference. **Enter declines.** The resulting procedure still needs a separate Start approval.
+DiskTest first tries supported read-only alternatives. If identity, geometry, current ownership, required security observations and current activity are independently established, an eligible missing-health condition can receive a scoped continuation. After the work-order check, a compact review explains what happened, why the normal procedure is restricted, which operations will change and the remaining consequences. **Yes** approves the stated exception and starts that exact procedure. **No or Enter stops without starting it.** There is no numeric selection for a single case, repeated risk acknowledgement, typed reference or second Start question. The record identifies the current operator choice and verified target; it does not claim external company approval.
 
 The `H-DIAGNOSTIC-EVIDENCE` exception authorizes only its listed host operations. It does not authorize firmware self-tests, discard or removal; it does not erase actual media/path faults or satisfy missing health requirements. Required evidence that remains missing produces a final **HOLD**, even after useful host testing completes. Identity changes, changed evidence or a materially changed plan require fresh review. See [the complete exception contract](docs/SETTINGS_AND_POLICY.md#implemented-exceptions).
 
@@ -193,7 +193,8 @@ Separate instances can operate on independent eligible targets. Local leases pro
 | [Support matrix](docs/SUPPORT_MATRIX.md) | Implemented protocols/effects, restrictions and explicitly unimplemented scope |
 | [Performance methodology](docs/PERFORMANCE.md) | Source-bound software latency, CPU and memory comparison; no storage-throughput claim |
 | [Maintenance and qualification roadmap](docs/ROADMAP.md) | Prioritized workshop checks, remaining engineering work and the evidence needed to close each item |
-| [0.8.4 release notes](docs/RELEASE_0.8.4.md) | Diagnostic recovery, scoped continuation, and release validation scope |
+| [0.8.5 release notes](docs/RELEASE_0.8.5.md) | Single-decision continuation, consistent prompts, and release validation scope |
+| [0.8.5 patch work record](docs/WORK_0.8.5.md) | Interaction changes, preserved authority boundaries, and verification method |
 | [0.8.4 field findings](docs/WORK_0.8.4.md) | Demonstrated workshop refusals, corrected interpretations and remaining physical observations |
 | [Recovery record](docs/RECOVERY.md) | Recovered source identity and treatment of public fixtures |
 | [Historical source archives](docs/HISTORY.md) | Authentic recovered versions, byte identities and missing originals |

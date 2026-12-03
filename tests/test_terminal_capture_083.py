@@ -28,20 +28,20 @@ NAMES = ("hdd-80x50", "ssd-80x50", "startup-80x24", "startup-40x24", "hdd-40x25"
          "dumb-40x25", "no-color-80x50", "resize", "redirected",
          "diagnostic-gap-default", "diagnostic-exception", "diagnostic-exception-narrow",
          "diagnostic-exception-declined", "diagnostic-exception-cancelled",
-         "locked-exception-unavailable", "diagnostic-command-exception")
+         "locked-exception-unavailable", "diagnostic-command-exception",
+         "diagnostic-exception-eof", "step-pauses", "diagnostic-safe-limited")
 
 
 class TerminalPromptFramingTests(unittest.TestCase):
     def test_prompt_reader_tolerates_every_split_of_colored_prompt_bytes(self):
         prompts = [
-            ("Authorized job/exception reference", "Authorized job/exception reference: "),
-            ("Reason for this exception", "Reason for this exception: "),
-            ("Target serial and reference", "Target serial and reference: "),
-            ("Start this procedure [no]", "Start this procedure [no]:"),
+            ("Continue with these changes [Yes / No (Enter)]", "Continue with these changes [Yes / No (Enter)]:"),
+            ("After baseline: press Enter to continue", "After baseline: press Enter to continue:"),
+            ("Start this procedure [Yes / No (Enter)]", "Start this procedure [Yes / No (Enter)]:"),
         ]
         for label, expected in prompts:
             # These are the controls emitted by the real narrow-screen capture.
-            raw = ("\x1b[1mSecond confirmation\x1b[0m\r\n"
+            raw = ("\x1b[1mScoped continuation\x1b[0m\r\n"
                    "\x1b[1;36m" + label + ": \x1b[0m").encode("utf-8")
             for boundary in range(len(raw) + 1):
                 with self.subTest(label=label, boundary=boundary):
@@ -54,15 +54,28 @@ class TerminalPromptFramingTests(unittest.TestCase):
         for control in ("\x1b[2J", "\x1b[1A", "\x1b]0;title\x07"):
             with self.subTest(control=repr(control)):
                 with self.assertRaisesRegex(RuntimeError, "terminal control|cursor/screen control"):
-                    startup_capture.prompt_reader(control + "Target serial and reference: ")
+                    startup_capture.prompt_reader(control + "Continue with these changes [Yes / No (Enter)]: ")
 
     def test_incomplete_controls_are_waited_for_but_rejected_at_capture_end(self):
         for control in ("\x1b", "\x1b[", "\x1b[1;36", "\x1b[0"):
             with self.subTest(control=repr(control)):
-                raw = "\x1b[1;36mTarget serial and reference: " + control
+                raw = "\x1b[1;36mContinue with these changes [Yes / No (Enter)]: " + control
                 self.assertIsNone(startup_capture.prompt_reader(raw))
                 with self.assertRaisesRegex(RuntimeError, "Unrecognized terminal control"):
                     startup_capture.capture.old_gallery.printable_terminal(raw)
+
+
+class NarrowDecisionViewportTests(unittest.TestCase):
+    def test_critical_scope_labels_cannot_scroll_above_the_prompt(self):
+        # A structural verifier fixture, not an invented screenshot/session.
+        lines = ["Issue: synthetic gap", "Adds: synthetic selected operation",
+                 "Data: synthetic destructive consequence", "Result: missing evidence remains",
+                 "Target: synthetic identity", "Continue with these changes [Yes / No (Enter)]:"]
+        startup_capture.require_decision_viewport("\n".join(lines))
+        for removed in range(len(lines)):
+            with self.subTest(missing=lines[removed]):
+                with self.assertRaisesRegex(RuntimeError, "Scoped decision"):
+                    startup_capture.require_decision_viewport("\n".join(lines[:removed] + lines[removed + 1:]))
 
 
 class TerminalCaptureIntegrityTests(unittest.TestCase):
@@ -115,7 +128,7 @@ class TerminalCaptureIntegrityTests(unittest.TestCase):
 
     def test_exception_decision_paths_cannot_be_omitted_from_complete_matrix(self):
         original = copy.deepcopy(self.manifest["cases"])
-        for name in NAMES[-7:]:
+        for name in NAMES[-10:]:
             with self.subTest(missing=name):
                 self.manifest["cases"] = [case for case in original if case["name"] != name]
                 self.summary()

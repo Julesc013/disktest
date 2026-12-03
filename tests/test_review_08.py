@@ -35,46 +35,51 @@ class Review08Tests(unittest.TestCase):
         self.assertIn("No eligible exception", out.getvalue())
         self.assertFalse(cfg.exceptions)
 
-    def candidate(self):
-        return dc.AdmissionFinding("layout-member", "layout", "Inactive non-encrypted member metadata would be destroyed",
-                                   ("prepare", "zero"), hard=False, waivable=True, source="SYNTHETIC")
-
-    def test_exception_decline_is_default_and_has_no_side_effect(self):
+    def exception_setup(self):
         ui, out = self.ui()
-        cfg, device = dc.Config(), dc.simulated_device("sata-hdd")
-        with mock.patch.object(dc, "exception_candidates", return_value=[self.candidate()]), \
-             mock.patch.object(ui, "question", side_effect=["1", "no"]) as question, \
-             mock.patch.object(dc, "grant_exception") as grant:
-            dc.exceptions_menu(device, cfg, ui)
-        self.assertEqual(question.call_args_list[1].args[1], "no")
-        grant.assert_not_called()
+        runner = dc.SimRunner("inactive-member", ui)
+        probe = dc.SimProbe(runner, ui)
+        device = probe.discover(runner.device.path, verbose=False)
+        cfg = dc.Config(audited=True, job_check="yes", no_log=True)
+        dc.snapshot_tool_availability(cfg, device, runner)
+        return device, cfg, ui, out
+
+    def test_exception_menu_is_read_only_and_does_not_add_an_approval_question(self):
+        device, cfg, ui, out = self.exception_setup()
+        with mock.patch.object(ui, "question") as question:
+            self.assertIs(dc.exceptions_menu(device, cfg, ui), cfg)
+        question.assert_not_called()
         self.assertFalse(cfg.exceptions)
-
-    def test_second_confirmation_empty_cancels_without_default_acceptance(self):
-        ui, out = self.ui()
-        cfg, device = dc.Config(), dc.simulated_device("sata-hdd")
-        with mock.patch.object(dc, "exception_candidates", return_value=[self.candidate()]), \
-             mock.patch.object(ui, "question", side_effect=["1", "yes", "QO-SIM", "Erasure authorized", ""]), \
-             mock.patch.object(dc, "grant_exception") as grant:
-            dc.exceptions_menu(device, cfg, ui)
-        grant.assert_not_called()
-        self.assertFalse(cfg.exceptions)
-        self.assertIn("No exception recorded", out.getvalue())
-
-    def test_exact_confirmation_is_sent_to_gate_then_requires_fresh_start(self):
-        ui, out = self.ui()
-        cfg, device = dc.Config(allow_destructive=True, job_check="yes", approved_plan_digest="old"), dc.simulated_device("sata-hdd")
-        identity = device.serial + " QO-SIM"
-        with mock.patch.object(dc, "exception_candidates", return_value=[self.candidate()]), \
-             mock.patch.object(ui, "question", side_effect=["1", "yes", "QO-SIM", "Erasure authorized", identity]), \
-             mock.patch.object(dc, "grant_exception", return_value={"code": "layout-member", "reference": "QO-SIM"}) as grant:
-            dc.exceptions_menu(device, cfg, ui)
-        self.assertEqual(grant.call_args.kwargs["confirmation"], identity)
-        self.assertTrue(grant.call_args.kwargs["confirmed_risk"])
-        self.assertEqual(cfg.approved_plan_digest, "")
         self.assertFalse(cfg.allow_destructive)
-        self.assertEqual(cfg.job_check, "unknown")
-        self.assertIn("Review the new procedure", " ".join(out.getvalue().split()))
+        self.assertEqual(cfg.approved_plan_digest, "")
+        self.assertIn("Scoped continuation", out.getvalue())
+        self.assertNotIn("Second confirmation", out.getvalue())
+
+    def test_exception_preview_describes_actual_additions_without_mutating_original_plan(self):
+        device, cfg, ui, out = self.exception_setup()
+        before = dc.build_plan(device, cfg)
+        preview = dc.exception_preview(device, cfg)
+        self.assertIsNotNone(preview)
+        self.assertFalse(cfg.exceptions)
+        self.assertFalse(any(step.key == "zero" for step in before))
+        self.assertTrue(any(step.key == "zero" for step in preview["added"]))
+        dc.print_exception_review(device, preview, ui)
+        compact = " ".join(out.getvalue().split())
+        self.assertIn("Adds:", compact)
+        self.assertIn("full zero write", compact)
+        self.assertIn("Erases existing partitions and data", compact)
+        self.assertIn(device.serial, compact)
+        self.assertNotIn("Procedure for this drive", compact)
+
+    def test_changed_material_settings_reject_an_existing_exception_preview(self):
+        device, cfg, ui, out = self.exception_setup()
+        preview = dc.exception_preview(device, cfg)
+        cfg.sample_bytes = dc.MIB * 32
+        with self.assertRaisesRegex(dc.CheckError, "scoped proposal changed"):
+            dc.accept_exception_preview(device, cfg, preview, ui, answer="yes")
+        self.assertFalse(cfg.exceptions)
+        self.assertFalse(cfg.allow_destructive)
+        self.assertEqual(cfg.approved_plan_digest, "")
 
     def test_investigation_never_accepts_replaced_identity(self):
         ui, out = self.ui()
@@ -100,6 +105,8 @@ class Review08Tests(unittest.TestCase):
         def answer(label, default="", *args, **kwargs):
             if label.startswith(("Start this procedure", "Collect the diagnostic")):
                 return "no"
+            if label.startswith("Does this model"):
+                return "yes"
             if label.startswith("Brand/OEM"):
                 return "unknown"
             return default

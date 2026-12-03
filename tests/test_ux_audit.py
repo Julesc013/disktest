@@ -115,7 +115,7 @@ class WizardIntentAudit(unittest.TestCase):
 
         def question(instance, label, default='', choices=None, hint='', validator=None, help_text='', show_choices=True):
             options = tuple(choices or ())
-            if options == ('yes', 'no', 'unsure'):
+            if label.startswith('Are all these work-order'):
                 jobs.append(default)
                 return 'yes'
             if options == ('yes', 'no'):
@@ -143,7 +143,7 @@ class WizardIntentAudit(unittest.TestCase):
         self.assertEqual(result, 130, captured.getvalue())
         self.assertEqual(plans[0], 'ssd', captured.getvalue())
         self.assertEqual(plans[-1], 'hdd', captured.getvalue())
-        self.assertEqual(jobs, ['unsure', 'unsure'], captured.getvalue())
+        self.assertEqual(jobs, ['no', 'no'], captured.getvalue())
         self.assertEqual(len(approval_count), 2, captured.getvalue())
 
     def test_unrecognized_prose_cannot_become_yes(self):

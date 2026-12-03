@@ -47,7 +47,9 @@ class JourneyAnswers(ORIGINAL_ANSWERS):
             self.steps += 1
         if self.script and prompt.startswith(self.script[0][0]):
             return self.script.pop(0)[1]
-        if prompt.startswith(("Device (", "Does this model", "Brand/OEM")):
+        if prompt.startswith("Does this model"):
+            return "yes"
+        if prompt.startswith(("Device (", "Brand/OEM")):
             return ""
         if prompt.startswith(("Save a log", "Save diagnostic")):
             return "yes" if self.log_path else "no"
@@ -55,14 +57,16 @@ class JourneyAnswers(ORIGINAL_ANSWERS):
             return str(self.log_path)
         if prompt.startswith("Are all these work-order"):
             return "yes"
-        if prompt.startswith("Review a scoped exception"):
-            return "0"
+        if prompt.startswith("Continue with these changes"):
+            if self.script:
+                raise RuntimeError("Journey missed question: " + repr(self.script[0]))
+            return ""
         if prompt.startswith(("Start this procedure", "Collect the diagnostic")):
             if self.script:
                 raise RuntimeError("Journey missed question: " + repr(self.script[0]))
             return self.start
         if prompt.startswith("After "):
-            return "continue"
+            return ""
         raise RuntimeError("Unexpected actual question: " + prompt)
 
 
@@ -72,10 +76,13 @@ def prompt_reader(buffer):
     # Completed captures still pass through that renderer without this guard.
     if not capture.old_gallery.ANSI.sub("", buffer[-256:]).endswith((": ", "> ")):
         return None
-    last = capture.old_gallery.printable_terminal(buffer).rsplit("\n", 1)[-1]
-    for label in ("Authorized job/exception reference", "Reason for this exception", "Target serial and reference"):
-        if last == label + ": ":
-            return last
+    plain = capture.old_gallery.printable_terminal(buffer)
+    flat = capture.old_gallery.normalize(plain)
+    for match in reversed(list(re.finditer(
+            r"Continue with these changes|After [a-z0-9_-]+: press Enter to continue", flat))):
+        suffix = flat[match.end():]
+        if suffix == ":" or suffix.startswith(" [") and "[" not in suffix[2:]:
+            return flat[match.start():]
     return ORIGINAL_PROMPT_READER(buffer)
 
 
@@ -127,39 +134,32 @@ def cases():
         ("Start this procedure", "commands"), ("Start this procedure", "investigate"),
         ("Start this procedure", "edit"), ("Step number", "0"),
         ("Start this procedure", "settings"), ("Setting", "back")), images=("help", "commands", "edit"))
-    add("scoped-exception", "inactive-member", start="yes", expected=0, script=(
-        ("Review a scoped exception", "1"), ("Exception number", "1"),
-        ("Authorize this specific risk and scope", "yes"),
-        ("Authorized job/exception reference", "QO-SYNTHETIC-083"),
-        ("Reason for this exception", "Synthetic inactive member; explicit data erasure authority"),
-        ("Target serial and reference", "SIM-INACTIVE-MEMBER QO-SYNTHETIC-083")),
-        images=("exception-offer", "exception", "exception-confirmation", "conclusion"))
-    diagnostic_authority = (("Review a scoped exception", "1"), ("Exception number", "1"),
-        ("Authorize this specific risk and scope", "yes"),
-        ("Authorized job/exception reference", "QO-SYNTHETIC-084"),
-        ("Reason for this exception", "Run the approved host tests with the recorded health evidence gap"))
-    diagnostic_confirmation = (("Target serial and reference", "SIM-DIAGNOSTIC-GAP QO-SYNTHETIC-084"),)
-    add("diagnostic-gap-default", "diagnostic-gap", start="yes", expected=3,
-        images=("exception-offer", "start", "conclusion"))
-    add("diagnostic-exception", "diagnostic-gap", start="yes", expected=3,
-        script=diagnostic_authority + diagnostic_confirmation,
-        images=("exception-offer", "exception", "exception-risk", "exception-confirmation", "start", "conclusion"))
+    consent = (("Continue with these changes", "y"),)
+    add("scoped-exception", "inactive-member", expected=0, script=consent,
+        images=("work-order", "exception", "conclusion"))
+    add("diagnostic-gap-default", "diagnostic-gap", expected=130,
+        images=("work-order", "exception", "conclusion"))
+    add("diagnostic-exception", "diagnostic-gap", expected=3, script=consent,
+        images=("work-order", "exception", "conclusion"))
+    add("diagnostic-safe-limited", "diagnostic-gap", start="yes", expected=3,
+        script=(("Continue with these changes", "limited"),),
+        images=("exception", "start", "conclusion"))
     add("diagnostic-exception-narrow", "diagnostic-gap", columns=40, rows=25,
-        start="yes", expected=3, script=diagnostic_authority + diagnostic_confirmation,
-        images=("exception", "exception-risk", "exception-confirmation", "start", "conclusion"))
-    add("diagnostic-command-exception", "diagnostic-command-gap", start="yes", expected=3,
-        script=diagnostic_authority + (("Target serial and reference", "SIM-DIAGNOSTIC-COMMAND-GAP QO-SYNTHETIC-084"),),
-        images=("exception-offer", "exception-risk", "exception-confirmation", "start", "conclusion"))
-    add("diagnostic-exception-declined", "diagnostic-gap", start="yes", expected=3,
-        script=(("Review a scoped exception", "1"), ("Exception number", "1"),
-                ("Authorize this specific risk and scope", "no")),
-        images=("exception", "exception-risk", "start", "conclusion"))
+        expected=3, script=consent, images=("exception", "conclusion"))
+    add("diagnostic-command-exception", "diagnostic-command-gap", expected=3,
+        script=consent, images=("exception", "conclusion"))
+    add("diagnostic-exception-declined", "diagnostic-gap", expected=130,
+        script=(("Continue with these changes", "n"),), images=("exception", "conclusion"))
     add("diagnostic-exception-cancelled", "diagnostic-gap", columns=40, rows=25,
-        start="yes", expected=3, script=diagnostic_authority + (("Target serial and reference", ""),),
-        images=("exception-risk", "exception-confirmation", "start", "conclusion"))
+        expected=130, script=(("Continue with these changes", "q"),),
+        images=("exception", "conclusion"))
+    add("diagnostic-exception-eof", "diagnostic-gap", expected=130,
+        script=(("Continue with these changes", "\x04"),), images=("exception", "conclusion"))
     add("locked-exception-unavailable", "sed-locked", start="no", expected=130,
         script=(("Collect the diagnostic", "exceptions"),),
         images=("exceptions-unavailable", "conclusion"))
+    add("step-pauses", start="yes", expected=0, extra=("--step",),
+        images=("step-pause", "conclusion"))
     add("logging-opt-in", log=True, images=("log-destination", "start", "conclusion"))
     add("dumb-40x25", "sata-ssd", columns=40, rows=25, term="dumb", script=settings, images=("settings", "start"))
     add("no-color-80x50", extra=("--color", "never", "--progress", "plain"), script=settings, images=("plan", "settings"))
@@ -187,10 +187,8 @@ def frame_offsets(raw, prompts):
         mapping = (("Does this model", "identity"), ("Are all these work-order", "work-order"),
             ("Setting", "settings"), ("Step number", "edit"), ("short selection", "step-options"),
             ("Temperature safeguards", "temperature"), ("Log detail", "logging-detail"),
-            ("Log destination", "log-destination"), ("Exception number", "exception"),
-            ("Review a scoped exception", "exception-offer"),
-            ("Authorize this specific risk and scope", "exception-risk"),
-            ("Target serial and reference", "exception-confirmation"))
+            ("Log destination", "log-destination"),
+            ("Continue with these changes", "exception"), ("After ", "step-pause"))
         for prefix, name in mapping:
             if prompt.startswith(prefix):
                 frames.setdefault(name, offset)
@@ -214,6 +212,16 @@ def frame_offsets(raw, prompts):
         frames["plan"] = raw.rfind(b"\n", 0, order) + 1
     frames["conclusion"] = len(raw)
     return frames
+
+
+def require_decision_viewport(text):
+    """Keep the complete consequence summary visible at narrow-screen consent."""
+    for label in ("Issue", "Adds", "Data", "Result", "Target"):
+        if not re.search(r"(?m)^\s*" + label + r":", text):
+            raise RuntimeError("Scoped decision scrolled out of view: " + label)
+    compact = capture.old_gallery.normalize(text)
+    if "Continue with these changes [Yes / No (Enter)]:" not in compact:
+        raise RuntimeError("Scoped decision must show Yes/No and the Enter default")
 
 
 def capture_one(case, runtime, temporary, destination):
@@ -279,6 +287,8 @@ def capture_one(case, runtime, temporary, destination):
         name = case["name"] + "-" + frame
         details = capture.save_frame(name, raw, frames[frame], case["columns"],
                                      result["resize_events"], case["name"] + " / " + frame)
+        if case["name"] == "diagnostic-exception-narrow" and frame == "exception":
+            require_decision_viewport((capture.DEST / (name + ".viewport.txt")).read_text(encoding="utf-8"))
         published = {("startup-80x24", "settings"): "settings-80x24", ("startup-40x24", "settings"): "settings-40x24",
             ("startup-80x24", "plan"): "plan-80x24", ("startup-80x24", "work-order"): "work-order-80x24"}.get((case["name"], frame), name)
         retain(capture.DEST / (name + ".png"), published + ".png")
@@ -335,8 +345,8 @@ def main():
     labels = [capture.BASE_PROMPT_PATTERN] + [re.escape(spec.label) for spec in runtime.SETTING_SPECS]
     labels += [r"Advanced setting", r"Require a full logical read", r"Add full zero readback/comparison",
         r"Drive self-tests", r"Pause after every completed stage", r"Discard after testing",
-        r"Exception number, or (?:done|0 to return)", r"Authorize this specific risk and scope",
-        r"Review a scoped exception"]
+        r"Continue with these changes", r"After [a-z0-9_-]+: press Enter to continue",
+        r"Run one read-only recheck", r"Select the device again"]
     capture.BASE_PROMPT_PATTERN = "|".join(labels)
     capture.old_gallery.displayed_prompt = prompt_reader
     available = cases()

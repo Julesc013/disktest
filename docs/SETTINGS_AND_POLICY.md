@@ -1,4 +1,4 @@
-# Settings, policy and authorization — 0.8.3
+# Settings, policy and authorization — 0.8.5
 
 There is one public workflow. The internal `inventory`, `read`, `metadata`, `hdd` and `ssd` scopes are implementation details, not a menu of competing procedures.
 
@@ -14,6 +14,8 @@ Settings are grouped under unnumbered **Test coverage**, **Run controls** and **
 
 The root numbers remain stable across device classes. Entry 4 is **Additional full reads** for an HDD and **Full-read performance** for an SSD. Entry 5 appears only for the SSD procedure; HDD and restricted procedures omit the inapplicable discard control without renumbering the other settings. Entry 8 opens a timing and diagnostic limits submenu: select one field rather than answering a sequence of unrelated questions. SSD read-engine/depth settings also use a submenu. Submenus use **0 / Enter / back** to return one level; the individual-step editor also accepts the retained `done` alias.
 
+Binary decisions consistently show **Yes / No**, identify the Enter default and accept `y` / `n`. The scoped continuation question is **Continue with these changes**; its No default is shown as **No (Enter)**. Work-order confirmation uses No when any check is unresolved; it does not offer a separate Unsure action with the same outcome. Approval questions default to No. Preference editors retain their current value as the default. Optional stage pauses are acknowledgements: press Enter when ready to resume, or stop to end the run.
+
 After one edit, the menu echoes the changed setting instead of flooding the screen with every setting again. Type `menu` to show the full list. Leaving settings unchanged does not repeat the complete plan; the Start prompt accepts `plan` when it is useful to see it again. Each parameter has contextual help and is validated before applying the change, including cross-field and step-local combinations.
 
 A test-setting change refreshes the plan and invalidates applicable approval; a display-only change does not grant authority or enable logging. Required checks and cleanup remain enforced by the planner and executor. The frozen `SettingSpec` registry shares non-authority setting defaults, parsing, choices, preference eligibility and help across CLI and simple interactive editors. Authorization and conditional procedure selection remain explicit controls.
@@ -22,7 +24,8 @@ A test-setting change refreshes the plan and invalidates applicable approval; a 
 
 | Setting | Default | Meaning |
 |---|---|---|
-| Final Start | `no` | Enter never starts testing. |
+| Start / scoped continuation | `no` | Yes approves the displayed procedure; No or Enter stops. |
+| Pause after stages | Off | When enabled, Enter resumes the already approved plan after a completed stage; no additional Yes is needed. |
 | File logging | Off / ask in wizard | No log file without selection. |
 | Display detail | `normal` | Key native SMART evidence and final command results, compact decisions and progress. |
 | File detail when logging | `debug` | Structured evidence and repeated probes retained independently of display. |
@@ -63,7 +66,7 @@ Only the exact decoded NVMe temperature-only critical flag follows this setting;
 | Green, bold | `1;32` | Verified success/completion and explicitly resolved findings. |
 | Amber, bold | `1;33` | Unresolved restrictions, missing evidence and incomplete work. |
 | Red, bold | `1;31` | Erasure notices, prohibited effects, hazards and failures. |
-| Magenta, bold | `1;35` | Recovery and a explained change of path. |
+| Magenta, bold | `1;35` | Recovery and an explained change of path. |
 | Dim | `2` | Secondary timestamps/context and disabled optional choices. |
 
 These are native ANSI foreground roles, not hard-coded RGB backgrounds; the terminal chooses its palette. Every state also has text. Program emphasis does not rewrite the native SMART values. Native control bytes are escaped before display/logging, so a device string cannot inject terminal commands. The preview gallery supplies a dark terminal palette for illustration and records actual emitted colors.
@@ -125,7 +128,7 @@ Recovery, execution permission and qualification are separate decisions. Support
 | **`H-INACTIVE-LAYOUT`** | Inactive, non-encrypted storage-member metadata, with current ownership and all hard restrictions established | Permits the specifically reviewed metadata/payload effects. It does not waive OEM/preservation rules or acceptance requirements. |
 | **`H-DIAGNOSTIC-EVIDENCE`** | An unchanged missing-health observation after supported recovery, with independent target identity, usable geometry, ownership, required security observations and current activity established | Permits only the host workload listed by the exception and resulting plan. Required missing health remains a qualification gap and produces HOLD. Firmware self-test, discard and removal are not authorized by this exception. |
 
-An eligible case is offered explicitly before the work-order check: **1 — Review scoped exception** opens review, and **0 — Keep safe limited plan (Enter)** retains the existing scope. `exceptions` also opens the review later. Within the exception list, **0/Enter** returns; `back` and `done` are accepted return aliases. The sequence is: choose the eligible finding; read its cause, effects and qualification limit; acknowledge that case's printed risk with default no; enter a nonempty authority/job reference and reason; type the exact verified serial/WWN followed by that reference; review the changed procedure; confirm its work order and deliberately Start. Empty acknowledgement or second confirmation cancels the exception. The reference is an operator attestation, not authentication of company authority.
+Interactive continuation is one decision after the work-order checks. The review shows the condition, why it restricts the normal procedure, the changes to selected operations and the remaining consequences. The target and any erasure effect remain visible. **Yes** grants the displayed scope and starts its reviewed plan; **No or Enter stops without starting the proposed work.** A single eligible case does not need a numeric menu, a separate risk question, an authority/reference entry or a typed serial. The approved choice is recorded as an interactive Yes/No decision, not as a typed confirmation or an authenticated company approval.
 
 The diagnostic contract can permit `prepare`, `front`, `filesystem`, `teardown`, `zero`, `compare`, `tail` and `read` only where each operation also passes ordinary OEM/site, geometry and dependency restrictions. It never makes all eight operations applicable to every drive. `short`, `long`, `discard` and `remove` do not inherit its permission. Complete `smartctl` absence remains a dependency hold: this continuation requires a bounded diagnostic response with independently matching target facts and verified current activity. Transport alone does not establish the native command set, and operator confidence cannot replace a required identity, security or activity observation. Existing security checks and continuity requirements remain in force; this release does not add complete SCSI/TCG security-state discovery.
 
@@ -133,12 +136,12 @@ Actual media/path faults, contradictory or unreliable evidence, active use, unce
 
 Argument mode accepts a bounded structured `--exception` JSON object with exactly `code`, `reference`, `reason`, `acknowledge:true` and `confirmation`. It additionally requires an exact `--expect-serial` or `--expect-id`. `--yes`, preferences and a copied log are not exception authority. Use the interactive workflow unless unattended authorization has been explicitly reviewed for that target.
 
-A record binds its affected operations, local actor, attested authority reference, target, material settings, policy and backend observations; a diagnostic-evidence exception also binds the observed cause and missing-evidence state. It expires for a new Start after four hours. Once an unchanged reviewed run begins, in-memory activation remains valid for that same PID/UID/target/plan until the run ends, so a multi-hour full write can finish its exact tail and persistence. It is not saved, transferable or a crash-resume permission. Target, material plan or bound evidence changes require review again.
+A record binds its affected operations, local actor, confirmation method, target, material settings, policy and backend observations; argument-mode records also retain their explicit authority reference and reason; a diagnostic-evidence exception also binds the observed cause and missing-evidence state. It expires for a new Start after four hours. Once an unchanged reviewed run begins, in-memory activation remains valid for that same PID/UID/target/plan until the run ends, so a multi-hour full write can finish its exact tail and persistence. It is not saved, transferable or a crash-resume permission. Target, material plan or bound evidence changes require review again.
 
-There is no general policy/acceptance waiver engine and no `--force`. The old 0.8.3 double-confirmation path covered only inactive-layout erasure; a SMART evidence hold did not become eligible merely by opening that menu. Version 0.8.4 adds the specific missing-health contract above and shows eligible choices directly. A broader exception still needs its own reviewed execution and evidence contract.
+There is no general policy/acceptance waiver engine and no `--force`. Version 0.8.4 introduced the missing-health contract; 0.8.5 simplifies its interactive approval and the inactive-layout approval to one scoped decision. The set of eligible conditions and the evidence needed for PASS remain separate from that presentation. A broader exception still needs its own reviewed execution and evidence contract.
 
 ## Dependency and version handling
 
 `--doctor` reports the host/tool environment without target I/O. The ordinary families are smartmontools, util-linux/lsblk/blockdev/wipefs, GNU dd, fio, sg3_utils, nvme-cli, hdparm, parted/partprobe, e2fsprogs and udev utilities; only operations needing an available validated tool are enabled. Missing `partprobe` may use the validated `blockdev` refresh path; `mkfs.ext4` may use `mke2fs` with the same restricted semantics. Known read-only diagnostic option incompatibilities may use supported alternatives. No tool is downloaded or installed by the runtime.
 
-Record actual command versions and results during qualification. Current release validation is described in [the release notes](RELEASE_0.8.4.md); historical receipts do not qualify later source or utility versions. Availability is not proof that every legacy/newer version has the same options. Runtime capability probes and closed argv contracts do not replace physical validation or a published supported-host matrix.
+Record actual command versions and results during qualification. Current release validation is described in [the release notes](RELEASE_0.8.5.md); historical receipts do not qualify later source or utility versions. Availability is not proof that every legacy/newer version has the same options. Runtime capability probes and closed argv contracts do not replace physical validation or a published supported-host matrix.

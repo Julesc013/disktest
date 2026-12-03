@@ -197,14 +197,16 @@ def png_view(screen, title, start=None):
 
 
 def answer(prompt, prompts, buffer):
-    if prompt.startswith(("Device (", "Does this model and serial match your drive", "Brand/OEM")):
+    if prompt.startswith("Does this model"):
+        return "yes"
+    if prompt.startswith(("Device (", "Brand/OEM")):
         return ""
     if prompt.startswith("Save a log file"):
         return "no"
     if prompt.startswith(("Are all these work-order checks complete", "Start this procedure")):
         return "yes"
     if prompt.startswith("After "):
-        return "continue"
+        return ""
     raise RuntimeError("Unexpected preview prompt: " + prompt)
 
 

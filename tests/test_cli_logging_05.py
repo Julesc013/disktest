@@ -28,6 +28,8 @@ class LoggingCLITests(unittest.TestCase):
             prompts.append(prompt)
             if len(prompts) > 30:
                 raise AssertionError("unbounded setup questions")
+            if prompt.startswith("Does this model"):
+                return "yes"
             return answer(prompt) if answer else ""
         old = os.getcwd()
         try:
@@ -69,7 +71,7 @@ class LoggingCLITests(unittest.TestCase):
             ["--simulate", "nvme-permission-denied", "--interactive"],
             lambda prompt: "yes" if prompt.startswith("Save a log file") else "")
         self.assertEqual(code, 130, screen + errors)
-        self.assertTrue(any(prompt.startswith("Save a log file [no]") for prompt in prompts))
+        self.assertTrue(any(prompt.startswith("Save a log file [Yes / No (Enter)]") for prompt in prompts))
         self.assertTrue(prompts[-1].startswith("Collect the diagnostic information"))
         files = list(self.base.iterdir())
         self.assertEqual(len(files), 1)
@@ -107,7 +109,7 @@ class LoggingCLITests(unittest.TestCase):
         self.assertIn("Detail: debug", evidence)
         self.assertIn('"nvme_smart_health_information_log":', evidence)
         self.assertNotIn('"nvme_smart_health_information_log":', screen)
-        self.assertIn("Save a log file [no] (yes/no): yes", evidence)
+        self.assertIn("Save a log file [Yes / No (Enter)]: yes", evidence)
         self.assertIn("LOG CLOSED", evidence)
         self.assertLess(evidence.index("Checking identity"), evidence.index("Save a log file"))
         self.assertIn(expected.name, " ".join(prompts))
@@ -238,7 +240,7 @@ class LoggingCLITests(unittest.TestCase):
         approvals = []
         guard_calls = self.base / "guard-calls.txt"
         def answer(prompt):
-            if "(yes/no/unsure)" in prompt:
+            if prompt.startswith("Are all these work-order"):
                 return "yes"
             if "Start this procedure" in prompt:
                 approvals.append(True)

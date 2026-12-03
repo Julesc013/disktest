@@ -92,7 +92,8 @@ def verify_startup_captures(root, version, source_hash, require):
              'dumb-40x25', 'no-color-80x50', 'resize', 'redirected',
              'diagnostic-gap-default', 'diagnostic-exception', 'diagnostic-exception-narrow',
              'diagnostic-exception-declined', 'diagnostic-exception-cancelled',
-             'locked-exception-unavailable', 'diagnostic-command-exception'}.issubset(case_names),
+             'locked-exception-unavailable', 'diagnostic-command-exception',
+             'diagnostic-exception-eof', 'step-pauses', 'diagnostic-safe-limited'}.issubset(case_names),
             'Terminal matrix covers ordinary startup, advanced navigation, terminal modes and scoped exception decisions')
     artifact_check(capture['gallery'])
     summary = capture['summary']

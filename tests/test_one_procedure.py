@@ -266,20 +266,20 @@ class JobAndExecutionApprovalAcceptance(unittest.TestCase):
                 ['--simulate', 'sata-ssd', '--interactive', '--plan-only', '--color', 'never'])
         self.assertEqual(code, 0, output)
         self.assertIn('SSD procedure - verified sample writes and full read', output)
-        self.assertIn('ERASES existing partitions', output)
-        self.assertFalse(any('(yes/no/unsure)' in prompt for prompt in prompts))
+        self.assertIn('Erases existing partitions', output)
+        self.assertFalse(any(prompt.startswith('Are all these work-order') for prompt in prompts))
         self.assertFalse(runners[0].payload_mutations)
 
-    def test_default_no_and_unsure_job_answers_stop_without_any_alternative_run(self):
-        for answer in ('', 'no', 'unsure'):
+    def test_default_and_no_job_answers_stop_without_any_alternative_run(self):
+        for answer in ('', 'no'):
             with self.subTest(answer=answer):
                 def response(prompt, seen):
-                    return answer if '(yes/no/unsure)' in prompt else ''
+                    return answer if prompt.startswith('Are all these work-order') else ''
                 with mock.patch.object(dc, 'execute', side_effect=AssertionError('An unconfirmed job must stop')):
                     code, output, prompts, runners = invoke(
                         ['--simulate', 'sata-ssd', '--interactive', '--color', 'never'], response)
                 self.assertIn(code, (2, 130), output)
-                self.assertEqual(sum('(yes/no/unsure)' in prompt for prompt in prompts), 1)
+                self.assertEqual(sum(prompt.startswith('Are all these work-order') for prompt in prompts), 1)
                 self.assertFalse(any(prompt.startswith('Start this procedure') for prompt in prompts))
                 self.assertFalse(runners[0].payload_mutations)
                 self.assertEqual(runners[0].history, [['smartctl', '--json=o', '-x', runners[0].device.path], ['fio', '--version']],
@@ -296,7 +296,7 @@ class JobAndExecutionApprovalAcceptance(unittest.TestCase):
         jobs, final_questions = [], []
 
         def response(prompt, seen):
-            if '(yes/no/unsure)' in prompt:
+            if prompt.startswith('Are all these work-order'):
                 jobs.append(prompt)
                 return 'yes' if len(jobs) == 1 else 'no'
             if prompt.startswith('Start this procedure'):
@@ -313,7 +313,7 @@ class JobAndExecutionApprovalAcceptance(unittest.TestCase):
                 ['--simulate', 'sata-ssd', '--interactive', '--color', 'never'], response)
         self.assertIn(code, (2, 130), output)
         self.assertEqual(len(jobs), 2, prompts)
-        self.assertTrue(all('[unsure]' in prompt for prompt in jobs), prompts)
+        self.assertTrue(all('[Yes / No (Enter)]' in prompt for prompt in jobs), prompts)
         self.assertEqual(len(final_questions), 1, prompts)
         self.assertIn('64 MiB', output)
         self.assertFalse(runners[0].payload_mutations)

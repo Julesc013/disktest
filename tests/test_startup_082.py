@@ -99,7 +99,7 @@ class StartupTests(unittest.TestCase):
                                     dc.UI("never", stream))
         output = stream.getvalue()
         self.assertFalse(accepted)
-        self.assertEqual(config.job_check, "unknown")
+        self.assertEqual(config.job_check, "no")
         for label in ("Order:", "Part:", "System:", "Coverage:"):
             self.assertIn(label, output)
         self.assertNotRegex(output, r"(?m)^\s*[1-4]\. ")
@@ -113,7 +113,7 @@ class StartupTests(unittest.TestCase):
         dc.print_plan(device, config, policy, dc.build_plan(device, config, policy),
                       dc.UI("never", stream))
         output = stream.getvalue()
-        self.assertIn("ERASES existing partitions and data", output)
+        self.assertIn("Erases existing partitions and data", output)
         self.assertIn("full readback off", output)
         self.assertIn("Required front: OFF", output)
         self.assertIn("cannot PASS without it", output)
@@ -123,10 +123,10 @@ class StartupTests(unittest.TestCase):
         run = subprocess.run(
             [sys.executable, str(ROOT / "disktest.py"), "--simulate", "sata-hdd",
              "--interactive", "--no-log", "--output", "readable", "--color", "never"],
-            input="\n\n\nyes\n\n", text=True, capture_output=True, timeout=20,
+            input="\nyes\n\nyes\n\n", text=True, capture_output=True, timeout=20,
             env=dict(os.environ, COLUMNS="80", LINES="24"))
         self.assertEqual(run.returncode, 130, run.stdout + run.stderr)
-        self.assertIn("Start this procedure [no]:", run.stdout)
+        self.assertIn("Start this procedure [Yes / No (Enter)]:", run.stdout)
         self.assertIn("operator declined; no workload executed", " ".join(run.stdout.split()))
         self.assertNotIn("FINAL CONCLUSION — PASS", run.stdout)
 

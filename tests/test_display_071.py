@@ -150,7 +150,7 @@ class SemanticDisplayTests(unittest.TestCase):
         ui, stream = self.ui()
         dc.print_plan(device, config, policy, dc.build_plan(device, config, policy), ui)
         out = stream.getvalue()
-        self.assertIn('\x1b[1;31mERASES existing partitions and data', out)
+        self.assertIn('\x1b[1;31mErases existing partitions and data', out)
         self.assertIn('\x1b[1m', out)
         self.assertIn('Listed steps are planned, not yet verified', SGR.sub('', out))
         self.assertNotIn('\x1b[1;32m', out)
@@ -226,7 +226,7 @@ class SemanticPTYTests(unittest.TestCase):
             if process.poll() is None:
                 process.kill(); process.wait(timeout=5)
         text = bytes(output).decode('utf-8')
-        self.assertIn('\x1b[1;31mERASES existing partitions', text)
+        self.assertIn('\x1b[1;31mErases existing partitions', text)
         self.assertIn('FINAL CONCLUSION', text)
         self.assertIn('PASS — PROCEDURE COMPLETED', text)
         self.assertNotIn('Traceback', text)

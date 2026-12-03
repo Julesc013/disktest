@@ -120,7 +120,9 @@ class WizardAnswers:
         self.edit = edit
 
     def __call__(self, prompt):
-        if prompt.startswith(('Device (', 'Does this model', 'Brand/OEM')):
+        if prompt.startswith('Does this model'):
+            return 'yes'
+        if prompt.startswith(('Device (', 'Brand/OEM')):
             return ''
         if prompt.startswith(('Save a log', 'Save diagnostic')):
             return 'no'
@@ -146,7 +148,7 @@ class WizardAnswers:
         if prompt.startswith('Display detail'):
             return 'normal'
         if prompt.startswith('After '):
-            return 'continue'
+            return ''
         raise RuntimeError('Unexpected actual wizard question: '+prompt)
 
 
@@ -203,7 +205,7 @@ def capture_case(name, case, runtime):
                         fcntl.ioctl(master,termios.TIOCSWINSZ,struct.pack('HHHH',ROWS,width,0,0))
                         events.append({'kind':'resize','byte_offset':len(raw),'columns':width,'rows':ROWS,'trigger':prompt})
                     last_handled=len(raw)
-                    os.write(master,(response+'\n').encode())
+                    os.write(master, (response if response in ('\x03', '\x04') else response + '\n').encode())
         code=process.wait(timeout=5)
     finally:
         os.close(master)

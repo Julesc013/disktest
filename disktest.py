@@ -37,7 +37,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-VERSION = "0.8.4"
+VERSION = "0.8.5"
 MIB = 1024 ** 2
 GIB = 1024 ** 3
 MAX_JSON_NESTING = 128
@@ -2251,28 +2251,41 @@ class UI:
         self._begin_output()
         if hint:
             self.text(hint)
+        binary = bool(choices and default in ("yes", "no") and "yes" in choices and "no" in choices)
+        if binary and show_choices:
+            other = [choice for choice in choices if choice not in ("yes", "no")]
+            if other:
+                self.text("More: " + " / ".join(other), role="secondary")
         while True:
             self._refresh_terminal()
-            suffix = " [%s]" % safe_text(default) if default != "" else ""
-            if choices and show_choices:
+            if binary:
+                suffix = " [Yes (Enter) / No]" if default == "yes" else " [Yes / No (Enter)]"
+            else:
+                suffix = " [%s]" % safe_text(default) if default != "" else ""
+            if choices and show_choices and not binary:
                 suffix += " (%s)" % "/".join(choices)
             plain_prompt = safe_text(label) + suffix + ": "
             prompt = self._terminal_text(plain_prompt)
             # Keep the question and default together when an expanded menu
             # would otherwise leave an anonymous '[no]' input prompt.
             compact = safe_text(label) + (" [%s]" % safe_text(default) if default != "" else "") + ": "
-            if choices and show_choices and display_cells(prompt) > self.width and display_cells(compact) <= self.width:
+            if choices and show_choices and not binary and display_cells(prompt) > self.width and display_cells(compact) <= self.width:
                 self.text("Choices: " + " / ".join(choices), role="secondary")
                 prompt = self._terminal_text(compact)
             if display_cells(prompt) > self.width:
-                self.text(label)
+                self.text(label, role="strong")
                 if display_cells(suffix.lstrip() + ": ") > self.width:
                     self.text(suffix.lstrip())
                     prompt = "> "
                 else:
                     prompt = suffix.lstrip() + ": "
             try:
-                answer = input(self._role(prompt, "section")).strip()
+                if binary and " [" in prompt:
+                    title, options = prompt.split(" [", 1)
+                    rendered_prompt = self._role(title, "strong") + self._role(" [" + options, "section")
+                else:
+                    rendered_prompt = self._role(prompt, "section")
+                answer = input(rendered_prompt).strip()
             except EOFError:
                 self.record(plain_prompt + "<end of input>\n")
                 raise Cancelled("Input ended; no further work was approved")
@@ -2292,7 +2305,9 @@ class UI:
             if lowered in ("help", "?") or (choices and lowered not in choices and answer and ("?" in answer or any(word in lowered for word in ("what ", "don't know", "dont know", "no idea", "do not know", "understand", "meaning")))):
                 if choices and "commands" in choices and "command" in lowered:
                     return "commands"
-                self.text(help_text or hint or "Enter accepts the value in brackets. Choose an option shown; back changes the device, quit stops.")
+                fallback = ("Choose Yes (y) or No (n). Enter means %s; back returns, q stops." % default.title()
+                            if binary else "Enter accepts the value in brackets; back returns, q stops.")
+                self.text(help_text or hint or fallback)
                 continue
             answer = answer or str(default)
             if choices:
@@ -2300,7 +2315,8 @@ class UI:
                 if alias in choices:
                     answer = alias
             if choices and answer.lower() not in choices:
-                self.text("No selection made. Choose %s; ? explains this question." % ", ".join(choices))
+                self.text(("Use y or n; Enter means %s. ? for help." % default.title()) if binary
+                          else "Choose %s; ? for help." % ", ".join(choices), role="warning")
                 continue
             if choices:
                 answer = answer.lower()
@@ -2313,6 +2329,15 @@ class UI:
                     self.text(str(exc))
                     continue
             return answer.lower() if choices else answer
+
+    def pause(self, label="Press Enter to continue", help_text=""):
+        """Resume an already approved procedure; this never grants new authority."""
+        def entered(value):
+            if value:
+                raise CheckError("Press Enter to continue; q stops.")
+            return None
+        return self.question(label, validator=entered,
+                             help_text=help_text or "Enter resumes the approved procedure; back reviews it, q stops.")
 
 
 def native_warning_lines(result):
@@ -6263,16 +6288,28 @@ def validate_exception(device, config, finding, now=None):
                 and record.get("risk_acknowledged") is True
                 and (finding.code != DIAGNOSTIC_EXCEPTION or not diagnostic_health_continuity(
                     record.get("diagnostic_health"), device.diagnostic_health))
-                and record.get("confirmation") == (device.serial or device.wwn) + " " + str(record.get("reference", ""))):
+                and ((record.get("confirmation_method", "typed") == "typed"
+                      and record.get("confirmation") == (device.serial or device.wwn) + " " + str(record.get("reference", "")))
+                     or (record.get("confirmation_method") == "yes-no"
+                         and record.get("confirmation") == "yes"))):
             return True
     return False
 
 
-def grant_exception(device, config, code, reference, reason, confirmed_risk=False, confirmation="", now=None):
-    """Validate both confirmations and issue a bounded local operator attestation."""
+def grant_exception(device, config, code, reference="", reason="", confirmed_risk=False, confirmation="", now=None,
+                    confirmation_method="typed"):
+    """Issue target-bound scope after a deliberate choice or explicit CLI attestation."""
     candidates = {item.code: item for item in exception_candidates(device, config)}
     if code not in candidates:
         raise CheckError("No eligible exception for %s; hard safety, ownership, encryption and OEM restrictions cannot be bypassed" % code)
+    if confirmation_method not in ("typed", "yes-no"):
+        raise CheckError("Unknown exception confirmation method")
+    if confirmation_method == "yes-no":
+        if confirmation != "yes":
+            raise CheckError("The displayed scoped changes require an explicit yes; Enter/default is no")
+        # This records the actual interaction, never a fabricated typed target
+        # or company authority reference. Target and evidence bind separately.
+        reference, reason = "current interactive session", candidates[code].message[:240]
     for label, value in (("reference", reference), ("reason", reason)):
         if not isinstance(value, str) or not value.strip() or len(value) > 240 or any(not c.isprintable() for c in value):
             raise CheckError("Exception %s must be a nonempty printable value of at most 240 characters" % label)
@@ -6280,8 +6317,8 @@ def grant_exception(device, config, code, reference, reason, confirmed_risk=Fals
     if confirmed_risk is not True:
         raise CheckError("The specific exception risk must be explicitly acknowledged; Enter/default is no")
     expected = (device.serial or device.wwn) + " " + reference
-    if not isinstance(confirmation, str) or confirmation != expected:
-        raise CheckError("Second confirmation must exactly match the verified target serial/WWN followed by the authority reference")
+    if confirmation_method == "typed" and (not isinstance(confirmation, str) or confirmation != expected):
+        raise CheckError("CLI confirmation must exactly match the verified target serial/WWN followed by the authority reference")
     now = time.time() if now is None else now
     if type(now) not in (int, float) or not math.isfinite(now) or now < 0:
         raise CheckError("Cannot establish exception lifetime")
@@ -6294,11 +6331,12 @@ def grant_exception(device, config, code, reference, reason, confirmed_risk=Fals
               "target": device.serial or device.wwn, "reference": reference, "reason": reason,
               "actor": actor, "uid": os.getuid(), "authority": "operator-attested; not externally verified",
               "created": now, "expires": now + 4 * 3600, "risk_acknowledged": True,
-              "confirmation": confirmation, "operations": list(exception_operations(item)), "acceptance_waived": False}
+              "confirmation": confirmation, "confirmation_method": confirmation_method,
+              "operations": list(exception_operations(item)), "acceptance_waived": False}
     if code == DIAGNOSTIC_EXCEPTION:
         record["diagnostic_health"] = copy.deepcopy(device.diagnostic_health)
     config.exceptions = [old for old in config.exceptions if isinstance(old, dict) and old.get("code") != code] + [record]
-    config.approved_plan_digest = ""  # A separate deliberate Start still follows.
+    config.approved_plan_digest = ""  # The reviewed plan must still be bound before execution.
     config._exception_activation = {}
     return dict(record)
 
@@ -6859,9 +6897,9 @@ def audit_job(config, device, policy, ui):
     ui.field("Part", "Drive/carrier and compatibility match the order.")
     ui.field("System", "This bench is allowed; SAN parts use their specified system.")
     ui.field("Coverage", "All QO tests included; unavailable/skipped checks remain outstanding.")
-    answer = ui.question("Are all these work-order checks complete", "unsure", ("yes", "no", "unsure"),
-        help_text="Check the physical drive against the QO, additional instructions, compatibility requirements and intended test environment. Dedicated storage/SAN parts need their specified storage system. Add any extra QO tests before Start; missing required checks prevent PASS. yes confirms all four statements; no or unsure stops before any test. back returns to drive selection. This confirmation does not start or authorize erasing the disk.")
-    config.job_check = "yes" if answer == "yes" else "no" if answer == "no" else "unknown"
+    answer = ui.question("Are all these work-order checks complete", "no", ("yes", "no"),
+        help_text="Confirm the order, physical part, intended system and required coverage. Yes confirms all four checks; No or Enter stops before testing. If unsure, choose No. Back returns to drive selection. This check does not start the procedure.")
+    config.job_check = "yes" if answer == "yes" else "no"
     if config.job_check != "yes":
         ui.text("Resolve the QO/part match and intended test system with the workshop/Logistics owner before restarting.", role="warning")
         ui.verdict("NOT STARTED — work-order checks unresolved; no test was run", "warning")
@@ -7569,18 +7607,21 @@ def stage_description(step, device, config):
     return text
 
 
-def print_plan(device, config, policy, steps, ui, commands=False):
-    ui.section("Procedure for this drive")
+def print_plan(device, config, policy, steps, ui, commands=False, proposal=False):
+    ui.section("Proposed procedure (not yet approved)" if proposal else "Procedure for this drive")
     ui.field("Procedure", plan_name(policy.profile, device, steps), role="strong")
     ui.field("Target", "%s | %s | serial %s" % (device.path, device.model, device.serial), role="strong")
     if any(step.mutation for step in steps):
-        ui.text("ERASES existing partitions and data on this drive.", role="danger")
+        ui.text("Erases existing partitions and data on this drive.", role="danger")
         if policy.profile == "metadata" and "hpe" in brand_flags(device, config.brand):
             ui.text("HP/HPE: no payload writes; temporary formatting still destroys the existing layout.", role="warning")
     else:
         ui.text("No host data writes are planned." if any(step.key in ("read", "short", "long") for step in steps) else "Information collection only. This will not qualify the disk.", role="strong")
     ui.field("Preserve", "Sector format, PI and security/encryption configuration", role="secondary")
     for reason in list(dict.fromkeys(policy.reasons + policy.limitations + policy.notes)):
+        if proposal:
+            reason = reason.replace("Authorized diagnostic exception: approved host tests may proceed",
+                                    "If accepted: listed host tests may proceed").replace("Authorized exception", "Proposed exception")
         ui.text("Review: " + reason, role="warning")
     for i, step in enumerate(steps, 1):
         # A trailing required marker can otherwise occupy a line by itself on
@@ -7639,7 +7680,7 @@ def print_plan(device, config, policy, steps, ui, commands=False):
     if config.platform != "generic-linux" or config.target_system or config.policy_file or brand_flags(device, config.brand) & {"emc", "sun"}:
         print_routing(device, config, ui)
     for record in getattr(config, "exceptions", []):
-        ui.field("Exception", "%s | %s | scoped permission only; required evidence remains" %
+        ui.field("Proposed exception" if proposal else "Exception", "%s | %s | required evidence remains" %
                  (record.get("code", "recorded"), record.get("reference", "recorded")), role="warning")
     if commands:
         print_command_detail(device, config, policy, steps, ui)
@@ -7719,52 +7760,107 @@ def parse_exception_request(text):
     return value
 
 
-def exceptions_menu(device, config, ui):
-    """Two deliberate confirmations for a specifically waivable restriction."""
-    ui.section("Scoped exceptions", role="warning")
-    candidates = exception_candidates(device, config)
+def exception_preview(device, config, policy=None, plan=None):
+    """Build a detached proposal; only an explicit Yes may adopt its authority.
+
+    Commands, help and settings inspection never alter the live configuration.
+    The proposal uses the same admission/operation gates as actual execution.
+    """
+    candidates = [item for item in exception_candidates(device, config)
+                  if not validate_exception(device, config, item)]
     if not candidates:
-        ui.text("No eligible exception. Already-permitted diagnostics and reads need no override. Identity, active use, ownership, encryption preservation and OEM prohibitions cannot be bypassed here.")
-        return config
-    ui.text("An exception permits only the stated work. It does not change disk facts, clear a defect or turn missing evidence into a PASS.", role="strong")
-    for number, finding in enumerate(candidates, 1):
-        ui.operation(number, "BLOCKED", finding.code, reason=finding.message)
-        ui.field("Permits", "; ".join(OPERATION_BY_KEY[key].title for key in exception_operations(finding)))
-    ui.menu_item(0, "Return to plan", "Enter")
-    choice = ui.question("Exception number, or 0 to return", "0", tuple(str(n) for n in range(1, len(candidates) + 1)) + ("0", "done", "back"), back_value="0")
-    if choice in ("0", "done", "back"):
-        return config
-    finding = candidates[int(choice) - 1]
-    ui.text("Risk: " + finding.message, role="danger")
-    ui.text(exception_risk(finding), role="warning")
-    if ui.question("Authorize this specific risk and scope", "no", ("yes", "no")) != "yes":
-        ui.text("No exception recorded.")
-        return config
-    def nonempty(value):
-        if not value.strip() or len(value) > 240 or not value.isprintable():
-            raise CheckError("Enter a nonempty printable reference or reason of at most 240 characters")
-        return value.strip()
-    reference = ui.question("Authorized job/exception reference", "", validator=nonempty,
-                            hint="Operator-attested authority. The program does not certify company approval.")
-    reason = ui.question("Reason for this exception", "", validator=nonempty)
-    identity = device.serial or device.wwn
-    ui.text("Second confirmation: type exactly " + identity + " " + reference, role="strong")
-    confirmation = ui.question("Target serial and reference", "",
-                               hint="Enter cancels. This is not a saved default.")
-    if not confirmation:
-        ui.text("No exception recorded.")
-        return config
-    try:
-        record = grant_exception(device, config, finding.code, reference, reason,
-                                 confirmed_risk=True, confirmation=confirmation)
-    except CheckError as exc:
-        ui.say("Exception not granted: " + str(exc), "WARN")
-        return config
-    config.approved_plan_digest = ""
-    config.allow_destructive = False
-    config.job_check = "unknown"
-    ui.record("Scoped exception: " + json.dumps(record, sort_keys=True) + "\n", "debug")
-    ui.say("Recorded scoped exception " + finding.code + ". Review the new procedure before Start.", "RECOVERY")
+        return None
+    policy = policy or derive_policy(device, config)
+    plan = build_plan(device, config, policy) if plan is None else plan
+    proposed = copy.deepcopy(config)
+    proposed.allow_destructive = False
+    for finding in candidates:
+        grant_exception(device, proposed, finding.code, confirmed_risk=True,
+                        confirmation="yes", confirmation_method="yes-no")
+    new_policy = derive_policy(device, proposed)
+    new_plan = build_plan(device, proposed, new_policy)
+    old_keys, new_keys = {step.key for step in plan}, {step.key for step in new_plan}
+    added = [step for step in new_plan if step.key not in old_keys]
+    removed = [step for step in plan if step.key not in new_keys]
+    if not added:
+        return None  # Already-safe selected work does not need an exception.
+    return {"config": proposed, "policy": new_policy, "plan": new_plan,
+            "findings": candidates, "added": added, "removed": removed,
+            "source_binding": _exception_binding(device, config),
+            "source_fingerprint": plan_fingerprint(device, config, policy, plan),
+            "fingerprint": plan_fingerprint(device, proposed, new_policy, new_plan)}
+
+
+def exception_change_text(steps, device):
+    """Summarize actual selected changes without repeating the complete plan."""
+    keys, parts = {step.key for step in steps}, []
+    groups = (({"prepare", "filesystem", "teardown"}, "partition/filesystem test + cleanup"),
+              ({"front", "tail"}, "front/tail sample writes + comparison"))
+    for members, label in groups:
+        if members <= keys:
+            parts.append(label)
+            keys -= members
+    for step in steps:
+        if step.key in keys:
+            labels = {"zero": "full zero write (%s)" % readable_bytes(device.size),
+                      "front": "front sample write + comparison", "tail": "tail sample write + comparison",
+                      "read": "full logical read", "compare": "full readback comparison"}
+            parts.append(labels.get(step.key, step.title[:1].lower() + step.title[1:]))
+    return "; ".join(parts)
+
+
+def print_exception_review(device, preview, ui):
+    ui.section("Scoped continuation", role="warning")
+    for finding in preview["findings"]:
+        if finding.code == DIAGNOSTIC_EXCEPTION:
+            ui.field("Issue", "Required SMART evidence is missing; health cannot be verified.", role="warning")
+        else:
+            ui.field("Issue", "Inactive storage-member metadata may contain retained data; changes need permission.", role="warning")
+    ui.field("Adds", exception_change_text(preview["added"], device), role="strong")
+    if preview["removed"]:
+        ui.field("Omits", exception_change_text(preview["removed"], device), role="warning")
+    if any(item.code == DIAGNOSTIC_EXCEPTION for item in preview["findings"]):
+        ui.field("Result", "Missing health evidence still prevents PASS. Self-tests, discard and removal stay blocked.", role="warning")
+    else:
+        ui.field("Result", "Required tests and all other safety checks still apply.")
+    ui.field("Target", "%s | %s" % (device.path, device.serial or device.wwn), role="strong")
+    if any(step.mutation for step in preview["plan"]):
+        ui.field("Data", "Erases existing partitions and data on this drive.", role="danger")
+
+
+def accept_exception_preview(device, config, preview, ui, answer="no"):
+    """Adopt exactly the reviewed proposal after the caller receives Yes."""
+    if answer != "yes":
+        raise CheckError("Scoped continuation requires an explicit Yes to the displayed changes")
+    proposed = preview["config"]
+    if (preview["source_binding"] != _exception_binding(device, config)
+            or preview["source_fingerprint"] != plan_fingerprint(device, config)
+            or preview["fingerprint"] != plan_fingerprint(device, proposed)):
+        raise CheckError("The scoped proposal changed; review it again before continuing")
+    if preview["policy"].profile != "inventory" and config.job_check != "yes":
+        raise CheckError("Work-order checks must be complete before scoped continuation")
+    proposed.job_check = config.job_check
+    proposed.audited = config.audited
+    proposed.allow_destructive = bool(proposed.audited and any(step.mutation for step in preview["plan"]))
+    if device.telemetry_limitations and preview["policy"].profile != "inventory":
+        proposed.accept_optional_smart_gap = True
+    # Expiry, original diagnostic health and current eligibility are rechecked
+    # before this proposal becomes execution authority or a logged attestation.
+    approve_plan(device, proposed, preview["policy"], preview["plan"])
+    new_codes = {item.code for item in preview["findings"]}
+    for record in proposed.exceptions:
+        if record["code"] in new_codes:
+            ui.record("Scoped exception: " + json.dumps(record, sort_keys=True) + "\n", "debug")
+    return proposed
+
+
+def exceptions_menu(device, config, ui):
+    """Review scope without a selection menu or a second authorization prompt."""
+    preview = exception_preview(device, config)
+    if preview:
+        print_exception_review(device, preview, ui)
+    else:
+        ui.text("No eligible exception changes this plan. Already-permitted reads need no override; identity, active-use, security and OEM restrictions still apply.", role="warning")
     return config
 
 
@@ -9842,7 +9938,14 @@ class Execution:
                 or self.ui.output_failed or getattr(self.runner, "active", None) is not None or getattr(self.runner, "blocked_reason", "")):
             return False
         if self.config.recovery == "ask":
-            if not self.runner.interactive or self.ui.question("Continue independent permitted steps with this check incomplete", "no", ("yes", "no")) != "yes":
+            if not self.runner.interactive:
+                return False
+            self.ui.section("Continue remaining tests", role="warning")
+            self.ui.field("Issue", step.title + " is unavailable on this host.", role="warning")
+            self.ui.field("Change", "Leave this check incomplete and continue only independent steps already approved.")
+            self.ui.field("Result", "Missing required evidence still prevents PASS." if step.required else
+                          "This optional check remains unverified; completed evidence is retained.", role="warning")
+            if self.ui.question("Continue with the remaining tests", "no", ("yes", "no")) != "yes":
                 return False
         current = self.revalidate()
         expect_identity(current, self.config)
@@ -9978,13 +10081,8 @@ class Execution:
         """Pause only after the native child and the complete stage have finished."""
         while True:
             try:
-                answer = self.ui.question("After %s: continue, wait or stop" % stage, "continue", ("continue", "wait", "stop"))
-                if answer == "stop":
-                    raise Cancelled("Operator stopped at completed stage boundary " + stage)
-                if answer == "wait":
-                    self.ui.say("Waiting at a safe stage boundary; ownership remains held. Press Enter when ready.")
-                    self.ui.question("Ready to resume", "continue", ("continue", "stop"),
-                                     validator=lambda text: text if text == "continue" else (_ for _ in ()).throw(Cancelled("Stopped while waiting")))
+                self.ui.pause("After %s: press Enter to continue" % stage,
+                    help_text="This step is complete and ownership remains held. Enter resumes the approved plan after fresh safety checks; q or Ctrl+C stops; back reviews the plan.")
                 if self.policy.profile != "inventory":
                     self.gate()
                 return
@@ -10056,10 +10154,10 @@ class Execution:
             if self.config.recovery == "ask" and sys.stdin.isatty():
                 self.ui.say("One read-only investigation is available. Previous failure remains; writes are never retried here.", "WARN")
                 try:
-                    action = self.ui.question("Recovery action", "stop", ("stop", "recheck"))
+                    action = self.ui.question("Run one read-only recheck", "no", ("yes", "no"))
                 except Back:
-                    action = "stop"
-                if action == "recheck":
+                    action = "no"
+                if action == "yes":
                     recheck()
             elif self.config.recovery == "auto":
                 self.ui.say("Automatic investigation: one bounded set of read-only health and protocol queries.")
@@ -10816,9 +10914,9 @@ def audit_settings(config, device, probe, ui):
     previous_scope = job_scope(config)
     previous_identity = (config.expect_id, config.expect_serial, config.expect_model)
     previously_audited = config.audited
-    if ui.question("Does this model and serial match your drive", "yes", ("yes", "no"),
+    if ui.question("Does this model and serial match your drive", "no", ("yes", "no"),
                    hint="Check model and serial against the physical drive.",
-                   help_text="Check both against the physical label. Choose no or back to select a different device; Enter confirms the displayed identity. No test starts here.") == "no":
+                   help_text="Check both against the physical label. Yes confirms the displayed identity; No, Enter or back returns to device selection. No test starts here.") == "no":
         raise Back()
     for attr, setting in (("serial", "expect_serial"), ("model", "expect_model"), ("vendor", "expect_vendor"),
                           ("firmware", "expect_firmware"), ("protocol", "expect_protocol"), ("transport", "expect_transport"),
@@ -11223,69 +11321,88 @@ def _run_main(argv=None, ui=None):
                     if config.plan_only:
                         ui.say("PLAN ONLY: no test, self-test, metadata change, write, discard or removal was executed.")
                         return 0
-                    eligible = [item for item in exception_candidates(device, config)
-                                if not validate_exception(device, config, item)]
-                    if (eligible and review[0] not in offered_exceptions and not config.yes
-                            and (config.interactive or sys.stdin.isatty())):
-                        offered_exceptions.add(review[0])
-                        ui.text("A scoped exception is available for the displayed restriction. Required evidence and final acceptance remain unchanged.", role="warning")
-                        ui.text("1 Review scoped exception | 0 Keep safe limited plan (Enter)", role="strong")
-                        if ui.question("Review a scoped exception", "0", ("0", "1"), show_choices=False, back_value="0") == "1":
-                            config = exceptions_menu(device, config, ui)
-                            continue
-                    if policy.profile != "inventory" and config.job_check != "yes":
+                    preview = (exception_preview(device, config, policy, plan)
+                               if not config.yes and review[0] not in offered_exceptions else None)
+                    approval_policy = preview["policy"] if preview else policy
+                    if approval_policy.profile != "inventory" and config.job_check != "yes":
                         if config.yes or (not sys.stdin.isatty() and not config.interactive):
                             raise JobNotReady("Work-order checks are not confirmed. Review --plan-only; use --job-checked only after checking the order, physical part, intended system and required coverage. No test started.")
-                        if not audit_job(config, device, policy, ui):
+                        if not audit_job(config, device, approval_policy, ui):
                             return 2
                     if config.yes:
                         break
                     if not sys.stdin.isatty() and not config.interactive:
                         raise CheckError("No interactive terminal for plan approval. Inspect --plan-only, then use --yes with all required authorization/identity options.")
                     while True:
+                        ui.text("Review: settings / edit / commands / plan / investigate / back", role="secondary")
+                        shown_config = preview["config"] if preview else config
+                        shown_policy = preview["policy"] if preview else policy
+                        shown_plan = preview["plan"] if preview else plan
                         approval = "Collect the diagnostic information above" if policy.profile == "inventory" else "Start this procedure"
-                        if policy.profile != "inventory" and device.telemetry_limitations:
+                        if preview:
+                            approval = "Continue with these changes"
+                            print_exception_review(device, preview, ui)
+                        elif policy.profile != "inventory" and device.telemetry_limitations:
                             approval = "Start this procedure with the stated SMART limitation"
-                        ui.field("Target", "%s | %s | %s" % (device.path, device.model, device.serial or device.wwn or "unverified"), role="strong")
-                        if any(step.mutation for step in plan):
-                            ui.text("ERASES existing partitions and data on this drive.", role="danger")
-                        else:
-                            ui.text("This plan does not write host payload or change the drive format.", role="strong")
-                        ui.text("yes Start  |  no Exit (Enter)  |  settings  |  edit  |  commands", role="strong")
-                        ui.text("More: investigate / exceptions / back  |  ? help", role="secondary")
-                        action = ui.question(approval, "no", ("yes", "no", "investigate", "exceptions", "commands", "edit", "settings", "plan", "back"),
-                            show_choices=False,
-                            help_text="yes starts only the plan above; no exits; plan shows the procedure again; investigate rechecks supported evidence; exceptions reviews specifically waivable restrictions; commands shows exact commands; edit changes individual steps; settings changes test/output preferences; " +
-                            ("back ends this logged invocation so a different device can get its own safely located log. " if ui.log.active else "back selects the device again. ") +
-                            "Existing data is erased only for the stated destructive plan.")
+                        if not preview:
+                            ui.field("Target", "%s | %s | %s" % (device.path, device.model, device.serial or device.wwn or "unverified"), role="strong")
+                            if any(step.mutation for step in plan):
+                                ui.text("Erases existing partitions and data on this drive.", role="danger")
+                            else:
+                                ui.text("This plan does not write host payload or change the drive format.", role="strong")
+                        if preview:
+                            ui.text("limited: keep original scope | ? help", role="secondary")
+                        actions = ("yes", "no", "investigate", "exceptions", "commands", "edit", "settings", "plan", "back")
+                        if preview:
+                            actions += ("limited",)
+                        action = ui.question(approval, "no", actions, show_choices=False,
+                            help_text="Yes starts the displayed procedure, including any scoped changes above. No or Enter exits. y/n are accepted. "
+                            "plan shows the full proposed procedure; commands shows exact commands; settings/edit changes the proposal; "
+                            "investigate rechecks supported evidence; exceptions reviews available scope; limited keeps the original scope when offered. " +
+                            ("back ends this logged invocation; restart to select another drive. " if ui.log.active else "back selects the device again. ") +
+                            "Missing required evidence still prevents PASS.")
                         if action == "no":
                             ui.text("Declined. No qualification stage executed.")
                             ui.verdict("NOT STARTED — operator declined; no workload executed", "warning")
                             return 130
                         if action == "commands":
-                            print_command_detail(device, config, policy, plan, ui)
+                            print_command_detail(device, shown_config, shown_policy, shown_plan, ui)
                             continue
                         if action == "plan":
-                            print_plan(device, config, policy, plan, ui)
+                            print_plan(device, shown_config, shown_policy, shown_plan, ui, proposal=bool(preview))
                             continue
                         if action == "investigate":
                             device = investigate_setup(device, config, probe, ui)
                             displayed_review = None
                             break
                         if action == "exceptions":
-                            config = exceptions_menu(device, config, ui)
+                            if preview:
+                                print_exception_review(device, preview, ui)
+                                continue
+                            if exception_preview(device, config, policy, plan):
+                                offered_exceptions.discard(review[0])
+                                break
+                            exceptions_menu(device, config, ui)
+                            continue
+                        if action == "limited":
+                            offered_exceptions.add(review[0])
+                            ui.text("Keeping the original scope. Review its Start decision below.", role="secondary")
                             break
                         if action in ("settings", "edit"):
                             config = settings_menu(config, device, ui) if action == "settings" else edit_steps(config, device, ui)
                             runner.heartbeat, runner.audit_output = config.heartbeat, config.audit_output
                             break
-                        # A deliberate yes to the displayed destructive plan is
-                        # the interactive authorization; --yes alone is not.
-                        config.allow_destructive = bool(config.audited and any(step.mutation for step in plan))
-                        if device.telemetry_limitations and policy.profile != "inventory":
-                            config.accept_optional_smart_gap = True
+                        # One deliberate Yes is both the scoped exception and
+                        # approval to start this exact proposed procedure.
+                        if preview:
+                            config = accept_exception_preview(device, config, preview, ui, answer=action)
+                            policy, plan = preview["policy"], preview["plan"]
+                        else:
+                            config.allow_destructive = bool(config.audited and any(step.mutation for step in plan))
+                            if device.telemetry_limitations and policy.profile != "inventory":
+                                config.accept_optional_smart_gap = True
                         break
-                    if action not in ("settings", "edit", "investigate", "exceptions"):
+                    if action not in ("settings", "edit", "investigate", "exceptions", "limited"):
                         break
                 runner.heartbeat = config.heartbeat
                 runner.audit_output = config.audit_output
@@ -11315,8 +11432,8 @@ def _run_main(argv=None, ui=None):
             except (CheckError, argparse.ArgumentTypeError) as exc:
                 if config.interactive and not ui.output_failed and not ui.log.failed and not ui.log.active:
                     ui.say(human_error(str(exc)), "FAIL")
-                    action = ui.question("Select the device again or stop", "stop", ("retry", "stop"))
-                    if action == "retry":
+                    action = ui.question("Select the device again", "no", ("yes", "no"))
+                    if action == "yes":
                         probe.release()
                         config.job_check, config.audited, config.allow_destructive = "unknown", False, False
                         config.exceptions = []

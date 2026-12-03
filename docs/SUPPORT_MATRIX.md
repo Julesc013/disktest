@@ -1,6 +1,6 @@
 # DiskTest support envelope
 
-This matrix describes the software implemented in 0.8.4. **Physical qualification of the workshop's hardware remains pending** until completed records name the bench, controller/firmware, tools, target classes and results. A technical PASS applies to the selected procedure and obtained evidence; it is not a guarantee of future reliability or acceptance by an intended storage system.
+This matrix describes the software implemented in 0.8.5. **Physical qualification of the workshop's hardware remains pending** until completed records name the bench, controller/firmware, tools, target classes and results. A technical PASS applies to the selected procedure and obtained evidence; it is not a guarantee of future reliability or acceptance by an intended storage system.
 
 ## Runtime and deployment
 
@@ -27,7 +27,7 @@ This matrix describes the software implemented in 0.8.4. **Physical qualificatio
 | Unknown media type with verified block geometry | Safe read-only fallback and supported diagnostics | No automatic payload or metadata mutation based on guessed media type | Reliable classification if a different procedure is required |
 | Inactive encrypted container | Permitted nonmutating reads/diagnostics | Preserve encryption metadata; no generic erasure exception, unlock, rekey or reset | Actual configuration and the authorized preservation requirement |
 | ATA locked or unresolved security state | Scoped restricted or diagnostic-only behavior | Do not infer unlocked state or send security setters; exposed ATA fields are separate from unseen TCG keys | Actual state and an independently authorized specialist workflow |
-| Inactive non-encrypted array/member metadata | Read-only by default; eligible scoped erasure exception only after explicit review | Current-use checks and double confirmation remain required; no exception for active storage or hard OEM/protection restrictions | Actual inactive membership and valid work-order/exception authority |
+| Inactive non-encrypted array/member metadata | Read-only by default; eligible scoped erasure exception only after explicit review | Current-use checks and explicit approval of the displayed scope remain required; no exception for active storage or hard OEM/protection restrictions | Actual inactive membership and valid work-order/exception authority |
 | Bounded missing-health evidence after supported recovery | Independent safe work, or an eligible explicitly confirmed `H-DIAGNOSTIC-EVIDENCE` host-workload scope | Independent identity, geometry, ownership, required security observations and current activity; no actual adverse/unreliable evidence is waived; original missing health keeps final HOLD | Fresh actual evidence, the approved operations and truthful resulting coverage; a simulated continuation is not physical qualification |
 | Active/mounted/swap/held/system target | Affected operations refused before work | No broad `yes`, exception or forced process termination bypasses current use | Resolve the actual consumer outside the procedure and perform fresh discovery/review |
 
@@ -48,6 +48,6 @@ The program uses capability and observed endpoint conditions rather than assumin
 
 ## Release evidence and acceptance
 
-The [qualification method and 0.8.3 baseline](QUALIFICATION_0.8.3.md) link every physical checklist item to software evidence and explain what the evidence cannot replace. The [requirements crosswalk](REQUIREMENTS_CROSSWALK.md) preserves the inherited IDs and reviewed 0.8.3 scope; the [0.8.4 work record](WORK_0.8.4.md) describes the new recovery and continuation contract. The permanent validation asset for the selected release records the checks actually run against that packaged version.
+The [qualification method and 0.8.3 baseline](QUALIFICATION_0.8.3.md) link every physical checklist item to software evidence and explain what the evidence cannot replace. The [requirements crosswalk](REQUIREMENTS_CROSSWALK.md) preserves the inherited IDs and reviewed 0.8.3 scope; the [0.8.4 work record](WORK_0.8.4.md) describes diagnostic recovery and the continuation contract, and the [0.8.5 work record](WORK_0.8.5.md) describes its simplified interactive approval. The permanent validation asset for the selected release records the checks actually run against that packaged version.
 
 Physical compatibility should be advertised only for completed rows in a named bench record. Keep untested hardware classes explicit, preserve unresolved observations, and update the support record after a relevant runtime, kernel, utility, controller or firmware change.

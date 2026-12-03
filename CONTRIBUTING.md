@@ -49,7 +49,7 @@ The native harness requires its listed installed utilities and creates disposabl
 | Area | Preserve |
 |---|---|
 | Target identity | Exact identity and geometry, ownership checks, target-scoped leases, revalidation before effects |
-| Approval | Enter must not start destructive work; changed plans invalidate prior approval |
+| Approval | Enter must not approve or expand a procedure; an optional completed-stage pause may use Enter to resume an already approved plan; changed plans invalidate prior approval |
 | Requirements | Skipping or losing required evidence must not create a PASS |
 | Commands | Code-owned builders and contracts; no arbitrary shell evaluation or executable policy actions |
 | Recovery | Bounded, justified alternatives; no automatic retry of an ambiguous partial mutation |
@@ -79,7 +79,7 @@ Build the reproducible ZIP and its checksum file with:
 python3 -B tools/build_release.py --output-dir dist
 ```
 
-The current 0.8.4 asset is `DiskTest-0.8.4-python.zip`, displayed as **DiskTest 0.8.4 (python)**. CI runs the software gates for `dev`, `main`, and pull requests. The release workflow validates the merged `main` commit, then creates its version tag and publishes the package.
+The current 0.8.5 asset is `DiskTest-0.8.5-python.zip`, displayed as **DiskTest 0.8.5 (python)**. CI runs the software gates for `dev`, `main`, and pull requests. The release workflow validates the merged `main` commit, then creates its version tag and publishes the package.
 
 The matrix executes Python 3.8, 3.12 and 3.15. Native regular-file checks and same-host software profiling run in the 3.12 job. A final CI job assembles all three jobs' receipts and exercises the complete local publication preflight before merge. `assemble_validation.py` rejects skipped/failed/stale release evidence, checks the complete declared test catalog, rechecks each CLI buffer against code-owned expectations, and independently rebuilds the full ZIP before constructing the permanent `VALIDATION.json` attachment. Package integrity does not assert physical or company acceptance.
 

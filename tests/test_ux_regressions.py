@@ -23,6 +23,8 @@ def invoke(args, choose=None):
         prompts.append(prompt)
         if len(prompts) > 30:
             raise AssertionError('Unbounded prompt loop: ' + repr(prompts))
+        if prompt.startswith('Does this model'):
+            return 'yes'
         return choose(prompt, prompts) if choose else ''
     with contextlib.redirect_stdout(out), mock.patch('builtins.input', side_effect=answer), \
             mock.patch.object(dc, 'SimRunner', side_effect=factory):
@@ -81,27 +83,27 @@ class TranscriptUX(unittest.TestCase):
 
     def test_normal_wizard_has_one_job_confirmation_and_no_workflow_or_tuning_interrogation(self):
         code, output, prompts, runners = invoke(['--simulate', 'sata-ssd', '--interactive', '--color', 'never'],
-            lambda prompt, seen: 'yes' if '(yes/no/unsure)' in prompt else '')
+            lambda prompt, seen: 'yes' if prompt.startswith('Are all these work-order') else '')
         self.assertEqual(code, 130)
         self.assertLessEqual(len(prompts), 6, prompts)
-        self.assertEqual(sum('(yes/no/unsure)' in prompt for prompt in prompts), 1)
+        self.assertEqual(sum(prompt.startswith('Are all these work-order') for prompt in prompts), 1)
         forbidden = ('policy', 'context', 'platform', 'part number', 'rpm', 'deadline', 'heartbeat', 'discard', 'temperature', 'test to run')
         for prompt in prompts:
             self.assertFalse(any(token in prompt.lower() for token in forbidden), prompt)
-        self.assertIn('ERASES existing partitions', output)
+        self.assertIn('Erases existing partitions', output)
         self.assertIn('One full logical read', output)
         self.assertFalse(runners[0].payload_mutations)
 
     def test_confused_prose_gets_help_without_approval_or_new_probe(self):
         def response(prompt, seen):
-            if '(yes/no/unsure)' in prompt:
-                return 'what am I confirming?' if sum('(yes/no/unsure)' in p for p in seen) == 1 else 'yes'
+            if prompt.startswith('Are all these work-order'):
+                return 'what am I confirming?' if sum(p.startswith('Are all these work-order') for p in seen) == 1 else 'yes'
             if prompt.startswith('Start this procedure'):
                 return 'what steps will actually run and what commands and arguments will be used?????????' if sum(p.startswith('Start this procedure') for p in seen) == 1 else 'no'
             return ''
         code, output, prompts, runners = invoke(['--simulate', 'nvme-ssd', '--interactive', '--color', 'never'], response)
         self.assertEqual(code, 130, output)
-        self.assertGreaterEqual(sum('(yes/no/unsure)' in p for p in prompts), 2)
+        self.assertGreaterEqual(sum(p.startswith('Are all these work-order') for p in prompts), 2)
         self.assertIn('QO', output)
         self.assertIn('Command detail - review before starting', output)
         self.assertIn('--allow_file_create=0', output)
@@ -110,7 +112,7 @@ class TranscriptUX(unittest.TestCase):
 
     def test_commands_preview_is_pure_and_contains_workload_order(self):
         def response(prompt, seen):
-            if '(yes/no/unsure)' in prompt:
+            if prompt.startswith('Are all these work-order'):
                 return 'yes'
             if prompt.startswith('Start this procedure'):
                 return 'commands' if sum(p.startswith('Start this procedure') for p in seen) == 1 else 'no'
@@ -127,7 +129,7 @@ class TranscriptUX(unittest.TestCase):
 
     def test_declined_job_stops_without_starting_an_alternative_procedure(self):
         def response(prompt, seen):
-            return 'no' if '(yes/no/unsure)' in prompt else ''
+            return 'no' if prompt.startswith('Are all these work-order') else ''
         with mock.patch.object(dc, 'execute', side_effect=AssertionError('A rejected job cannot execute another workload')):
             code, output, prompts, runners = invoke(['--simulate', 'nvme-ssd', '--interactive', '--color', 'never'], response)
         self.assertIn(code, (2, 130), output)

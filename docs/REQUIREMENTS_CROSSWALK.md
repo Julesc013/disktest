@@ -1,6 +1,6 @@
 # DiskTest 0.8.3 inherited requirements crosswalk
 
-All **129 original requirement IDs** appear exactly once. The first four columns preserve the inherited requirement/status/evidence/work-package assignment; those historical shorthand entries are not new test claims. The last two columns retain the reviewed 0.8.3 implementation disposition and its concrete evidence or remaining boundary. The additional diagnostic recovery and continuation corrections in 0.8.4 are documented in the [0.8.4 work record](WORK_0.8.4.md); they do not convert this inherited audit into a new hardware-qualification result.
+All **129 original requirement IDs** appear exactly once. The first four columns preserve the inherited requirement/status/evidence/work-package assignment; those historical shorthand entries are not new test claims. The last two columns retain the reviewed 0.8.3 implementation disposition and its concrete evidence or remaining boundary. The additional diagnostic recovery and continuation corrections in 0.8.4 are documented in the [0.8.4 work record](WORK_0.8.4.md); the [0.8.5 work record](WORK_0.8.5.md) describes the simplified prompt contract. Neither changes this inherited audit into a new hardware-qualification result.
 
 ## Status and evidence rules
 

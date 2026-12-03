@@ -4,6 +4,33 @@ Published release assets and validation receipts identify the exact delivered
 source. Historical entries describe their own revisions, not a validation of
 later changes.
 
+## 0.8.5
+
+- Replace the interactive exception sequence with one concise continuation
+  decision: show the condition, changed operations and consequences, then ask
+  Yes/No. Yes approves and starts that exact scope; No or Enter stops.
+- Remove the numeric offer for a single eligible condition, separate risk
+  acknowledgement, reference/reason entry, typed target confirmation and repeated
+  Start from the interactive continuation path.
+- Record the actual Yes/No approval method and bind it to the verified target,
+  plan and original diagnostic observations. Keep the explicit structured
+  `--exception` contract for existing argument-mode callers.
+- Use consistent binary questions with a visible Enter default and `y`/`n`
+  aliases. Work-order and physical-target confirmation default to No; an
+  unresolved work-order check no longer needs a separate Unsure choice.
+- Make optional completed-stage pauses wait for Enter to resume the approved
+  plan. Stopping, current-state rechecks and incomplete-result accounting remain
+  available at their existing boundaries.
+- Use compact labels, spacing and semantic emphasis for decisions, retaining
+  clear erasure and missing-coverage consequences on narrow and plain terminals.
+- Regenerate actual terminal interactions and their source-bound capture
+  evidence for the revised flow; retain the complete regression/release gates.
+
+See the [patch work record](docs/WORK_0.8.5.md) and
+[release notes](docs/RELEASE_0.8.5.md). The release's `VALIDATION.json` identifies
+which checks executed against the delivered source; physical qualification is
+not inferred from software or terminal tests.
+
 ## 0.8.4
 
 - Review newly supplied workshop logs separately from historical source,

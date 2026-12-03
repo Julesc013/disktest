@@ -125,7 +125,8 @@ PROMPT_LABEL = re.compile(
     r"Brand/OEM on the physical label|Save a log file|Save diagnostic evidence|Log destination|"
     r"Are all these work-order checks complete|Start this procedure|"
     r"Collect the diagnostic information above|Setting|"
-    r"After [a-z0-9_-]+: continue, wait or stop|Ready to resume|Select the device again or stop"
+    r"After [a-z0-9_-]+: (?:continue, wait or stop|press Enter to continue)|Ready to resume|"
+    r"Continue with these changes|Run one read-only recheck|Select the device again(?: or stop)?"
 )
 
 
@@ -186,7 +187,8 @@ def displayed_prompt(buffer):
     candidates = list(PROMPT_LABEL.finditer(flat))
     for match in reversed(candidates):
         suffix = flat[match.end():]
-        if suffix.startswith(" [") and "[" not in suffix[2:]:
+        if (suffix.startswith(" [") and "[" not in suffix[2:] or
+                suffix == ":" and "press Enter to continue" in match.group()):
             return flat[match.start():]
     return None
 
@@ -290,7 +292,7 @@ def interactive_buffer():
             return ""
         if prompt.startswith("Does this model and serial match your drive"):
             state["identity"] += 1
-            return "no" if state["identity"] == 1 else ""
+            return "no" if state["identity"] == 1 else "yes"
         if prompt.startswith("Brand/OEM"):
             return ""
         if prompt.startswith("Save a log file"):
@@ -306,7 +308,7 @@ def interactive_buffer():
             return "?" if state["setting"] == 1 else "0"
         if prompt.startswith("After baseline:") and not state["waited"]:
             state["waited"] = True
-            return "wait"
+            return ""
         if prompt.startswith("After ") or prompt.startswith("Ready to resume"):
             return ""
         raise RuntimeError("Unexpected HDD-review prompt: " + prompt)
@@ -314,7 +316,7 @@ def interactive_buffer():
         if state["identity"] != 2 or state["approval"] != 4 or state["setting"] != 2 or not state["waited"] or not state["job"]:
             raise RuntimeError("HDD-review interactions not completed: " + repr(state))
         require_evidence("hdd-review", buffer, ("Back to device selection", "Command detail", "Optional test settings",
-                                                "Waiting at a safe stage boundary", "FINAL CONCLUSION", "PASS"))
+                                                "After baseline: press Enter to continue", "FINAL CONCLUSION", "PASS"))
         if any(prompt.startswith(("Test to run", "Result context", "Intended deployment")) for prompt in prompts):
             raise RuntimeError("Removed procedure selector reappeared")
     return capture_interactive("Automatic HDD procedure: physical identity rejection, job check, command/settings review and stage wait/resume",
@@ -324,7 +326,9 @@ def interactive_buffer():
 def normal_ssd_buffer():
     """Normal SSD procedure with the minimum factual review and one start approval."""
     def answer(prompt, prompts, buffer):
-        if prompt.startswith("Device (") or prompt.startswith("Does this model and serial match your drive"):
+        if prompt.startswith("Does this model"):
+            return "yes"
+        if prompt.startswith("Device ("):
             return ""
         if prompt.startswith("Brand/OEM"):
             return "Dell"
@@ -348,7 +352,9 @@ def normal_ssd_buffer():
 def legacy_dell_buffer():
     """Unsupported internal self-tests do not silently become successful tests."""
     def answer(prompt, prompts, buffer):
-        if prompt.startswith("Device (") or prompt.startswith("Does this model and serial match your drive"):
+        if prompt.startswith("Does this model"):
+            return "yes"
+        if prompt.startswith("Device ("):
             return ""
         if prompt.startswith("Brand/OEM"):
             return "Dell"
@@ -442,7 +448,9 @@ def normal_log_buffer():
 def terminal_buffer(name, columns, term="xterm-256color", resizes=()):
     """Real child PTY, real TIOCSWINSZ changes, synthetic device backend only."""
     def answer(prompt, prompts, buffer):
-        if prompt.startswith(("Device (", "Does this model and serial match your drive", "Brand/OEM", "Save a log file")):
+        if prompt.startswith("Does this model"):
+            return "yes"
+        if prompt.startswith(("Device (", "Brand/OEM", "Save a log file")):
             return ""
         if prompt.startswith(("Are all these work-order checks complete", "Start this procedure")):
             return "yes"
@@ -465,7 +473,9 @@ def interactive_log_buffer():
     """Accept the real identity-derived filename and independent default debug level."""
     name = "34_interactive_log_default_filename.log.txt"
     def answer(prompt, prompts, buffer):
-        if prompt.startswith(("Device (", "Does this model and serial match your drive", "Log destination")):
+        if prompt.startswith("Does this model"):
+            return "yes"
+        if prompt.startswith(("Device (", "Log destination")):
             return ""
         if prompt.startswith("Brand/OEM"):
             return "Dell"

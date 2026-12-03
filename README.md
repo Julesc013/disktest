@@ -8,6 +8,8 @@ DiskTest identifies a drive, checks whether it can be tested safely, builds an a
 
 **Status:** 0.8.3 is a supervised Workshop/Lab candidate with reproducible packages and source-bound validation receipts. Automated tests and simulations validate software behavior; qualification of the workshop's drives, controllers and intended systems remains separate. Start with the [workshop acceptance guide](docs/QUALIFICATION_0.8.3.md).
 
+**Development branch:** `0.8.4-dev.1` investigates newly supplied workshop logs and corrects demonstrated diagnostic refusals. It is an unreleased development build; the published 0.8.3 package is unchanged. See the [0.8.4 field findings and work record](docs/WORK_0.8.4.md).
+
 ![DiskTest optional settings in an 80-column terminal](docs/images/settings-80x24.png)
 
 Actual terminal output from synthetic hardware; the normal procedure and approval prompts are real program paths.

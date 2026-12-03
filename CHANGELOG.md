@@ -4,6 +4,23 @@ Published release assets and validation receipts identify the exact delivered
 source. Historical entries describe their own revisions, not a validation of
 later changes.
 
+## 0.8.4-dev.1 — unreleased
+
+- Review newly supplied workshop logs separately from historical source,
+  generated simulations, duplicate transcripts and unrelated appliance logs.
+- Correct diagnostic-only disposition: local access, telemetry and locked-device
+  problems produce HOLD; TRANSFER requires an established specialist route or
+  unsupported native format. This changes presentation and exit classification,
+  not permission to execute a workload.
+- Recover a source-known unsupported SCSI general statistics/performance page
+  through independently checked core SMART evidence. Reserved historical
+  self-test types do not become current test failures or completion credit.
+- Retain actual media, path, checksum, ownership, unknown current activity and
+  incomplete coverage findings. No general SMART-status override is added.
+
+See the [field findings](docs/WORK_0.8.4.md) for scope, evidence boundaries and
+remaining workshop observations. This entry is not a publication record.
+
 ## 0.8.3
 
 ### Improved

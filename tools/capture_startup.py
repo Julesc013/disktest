@@ -137,7 +137,7 @@ def cases():
         ("sas-pi2", "sas-4kn-pi2", 0), ("physical-8k", "sata-8k-physical", 0),
         ("logical-8k", "nvme-8k", 3),
         ("native-format", "scsi-8k-native", 4), ("unsupported-selftest", "unsupported-selftest", 0),
-        ("encrypted", "encrypted-layout", 3), ("locked", "sed-locked", 4),
+        ("encrypted", "encrypted-layout", 3), ("locked", "sed-locked", 3),
         ("missing-tools", "missing-metadata-tools", 3), ("media-error", "medium-error", 2),
         ("path-error", "crc-error", 3), ("identity-change", "identity-change", 2),
         ("persistence-error", "flush-error", 3), ("cancelled", "cancel", 130), ("hot-default", "hot-hdd", 0)):

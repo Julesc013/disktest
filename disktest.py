@@ -37,7 +37,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-VERSION = "0.8.3"
+VERSION = "0.8.4-dev.1"
 MIB = 1024 ** 2
 GIB = 1024 ** 3
 MAX_JSON_NESTING = 128
@@ -298,6 +298,7 @@ class Policy:
     notes: List[str] = field(default_factory=list)
     blocked: Dict[str, str] = field(default_factory=dict)
     acceptance_gaps: List[str] = field(default_factory=list)
+    transfer_required: bool = False
 
 
 @dataclass
@@ -486,7 +487,7 @@ class EvidenceLedger:
         return [message for bucket in (self.outcome.failures, self.outcome.warnings, self.outcome.limitations)
                 for message in bucket if message not in closed_messages]
 
-    def assess(self, required, profile):
+    def assess(self, required, profile, transfer_required=False):
         missing = tuple(self.missing_requirements(required))
         notices = tuple(self.open_notices())
         findings = tuple(item["id"] for item in self.open_findings())
@@ -500,7 +501,8 @@ class EvidenceLedger:
         elif out.path_fault:
             verdict = "HOLD CONNECTION"
         elif profile == "inventory":
-            verdict = "TRANSFER — DIAGNOSTICS ONLY"
+            verdict = ("TRANSFER — DIAGNOSTICS ONLY" if transfer_required is True
+                       else "HOLD — DIAGNOSTICS ONLY")
         elif missing or notices or findings:
             verdict = "HOLD INCOMPLETE" + (" — INTERRUPTED" if "INTERRUPTED" in out.verdict else "")
         else:
@@ -2326,7 +2328,7 @@ def diagnostic_excerpt(lines, limit=16):
     """
     lines = [str(line) for line in lines]
     pattern = re.compile(r"(?:\b(?:failed|failure|unsupported|denied|checksum|malformed|"
-                         r"unavailable|invalid|mismatch)\b|\b(?:cannot|unable to|not supported|"
+                         r"unavailable|invalid|mismatch)\b|\b(?:cannot|unable to|not supported|does not support|"
                          r"not available|not found|too short|timed? out|unknown option|scsi error)\b|"
                          r"^\s*(?:warning|error|fatal):)", re.I)
     matches = [i for i, line in enumerate(lines) if pattern.search(line)]
@@ -3996,7 +3998,7 @@ def smart_diagnostic_lines(obj, result):
     if isinstance(messages, list):
         lines += [item["string"] for item in messages if isinstance(item, dict) and isinstance(item.get("string"), str)]
     lines += result.stderr.splitlines()
-    signal = re.compile(r"\bfailed\b|\bfailure\b|\bchecksum\b|\bunsupported\b|\bnot supported\b|\bI/O\b|input/output|permission denied|operation not permitted|no such device|timed? out|timeout|device.{0,20}busy|page mismatch|too short|log truncated|^\s*(?:warning|error|fatal)[:!]", re.I)
+    signal = re.compile(r"\bfailed\b|\bfailure\b|\bchecksum\b|\bunsupported\b|\bnot supported\b|\bdoes not support\b|\bI/O\b|input/output|permission denied|operation not permitted|no such device|timed? out|timeout|device.{0,20}busy|page mismatch|too short|log truncated|^\s*(?:warning|error|fatal)[:!]", re.I)
     return list(dict.fromkeys(line.strip() for line in lines if signal.search(line)))
 
 
@@ -4035,7 +4037,10 @@ def scsi_optional_smart_cause(obj, result):
     lines = smart_diagnostic_lines(obj, result)
     unsupported = r"(?:unsupported scsi opcode|unsupported field in scsi command)"
     pattern = re.compile(r"(?:scsiPrintBackgroundResults|scsiPrintGStatsPerf|scsiPrintSasPhy)(?::| Log Sense) Failed \[" + unsupported + r"\]", re.I)
-    primary = [line for line in lines if pattern.fullmatch(line)]
+    # scsiprint.cpp also raises OPTIONAL_CMD / FAILSMART when the supported
+    # page inventory omits this page; no failed LOG SENSE wording is emitted.
+    absent = "Device does not support General statistics and performance logging"
+    primary = [line for line in lines if pattern.fullmatch(line) or line == absent]
     if (not primary or len(primary) != len(lines) or
             any(line.strip() and line.strip() not in primary for line in result.stderr.splitlines())):
         return ""
@@ -4149,13 +4154,22 @@ def scsi_core_evidence_error(original, current, continuing=False):
         records = {key: value for key, value in current.items() if re.fullmatch(r"scsi_self_test_\d+", key)}
         need(bool(records) or scsi_empty_selftest_log(current), "core self-test history is unavailable")
         need(len(records) >= len(old_records), "core query lost self-test history")
-        for record in records.values():
+        for key, record in records.items():
             need(isinstance(record, dict), "core self-test record is malformed")
             status = exact_int(record.get("result", {}).get("value"))
             kind = exact_int(record.get("code", {}).get("value"))
-            need(status is not None and (status <= 7 or status == 15) and kind in (0, 1, 2, 5, 6),
+            need(status is not None and (status <= 7 or status == 15) and kind is not None and kind <= 7,
                  "core self-test status/type is malformed or reserved")
             need(status not in (3, 4, 5, 6, 7), "core self-test failure history requires separate review")
+            if kind in (3, 4, 7):
+                # Reserved/abort TYPE fields in old completed/aborted records
+                # are not failed RESULT fields. Retain them verbatim, but do
+                # not accept a new, changed or active unknown-type operation.
+                # run_selftest separately requires a fresh requested type 1/2.
+                retained_record = (record in old_records.values() if continuing
+                                   else record == old_records.get(key))
+                need(status in (0, 1, 2) and retained_record,
+                     "new, changed or active reserved/abort self-test history requires separate review")
         if not continuing:
             need(all(records.get(key) == value for key, value in old_records.items()), "self-test history changed during recovery")
         elif old_records:
@@ -4170,7 +4184,8 @@ def scsi_core_evidence_error(original, current, continuing=False):
             if old and old[0].get("result", {}).get("value") == 15:
                 old = old[1:]
             retained = any(new[added:] == old[:len(new) - added] and
-                           (len(new) == 20 or len(new) - added == len(old))
+                           (len(new) == 20 or len(new) - added == len(old)) and
+                           all(record["code"]["value"] not in (3, 4, 7) for record in new[:added])
                            for added in (0, 1) if added <= len(new))
             need(retained, "SCSI self-test history was replaced or lost on the cached route")
         state = current.get("scsi_self_test_status", {})
@@ -6088,8 +6103,16 @@ def hardware_policy(device, config):
     if config.discard and (profile != "ssd" or "hpe" in flags):
         blocked["discard"] = "Discard is permitted only after an eligible SSD procedure; HP/HPE discard remains prohibited"
     if reasons:
+        # Missing/malformed geometry is a local evidence hold. A specialist
+        # format needs an established native length or the explicit large-block
+        # backend limitation, not an unrelated capacity/identity contradiction.
+        native_length = exact_int(device.logical)
+        format_transfer = bool(native_length and
+            (not conventional_block_length(native_length) or
+             geometry_issue.startswith("This logical block exceeds the host page size ")))
         return Policy("inventory", list(dict.fromkeys(reasons)), limitations, original,
-                      notes=list(dict.fromkeys(notes)), blocked=blocked, acceptance_gaps=list(dict.fromkeys(gaps)))
+                      notes=list(dict.fromkeys(notes)), blocked=blocked, acceptance_gaps=list(dict.fromkeys(gaps)),
+                      transfer_required=bool(flags & {"emc", "sun"}) or format_transfer)
     return Policy(profile, [], limitations, original, notes=list(dict.fromkeys(notes)),
                   blocked=blocked, acceptance_gaps=list(dict.fromkeys(gaps)))
 
@@ -6395,14 +6418,18 @@ def routing_decision(device, config):
     if config.platform not in catalog:
         raise CheckError("Unknown intended-system id %r; use --list-systems or an explicit validated policy file" % config.platform)
     reasons, manual_routes, matches, local_blocks = [], [], [], []
+    transfer_required = False
     caps = []
     full_write = config.full_write_required == "yes"
     forbid_discard = forbid_remove = False
     if config.platform != "generic-linux":
         manual_routes.append(config.platform)
         reasons.append("Intended-system acceptance (%s) remains a separate requirement; authorized local Linux evidence does not establish that acceptance" % catalog[config.platform]["title"])
-        if config.platform not in ("dell-poweredge", "hp-proliant", "ibm-system-x"):
+        if config.platform == "unknown":
+            local_blocks.append("The intended deployment is unresolved; confirm the required environment before testing")
+        elif config.platform not in ("dell-poweredge", "hp-proliant", "ibm-system-x"):
             local_blocks.append("The recorded dedicated storage/specialist platform requires its approved test environment: " + catalog[config.platform]["title"])
+            transfer_required = True
     if config.target_system.strip():
         recorded = recorded_system_route(config.target_system, catalog)
         if recorded is None:
@@ -6411,8 +6438,11 @@ def routing_decision(device, config):
         elif recorded != "generic-linux":
             manual_routes.append(recorded)
             reasons.append("The recorded target system requires " + catalog[recorded]["title"])
-            if recorded not in ("dell-poweredge", "hp-proliant", "ibm-system-x"):
+            if recorded == "unknown":
+                local_blocks.append("The recorded target system is unresolved; confirm the required environment before testing")
+            elif recorded not in ("dell-poweredge", "hp-proliant", "ibm-system-x"):
                 local_blocks.append("The recorded dedicated storage/specialist system has no authorized local active-test route: " + catalog[recorded]["title"])
+                transfer_required = True
     if config.part_match == "no" or config.system_match == "no":
         local_blocks.append("Operator reported a part or intended-system mismatch; resolve with the responsible workshop/Logistics owner")
     if config.order_reviewed == "no":
@@ -6429,6 +6459,8 @@ def routing_decision(device, config):
         if "route_to" in effect:
             manual_routes.append(effect["route_to"])
             local_blocks.append("Policy %s requires manual route %s: %s" % (rule["id"], effect["route_to"], rule["reason"]))
+            if effect["route_to"] != "unknown":
+                transfer_required = True
         if "max_profile" in effect:
             caps.append(effect["max_profile"])
         full_write = full_write or effect.get("require_full_write", False)
@@ -6444,13 +6476,15 @@ def routing_decision(device, config):
         reasons.append("Manual handoff is informational only: no SSH connection, remote program or array mutation will be executed")
     return {"reasons": list(dict.fromkeys(reasons)), "local_block_reasons": list(dict.fromkeys(local_blocks)), "routes": list(dict.fromkeys(manual_routes)),
             "matches": matches, "caps": caps, "full_write": full_write,
-            "forbid_discard": forbid_discard, "forbid_remove": forbid_remove}
+            "forbid_discard": forbid_discard, "forbid_remove": forbid_remove,
+            "transfer_required": transfer_required}
 
 
 def derive_policy(device, config):
     route = routing_decision(device, config)
     local_config = dataclasses.replace(config, profile="inventory", discard=False, remove="none") if route["local_block_reasons"] else config
     policy = hardware_policy(device, local_config)
+    policy.transfer_required = policy.transfer_required or route["transfer_required"]
     policy.reasons += route["local_block_reasons"]
     if route["local_block_reasons"]:
         policy.profile = "inventory"
@@ -7189,7 +7223,7 @@ def print_device_card(device, ui):
 
 
 def plan_name(profile, device=None):
-    names = {"inventory": "Available diagnostics and specialist/issue handoff",
+    names = {"inventory": "Diagnostic information only",
              "read": "Full read and diagnostics within the permitted scope",
              "hdd": "HDD procedure - one full zero write with persistence",
              "ssd": "SSD procedure - verified sample writes and full read",
@@ -9393,7 +9427,8 @@ class Execution:
         return self.evidence.open_notices()
 
     def conclude(self):
-        assessment = self.evidence.assess(self.required_steps, self.policy.profile)
+        assessment = self.evidence.assess(self.required_steps, self.policy.profile,
+                                          transfer_required=self.policy.transfer_required)
         self.outcome.required_missing = list(assessment.required_missing)
         return assessment.verdict
 

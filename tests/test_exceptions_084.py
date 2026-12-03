@@ -20,12 +20,21 @@ class NativeShapeProbe(dc.SimProbe):
         return dc.scope_admission_findings(current)
 
 
-def setup(scenario="diagnostic-gap", telemetry=None, **settings):
+def setup(scenario="diagnostic-gap", telemetry=None, query_transform=None, **settings):
     ui = dc.UI("never", io.StringIO(), output="readable")
     runner = dc.SimRunner(scenario, ui)
     if telemetry is not None:
         native = runner.telemetry
         runner.telemetry = lambda advance=True: telemetry(native(advance))
+    if query_transform is not None:
+        native_run = runner.run
+        def transformed_query(argv, **kwargs):
+            result = native_run(argv, **kwargs)
+            if argv[0] == "smartctl" and "--json=o" in argv:
+                obj = query_transform(argv, dc.json.loads(result.stdout), runner)
+                result.stdout = dc.json.dumps(obj)
+            return result
+        runner.run = transformed_query
     probe = NativeShapeProbe(runner, ui)
     device = probe.discover(runner.device.path, verbose=False)
     config = dc.Config(simulate=scenario, device=device.path, job_check="yes", audited=True,
@@ -296,6 +305,198 @@ class DiagnosticException084(unittest.TestCase):
         self.assertEqual(result.full_written_bytes, 0, ui.stream.getvalue())
         self.assertFalse(result.verdict.startswith("PASS"))
         self.assertTrue(any("Diagnostic evidence changed" in message for message in result.warnings))
+
+    def test_initial_conflicting_health_snapshots_are_not_waivable(self):
+        for primary, fallback in ((0, 7), (7, 0)):
+            def conflicting(argv, obj, runner):
+                obj["scsi_grown_defect_list"] = fallback if "-a" in argv else primary
+                return obj
+            device, config, _, probe, _ = setup("diagnostic-command-gap", query_transform=conflicting)
+            with self.subTest(primary=primary, fallback=fallback):
+                self.assertTrue(dc.diagnostic_health_conflicts(probe.last_smart_query["attempts"]))
+                self.assertFalse(device.diagnostic_gap)
+                self.assertEqual(dc.exception_candidates(device, config), [])
+                self.assertTrue(any("contradictory health" in reason for reason in device.reasons))
+
+    def test_fallback_health_growth_stops_before_full_write_and_retains_observation(self):
+        for field in ("grown", "uncorrected", "nonmedium"):
+            def worsening(argv, obj, runner):
+                if "-a" in argv and runner.payload_mutations:
+                    if field == "grown": obj["scsi_grown_defect_list"] = 10
+                    elif field == "uncorrected": obj["scsi_error_counter_log"]["read"]["total_uncorrected_errors"] = 5
+                    else: obj["smartctl"]["output"].append("Non-medium error count: 3")
+                elif field == "nonmedium" and "-a" in argv:
+                    obj["smartctl"]["output"].append("Non-medium error count: 0")
+                return obj
+            device, config, runner, probe, ui = setup("diagnostic-command-gap", query_transform=worsening,
+                                                     allow_destructive=True)
+            grant(device, config)
+            result = dc.Execution(device, config, runner, probe, ui).execute()
+            with self.subTest(field=field):
+                self.assertEqual(result.full_written_bytes, 0, ui.stream.getvalue())
+                self.assertFalse(result.verdict.startswith("PASS"))
+                health_findings = [item for item in result.findings if item["category"] == "diagnostic-health"]
+                self.assertTrue(health_findings, ui.stream.getvalue())
+                evidence = health_findings[0]["evidence"]
+                self.assertIn("-a", evidence["request"])
+                self.assertNotEqual(evidence["before"], evidence["after"])
+                self.assertTrue(result.failures or result.warnings)
+
+    def test_fallback_only_counter_loss_or_reset_cannot_use_primary_missing_field(self):
+        for change in ("lost", "reset", "grown"):
+            def counter(argv, obj, runner):
+                obj.pop("scsi_grown_defect_list", None)
+                if "-a" in argv:
+                    if not runner.payload_mutations: obj["scsi_grown_defect_list"] = 5
+                    elif change == "reset": obj["scsi_grown_defect_list"] = 0
+                    elif change == "grown": obj["scsi_grown_defect_list"] = 6
+                return obj
+            device, config, runner, probe, ui = setup("diagnostic-command-gap", query_transform=counter,
+                                                     allow_destructive=True)
+            self.assertTrue(device.diagnostic_gap)
+            grant(device, config)
+            result = dc.Execution(device, config, runner, probe, ui).execute()
+            with self.subTest(change=change):
+                self.assertEqual(result.full_written_bytes, 0, ui.stream.getvalue())
+                self.assertTrue(any(item["category"] == "diagnostic-health" for item in result.findings))
+                self.assertFalse(result.verdict.startswith("PASS"))
+
+    def test_complementary_missing_health_and_stable_fallback_history_still_continue(self):
+        def complementary(argv, obj, runner):
+            if "-a" in argv:
+                obj.pop("smart_status", None)
+                obj["scsi_grown_defect_list"] = 5
+            else:
+                obj["smart_status"] = {"passed": True}
+                obj.pop("scsi_grown_defect_list", None)
+            return obj
+        device, config, runner, probe, ui = setup("diagnostic-command-gap", query_transform=complementary,
+                                                 allow_destructive=True)
+        self.assertFalse(dc.diagnostic_health_conflicts(probe.last_smart_query["attempts"]))
+        grant(device, config)
+        result = dc.Execution(device, config, runner, probe, ui).execute()
+        self.assertEqual(result.full_written_bytes, device.size, ui.stream.getvalue())
+        self.assertFalse(result.verdict.startswith("PASS"))
+        self.assertTrue(any("scsi_grown_defect_list=5" in message for message in result.warnings))
+
+    def test_benign_fallback_temperature_uptime_and_endurance_changes_preserve_scope(self):
+        calls = [0]
+        def normal_movement(argv, obj, runner):
+            calls[0] += 1
+            if "-a" in argv:
+                obj["temperature"] = {"current": 30 + calls[0] % 3}
+                obj["power_on_time"] = {"hours": 100 + calls[0]}
+                obj["scsi_percentage_used_endurance_indicator"] = 1 + calls[0] // 3
+            return obj
+        device, config, runner, probe, ui = setup("diagnostic-command-gap", query_transform=normal_movement,
+                                                 allow_destructive=True)
+        grant(device, config)
+        result = dc.Execution(device, config, runner, probe, ui).execute()
+        self.assertEqual(result.full_written_bytes, device.size, ui.stream.getvalue())
+        self.assertEqual(result.verdict, "HOLD INCOMPLETE")
+        self.assertFalse(any(item["category"] == "diagnostic-health" for item in result.findings))
+
+    def test_autodetected_sat_route_remains_equivalent_when_selected_explicitly(self):
+        for native_type in ("sat", "sat,12", "sat,16"):
+            def sat(obj):
+                obj.pop("smart_status", None)
+                obj["device"]["type"] = native_type
+                return obj
+            device, config, runner, probe, ui = setup("sata-hdd", telemetry=sat, allow_destructive=True)
+            grant(device, config)
+            result = dc.Execution(device, config, runner, probe, ui).execute()
+            with self.subTest(native_type=native_type):
+                self.assertEqual(result.full_written_bytes, device.size, ui.stream.getvalue())
+                self.assertEqual(result.verdict, "HOLD INCOMPLETE")
+                self.assertTrue(any("-d" in argv and native_type in argv for argv in runner.history))
+
+    def test_fallback_health_is_checked_during_cooling_before_work_resumes(self):
+        cooling = [False]
+        def during_cooling(argv, obj, runner):
+            obj.pop("scsi_grown_defect_list", None)
+            obj["temperature"] = {"current": 30}
+            if "-a" in argv: obj["scsi_grown_defect_list"] = 1 if cooling[0] else 0
+            return obj
+        device, config, runner, probe, ui = setup("diagnostic-command-gap", query_transform=during_cooling,
+                                                 allow_destructive=True, max_temperature=50, cooldown_seconds=10)
+        grant(device, config)
+        execution = dc.Execution(device, config, runner, probe, ui)
+        hot = copy.deepcopy(device)
+        hot.health["temperature"] = 55
+        cooling[0] = True
+        with self.assertRaises(dc.CheckError):
+            execution.temperature_ready(hot)
+        self.assertEqual(runner.payload_mutations, 0)
+        self.assertTrue(execution.outcome.media_failed)
+        self.assertTrue(any(item["category"] == "diagnostic-health" for item in execution.outcome.findings))
+
+    def test_investigation_cannot_rebase_attested_primary_or_fallback_health(self):
+        for route in ("primary", "fallback"):
+            changed = [False]
+            def observed(argv, obj, runner):
+                obj.pop("scsi_grown_defect_list", None)
+                if ("-a" in argv) == (route == "fallback"):
+                    obj["scsi_grown_defect_list"] = 5 if changed[0] else 0
+                return obj
+            device, config, runner, probe, ui = setup("diagnostic-command-gap", query_transform=observed,
+                                                     allow_destructive=True)
+            record = grant(device, config)
+            original = copy.deepcopy(record["diagnostic_health"])
+            changed[0] = True
+            refreshed = dc.investigate_setup(device, config, probe, ui)
+            finding = dc.exception_candidates(refreshed, config)[0]
+            with self.subTest(route=route):
+                self.assertFalse(dc.validate_exception(refreshed, config, finding))
+                self.assertEqual(config.exceptions[0]["diagnostic_health"], original)
+                with self.assertRaises(dc.CheckError):
+                    dc.approve_plan(refreshed, config)
+                result = dc.Execution(refreshed, config, runner, probe, ui).execute()
+                self.assertEqual(result.full_written_bytes, 0, ui.stream.getvalue())
+                self.assertEqual(runner.payload_mutations, 0)
+
+    def test_investigation_keeps_attested_scope_for_benign_health_movement(self):
+        changed = [False]
+        def observed(argv, obj, runner):
+            obj["temperature"] = {"current": 35 if changed[0] else 30}
+            obj["scsi_percentage_used_endurance_indicator"] = 2 if changed[0] else 1
+            return obj
+        device, config, runner, probe, ui = setup("diagnostic-command-gap", query_transform=observed,
+                                                 allow_destructive=True)
+        record = grant(device, config)
+        original = copy.deepcopy(record["diagnostic_health"])
+        changed[0] = True
+        refreshed = dc.investigate_setup(device, config, probe, ui)
+        finding = dc.exception_candidates(refreshed, config)[0]
+        self.assertTrue(dc.validate_exception(refreshed, config, finding))
+        self.assertEqual(config.exceptions[0]["diagnostic_health"], original)
+        dc.approve_plan(refreshed, config)
+        result = dc.Execution(refreshed, config, runner, probe, ui).execute()
+        self.assertEqual(result.full_written_bytes, refreshed.size, ui.stream.getvalue())
+        self.assertEqual(result.verdict, "HOLD INCOMPLETE")
+
+    def test_discovery_adverse_fallback_cannot_be_overwritten_by_clean_retry(self):
+        for operation in ("post", "refresh_partitions", "investigate"):
+            dirty_once = [False]
+            def observed(argv, obj, runner):
+                obj.pop("scsi_grown_defect_list", None)
+                if "-a" in argv:
+                    obj["scsi_grown_defect_list"] = 5 if dirty_once[0] else 0
+                    dirty_once[0] = False
+                return obj
+            device, config, runner, probe, ui = setup("diagnostic-command-gap", query_transform=observed,
+                                                     allow_destructive=True)
+            grant(device, config)
+            execution = dc.Execution(device, config, runner, probe, ui)
+            dirty_once[0] = True
+            with self.subTest(operation=operation):
+                if operation == "investigate":
+                    execution.investigate()  # Bounded diagnostics remain available after the stop.
+                else:
+                    with self.assertRaises(dc.CheckError):
+                        getattr(execution, operation)()
+                self.assertEqual(runner.payload_mutations, 0)
+                self.assertTrue(execution.outcome.media_failed)
+                self.assertTrue(any(item["category"] == "diagnostic-health" for item in execution.outcome.findings))
 
     def test_new_pending_media_fault_stops_existing_scope_before_payload_write(self):
         def missing(obj):

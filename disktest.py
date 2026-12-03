@@ -149,6 +149,7 @@ class Device:
     storage_signatures: List[Dict[str, str]] = field(default_factory=list)
     security: Dict[str, Any] = field(default_factory=dict)
     diagnostic_gap: Dict[str, Any] = field(default_factory=dict)
+    diagnostic_health: List[Dict[str, Any]] = field(default_factory=list)
 
     def identity(self):
         return (self.serial, self.model, self.wwn, self.size, self.logical,
@@ -5925,6 +5926,9 @@ def diagnostic_attempt(device, obj, result):
     # solely because smartctl's equivalent '-d scsi' route became explicit.
     request = list(result.argv)
     selected_type = str(protocol).lower()
+    native_type = obj.get("device", {}).get("type") if isinstance(obj, dict) and isinstance(obj.get("device"), dict) else None
+    if selected_type == "ata" and native_type in ("ata", "sat", "sat,12", "sat,16"):
+        selected_type = native_type
     if "-d" in request:
         index = request.index("-d")
         selected_type = request[index + 1]
@@ -5939,8 +5943,68 @@ def diagnostic_attempt(device, obj, result):
             "complete": not (result.truncated or result.interrupted or result.timed_out),
             "diagnostics": list(dict.fromkeys(line.strip() for line in diagnostics if line.strip())),
             "failure_kind": command_failure_kind(classified), "binding_error": binding_error, "binding": binding,
+            "health": copy.deepcopy(health),
             "invalid_health_fields": list(health.get("invalid", ())),
             "health_failures": absolute_health(health)[0], "active_test": running is True}
+
+
+def diagnostic_health_conflicts(attempts):
+    """Compare overlapping observations without inventing absent core metrics.
+
+    Extended/core/trace queries may legitimately expose different fields. Each
+    route retains its own baseline for later continuity checks; at discovery,
+    only facts both actually reported are compared. Use the ordinary health
+    rules, so temperature and normal endurance movement do not become faults.
+    """
+    snapshots = [item.get("health") for item in attempts if isinstance(item, dict)]
+    if any(not isinstance(health, dict) for health in snapshots):
+        return ["Diagnostic attempt lacks its decoded health observation"]
+    findings = []
+    for index, before in enumerate(snapshots):
+        for after in snapshots[index + 1:]:
+            common = {key for key in set(before) & set(after)
+                      if before[key] is not None and after[key] is not None}
+            left = {key: copy.deepcopy(before[key]) for key in common}
+            right = {key: copy.deepcopy(after[key]) for key in common}
+            common_attributes = set(before.get("attributes", {})) & set(after.get("attributes", {}))
+            for target, source in ((left, before), (right, after)):
+                target["attributes"] = {key: source["attributes"][key] for key in common_attributes}
+                target["attribute_details"] = {key: copy.deepcopy(source.get("attribute_details", {}).get(key, {}))
+                                               for key in common_attributes}
+            failures, warnings = compare_health(left, right)
+            existing = set(compare_health(left, left)[1])
+            findings += failures + [message for message in warnings if message not in existing]
+    return list(dict.fromkeys(findings))
+
+
+def diagnostic_health_key(attempt):
+    return (tuple(attempt.get("request", ())), attempt.get("selected_type", ""))
+
+
+def diagnostic_health_continuity(before, after):
+    """Apply existing health rules to the original attested query routes."""
+    if not isinstance(before, list) or not before or not isinstance(after, list) or not after:
+        return ["Diagnostic health observations are missing"]
+    snapshots = []
+    for attempts in (before, after):
+        if any(not isinstance(item, dict) or not isinstance(item.get("health"), dict)
+               or not isinstance(item.get("request"), list)
+               or any(not isinstance(part, str) for part in item["request"])
+               or not isinstance(item.get("selected_type"), str) for item in attempts):
+            return ["Diagnostic health observations are malformed"]
+        routes = {diagnostic_health_key(item): item["health"] for item in attempts}
+        if len(routes) != len(attempts):
+            return ["Diagnostic health query routes are duplicated"]
+        snapshots.append(routes)
+    original, current = snapshots
+    if set(original) != set(current):
+        return ["Diagnostic health query routes changed or disappeared"]
+    findings = []
+    for route, baseline in original.items():
+        failures, warnings = compare_health(baseline, current[route])
+        existing = set(compare_health(baseline, baseline)[1])
+        findings += failures + [message for message in warnings if message not in existing]
+    return list(dict.fromkeys(findings))
 
 
 def diagnostic_gap_evidence(device, obj, issues, query):
@@ -5973,6 +6037,8 @@ def diagnostic_gap_evidence(device, obj, issues, query):
     attempts = query.get("attempts")
     if not isinstance(attempts, list) or not 1 <= len(attempts) <= 3:
         return {}
+    if diagnostic_health_conflicts(attempts):
+        return {}
     bound_attempts = []
     for attempt in attempts:
         if (not isinstance(attempt, dict) or attempt.get("complete") is not True or
@@ -5993,6 +6059,10 @@ def diagnostic_gap_evidence(device, obj, issues, query):
             return {}
         bound = copy.deepcopy(attempt)
         bound["binding_error"] = ""
+        # Health is live evidence, not the exception's diagnostic cause. Its
+        # complete snapshot is retained on the query and checked against this
+        # same route's baseline at every execution boundary below.
+        bound.pop("health", None)
         bound_attempts.append(bound)
         diagnostics = diagnostics + attempt["diagnostics"]
     diagnostics = list(dict.fromkeys(diagnostics))
@@ -6016,6 +6086,10 @@ def diagnostic_gap_evidence(device, obj, issues, query):
 
 def record_diagnostic_admission(device, obj, issues, query):
     """Replace only equivalent health restrictions with one explicit contract."""
+    device.diagnostic_health = copy.deepcopy(query.get("attempts", [])) if isinstance(query, dict) else []
+    conflicts = diagnostic_health_conflicts(device.diagnostic_health)
+    if conflicts:
+        device.reasons.append("Diagnostic queries report contradictory health observations: " + "; ".join(conflicts))
     device.diagnostic_gap = diagnostic_gap_evidence(device, obj, issues, query)
     if not device.diagnostic_gap:
         return
@@ -6187,6 +6261,8 @@ def validate_exception(device, config, finding, now=None):
                 and record["created"] < record["expires"] <= record["created"] + 4 * 3600
                 and (active or record["created"] <= now < record["expires"])
                 and record.get("risk_acknowledged") is True
+                and (finding.code != DIAGNOSTIC_EXCEPTION or not diagnostic_health_continuity(
+                    record.get("diagnostic_health"), device.diagnostic_health))
                 and record.get("confirmation") == (device.serial or device.wwn) + " " + str(record.get("reference", ""))):
             return True
     return False
@@ -6219,6 +6295,8 @@ def grant_exception(device, config, code, reference, reason, confirmed_risk=Fals
               "actor": actor, "uid": os.getuid(), "authority": "operator-attested; not externally verified",
               "created": now, "expires": now + 4 * 3600, "risk_acknowledged": True,
               "confirmation": confirmation, "operations": list(exception_operations(item)), "acceptance_waived": False}
+    if code == DIAGNOSTIC_EXCEPTION:
+        record["diagnostic_health"] = copy.deepcopy(device.diagnostic_health)
     config.exceptions = [old for old in config.exceptions if isinstance(old, dict) and old.get("code") != code] + [record]
     config.approved_plan_digest = ""  # A separate deliberate Start still follows.
     config._exception_activation = {}
@@ -8613,6 +8691,15 @@ class Execution:
                                diagnostic_notes=list(getattr(device, "recovered_diagnostics", [])) + backend_notes(config) + list(getattr(self.policy, "notes", [])))
         self.evidence = EvidenceLedger(self.outcome, device.size)
         self.baseline = copy.deepcopy(device.health)
+        query = getattr(probe, "last_smart_query", {})
+        diagnostic_baseline = device.diagnostic_health or (query.get("attempts", []) if isinstance(query, dict) else [])
+        for record in config.exceptions:
+            if isinstance(record, dict) and record.get("code") == DIAGNOSTIC_EXCEPTION:
+                diagnostic_baseline = record.get("diagnostic_health", [])
+                break
+        self.diagnostic_baselines = {diagnostic_health_key(attempt): copy.deepcopy(attempt["health"])
+            for attempt in diagnostic_baseline
+            if isinstance(attempt, dict) and isinstance(attempt.get("health"), dict)}
         self.outcome.thermal_fault = thermal_warning(device.health)
         self.baseline_obj = getattr(probe, "last_smart", {})
         self.fds = []
@@ -8798,7 +8885,7 @@ class Execution:
             validate_approved_plan(self.device, self.base_config, self.policy, self.plan)
         if self.ui.debug:
             self.ui.say("Revalidating identity, geometry, instance, mounts, holders and process users before this operation")
-        current = self.probe.revalidate(self.device)
+        current = self.revalidate()
         validate_scratch_binding(self.partition, current.children)
         if (any(record.get("code") == DIAGNOSTIC_EXCEPTION for record in self.base_config.exceptions
                 if isinstance(record, dict)) and current.diagnostic_gap != self.device.diagnostic_gap):
@@ -8881,7 +8968,7 @@ class Execution:
                     except KeyboardInterrupt:
                         self.runner.pause_point("Cooling at an idle stage boundary")
                 self.watch_target(force=True)
-                current = self.probe.revalidate(self.device)
+                current = self.revalidate()
                 validate_scratch_binding(self.partition, current.children)
                 expect_identity(current, self.config)
                 key = self.active_step.key if self.active_step else ""
@@ -8909,11 +8996,58 @@ class Execution:
             self._cooling = False
             self.ui.finish_progress()
 
-    def check_health_delta(self, health):
-        failures, warnings = compare_health(self.baseline, health)
-        old_crc = self.baseline.get("attributes", {}).get("199")
+    def revalidate(self):
+        try:
+            current = self.probe.revalidate(self.device)
+        except CheckError:
+            # Discovery may already hold contradictory snapshots. Retain the
+            # actual health findings before the generic admission error, but
+            # never attribute an unbound/replaced target's counters to ours.
+            self.check_diagnostic_health(retain_prior_error=True)
+            raise
+        self.check_diagnostic_health()
+        return current
+
+    def check_diagnostic_health(self, retain_prior_error=False):
+        """No alternative can conceal new health evidence behind the primary.
+
+        An eligible diagnostic exception retains every observed query route.
+        Compare its fresh snapshot with that route's original observation, not
+        a narrower primary response that may never have supplied the counter.
+        """
+        if not self.device.diagnostic_gap:
+            return
+        attempts = getattr(self.probe, "last_smart_query", {}).get("attempts", [])
+        try:
+            for attempt in attempts:
+                validate_smart_binding(self.device, attempt.get("binding"))
+        except (CheckError, AttributeError):
+            if retain_prior_error:
+                return
+            raise CheckError("Diagnostic health response has changed or unbound target identity")
+        if {diagnostic_health_key(attempt) for attempt in attempts} != set(self.diagnostic_baselines):
+            raise ReviewRequired("Diagnostic health query routes changed or disappeared; review is required")
+        for attempt in attempts:
+            if not isinstance(attempt, dict) or not isinstance(attempt.get("health"), dict):
+                raise ReviewRequired("Diagnostic query lost its health observation; review is required")
+            baseline = self.diagnostic_baselines.get(diagnostic_health_key(attempt))
+            if baseline is None:
+                raise ReviewRequired("Diagnostic health query route changed; review is required")
+            health = attempt["health"]
+            failures, warnings = compare_health(baseline, health)
+            existing = set(compare_health(baseline, baseline)[1])
+            if failures or any(message not in existing for message in warnings):
+                self.finding("diagnostic-health", "Diagnostic query reports changed health evidence",
+                    evidence={"request": attempt["request"], "selected_type": attempt["selected_type"],
+                              "before": baseline, "after": health})
+            self.check_health_delta(health, baseline=baseline)
+
+    def check_health_delta(self, health, baseline=None):
+        baseline = self.baseline if baseline is None else baseline
+        failures, warnings = compare_health(baseline, health)
+        old_crc = baseline.get("attributes", {}).get("199")
         new_crc = health.get("attributes", {}).get("199")
-        if type(old_crc) is int and type(new_crc) is int and new_crc > old_crc and ata_counter_known(self.baseline, "199") and ata_counter_known(health, "199"):
+        if type(old_crc) is int and type(new_crc) is int and new_crc > old_crc and ata_counter_known(baseline, "199") and ata_counter_known(health, "199"):
             self.outcome.path_fault = True
         # Repeated polls retain the same finding without flooding the terminal
         # or growing an unbounded list of duplicate warnings. Native reports
@@ -8933,7 +9067,7 @@ class Execution:
         if warnings:
             # An unchanged pre-existing gap is retained evidence, not a new
             # fault. Admission separately controls which operations it permits.
-            existing = set(compare_health(self.baseline, self.baseline)[1])
+            existing = set(compare_health(baseline, baseline)[1])
             if self.config.max_temperature == 0 and thermal_only_health(health):
                 existing.add(THERMAL_WARNING_NOTICE)
             if any(item not in existing for item in warnings):
@@ -9070,6 +9204,7 @@ class Execution:
     def checked_smart(self, final=False):
         """The fresh query after a gate is evidence too, not an unchecked retry."""
         obj, issues = self.probe.smart(self.device)
+        self.check_diagnostic_health()
         permitted = runtime_smart_issues_allowed(decode_health(obj), self.config, final=final)
         gap = diagnostic_gap_evidence(self.device, obj, issues, getattr(self.probe, "last_smart_query", {}))
         same_gap = bool(gap and gap == self.device.diagnostic_gap)
@@ -9213,7 +9348,11 @@ class Execution:
         commands = partition_refresh_commands(self.target(), self.config)
         self.required(commands[0], timeout=30)
         self.required(commands[1], timeout=25)
-        return self.probe.discover(self.device.path, verbose=False)
+        current = self.probe.discover(self.device.path, verbose=False)
+        if current.identity() != self.device.identity() or current.sg != self.device.sg:
+            raise CheckError("Target identity changed during partition refresh")
+        self.check_diagnostic_health()
+        return current
 
     def prepare(self):
         current = self.gate()
@@ -9366,6 +9505,7 @@ class Execution:
             current = self.probe.discover(self.device.path, verbose=False)
             if current.identity() != self.device.identity() or current.sg != self.device.sg:
                 raise CheckError("Final diagnostics cannot be attributed to a changed target")
+            self.check_diagnostic_health()
             obj = self.checked_smart(final=True)
             issues = getattr(self.probe, "last_smart_issues", [])
         else:
@@ -9704,7 +9844,7 @@ class Execution:
         if self.config.recovery == "ask":
             if not self.runner.interactive or self.ui.question("Continue independent permitted steps with this check incomplete", "no", ("yes", "no")) != "yes":
                 return False
-        current = self.probe.revalidate(self.device)
+        current = self.revalidate()
         expect_identity(current, self.config)
         if current.identity() != self.device.identity():
             self.outcome.stopped_unsafe = True
@@ -9870,6 +10010,10 @@ class Execution:
             current = self.probe.discover(self.device.path, verbose=False)
             if current.identity() != self.device.identity() or current.sg != self.device.sg:
                 raise CheckError("Original target binding changed; replacement-device evidence is not attributed to this test")
+            try:
+                self.check_diagnostic_health()
+            except CheckError as exc:
+                self.outcome.limitations.append("Investigation diagnostic-health observation: " + str(exc))
             obj = getattr(self.probe, "last_smart", {})
             validate_smart_binding(self.device, obj)
             permitted = {"historical threshold failure", "historical error records", "self-test failure records",
@@ -9896,6 +10040,10 @@ class Execution:
                 current = self.probe.discover(self.device.path, verbose=False)
                 if current.identity() != self.device.identity() or current.sg != self.device.sg:
                     raise CheckError("Target changed during investigation; no more queries are attributed to it")
+                try:
+                    self.check_diagnostic_health()
+                except CheckError as exc:
+                    self.outcome.limitations.append("Investigation diagnostic-health observation: " + str(exc))
                 try:
                     self.optional(argv)
                 except ReviewRequired as exc:
@@ -9944,7 +10092,7 @@ class Execution:
             return
         self.ui.say("Investigating the reported read error: at most two %s-byte direct rereads at byte %s; no full-disk retry." % (length, offset), "RECOVERY")
         for attempt in range(min(2, getattr(self.config, "retries", 2))):
-            current = self.probe.revalidate(self.device)
+            current = self.revalidate()
             if current.identity() != self.device.identity() or current.sg != self.device.sg:
                 raise CheckError("Targeted reread binding changed; no further workload is authorized")
             expect_identity(current, self.base_config)

@@ -67,6 +67,11 @@ class JourneyAnswers(ORIGINAL_ANSWERS):
 
 
 def prompt_reader(buffer):
+    # PTY reads may stop inside a color escape. Match the inherited reader's
+    # prompt framing before asking the strict renderer to parse the stream.
+    # Completed captures still pass through that renderer without this guard.
+    if not capture.old_gallery.ANSI.sub("", buffer[-256:]).endswith((": ", "> ")):
+        return None
     last = capture.old_gallery.printable_terminal(buffer).rsplit("\n", 1)[-1]
     for label in ("Authorized job/exception reference", "Reason for this exception", "Target serial and reference"):
         if last == label + ": ":

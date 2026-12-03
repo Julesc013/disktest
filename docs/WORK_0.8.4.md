@@ -1,8 +1,9 @@
-# DiskTest 0.8.4 development: workshop evidence and diagnostic recovery
+# DiskTest 0.8.4: workshop evidence, recovery and scoped continuation
 
-Status: unreleased development work, started 3 December 2026 (Australia/Sydney).
-The published 0.8.3 tag and assets remain unchanged. The development executable
-identifies itself as `0.8.4-dev.1`.
+Work started 3 December 2026 (Australia/Sydney) as `0.8.4-dev.1` and was extended
+for the stable `0.8.4` release. The previous published 0.8.3 tag and assets remain
+immutable. Final publication identity, executed checks and package hashes belong
+to the exact-commit release receipt, not this work-history narrative.
 
 ## Why this work is needed
 
@@ -50,7 +51,7 @@ that is a file count, not a count of independent drives or sessions.
 
 ## Findings and response
 
-| Evidence class | What the evidence establishes | Development response |
+| Evidence class | What the evidence establishes | Implementation response |
 | --- | --- | --- |
 | SAS HDD extended status 4, core status 0, old completed reserved type | Current recovery rejects useful core evidence for a historical type; exact optional-page wording is missed | Add scoped recovery and replay regressions; preserve current activity checks |
 | Older ATA drives behind SAS with a 16-character model prefix | 0.5.0 compared truncated inquiry text as if it were a different drive | Existing independent-identity reconciliation tests already cover these cases |
@@ -86,6 +87,38 @@ No `--ignore-smart-errors` or equivalent blanket bypass is introduced. An
 operator's authority to test a drive does not make a failing observation true;
 the software should use a supported independent observation whenever possible.
 
+## Why the old double-check prompt did not appear
+
+The prior exception mechanism implemented only **`H-INACTIVE-LAYOUT`**, for
+eligible inactive non-encrypted member metadata. Its review was reachable through
+the secondary `exceptions` action, and its risk wording described layout
+erasure. A SMART evidence hold had no eligible exception contract. Opening that
+menu therefore could not authorize the missing-health case.
+
+Version 0.8.4 adds **`H-DIAGNOSTIC-EVIDENCE`** and explicitly offers eligible
+review before the work-order check. **1** opens review; **0/Enter** keeps the safe
+limited plan. It requires independently established identity,
+usable geometry, ownership, security and current activity. After supported
+recovery, the remaining missing-health condition and underlying cause are bound
+to the attestation. The operator sees the precise permitted host operations,
+retained evidence gap and final qualification limit, acknowledges the case's
+risk, records an authority/job reference and reason, and types the verified
+target identity plus that reference. Empty confirmation declines. The changed
+plan still requires deliberate Start approval.
+
+An unchanged valid exception permits only the approved host work. It does not
+clear missing health, credit an unperformed firmware self-test, authorize
+discard/removal without their required observations, or turn real media/path
+faults into success. Changed identity, material plan or bound evidence requires
+fresh review. Required missing health produces final HOLD even if the useful
+host workload completes.
+
+The implementation also aligns planner and executor decisions: an independent
+read already selected as safe is not stopped merely by an unrelated diagnostic
+gap. Such a read needs no override and earns only its actual read coverage.
+These changes add a specific continuation contract, not a general force flag or
+company acceptance waiver.
+
 ## Diagnostic disposition
 
 `HOLD — DIAGNOSTICS ONLY` identifies a local unresolved access/evidence condition
@@ -108,7 +141,7 @@ revision and executed outcomes. A replay with an injected REQUEST SENSE answer
 must identify that answer as synthetic; the supplied Dell session did not
 capture a successful current-idle probe after recovery.
 
-The actual Dell drive still needs a fresh run with the development build to
+The actual Dell drive still needs a fresh run with the released build to
 confirm its current activity, complete the approved procedure and produce new
 hardware evidence. HPE cases without a complete alternate-query response need
 that response before an automatic recovery claim can be established. Native

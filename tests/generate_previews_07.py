@@ -120,6 +120,8 @@ class WizardAnswers:
         self.edit = edit
 
     def __call__(self, prompt):
+        if prompt.startswith('Quit this run'):
+            return 'yes'
         if prompt.startswith('Does this model'):
             return 'yes'
         if prompt.startswith(('Device (', 'Brand/OEM')):
@@ -213,7 +215,8 @@ def capture_case(name, case, runtime):
             process.kill();process.wait(timeout=5)
     raw=bytes(raw)
     plain=old_gallery.printable_terminal(raw.decode('utf-8','backslashreplace'))
-    if 'Traceback' in plain or 'FINAL CONCLUSION' not in plain:
+    if 'Traceback' in plain or not ('FINAL CONCLUSION' in plain or
+            '\nResult\n' in plain and 'Why:' in plain and 'Next:' in plain):
         raise RuntimeError('Actual case did not produce a conclusion: %s exit%s\n%s' % (name,code,plain[-10000:]))
     if term=='dumb' and b'\x1b' in raw:raise RuntimeError('Dumb terminal received escape sequences')
     (DEST/(name+'.ansi.txt')).write_bytes(raw)

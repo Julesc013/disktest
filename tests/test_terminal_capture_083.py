@@ -29,7 +29,9 @@ NAMES = ("hdd-80x50", "ssd-80x50", "startup-80x24", "startup-40x24", "hdd-40x25"
          "diagnostic-gap-default", "diagnostic-exception", "diagnostic-exception-narrow",
          "diagnostic-exception-declined", "diagnostic-exception-cancelled",
          "locked-exception-unavailable", "diagnostic-command-exception",
-         "diagnostic-exception-eof", "step-pauses", "diagnostic-safe-limited")
+         "diagnostic-exception-eof", "step-pauses", "diagnostic-safe-limited",
+         "hdd-60x30", "hdd-100x50", "quit-enter-default", "quit-interrupt-return",
+         "diagnostic-exception-60x30", "recovery-settings-accepted", "recovery-settings-declined")
 
 
 class TerminalPromptFramingTests(unittest.TestCase):
@@ -38,6 +40,8 @@ class TerminalPromptFramingTests(unittest.TestCase):
             ("Continue with these changes [Yes / No (Enter)]", "Continue with these changes [Yes / No (Enter)]:"),
             ("After baseline: press Enter to continue", "After baseline: press Enter to continue:"),
             ("Start this procedure [Yes / No (Enter)]", "Start this procedure [Yes / No (Enter)]:"),
+            ("Quit this run? [Yes / No (Enter)]", "Quit this run? [Yes / No (Enter)]:"),
+            ("Reuse these settings for a fresh run [Yes / No (Enter)]", "Reuse these settings for a fresh run [Yes / No (Enter)]:"),
         ]
         for label, expected in prompts:
             # These are the controls emitted by the real narrow-screen capture.
@@ -128,7 +132,7 @@ class TerminalCaptureIntegrityTests(unittest.TestCase):
 
     def test_exception_decision_paths_cannot_be_omitted_from_complete_matrix(self):
         original = copy.deepcopy(self.manifest["cases"])
-        for name in NAMES[-10:]:
+        for name in NAMES[-17:]:
             with self.subTest(missing=name):
                 self.manifest["cases"] = [case for case in original if case["name"] != name]
                 self.summary()

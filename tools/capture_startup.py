@@ -9,11 +9,13 @@ import argparse
 import datetime
 import hashlib
 import html
+import io
 import json
 import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -47,6 +49,8 @@ class JourneyAnswers(ORIGINAL_ANSWERS):
             self.steps += 1
         if self.script and prompt.startswith(self.script[0][0]):
             return self.script.pop(0)[1]
+        if prompt.startswith("Quit this run"):
+            return "yes"
         if prompt.startswith("Does this model"):
             return "yes"
         if prompt.startswith(("Device (", "Brand/OEM")):
@@ -105,6 +109,21 @@ def cases():
     add("ssd-80x25", "sata-ssd", rows=25, script=settings, images=("plan", "settings", "start"))
     add("ssd-120x50", "sata-ssd", columns=120, script=settings, images=("plan", "settings"))
     add("ssd-160x50", "sata-ssd", columns=160, script=settings, images=("plan", "settings"))
+    add("hdd-60x30", columns=60, rows=30, start="yes", expected=0,
+        images=("plan", "start", "conclusion"))
+    add("hdd-100x50", columns=100, start="yes", expected=0,
+        images=("plan", "start", "conclusion"))
+    add("quit-enter-default", script=(("Start this procedure", ""), ("Quit this run", ""),
+        ("Start this procedure", ""), ("Quit this run", ""),
+        ("Start this procedure", "no"), ("Quit this run", "yes")),
+        images=("quit", "returned-start", "conclusion"))
+    add("quit-interrupt-return", script=(("Start this procedure", "\x03"), ("Quit this run", ""),
+        ("Start this procedure", "q"), ("Quit this run", "yes")),
+        images=("quit", "returned-start", "conclusion"))
+    for choice, answer in (("accepted", "yes"), ("declined", "no")):
+        add("recovery-settings-" + choice, start="yes", expected=0, recovery=True,
+            script=(("Reuse these settings for a fresh run", answer),),
+            images=("recovery", "work-order", "start", "conclusion"))
     add("settings-coverage", script=(
         ("Start this procedure", "settings"), ("Setting", "1"), ("Drive self-tests", ""),
         ("Setting", "2"), ("Maximum bytes per verified sample", ""),
@@ -145,6 +164,8 @@ def cases():
         script=(("Continue with these changes", "limited"),),
         images=("exception", "start", "conclusion"))
     add("diagnostic-exception-narrow", "diagnostic-gap", columns=40, rows=25,
+        expected=3, script=consent, images=("exception", "conclusion"))
+    add("diagnostic-exception-60x30", "diagnostic-gap", columns=60, rows=30,
         expected=3, script=consent, images=("exception", "conclusion"))
     add("diagnostic-command-exception", "diagnostic-command-gap", expected=3,
         script=consent, images=("exception", "conclusion"))
@@ -188,6 +209,8 @@ def frame_offsets(raw, prompts):
             ("Setting", "settings"), ("Step number", "edit"), ("short selection", "step-options"),
             ("Temperature safeguards", "temperature"), ("Log detail", "logging-detail"),
             ("Log destination", "log-destination"),
+            ("Quit this run", "quit"),
+            ("Reuse these settings for a fresh run", "recovery"),
             ("Continue with these changes", "exception"), ("After ", "step-pause"))
         for prefix, name in mapping:
             if prompt.startswith(prefix):
@@ -202,6 +225,8 @@ def frame_offsets(raw, prompts):
                 frames.setdefault("display-help", offset)
         if prompt.startswith(("Start this procedure", "Collect the diagnostic")):
             frames.setdefault("start", offset)
+            if previous_starts:
+                frames.setdefault("returned-start", offset)
             if previous_starts and previous_starts[-1]["answer"] in ("?", "commands"):
                 frames.setdefault("help" if previous_starts[-1]["answer"] == "?" else "commands", offset)
             if previous_starts and previous_starts[-1]["answer"] == "exceptions":
@@ -224,6 +249,31 @@ def require_decision_viewport(text):
         raise RuntimeError("Scoped decision must show Yes/No and the Enter default")
 
 
+def recovery_fixture(runtime, directory):
+    """Create a declared synthetic prior session with no reusable completion credit."""
+    directory.mkdir(mode=0o700)
+    log = runtime.EvidenceLog(isolated=False)
+    ui = runtime.UI("never", io.StringIO(), log=log)
+    runner = runtime.SimRunner("sata-hdd", ui)
+    device = runtime.SimProbe(runner, ui).discover(runner.device.path, verbose=False)
+    config = runtime.Config(simulate="sata-hdd", device=device.path, audited=True,
+        job_check="yes", allow_destructive=True, self_test="both", full_read_required=True,
+        audit_output="normal")
+    source_log = directory / "previous.log.txt"
+    log.open(source_log, lambda fd, info: stat.S_ISDIR(info.st_mode))
+    try:
+        journal = runtime.RecoveryJournal(log, runner, device, config)
+        outcome = runtime.Outcome(verdict="HOLD INCOMPLETE — INTERRUPTED", completed=["baseline"],
+            mutation_attempted=True, partial_io_unknown=True,
+            stage_results=[{"key": "baseline", "title": "Synthetic prior baseline", "status": "COMPLETE", "elapsed": 1.0}])
+        if not journal.checkpoint("interrupted", "zero", outcome, "Synthetic previous-process interruption"):
+            raise RuntimeError("Could not prepare the synthetic recovery input: " + journal.failure_reason)
+        path = Path(journal.path)
+    finally:
+        log.close()
+    return path, source_log
+
+
 def capture_one(case, runtime, temporary, destination):
     capture.ROWS = case["rows"]
     capture.DEST = temporary / case["name"]
@@ -234,6 +284,10 @@ def capture_one(case, runtime, temporary, destination):
     # Interactive runs exercise the real optional log question (default no),
     # rather than suppressing a normal first-run decision with --no-log.
     extra = ["--output", "normal"] + ([] if case["interactive"] else ["--no-log"]) + case["extra"]
+    recovery_inputs = recovery_fixture(runtime, capture.DEST / "prior-session") if case.get("recovery") else ()
+    recovery_digest = digest(recovery_inputs[0]) if recovery_inputs else ""
+    if recovery_inputs:
+        extra += ["--recover", str(recovery_inputs[0]), "--no-log"]
     if case.get("redirected"):
         command = [sys.executable, str(ROOT / "disktest.py"), "--simulate", case["scenario"],
                    "--yes", "--allow-destructive", "--job-checked", "--no-log"] + extra
@@ -256,7 +310,9 @@ def capture_one(case, runtime, temporary, destination):
     if case["name"].startswith("no-color") and b"\x1b" in raw:
         raise RuntimeError("Explicit plain/no-colour output contains terminal controls")
     plain = capture.old_gallery.printable_terminal(raw.decode("utf-8", "strict"))
-    if "Traceback" in plain or "FINAL CONCLUSION" not in plain:
+    complete_result = ("FINAL CONCLUSION" in plain if case.get("baseline") else
+                       bool(re.search(r"\nResult\n-+\n", plain)) and "Why:" in plain and "Next:" in plain)
+    if "Traceback" in plain or not complete_result:
         raise RuntimeError("Incomplete captured result: " + case["name"])
     record = {"name": case["name"], "scenario": case["scenario"], "columns": case["columns"],
         "rows": case["rows"], "term": case["term"], "capture": "redirected stdout" if case.get("redirected") else "PTY",
@@ -280,6 +336,19 @@ def capture_one(case, runtime, temporary, destination):
     plain_path.write_text(plain, encoding="utf-8")
     retain(raw_path, case["name"] + ".ansi.txt")
     retain(plain_path, case["name"] + ".txt")
+    if recovery_inputs:
+        if digest(recovery_inputs[0]) != recovery_digest:
+            raise RuntimeError("Reviewing saved settings changed the previous recovery record")
+        retain(recovery_inputs[0], case["name"] + "-input.recovery.json")
+        retain(recovery_inputs[1], case["name"] + "-input.log.txt")
+        prompts = result["prompts"]
+        reuse = next(i for i, p in enumerate(prompts) if p["prompt"].startswith("Reuse these settings"))
+        order = next(i for i, p in enumerate(prompts) if p["prompt"].startswith("Are all these work-order"))
+        start = next(i for i, p in enumerate(prompts) if p["prompt"].startswith("Start this procedure"))
+        if not reuse < order < start or "Completed stages are not carried over" not in capture.old_gallery.normalize(plain):
+            raise RuntimeError("Recovery must precede fresh work-order and Start decisions without carrying completion credit")
+        record["recovery_fixture"] = {"synthetic": True, "previous_status": "interrupted", "previous_stage": "zero",
+            "previous_record_unchanged": True, "fresh_approval_order_verified": True}
     frames = frame_offsets(raw, result["prompts"])
     for frame in case["images"]:
         if frame not in frames:
@@ -287,7 +356,7 @@ def capture_one(case, runtime, temporary, destination):
         name = case["name"] + "-" + frame
         details = capture.save_frame(name, raw, frames[frame], case["columns"],
                                      result["resize_events"], case["name"] + " / " + frame)
-        if case["name"] == "diagnostic-exception-narrow" and frame == "exception":
+        if case["name"] in ("diagnostic-exception-narrow", "diagnostic-exception-60x30") and frame == "exception":
             require_decision_viewport((capture.DEST / (name + ".viewport.txt")).read_text(encoding="utf-8"))
         published = {("startup-80x24", "settings"): "settings-80x24", ("startup-40x24", "settings"): "settings-40x24",
             ("startup-80x24", "plan"): "plan-80x24", ("startup-80x24", "work-order"): "work-order-80x24"}.get((case["name"], frame), name)

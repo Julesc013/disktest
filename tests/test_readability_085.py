@@ -1,0 +1,216 @@
+"""Bounded presentation with complete evidence; all targets are synthetic."""
+import copy
+import io
+import os
+import unittest
+from unittest import mock
+
+from test_foundation import dc
+from test_display_05 import MemoryLog, Terminal
+import test_execution_05 as pipeline_fixture
+from test_workflow import execution
+
+
+class ReadableWidthTests(unittest.TestCase):
+    def test_physical_widths_cap_formatted_text_and_keep_exact_command_in_log(self):
+        command = "$ fio --filename=/SYNTHETIC-ONLY --size=1073741824 --verify=crc32c --verify_fatal=1 --exitall_on_error=1"
+        identity = "SYNTHETIC-IDENTITY-" + "Z" * 110
+        for physical in (32, 60, 80, 100, 160):
+            for mode in ("normal", "native", "debug"):
+                with self.subTest(physical=physical, mode=mode):
+                    terminal, log = Terminal(physical, 50), MemoryLog()
+                    try:
+                        ui = dc.UI("never", terminal.stream, output=mode, progress="plain", log=log)
+                        ui.section("A reviewed result for the selected drive")
+                        ui.field("Identity", identity)
+                        ui.say(command)
+                        ui.result("Not qualified for release", "A required final health report is missing.",
+                                  "Check smartctl access on this bench, then repeat discovery.")
+                        output = terminal.read()
+                    finally:
+                        terminal.close()
+                    self.assertEqual(ui.width, min(physical, 100))
+                    self.assertTrue(all(dc.display_cells(row) <= min(physical, 100)
+                                        for row in output.splitlines()))
+                    self.assertIn(identity, "".join("".join(output.splitlines()).split()))
+                    records = [text for _, text in log.rows if command in text]
+                    self.assertEqual(len(records), 1)
+                    self.assertEqual(records[0].count("\n"), 1)
+
+    def test_resize_uses_available_space_without_widening_past_100(self):
+        terminal = Terminal(160, 50)
+        try:
+            ui = dc.UI("never", terminal.stream, progress="plain")
+            for physical in (160, 60, 80, 100, 32):
+                terminal.resize(physical, 50)
+                ui.field("Reason", "A captured result must remain readable when the terminal is resized. " * 3)
+                output = terminal.read()
+                self.assertEqual(ui.width, min(100, physical))
+                self.assertTrue(all(dc.display_cells(row) <= min(100, physical)
+                                    for row in output.splitlines()))
+        finally:
+            terminal.close()
+
+
+class BoundedNativeTests(unittest.TestCase):
+    def setUp(self):
+        self.fixture = pipeline_fixture.RunnerEvidencePipelineTests(methodName="runTest")
+        self.fixture.setUp()
+        self.addCleanup(self.fixture.doCleanups)
+
+    def test_large_native_response_is_bounded_but_retains_late_fault_and_complete_log(self):
+        body = "".join("Routine native row %s\n" % n for n in range(2000))
+        body += "fatal: target cache synchronization failed with Input/output error\n"
+        body += "".join("Additional native row %s\n" % n for n in range(2000))
+        script = self.fixture.script("import sys\nsys.stdout.write(%r)\n" % body)
+        runner, screen, log, path = self.fixture.pipeline()
+        with mock.patch.dict(os.environ, {"COLUMNS": "80"}):
+            result = runner.run([script])
+        log.close()
+        text = screen.getvalue()
+        self.assertEqual(result.stdout, body)
+        self.assertIn(body, path.read_text())
+        self.assertEqual(path.read_text().count("fatal: target cache"), 1)
+        self.assertIn("target cache synchronization failed", text)
+        self.assertIn("Input/output error", text)
+        self.assertIn("Native detail omitted", text)
+        self.assertIn("complete response is retained in the log", " ".join(text.split()))
+        self.assertLess(len(text.splitlines()), 25)
+        self.assertTrue(all(dc.display_cells(row) <= 80 for row in text.splitlines()))
+
+    def test_absent_log_is_disclosed_without_hiding_critical_context(self):
+        screen = io.StringIO()
+        ui = dc.UI("never", screen)
+        body = "\n".join(["error: ordinary failure %s" % n for n in range(30)] +
+                         ["fatal: final target identity mismatch"])
+        ui.native_report(body)
+        text = " ".join(screen.getvalue().split())
+        self.assertIn("fatal: final target identity mismatch", text)
+        self.assertIn("no complete file log is active", text)
+        self.assertIn("--output native", text)
+        self.assertLess(len(screen.getvalue().splitlines()), 20)
+
+    def test_long_line_keeps_diagnostic_context_and_original_log(self):
+        screen, log = io.StringIO(), MemoryLog()
+        ui = dc.UI("never", screen, log=log)
+        body = "x" * 5000 + " fatal: device identity mismatch " + "y" * 5000 + "\n"
+        ui.native_report(body)
+        self.assertIn("fatal: device identity mismatch", screen.getvalue())
+        self.assertIn("line shortened", screen.getvalue())
+        self.assertIn(body, "".join(text for _, text in log.rows))
+        self.assertLess(len(screen.getvalue().splitlines()), 10)
+
+    def test_full_native_mode_still_displays_complete_response(self):
+        screen = io.StringIO()
+        ui = dc.UI("never", screen, output="native")
+        body = "".join("Native detail %s\n" % n for n in range(100))
+        ui.native_report(body)
+        self.assertEqual(screen.getvalue(), body)
+
+
+class ActionableResultTests(unittest.TestCase):
+    def guidance(self, scenario, verdict, reason, missing=()):
+        runner = dc.SimRunner(scenario, dc.UI("never", io.StringIO()))
+        device = dc.SimProbe(runner).discover(runner.device.path)
+        config = dc.Config()
+        policy = dc.derive_policy(device, config)
+        outcome = dc.Outcome(verdict=verdict, limitations=[reason], required_missing=list(missing))
+        original = copy.deepcopy(outcome)
+        result = dc.result_guidance(device, config, policy, outcome)
+        self.assertEqual(outcome, original)
+        return result
+
+    def test_missing_health_names_the_problem_and_local_access_checks(self):
+        title, why, action = self.guidance("diagnostic-gap", "HOLD INCOMPLETE",
+                                          "Current overall health is unavailable", ("short",))
+        self.assertEqual(title, "Not qualified for release")
+        self.assertIn("overall health is unavailable", why)
+        self.assertIn("smartctl access", action)
+        self.assertIn("controller passthrough", action)
+
+    def test_native_format_handoff_names_sector_size_and_preserves_format(self):
+        title, why, action = self.guidance("scsi-8k-native", "TRANSFER — DIAGNOSTICS ONLY",
+                                          "Native capacity has no ordinary Linux block route")
+        self.assertEqual(title, "Testing needs a compatible system")
+        self.assertTrue(why)
+        self.assertIn("8192-byte", action)
+        self.assertIn("preserve the current sector format", action)
+
+    def test_locked_drive_names_the_owning_system_instead_of_generic_handoff(self):
+        title, why, action = self.guidance("sed-locked", "HOLD — DIAGNOSTICS ONLY",
+                                          "ATA security is enabled and locked")
+        self.assertEqual(title, "Diagnostics collected; testing is still required")
+        self.assertIn("locked", why)
+        self.assertIn("owning system's approved unlock process", action)
+        self.assertIn("DiskTest does not unlock", action)
+
+    def test_path_fault_retains_error_and_is_not_claimed_as_failed_media(self):
+        title, why, action = self.guidance("sata-hdd", "HOLD CONNECTION",
+                                          "Device cache synchronization failed: Input/output error")
+        self.assertIn("connection needs attention", title)
+        self.assertIn("Input/output error", why)
+        self.assertIn("cable, power and controller", action)
+        self.assertIn("does not identify failed media", action)
+
+    def test_summary_uses_plain_final_card_and_logs_canonical_verdict(self):
+        exe, _, _ = execution()
+        log = MemoryLog()
+        log.active = False
+        exe.ui.log = log
+        exe.outcome.verdict = "HOLD INCOMPLETE"
+        exe.outcome.required_missing = ["read"]
+        exe.outcome.failures = ["Final read stopped at the recorded target offset"]
+        exe.summary()
+        output = " ".join(exe.ui.stream.getvalue().split())
+        self.assertIn("Not qualified for release", output)
+        self.assertIn("Why: Final read stopped at the recorded target offset", output)
+        self.assertIn("Next: Review and complete", output)
+        self.assertNotIn("FINAL CONCLUSION", output)
+        self.assertNotIn("HOLD INCOMPLETE", output)
+        self.assertIn("FINAL CONCLUSION — HOLD INCOMPLETE", "".join(text for _, text in log.rows))
+
+    def test_complete_actionable_result_is_recorded_before_terminal_failure(self):
+        class BrokenTerminal(io.StringIO):
+            def write(self, value):
+                raise OSError("synthetic hangup")
+        log = MemoryLog()
+        ui = dc.UI("never", BrokenTerminal(), log=log)
+        with mock.patch.object(dc.sys, "stderr", io.StringIO()), self.assertRaises(dc.CheckError):
+            ui.result("Testing incomplete", "The target connection disappeared.",
+                      "Check the target's cable and power before selecting it again.",
+                      verdict="HOLD CONNECTION", target="/dev/SYNTHETIC")
+        first = log.rows[0][1]
+        self.assertIn("Result guidance:", first)
+        for value in ("Testing incomplete", "target connection disappeared", "cable and power", "HOLD CONNECTION"):
+            self.assertIn(value, first)
+
+    def test_failed_command_uses_observed_error_instead_of_long_argv(self):
+        device = dc.simulated_device("sata-hdd")
+        config = dc.Config()
+        policy = dc.derive_policy(device, config)
+        outcome = dc.Outcome(verdict="HOLD CONNECTION", path_fault=True,
+                             failures=["Command failed with status 1: sg_sync /dev/SYNTHETIC"])
+        command = dc.CommandResult(["sg_sync", "/dev/SYNTHETIC"], 1,
+                                    stderr="Device cache synchronization failed: Input/output error\n")
+        _, reason, _ = dc.result_guidance(device, config, policy, outcome, command)
+        self.assertEqual(reason, "Device cache synchronization failed: Input/output error")
+
+    def test_recovery_summary_discloses_failure_before_a_path_was_created(self):
+        exe, _, _ = execution()
+        exe.recovery_journal = mock.Mock(enabled=False, path="",
+            failure_reason="Recovery unavailable: synthetic identity could not be bound")
+        exe.summary()
+        text = " ".join(exe.ui.stream.getvalue().split())
+        self.assertIn("Recovery: Recovery unavailable: synthetic identity could not be bound", text)
+        self.assertNotIn("Recovery: Off", text)
+        exe.ui.stream.seek(0)
+        exe.ui.stream.truncate()
+        exe.recovery_journal = mock.Mock(enabled=True, path="/OFF-TARGET/session.recovery.json", failure_reason="")
+        exe.summary()
+        text = " ".join(exe.ui.stream.getvalue().split())
+        self.assertIn("/OFF-TARGET/session.recovery.json", text)
+        self.assertIn("settings only; fresh procedure approval required", text)
+
+
+if __name__ == "__main__":
+    unittest.main()

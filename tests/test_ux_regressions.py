@@ -25,6 +25,8 @@ def invoke(args, choose=None):
             raise AssertionError('Unbounded prompt loop: ' + repr(prompts))
         if prompt.startswith('Does this model'):
             return 'yes'
+        if prompt.startswith('Quit this run?'):
+            return 'yes'  # These transcript cases deliberately finish their selected stop.
         return choose(prompt, prompts) if choose else ''
     with contextlib.redirect_stdout(out), mock.patch('builtins.input', side_effect=answer), \
             mock.patch.object(dc, 'SimRunner', side_effect=factory):
@@ -44,8 +46,8 @@ class TranscriptUX(unittest.TestCase):
         run.assert_not_called()
         prompt.assert_not_called()
         self.assertIn('sudo python3 ', out.getvalue())
-        self.assertIn('NOT STARTED', out.getvalue())
-        self.assertIn('not evidence of a faulty disk', ' '.join(out.getvalue().split()))
+        self.assertIn('administrator access required', out.getvalue())
+        self.assertIn('No disk command was run', ' '.join(out.getvalue().split()))
         self.assertLessEqual(len(out.getvalue().splitlines()), 20)
 
     def test_permission_denial_offers_diagnostic_plan_without_starting_workload(self):
@@ -55,10 +57,12 @@ class TranscriptUX(unittest.TestCase):
         self.assertEqual(code, 130, output)
         execute.assert_not_called()
         self.assertTrue(prompts[0].startswith('Device'))
-        self.assertTrue(prompts[-1].startswith('Collect the diagnostic information'))
+        self.assertTrue(prompts[-2].startswith('Collect the diagnostic information'))
+        self.assertTrue(prompts[-1].startswith('Quit this run?'))
         self.assertIn('Permission denied', ' '.join(output.split()))
         self.assertIn('Available diagnostics and testing restrictions', output)
-        self.assertIn('NOT STARTED', output)
+        self.assertIn('Not started', output)
+        self.assertIn('Why:', output)
         self.assertIn('Procedure for this drive', output)
         self.assertNotIn('Start this procedure', ''.join(prompts))
         self.assertEqual(sum(a[0] == 'smartctl' for a in runners[0].history), 1)
@@ -85,7 +89,7 @@ class TranscriptUX(unittest.TestCase):
         code, output, prompts, runners = invoke(['--simulate', 'sata-ssd', '--interactive', '--color', 'never'],
             lambda prompt, seen: 'yes' if prompt.startswith('Are all these work-order') else '')
         self.assertEqual(code, 130)
-        self.assertLessEqual(len(prompts), 6, prompts)
+        self.assertLessEqual(len(prompts), 7, prompts)
         self.assertEqual(sum(prompt.startswith('Are all these work-order') for prompt in prompts), 1)
         forbidden = ('policy', 'context', 'platform', 'part number', 'rpm', 'deadline', 'heartbeat', 'discard', 'temperature', 'test to run')
         for prompt in prompts:
@@ -208,7 +212,7 @@ class TranscriptUX(unittest.TestCase):
     def test_explicitly_unsupported_optional_selftest_never_runs_or_fails_the_drive(self):
         code, output, prompts, runners = invoke(['--simulate', 'nvme-legacy-dell', '--job-checked', '--brand', 'Dell', '--self-test', 'both', '--allow-destructive', '--yes', '--color', 'never'])
         self.assertEqual(code, 0, output)
-        self.assertIn('PASS — PROCEDURE COMPLETED', output)
+        self.assertIn('Required tests completed', output)
         self.assertIn('explicitly unsupported', output)
         self.assertFalse(any(a[0] == 'nvme' and a[1] in ('device-self-test', 'self-test-log') for a in runners[0].history))
         self.assertTrue(runners[0].full_read)

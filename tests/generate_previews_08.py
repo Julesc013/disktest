@@ -208,8 +208,8 @@ def main():
             plain = capture.old_gallery.printable_terminal(raw.decode('utf-8', 'backslashreplace'))
             compact = re.sub(r'\s+', ' ', plain)
             expected = 0 if name in ('hot_hdd_default', 'hot_ssd_default') else 3
-            conclusion = 'PASS — PROCEDURE COMPLETED' if expected == 0 else 'HOLD INCOMPLETE — THERMAL'
-            if receipt['exit_status'] != expected or 'FINAL CONCLUSION — ' + conclusion not in compact:
+            conclusion = 'Required tests completed' if expected == 0 else 'Testing incomplete: temperature needs attention'
+            if receipt['exit_status'] != expected or conclusion not in compact or 'Why:' not in compact or 'Next:' not in compact:
                 raise RuntimeError('Unexpected temperature preview result: ' + name)
             if name in ('hot_hdd_default', 'hot_ssd_default', 'nvme_temperature'):
                 stages = re.search(r'Steps: (\d+) complete / (\d+) planned', compact)

@@ -114,7 +114,9 @@ class Review08Tests(unittest.TestCase):
             code = dc._run_main(["--simulate", "usb-limited", "--interactive", "--no-log"], ui)
         self.assertEqual(code, 130)
         self.assertIn("Procedure for this drive", out.getvalue())
-        self.assertIn("Declined", out.getvalue())
+        self.assertIn("Not started — you chose to quit", out.getvalue())
+        self.assertIn("Why:", out.getvalue())
+        self.assertIn("Next:", out.getvalue())
 
     def test_required_missing_read_plan_is_not_labelled_information_only(self):
         ui, out = self.ui()
@@ -129,7 +131,9 @@ class Review08Tests(unittest.TestCase):
         out = io.StringIO()
         ui = dc.UI("always", out)
         ui.say("$ dd if=/dev/SYNTHETIC of=/dev/null")
-        self.assertIn("\x1b[1;36m$ dd", out.getvalue())
+        self.assertIn("\x1b[1;36m$ ", out.getvalue())
+        self.assertIn("\x1b[1;36mdd if=/dev/SYNTHETIC of=/dev/null", out.getvalue())
+        self.assertIn("$ dd if=/dev/SYNTHETIC of=/dev/null", out.getvalue().replace("\x1b[1;36m", "").replace("\x1b[0m", ""))
         out.seek(0); out.truncate(0)
         native = "MODEL: FAILED-SMART-NAME\nunchanged raw evidence\n"
         ui.raw(native)

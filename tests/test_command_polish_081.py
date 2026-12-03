@@ -28,7 +28,7 @@ class NumericPreferenceRegressionTests(unittest.TestCase):
                     code = dc._run_main(["--preferences-file", str(path), "--plan-only", "/dev/SYNTHETIC-ONLY"],
                                         dc.UI("never", stream))
                 self.assertEqual(code, 2)
-                self.assertIn("PREFERENCES HOLD", stream.getvalue())
+                self.assertIn("saved preferences need attention", stream.getvalue())
                 self.assertIn("finite number", stream.getvalue())
                 self.assertNotIn("Traceback", stream.getvalue())
 

@@ -33,6 +33,8 @@ class ExceptionUI084Tests(unittest.TestCase):
                 if isinstance(value, BaseException):
                     raise value
                 return value
+            if prompt.startswith("Quit this run"):
+                return "yes"
             if prompt.startswith("Are all these work-order"):
                 return job
             if prompt.startswith("Does this model"):
@@ -67,13 +69,13 @@ class ExceptionUI084Tests(unittest.TestCase):
                                 argv[0] == "smartctl" and "-t" in argv or
                                 argv[0] == "dd" and "if=/dev/zero" in argv or
                                 argv[0] == "blkdiscard") for argv in history), history)
-        self.assertIn("HOLD INCOMPLETE", output)
+        self.assertEqual(outcome.verdict, "HOLD INCOMPLETE")
 
     def test_unaffected_healthy_start_has_no_exception_question(self):
         code, prompts, output, executions = self.journey("sata-hdd")
         self.assertEqual(code, 130, output)
         self.assertFalse(any("Continue with these changes" in prompt for prompt in prompts))
-        self.assertIn("operator declined", output)
+        self.assertIn("chose to quit", output)
         self.assertFalse(executions)
 
     def test_locked_target_offers_no_override_and_keeps_diagnostics_only(self):
@@ -83,7 +85,7 @@ class ExceptionUI084Tests(unittest.TestCase):
         self.assertIn("Diagnostic information only", output)
         self.assertFalse(executions)
 
-    def test_no_or_enter_stops_without_a_hidden_limited_run(self):
+    def test_no_or_enter_requires_confirmed_quit_without_a_hidden_limited_run(self):
         for scenario in ("diagnostic-gap", "diagnostic-command-gap"):
             for answer in ("", "no", "n"):
                 with self.subTest(scenario=scenario, answer=answer):
@@ -94,7 +96,27 @@ class ExceptionUI084Tests(unittest.TestCase):
                     self.assertEqual(len(decision), 1)
                     self.assertIn("No (Enter)", decision[0])
                     self.assertFalse(any(p.startswith("Start this procedure") for p in prompts))
+                    self.assertEqual(sum(p.startswith("Quit this run") for p in prompts), 1)
                     self.assertEqual(self.approved_configs, [])
+
+    def test_repeated_enter_returns_to_scope_without_quitting_or_approving(self):
+        script = (("Continue with these changes", ""), ("Quit this run", ""),
+                  ("Continue with these changes", ""), ("Quit this run", ""),
+                  ("Continue with these changes", "no"), ("Quit this run", "yes"))
+        code, prompts, output, executions = self.journey("diagnostic-gap", script)
+        self.assertEqual(code, 130, output)
+        self.assertFalse(executions)
+        self.assertEqual(sum(p.startswith("Continue with these changes") for p in prompts), 3)
+        self.assertEqual(sum(p.startswith("Quit this run") for p in prompts), 3)
+
+    def test_ctrl_c_pause_can_return_to_the_same_scope_then_approve_once(self):
+        script = (("Continue with these changes", KeyboardInterrupt()),
+                  ("Quit this run", ""), ("Continue with these changes", "yes"))
+        code, prompts, output, executions = self.journey("diagnostic-gap", script)
+        self.assertEqual(code, 3, output)
+        self.assertEqual(len(executions), 1)
+        self.assertGreater(executions[0][0].full_written_bytes, 0)
+        self.assertFalse(any(p.startswith("Start this procedure") for p in prompts))
 
     def test_one_yes_starts_host_work_without_another_start_or_typed_confirmation(self):
         for scenario in ("diagnostic-gap", "diagnostic-command-gap"):
@@ -116,7 +138,7 @@ class ExceptionUI084Tests(unittest.TestCase):
                 self.assertEqual(output.count("Procedure for this drive"), 1)
                 self.assertIn("Erases existing partitions and data", output)
                 self.assertIn("Missing health evidence still prevents PASS", output)
-                self.assertIn("HOLD INCOMPLETE", output)
+                self.assertEqual(outcome.verdict, "HOLD INCOMPLETE")
                 record = self.approved_configs[0].exceptions[0]
                 self.assertEqual(record["confirmation_method"], "yes-no")
                 self.assertEqual(record["confirmation"], "yes")

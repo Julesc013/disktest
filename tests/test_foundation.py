@@ -143,10 +143,10 @@ class QuestionTests(unittest.TestCase):
             with self.assertRaises(dc.Back):
                 self.ui.question("Profile", "read")
 
-    def test_eof_and_interrupt_cancel(self):
-        for error in (EOFError, KeyboardInterrupt):
-            with self.subTest(error=error):
-                with mock.patch("builtins.input", side_effect=error):
+    def test_eof_stops_and_interrupt_requires_explicit_quit(self):
+        for answers in ([EOFError()], [KeyboardInterrupt(), "yes"]):
+            with self.subTest(answers=answers):
+                with mock.patch("builtins.input", side_effect=answers):
                     with self.assertRaises(dc.Cancelled):
                         self.ui.question("Continue", "no")
 

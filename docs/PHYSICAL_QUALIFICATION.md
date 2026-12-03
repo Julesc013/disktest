@@ -32,7 +32,7 @@ Record the selected temperature setting for each test. In 0.8.5 it defaults off;
 
 Retain the complete native baseline and final reports, fresh self-test completion evidence, full exact-byte accounting and persistence results. Record any investigation, fallback, missing evidence, thermal hold or operator action. Do not combine different drives' records into one result.
 
-For a naturally encountered diagnostic gap, record supported alternative-query results and the independent identity, geometry, ownership, required security and current-activity observations. Confirm that **No or Enter** at scoped continuation stops without starting the proposed work, and that one explicit Yes enables only the displayed host scope without a second Start question. Exercise the Enter-only completed-stage pause separately from approval. Missing required health must remain a final HOLD. A later changed fault must stop using the old attestation. Do not create unsafe physical faults merely to reproduce the synthetic negative cases.
+For a naturally encountered diagnostic gap, record supported alternative-query results and the independent identity, geometry, ownership, required security and current-activity observations. Confirm that **No or Enter** at scoped continuation starts no proposed work and opens the quit question; No/Enter there must return to the same pending decision. One explicit Yes at continuation enables only the displayed host scope without a second Start question. Exercise the Enter-only completed-stage pause separately from approval. Missing required health must remain a final HOLD. A later changed fault must stop using the old attestation. Do not create unsafe physical faults merely to reproduce the synthetic negative cases.
 
 ## 4. Required representative cases
 
@@ -64,9 +64,11 @@ Try a second invocation against the same physical disk through its other aliases
 
 During a long read/write, press Ctrl+C once. The status must describe the actual operation and pause semantics. Resume must retain the same validated worker and continue its count, with a fresh safety check. During a firmware self-test, the UI must say that firmware may continue. During a metadata/flush boundary, the UI must not pretend that the underlying operation has paused when it has not.
 
-Exercise skip and cancel on expendable targets. Confirm the worker and descendants have stopped before any conflicting command or lock release, partial work receives no complete coverage credit, and necessary persistence is handled or reported unresolved. An uninterruptible kernel task may outlive signals; retain ownership and isolate the bench until its actual exit is established. Do not force-clear its lock and reuse that disk.
+Exercise skip and confirmed quit on expendable targets. Repeated Ctrl+C must retain the controls; repeated Enter must neither resume a paused operation nor quit it without an explicit Yes at the appropriate question. Confirm the worker and descendants have stopped before any conflicting command or lock release, partial work receives no complete coverage credit, and necessary persistence is handled or reported unresolved. An uninterruptible kernel task may outlive signals; retain ownership and isolate the bench until its actual exit is established. Do not force-clear its lock and reuse that disk.
 
 Controlled target disconnect/replacement tests belong only on hardware and connectors approved for hotplug. Otherwise use the synthetic replacement test and mark physical hotplug behavior unqualified. A replacement at the same device letter must never inherit the previous disk's approval. After unexpected loss, preserve the failure record and start a fresh audited session after resolving the physical problem; no destructive crash resume.
+
+For [saved-settings recovery](RUN_RECOVERY.md), record the enabled off-target log and sidecar, its age/stage display, and fresh identity/policy observations. Declining restoration keeps current selections; accepting it must still require a newly reviewed procedure. Confirm no old stage or coverage is credited, including an interrupted write. This is a fresh full run; do not assert physical byte-offset resume from the software-only recovery tests.
 
 ## 6. Output and evidence checks
 

@@ -93,7 +93,10 @@ def verify_startup_captures(root, version, source_hash, require):
              'diagnostic-gap-default', 'diagnostic-exception', 'diagnostic-exception-narrow',
              'diagnostic-exception-declined', 'diagnostic-exception-cancelled',
              'locked-exception-unavailable', 'diagnostic-command-exception',
-             'diagnostic-exception-eof', 'step-pauses', 'diagnostic-safe-limited'}.issubset(case_names),
+             'diagnostic-exception-eof', 'step-pauses', 'diagnostic-safe-limited',
+             'hdd-60x30', 'hdd-100x50', 'quit-enter-default', 'quit-interrupt-return',
+             'diagnostic-exception-60x30', 'recovery-settings-accepted',
+             'recovery-settings-declined'}.issubset(case_names),
             'Terminal matrix covers ordinary startup, advanced navigation, terminal modes and scoped exception decisions')
     artifact_check(capture['gallery'])
     summary = capture['summary']
@@ -232,14 +235,14 @@ def verify(root, suite_report=None):
                  'test_methods_run': report['test_methods_run'], 'skips': report['skips']}
 
     cases = ((['--version'], 0, 'disktest ' + version),
-             (['--simulate', 'sata-hdd'], 0, 'PASS'),
-             (['--simulate', 'sata-ssd'], 0, 'PASS'),
-             (['--simulate', 'hpe-hdd'], 0, 'PASS'),
+             (['--simulate', 'sata-hdd'], 0, 'Required tests completed'),
+             (['--simulate', 'sata-ssd'], 0, 'Required tests completed'),
+             (['--simulate', 'hpe-hdd'], 0, 'Required tests completed'),
              (['--simulate', 'encrypted-layout', '--plan-only'], 0, 'PLAN ONLY: no test'),
-             (['--simulate', 'hot-hdd'], 0, 'PASS'),
+             (['--simulate', 'hot-hdd'], 0, 'Required tests completed'),
              (['--simulate', 'hot-hdd', '--max-temperature', '55', '--cooldown-seconds', '0'],
-              3, 'HOLD INCOMPLETE'),
-             (['--simulate', 'nvme-temperature'], 3, 'HOLD INCOMPLETE'))
+              3, 'Testing incomplete: temperature needs attention'),
+             (['--simulate', 'nvme-temperature'], 3, 'Testing incomplete: temperature needs attention'))
     runs = []
     for options, expected_code, expected in cases:
         options = list(options)

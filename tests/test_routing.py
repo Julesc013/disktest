@@ -254,7 +254,7 @@ class PolicyValidationTests(unittest.TestCase):
             with contextlib.redirect_stdout(out), mock.patch.object(dc.Probe, "discover", side_effect=AssertionError("device touched")):
                 code = dc.main(["--device", "/dev/not-opened", "--policy-file", str(path), "--yes", "--color", "never"])
             self.assertEqual(code, 2)
-            self.assertIn("before any device command", out.getvalue())
+            self.assertIn("No device command was issued", " ".join(out.getvalue().split()))
 
 
 class RoutingCLITests(unittest.TestCase):
@@ -302,7 +302,9 @@ class RoutingCLITests(unittest.TestCase):
             code = dc.main(["--simulate", "sata-hdd", "--interactive", "--color", "never"])
         self.assertEqual(code, 130)
         self.assertIn("SIGTERM", output.getvalue())
-        self.assertIn("FINAL CONCLUSION", output.getvalue())
+        self.assertIn("\nResult\n", output.getvalue())
+        self.assertIn("Why:", output.getvalue())
+        self.assertIn("Next:", output.getvalue())
         self.assertEqual(signal.getsignal(signal.SIGTERM), before)
 
 

@@ -8,21 +8,37 @@ later changes.
 
 - Replace the interactive exception sequence with one concise continuation
   decision: show the condition, changed operations and consequences, then ask
-  Yes/No. Yes approves and starts that exact scope; No or Enter stops.
+  Yes/No. Yes approves and starts that exact scope; No or Enter grants nothing
+  and opens a separate quit question.
 - Remove the numeric offer for a single eligible condition, separate risk
   acknowledgement, reference/reason entry, typed target confirmation and repeated
   Start from the interactive continuation path.
 - Record the actual Yes/No approval method and bind it to the verified target,
   plan and original diagnostic observations. Keep the explicit structured
   `--exception` contract for existing argument-mode callers.
+- Escape line breaks and tabs in automatically recorded exception reasons,
+  so wrapped native diagnostics do not cause a false continuation refusal.
+  Preserve the complete original diagnostic evidence and its approval binding.
 - Use consistent binary questions with a visible Enter default and `y`/`n`
   aliases. Work-order and physical-target confirmation default to No; an
   unresolved work-order check no longer needs a separate Unsure choice.
 - Make optional completed-stage pauses wait for Enter to resume the approved
-  plan. Stopping, current-state rechecks and incomplete-result accounting remain
-  available at their existing boundaries.
+  plan. Keep Ctrl+C controls open through repeated interruptions, and default
+  **Quit this run?** to No so declining to quit returns to the pending decision.
+  Retain worker containment, current-state rechecks and incomplete coverage.
 - Use compact labels, spacing and semantic emphasis for decisions, retaining
   clear erasure and missing-coverage consequences on narrow and plain terminals.
+  Cap program-composed output at 100 columns and show bounded native excerpts
+  in normal display mode while retaining independently selected log detail.
+- End final screens with **Result / Why / Next**, including a concrete cause
+  and case-specific next action. Keep canonical audit dispositions and exit
+  codes unchanged.
+- Save bounded private settings-recovery records beside enabled logs, with
+  atomic supervised writes and exact observed target/policy matching. Offer
+  recent matching records from the selected directory, or review a specific
+  record through interactive `--recover PATH`. Restore selections into a new
+  approved procedure; never import old coverage, exceptions or write offsets.
+  With logging off, explicitly report that saved recovery is unavailable.
 - Regenerate actual terminal interactions and their source-bound capture
   evidence for the revised flow; retain the complete regression/release gates.
 

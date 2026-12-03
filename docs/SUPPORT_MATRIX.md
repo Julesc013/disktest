@@ -11,7 +11,7 @@ This matrix describes the software implemented in 0.8.5. **Physical qualificatio
 | Operator interfaces | Interactive review, explicit command-line invocation, plan-only review, target-free doctor, synthetic demonstration | No GUI, remote array orchestration or automatic package installation |
 | Configuration | Typed optional preferences and restrictive, source-labelled JSON policy | Preferences cannot persist approval, target identity, exceptions or destructive consent; policy cannot add native commands or override hard gates |
 | Concurrency | Separate independent-device processes; cooperative local endpoint, identity and relevant controller ownership | No remote fencing or global HBA queue/power/thermal/bandwidth scheduler; actual safe concurrency is a bench measurement |
-| Evidence | Exact command results, recorded provenance, optional independent logs, separate required/completed coverage and source-bound release reports | Command metadata is not cryptographic executable attestation; unknown versions remain unknown; logs do not authorize crash resume |
+| Evidence | Exact command results, recorded provenance, optional independent logs and settings-recovery sidecars, separate required/completed coverage and source-bound release reports | Command metadata is not cryptographic executable attestation; unknown versions remain unknown; saved records do not authorize crash resume or import old completion |
 
 ## Device and connection paths
 
@@ -44,7 +44,7 @@ The program uses capability and observed endpoint conditions rather than assumin
 | Full zero write | Exact accepted and persisted bytes are accounted separately | Independent readback, secure sanitization or hidden-media coverage |
 | Full read | One exact read stream; a supported asynchronous engine may use an equivalent read-only fallback | Full payload write, independently measured optimal queue depth or parallel segmented reads |
 | Optional discard | Exact approved range through the existing `blkdiscard` contract, no outward rounding or forced alternative | Sanitization, automatic SCSI UNMAP/NVMe DSM retry or proof of physical zeroes |
-| Interruption | Owned-worker pause/resume where possible; truthful boundary/firmware semantics; quiescence before conflicting work | Guaranteed kernel D-state exit, destructive rollback or automatic crash resume |
+| Interruption | Owned-worker pause/resume where possible; confirmed quit with a safe No default; truthful boundary/firmware semantics; quiescence before conflicting work; matching saved settings for a fresh approved run | Guaranteed kernel D-state exit, destructive rollback, automatic crash resume or carrying old coverage into a new run |
 
 ## Release evidence and acceptance
 

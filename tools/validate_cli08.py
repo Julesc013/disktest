@@ -41,6 +41,32 @@ EXPECTED = {
     'diagnostic-gap': (3, 'HOLD INCOMPLETE'),
     'diagnostic-command-gap': (3, 'HOLD INCOMPLETE'),
 }
+RESULT_LABELS = {
+    'PASS': 'Required tests completed',
+    'FAIL DRIVE': 'Drive failed required checks',
+    'STOPPED UNSAFE': 'Testing stopped: target safety needs attention',
+    'TRANSFER': 'Testing needs a compatible system',
+    'HOLD': 'Diagnostics collected; testing is still required',
+    'HOLD CONNECTION': 'Testing incomplete: connection needs attention',
+    'HOLD INCOMPLETE': 'Not qualified for release',
+    'HOLD INCOMPLETE — INTERRUPTED': 'Testing interrupted; coverage is incomplete',
+    'HOLD INCOMPLETE — THERMAL': 'Testing incomplete: temperature needs attention',
+}
+
+
+def emitted_synthetic_commands(buffer):
+    """Rejoin wrapped command continuations before checking forbidden effects."""
+    commands, current = [], None
+    for line in buffer.splitlines():
+        match = re.search(r'CMD \[SYNTHETIC\]\s+(.*)', line)
+        if match:
+            current = match[1]
+            commands.append(current)
+        elif current is not None and re.match(r'^\s{2,}\S', line):
+            commands[-1] += ' ' + line.strip()
+        else:
+            current = None
+    return commands
 
 
 def sha(path):
@@ -83,11 +109,14 @@ def check_cli_result(name, returncode, buffer):
     if name not in EXPECTED or type(returncode) is not int or not isinstance(buffer, str):
         return False
     expected_code, expected_text = EXPECTED[name]
-    ok = (returncode == expected_code and 'FINAL CONCLUSION — ' + expected_text in buffer
+    card = re.split(r'\nResult\n-+\n', buffer)[-1]
+    compact_card = re.sub(r'\s+', ' ', card)
+    ok = (returncode == expected_code and card != buffer
+          and RESULT_LABELS[expected_text] in compact_card and 'Why:' in card and 'Next:' in card
           and 'Traceback' not in buffer and 'SYNTHETIC' in buffer)
     if name in ('unknown-media', 'encrypted-layout', 'inactive-member', 'diagnostic-gap',
                 'diagnostic-command-gap'):
-        emitted = [line for line in buffer.splitlines() if 'CMD [SYNTHETIC]' in line]
+        emitted = emitted_synthetic_commands(buffer)
         ok = ok and not any('parted ' in line or 'wipefs --all' in line or '--rw=write' in line
                             or 'dd if=/dev/zero' in line or 'blkdiscard ' in line for line in emitted)
         if name == 'diagnostic-gap':

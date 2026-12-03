@@ -10,7 +10,7 @@ class BoundaryPauseInputTests(unittest.TestCase):
         self.addCleanup(session.close)
         session.wait('Firmware activity continues.')
         session.answer('nonsense')
-        session.wait('Choose resume [Enter/r]')
+        session.wait('Choose Yes or No; Enter means No.')
         return session
 
     def test_invalid_boundary_answer_can_be_corrected_to_resume(self):
@@ -28,7 +28,9 @@ class BoundaryPauseInputTests(unittest.TestCase):
     def test_invalid_boundary_answer_can_be_corrected_to_cancel(self):
         session = self.session()
         session.answer('c')
-        session.wait('Cancelled: Operator cancelled the procedure', deadline=2)
+        session.wait('Quit this run?')
+        session.answer('yes')
+        session.wait('OperatorQuit: Operator confirmed quit at a safe boundary', deadline=2)
         self.assertNotIn('RESUME_CHECK_OK', session.text)
 
 

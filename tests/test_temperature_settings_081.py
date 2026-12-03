@@ -64,7 +64,8 @@ class TemperatureSettingsTests(unittest.TestCase):
                     code, output, prompts, runners = invoke(["--simulate", "sata-hdd", "--plan-only",
                         "--no-log", "--color", "never", "--preferences-file", str(path)])
                 self.assertEqual(code, 2)
-                self.assertIn("PREFERENCES HOLD", output)
+                self.assertIn("saved preferences need attention", output)
+                self.assertIn("Why:", output)
                 self.assertEqual(runners, [])
                 self.assertEqual(prompts, [])
 
@@ -80,7 +81,8 @@ class TemperatureSettingsTests(unittest.TestCase):
                     code, output, prompts, runners = invoke(["--simulate", "sata-hdd", "--plan-only",
                                                            "--no-log", "--color", "never"])
                 self.assertEqual(code, 2)
-                self.assertIn("CONFIGURATION HOLD", output)
+                self.assertIn("configuration needs attention", output)
+                self.assertIn("Why:", output)
                 self.assertEqual(runners, [])
 
     def test_none_in_typed_config_is_the_explicit_auto_representation(self):

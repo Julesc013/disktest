@@ -14,7 +14,7 @@ Settings are grouped under unnumbered **Test coverage**, **Run controls** and **
 
 The root numbers remain stable across device classes. Entry 4 is **Additional full reads** for an HDD and **Full-read performance** for an SSD. Entry 5 appears only for the SSD procedure; HDD and restricted procedures omit the inapplicable discard control without renumbering the other settings. Entry 8 opens a timing and diagnostic limits submenu: select one field rather than answering a sequence of unrelated questions. SSD read-engine/depth settings also use a submenu. Submenus use **0 / Enter / back** to return one level; the individual-step editor also accepts the retained `done` alias.
 
-Binary decisions consistently show **Yes / No**, identify the Enter default and accept `y` / `n`. The scoped continuation question is **Continue with these changes**; its No default is shown as **No (Enter)**. Work-order confirmation uses No when any check is unresolved; it does not offer a separate Unsure action with the same outcome. Approval questions default to No. Preference editors retain their current value as the default. Optional stage pauses are acknowledgements: press Enter when ready to resume, or stop to end the run.
+Binary decisions consistently show **Yes / No**, identify the Enter default and accept `y` / `n`. The scoped continuation question is **Continue with these changes**; its No default is shown as **No (Enter)**. Work-order confirmation uses No when any check is unresolved; it does not offer a separate Unsure action with the same outcome. Approval questions default to No. Declining work-order, Start or continuation approval asks **Quit this run?**, also default No: declining to quit returns to the pending decision without approving work. Preference editors retain their current value as the default. Optional stage pauses are acknowledgements: press Enter when ready to resume; q or Ctrl+C opens quit controls.
 
 After one edit, the menu echoes the changed setting instead of flooding the screen with every setting again. Type `menu` to show the full list. Leaving settings unchanged does not repeat the complete plan; the Start prompt accepts `plan` when it is useful to see it again. Each parameter has contextual help and is validated before applying the change, including cross-field and step-local combinations.
 
@@ -24,10 +24,12 @@ A test-setting change refreshes the plan and invalidates applicable approval; a 
 
 | Setting | Default | Meaning |
 |---|---|---|
-| Start / scoped continuation | `no` | Yes approves the displayed procedure; No or Enter stops. |
+| Start / scoped continuation | `no` | Yes approves the displayed procedure; No or Enter opens the quit question without starting work. |
+| Quit this run? | `no` | Yes quits safely; No or Enter returns to the pending decision or Resume controls. |
+| Reuse saved settings | `no` | Yes restores validated selections for a fresh procedure; No or Enter keeps current selections. Neither answer starts a test. |
 | Pause after stages | Off | When enabled, Enter resumes the already approved plan after a completed stage; no additional Yes is needed. |
-| File logging | Off / ask in wizard | No log file without selection. |
-| Display detail | `normal` | Key native SMART evidence and final command results, compact decisions and progress. |
+| File logging | Off / ask in wizard | No log or saved recovery without selection. Enabled logging also permits a private settings-recovery record beside the log. |
+| Display detail | `normal` | Bounded native evidence, compact decisions and progress; program-composed output fits within 100 columns. |
 | File detail when logging | `debug` | Structured evidence and repeated probes retained independently of display. |
 | Color / progress | `auto` | Semantic ANSI foreground emphasis and one live progress row on supported terminals; readable plain fallback. |
 | Self-test | `short` | Fresh supported short test. Long tests require selection or policy/job need. |
@@ -35,7 +37,7 @@ A test-setting change refreshes the plan and invalidates applicable approval; a 
 | SSD full coverage | One complete logical read plus applicable samples | No default whole-device overwrite. |
 | Maximum sample / scratch | 1 GiB each | Clamped/aligned to the actual verified target/partition range. |
 | Final discard / detach | Off | Must be explicitly selected and independently eligible. |
-| Recovery | `auto` | Known alternatives and finite safe investigation; no reset, unlock, repair or ambiguous write retry. |
+| Diagnostic recovery | `auto` | Known alternatives and finite safe investigation; no reset, unlock, repair or ambiguous write retry. Distinct from saved-run `--recover PATH`. |
 | Diagnostic additional retries | 2, allowed 0–5 | Applies only where the code has a safe retry contract. |
 | SSD read engine | `auto` | Available validated `libaio`, otherwise synchronous `psync`; `io_uring` is explicit. |
 | Read queue depth | 0 = derive conservatively | Bounded to 1–64; synchronous path uses 1. Not an arbitrary multi-worker splitter. |
@@ -71,7 +73,21 @@ Only the exact decoded NVMe temperature-only critical flag follows this setting;
 
 These are native ANSI foreground roles, not hard-coded RGB backgrounds; the terminal chooses its palette. Every state also has text. Program emphasis does not rewrite the native SMART values. Native control bytes are escaped before display/logging, so a device string cannot inject terminal commands. The preview gallery supplies a dark terminal palette for illustration and records actual emitted colors.
 
-`readable` is the shortest display; `normal` is the default; `native` adds complete human-oriented diagnostic reports; `debug` adds structured replies and repeated probes. File levels are independent. `normal` and `native` file levels have the same human-output scope because files are not filtered by the terminal's compact diagnostic presentation.
+Program-composed output adapts to the terminal and is capped at 100 columns, including on wider terminals. `readable` is the shortest display; `normal` is the default and uses bounded native excerpts, retaining diagnostic context and stating when detail is omitted. `native` adds complete human-oriented diagnostic reports; `debug` adds structured replies and repeated probes. File levels are independent. `normal` and `native` file levels have the same human-output scope because files are not filtered by the terminal's compact diagnostic presentation.
+
+Final screens end with **Result / Why / Next**, after the detailed evidence, so the actionable conclusion remains visible. The cause and next action depend on the actual missing evidence, fault or specialist requirement. This presentation does not alter coverage, canonical audit dispositions or exit codes. When a settings-recovery record was saved, the conclusion names its path and states that fresh procedure approval is required; otherwise it states that recovery is off or unavailable.
+
+## Interruption and saved-run settings
+
+Ctrl+C opens or retains interruption controls. A paused operation asks **Resume this run**, default No. No or Enter opens **Quit this run?**; No or Enter there returns to Resume and does not restart work. Repeated Ctrl+C retains the controls. A confirmed quit must preserve worker containment and truthful incomplete coverage. Optional completed-stage pauses remain off by default; when enabled, Enter resumes the already approved procedure after current execution checks.
+
+When file logging is enabled, a private `.recovery.json` sidecar records selected settings and progress context at run start, before stages, after synchronized stage evidence and at finalization. The text log is preserved separately. An auxiliary recovery-file failure is reported without turning it into a drive failure; an existing primary-log or command-supervisor failure still blocks affected progression.
+
+Automatic discovery runs only for an interactive invocation without `--yes`, in the selected enabled log directory. It offers the newest valid matching unfinished record updated within 24 hours. The display includes its age and recorded stage. **Reuse these settings for a fresh run** defaults to No, keeping the current selections. Yes restores validated test/display selections and permitted step settings. No prior approvals, exceptions, command-backend observations, stage completion or byte coverage enter the new run.
+
+Use `--recover PATH` to select a specific record, including an older record; an interactive terminal is required. Stable identity, complete geometry, protection/security observations and the current independently loaded policy digest must match. The old policy path is never loaded from the record, and current full-write/full-read/full-compare requirements are not weakened. Fresh discovery, ownership, health, work-order checks and procedure approval still apply. A physical-label check already performed against the fresh target in this invocation can be retained; the record cannot supply it.
+
+With logging off, no recovery record is created and there is no automatic saved-run search. Same-process pause/resume can continue an owned operation; saved-run recovery starts a new procedure from its first selected stage. It never resumes a write offset or treats partial writes as completed. See [the run recovery guide](RUN_RECOVERY.md) for examples and file-validation boundaries. The existing `--recovery auto/ask/stop` controls bounded diagnostic investigation, not saved-session discovery.
 
 ## Individual steps
 
@@ -128,7 +144,9 @@ Recovery, execution permission and qualification are separate decisions. Support
 | **`H-INACTIVE-LAYOUT`** | Inactive, non-encrypted storage-member metadata, with current ownership and all hard restrictions established | Permits the specifically reviewed metadata/payload effects. It does not waive OEM/preservation rules or acceptance requirements. |
 | **`H-DIAGNOSTIC-EVIDENCE`** | An unchanged missing-health observation after supported recovery, with independent target identity, usable geometry, ownership, required security observations and current activity established | Permits only the host workload listed by the exception and resulting plan. Required missing health remains a qualification gap and produces HOLD. Firmware self-test, discard and removal are not authorized by this exception. |
 
-Interactive continuation is one decision after the work-order checks. The review shows the condition, why it restricts the normal procedure, the changes to selected operations and the remaining consequences. The target and any erasure effect remain visible. **Yes** grants the displayed scope and starts its reviewed plan; **No or Enter stops without starting the proposed work.** A single eligible case does not need a numeric menu, a separate risk question, an authority/reference entry or a typed serial. The approved choice is recorded as an interactive Yes/No decision, not as a typed confirmation or an authenticated company approval.
+Interactive continuation is one decision after the work-order checks. The review shows the condition, why it restricts the normal procedure, the changes to selected operations and the remaining consequences. The target and any erasure effect remain visible. **Yes** grants the displayed scope and starts its reviewed plan; **No or Enter grants nothing and opens the quit question.** Declining to quit returns to the same continuation decision. A single eligible case does not need a numeric menu, a separate risk question, an authority/reference entry or a typed serial. The approved choice is recorded as an interactive Yes/No decision, not as a typed confirmation or an authenticated company approval.
+
+The secondary `limited` action explicitly keeps the original permitted scope and returns to its ordinary Start question. For example, a safe full read can remain available without granting the proposed write exception. No or Enter at continuation does not select that different procedure. `plan`, `commands`, `settings`, `edit` and `investigate` remain review actions; reviewing or editing does not approve execution.
 
 The diagnostic contract can permit `prepare`, `front`, `filesystem`, `teardown`, `zero`, `compare`, `tail` and `read` only where each operation also passes ordinary OEM/site, geometry and dependency restrictions. It never makes all eight operations applicable to every drive. `short`, `long`, `discard` and `remove` do not inherit its permission. Complete `smartctl` absence remains a dependency hold: this continuation requires a bounded diagnostic response with independently matching target facts and verified current activity. Transport alone does not establish the native command set, and operator confidence cannot replace a required identity, security or activity observation. Existing security checks and continuity requirements remain in force; this release does not add complete SCSI/TCG security-state discovery.
 

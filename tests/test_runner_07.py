@@ -250,13 +250,14 @@ class InterruptPTYTests(unittest.TestCase):
 
     def test_cancel_stopped_worker_is_continued_only_to_terminate(self):
         s=self.session(duration=15);pid=s.ready();s.interrupt();s.wait('Worker state: paused');s.answer('c')
+        s.wait('Quit this run?');s.answer('yes')
         result=s.result();self.assertTrue(result['interrupted']);self.assertFalse(result['skipped'])
         self.assertFalse(dc.owned_group_states(pid))
 
     def test_repeated_ctrl_c_keeps_menu_and_worker(self):
         s=self.session(duration=1);s.ready();s.interrupt();s.wait('Worker state: paused');s.interrupt();s.wait('Still paused.')
         self.assertNotIn('Cancel requested',s.text)
-        s.answer('');self.assertFalse(s.result()['interrupted'])
+        s.answer('yes');self.assertFalse(s.result()['interrupted'])
 
     def test_quiet_probe_pause_menu_remains_visible(self):
         s=self.session(mode='boundary',duration=.5,setup='r.ui.quiet_depth=1')
@@ -265,7 +266,7 @@ class InterruptPTYTests(unittest.TestCase):
         end=time.monotonic()+3
         while not s.counter.exists() and time.monotonic()<end: s.drain(.02)
         self.assertTrue(s.counter.exists())
-        s.interrupt();s.wait('Resume [Enter/r]');s.answer('r');result=s.result()
+        s.interrupt();s.wait('Resume this run [Yes / No (Enter)]');s.answer('r');result=s.result()
         self.assertFalse(result['interrupted'])
 
     def test_metadata_pause_allows_command_to_finish_then_holds_result(self):
@@ -304,12 +305,12 @@ class InterruptPTYTests(unittest.TestCase):
 
     def test_invalid_choice_reprompts_without_restarting(self):
         s=self.session(duration=.8);s.ready();s.interrupt();s.wait('Worker state: paused');s.answer('nonsense')
-        s.wait('Choose resume [Enter/r]');s.answer('r');self.assertEqual(s.result()['returncode'],0)
+        s.wait('Choose Yes or No');s.answer('r');self.assertEqual(s.result()['returncode'],0)
         self.assertEqual(s.text.count('\r\nWORKER_READY '),1)
 
     def test_sigterm_outside_menu_cancels_no_prompt(self):
         s=self.session(duration=15);s.ready();os.kill(s.pid,signal.SIGTERM)
-        result=s.result();self.assertTrue(result['interrupted']);self.assertNotIn('Resume [Enter/r]',s.text)
+        result=s.result();self.assertTrue(result['interrupted']);self.assertNotIn('Resume this run',s.text)
 
     def test_firmware_boundary_explicitly_does_not_claim_pause(self):
         s=self.session(point=True);s.wait('Firmware activity continues.');s.interrupt();s.wait('Still paused.');s.answer('r');s.wait('POINT_RESULT')
@@ -319,7 +320,7 @@ class InterruptPTYTests(unittest.TestCase):
         setup='original_states=d.owned_group_states\ndef blocked(pgid):\n states=original_states(pgid)\n return ["D"] if states else []\nd.owned_group_states=blocked'
         s=self.session(duration=15,setup=setup);s.ready();s.interrupt();s.wait('Worker state: kernel-blocked')
         self.assertNotIn('Worker state: paused',s.text)
-        s.answer('c');self.assertTrue(s.result()['interrupted'])
+        s.answer('c');s.wait('Quit this run?');s.answer('yes');self.assertTrue(s.result()['interrupted'])
 
     def test_output_is_drained_while_boundary_menu_is_open(self):
         setup='print("DRAIN_EVIDENCE " + "x"*200000,flush=True)'
@@ -346,7 +347,7 @@ class RunnerSafetyTests(unittest.TestCase):
         ui=dc.UI('never',io.StringIO(),output='native');runner=dc.Runner(ui,heartbeat=0)
         code='import os,signal,time; print("ready",flush=True); os.kill(os.getppid(),signal.SIGINT); time.sleep(5)'
         result=runner.run([sys.executable,'-c',code])
-        self.assertTrue(result.interrupted);self.assertNotIn('Resume [Enter/r]',ui.stream.getvalue())
+        self.assertTrue(result.interrupted);self.assertNotIn('Resume this run',ui.stream.getvalue())
 
     def test_callback_failure_stops_worker_and_latches(self):
         runner=dc.Runner(dc.UI('never',io.StringIO(),output='native'),heartbeat=0)

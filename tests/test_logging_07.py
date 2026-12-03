@@ -239,7 +239,7 @@ class IsolatedLog07(unittest.TestCase):
         try:
             with mock.patch.object(dc.sys.stdin, 'isatty', return_value=True), \
                     mock.patch.object(log, '_io_notice'):
-                with self.assertRaises(dc.Cancelled):
+                with self.assertRaisesRegex(dc.SessionStopped, 'SIGTERM'):
                     log.write('unconfirmed termination evidence\n')
             self.assertTrue(log.failed)
             self.assertIsNone(log._worker_pid)

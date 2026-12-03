@@ -48,6 +48,8 @@ class OptionalEvidenceApprovalTests(unittest.TestCase):
                 return "quit" if len(devices) > 1 else ""
             if prompt.startswith("Does this model"):
                 return "yes"
+            if prompt.startswith("Quit this run"):
+                return "yes"  # Explicit end after the tested decline/navigation.
             if "work-order checks complete" in prompt:
                 return "yes"
             if prompt.startswith("Start this procedure"):

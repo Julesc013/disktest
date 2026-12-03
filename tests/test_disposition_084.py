@@ -18,7 +18,7 @@ class DiagnosticDispositionTests(unittest.TestCase):
                 self.assertEqual(out.verdict, "HOLD — DIAGNOSTICS ONLY")
                 self.assertEqual(dc.outcome_exit(out), 3)
                 self.assertFalse(engine.policy.transfer_required)
-                self.assertNotIn("Use the documented compatible specialist system", text)
+                self.assertNotIn("Testing needs a compatible system", text)
                 self.assertFalse(any(dc.command_effect(argv) != "observe" for argv in runner.history))
                 self.assertEqual(out.written_bytes, 0)
                 self.assertEqual(out.read_bytes, 0)
@@ -30,7 +30,13 @@ class DiagnosticDispositionTests(unittest.TestCase):
                 self.assertEqual(out.verdict, "TRANSFER — DIAGNOSTICS ONLY")
                 self.assertTrue(engine.policy.transfer_required)
                 self.assertEqual(dc.outcome_exit(out), 4)
-                self.assertIn("Use the documented compatible specialist system", text)
+                self.assertIn("Testing needs a compatible system", text)
+                self.assertIn("Why:", text)
+                self.assertIn("Next:", text)
+                route = {"emc-520": "Identify the exact array family",
+                         "sun-disk": "Identify the applicable Solaris or storage fixture",
+                         "scsi-8k-native": "validated native 8192-byte logical-sector backend"}[scenario]
+                self.assertIn(route, " ".join(text.split()))
                 self.assertFalse(any(dc.command_effect(argv) != "observe" for argv in runner.history))
 
     def test_unresolved_smart_command_is_not_a_specialist_route(self):

@@ -307,7 +307,9 @@ class EndToEndModelTests(unittest.TestCase):
                 self.assertFalse(result.verdict.startswith("PASS"))
                 self.assertTrue(result.failures)
                 self.assertFalse(any(row[0] == "dd" and "if=/dev/zero" in row for row in runner.history))
-                self.assertIn("FINAL CONCLUSION", runner.ui.stream.getvalue())
+                self.assertIn("\nResult\n", runner.ui.stream.getvalue())
+                self.assertIn("Why:", runner.ui.stream.getvalue())
+                self.assertIn("Next:", runner.ui.stream.getvalue())
 
     def test_discard_failure_is_not_hidden_as_a_successful_qualification(self):
         ex, runner, probe = execution("ssd", "discard-fault", disk(media="ssd"), discard=True)
@@ -414,12 +416,12 @@ class BoundaryTests(unittest.TestCase):
         self.assertEqual(ex.plan, original)
         self.assertEqual(probe.checks, 1)
 
-    def test_stop_while_waiting_cancels_immediately(self):
+    def test_stop_while_waiting_requires_explicit_quit(self):
         ex, runner, probe = execution()
-        with mock.patch("builtins.input", side_effect=["wait", "stop"]) as reader:
-            with self.assertRaises(dc.Cancelled):
+        with mock.patch("builtins.input", side_effect=["wait", "stop", "yes"]) as reader:
+            with self.assertRaises(dc.OperatorQuit):
                 ex.boundary("baseline")
-            self.assertEqual(reader.call_count, 2)
+            self.assertEqual(reader.call_count, 3)
 
     def test_back_reviews_existing_plan_and_does_not_rewrite_settings(self):
         ex, runner, probe = execution()
@@ -432,7 +434,7 @@ class BoundaryTests(unittest.TestCase):
         ex, runner, probe = execution("hdd")
         ex.config.step = True
         ex.config.recovery = "stop"
-        with mock.patch.object(dc.sys.stdin, "isatty", return_value=True), mock.patch("builtins.input", return_value="stop"):
+        with mock.patch.object(dc.sys.stdin, "isatty", return_value=True), mock.patch("builtins.input", side_effect=["stop", "yes"]):
             result = ex.execute()
         self.assertIn("INTERRUPTED", result.verdict)
         self.assertFalse(any(row[0] in ("dd", "parted", "mkfs.ext4", "wipefs") for row in runner.history))

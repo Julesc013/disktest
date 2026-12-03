@@ -49,12 +49,12 @@ The native harness requires its listed installed utilities and creates disposabl
 | Area | Preserve |
 |---|---|
 | Target identity | Exact identity and geometry, ownership checks, target-scoped leases, revalidation before effects |
-| Approval | Enter must not approve or expand a procedure; an optional completed-stage pause may use Enter to resume an already approved plan; changed plans invalidate prior approval |
+| Approval | Enter must not approve or expand a procedure; declining to quit returns to the pending decision; an optional completed-stage pause may use Enter to resume an already approved plan; changed plans invalidate prior approval |
 | Requirements | Skipping or losing required evidence must not create a PASS |
 | Commands | Code-owned builders and contracts; no arbitrary shell evaluation or executable policy actions |
-| Recovery | Bounded, justified alternatives; no automatic retry of an ambiguous partial mutation |
+| Recovery | Bounded, justified alternatives; saved settings enter a fresh procedure with no inherited authority or coverage; no automatic retry of an ambiguous partial mutation |
 | Evidence | Missing values remain unknown; history, new observations, and target attribution stay distinct |
-| Interface | Words accompany color; readable narrow/plain terminals; navigation is separate from editable settings |
+| Interface | Words accompany color; readable narrow/plain terminals with program output capped at 100 columns; Result / Why / Next; repeated Ctrl+C retains controls; navigation is separate from editable settings |
 | Packaging | Runtime version, tag, source, documented changes, and packaged bytes agree |
 
 Interface-only changes should demonstrate their actual emitted output. Use the real simulator or terminal capture harness; label synthetic hardware and avoid hand-written output presented as an executed session. Retain destructive effects and required-coverage warnings when shortening text.

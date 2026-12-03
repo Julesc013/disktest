@@ -45,6 +45,16 @@ class ProfileBoundaryTests(unittest.TestCase):
         text = "SYNTHETIC " + " ".join(case["required"]) + "\nCMD [SYNTHETIC] dd"
         self.assertFalse(profile.validate_output(case, row, text, "")["plan_did_not_execute"])
 
+    def test_baseline_and_current_use_their_own_explicit_result_contracts(self):
+        case = profile.CASES[0]
+        row = {"actual_exit": 0, "timed_out": False, "output_complete": True}
+        historical = "SYNTHETIC " + " ".join(case["baseline_required"])
+        current = "SYNTHETIC " + " ".join(case["required"])
+        self.assertTrue(all(profile.validate_output(case, row, historical, "", variant="baseline").values()))
+        self.assertFalse(profile.validate_output(case, row, historical, "")["expected_disposition_and_coverage"])
+        self.assertTrue(all(profile.validate_output(case, row, current, "").values()))
+        self.assertFalse(profile.validate_output(case, row, current, "", variant="baseline")["expected_disposition_and_coverage"])
+
     def test_baseline_ref_cannot_inject_git_options_or_revision_paths(self):
         with mock.patch.object(profile.subprocess, "check_output") as query:
             for value in ("--help", "v0.8.2:other.py", "v0.8.2^{tree}", "x; touch thing", ""):
@@ -111,7 +121,8 @@ class ProfileReceiptTests(unittest.TestCase):
         scenario = argv[argv.index("--simulate") + 1]
         case = next(item for item in profile.CASES if item["scenario"] == scenario and
                     item["plan_only"] == ("--plan-only" in argv))
-        stdout = "SYNTHETIC " + " ".join(case["required"])
+        required = case.get("baseline_required", case["required"]) if Path(argv[3]).parent.name == "baseline" else case["required"]
+        stdout = "SYNTHETIC " + " ".join(required)
         row = {"actual_exit": case["exit"], "timed_out": False, "output_complete": True,
                "wall_seconds": .75, "user_cpu_seconds": .25, "system_cpu_seconds": .25,
                "cpu_seconds": .5, "peak_rss_kib": 512,

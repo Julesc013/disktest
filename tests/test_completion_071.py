@@ -239,9 +239,12 @@ class CompletionPresentationAndSettingsTests(unittest.TestCase):
         exe.outcome.required_missing = ["read"]
         exe.summary()
         output = exe.ui.stream.getvalue()
-        self.assertLess(output.index("Stage results"), output.index("FINAL CONCLUSION"))
-        self.assertLess(output.index("Evidence"), output.index("FINAL CONCLUSION"))
-        self.assertIn("Not qualified yet", output[output.index("FINAL CONCLUSION"):])
+        result = output.rindex("\nResult\n")
+        self.assertLess(output.index("Stage results"), result)
+        self.assertLess(output.index("Evidence"), result)
+        self.assertIn("Not qualified for release", output[result:])
+        self.assertIn("Why:", output[result:])
+        self.assertIn("Next:", output[result:])
 
     def test_recorded_command_time_does_not_sum_argv_history_as_results(self):
         exe, runner, probe = execution()

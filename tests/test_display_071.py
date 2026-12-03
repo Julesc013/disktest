@@ -192,7 +192,7 @@ class SemanticPTYTests(unittest.TestCase):
                 self.assertIn('AUDITED-IDENTITY', out)
                 self.assertIn('\x1b[1;32mVerified range complete', out)
                 self.assertNotIn('\x1b[2J', out)
-                self.assertEqual(ui.width, 120)
+                self.assertEqual(ui.width, 100)
             finally:
                 terminal.close()
 
@@ -227,8 +227,10 @@ class SemanticPTYTests(unittest.TestCase):
                 process.kill(); process.wait(timeout=5)
         text = bytes(output).decode('utf-8')
         self.assertIn('\x1b[1;31mErases existing partitions', text)
-        self.assertIn('FINAL CONCLUSION', text)
-        self.assertIn('PASS — PROCEDURE COMPLETED', text)
+        self.assertIn('Required tests completed', text)
+        self.assertIn('Why:', text)
+        self.assertIn('Next:', text)
+        self.assertIn('Every required check in this procedure completed successfully.', text)
         self.assertNotIn('Traceback', text)
 
 

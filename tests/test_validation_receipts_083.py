@@ -21,6 +21,7 @@ with mock.patch.object(sys, "path", [str(ROOT / "tools")] + sys.path):
     from assemble_validation import ReceiptError, contained, expected_inputs, read_json, validate_suite, validate_cli, validate_archive
     import assemble_validation as assembly
     from build_release import build_release
+    from validate_cli08 import check_cli_result
 
 
 class TestMethodReceipts(unittest.TestCase):
@@ -166,7 +167,8 @@ class ReleaseEvidenceGateTests(unittest.TestCase):
     def cli_fixture(self):
         (self.root / "tools/validate_cli08.py").write_text("# Explicit receipt parser fixture\n")
         buffer = self.root / "medium-error.txt"
-        buffer.write_text("SYNTHETIC\nFINAL CONCLUSION — FAIL DRIVE\n")
+        buffer.write_text("SYNTHETIC\nResult\n------------\nDrive failed required checks\n"
+                          "  Why: Recorded fixture media error\n  Next: Keep the drive out of service\n")
         row = {"scenario": "medium-error", "argv": ["python", "fixture.py", "--simulate", "medium-error"],
                "expected_exit": 2, "actual_exit": 2, "expected_disposition": "FAIL DRIVE", "status": "passed",
                "buffer": buffer.name, "bytes": buffer.stat().st_size,
@@ -191,12 +193,21 @@ class ReleaseEvidenceGateTests(unittest.TestCase):
             report["cases"][0]["argv"][-1] = "sata-hdd"
             with self.assertRaises(ReceiptError):
                 validate_cli(report, self.root, self.root, "a" * 64, "3.12")
+
             report["cases"][0]["argv"][-1] = "medium-error"
-            buffer.write_text("SYNTHETIC\nFINAL CONCLUSION — PASS\n")
+            buffer.write_text("SYNTHETIC\nResult\n------------\nRequired tests completed\n"
+                              "  Why: All required checks completed\n  Next: Review the work order\n")
             report["cases"][0].update(bytes=buffer.stat().st_size,
                                       buffer_sha256=hashlib.sha256(buffer.read_bytes()).hexdigest())
             with self.assertRaisesRegex(ReceiptError, "contradicts"):
                 validate_cli(report, self.root, self.root, "a" * 64, "3.12")
+
+    def test_wrapped_command_cannot_hide_a_writer_in_a_read_only_cli_receipt(self):
+        card = ("SYNTHETIC\nResult\n------------\nNot qualified for release\n"
+                "  Why: Encrypted layout preserved\n  Next: Ask the data owner\n")
+        self.assertTrue(check_cli_result("encrypted-layout", 3, card))
+        wrapped = "[12:34:56] CMD [SYNTHETIC] dd\n               if=/dev/zero of=/dev/SYNTHETIC\n"
+        self.assertFalse(check_cli_result("encrypted-layout", 3, wrapped + card))
 
     def test_duplicate_json_fields_are_not_silently_overwritten(self):
         path = self.root / "ambiguous.json"

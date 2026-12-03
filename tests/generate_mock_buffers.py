@@ -126,7 +126,8 @@ PROMPT_LABEL = re.compile(
     r"Are all these work-order checks complete|Start this procedure|"
     r"Collect the diagnostic information above|Setting|"
     r"After [a-z0-9_-]+: (?:continue, wait or stop|press Enter to continue)|Ready to resume|"
-    r"Continue with these changes|Run one read-only recheck|Select the device again(?: or stop)?"
+    r"Continue with these changes|Run one read-only recheck|Select the device again(?: or stop)?|"
+    r"Quit this run\??|Resume this run|Reuse these settings for a fresh run"
 )
 
 

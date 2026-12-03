@@ -109,17 +109,19 @@ class ApprovedStepPauseTests(unittest.TestCase):
         with mock.patch("builtins.input", side_effect=["yes", "no", ""]) as question:
             self.assertIsNone(ui.pause())
         self.assertEqual(question.call_count, 3)
-        self.assertEqual(output.getvalue().count("Press Enter to continue; q stops."), 2)
+        self.assertEqual(output.getvalue().count("Press Enter to continue; q or Ctrl+C opens quit controls."), 2)
 
     def test_pause_stop_and_input_loss_do_not_resume(self):
         for answer in ("q", "quit", "stop", "exit", KeyboardInterrupt(), EOFError()):
             with self.subTest(answer=answer):
                 log = MemoryLog()
                 ui = dc.UI("never", io.StringIO(), log=log)
-                with mock.patch("builtins.input", side_effect=[answer]) as question, self.assertRaises(dc.Cancelled):
+                answers = [answer] if isinstance(answer, EOFError) else [answer, "yes"]
+                with mock.patch("builtins.input", side_effect=answers) as question, self.assertRaises(dc.Cancelled):
                     ui.pause()
-                self.assertEqual(question.call_count, 1)
-                self.assertEqual(len(log.rows), 1)
+                self.assertEqual(question.call_count, len(answers))
+                self.assertTrue(any("Quit this run?" in prompt.args[0] for prompt in question.call_args_list)
+                                or isinstance(answer, EOFError))
 
     def test_pause_back_returns_to_review_without_resuming(self):
         ui = dc.UI("never", io.StringIO())

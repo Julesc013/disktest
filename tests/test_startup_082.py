@@ -43,12 +43,16 @@ class StartupTests(unittest.TestCase):
         self.assertNotIn("8 Return", output)
 
     def test_group_headings_are_not_numbered_and_menu_fits_80_by_24(self):
-        _, output, prompts = self.menu(["0"])
-        self.assertEqual(re.findall(r"^\s+(\d+)\s+", output, re.M),
-                         [str(n) for n in range(1, 14)] + ["0"])
-        for heading in ("TEST COVERAGE", "RUN CONTROLS", "OUTPUT"):
-            self.assertIn("\n" + heading + "\n", output)
-        self.assertLessEqual(len(output.splitlines()) + len(prompts), 24)
+        for scenario in ("sata-hdd", "sata-ssd", "hpe-hdd", "hpe-unknown-defects"):
+            with self.subTest(scenario=scenario):
+                _, output, prompts = self.menu(["0"], scenario=scenario)
+                expected = [str(n) for n in range(1, 14)
+                            if n != 5 or scenario == "sata-ssd"] + ["0"]
+                self.assertEqual(re.findall(r"^\s+(\d+)\s+", output, re.M), expected)
+                self.assertEqual("Final SSD discard" in output, scenario == "sata-ssd")
+                for heading in ("TEST COVERAGE", "RUN CONTROLS", "OUTPUT"):
+                    self.assertIn("\n" + heading + "\n", output)
+                self.assertLessEqual(len(output.splitlines()) + len(prompts), 24)
 
     def test_coverage_change_requires_a_fresh_order_check_and_start_approval(self):
         config = dc.Config(job_check="yes", allow_destructive=True,

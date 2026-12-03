@@ -34,6 +34,60 @@ class StrictEvidenceTests(unittest.TestCase):
         with self.assertRaises(dc.CheckError):
             self.parse('{"nested":' + '[' * 10000 + '0' + ']' * 10000 + '}')
 
+    def test_explicit_nesting_boundary_is_independent_of_python_parser(self):
+        for depth in (1, 127, 128, 129):
+            with self.subTest(depth=depth):
+                text = '{"nested":' + '[' * (depth - 1) + '0' + ']' * (depth - 1) + '}'
+                if depth > 128:
+                    with self.assertRaises(dc.CheckError):
+                        self.parse(text)
+                else:
+                    value = self.parse(text)['nested']
+                    for _ in range(depth - 1):
+                        value = value[0]
+                    self.assertEqual(value, 0)
+
+    def test_string_delimiters_and_escaped_quotes_do_not_count_as_nesting(self):
+        value = ('[{]}\\\"' * 256) + '\\'
+        self.assertEqual(self.parse(json.dumps({'text': value})), {'text': value})
+        text = '{"text":' + json.dumps(value) + ',"nested":' + '[' * 128 + '0' + ']' * 128 + '}'
+        with self.assertRaises(dc.CheckError):
+            self.parse(text)
+
+    def test_nesting_guard_preserves_supported_json_byte_encodings(self):
+        good = '{"text":"Ω","nested":' + '[' * 127 + '0' + ']' * 127 + '}'
+        deep = '{"nested":' + '[' * 128 + '0' + ']' * 128 + '}'
+        for encoding in ('utf-8', 'utf-8-sig', 'utf-16', 'utf-16-le', 'utf-16-be',
+                         'utf-32', 'utf-32-le', 'utf-32-be'):
+            for byte_type in (bytes, bytearray):
+                with self.subTest(encoding=encoding, byte_type=byte_type):
+                    self.assertEqual(self.parse(byte_type(good.encode(encoding)))['text'], 'Ω')
+                    with self.assertRaises(dc.CheckError):
+                        self.parse(byte_type(deep.encode(encoding)))
+
+    def test_deep_partial_or_final_fio_frame_cannot_reuse_valid_progress(self):
+        good = '{"jobs":[{"error":0}]}'
+        for complete in (False, True):
+            with self.subTest(complete=complete):
+                parser = dc.FioJSONStream()
+                parser.feed(good)
+                self.assertEqual(parser.frames, 1)
+                deep = '{"jobs":' + '[' * 128
+                if complete:
+                    deep += '0' + ']' * 128 + '}'
+                parser.feed(deep)
+                self.assertIn('maximum nesting depth', parser.error)
+                parser.feed(good)
+                with self.assertRaises(dc.CheckError):
+                    parser.finish()
+                capture = dc.CommandOutputCapture(128, fio_json=True)
+                capture.feed('stdout', (good + deep).encode('utf-8'))
+                stdout, stderr, truncated, frames = capture.materialize()
+                self.assertTrue(truncated)
+                self.assertEqual(frames, 0)
+                with self.assertRaises(dc.CheckError):
+                    dc.parse_fio_result(dc.CommandResult(['fio'], 0, stdout, stderr, truncated=truncated))
+
     def test_cumulative_counter_decreases_preserve_uncertainty(self):
         for key in ('media_errors', 'scsi_uncorrected_read', 'scsi_uncorrected_write',
                     'num_err_log_entries', 'scsi_grown_defect_list'):

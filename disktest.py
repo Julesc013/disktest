@@ -40,6 +40,7 @@ from typing import Any, Dict, List, Optional, Tuple
 VERSION = "0.8.3"
 MIB = 1024 ** 2
 GIB = 1024 ** 3
+MAX_JSON_NESTING = 128
 PROFILES = ("inventory", "read", "metadata", "hdd", "ssd")
 KNOWN_HP_MODELS = ("MM2000JEFRC", "LK0200GEYMR")
 SAFE_PATH = "/usr/sbin:/usr/bin:/sbin:/bin"
@@ -2539,6 +2540,11 @@ class FioJSONStream:
                 self.error = 'Unexpected non-JSON text in fio result stream'
                 break
             try:
+                bounded_json_text(self.buffer)
+            except (ValueError, TypeError) as exc:
+                self.error = 'Invalid fio JSON document: ' + str(exc)
+                break
+            try:
                 _obj, end = self.decoder.raw_decode(self.buffer)
             except (ValueError, RecursionError):
                 if len(self.buffer.encode('utf-8')) > self.limit:
@@ -3792,8 +3798,44 @@ def exact_int(value):
     return value if type(value) is int and value >= 0 else None
 
 
+def bounded_json_text(text):
+    """Bound container depth before decoding, including incomplete documents.
+
+    Parser recursion limits vary by interpreter and are not an evidence limit.
+    Strings and escapes cannot add nesting. Stop at the first closed root so
+    concatenated fio snapshots are checked once each; the decoder still owns
+    syntax and trailing-data validation.
+    """
+    if isinstance(text, (bytes, bytearray)):
+        text = text.decode(json.detect_encoding(text), 'surrogatepass')
+    elif not isinstance(text, str):
+        raise TypeError('JSON input must be str, bytes or bytearray')
+    depth = 0
+    quoted = escaped = False
+    for char in text:
+        if quoted:
+            if escaped:
+                escaped = False
+            elif char == '\\':
+                escaped = True
+            elif char == '"':
+                quoted = False
+        elif char == '"':
+            quoted = True
+        elif char in '[{':
+            depth += 1
+            if depth > MAX_JSON_NESTING:
+                raise ValueError('JSON exceeds the maximum nesting depth of %d' % MAX_JSON_NESTING)
+        elif char in ']}':
+            depth -= 1
+            if depth <= 0:
+                break
+    return text
+
+
 def strict_json_loads(text):
-    """Reject ambiguous duplicate fields and non-JSON or overflowed numbers."""
+    """Reject excessive depth, duplicate fields and nonfinite JSON numbers."""
+    text = bounded_json_text(text)
     def unique_object(pairs):
         obj = {}
         for key, value in pairs:
@@ -7779,9 +7821,10 @@ def settings_rows(config, device, ui):
             (1, "Self-tests", config.self_test),
             (2, "Verified sample size", readable_bytes(config.sample_bytes)),
             (3, "Temporary partition", readable_bytes(config.scratch_bytes)),
-            (4, "Full-read performance" if device.media == "ssd" else "Additional full reads", coverage),
-            (5, "Final SSD discard", "unavailable" if profile != "ssd" else "on" if "discard" in selected else "off"),
-            (6, "Individual steps", "edit selections and parameters"))),
+            (4, "Full-read performance" if device.media == "ssd" else "Additional full reads", coverage)) +
+            (((5, "Final SSD discard", "on" if "discard" in selected else "off"),)
+             if profile == "ssd" else ()) +
+            ((6, "Individual steps", "edit selections and parameters"),)),
         ("RUN CONTROLS", (
             (7, "Pause after stages", "on" if config.step else "off"),
             (8, "Timing / deadlines", "adjust waits and intervals"),

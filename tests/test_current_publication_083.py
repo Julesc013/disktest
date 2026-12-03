@@ -93,6 +93,8 @@ class FakeCurrentGitHub:
             result = self.release if self.release and not self.release["draft"] else None
         elif endpoint == prefix + "/releases?per_page=100&page=1":
             result = [self.release] if self.release else []
+        elif endpoint == prefix + "/releases/83":
+            result = self.release
         else:
             raise AssertionError("Unexpected API endpoint: " + endpoint)
         if result is None and not missing_ok:
@@ -101,6 +103,13 @@ class FakeCurrentGitHub:
 
     def command(self, arguments, missing_ok=False):
         arguments = list(arguments)
+        if arguments[:2] == ["api", "graphql"]:
+            self.events.append(("graphql", arguments))
+            if not {"owner=FixtureOwner", "name=FixtureRepo", "tagName=" + self.local["tag"]}.issubset(arguments):
+                raise AssertionError("Draft lookup must use exact repository/tag variables")
+            row = ({"databaseId": self.release["id"], "tagName": self.release["tag_name"],
+                    "isDraft": self.release["draft"]} if self.release else None)
+            return json.dumps({"data": {"repository": {"release": row}}}).encode()
         if arguments[:4] == ["api", "--method", "POST", "repos/" + REPOSITORY + "/releases/generate-notes"]:
             self.events.append(("probe", arguments))
             if "tag_name=" + self.local["tag"] not in arguments or "target_commitish=" + COMMIT not in arguments:
@@ -243,6 +252,27 @@ class CurrentPublicationTests(unittest.TestCase):
         self.assertEqual(self.run_publication(True)["action"], "resumed_published_verified")
         self.assertEqual(sum(command[:2] == ["release", "upload"] for command in self.client.commands), 3)
 
+    def test_draft_and_asset_list_lag_do_not_block_verified_publication(self):
+        for lag in ("missing_draft", "stale_assets"):
+            with self.subTest(lag=lag):
+                self.client = FakeCurrentGitHub(self.local)
+                real_api = self.client.api
+                def lagging_api(endpoint, missing_ok=False):
+                    result = real_api(endpoint, missing_ok)
+                    if "/releases?" in endpoint:
+                        if lag == "missing_draft":
+                            return []
+                        for row in result:
+                            row["assets"] = []
+                    return result
+                self.client.api = lagging_api
+                report = self.run_publication(True)
+                self.assertEqual(report["action"], "published_verified")
+                self.assertEqual(sum(command[:2] == ["release", "upload"]
+                                     for command in self.client.commands), 3)
+                self.assertIn(("api", "repos/" + REPOSITORY + "/releases/83"), self.client.events)
+                self.assertEqual(len(self.client.release["assets"]), 3)
+
     def test_wrong_main_or_tag_refuses_before_any_mutation(self):
         for field in ("main", "tag"):
             with self.subTest(field=field):
@@ -331,9 +361,11 @@ class CurrentPublicationTests(unittest.TestCase):
         self.client.seed(True)
         unrelated = [{"tag_name": "unrelated-" + str(index)} for index in range(100)]
         client = mock.Mock()
-        client.api.side_effect = [None, unrelated, [self.client.release]]
+        client.api.side_effect = [None, unrelated, [self.client.release], self.client.release]
         self.assertEqual(publication.release_record(client, REPOSITORY, "v0.8.3"), self.client.release)
-        self.assertIn("page=2", client.api.call_args.args[0])
+        self.assertIn(mock.call("repos/" + REPOSITORY + "/releases?per_page=100&page=2"),
+                      client.api.call_args_list)
+        self.assertEqual(client.api.call_args.args[0], "repos/" + REPOSITORY + "/releases/83")
         client.api.side_effect = [None, [self.client.release, self.client.release]]
         with self.assertRaisesRegex(publication.PublicationError, "Multiple releases"):
             publication.release_record(client, REPOSITORY, "v0.8.3")

@@ -1,0 +1,79 @@
+name: Historical archives
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/historical.yml
+      - tools/build_historical.py
+      - tools/publish_historical.py
+      - tests/test_historical_packaging_083.py
+      - tests/test_historical_publishing_083.py
+  workflow_run:
+    workflows: [Release]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: historical-publication
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify historical packaging and publication
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Verify immutable packaging and publisher failure boundaries
+        run: |
+          python -B -m unittest discover -s tests -p 'test_historical_packaging_083.py'
+          python -B -m unittest discover -s tests -p 'test_historical_publishing_083.py'
+          python -B -m unittest discover -s tests -p 'test_current_publication_083.py'
+          python -B tools/build_historical.py --all --output-dir dist/historical
+  publish:
+    name: Publish authentic historical archives
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Build and publish verified historical runtime archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          python -B tools/build_historical.py --all --output-dir dist/historical
+          python -B tools/publish_historical.py \
+            --repo "$GH_REPO" \
+            --directory dist/historical \
+            --publish \
+            --report-json evidence/historical-publication.json
+      - name: Retain archival publication receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: historical-publication
+          path: evidence/historical-publication.json
+          retention-days: 90
+          if-no-files-found: ignore

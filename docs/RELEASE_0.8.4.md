@@ -42,7 +42,7 @@ metadata (`H-INACTIVE-LAYOUT`). A SMART evidence hold had no corresponding
 exception contract, and the existing review action was secondary.
 
 The new **`H-DIAGNOSTIC-EVIDENCE`** contract permits a bounded host workload when
-identity, usable geometry, current ownership, security and current activity are
+identity, usable geometry, current ownership, required security observations and current activity are
 independently established and the remaining condition is a missing-health
 observation. Eligible review is offered before the work-order check: **1** opens
 review and **0/Enter** keeps the safe limited plan. It remains available through

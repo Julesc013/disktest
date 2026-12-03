@@ -23,7 +23,10 @@ PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4
 NAMES = ("hdd-80x50", "ssd-80x50", "startup-80x24", "startup-40x24", "hdd-40x25",
          "hdd-40x50", "ssd-120x50", "ssd-160x50", "settings-controls",
          "settings-ssd-performance", "review-routes", "scoped-exception", "logging-opt-in",
-         "dumb-40x25", "no-color-80x50", "resize", "redirected")
+         "dumb-40x25", "no-color-80x50", "resize", "redirected",
+         "diagnostic-gap-default", "diagnostic-exception", "diagnostic-exception-narrow",
+         "diagnostic-exception-declined", "diagnostic-exception-cancelled",
+         "locked-exception-unavailable", "diagnostic-command-exception")
 
 
 class TerminalCaptureIntegrityTests(unittest.TestCase):
@@ -73,6 +76,15 @@ class TerminalCaptureIntegrityTests(unittest.TestCase):
 
     def test_current_capture_manifest_accepts_intact_records(self):
         self.verify()
+
+    def test_exception_decision_paths_cannot_be_omitted_from_complete_matrix(self):
+        original = copy.deepcopy(self.manifest["cases"])
+        for name in NAMES[-7:]:
+            with self.subTest(missing=name):
+                self.manifest["cases"] = [case for case in original if case["name"] != name]
+                self.summary()
+                with self.assertRaisesRegex(AssertionError, "scoped exception decisions"):
+                    self.verify()
 
     def test_gallery_is_bound_by_size_and_digest(self):
         (self.images / "index.html").write_text("<html>Altered</html>")

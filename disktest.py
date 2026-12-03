@@ -37,7 +37,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-VERSION = "0.8.4-dev.1"
+VERSION = "0.8.4"
 MIB = 1024 ** 2
 GIB = 1024 ** 3
 MAX_JSON_NESTING = 128
@@ -148,6 +148,7 @@ class Device:
     admission_findings: List[AdmissionFinding] = field(default_factory=list)
     storage_signatures: List[Dict[str, str]] = field(default_factory=list)
     security: Dict[str, Any] = field(default_factory=dict)
+    diagnostic_gap: Dict[str, Any] = field(default_factory=dict)
 
     def identity(self):
         return (self.serial, self.model, self.wwn, self.size, self.logical,
@@ -4710,6 +4711,7 @@ class Probe:
         self.last_smart_issues = []
         self.last_smart_limitations = []
         self.last_smart_recovered = []
+        self.last_smart_query = {}
         self._smart_routes = {}
         self.exclusive_discovery = False
         self.ownership = None
@@ -4737,6 +4739,7 @@ class Probe:
         self.last_smart_issues = []
         self.last_smart_limitations = []
         self.last_smart_recovered = []
+        self.last_smart_query = {}
         # Cache a command route, never live health, mount state or identity.
         # Without a Linux instance number and independent identity, do not cache.
         key = ((device.path, device.major_minor, device.diskseq, device.serial,
@@ -4764,10 +4767,14 @@ class Probe:
             self.last_smart_issues = ["smartctl response unavailable or not machine-readable: " + str(exc)]
             return {}, self.last_smart_issues
         issues = smart_exit_bits(result.returncode)
+        self.last_smart_query = {"complete": not result.truncated,
+            "status": result.returncode, "diagnostics": smart_diagnostic_lines(obj, result),
+            "attempts": [diagnostic_attempt(device, obj, result)]}
         native = extract_smart_native(obj) or ""
         if native_warning_lines(CommandResult(args, result.returncode, native, result.stderr)):
             issues.append("native warning requires review")
         protocol = str(obj.get("device", {}).get("protocol", "")).lower()
+        comparison_target = dataclasses.replace(device, protocol=protocol) if device.protocol in ("", "unknown") and protocol in ("ata", "scsi", "nvme") else device
         validate_core = scsi_core_evidence_error if protocol == "scsi" else core_smart_evidence_error
         if cached:
             problem = validate_core(cached["evidence"], obj, continuing=True) if protocol == "scsi" else validate_core(cached["evidence"], obj)
@@ -4792,8 +4799,11 @@ class Probe:
             alternative = self.runner.run(core_args, timeout=45, display=False, announce=True)
             if alternative.interrupted or alternative.timed_out or alternative.returncode < 0:
                 raise Cancelled("Core SMART query did not complete; no testing can be approved")
+            attempt = diagnostic_attempt(comparison_target, None, alternative)
+            self.last_smart_query["attempts"].append(attempt)
             try:
                 core = smart_response(alternative)
+                attempt.update(diagnostic_attempt(comparison_target, core, alternative))
                 if alternative.returncode != 0 or alternative.stderr.strip() or smart_diagnostic_lines(core, alternative):
                     raise CheckError("Core SMART query reported an error or unresolved diagnostic")
                 problem = validate_core(obj, core)
@@ -4807,7 +4817,10 @@ class Probe:
                     trace = self.runner.run(trace_args, timeout=45, display=False, announce=True)
                     if trace.interrupted or trace.timed_out or trace.returncode < 0:
                         raise Cancelled("Expanded SCSI diagnostic did not complete; no testing can be approved")
+                    trace_attempt = diagnostic_attempt(comparison_target, None, trace)
+                    self.last_smart_query["attempts"].append(trace_attempt)
                     traced = smart_response(trace)
+                    trace_attempt.update(diagnostic_attempt(comparison_target, traced, trace))
                     cause = scsi_optional_smart_cause(traced, trace)
                     if hasattr(self.runner, "remember_diagnostic"):
                         self.runner.remember_diagnostic(trace, "Expanded read-only SCSI diagnostic; original status-4 cause requires classification")
@@ -4834,10 +4847,43 @@ class Probe:
                         self._smart_routes.pop(next(iter(self._smart_routes)))
                     self._smart_routes[key] = {"argv": list(args), "evidence": copy.deepcopy(core), "note": note,
                                                "limitations": list(self.last_smart_limitations)}
+        self._observe_scsi_activity(device, obj, issues)
+        obj["_disktest_smart_argv"] = list(args)
+        self.last_smart = obj
+        self.last_smart_issues = issues
+        if issues and announce:
+            self.ui.say("SMART status decoded: " + "; ".join(issues), "WARN")
+        return obj, issues
+
+    def _observe_scsi_activity(self, device, obj, issues):
+        """Current activity is a separate observation, not a reward for SMART success.
+
+        A missing health field must not prevent the supported same-endpoint
+        REQUEST SENSE query. Its strict decoder still rejects not-ready,
+        malformed and ambiguous sense data; TUR readiness is not an idle proof.
+        """
         history_issues = {"historical threshold failure", "historical error records", "self-test failure records"}
-        if not (set(issues) - history_issues) and scsi_idle_probe_needed(obj):
+        activity_target = device
+        independently_bound = False
+        try:
+            protocol = str(obj.get("device", {}).get("protocol") or device.protocol).lower()
+            # First discovery has not reconciled protocol yet. A valid native
+            # response can supply it, while the independent kernel identity,
+            # instance and geometry must still match before this extra query.
+            if device.protocol in ("", "unknown") and protocol in ("ata", "scsi", "nvme"):
+                activity_target = dataclasses.replace(device, protocol=protocol)
+            independently_bound = independent_diagnostic_target(activity_target)
+            if obj.get("device"):
+                validate_smart_binding(activity_target, obj)
+        except (CheckError, AttributeError, TypeError):
+            independently_bound = False
+            protocol = ""
+        usual = not (set(issues) - history_issues) and scsi_idle_probe_needed(obj)
+        separate = (protocol == "scsi" and independently_bound and
+                    selftest_state(obj, "scsi")[0] is not True)
+        if usual or separate:
             if self.runner.available("sg_requests"):
-                sense = self.runner.run(scsi_sense_command(device), timeout=30,
+                sense = self.runner.run(scsi_sense_command(activity_target), timeout=30,
                                         display=False, announce=True)
                 if sense.interrupted or sense.timed_out or sense.returncode < 0:
                     raise Cancelled("SCSI idle-state query did not complete; no test can start")
@@ -4850,12 +4896,6 @@ class Probe:
                     obj["_disktest_scsi_sense"] = {"running": state, "summary": explanation}
             else:
                 issues.append("SCSI idle state unresolved: sg_requests from sg3-utils is needed for a fresh current-state check; an empty log or an old completed record cannot prove idle")
-        obj["_disktest_smart_argv"] = list(args)
-        self.last_smart = obj
-        self.last_smart_issues = issues
-        if issues and announce:
-            self.ui.say("SMART status decoded: " + "; ".join(issues), "WARN")
-        return obj, issues
 
     def discover(self, reference, verbose=True):
         with self.ui.inspection():
@@ -5357,6 +5397,7 @@ class Probe:
             dev.reasons.append("Command set is not established as native ATA/SCSI/NVMe")
         if issues and any(x in issues for x in ("invalid invocation", "device open/identity failed", "a command failed")):
             dev.reasons.append("One or more health/identity commands failed; inspect before active qualification")
+        record_diagnostic_admission(dev, obj, issues, self.last_smart_query)
 
     def revalidate(self, expected):
         with self.ui.inspection():
@@ -5498,7 +5539,7 @@ def required_tools(device, config, profile):
         return set()
     # The independent ioctl and /proc consumer backends are internal fallbacks.
     # Signature discovery is needed for mutations, not for an ordinary read.
-    needed = {"smartctl", "lsblk"}
+    needed = {"lsblk", "smartctl"}
     policy = derive_policy(device, config)
     effective = config if policy.profile == profile else dataclasses.replace(config, profile=profile)
     policy = policy if effective is config else derive_policy(device, effective)
@@ -5645,7 +5686,7 @@ def constrain_to_available_tools(policy, device, config):
     """Missing tools remove dependent effects; original obligations survive."""
     if policy.profile == "inventory" or config.tool_snapshot is None:
         return
-    safety_tools = {"smartctl", "lsblk"}
+    safety_tools = {"lsblk", "smartctl"}
     missing = sorted(name for name in safety_tools
                      if not config.tool_snapshot.get(name, False))
     if missing:
@@ -5832,6 +5873,177 @@ def block_geometry_reason(device):
 ACTIVE_OPERATIONS = ("short", "prepare", "front", "filesystem", "teardown", "zero",
                      "compare", "tail", "read", "long", "discard", "remove")
 MUTATING_OPERATIONS = ("prepare", "front", "filesystem", "teardown", "zero", "tail", "discard", "remove")
+HOST_TEST_OPERATIONS = ("prepare", "front", "filesystem", "teardown", "zero", "compare", "tail", "read")
+DIAGNOSTIC_EXCEPTION = "H-DIAGNOSTIC-EVIDENCE"
+
+
+def independent_diagnostic_target(device):
+    """An observed Linux identity/instance and geometry, independent of health."""
+    identity = device.kernel_identity
+    serial = identity.get("serial") if isinstance(identity, dict) else None
+    wwn = normalized_wwn(identity.get("wwn")) if isinstance(identity, dict) else ""
+    anchor = bool(serial and serial == device.serial or wwn and wwn == normalized_wwn(device.wwn))
+    geometry = device.block_geometry
+    return bool(anchor and device.unique_id() and device.diskseq and device.major_minor
+                and device.peripheral == "disk" and device.protocol in ("ata", "scsi", "nvme")
+                and not block_geometry_reason(device) and isinstance(geometry, dict)
+                and geometry.get("size") == device.size and geometry.get("logical") == device.logical)
+
+
+def diagnostic_attempt(device, obj, result):
+    """Keep stable safety facts from every query, including failed alternatives.
+
+    A generic fallback error must never hide access, media, identity or decoding
+    failures. Temperatures and ordinary changing counters are deliberately not
+    part of this cause record; their existing live health-delta gate remains.
+    """
+    binding_error = "No complete decoded SMART response"
+    protocol = device.protocol
+    health, running = {}, None
+    if isinstance(obj, dict):
+        protocol = obj.get("device", {}).get("protocol", "") if isinstance(obj.get("device"), dict) else ""
+        target = dataclasses.replace(device, protocol=str(protocol).lower()) if device.protocol in ("", "unknown") else device
+        try:
+            if target.protocol not in ("ata", "scsi", "nvme"):
+                raise CheckError("Fresh SMART response has an unknown command-set protocol")
+            validate_smart_binding(target, obj)
+            binding_error = ""
+        except CheckError as exc:
+            binding_error = str(exc)
+        health = decode_health(obj)
+        running = selftest_state(obj, target.protocol)[0]
+    native = extract_smart_native(obj) if isinstance(obj, dict) else None
+    lines = (native if native is not None else result.stdout).splitlines()
+    # A reported numeric counter is an observation, not a newly emitted fault.
+    lines = [line for line in lines if not re.fullmatch(r"\s*Non-medium error count\s*:\s*[0-9]+\s*", line, re.I)]
+    classified = dataclasses.replace(result, stdout="\n".join(lines))
+    diagnostics = smart_diagnostic_lines(obj, result) + result.stderr.splitlines()
+    faults = r"checksum|input/output|\bI/O\b|medium error|hardware error|timed? out|timeout|permission denied|not permitted|access denied|device busy|disconnect|connection reset|bus reset|not ready|unit attention|short (?:transfer|read)|malformed|corrupt|mismatch|identity.*(?:changed|disagree)|security.*(?:locked|failed|unresolved)"
+    diagnostics += [line for line in lines if re.search(faults, line, re.I)]
+    # Initial discovery may autodetect the same command set that later queries
+    # select explicitly. Preserve request semantics without expiring authority
+    # solely because smartctl's equivalent '-d scsi' route became explicit.
+    request = list(result.argv)
+    selected_type = str(protocol).lower()
+    if "-d" in request:
+        index = request.index("-d")
+        selected_type = request[index + 1]
+        del request[index:index + 2]
+    binding_keys = ("device", "serial_number", "wwn", "logical_unit_id", "model_name", "product", "vendor",
+                    "firmware_version", "revision", "user_capacity", "logical_block_size", "physical_block_size",
+                    "scsi_protection_type", "scsi_protection_interval_bytes_per_lb", "ata_security")
+    binding = {key: copy.deepcopy(obj[key]) for key in binding_keys if isinstance(obj, dict) and key in obj}
+    if isinstance(binding.get("device"), dict):
+        binding["device"] = {"protocol": binding["device"].get("protocol")}
+    return {"request": request, "selected_type": selected_type, "status": result.returncode,
+            "complete": not (result.truncated or result.interrupted or result.timed_out),
+            "diagnostics": list(dict.fromkeys(line.strip() for line in diagnostics if line.strip())),
+            "failure_kind": command_failure_kind(classified), "binding_error": binding_error, "binding": binding,
+            "invalid_health_fields": list(health.get("invalid", ())),
+            "health_failures": absolute_health(health)[0], "active_test": running is True}
+
+
+def diagnostic_gap_evidence(device, obj, issues, query):
+    """Describe an unchanged evidence gap without claiming the missing fact.
+
+    A scoped operator attestation can authorize host work when the independently
+    observed execution conditions remain valid. Known access, integrity, media,
+    path, security and activity faults never become a diagnostic waiver.
+    """
+    if not independent_diagnostic_target(device) or not isinstance(obj, dict) or not isinstance(query, dict):
+        return {}
+    if (query.get("complete") is not True or type(query.get("status")) is not int or
+            query["status"] not in (0, 4)):
+        return {}
+    try:
+        validate_smart_binding(device, obj)
+    except CheckError:
+        return {}
+    running, _record, _summary = selftest_state(obj, device.protocol)
+    if running is True or (running is None and device.selftest_supported is not False):
+        return {}
+    health = decode_health(obj)
+    if (absolute_health(health)[0] or health.get("invalid") or
+            device.security.get("issues") or device.security.get("locked") is True):
+        return {}
+    diagnostics = query.get("diagnostics", [])
+    if (not isinstance(issues, (list, tuple)) or not isinstance(diagnostics, list) or
+            any(not isinstance(text, str) for text in list(issues) + diagnostics)):
+        return {}
+    attempts = query.get("attempts")
+    if not isinstance(attempts, list) or not 1 <= len(attempts) <= 3:
+        return {}
+    bound_attempts = []
+    for attempt in attempts:
+        if (not isinstance(attempt, dict) or attempt.get("complete") is not True or
+                type(attempt.get("status")) is not int or attempt["status"] not in (0, 4) or
+                attempt.get("failure_kind") not in ("command", "capability") or
+                attempt.get("invalid_health_fields") != [] or
+                attempt.get("health_failures") != [] or attempt.get("active_test") is not False or
+                not isinstance(attempt.get("diagnostics"), list) or
+                any(not isinstance(line, str) for line in attempt["diagnostics"])):
+            return {}
+        # Initial Linux identity fields may be empty or a valid ATA inquiry
+        # prefix. Revalidate every retained observation against the reconciled
+        # final target, so no alternative can exploit those initially missing
+        # fields or substitute a different native protocol/model/geometry.
+        try:
+            validate_smart_binding(device, attempt.get("binding"))
+        except CheckError:
+            return {}
+        bound = copy.deepcopy(attempt)
+        bound["binding_error"] = ""
+        bound_attempts.append(bound)
+        diagnostics = diagnostics + attempt["diagnostics"]
+    diagnostics = list(dict.fromkeys(diagnostics))
+    relevant = sorted(set(issues) - {"historical threshold failure", "historical error records", "self-test failure records"})
+    unsafe = r"checksum|input/output|\bI/O\b|medium error|hardware error|timed? out|timeout|permission denied|not permitted|access denied|device busy|disconnect|reset|not ready|unit attention|short (?:transfer|read)|malformed|corrupt|mismatch|identity.*(?:changed|disagree)|locked|security|SCSI idle state unresolved"
+    if any(re.search(unsafe, text, re.I) for text in relevant + diagnostics):
+        return {}
+    missing_health = health.get("passed") is None and "critical_warning" not in health
+    if not (relevant or missing_health):
+        return {}
+    # An unexplained failed command needs explicit permission for a host read.
+    command_gap = bool(relevant)
+    evidence = {"issues": relevant, "diagnostics": diagnostics, "query_status": query.get("status"),
+                "attempts": bound_attempts, "missing_overall_health": missing_health,
+                "command_gap": command_gap,
+                "idle": running is False, "selftests_explicitly_unsupported": device.selftest_supported is False}
+    evidence["fingerprint"] = hashlib.sha256(json.dumps(evidence, sort_keys=True,
+        separators=(",", ":"), ensure_ascii=True).encode("utf-8")).hexdigest()
+    return evidence
+
+
+def record_diagnostic_admission(device, obj, issues, query):
+    """Replace only equivalent health restrictions with one explicit contract."""
+    device.diagnostic_gap = diagnostic_gap_evidence(device, obj, issues, query)
+    if not device.diagnostic_gap:
+        return
+    equivalents = {"One or more health/identity commands failed; inspect before active qualification",
+                  "Identity/health command reported a native warning; inspect the diagnostic before testing"}
+    device.reasons = [reason for reason in device.reasons if reason not in equivalents and
+        not (_scoped_legacy_reason(reason) and _scoped_legacy_reason(reason).code == "H-HEALTH-EVIDENCE")]
+    device.admission_findings = [item for item in device.admission_findings
+        if item.code not in ("H-HEALTH-EVIDENCE", DIAGNOSTIC_EXCEPTION)]
+    operations = ACTIVE_OPERATIONS if device.diagnostic_gap["command_gap"] else MUTATING_OPERATIONS + ("short", "long")
+    causes = device.diagnostic_gap["issues"] + device.diagnostic_gap["diagnostics"]
+    if device.diagnostic_gap["missing_overall_health"]:
+        causes.append("current overall health is unavailable")
+    message = "Required diagnostic evidence is incomplete: " + "; ".join(dict.fromkeys(causes))
+    device.admission_findings.append(AdmissionFinding(DIAGNOSTIC_EXCEPTION, "required-evidence", message,
+        tuple(operations), False, True, "independently bound target and current activity; health remains unverified"))
+
+
+def exception_operations(finding):
+    return tuple(key for key in finding.operations if key in HOST_TEST_OPERATIONS) if finding.code == DIAGNOSTIC_EXCEPTION else finding.operations
+
+
+def exception_risk(finding):
+    if finding.code == DIAGNOSTIC_EXCEPTION:
+        return ("Required health evidence remains unavailable. The listed host tests may erase existing data and cannot establish a full PASS. "
+                "Firmware self-tests, discard and removal are not authorized by this exception. Current target, ownership and activity checks remain mandatory.")
+    return ("Existing contents or member metadata may be destroyed only by the listed operations. Live consumers must still be absent; "
+            "disk format, PI and security configuration remain protected.")
 
 
 def _scoped_legacy_reason(reason):
@@ -5922,12 +6134,13 @@ def _exception_binding(device, config):
                     "discard", "remove", "full_read_required", "full_compare", "watch_seconds",
                     "stall_seconds", "cooldown_seconds")},
                 "step_overrides": config.step_overrides, "step_parameters": config.step_parameters,
-                "backends": config.command_backends, "features": config.tool_features}
+                "backends": config.command_backends, "features": config.tool_features,
+                "diagnostic_gap": device.diagnostic_gap}
     return hashlib.sha256(json.dumps(material, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")).hexdigest()
 
 
 def exception_candidates(device, config):
-    """Only an eligible non-encrypted, inactive layout can receive this waiver.
+    """Offer only code-owned layout or independently bounded diagnostic waivers.
 
     Safe limited tests already proceed without a waiver. Missing evidence cannot
     be waived into PASS. Foreign ownership, OEM restrictions and configuration
@@ -5938,12 +6151,17 @@ def exception_candidates(device, config):
             or any(f.hard and set(ACTIVE_OPERATIONS) <= set(f.operations) for f in findings)
             or brand_flags(device, config.brand) & {"emc", "sun"}):
         return []
-    return [item for item in findings if item.code == "H-INACTIVE-LAYOUT" and item.waivable and not item.hard]
+    return [item for item in findings if item.code in ("H-INACTIVE-LAYOUT", DIAGNOSTIC_EXCEPTION)
+            and item.waivable and not item.hard and
+            (item.code != DIAGNOSTIC_EXCEPTION or bool(device.diagnostic_gap) and
+             independent_diagnostic_target(device) and device.selftest_active is not True and
+             (device.selftest_active is False or device.selftest_supported is False) and
+             not absolute_health(device.health)[0])]
 
 
 def validate_exception(device, config, finding, now=None):
     """An attestation grants only its listed effect, never missing evidence."""
-    if finding.hard or not finding.waivable or finding.code != "H-INACTIVE-LAYOUT":
+    if finding.hard or not finding.waivable or finding.code not in ("H-INACTIVE-LAYOUT", DIAGNOSTIC_EXCEPTION):
         return False
     now = time.time() if now is None else now
     if type(now) not in (int, float) or not math.isfinite(now):
@@ -5962,7 +6180,7 @@ def validate_exception(device, config, finding, now=None):
             continue
         if (record.get("code") == finding.code and record.get("binding") == expected
                 and record.get("target") == (device.serial or device.wwn)
-                and record.get("operations") == list(finding.operations)
+                and record.get("operations") == list(exception_operations(finding))
                 and record.get("acceptance_waived") is False
                 and type(record.get("created")) in (int, float) and type(record.get("expires")) in (int, float)
                 and math.isfinite(record["created"]) and math.isfinite(record["expires"])
@@ -6000,7 +6218,7 @@ def grant_exception(device, config, code, reference, reason, confirmed_risk=Fals
               "target": device.serial or device.wwn, "reference": reference, "reason": reason,
               "actor": actor, "uid": os.getuid(), "authority": "operator-attested; not externally verified",
               "created": now, "expires": now + 4 * 3600, "risk_acknowledged": True,
-              "confirmation": confirmation, "operations": list(item.operations), "acceptance_waived": False}
+              "confirmation": confirmation, "operations": list(exception_operations(item)), "acceptance_waived": False}
     config.exceptions = [old for old in config.exceptions if isinstance(old, dict) and old.get("code") != code] + [record]
     config.approved_plan_digest = ""  # A separate deliberate Start still follows.
     config._exception_activation = {}
@@ -6086,7 +6304,13 @@ def hardware_policy(device, config):
             notes.append(finding.message + "; temperature safeguards are off, so this does not interrupt workload; final health evidence remains required")
             continue
         if validate_exception(device, config, finding):
-            notes.append("Authorized exception %s: existing non-encrypted layout may be destroyed; acceptance requirements remain unchanged" % finding.code)
+            if finding.code == DIAGNOSTIC_EXCEPTION:
+                notes.append("Authorized diagnostic exception: approved host tests may proceed; missing health evidence still prevents a full PASS")
+                gaps.append(finding.message)
+                for key in ("short", "long", "discard", "remove"):
+                    blocked[key] = "Required health evidence remains incomplete; this operation is outside the diagnostic exception"
+            else:
+                notes.append("Authorized exception %s: existing non-encrypted layout may be destroyed; acceptance requirements remain unchanged" % finding.code)
             continue
         if finding.hard and set(ACTIVE_OPERATIONS) <= set(finding.operations):
             reasons.append(finding.message)
@@ -7103,6 +7327,7 @@ def plan_fingerprint(device, config, policy=None, steps=None):
     material = {
         "version": VERSION, "identity": device.identity(), "scope": device.lock_key(),
         "geometry": device.block_geometry, "native_capacity": device.native_capacity,
+        "diagnostic_gap": device.diagnostic_gap,
         "policy": config.policy_digest, "profile": policy.profile,
         "exceptions": config.exceptions, "blocked": policy.blocked,
         "acceptance_gaps": policy.acceptance_gaps,
@@ -7222,7 +7447,9 @@ def print_device_card(device, ui):
         ui.text(device.health["temperature_limit_note"])
 
 
-def plan_name(profile, device=None):
+def plan_name(profile, device=None, steps=None):
+    if steps is not None and not any(step.key in ACTIVE_OPERATIONS for step in steps):
+        profile = "inventory"
     names = {"inventory": "Diagnostic information only",
              "read": "Full read and diagnostics within the permitted scope",
              "hdd": "HDD procedure - one full zero write with persistence",
@@ -7260,7 +7487,7 @@ def stage_description(step, device, config):
 
 def print_plan(device, config, policy, steps, ui, commands=False):
     ui.section("Procedure for this drive")
-    ui.field("Procedure", plan_name(policy.profile, device), role="strong")
+    ui.field("Procedure", plan_name(policy.profile, device, steps), role="strong")
     ui.field("Target", "%s | %s | serial %s" % (device.path, device.model, device.serial), role="strong")
     if any(step.mutation for step in steps):
         ui.text("ERASES existing partitions and data on this drive.", role="danger")
@@ -7418,13 +7645,14 @@ def exceptions_menu(device, config, ui):
     ui.text("An exception permits only the stated work. It does not change disk facts, clear a defect or turn missing evidence into a PASS.", role="strong")
     for number, finding in enumerate(candidates, 1):
         ui.operation(number, "BLOCKED", finding.code, reason=finding.message)
-        ui.field("Affects", ", ".join(finding.operations))
-    choice = ui.question("Exception number, or done", "done", tuple(str(n) for n in range(1, len(candidates) + 1)) + ("done",))
-    if choice == "done":
+        ui.field("Permits", "; ".join(OPERATION_BY_KEY[key].title for key in exception_operations(finding)))
+    ui.menu_item(0, "Return to plan", "Enter")
+    choice = ui.question("Exception number, or 0 to return", "0", tuple(str(n) for n in range(1, len(candidates) + 1)) + ("0", "done", "back"), back_value="0")
+    if choice in ("0", "done", "back"):
         return config
     finding = candidates[int(choice) - 1]
     ui.text("Risk: " + finding.message, role="danger")
-    ui.text("Existing contents or member metadata may be destroyed only by the listed operations. Live consumers must still be absent; disk format, PI and security configuration remain protected.", role="warning")
+    ui.text(exception_risk(finding), role="warning")
     if ui.question("Authorize this specific risk and scope", "no", ("yes", "no")) != "yes":
         ui.text("No exception recorded.")
         return config
@@ -8566,6 +8794,9 @@ class Execution:
             self.ui.say("Revalidating identity, geometry, instance, mounts, holders and process users before this operation")
         current = self.probe.revalidate(self.device)
         validate_scratch_binding(self.partition, current.children)
+        if (any(record.get("code") == DIAGNOSTIC_EXCEPTION for record in self.base_config.exceptions
+                if isinstance(record, dict)) and current.diagnostic_gap != self.device.diagnostic_gap):
+            raise ReviewRequired("Diagnostic evidence changed; review a new scoped exception and plan before further work")
         self.outcome.diagnostic_notes += [note for note in getattr(current, "recovered_diagnostics", [])
                                          if note not in self.outcome.diagnostic_notes]
         expect_identity(current, self.config)
@@ -8694,7 +8925,9 @@ class Execution:
             self.outcome.thermal_fault = self._temperature_stopped = True
             raise ReviewRequired("Active NVMe temperature-critical warning requires thermal investigation; no further workload is authorized")
         if warnings:
-            existing = set(absolute_health(self.baseline)[1])
+            # An unchanged pre-existing gap is retained evidence, not a new
+            # fault. Admission separately controls which operations it permits.
+            existing = set(compare_health(self.baseline, self.baseline)[1])
             if self.config.max_temperature == 0 and thermal_only_health(health):
                 existing.add(THERMAL_WARNING_NOTICE)
             if any(item not in existing for item in warnings):
@@ -8803,6 +9036,9 @@ class Execution:
         """Present evidence already queried, without an extra device command."""
         native = extract_smart_native(obj)
         self.ui.section(title)
+        if not obj or not obj.get("device"):
+            self.ui.text("No complete SMART response was available; health remains unverified.", role="warning")
+            return
         actual = obj.get("_disktest_smart_argv", smart_command(self.device)) if isinstance(obj, dict) else smart_command(self.device)
         self.ui.raw("Source: " + shlex.join(actual) + " (captured response)\n", category="display")
         if native is not None:
@@ -8827,12 +9063,21 @@ class Execution:
         """The fresh query after a gate is evidence too, not an unchecked retry."""
         obj, issues = self.probe.smart(self.device)
         permitted = runtime_smart_issues_allowed(decode_health(obj), self.config, final=final)
+        gap = diagnostic_gap_evidence(self.device, obj, issues, getattr(self.probe, "last_smart_query", {}))
+        same_gap = bool(gap and gap == self.device.diagnostic_gap)
+        finding = next((item for item in admission_findings(self.device) if item.code == DIAGNOSTIC_EXCEPTION), None)
+        authorized_gap = same_gap and finding is not None and validate_exception(self.device, self.base_config, finding)
+        safe_read_gap = same_gap and not gap["command_gap"] and not any(step.mutation or step.effect == "self-test" for step in self.plan)
+        continued_gap = authorized_gap or safe_read_gap
         if not obj or any(issue not in permitted for issue in issues):
-            raise CheckError("Fresh SMART safety query failed: " + "; ".join(issues))
+            if not continued_gap:
+                raise CheckError("Fresh SMART safety query failed: " + "; ".join(issues))
+        if self.device.diagnostic_gap and not same_gap:
+            raise ReviewRequired("Diagnostic evidence changed; the prior limited plan or exception cannot authorize changed observations")
         gaps = getattr(self.probe, "last_smart_limitations", [])
-        for gap in gaps:
-            if gap not in self.outcome.limitations:
-                self.outcome.limitations.append(gap)
+        for limitation in gaps:
+            if limitation not in self.outcome.limitations:
+                self.outcome.limitations.append(limitation)
         if gaps and self.active_step and self.active_step.mutation and "operation_gate_reasons" in globals():
             reasons = operation_gate_reasons(self.device, self.base_config, self.active_step.key)
             if reasons:
@@ -9724,7 +9969,7 @@ class Execution:
         self.ui.field("Result", out.verdict, role=role)
         self.ui.field("Device", self.device.path + (" | SYNTHETIC SIMULATION" if self.runner.simulated else ""))
         self.ui.field("Identity", "%s | %s" % (self.device.model, self.device.serial or self.device.wwn or "unverified"), role="strong")
-        self.ui.field("Procedure", plan_name(self.policy.profile, self.device))
+        self.ui.field("Procedure", plan_name(self.policy.profile, self.device, self.plan))
         actions = {
             "PASS": "Required technical checks completed. Ready for the recorded work order, subject to its deployment and company acceptance requirements.",
             "FAIL": "Do not release this drive. Current unacceptable media/health evidence is recorded below; follow the company failure disposition.",
@@ -9760,8 +10005,8 @@ class Execution:
         complete_read = out.read_bytes == self.device.size and self.device.size > 0
         self.ui.field("Logical reads", "%s / %s unique bytes" % (format(out.read_bytes, ","), format(self.device.size, ",")))
         self.ui.field("Full readback", "COMPLETE — independent zero comparison" if out.full_compared_bytes == self.device.size and self.device.size > 0 else
-                      "not selected; a zero write does not prove readback" if self.device.media == "hdd" and "compare" not in self.required_steps else
-                      "full logical read complete; original byte values were not compared" if complete_read else "not established")
+                      "full logical read complete; original byte values were not compared" if complete_read else
+                      "not selected; a zero write does not prove readback" if self.device.media == "hdd" and "compare" not in self.required_steps else "not established")
         self.ui.field("Payload", "%s unique bytes written; %s compared; %s persisted" %
                       (format(out.written_bytes, ","), format(out.compared_bytes, ","), format(out.persisted_bytes, ",")))
         tests = [key for key in ("short", "long") if key in out.completed]
@@ -9852,6 +10097,8 @@ SCENARIOS = {
     "hot-hdd": "Synthetic HDD at 65C; default observation-only mode completes the full zero write",
     "hot-ssd": "Synthetic SSD at 85C; default observation-only mode completes the full read",
     "nvme-temperature": "Synthetic NVMe with temperature-only critical flag; off mode completes testing but unresolved final health is held",
+    "diagnostic-gap": "Synthetic SCSI health assessment unavailable; independent identity, geometry and current idle allow a full read, with scoped host-work exception available",
+    "diagnostic-command-gap": "Synthetic unresolved SMART status 4 with independently bound identity and current idle; scoped host-work exception available, final health stays incomplete",
 }
 
 
@@ -9859,7 +10106,8 @@ def simulated_device(scenario):
     if scenario not in SCENARIOS:
         raise CheckError("Unknown synthetic scenario: " + scenario)
     nvme = scenario in ("nvme-ssd", "nvme-4kn", "nvme-legacy-dell", "nvme-permission-denied", "nvme-8k", "nvme-worn", "async-fallback", "nvme-temperature")
-    scsi = scenario in ("sas-hdd", "emc-520", "sun-disk", "sas-4kn-pi2", "scsi-8k-native", "scsi-history", "hpe-unknown-defects")
+    scsi = scenario in ("sas-hdd", "emc-520", "sun-disk", "sas-4kn-pi2", "scsi-8k-native", "scsi-history", "hpe-unknown-defects",
+                        "diagnostic-gap", "diagnostic-command-gap")
     ssd = nvme or scenario in ("sata-ssd", "discard-error", "medium-error", "cancel", "encrypted-layout", "sed-locked", "hpe-unknown-defects", "other-disk-events", "hot-ssd")
     logical = {"nvme-4kn": 4096, "sas-4kn-pi2": 4096, "emc-520": 520, "sata-hdd-1k": 1024,
                "sata-hdd-2k": 2048, "nvme-8k": 8192, "scsi-8k-native": 8192}.get(scenario, 512)
@@ -10039,6 +10287,12 @@ class SimRunner(Runner):
             obj["nvme_smart_health_information_log"]["critical_warning"] = 2
             lines[:] = [line.replace("Critical Warning: 0x00", "Critical Warning: 0x02 (temperature)")
                         .replace("test result: PASSED", "test result: FAILED! (temperature critical warning)") for line in lines]
+        if self.scenario == "diagnostic-gap":
+            obj.pop("smart_status", None)
+            lines[:] = [line for line in lines if "test result:" not in line]
+            lines.append("Overall health assessment unavailable [SYNTHETIC]")
+        if self.scenario == "diagnostic-command-gap":
+            lines.append("Extended health log unavailable [SYNTHETIC]")
         return obj
 
     def run(self, argv, timeout=0, display=True, announce=True):
@@ -10058,7 +10312,7 @@ class SimRunner(Runner):
         result = CommandResult(argv, 0, elapsed=0.001)
         opts = {part.split("=", 1)[0].lstrip("-"): part.split("=", 1)[1] for part in argv[1:] if "=" in part}
         if name == "smartctl" and "--json=o" in argv:
-            if self.scenario in ("usb-limited", "nvme-permission-denied"):
+            if self.scenario in ("usb-limited", "nvme-permission-denied", "diagnostic-command-gap"):
                 result.returncode = 4
             if self.scenario == "nvme-temperature":
                 result.returncode = 8  # smartctl's current-health bit; no command error.
@@ -10202,9 +10456,18 @@ class SimProbe(Probe):
         if reference and reference not in (self.runner.device.path, Path(self.runner.device.path).name):
             raise CheckError("Simulation accepts only its fixture device reference: " + self.runner.device.path)
         current = copy.deepcopy(self.runner.device)
-        obj, _issues = self.smart(current, announce=verbose)
-        current.health = decode_health(obj)
-        current.selftest_active = selftest_state(obj, current.protocol)[0]
+        current.kernel_identity = {key: getattr(current, key) for key in ("serial", "model", "vendor", "wwn")}
+        if self.runner.scenario in ("diagnostic-gap", "diagnostic-command-gap"):
+            # Exercise the actual first-enrichment route: Linux topology does
+            # not establish whether a SAS-facing disk speaks ATA or SCSI.
+            current.protocol, current.smart_type, current.sys_path = "unknown", "", ""
+            self._enrich(current, verbose)
+            scope_admission_findings(current)
+        else:
+            obj, issues = self.smart(current, announce=verbose)
+            current.health = decode_health(obj)
+            current.selftest_active = selftest_state(obj, current.protocol)[0]
+            record_diagnostic_admission(current, obj, issues, self.last_smart_query)
         if verbose:
             self.ui.say("SYNTHETIC topology: %s, diskseq=%s, children=%s, no mounts/holders/process users" %
                         (current.path, current.diskseq, len(current.children)))
@@ -10763,8 +11026,21 @@ def _run_main(argv=None, ui=None):
                 expect_identity(device, config)
                 configure_logging(config, device, ui, runner)
                 displayed_review = None
+                offered_exceptions = set()
                 while True:
                     snapshot_tool_availability(config, device, runner)
+                    current_candidates = {item.code: item for item in exception_candidates(device, config)}
+                    if config.exceptions:
+                        retained = [record for record in config.exceptions if isinstance(record, dict)
+                            and record.get("code") in current_candidates and
+                            validate_exception(device, config, current_candidates[record["code"]])]
+                        if len(retained) != len(config.exceptions):
+                            config.exceptions = retained
+                            config._exception_activation = {}
+                            config.approved_plan_digest = ""
+                            config.allow_destructive = False
+                            config.job_check = "unknown"
+                            ui.text("Previous exception no longer matches this target, evidence or plan. Review and confirm a new scope if needed.", role="warning")
                     if exception_requests:
                         if not config.interactive and not (config.expect_serial or config.expect_id):
                             raise CheckError("A noninteractive exception requires an explicit --expect-serial or --expect-id")
@@ -10791,6 +11067,16 @@ def _run_main(argv=None, ui=None):
                     if config.plan_only:
                         ui.say("PLAN ONLY: no test, self-test, metadata change, write, discard or removal was executed.")
                         return 0
+                    eligible = [item for item in exception_candidates(device, config)
+                                if not validate_exception(device, config, item)]
+                    if (eligible and review[0] not in offered_exceptions and not config.yes
+                            and (config.interactive or sys.stdin.isatty())):
+                        offered_exceptions.add(review[0])
+                        ui.text("A scoped exception is available for the displayed restriction. Required evidence and final acceptance remain unchanged.", role="warning")
+                        ui.text("1 Review scoped exception | 0 Keep safe limited plan (Enter)", role="strong")
+                        if ui.question("Review a scoped exception", "0", ("0", "1"), show_choices=False, back_value="0") == "1":
+                            config = exceptions_menu(device, config, ui)
+                            continue
                     if policy.profile != "inventory" and config.job_check != "yes":
                         if config.yes or (not sys.stdin.isatty() and not config.interactive):
                             raise JobNotReady("Work-order checks are not confirmed. Review --plan-only; use --job-checked only after checking the order, physical part, intended system and required coverage. No test started.")

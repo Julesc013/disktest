@@ -98,7 +98,7 @@ menu therefore could not authorize the missing-health case.
 Version 0.8.4 adds **`H-DIAGNOSTIC-EVIDENCE`** and explicitly offers eligible
 review before the work-order check. **1** opens review; **0/Enter** keeps the safe
 limited plan. It requires independently established identity,
-usable geometry, ownership, security and current activity. After supported
+usable geometry, ownership, required security observations and current activity. After supported
 recovery, the remaining missing-health condition and underlying cause are bound
 to the attestation. The operator sees the precise permitted host operations,
 retained evidence gap and final qualification limit, acknowledges the case's

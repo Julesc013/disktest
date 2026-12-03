@@ -18,7 +18,7 @@ later changes.
 - Retain actual media, path, checksum, ownership, unknown current activity and
   incomplete coverage findings. No general SMART-status override is added.
 - Add `H-DIAGNOSTIC-EVIDENCE` for a bounded missing-health condition when
-  independent target, geometry, ownership, security and current-activity checks
+  independent target, geometry, ownership, required security and current-activity checks
   establish the permitted host-workload scope. The original missing evidence
   remains open and prevents a full technical PASS.
 - Offer eligible exception review directly, with case-specific risk/effects,

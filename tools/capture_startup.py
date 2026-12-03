@@ -55,6 +55,8 @@ class JourneyAnswers(ORIGINAL_ANSWERS):
             return str(self.log_path)
         if prompt.startswith("Are all these work-order"):
             return "yes"
+        if prompt.startswith("Review a scoped exception"):
+            return "0"
         if prompt.startswith(("Start this procedure", "Collect the diagnostic")):
             if self.script:
                 raise RuntimeError("Journey missed question: " + repr(self.script[0]))
@@ -121,12 +123,38 @@ def cases():
         ("Start this procedure", "edit"), ("Step number", "0"),
         ("Start this procedure", "settings"), ("Setting", "back")), images=("help", "commands", "edit"))
     add("scoped-exception", "inactive-member", start="yes", expected=0, script=(
-        ("Start this procedure", "exceptions"), ("Exception number, or done", "1"),
+        ("Review a scoped exception", "1"), ("Exception number", "1"),
         ("Authorize this specific risk and scope", "yes"),
         ("Authorized job/exception reference", "QO-SYNTHETIC-083"),
         ("Reason for this exception", "Synthetic inactive member; explicit data erasure authority"),
         ("Target serial and reference", "SIM-INACTIVE-MEMBER QO-SYNTHETIC-083")),
-        images=("exception", "exception-confirmation", "conclusion"))
+        images=("exception-offer", "exception", "exception-confirmation", "conclusion"))
+    diagnostic_authority = (("Review a scoped exception", "1"), ("Exception number", "1"),
+        ("Authorize this specific risk and scope", "yes"),
+        ("Authorized job/exception reference", "QO-SYNTHETIC-084"),
+        ("Reason for this exception", "Run the approved host tests with the recorded health evidence gap"))
+    diagnostic_confirmation = (("Target serial and reference", "SIM-DIAGNOSTIC-GAP QO-SYNTHETIC-084"),)
+    add("diagnostic-gap-default", "diagnostic-gap", start="yes", expected=3,
+        images=("exception-offer", "start", "conclusion"))
+    add("diagnostic-exception", "diagnostic-gap", start="yes", expected=3,
+        script=diagnostic_authority + diagnostic_confirmation,
+        images=("exception-offer", "exception", "exception-risk", "exception-confirmation", "start", "conclusion"))
+    add("diagnostic-exception-narrow", "diagnostic-gap", columns=40, rows=25,
+        start="yes", expected=3, script=diagnostic_authority + diagnostic_confirmation,
+        images=("exception", "exception-risk", "exception-confirmation", "start", "conclusion"))
+    add("diagnostic-command-exception", "diagnostic-command-gap", start="yes", expected=3,
+        script=diagnostic_authority + (("Target serial and reference", "SIM-DIAGNOSTIC-COMMAND-GAP QO-SYNTHETIC-084"),),
+        images=("exception-offer", "exception-risk", "exception-confirmation", "start", "conclusion"))
+    add("diagnostic-exception-declined", "diagnostic-gap", start="yes", expected=3,
+        script=(("Review a scoped exception", "1"), ("Exception number", "1"),
+                ("Authorize this specific risk and scope", "no")),
+        images=("exception", "exception-risk", "start", "conclusion"))
+    add("diagnostic-exception-cancelled", "diagnostic-gap", columns=40, rows=25,
+        start="yes", expected=3, script=diagnostic_authority + (("Target serial and reference", ""),),
+        images=("exception-risk", "exception-confirmation", "start", "conclusion"))
+    add("locked-exception-unavailable", "sed-locked", start="no", expected=130,
+        script=(("Collect the diagnostic", "exceptions"),),
+        images=("exceptions-unavailable", "conclusion"))
     add("logging-opt-in", log=True, images=("log-destination", "start", "conclusion"))
     add("dumb-40x25", "sata-ssd", columns=40, rows=25, term="dumb", script=settings, images=("settings", "start"))
     add("no-color-80x50", extra=("--color", "never", "--progress", "plain"), script=settings, images=("plan", "settings"))
@@ -155,6 +183,8 @@ def frame_offsets(raw, prompts):
             ("Setting", "settings"), ("Step number", "edit"), ("short selection", "step-options"),
             ("Temperature safeguards", "temperature"), ("Log detail", "logging-detail"),
             ("Log destination", "log-destination"), ("Exception number", "exception"),
+            ("Review a scoped exception", "exception-offer"),
+            ("Authorize this specific risk and scope", "exception-risk"),
             ("Target serial and reference", "exception-confirmation"))
         for prefix, name in mapping:
             if prompt.startswith(prefix):
@@ -171,6 +201,8 @@ def frame_offsets(raw, prompts):
             frames.setdefault("start", offset)
             if previous_starts and previous_starts[-1]["answer"] in ("?", "commands"):
                 frames.setdefault("help" if previous_starts[-1]["answer"] == "?" else "commands", offset)
+            if previous_starts and previous_starts[-1]["answer"] == "exceptions":
+                frames.setdefault("exceptions-unavailable", offset)
             previous_starts.append(item)
     order = raw.find(b"Work-order check")
     if order >= 0:
@@ -298,7 +330,8 @@ def main():
     labels = [capture.BASE_PROMPT_PATTERN] + [re.escape(spec.label) for spec in runtime.SETTING_SPECS]
     labels += [r"Advanced setting", r"Require a full logical read", r"Add full zero readback/comparison",
         r"Drive self-tests", r"Pause after every completed stage", r"Discard after testing",
-        r"Exception number, or done", r"Authorize this specific risk and scope"]
+        r"Exception number, or (?:done|0 to return)", r"Authorize this specific risk and scope",
+        r"Review a scoped exception"]
     capture.BASE_PROMPT_PATTERN = "|".join(labels)
     capture.old_gallery.displayed_prompt = prompt_reader
     available = cases()

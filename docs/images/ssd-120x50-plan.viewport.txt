@@ -1,8 +1,8 @@
 ---------------------------------------------------
-2026-12-03 00:04:38 AEDT
+2026-12-03 11:29:00 AEDT
 SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
 Device (for example sda or nvme0n1) [/dev/sdz]: 
-[00:04:38] Checking identity, sector format, health and whether the drive is in use...
+[11:29:00] Checking identity, sector format, health and whether the drive is in use...
 
 Selected drive
 --------------

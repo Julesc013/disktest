@@ -1,9 +1,9 @@
 
 DISKTEST 0.8.3 | SIMULATION - no real device access
 ---------------------------------------------------
-2026-12-03 00:04:52 AEDT
+2026-12-03 11:29:14 AEDT
 SYNTHETIC: ATA security enabled and locked; never unlock, erase or change keys
-[00:04:52] Checking identity, sector format, health and whether the drive is in
+[11:29:14] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -71,29 +71,29 @@ Self-test idle; newest completed result sequence 10
   Pending sectors: 0
   Offline uncorrectable: 0
   Interface CRC errors: 0
-[00:04:52] Collecting additional native reports; missing optional reports are
+[11:29:14] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output native. Its full
 command responses are retained when debug logging is enabled.
-[00:04:52] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
-[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[00:04:52] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[00:04:52] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[00:04:52] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[00:04:52] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+[11:29:14] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+[11:29:14] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:29:14] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[11:29:14] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:29:14] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[11:29:14] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:29:14] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[11:29:14] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:29:14] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
   Last logical block address=4194304
   Logical block length=512 bytes
   Exposed capacity=2147484160 bytes
-[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[00:04:52] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[00:04:52] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[00:04:52] OK  Stage 1/2 complete.
+[11:29:14] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:29:14] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[11:29:14] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:29:14] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[11:29:14] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:29:14] OK  Stage 1/2 complete.
 
 Step 2 of 2 - Check final health and errors; report completed coverage and
 result.
@@ -125,30 +125,30 @@ Self-test idle; newest completed result sequence 10
   Pending sectors: 0
   Offline uncorrectable: 0
   Interface CRC errors: 0
-[00:04:52] Health comparison: no new issue found in the checked fields
-[00:04:52] Collecting additional native reports; missing optional reports are
+[11:29:14] Health comparison: no new issue found in the checked fields
+[11:29:14] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output native. Its full
 command responses are retained when debug logging is enabled.
-[00:04:52] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
-[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[00:04:52] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[00:04:52] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[00:04:52] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[00:04:52] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+[11:29:14] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+[11:29:14] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:29:14] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[11:29:14] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:29:14] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[11:29:14] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:29:14] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[11:29:14] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:29:14] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
   Last logical block address=4194304
   Logical block length=512 bytes
   Exposed capacity=2147484160 bytes
-[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[00:04:52] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[00:04:52] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[00:04:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[00:04:52] OK  Stage 2/2 complete.
+[11:29:14] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:29:14] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[11:29:14] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:29:14] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[11:29:14] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:29:14] OK  Stage 2/2 complete.
 
 Test result
 ------------
@@ -184,7 +184,7 @@ Stage results
 -------------
 COMPLETE inventory 0.0s Collect supported identity, capacity and diagnostics
 COMPLETE post 0.0s Report restrictions and observed health; no qualification
-[00:04:52] NOTE  Limitation: ATA security is enabled and locked; no automatic
+[11:29:14] NOTE  Limitation: ATA security is enabled and locked; no automatic
                  unlock or erasure
 Procedure note: Full reads use the verified Flexible I/O Tester; engine/depth
 are printed in the exact command. A compiled async engine can still be
@@ -198,7 +198,7 @@ reliability, inaccessible media, sanitization or end-to-end protection tags.
 Final disposition
 -----------------
   Target:    /dev/sdz | SIM-SED-LOCKED
-[00:04:52] FINAL CONCLUSION — TRANSFER — DIAGNOSTICS ONLY
+[11:29:14] FINAL CONCLUSION — TRANSFER — DIAGNOSTICS ONLY
   Next:      Use the documented compatible specialist system. Preserve the
              current format and protection information; local diagnostics are
              not a qualification pass.

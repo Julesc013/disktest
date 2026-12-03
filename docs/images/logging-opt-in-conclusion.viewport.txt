@@ -1,9 +1,9 @@
 Choose storage outside the disk being tested.
 Log destination
-[/workspace/scratch/727a4f0bd6a2/disktest/SIMVENDOR_SIMULATED_WORKSHOP_HDD_SIM-S
+[/workspace/scratch/f30a99b24f8a/disktest/SIMVENDOR_SIMULATED_WORKSHOP_HDD_SIM-S
 ATA-HDD.log.txt]
-> /tmp/disktest-captures-dd7h0ftr/logging-opt-in/synthetic-session.log.txt
-  Log:       /tmp/disktest-captures-dd7h0ftr/logging-opt-in/synthetic-session.lo
+> /tmp/disktest-captures-wpuar916/logging-opt-in/synthetic-session.log.txt
+  Log:       /tmp/disktest-captures-wpuar916/logging-opt-in/synthetic-session.lo
              g.txt
   Log detail: debug (independent of the display)
 
@@ -42,9 +42,9 @@ yes Start | no Exit (Enter) | settings | edit | commands
 More: investigate / exceptions / back | ? help
 Start this procedure [no]: no
 Declined. No qualification stage executed.
-[00:04:46] FINAL CONCLUSION — NOT STARTED — operator declined; no workload
+[11:29:08] FINAL CONCLUSION — NOT STARTED — operator declined; no workload
            executed
-[00:04:46] Log saved and synchronized:
-           /tmp/disktest-captures-dd7h0ftr/logging-opt-in/synthetic-session.log.
+[11:29:08] Log saved and synchronized:
+           /tmp/disktest-captures-wpuar916/logging-opt-in/synthetic-session.log.
            txt
 

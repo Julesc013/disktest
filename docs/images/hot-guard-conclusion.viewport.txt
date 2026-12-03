@@ -31,7 +31,7 @@ NOT RUN filesystem 0.0s Temporary ext4 creation and read-only check
 NOT RUN teardown 0.0s Required temporary metadata cleanup
 NOT RUN zero 0.0s One full zero write with persistence
 NOT RUN post 0.0s Final health, coverage and conclusion
-[00:04:55] NOTE  Failure: Temperature 65.0C reached the 55.0C stop threshold
+[11:29:16] NOTE  Failure: Temperature 65.0C reached the 55.0C stop threshold
 Procedure note: One bounded read-only investigation completed; its findings do
 not erase the original stopped stage
   Work order: checked by operator; technical result and company acceptance
@@ -43,7 +43,7 @@ reliability, inaccessible media, sanitization or end-to-end protection tags.
 Final disposition
 -----------------
   Target:    /dev/sdz | SIM-HOT-HDD
-[00:04:55] FINAL CONCLUSION — HOLD INCOMPLETE — THERMAL
+[11:29:16] FINAL CONCLUSION — HOLD INCOMPLETE — THERMAL
   Next:      Not qualified yet. Complete the missing required checks or resolve
              the listed evidence before release; completed coverage is retained
              in this record.

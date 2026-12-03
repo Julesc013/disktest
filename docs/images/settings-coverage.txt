@@ -1,10 +1,10 @@
 
 DISKTEST 0.8.3 | SIMULATION - no real device access
 ---------------------------------------------------
-2026-12-03 00:04:40 AEDT
+2026-12-03 11:29:02 AEDT
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Device (for example sda or nvme0n1) [/dev/sdz]: 
-[00:04:40] Checking identity, sector format, health and whether the drive is in
+[11:29:02] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -72,7 +72,6 @@ TEST COVERAGE
    2  Verified sample size         1 GiB
    3  Temporary partition          1 GiB
    4  Additional full reads        read off; compare off
-   5  Final SSD discard            unavailable
    6  Individual steps             edit selections and parameters
 RUN CONTROLS
    7  Pause after stages           off
@@ -109,7 +108,6 @@ TEST COVERAGE
    2  Verified sample size         1 GiB
    3  Temporary partition          1 GiB
    4  Additional full reads        read off; compare off
-   5  Final SSD discard            unavailable
    6  Individual steps             edit selections and parameters
 RUN CONTROLS
    7  Pause after stages           off
@@ -181,7 +179,6 @@ TEST COVERAGE
    2  Verified sample size         1 GiB
    3  Temporary partition          1 GiB
    4  Additional full reads        read off; compare off
-   5  Final SSD discard            unavailable
    6  Individual steps             edit selections and parameters
 RUN CONTROLS
    7  Pause after stages           off
@@ -233,5 +230,5 @@ yes Start | no Exit (Enter) | settings | edit | commands
 More: investigate / exceptions / back | ? help
 Start this procedure [no]: no
 Declined. No qualification stage executed.
-[00:04:40] FINAL CONCLUSION — NOT STARTED — operator declined; no workload
+[11:29:02] FINAL CONCLUSION — NOT STARTED — operator declined; no workload
            executed

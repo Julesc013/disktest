@@ -9,7 +9,7 @@ by workflow results, the publication receipt and the permanent `VALIDATION.json`
 attachment. This work record does not substitute for those executed results.
 
 The frozen runtime SHA-256 is
-`b17d54545b48ba579fc7d1c3a23272fd48884648ae9b3034d4828c096f0d073b`.
+`3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3`.
 This identifies runtime bytes, not the final commit or a complete test/tool tree.
 Any bound input change requires fresh applicable receipts.
 
@@ -21,6 +21,30 @@ the ordinary procedure and its evidence, identity, ownership and approval gates.
 The starting development commit is
 `e35012595cf6affc14c8d9dd4d7b399e43544d49`; the published 0.8.2 merge is
 `ba83a3f02d675a91ae70c924e17ccf1cc8ea7f6e`.
+
+### Continuation on 3 December 2026
+
+The interrupted candidate was recovered from `dev` commit
+`b26f45581d1da2bb555e23fa16aa5e433639edf2`, including all seven development
+commits and the draft pull request. The earlier uncommitted parsing correction
+was unavailable; it was recreated against the failed Python 3.15 regression.
+JSON is now limited explicitly to 128 nested containers before decoding, for
+both complete evidence and incomplete fio frames. Four additional methods cover
+the depth boundary, escaped strings, accepted byte encodings and rejection of
+invalid final evidence after a valid progress snapshot.
+
+Independent visual review also removed the inapplicable SSD discard row from
+HDD and restricted settings without changing the other IDs. Publication review
+found and closed a recovery gap in historical archives: matching partial drafts
+can now resume without replacing assets or changing the latest release. Five
+additional publisher methods cover partial drafts and interrupted mutations.
+The current-release publisher shares the same draft-discovery helper.
+
+The full terminal matrix, CLI scenarios and software profile were regenerated
+against the runtime hash above. The fresh manifest records 217 prompt
+interactions; the earlier conversation's report of 218 is not used as evidence.
+The [roadmap](ROADMAP.md) records the prioritized remaining scope and its closure
+criteria instead of implying universal hardware qualification.
 
 ## Completed implementation
 
@@ -95,6 +119,15 @@ checks also exposed unavailable native fio features on the development host;
 those skipped native tests cannot support publication. The final release gate
 requires all methods to pass in its provisioned interpreter matrix and retains
 the [native disposable-file evidence](../tests/native_08/README.md) separately.
+
+The recovered candidate's local Python 3.12.16 run on 3 December executed
+**1,344 test methods with zero failures, zero errors and two dependency skips**.
+Both skips require the unavailable native Flexible I/O Tester. All bound runtime,
+test, tool and fixture inputs remained unchanged. The fresh CLI matrix passed
+38/38 cases; the qualification map resolved all 190 items to 54 passing methods.
+These local results are a development checkpoint. Publication still requires
+zero-skip results from the provisioned Python 3.8/3.12/3.15 matrix, native file
+checks and exact-commit package/evidence verification.
 
 The [software profiler](PERFORMANCE.md) completed a source-bound comparison
 against 0.8.2 over five synthetic paths, with five measured fresh processes per

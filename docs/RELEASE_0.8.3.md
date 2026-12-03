@@ -19,7 +19,8 @@ exact-commit `VALIDATION.json` attachment when the release gate succeeds.
   numbered settings with bold values; `0`/Enter/back returns one level. Unchanged
   settings no longer repeat the full plan. Timing fields have an individual
   submenu, and SSD read-performance settings open directly to engine/depth.
-  Narrow plans keep required markers attached to their titles.
+  Narrow plans keep required markers attached to their titles. HDD and restricted
+  menus omit the inapplicable SSD discard control while retaining stable IDs.
 - **Consistent edits:** shared typed definitions serve CLI arguments, permitted
   preferences and interactive fields. Invalid combinations are rejected before
   changing the active configuration, including effective per-step read settings.
@@ -31,6 +32,11 @@ exact-commit `VALIDATION.json` attachment when the release gate succeeds.
   timing and synthetic origin. Changed executables cannot inherit earlier
   capability observations. Finding evidence is copied independently, and exact
   coverage categories remain distinct, including optional SSD deallocation.
+- **Evidence parsing:** an explicit 128-container nesting limit applies before
+  JSON decoding, including incomplete fio frames. This closes the Python 3.15
+  compatibility failure and prevents invalid final evidence from reusing an
+  earlier progress snapshot. Quoted delimiters and supported byte encodings
+  retain their normal meaning.
 - **Host readiness:** `--doctor-json` emits a structured host/utility inventory
   without selecting or opening a target. `--doctor` presents the same
   observations for an operator.
@@ -101,4 +107,8 @@ and can be packaged with exact provenance as superseded source archives. These
 are newly assembled archives, not recovered original distribution ZIPs. Original
 0.6.0 and 0.7.0 sources remain unavailable; later code is not relabelled to fill
 those gaps. Historical publication is separately verified and preserves the
-current latest release.
+current latest release. Matching interrupted drafts can resume by uploading only
+missing assets; previously uploaded bytes and immutable tags are preserved.
+
+The [maintenance and qualification roadmap](https://github.com/Julesc013/disktest/blob/v0.8.3/docs/ROADMAP.md)
+records the prioritized remaining work and the evidence needed to close it.

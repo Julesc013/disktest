@@ -16,6 +16,8 @@ authentic 0.8.1 comparison. All retained layouts were visually inspected.
 
 Group headings are separate from editable numbers. `0`/Enter returns to the plan;
 choosing a setting changes only that field or opens its focused submenu.
+The SSD discard entry is omitted for HDD and restricted procedures; the other
+setting numbers stay stable across devices.
 
 ![Optional settings](images/settings-80x24.png)
 

@@ -43,7 +43,7 @@ reliability, inaccessible media, sanitization or end-to-end protection tags.
 Final disposition
 -----------------
   Target:    /dev/sdz | SIM-SAS-4KN-PI2
-[00:04:50] FINAL CONCLUSION — PASS — PROCEDURE COMPLETED
+[11:29:12] FINAL CONCLUSION — PASS — PROCEDURE COMPLETED
   Next:      Required technical checks completed. Ready for the recorded work
              order, subject to its deployment and company acceptance
              requirements.

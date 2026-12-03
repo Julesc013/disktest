@@ -1,3 +1,4 @@
+  Temperature: off; reported values are
   still recorded
 
 Work-order check
@@ -32,7 +33,6 @@ TEST COVERAGE
    3  Temporary partition: 1 GiB
    4  Additional full reads: read off;
       compare off
-   5  Final SSD discard: unavailable
    6  Individual steps: edit selections
       and parameters
 RUN CONTROLS

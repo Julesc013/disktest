@@ -1,3 +1,4 @@
+* Required evidence. Listed steps are planned, not yet verified.
   Coverage:  Full zero write: 2 GiB (2,147,484,160 bytes); full readback off
 Written bytes count after persistence; a write is not read verification.
   Finish:    No recognized partition/filesystem signatures
@@ -25,7 +26,6 @@ TEST COVERAGE
    2  Verified sample size         1 GiB
    3  Temporary partition          1 GiB
    4  Additional full reads        read off; compare off
-   5  Final SSD discard            unavailable
    6  Individual steps             edit selections and parameters
 RUN CONTROLS
    7  Pause after stages           off

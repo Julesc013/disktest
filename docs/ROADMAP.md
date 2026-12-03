@@ -1,0 +1,76 @@
+# DiskTest maintenance and qualification roadmap
+
+This roadmap records the work remaining after the **0.8.3 software release**. It
+does not turn simulated coverage into physical qualification, promise a release
+date, or make optional future backends a condition of publishing 0.8.3.
+
+The [support matrix](SUPPORT_MATRIX.md) defines the current product boundary.
+The [requirements crosswalk](REQUIREMENTS_CROSSWALK.md) preserves all 129 original
+IDs and their remaining scope. The [implementation record](WORK_0.8.3.md) and
+published validation receipt establish what 0.8.3 actually delivered.
+
+## Next workshop session
+
+| Priority | Work | Closure evidence |
+| --- | --- | --- |
+| First | Qualify the installed package on the named bench with one expendable ordinary HDD and one SSD | Release/package hash, target-free doctor output, verified labels, native results and completed applicable rows in the [physical template](PHYSICAL_QUALIFICATION_TEMPLATE.json) |
+| First | Review the complete startup and settings journey in the actual workshop terminal | Operator observations covering target identity, destructive effects, readable settings, `0`/Enter navigation and deliberate default-no Start; screenshots alone do not establish operator acceptance |
+| Next | Exercise interruption, two independent drives, target-alias contention and optional logging | Actual worker exit/containment, incomplete coverage on cancellation, conflicting-target refusal and synchronized log results |
+| Next | Add the HBA, protocol, OEM and protected-device classes needed by this workshop | Named controller/firmware/utility combinations and per-case observations; untested combinations stay outside the qualified bench scope |
+
+Use the sequence and acceptance criteria in
+[qualification and workshop acceptance](QUALIFICATION_0.8.3.md). Start from the
+published package, retain the exact invocation and redacted output, and create a
+reproducible issue for each observed failure. Safety, data-integrity and incorrect
+disposition defects take priority over presentation or performance refinements.
+
+## Software maintenance
+
+| Priority | Remaining work | Requirement IDs | Completion criterion |
+| --- | --- | --- | --- |
+| High when observed | Correct specific compatibility failures from native tools, older devices or the workshop controller | D06, D10, V04 | Preserve the captured failing response as a fixture, pass the smallest relevant regression and repeat the affected physical case; do not introduce a model-wide success exception |
+| High when observed | Resolve false refusals, incorrect coverage or unnecessary repeated startup output | X04, X05, X07 | Demonstrate the original failure and corrected outcome with the same approved procedure; preserve hard restrictions and fresh approval boundaries |
+| Maintenance | Continue decomposing broad discovery and execution responsibilities; consolidate decision maps where their semantics match | A01, A03, A12, X02, X07 | Smaller cohesive components behind existing entry points, unchanged required effects and regression outcomes, and a justified reduction in duplicated logic |
+| Maintenance | Replace remaining legacy reason strings and mutable observations with validated finding/evidence records | A03, E07 | Preserve source, target, timing and units; unresolved or unattributed evidence cannot silently become success |
+| Measurement first | Reduce repeated expensive probes and tune supported read-engine settings for the actual bench | A13, X05, V10 | Before/after traces on the same hardware and workload, unchanged safety observations and exact coverage, and bounded throughput/CPU/memory results |
+
+The [architecture guide](ARCHITECTURE.md#8-structural-debt-that-remains) describes
+the current component boundaries. A refactor needs a concrete maintenance or
+correctness benefit; file size or test totals alone do not justify a rewrite.
+Keep the single-file deployment, accepted defaults, optional logging and
+standard-library runtime unless a separately reviewed change establishes why
+they should change.
+
+## Separate backend projects
+
+These effects or claims are outside the completed 0.8.3 scope. Each needs an
+explicit command/completion contract, preservation and partial-effect handling,
+software evidence and an appropriate hardware qualification plan before it can
+be enabled.
+
+| Scope | Current boundary | Evidence needed before support |
+| --- | --- | --- |
+| Native SCSI UNMAP / NVMe DSM alternatives — C15 | Existing approved `blkdiscard` route only | Exact native range/limit negotiation, partial-completion semantics and real-device qualification; no automatic destructive fallback |
+| Segmented parallel reads — F04 | One exact read stream with supported engine/depth selection | Nonoverlapping complete ranges, bounded resources, interruption semantics and measured benefit on representative hardware |
+| Unusual-format surface I/O — D08 | Supported diagnostics and destination-system handoff | A backend for the actual exposed endpoint and format, with verified data/protection geometry and completion evidence |
+| Full end-to-end protection information — D09 | Preserve and revalidate reported PI configuration | Tag generation, transport and validation through the named host/controller/device path |
+| Broader enterprise encryption/security observations | Preserve available ATA/security evidence; no unlock or key change | Authoritative protocol observations and physical fixtures for the supported TCG/Opal or other security states |
+| Remote ownership and crash recovery | Cooperative local leases; logs cannot authorize destructive resume | Independently reviewed reservation/recovery design and evidence that stale state cannot authorize a replacement target or ambiguous repeated write |
+
+## Owner decisions and source recovery
+
+| Item | Closure |
+| --- | --- |
+| Company/work-order acceptance | The authorized owner records applicable criteria, reviewed evidence and approval. The software cannot supply that authority. |
+| Project license | The maintainer chooses and publishes the intended license; 0.8.3 does not invent a legal grant. |
+| Original 0.6.0 and 0.7.0 releases | Recover and verify authentic original bytes. Preserve the explicit gap if unavailable; do not relabel later source. |
+| Historical archive publication | Verify the nine recoverable source archives against [the history inventory](HISTORY.md), preserve superseded status and the current latest release. |
+
+## Release progression
+
+Develop and checkpoint changes on `dev`. Merge into `main` only after the
+applicable exact-source validation passes; publish packages and permanent
+receipts from that commit. A workshop defect should lead to a focused patch and
+requalification of the affected scope. Broader capability or architecture work
+can follow the measured workshop evidence. A stable-release claim must identify
+the supported bench/device envelope and its completed qualification records.

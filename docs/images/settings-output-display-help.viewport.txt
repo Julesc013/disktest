@@ -1,3 +1,4 @@
+5. Temporary ext4 creation and read-only check *
 6. Required temporary metadata cleanup *
 7. One full zero write with persistence *
 8. Final health, coverage and conclusion *
@@ -29,7 +30,6 @@ TEST COVERAGE
    2  Verified sample size         1 GiB
    3  Temporary partition          1 GiB
    4  Additional full reads        read off; compare off
-   5  Final SSD discard            unavailable
    6  Individual steps             edit selections and parameters
 RUN CONTROLS
    7  Pause after stages           off

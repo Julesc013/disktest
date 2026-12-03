@@ -11,6 +11,8 @@ later changes.
 - One typed setting schema for CLI, preferences and interactive scalar controls.
 - Focused timing/read submenus, local `0`/Enter/Back navigation, concise edit
   confirmation and explicit full-plan redisplay.
+- Inapplicable SSD discard controls are omitted from HDD and restricted menus;
+  the remaining setting numbers stay stable.
 - Transactional global and step-override validation, including effective
   cross-field read settings; material changes invalidate execution approval.
 - Smaller command-capture, evidence-assessment and native-identity/geometry
@@ -29,6 +31,10 @@ later changes.
 - Python 3.8/3.12/3.15 release gates, native regular-file integration and strict
   independent validation-receipt assembly.
 - Reproducible archival packaging for nine authenticated historical runtimes.
+- Interrupted historical draft publication resumes by verifying existing assets
+  and uploading only missing ones, without changing the latest release.
+- A prioritized maintenance and qualification roadmap with explicit closure
+  evidence for remaining software, hardware and owner decisions.
 
 ### Correctness checks
 
@@ -37,6 +43,9 @@ later changes.
 - Deallocation coverage remains distinct from reads, writes, comparison and
   persistence; it cannot provide credit for those requirements.
 - Known unsupported physical/native capabilities remain explicitly restricted.
+- JSON evidence is limited to 128 nested containers before decoding on every
+  supported interpreter. Complete or partial malformed final fio frames cannot
+  reuse an earlier progress snapshot as completion evidence.
 
 See [release notes](docs/RELEASE_0.8.3.md) and the published `VALIDATION.json` for
 the executed results and their limits.

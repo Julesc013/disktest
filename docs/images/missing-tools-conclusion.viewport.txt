@@ -43,7 +43,7 @@ reliability, inaccessible media, sanitization or end-to-end protection tags.
 Final disposition
 -----------------
   Target:    /dev/sdz | SIM-MISSING-METADATA-TOOLS
-[00:04:53] FINAL CONCLUSION — HOLD INCOMPLETE
+[11:29:14] FINAL CONCLUSION — HOLD INCOMPLETE
   Next:      Not qualified yet. Complete the missing required checks or resolve
              the listed evidence before release; completed coverage is retained
              in this record.

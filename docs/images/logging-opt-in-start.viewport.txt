@@ -7,10 +7,10 @@ Save a log file [no] (yes/no): yes
 A new private UTF-8 file is required; existing files are never overwritten.
 Choose storage outside the disk being tested.
 Log destination
-[/workspace/scratch/727a4f0bd6a2/disktest/SIMVENDOR_SIMULATED_WORKSHOP_HDD_SIM-S
+[/workspace/scratch/f30a99b24f8a/disktest/SIMVENDOR_SIMULATED_WORKSHOP_HDD_SIM-S
 ATA-HDD.log.txt]
-> /tmp/disktest-captures-dd7h0ftr/logging-opt-in/synthetic-session.log.txt
-  Log:       /tmp/disktest-captures-dd7h0ftr/logging-opt-in/synthetic-session.lo
+> /tmp/disktest-captures-wpuar916/logging-opt-in/synthetic-session.log.txt
+  Log:       /tmp/disktest-captures-wpuar916/logging-opt-in/synthetic-session.lo
              g.txt
   Log detail: debug (independent of the display)
 

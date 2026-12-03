@@ -1,45 +1,45 @@
-[00:04:44] $ wipefs --json /dev/sdz
+[11:29:05] $ wipefs --json /dev/sdz
 
 One full zero write with persistence
 ------------------------------------
 Direct-write exactly 2147484160 exposed bytes as zeroes, then fdatasync; no
 overflow writes
-[00:04:44] $ dd if=/dev/zero of=/dev/sdz bs=4M iflag=fullblock,count_bytes count
+[11:29:05] $ dd if=/dev/zero of=/dev/sdz bs=4M iflag=fullblock,count_bytes count
 =2147484160 conv=fdatasync,nocreat status=progress oflag=direct
 Flush this range and the device write cache
-[00:04:44] $ blockdev --flushbufs /dev/sdz
+[11:29:05] $ blockdev --flushbufs /dev/sdz
 Flush this range and the device write cache
-[00:04:44] $ sg_sync /dev/sg77
+[11:29:05] $ sg_sync /dev/sg77
 
 Final health, coverage and conclusion
 -------------------------------------
 Compare final health/error evidence with the baseline
-[00:04:44] $ smartctl --json=o -x /dev/sdz
+[11:29:05] $ smartctl --json=o -x /dev/sdz
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[00:04:44] $ hdparm -I /dev/sdz
+[11:29:05] $ hdparm -I /dev/sdz
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[00:04:44] $ sg_inq /dev/sg77
+[11:29:05] $ sg_inq /dev/sg77
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[00:04:44] $ sg_inq --page=0x80 /dev/sg77
+[11:29:05] $ sg_inq --page=0x80 /dev/sg77
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[00:04:44] $ sg_inq --page=0x83 /dev/sg77
+[11:29:05] $ sg_inq --page=0x83 /dev/sg77
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[00:04:44] $ sg_readcap --readonly /dev/sg77
+[11:29:05] $ sg_readcap --readonly /dev/sg77
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[00:04:44] $ sg_logs --list /dev/sg77
+[11:29:05] $ sg_logs --list /dev/sg77
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[00:04:44] $ sg_logs --all /dev/sg77
+[11:29:05] $ sg_logs --all /dev/sg77
 Inspect kernel messages from this run
 Condition: Live runs only, when the selected kernel-log utility is available;
 unavailable evidence stays a limitation
-[00:04:44] $ journalctl --dmesg --since '<run-start-time>' --no-pager -o short-i
+[11:29:05] $ journalctl --dmesg --since '<run-start-time>' --no-pager -o short-i
 so
 Repeated identity/use/health discovery is additional read-only work. --output
 debug shows those commands and their machine responses too.

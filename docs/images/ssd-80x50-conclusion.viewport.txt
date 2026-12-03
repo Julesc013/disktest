@@ -43,7 +43,7 @@ reliability, inaccessible media, sanitization or end-to-end protection tags.
 Final disposition
 -----------------
   Target:    /dev/sdz | SIM-SATA-SSD
-[00:04:34] FINAL CONCLUSION — PASS — PROCEDURE COMPLETED
+[11:28:56] FINAL CONCLUSION — PASS — PROCEDURE COMPLETED
   Next:      Required technical checks completed. Ready for the recorded work
              order, subject to its deployment and company acceptance
              requirements.

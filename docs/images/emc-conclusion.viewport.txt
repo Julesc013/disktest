@@ -22,13 +22,13 @@ Stage results
 -------------
 COMPLETE inventory 0.0s Collect supported identity, capacity and diagnostics
 COMPLETE post 0.0s Report restrictions and observed health; no qualification
-[00:04:50] NOTE  Limitation: Workshop OEM restriction: emc
-[00:04:50] NOTE  Limitation: Logical data length 520 B is not supported by these
+[11:29:11] NOTE  Limitation: Workshop OEM restriction: emc
+[11:29:11] NOTE  Limitation: Logical data length 520 B is not supported by these
                  ordinary Linux I/O backends; collect native capacity/protection
                  evidence without converting format
-[00:04:50] NOTE  Limitation: Endpoint is generic, not an established ordinary
+[11:29:11] NOTE  Limitation: Endpoint is generic, not an established ordinary
                  disk data endpoint
-[00:04:50] NOTE  Limitation: Synthetic generic endpoint has no established
+[11:29:11] NOTE  Limitation: Synthetic generic endpoint has no established
                  ordinary block-data target
 Procedure note: Synthetic generic endpoint has no established ordinary
 block-data target
@@ -43,7 +43,7 @@ reliability, inaccessible media, sanitization or end-to-end protection tags.
 Final disposition
 -----------------
   Target:    /dev/sg77 | SIM-EMC-520
-[00:04:50] FINAL CONCLUSION — TRANSFER — DIAGNOSTICS ONLY
+[11:29:11] FINAL CONCLUSION — TRANSFER — DIAGNOSTICS ONLY
   Next:      Use the documented compatible specialist system. Preserve the
              current format and protection information; local diagnostics are
              not a qualification pass.

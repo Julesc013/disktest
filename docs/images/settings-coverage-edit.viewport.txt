@@ -1,3 +1,4 @@
+0 / Enter Return to plan | menu Show settings
 Setting [0]: 4
 HDD defaults to one full zero write. A full read adds another complete pass.
 Require a full logical read [no] (yes/no): 
@@ -10,7 +11,6 @@ TEST COVERAGE
    2  Verified sample size         1 GiB
    3  Temporary partition          1 GiB
    4  Additional full reads        read off; compare off
-   5  Final SSD discard            unavailable
    6  Individual steps             edit selections and parameters
 RUN CONTROLS
    7  Pause after stages           off

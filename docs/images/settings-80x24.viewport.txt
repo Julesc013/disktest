@@ -1,3 +1,4 @@
+yes Start | no Exit (Enter) | settings | edit | commands
 More: investigate / exceptions / back | ? help
 Start this procedure [no]: settings
 
@@ -8,7 +9,6 @@ TEST COVERAGE
    2  Verified sample size         1 GiB
    3  Temporary partition          1 GiB
    4  Additional full reads        read off; compare off
-   5  Final SSD discard            unavailable
    6  Individual steps             edit selections and parameters
 RUN CONTROLS
    7  Pause after stages           off

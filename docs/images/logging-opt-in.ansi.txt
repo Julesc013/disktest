@@ -1,10 +1,10 @@
 
 [1;36mDISKTEST 0.8.3 | SIMULATION - no real device access[0m
 [2m---------------------------------------------------[0m
-[2m2026-12-03 00:04:46 AEDT[0m
+[2m2026-12-03 11:29:08 AEDT[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 [1;36mDevice (for example sda or nvme0n1) [/dev/sdz]: [0m
-[2m[00:04:46] [0mChecking identity, sector format, health and whether the drive is in
+[2m[11:29:08] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -31,10 +31,10 @@ Use the carrier/label brand; Enter keeps the detected value.
 A new private UTF-8 file is required; existing files are never overwritten.
 Choose storage outside the disk being tested.
 Log destination
-[/workspace/scratch/727a4f0bd6a2/disktest/SIMVENDOR_SIMULATED_WORKSHOP_HDD_SIM-S
+[/workspace/scratch/f30a99b24f8a/disktest/SIMVENDOR_SIMULATED_WORKSHOP_HDD_SIM-S
 ATA-HDD.log.txt]
-[1;36m> [0m/tmp/disktest-captures-dd7h0ftr/logging-opt-in/synthetic-session.log.txt
-[1;36m  Log:       [0m/tmp/disktest-captures-dd7h0ftr/logging-opt-in/synthetic-session.lo
+[1;36m> [0m/tmp/disktest-captures-wpuar916/logging-opt-in/synthetic-session.log.txt
+[1;36m  Log:       [0m/tmp/disktest-captures-wpuar916/logging-opt-in/synthetic-session.lo
              g.txt
 [1;36m  Log detail: [0mdebug (independent of the display)
 
@@ -73,8 +73,8 @@ ATA-HDD.log.txt]
 [2mMore: investigate / exceptions / back | ? help[0m
 [1;36mStart this procedure [no]: [0mno
 Declined. No qualification stage executed.
-[2m[00:04:46] [0m[1;33m[0m[1;33mFINAL CONCLUSION — NOT STARTED — operator declined; no workload[0m
+[2m[11:29:08] [0m[1;33m[0m[1;33mFINAL CONCLUSION — NOT STARTED — operator declined; no workload[0m
 [1;33m           executed[0m
-[2m[00:04:46] [0mLog saved and synchronized:
-           /tmp/disktest-captures-dd7h0ftr/logging-opt-in/synthetic-session.log.
+[2m[11:29:08] [0mLog saved and synchronized:
+           /tmp/disktest-captures-wpuar916/logging-opt-in/synthetic-session.log.
            txt

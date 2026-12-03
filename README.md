@@ -182,6 +182,7 @@ Separate instances can operate on independent eligible targets. Local leases pro
 | [Workshop acceptance and software evidence](docs/QUALIFICATION_0.8.3.md) | All 190 checklist items mapped to exact software tests, plus the first workshop session |
 | [Support matrix](docs/SUPPORT_MATRIX.md) | Implemented protocols/effects, restrictions and explicitly unimplemented scope |
 | [Performance methodology](docs/PERFORMANCE.md) | Source-bound software latency, CPU and memory comparison; no storage-throughput claim |
+| [Maintenance and qualification roadmap](docs/ROADMAP.md) | Prioritized workshop checks, remaining engineering work and the evidence needed to close each item |
 | [0.8.3 release notes](docs/RELEASE_0.8.3.md) | Recovery provenance, interface changes, and release validation scope |
 | [Recovery record](docs/RECOVERY.md) | Recovered source identity and treatment of public fixtures |
 | [Historical source archives](docs/HISTORY.md) | Authentic recovered versions, byte identities and missing originals |

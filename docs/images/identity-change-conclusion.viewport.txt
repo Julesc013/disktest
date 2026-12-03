@@ -27,12 +27,12 @@ NOT RUN filesystem 0.0s Temporary ext4 creation and read-only check
 NOT RUN teardown 0.0s Required temporary metadata cleanup
 NOT RUN zero 0.0s One full zero write with persistence
 NOT RUN post 0.0s Final health, coverage and conclusion
-[00:04:54] NOTE  Failure: Synthetic target identity/instance changed; binding
+[11:29:15] NOTE  Failure: Synthetic target identity/instance changed; binding
                  invalidated before next operation
-[00:04:54] NOTE  Limitation: Investigation incomplete: Original target binding
+[11:29:15] NOTE  Limitation: Investigation incomplete: Original target binding
                  changed; replacement-device evidence is not attributed to this
                  test
-[00:04:54] NOTE  An incomplete operation may have transferred additional bytes.
+[11:29:15] NOTE  An incomplete operation may have transferred additional bytes.
                  Those bytes are not credited; partial changes have no automatic
                  rollback.
   Work order: checked by operator; technical result and company acceptance
@@ -44,7 +44,7 @@ reliability, inaccessible media, sanitization or end-to-end protection tags.
 Final disposition
 -----------------
   Target:    /dev/sdz | SIM-IDENTITY-CHANGE
-[00:04:54] FINAL CONCLUSION — STOPPED UNSAFE
+[11:29:15] FINAL CONCLUSION — STOPPED UNSAFE
   Next:      Resolve the target identity, ownership or safety conflict, then
              review a fresh procedure before starting further work.
 

@@ -31,7 +31,7 @@ Stage results
 -------------
 COMPLETE inventory 0.0s Collect supported identity, capacity and diagnostics
 COMPLETE post 0.0s Report restrictions and observed health; no qualification
-[00:04:50] NOTE  Limitation: Workshop OEM restriction: sun
+[11:29:11] NOTE  Limitation: Workshop OEM restriction: sun
 Procedure note: Manual handoff is informational only: no SSH connection, remote
 program or array mutation will be executed
   Work order: checked by operator; technical result and company acceptance
@@ -43,7 +43,7 @@ reliability, inaccessible media, sanitization or end-to-end protection tags.
 Final disposition
 -----------------
   Target:    /dev/sdz | SIM-SUN-DISK
-[00:04:50] FINAL CONCLUSION — TRANSFER — DIAGNOSTICS ONLY
+[11:29:11] FINAL CONCLUSION — TRANSFER — DIAGNOSTICS ONLY
   Next:      Use the documented compatible specialist system. Preserve the
              current format and protection information; local diagnostics are
              not a qualification pass.

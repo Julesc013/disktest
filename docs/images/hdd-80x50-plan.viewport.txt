@@ -1,7 +1,7 @@
-2026-12-03 00:04:33 AEDT
+2026-12-03 11:28:55 AEDT
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Device (for example sda or nvme0n1) [/dev/sdz]: 
-[00:04:33] Checking identity, sector format, health and whether the drive is in
+[11:28:55] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive

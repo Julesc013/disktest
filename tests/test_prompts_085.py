@@ -54,6 +54,25 @@ class ConsistentPromptTests(unittest.TestCase):
                 self.assertEqual(prompts, ["Continue [Yes / No (Enter)]: "])
                 self.assertEqual(output, "More: commands / settings / back\n" if shown else "")
 
+    def test_interrupt_starts_status_on_a_new_line_at_primary_and_quit_prompts(self):
+        output = io.StringIO()
+        ui = dc.UI("never", output)
+        calls = []
+        def answer(prompt):
+            calls.append(prompt)
+            output.write(prompt)
+            if len(calls) <= 2:
+                output.write("^C")
+                raise KeyboardInterrupt()
+            output.write("yes\n")
+            return "yes"
+        with mock.patch("builtins.input", side_effect=answer), self.assertRaises(dc.OperatorQuit):
+            ui.question("Start this procedure", "no", ("yes", "no"))
+        visible = output.getvalue()
+        self.assertIn("[Yes / No (Enter)]: ^C\nPaused at this question.", visible)
+        self.assertIn("[Yes / No (Enter)]: ^C\nStill paused.", visible)
+        self.assertEqual(len(calls), 3)
+
     def test_narrow_questions_keep_default_and_all_label_words_without_overrun(self):
         label = "Continue with the approved changes for this target"
         for width in (8, 16, 24, 40, 80):

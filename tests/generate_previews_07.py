@@ -154,6 +154,15 @@ class WizardAnswers:
         raise RuntimeError('Unexpected actual wizard question: '+prompt)
 
 
+def launch_pty(args, slave, env):
+    # The slave was opened before the child session existed. Explicitly acquire
+    # it as the controlling terminal so the line discipline delivers real
+    # Ctrl+C/SIGINT instead of merely echoing ^C into an unowned PTY.
+    return subprocess.Popen(args, stdin=slave, stdout=slave, stderr=slave,
+        cwd=str(ROOT), env=env, close_fds=True, start_new_session=True,
+        preexec_fn=lambda: fcntl.ioctl(slave, termios.TIOCSCTTY, 0))
+
+
 def capture_case(name, case, runtime):
     scenario, interactive, extra, columns, term = case
     args = [sys.executable, str(SCRIPT), '--simulate', scenario, '--color', 'auto', '--progress', 'auto']
@@ -170,7 +179,7 @@ def capture_case(name, case, runtime):
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', ROWS, columns, 0, 0))
     env = dict(os.environ,TERM=term,COLUMNS=str(columns),LINES=str(ROWS),PYTHONIOENCODING='utf-8')
     env.pop('NO_COLOR',None)
-    process = subprocess.Popen(args,stdin=slave,stdout=slave,stderr=slave,cwd=str(ROOT),env=env,close_fds=True,start_new_session=True)
+    process = launch_pty(args, slave, env)
     os.close(slave)
     raw = bytearray()
     prompts, frames, events = [], [], []

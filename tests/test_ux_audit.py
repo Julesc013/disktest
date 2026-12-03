@@ -17,7 +17,7 @@ class ChoiceUI(dc.UI):
         self.option_sets = []
         self.brand = brand
 
-    def question(self, label, default='', choices=None, hint='', validator=None, help_text='', show_choices=True):
+    def question(self, label, default='', choices=None, hint='', validator=None, help_text='', show_choices=True, quit_on_no=False):
         options = tuple(choices or ())
         self.option_sets.append(options)
         if options == ('yes', 'no'):
@@ -113,7 +113,7 @@ class WizardIntentAudit(unittest.TestCase):
             plans.append(policy.profile)
             return original_plan(device, config, policy, *args, **kwargs)
 
-        def question(instance, label, default='', choices=None, hint='', validator=None, help_text='', show_choices=True):
+        def question(instance, label, default='', choices=None, hint='', validator=None, help_text='', show_choices=True, quit_on_no=False):
             options = tuple(choices or ())
             if label.startswith('Are all these work-order'):
                 jobs.append(default)

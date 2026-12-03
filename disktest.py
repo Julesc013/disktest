@@ -2843,6 +2843,9 @@ class UI:
                 self.record(plain_prompt + "<end of input>\n")
                 raise SessionStopped("Input ended; no further work was approved")
             except KeyboardInterrupt as exc:
+                # input() owns this terminal line; its interrupted prompt and
+                # echoed ^C are not tracked by ordinary UI output bookkeeping.
+                self._emit("\n")
                 self.record(plain_prompt + "<interrupted>\n")
                 # SIGTERM's orderly-stop handler supplies a reason. A normal
                 # Ctrl+C has none and opens controls without losing this input.
@@ -9458,6 +9461,7 @@ def result_guidance(device, config, policy, outcome, command_result=None):
                                 + [item.message for item in findings]))
     concrete = [item for item in details if item != "Native command failed"
                 and not item.startswith("Command failed with status ")]
+    primary = [item for item in outcome.failures if item in concrete]
     missing = [OPERATION_BY_KEY[key].title if key in OPERATION_BY_KEY else key
                for key in outcome.required_missing]
     missing_tools = sorted({tool for key in outcome.required_missing if key in OPERATION_BY_KEY
@@ -9465,14 +9469,20 @@ def result_guidance(device, config, policy, outcome, command_result=None):
                             if config.tool_snapshot is not None and not config.tool_snapshot.get(tool, False)})
     unavailable = [step.title + ": " + step.reason for step in operation_states(device, config, policy)
                    if step.key in outcome.required_missing and step.state != "ON" and step.reason]
-    reason = (concrete or details or unavailable or
+    reason = (primary or concrete or details or unavailable or
               ["Still required: " + "; ".join(missing) if missing else
                "The recorded evidence does not establish a completed qualification."])[0]
-    if not concrete and command_result is not None and command_result.returncode:
-        native = command_result.stderr or (command_result.stdout if not command_result.stdout.lstrip().startswith("{") else "")
-        excerpt, _ = diagnostic_excerpt(native.splitlines(), limit=1, line_limit=240)
-        if excerpt:
-            reason = excerpt[0]
+    if not primary and command_result is not None and command_result.returncode:
+        recorded_failure = "Command failed with status %s: %s" % (
+            command_result.returncode, shlex.join(command_result.argv))
+        # A secondary investigation notice cannot hide the failed operation.
+        # Use native text only when it belongs to that recorded command, or
+        # when no more specific observation exists.
+        if recorded_failure in outcome.failures or not concrete:
+            native = command_result.stderr or (command_result.stdout if not command_result.stdout.lstrip().startswith("{") else "")
+            excerpt, _ = diagnostic_excerpt(native.splitlines(), limit=1, line_limit=240)
+            name = Path(command_result.argv[0]).name if command_result.argv else "native command"
+            reason = excerpt[0] if excerpt else "%s failed with status %s" % (name, command_result.returncode)
     if verdict.startswith("PASS"):
         return ("PASS — Required tests completed", "Every required check in this procedure completed successfully.",
                 "Use the recorded work order to complete any deployment or company acceptance checks.")
@@ -11141,7 +11151,7 @@ SCENARIOS = {
     "usb-limited": "USB bridge with unavailable passthrough; inventory only",
     "medium-error": "Medium error during full-range read/compare; stop and diagnose",
     "crc-error": "ATA interface CRC count increases; review instead of clean PASS",
-    "unsupported-selftest": "Drive explicitly lacks self-tests; limited result",
+    "unsupported-selftest": "Drive explicitly lacks self-tests; supported procedure tests remain available",
     "identity-change": "Target instance changes after workload; binding invalidated",
     "discard-error": "Optional SSD discard fails after read; explicit failed stage",
     "cancel": "Interrupted full read/comparison; incomplete, no automatic mutation retry",

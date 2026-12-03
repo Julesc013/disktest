@@ -8,9 +8,13 @@ import copy
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
+import pty
+import select
 import sys
 import tempfile
+import time
 import unittest
 
 
@@ -35,6 +39,41 @@ NAMES = ("hdd-80x50", "ssd-80x50", "startup-80x24", "startup-40x24", "hdd-40x25"
 
 
 class TerminalPromptFramingTests(unittest.TestCase):
+    def test_capture_terminal_delivers_ctrl_c_as_a_real_signal(self):
+        master, slave = pty.openpty()
+        script = ("import os,sys\n"
+                  "assert os.tcgetpgrp(0) == os.getpgrp()\n"
+                  "try: input('Ready for Ctrl+C: ')\n"
+                  "except KeyboardInterrupt: print('\\nReceived SIGINT', flush=True)\n"
+                  "else: sys.exit(2)\n")
+        process = startup_capture.capture.launch_pty(
+            [sys.executable, '-u', '-c', script], slave, dict(os.environ))
+        os.close(slave)
+        data = bytearray()
+        sent = False
+        deadline = time.monotonic() + 5
+        try:
+            while b'Received SIGINT' not in data and time.monotonic() < deadline:
+                if select.select([master], [], [], .1)[0]:
+                    try:
+                        chunk = os.read(master, 65536)
+                    except OSError:
+                        break
+                    if not chunk:
+                        break
+                    data.extend(chunk)
+                    if b'Ready for Ctrl+C: ' in data and not sent:
+                        os.write(master, b'\x03')
+                        sent = True
+            self.assertTrue(sent, data.decode('utf-8', 'replace'))
+            self.assertIn(b'Received SIGINT', data)
+            self.assertEqual(process.wait(timeout=5), 0)
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait(timeout=5)
+            os.close(master)
+
     def test_prompt_reader_tolerates_every_split_of_colored_prompt_bytes(self):
         prompts = [
             ("Continue with these changes [Yes / No (Enter)]", "Continue with these changes [Yes / No (Enter)]:"),

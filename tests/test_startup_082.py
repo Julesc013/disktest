@@ -90,11 +90,11 @@ class StartupTests(unittest.TestCase):
                     else:
                         self.assertNotIn("\x1b", output)
 
-    def test_work_order_uses_labels_and_an_empty_response_stops(self):
+    def test_work_order_uses_labels_and_empty_answer_requires_confirmed_quit(self):
         config = dc.Config()
         device = dc.SimRunner("sata-hdd").device
         stream = io.StringIO()
-        with mock.patch("builtins.input", return_value=""):
+        with mock.patch("builtins.input", side_effect=["", "yes"]) as questions:
             accepted = dc.audit_job(config, device, dc.derive_policy(device, config),
                                     dc.UI("never", stream))
         output = stream.getvalue()
@@ -103,7 +103,8 @@ class StartupTests(unittest.TestCase):
         for label in ("Order:", "Part:", "System:", "Coverage:"):
             self.assertIn(label, output)
         self.assertNotRegex(output, r"(?m)^\s*[1-4]\. ")
-        self.assertIn("NOT STARTED", output)
+        self.assertIn("Not started", output)
+        self.assertTrue(questions.call_args_list[-1].args[0].startswith("Quit this run? [Yes / No (Enter)]"))
 
     def test_compact_plan_keeps_erasure_scope_and_missing_evidence_visible(self):
         device = dc.SimRunner("sata-hdd").device
@@ -123,12 +124,13 @@ class StartupTests(unittest.TestCase):
         run = subprocess.run(
             [sys.executable, str(ROOT / "disktest.py"), "--simulate", "sata-hdd",
              "--interactive", "--no-log", "--output", "readable", "--color", "never"],
-            input="\nyes\n\nyes\n\n", text=True, capture_output=True, timeout=20,
+            input="\nyes\n\nyes\n\nyes\n", text=True, capture_output=True, timeout=20,
             env=dict(os.environ, COLUMNS="80", LINES="24"))
         self.assertEqual(run.returncode, 130, run.stdout + run.stderr)
         self.assertIn("Start this procedure [Yes / No (Enter)]:", run.stdout)
-        self.assertIn("operator declined; no workload executed", " ".join(run.stdout.split()))
-        self.assertNotIn("FINAL CONCLUSION — PASS", run.stdout)
+        self.assertIn("Not started — you chose to quit", " ".join(run.stdout.split()))
+        self.assertIn("Quit this run? [Yes / No (Enter)]", run.stdout)
+        self.assertNotIn("CMD [SYNTHETIC]", run.stdout)
 
     def test_ssd_finish_summary_tracks_selected_tail_and_discard_operations(self):
         device = dc.SimRunner("sata-ssd").device

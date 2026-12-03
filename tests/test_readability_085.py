@@ -1,4 +1,5 @@
 """Bounded presentation with complete evidence; all targets are synthetic."""
+import contextlib
 import copy
 import io
 import os
@@ -194,6 +195,32 @@ class ActionableResultTests(unittest.TestCase):
                                     stderr="Device cache synchronization failed: Input/output error\n")
         _, reason, _ = dc.result_guidance(device, config, policy, outcome, command)
         self.assertEqual(reason, "Device cache synchronization failed: Input/output error")
+
+    def test_actual_flush_failure_keeps_primary_cause_after_investigation(self):
+        output, outcomes = io.StringIO(), []
+        execute = dc.execute
+        def capture(*args, **kwargs):
+            outcome = execute(*args, **kwargs)
+            outcomes.append(outcome)
+            return outcome
+        with contextlib.redirect_stdout(output), \
+                mock.patch.object(dc.sys.stdin, "isatty", return_value=False), \
+                mock.patch.object(dc, "execute", side_effect=capture):
+            code = dc.main(["--simulate", "flush-error", "--yes", "--job-checked",
+                            "--allow-destructive", "--no-log", "--color", "never"])
+        self.assertEqual(code, 3)
+        self.assertEqual(len(outcomes), 1)
+        outcome = outcomes[0]
+        self.assertEqual(outcome.verdict, "HOLD CONNECTION")
+        self.assertIn("zero", outcome.required_missing)
+        self.assertEqual(outcome.full_written_bytes, 0)
+        self.assertGreater(outcome.written_bytes, outcome.persisted_bytes)
+        self.assertTrue(any("sg_sync /dev/sg77" in item for item in outcome.failures))
+        self.assertTrue(any("Additional report failed" in item["summary"] for item in outcome.findings))
+        why = " ".join(output.getvalue().rsplit("Why:", 1)[1].split("Next:", 1)[0].split())
+        self.assertIn("cache synchronization failed", why)
+        self.assertIn("Input/output error", why)
+        self.assertNotIn("Additional report", why)
 
     def test_recovery_summary_discloses_failure_before_a_path_was_created(self):
         exe, _, _ = execution()

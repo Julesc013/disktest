@@ -9036,9 +9036,11 @@ class Execution:
         """Present evidence already queried, without an extra device command."""
         native = extract_smart_native(obj)
         self.ui.section(title)
-        if not obj or not obj.get("device"):
+        if not obj:
             self.ui.text("No complete SMART response was available; health remains unverified.", role="warning")
             return
+        if not obj.get("device"):
+            self.ui.text("Partial SMART response: target binding and health remain unverified.", role="warning")
         actual = obj.get("_disktest_smart_argv", smart_command(self.device)) if isinstance(obj, dict) else smart_command(self.device)
         self.ui.raw("Source: " + shlex.join(actual) + " (captured response)\n", category="display")
         if native is not None:

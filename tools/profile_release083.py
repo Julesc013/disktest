@@ -48,14 +48,25 @@ def digest(data):
 
 
 def literal_version(source):
-    declarations = []
-    for node in ast.parse(source.decode("utf-8")).body:
-        if isinstance(node, ast.Assign) and any(isinstance(item, ast.Name) and item.id == "VERSION"
-                                              for item in node.targets):
-            declarations.append(ast.literal_eval(node.value))
-    if len(declarations) != 1 or not isinstance(declarations[0], str):
-        raise ProfileError("Runtime must have one literal VERSION declaration")
-    return declarations[0]
+    try:
+        declarations = [node.value for node in ast.parse(source.decode("utf-8")).body
+                        if isinstance(node, ast.Assign) and
+                        any(isinstance(item, ast.Name) and item.id == "VERSION" for item in node.targets)]
+    except (UnicodeError, SyntaxError) as exc:
+        raise ProfileError("Cannot parse runtime VERSION: " + str(exc)) from exc
+    if (len(declarations) != 1 or not isinstance(declarations[0], ast.Constant) or
+            not isinstance(declarations[0].value, str)):
+        raise ProfileError("Runtime must have one literal VERSION string")
+    version = declarations[0].value
+    match = re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
+                         r"(?:-([0-9A-Za-z.-]+))?(?:\+([0-9A-Za-z.-]+))?", version)
+    if (not match or any(identifiers is not None and any(not item for item in identifiers.split("."))
+                         for identifiers in match.group(4, 5))):
+        raise ProfileError("Runtime VERSION must use semantic versioning")
+    if match.group(4) and any(item.isdigit() and len(item) > 1 and item.startswith("0")
+                             for item in match.group(4).split(".")):
+        raise ProfileError("Numeric prerelease identifiers cannot have leading zeroes")
+    return version
 
 
 def baseline_source(root, reference):
@@ -248,9 +259,10 @@ def verify_report(root, report):
     require(isinstance(report, dict) and report.get("schema_version") == 1 and
             report.get("report_type") == "synthetic_process_performance" and report.get("status") == "passed",
             "Expected a passed schema-1 performance receipt")
-    require(report.get("version") == literal_version((root / "disktest.py").read_bytes()) == "0.8.3",
+    current = (root / "disktest.py").read_bytes()
+    require(report.get("version") == literal_version(current),
             "Performance receipt version differs from the runtime")
-    require(report.get("source_sha256") == digest((root / "disktest.py").read_bytes()), "Runtime changed since profiling")
+    require(report.get("source_sha256") == digest(current), "Runtime changed since profiling")
     require(report.get("harness_sha256") == digest(Path(__file__).read_bytes()), "Profiler changed since execution")
     require(all(report.get(key) is True for key in ("source_unchanged", "harness_unchanged", "temporary_source_copies_unchanged")),
             "Profile inputs were not unchanged")
@@ -321,8 +333,6 @@ def profile(root, reference="v0.8.2", repeats=5, timeout=30):
         raise ProfileError("Per-process timeout must be from 1 through 120 seconds")
     current = (root / "disktest.py").read_bytes()
     version = literal_version(current)
-    if version != "0.8.3":
-        raise ProfileError("This release comparison expects current VERSION 0.8.3")
     commit, baseline = baseline_source(root, reference)
     harness_path = Path(__file__).resolve()
     harness_hash = digest(harness_path.read_bytes())

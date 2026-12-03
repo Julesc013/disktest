@@ -33,6 +33,9 @@ later changes.
 - Reproducible archival packaging for nine authenticated historical runtimes.
 - Interrupted historical draft publication resumes by verifying existing assets
   and uploading only missing ones, without changing the latest release.
+- Publication preflight supports Actions installation tokens without relying on
+  user-only permission metadata. A live trusted-development check verifies
+  release access without creating a tag, draft or asset.
 - A prioritized maintenance and qualification roadmap with explicit closure
   evidence for remaining software, hardware and owner decisions.
 

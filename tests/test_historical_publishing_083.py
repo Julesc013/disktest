@@ -63,6 +63,7 @@ class FakeGitHub:
         self.on_api = None
         self.on_command = None
         self.push_permission = True
+        self.probe_error = None
 
     def seed_asset(self, tag, name):
         local = self.catalog[tag]
@@ -94,7 +95,9 @@ class FakeGitHub:
             self.on_api(endpoint)
         prefix = "repos/" + REPOSITORY
         if endpoint == prefix:
-            result = {"full_name": REPOSITORY, "permissions": {"push": self.push_permission}}
+            result = {"full_name": REPOSITORY}
+            if self.push_permission is not None:
+                result["permissions"] = {"push": self.push_permission}
         elif endpoint == prefix + "/releases/latest":
             result = self.latest
         elif endpoint.startswith(prefix + "/git/ref/tags/"):
@@ -115,6 +118,11 @@ class FakeGitHub:
         return copy.deepcopy(result)
 
     def command(self, arguments, missing_ok=False):
+        if arguments[:4] == ["api", "--method", "POST", "repos/" + REPOSITORY + "/releases/generate-notes"]:
+            self.events.append(("probe", list(arguments)))
+            if self.probe_error:
+                raise publisher.PublicationError(self.probe_error)
+            return b'{"name": "Synthetic archival notes", "body": "Not saved"}'
         self.events.append(("command", list(arguments)))
         if arguments[:3] == ["api", "--method", "POST"]:
             if arguments[3] != "repos/" + REPOSITORY + "/git/refs":
@@ -357,11 +365,23 @@ class HistoricalPublicationTests(unittest.TestCase):
                 self.assertTrue(self.client.releases[tag]["draft"])
                 self.assertFalse(any(args[:2] == ["release", "edit"] for args in self.client.commands))
 
-    def test_draft_visibility_requires_push_capable_access(self):
+    def test_draft_visibility_requires_successful_release_authorization(self):
         self.client.push_permission = False
-        with self.assertRaisesRegex(publisher.PublicationError, "Push-capable"):
+        self.client.probe_error = "Synthetic HTTP 403 release authorization denied"
+        with self.assertRaisesRegex(publisher.PublicationError, "HTTP 403"):
             self.publish(True)
         self.assertEqual(self.client.commands, [])
+
+    def test_installation_token_authorization_never_changes_latest(self):
+        self.client.push_permission = False
+        report = self.publish()
+        self.assertEqual(report["authorization"]["method"], "generate_release_notes")
+        self.assertEqual(self.client.commands, [])
+        self.assertEqual(self.client.tags, {})
+        self.assertEqual(self.client.releases, {})
+        report = self.publish(True)
+        self.assertEqual({row["action"] for row in report["releases"]}, {"published_verified"})
+        self.assertEqual(self.client.latest, {"id": 830, "tag_name": "v0.8.3"})
 
     def test_artifact_changed_during_preflight_is_not_uploaded(self):
         last_tag = self.catalog[-1]["metadata"]["tag"]
@@ -413,6 +433,51 @@ class GitHubCommandTests(unittest.TestCase):
                 mock.patch("builtins.print"):
             self.assertEqual(publisher.main(["--repo", REPOSITORY]), 0)
         self.assertIs(publish.call_args.args[2], False)
+
+
+class ReleaseAuthorizationTests(unittest.TestCase):
+    def test_user_permission_metadata_cannot_replace_server_authorization(self):
+        for metadata in ({}, {"permissions": None}, {"permissions": {}}, {"permissions": {"pull": True}},
+                         {"permissions": {"push": False}}, {"permissions": {"push": True}}):
+            with self.subTest(metadata=metadata):
+                repo = dict(metadata, full_name=REPOSITORY)
+                client = mock.Mock()
+                client.command.return_value = b'{"name": "Generated title", "body": ""}'
+                report = publisher.verify_release_access(client, REPOSITORY, repo, "v0.8.3", "a" * 40)
+                self.assertEqual(report, {"method": "generate_release_notes", "repository": REPOSITORY,
+                                          "tag": "v0.8.3", "commit": "a" * 40})
+                client.command.assert_called_once_with(
+                    ["api", "--method", "POST", "repos/" + REPOSITORY + "/releases/generate-notes",
+                     "-f", "tag_name=v0.8.3", "-f", "target_commitish=" + "a" * 40])
+                client.api.assert_not_called()
+
+    def test_malformed_permission_metadata_is_never_probed(self):
+        for permissions in ({"push": None}, {"push": 0}, {"push": "true"}, [], "write"):
+            with self.subTest(permissions=permissions):
+                client = mock.Mock()
+                with self.assertRaises(publisher.PublicationError):
+                    publisher.verify_release_access(client, REPOSITORY,
+                        {"full_name": REPOSITORY, "permissions": permissions}, "v0.8.3", "a" * 40)
+                client.command.assert_not_called()
+
+    def test_capability_probe_denials_errors_and_malformed_responses_still_stop(self):
+        for response in (b"not JSON", b"{}", b"[]", b'{"name": "", "body": ""}',
+                         b'{"name": "title", "body": 1}',
+                         publisher.PublicationError("HTTP 401"), publisher.PublicationError("HTTP 403"),
+                         publisher.PublicationError("HTTP 404"), publisher.PublicationError("timeout")):
+            with self.subTest(response=response):
+                client = mock.Mock()
+                if isinstance(response, Exception):
+                    client.command.side_effect = response
+                else:
+                    client.command.return_value = response
+                for metadata in ({}, {"permissions": {"push": False}}, {"permissions": {"push": True}}):
+                    with self.assertRaises(publisher.PublicationError):
+                        publisher.verify_release_access(client, REPOSITORY, dict(metadata, full_name=REPOSITORY),
+                                                        "v0.8.3", "a" * 40)
+                self.assertEqual(client.command.call_count, 3)
+                self.assertEqual(client.command.call_args.args[0][3],
+                                 "repos/" + REPOSITORY + "/releases/generate-notes")
 
 
 class LocalPublicationPreflightTests(unittest.TestCase):

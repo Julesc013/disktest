@@ -6,6 +6,8 @@ on:
     paths:
       - disktest.py
       - .github/workflows/release.yml
+      - tools/publish_release.py
+      - tools/publish_historical.py
   workflow_dispatch:
 
 permissions:

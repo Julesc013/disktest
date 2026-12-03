@@ -16,7 +16,8 @@ import zipfile
 
 from build_release import (PackageError, atomic_write, build_release, checksum_text,
                            clean_snapshot, digest, git, release_version)
-from publish_historical import GitHubCLI, PublicationError, release_record, require, tag_commit
+from publish_historical import (GitHubCLI, PublicationError, release_record, require,
+                                tag_commit, verify_release_access)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -202,10 +203,7 @@ def publish_current(repository, directory, commit, notes, publish=False, client=
     local = local_release(root, directory, commit, notes)
     client = client or GitHubCLI()
     repo = client.api("repos/" + repository)
-    require(isinstance(repo, dict) and str(repo.get("full_name", "")).lower() == repository.lower(),
-            "Repository identity could not be verified")
-    require(isinstance(repo.get("permissions"), dict) and repo["permissions"].get("push") is True,
-            "Push-capable repository access is required to inspect draft releases reliably")
+    access = verify_release_access(client, repository, repo, local["tag"], commit)
     current_main(client, repository, commit)
     latest = latest_release(client, repository)
     state = remote_release(client, repository, local)
@@ -267,6 +265,7 @@ def publish_current(repository, directory, commit, notes, publish=False, client=
     return {"schema_version": 1, "repository": repository, "version": local["version"],
             "tag": local["tag"], "commit": commit, "mode": "publish" if publish else "dry_run",
             "status": "passed" if publish else "dry_run", "action": action,
+            "authorization": access,
             "release_id": state.get("release_id"), "url": state.get("url"),
             "previous_latest": latest, "missing_assets": state["missing_assets"],
             "assets": {name: {key: info[key] for key in ("bytes", "sha256", "label")}

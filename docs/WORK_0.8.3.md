@@ -46,6 +46,23 @@ interactions; the earlier conversation's report of 218 is not used as evidence.
 The [roadmap](ROADMAP.md) records the prioritized remaining scope and its closure
 criteria instead of implying universal hardware qualification.
 
+The first merge (`0092b3e4c866ae8f1a7c464c9bdced54673f6778`) passed every
+software and aggregate-evidence gate, but publication stopped before creating
+any tag or release because the publisher required user-style `permissions.push`
+metadata from an Actions installation token. A live development preflight then
+confirmed that this token reports `push: false` even though the runner grants
+`contents: write`; that user-style field is not a reliable release-capability
+test for this token. The correction always asks GitHub to authorize its
+nonpersisting release-note-generation endpoint, which
+requires `contents: write`. Actual HTTP authorization denials remain failures.
+The generated notes are discarded. No tag, draft, asset or remote permission is
+changed by this probe. A separate trusted-development workflow checks this live
+token path and draft discovery before the next merge. The runtime and all terminal
+captures remain unchanged; test/tool receipts are regenerated for the correction.
+
+The endpoint's permission and nonpersisting behavior are documented in
+[GitHub's release API reference](https://docs.github.com/en/rest/releases/releases#generate-release-notes-content-for-a-release).
+
 ## Completed implementation
 
 | Area | Implemented outcome | Evidence and boundary |

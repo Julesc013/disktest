@@ -35,6 +35,13 @@ Unknown metrics stay unknown, including a grown-defect byte length whose element
 count is not provided. Recovery validates fresh evidence again when the selected
 command route is reused.
 
+Every diagnostic attempt retains its health observations. Counter growth, reset
+or loss returned only by an alternative query cannot disappear behind a primary
+response. The original observations also remain bound to a diagnostic exception;
+running `investigate` cannot make worsened evidence the newly approved baseline.
+Complementary fields and harmless changes such as uptime or temperature do not
+become contradictory health observations merely because two queries differ.
+
 ### Eligible continuation is visible and explicitly confirmed
 
 The earlier double-check mechanism covered only inactive, non-encrypted layout
@@ -75,6 +82,9 @@ Local access/evidence conditions use **HOLD — DIAGNOSTICS ONLY**, exit 3, when
 no active procedure is available. **TRANSFER — DIAGNOSTICS ONLY**, exit 4,
 requires an established specialist route or native format the backend cannot
 test. A diagnostic-only procedure is labelled **Diagnostic information only**.
+Partial HDD/SSD procedures use a limited-coverage heading rather than advertising
+the complete write procedure. Captured partial SMART reports remain visible with
+their actual command and an explicit unverified label.
 
 ### Evidence and release tooling remain tied to the actual source
 
@@ -82,6 +92,8 @@ The regression corpus includes an anonymized extended/core SMART response pair,
 negative and invalidation cases, and synthetic execution through the ordinary
 planner, approval and execution gates. Terminal captures exercise the actual
 interactive paths and retain transcript, viewport and image provenance.
+The prompt reader tolerates streamed reads split inside a colour sequence;
+completed captures still reject malformed or unsupported terminal controls.
 
 The software-performance harness reads the actual literal current version,
 retaining the pinned 0.8.2 comparison source, exact runtime/harness digests and

@@ -1,3 +1,9 @@
+No host data writes are planned.
+  Preserve:  Sector format, PI and security/encryption configuration
+Review: Existing storage-member metadata may belong to retained data or an
+offline array; preserve it unless its destruction is explicitly authorized
+1. Initial identity and health evidence *
+2. Short internal self-test *
 3. One full logical read
 4. Final health, coverage and conclusion *
 * Required evidence. Listed steps are planned, not yet verified.
@@ -10,21 +16,10 @@ explicitly authorized. Missing required evidence prevents PASS.
   Coverage:  Full logical read: 2 GiB (2,147,484,160 bytes); no full write
              selected
   Temperature: off; reported values are still recorded
-
-Work-order check
-----------------
-  Order:     QO specifications and additional instructions reviewed.
-  Part:      Drive/carrier and compatibility match the order.
-  System:    This bench is allowed; SAN parts use their specified system.
-  Coverage:  All QO tests included; unavailable/skipped checks remain
-             outstanding.
-Are all these work-order checks complete [unsure] (yes/no/unsure): yes
-Work order confirmed for this procedure.
-  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-INACTIVE-MEMBER
-This plan does not write host payload or change the drive format.
-yes Start | no Exit (Enter) | settings | edit | commands
-More: investigate / exceptions / back | ? help
-Start this procedure [no]: exceptions
+A scoped exception is available for the displayed restriction. Required evidence
+and final acceptance remain unchanged.
+1 Review scoped exception | 0 Keep safe limited plan (Enter)
+Review a scoped exception [0]: 1
 
 Scoped exceptions
 -----------------
@@ -33,8 +28,13 @@ a defect or turn missing evidence into a PASS.
 1. BLOCKED H-INACTIVE-LAYOUT
     Existing storage-member metadata may belong to retained data or an offline
     array; preserve it unless its destruction is explicitly authorized
-  Affects:   prepare, front, filesystem, teardown, zero, tail, discard, remove
-Exception number, or done [done] (1/done): 1
+  Permits:   Temporary GPT and scratch partition; Front sample write and
+             comparison; Temporary ext4 creation and read-only check; Required
+             temporary metadata cleanup; One full zero write with persistence;
+             Tail sample write and comparison; Optional final deallocation;
+             Approved local SCSI detach
+   0  Return to plan               Enter
+Exception number, or 0 to return [0] (1/0/done/back): 1
 Risk: Existing storage-member metadata may belong to retained data or an offline
 array; preserve it unless its destruction is explicitly authorized
 Existing contents or member metadata may be destroyed only by the listed

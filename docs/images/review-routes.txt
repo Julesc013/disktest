@@ -1,10 +1,10 @@
 
-DISKTEST 0.8.4-dev.1 | SIMULATION - no real device access
----------------------------------------------------------
-2026-12-03 16:26:09 AEDT
+DISKTEST 0.8.4 | SIMULATION - no real device access
+---------------------------------------------------
+2026-12-03 18:00:10 AEDT
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Device (for example sda or nvme0n1) [/dev/sdz]: 
-[16:26:09] Checking identity, sector format, health and whether the drive is in
+[18:00:10] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -116,48 +116,48 @@ Final safety and tool checks
 Require confirmed work-order/intended-system checks, then verify tools,
 destructive authorization and audited target identity
 Verify this executable is Flexible I/O Tester
-[16:26:09] $ fio --version
+[18:00:10] $ fio --version
 Acquire the physical-device lock, then perform the fresh safety gate
 Establish current health and autonomous-test state after the safety gate
-[16:26:09] $ smartctl --json=o -x /dev/sdz
+[18:00:10] $ smartctl --json=o -x /dev/sdz
 Pin the verified data node before workload commands
 
 Initial identity and health evidence
 ------------------------------------
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[16:26:09] $ hdparm -I /dev/sdz
+[18:00:10] $ hdparm -I /dev/sdz
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[16:26:09] $ sg_inq /dev/sg77
+[18:00:10] $ sg_inq /dev/sg77
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[16:26:09] $ sg_inq --page=0x80 /dev/sg77
+[18:00:10] $ sg_inq --page=0x80 /dev/sg77
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[16:26:09] $ sg_inq --page=0x83 /dev/sg77
+[18:00:10] $ sg_inq --page=0x83 /dev/sg77
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[16:26:09] $ sg_readcap --readonly /dev/sg77
+[18:00:10] $ sg_readcap --readonly /dev/sg77
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[16:26:09] $ sg_logs --list /dev/sg77
+[18:00:10] $ sg_logs --list /dev/sg77
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[16:26:09] $ sg_logs --all /dev/sg77
+[18:00:10] $ sg_logs --all /dev/sg77
 
 Short internal self-test
 ------------------------
 Read the current self-test state before deciding whether a start is permitted
-[16:26:09] $ smartctl --json=o -x /dev/sdz
+[18:00:10] $ smartctl --json=o -x /dev/sdz
 Start short autonomous self-test
 Condition: Only after idle state is established; no replacement of an active
 test
-[16:26:09] $ smartctl -t short /dev/sdz
+[18:00:10] $ smartctl -t short /dev/sdz
 Poll and require a fresh matching successful result
 Condition: Repeated every 30.0s, up to 14400.0s; identity/ownership and health
 rechecked each poll
-[16:26:09] $ smartctl --json=o -x /dev/sdz
+[18:00:10] $ smartctl --json=o -x /dev/sdz
 
 Temporary GPT and scratch partition
 -----------------------------------
@@ -165,102 +165,102 @@ Close inherited child descriptors before replacing the parent partition table;
 revalidate observed children
 Create the approved GPT/scratch geometry; safety gate before each partition
 operation
-[16:26:09] $ parted --script /dev/sdz mklabel gpt
+[18:00:10] $ parted --script /dev/sdz mklabel gpt
 Create the approved GPT/scratch geometry; safety gate before each partition
 operation
-[16:26:09] $ parted --script /dev/sdz unit B mkpart primary ext4 1048576B 1074790399B
+[18:00:10] $ parted --script /dev/sdz unit B mkpart primary ext4 1048576B 1074790399B
 Refresh partition discovery
-[16:26:09] $ partprobe /dev/sdz
+[18:00:10] $ partprobe /dev/sdz
 Refresh partition discovery
-[16:26:09] $ udevadm settle --timeout=20
+[18:00:10] $ udevadm settle --timeout=20
 Accept exactly one scratch child at byte offset 1048576 with length 1073741824;
 bind it as <verified-scratch-partition>
 
 Front sample write and comparison
 ---------------------------------
 Write then compare exactly 1073741824 bytes
-[16:26:09] $ fio --name=disktest '--filename=<verified-scratch-partition>' --ioengine=psync --iodepth=1 --numjobs=1 --direct=1 --offset=0 --size=1073741824 --bs=1048576 --rw=write --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --verify=crc32c --do_verify=1 --refill_buffers=1 --end_fsync=1 --status-interval=10
+[18:00:10] $ fio --name=disktest '--filename=<verified-scratch-partition>' --ioengine=psync --iodepth=1 --numjobs=1 --direct=1 --offset=0 --size=1073741824 --bs=1048576 --rw=write --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --verify=crc32c --do_verify=1 --refill_buffers=1 --end_fsync=1 --status-interval=10
 Flush this range and the device write cache
-[16:26:09] $ blockdev --flushbufs '<verified-scratch-partition>'
+[18:00:10] $ blockdev --flushbufs '<verified-scratch-partition>'
 Flush this range and the device write cache
-[16:26:09] $ sg_sync /dev/sg77
+[18:00:10] $ sg_sync /dev/sg77
 
 Temporary ext4 creation and read-only check
 -------------------------------------------
 Create temporary ext4 metadata without discard
-[16:26:09] $ mkfs.ext4 -E nodiscard,lazy_itable_init=1,lazy_journal_init=1 '<verified-scratch-partition>'
+[18:00:10] $ mkfs.ext4 -E nodiscard,lazy_itable_init=1,lazy_journal_init=1 '<verified-scratch-partition>'
 Flush this range and the device write cache
-[16:26:09] $ blockdev --flushbufs '<verified-scratch-partition>'
+[18:00:10] $ blockdev --flushbufs '<verified-scratch-partition>'
 Flush this range and the device write cache
-[16:26:09] $ sg_sync /dev/sg77
+[18:00:10] $ sg_sync /dev/sg77
 Check the unmounted filesystem without repairs
-[16:26:09] $ e2fsck -f -n '<verified-scratch-partition>'
+[18:00:10] $ e2fsck -f -n '<verified-scratch-partition>'
 
 Required temporary metadata cleanup
 -----------------------------------
 Flush this range and the device write cache
-[16:26:09] $ blockdev --flushbufs '<verified-scratch-partition>'
+[18:00:10] $ blockdev --flushbufs '<verified-scratch-partition>'
 Flush this range and the device write cache
-[16:26:09] $ sg_sync /dev/sg77
+[18:00:10] $ sg_sync /dev/sg77
 Clear temporary child signatures before the parent table
-[16:26:09] $ wipefs --all '<verified-scratch-partition>'
+[18:00:10] $ wipefs --all '<verified-scratch-partition>'
 Flush this range and the device write cache
-[16:26:09] $ blockdev --flushbufs '<verified-scratch-partition>'
+[18:00:10] $ blockdev --flushbufs '<verified-scratch-partition>'
 Flush this range and the device write cache
-[16:26:09] $ sg_sync /dev/sg77
+[18:00:10] $ sg_sync /dev/sg77
 Close child descriptors, then revalidate before clearing the parent signatures
 Clear parent partition-table signatures
-[16:26:09] $ wipefs --all /dev/sdz
+[18:00:10] $ wipefs --all /dev/sdz
 Flush this range and the device write cache
-[16:26:09] $ blockdev --flushbufs /dev/sdz
+[18:00:10] $ blockdev --flushbufs /dev/sdz
 Flush this range and the device write cache
-[16:26:09] $ sg_sync /dev/sg77
+[18:00:10] $ sg_sync /dev/sg77
 Refresh partition discovery; require no remaining children
-[16:26:09] $ partprobe /dev/sdz
+[18:00:10] $ partprobe /dev/sdz
 Refresh partition discovery; require no remaining children
-[16:26:09] $ udevadm settle --timeout=20
+[18:00:10] $ udevadm settle --timeout=20
 Require an explicit empty list of recognized parent signatures
-[16:26:09] $ wipefs --json /dev/sdz
+[18:00:10] $ wipefs --json /dev/sdz
 
 One full zero write with persistence
 ------------------------------------
 Direct-write exactly 2147484160 exposed bytes as zeroes, then fdatasync; no
 overflow writes
-[16:26:09] $ dd if=/dev/zero of=/dev/sdz bs=4M iflag=fullblock,count_bytes count=2147484160 conv=fdatasync,nocreat status=progress oflag=direct
+[18:00:10] $ dd if=/dev/zero of=/dev/sdz bs=4M iflag=fullblock,count_bytes count=2147484160 conv=fdatasync,nocreat status=progress oflag=direct
 Flush this range and the device write cache
-[16:26:09] $ blockdev --flushbufs /dev/sdz
+[18:00:10] $ blockdev --flushbufs /dev/sdz
 Flush this range and the device write cache
-[16:26:09] $ sg_sync /dev/sg77
+[18:00:10] $ sg_sync /dev/sg77
 
 Final health, coverage and conclusion
 -------------------------------------
 Compare final health/error evidence with the baseline
-[16:26:09] $ smartctl --json=o -x /dev/sdz
+[18:00:10] $ smartctl --json=o -x /dev/sdz
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[16:26:09] $ hdparm -I /dev/sdz
+[18:00:10] $ hdparm -I /dev/sdz
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[16:26:09] $ sg_inq /dev/sg77
+[18:00:10] $ sg_inq /dev/sg77
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[16:26:09] $ sg_inq --page=0x80 /dev/sg77
+[18:00:10] $ sg_inq --page=0x80 /dev/sg77
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[16:26:09] $ sg_inq --page=0x83 /dev/sg77
+[18:00:10] $ sg_inq --page=0x83 /dev/sg77
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[16:26:09] $ sg_readcap --readonly /dev/sg77
+[18:00:10] $ sg_readcap --readonly /dev/sg77
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[16:26:09] $ sg_logs --list /dev/sg77
+[18:00:10] $ sg_logs --list /dev/sg77
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[16:26:09] $ sg_logs --all /dev/sg77
+[18:00:10] $ sg_logs --all /dev/sg77
 Inspect kernel messages from this run
 Condition: Live runs only, when the selected kernel-log utility is available;
 unavailable evidence stays a limitation
-[16:26:09] $ journalctl --dmesg --since '<run-start-time>' --no-pager -o short-iso
+[18:00:10] $ journalctl --dmesg --since '<run-start-time>' --no-pager -o short-iso
 Repeated identity/use/health discovery is additional read-only work. --output
 debug shows those commands and their machine responses too.
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
@@ -371,5 +371,5 @@ yes Start | no Exit (Enter) | settings | edit | commands
 More: investigate / exceptions / back | ? help
 Start this procedure [no]: no
 Declined. No qualification stage executed.
-[16:26:09] FINAL CONCLUSION — NOT STARTED — operator declined; no workload
+[18:00:10] FINAL CONCLUSION — NOT STARTED — operator declined; no workload
            executed

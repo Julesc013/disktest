@@ -13,17 +13,17 @@ COMPLETE teardown 0.0s Required temporary metadata cleanup
 COMPLETE tail 0.0s Tail sample write and comparison
 STOPPED read 0.0s One full logical read
 NOT RUN post 0.0s Final health, coverage and conclusion
-[16:26:19] NOTE  Failure: Command failed with status 1: fio --name=disktest
+[18:00:27] NOTE  Failure: Command failed with status 1: fio --name=disktest
                  --filename=/dev/sdz --ioengine=libaio --iodepth=8 --numjobs=1
                  --direct=1 --offset=0 --size=2147483648 --bs=1048576 --rw=read
                  --allow_file_create=0 --verify_state_save=0 --verify_dump=0
                  --verify_fatal=1 --exitall_on_error=1 --eta=never
                  --output-format=json --readonly --verify=0 --status-interval=10
-[16:26:19] NOTE  Failure: Unacceptable current media condition: pending
+[18:00:27] NOTE  Failure: Unacceptable current media condition: pending
                  sectors=1 (present before or after testing)
-[16:26:19] NOTE  Failure: ATA attribute 187 increased: 0 -> 1
-[16:26:19] NOTE  Failure: ATA attribute 197 increased: 0 -> 1
-[16:26:19] NOTE  Review: Existing ATA reported uncorrectable history=1; site
+[18:00:27] NOTE  Failure: ATA attribute 187 increased: 0 -> 1
+[18:00:27] NOTE  Failure: ATA attribute 197 increased: 0 -> 1
+[18:00:27] NOTE  Review: Existing ATA reported uncorrectable history=1; site
                  acceptance/history must be resolved, an unchanged value is not
                  a clean bill of health
 F001 UNRESOLVED [path-or-media]: Native command failed
@@ -32,7 +32,7 @@ are printed in the exact command. A compiled async engine can still be
 unavailable on this kernel.
 Procedure note: One bounded read-only investigation completed; its findings do
 not erase the original stopped stage
-[16:26:19] NOTE  An incomplete operation may have transferred additional bytes.
+[18:00:27] NOTE  An incomplete operation may have transferred additional bytes.
                  Those bytes are not credited; partial changes have no automatic
                  rollback.
   Work order: checked by operator; technical result and company acceptance
@@ -44,7 +44,7 @@ reliability, inaccessible media, sanitization or end-to-end protection tags.
 Final disposition
 -----------------
   Target:    /dev/sdz | SIM-MEDIUM-ERROR
-[16:26:19] FINAL CONCLUSION — FAIL DRIVE
+[18:00:27] FINAL CONCLUSION — FAIL DRIVE
   Next:      Do not release this drive. Current unacceptable media/health
              evidence is recorded below; follow the company failure disposition.
 

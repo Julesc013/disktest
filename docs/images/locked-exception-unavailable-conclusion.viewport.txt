@@ -1,0 +1,50 @@
+  Health:    device reports passed
+  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
+  uncorrectable: 0 | Interface CRC errors: 0
+ATA security: supported=yes; enabled=yes; locked=yes; frozen=no
+ATA access-control state does not establish TCG encryption/key state; all
+security configuration is preserved
+Check model and serial against the physical drive.
+Does this model and serial match your drive [yes] (yes/no): 
+Use the carrier/label brand; Enter keeps the detected value.
+Brand/OEM on the physical label [SIMVENDOR]: 
+Save a log file [no] (yes/no): no
+File logging off; save the terminal buffer if needed.
+
+Available diagnostics and testing restrictions
+----------------------------------------------
+- ATA security is enabled and locked; no automatic unlock or erasure
+No workload, format, write, discard or removal has started. No disk pass/fail
+verdict is established.
+
+Procedure for this drive
+------------------------
+  Procedure: Diagnostic information only
+  Target:    /dev/sdz | SIMULATED WORKSHOP SSD | serial SIM-SED-LOCKED
+Information collection only. This will not qualify the disk.
+  Preserve:  Sector format, PI and security/encryption configuration
+Review: ATA security is enabled and locked; no automatic unlock or erasure
+1. Collect supported identity, capacity and diagnostics *
+2. Report restrictions and observed health; no qualification *
+* Required evidence. Listed steps are planned, not yet verified.
+  Target:    /dev/sdz | SIMULATED WORKSHOP SSD | SIM-SED-LOCKED
+This plan does not write host payload or change the drive format.
+yes Start | no Exit (Enter) | settings | edit | commands
+More: investigate / exceptions / back | ? help
+Collect the diagnostic information above [no]: exceptions
+
+Scoped exceptions
+-----------------
+No eligible exception. Already-permitted diagnostics and reads need no override.
+Identity, active use, ownership, encryption preservation and OEM prohibitions
+cannot be bypassed here.
+Plan unchanged. Type plan to display it again.
+  Target:    /dev/sdz | SIMULATED WORKSHOP SSD | SIM-SED-LOCKED
+This plan does not write host payload or change the drive format.
+yes Start | no Exit (Enter) | settings | edit | commands
+More: investigate / exceptions / back | ? help
+Collect the diagnostic information above [no]: no
+Declined. No qualification stage executed.
+[18:00:19] FINAL CONCLUSION — NOT STARTED — operator declined; no workload
+           executed
+

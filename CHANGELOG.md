@@ -27,8 +27,15 @@ later changes.
 - Bind diagnostic exceptions to their observed cause and evidence state;
   target, material plan or evidence changes require fresh review. Firmware
   self-test, discard and removal do not inherit missing-health permission.
+- Retain health observations from every diagnostic attempt. Worsening, reset or
+  lost counters in an alternative query remain visible and stop progression;
+  a later investigation cannot replace the observations originally approved.
 - Let independently safe selected work proceed without an unnecessary override;
   missing evidence or an unavailable prerequisite cannot earn omitted coverage.
+- Name partial HDD/SSD plans from their selected coverage, and retain captured
+  partial SMART output with an explicit unverified label and command provenance.
+- Make terminal capture tolerate PTY reads split inside a colour sequence while
+  continuing to reject invalid controls in completed captures.
 - Extend recorded-response, invalidation and terminal-flow regressions while
   preserving real faults and unsafe-state fixtures as restrictive cases.
 - Accept the current literal version in the performance harness while retaining

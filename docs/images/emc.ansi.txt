@@ -1,9 +1,9 @@
 
-[1;36mDISKTEST 0.8.4-dev.1 | SIMULATION - no real device access[0m
-[2m---------------------------------------------------------[0m
-[2m2026-12-03 16:26:15 AEDT[0m
+[1;36mDISKTEST 0.8.4 | SIMULATION - no real device access[0m
+[2m---------------------------------------------------[0m
+[2m2026-12-03 18:00:23 AEDT[0m
 SYNTHETIC: EMC/DGC 520-byte generic SCSI endpoint; inventory only
-[2m[16:26:15] [0mChecking identity, sector format, health and whether the drive is in
+[2m[18:00:23] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -33,19 +33,19 @@ backends; collect native capacity/protection evidence without converting format
 [1;33m- Synthetic generic endpoint has no established ordinary block-data target[0m
 [1mNo workload, format, write, discard or removal has started. No disk pass/fail
 verdict is established.[0m
-[2m[16:26:15] [0m[1;33mNOTE  [0m[1;33mHANDOFF emc-unspecified: Unresolved Dell EMC family; station:[0m
+[2m[18:00:23] [0m[1;33mNOTE  [0m[1;33mHANDOFF emc-unspecified: Unresolved Dell EMC family; station:[0m
 [1;33m                 Identify the exact array family and compatible fixture[0m
-[2m[16:26:15] [0m[1;33mNOTE  [0m[1;33mRequired before platform work: Match carrier TLA, marketing[0m
+[2m[18:00:23] [0m[1;33mNOTE  [0m[1;33mRequired before platform work: Match carrier TLA, marketing[0m
 [1;33m                 part, enclosure, platform and current OE compatibility before
                  insertion.[0m
-[2m[16:26:15] [0m[1;33mNOTE  [0m[1;33mRequired before platform work: Do not infer test eligibility[0m
+[2m[18:00:23] [0m[1;33mNOTE  [0m[1;33mRequired before platform work: Do not infer test eligibility[0m
 [1;33m                 from unbound status; system disks require independent
                  protection.[0m
-[2m[16:26:15] [0m[2m[0m[2mRoute source emc-training: Lakrisi Training day EMC, 26 June 2025,[0m
+[2m[18:00:23] [0m[2m[0m[2mRoute source emc-training: Lakrisi Training day EMC, 26 June 2025,[0m
 [2m           pp. 1-2[0m
-[2m[16:26:15] [0m[2m[0m[2mRoute source emc-matrix: VNX/CLARiiON/Celerra compatibility matrix,[0m
+[2m[18:00:23] [0m[2m[0m[2mRoute source emc-matrix: VNX/CLARiiON/Celerra compatibility matrix,[0m
 [2m           28 February 2020; current revision unverified[0m
-[2m[16:26:15] [0mRemote work is a separate reviewed session. Establish the approved
+[2m[18:00:23] [0mRemote work is a separate reviewed session. Establish the approved
            station and ownership before login, then re-audit there; this program
            never selects a host or invokes SSH.
 
@@ -65,19 +65,19 @@ or array mutation will be executed[0m
 1. Collect supported identity, capacity and diagnostics *
 2. Report restrictions and observed health; no qualification *
 [2m* Required evidence. Listed steps are planned, not yet verified.[0m
-[2m[16:26:15] [0m[1;33mNOTE  [0m[1;33mHANDOFF emc-unspecified: Unresolved Dell EMC family; station:[0m
+[2m[18:00:23] [0m[1;33mNOTE  [0m[1;33mHANDOFF emc-unspecified: Unresolved Dell EMC family; station:[0m
 [1;33m                 Identify the exact array family and compatible fixture[0m
-[2m[16:26:15] [0m[1;33mNOTE  [0m[1;33mRequired before platform work: Match carrier TLA, marketing[0m
+[2m[18:00:23] [0m[1;33mNOTE  [0m[1;33mRequired before platform work: Match carrier TLA, marketing[0m
 [1;33m                 part, enclosure, platform and current OE compatibility before
                  insertion.[0m
-[2m[16:26:15] [0m[1;33mNOTE  [0m[1;33mRequired before platform work: Do not infer test eligibility[0m
+[2m[18:00:23] [0m[1;33mNOTE  [0m[1;33mRequired before platform work: Do not infer test eligibility[0m
 [1;33m                 from unbound status; system disks require independent
                  protection.[0m
-[2m[16:26:15] [0m[2m[0m[2mRoute source emc-training: Lakrisi Training day EMC, 26 June 2025,[0m
+[2m[18:00:23] [0m[2m[0m[2mRoute source emc-training: Lakrisi Training day EMC, 26 June 2025,[0m
 [2m           pp. 1-2[0m
-[2m[16:26:15] [0m[2m[0m[2mRoute source emc-matrix: VNX/CLARiiON/Celerra compatibility matrix,[0m
+[2m[18:00:23] [0m[2m[0m[2mRoute source emc-matrix: VNX/CLARiiON/Celerra compatibility matrix,[0m
 [2m           28 February 2020; current revision unverified[0m
-[2m[16:26:15] [0mRemote work is a separate reviewed session. Establish the approved
+[2m[18:00:23] [0mRemote work is a separate reviewed session. Establish the approved
            station and ownership before login, then re-audit there; this program
            never selects a host or invokes SSH.
 
@@ -105,27 +105,27 @@ Self-test idle; newest completed result sequence 10
   Uncorrected read errors: 0
   Uncorrected write errors: 0
   Uncorrected verify errors: 0
-[2m[16:26:15] [0mCollecting additional native reports; missing optional reports are
+[2m[18:00:23] [0mCollecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output native. Its full
 command responses are retained when debug logging is enabled.
-[2m[16:26:15] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_inq /dev/sg77[0m
-[2m[16:26:15] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[16:26:15] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77[0m
-[2m[16:26:15] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[16:26:15] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77[0m
-[2m[16:26:15] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[16:26:15] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_readcap --readonly /dev/sg77[0m
+[2m[18:00:23] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_inq /dev/sg77[0m
+[2m[18:00:23] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[18:00:23] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77[0m
+[2m[18:00:23] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[18:00:23] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77[0m
+[2m[18:00:23] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[18:00:23] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_readcap --readonly /dev/sg77[0m
 Read Capacity results [SYNTHETIC]:
   Last logical block address=4129776
   Logical block length=520 bytes
   Exposed capacity=2147484040 bytes
-[2m[16:26:15] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[16:26:15] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_logs --list /dev/sg77[0m
-[2m[16:26:15] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[16:26:15] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_logs --all /dev/sg77[0m
-[2m[16:26:15] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[16:26:15] [0m[1;32mOK  [0m[1;32mStage 1/2 complete.[0m
+[2m[18:00:23] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[18:00:23] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_logs --list /dev/sg77[0m
+[2m[18:00:23] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[18:00:23] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_logs --all /dev/sg77[0m
+[2m[18:00:23] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[18:00:23] [0m[1;32mOK  [0m[1;32mStage 1/2 complete.[0m
 
 [1;36mStep 2 of 2 - Check final health and errors; report completed coverage and
 result.[0m
@@ -152,28 +152,28 @@ Self-test idle; newest completed result sequence 10
   Uncorrected read errors: 0
   Uncorrected write errors: 0
   Uncorrected verify errors: 0
-[2m[16:26:15] [0mHealth comparison: no new issue found in the checked fields
-[2m[16:26:15] [0mCollecting additional native reports; missing optional reports are
+[2m[18:00:23] [0mHealth comparison: no new issue found in the checked fields
+[2m[18:00:23] [0mCollecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output native. Its full
 command responses are retained when debug logging is enabled.
-[2m[16:26:15] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_inq /dev/sg77[0m
-[2m[16:26:15] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[16:26:15] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77[0m
-[2m[16:26:15] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[16:26:15] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77[0m
-[2m[16:26:15] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[16:26:15] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_readcap --readonly /dev/sg77[0m
+[2m[18:00:23] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_inq /dev/sg77[0m
+[2m[18:00:23] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[18:00:23] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77[0m
+[2m[18:00:23] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[18:00:23] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77[0m
+[2m[18:00:23] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[18:00:23] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_readcap --readonly /dev/sg77[0m
 Read Capacity results [SYNTHETIC]:
   Last logical block address=4129776
   Logical block length=520 bytes
   Exposed capacity=2147484040 bytes
-[2m[16:26:15] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[16:26:15] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_logs --list /dev/sg77[0m
-[2m[16:26:15] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[16:26:15] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_logs --all /dev/sg77[0m
-[2m[16:26:15] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[16:26:15] [0m[1;32mOK  [0m[1;32mStage 2/2 complete.[0m
+[2m[18:00:23] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[18:00:23] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_logs --list /dev/sg77[0m
+[2m[18:00:23] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[18:00:23] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] sg_logs --all /dev/sg77[0m
+[2m[18:00:23] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[18:00:23] [0m[1;32mOK  [0m[1;32mStage 2/2 complete.[0m
 
 [1;36mTest result[0m
 [2m------------[0m
@@ -209,13 +209,13 @@ remain findings below.
 [2m-------------[0m
 [1;32mCOMPLETE inventory 0.0s Collect supported identity, capacity and diagnostics[0m
 [1;32mCOMPLETE post 0.0s Report restrictions and observed health; no qualification[0m
-[2m[16:26:15] [0m[1;33mNOTE  [0m[1;33mLimitation: Workshop OEM restriction: emc[0m
-[2m[16:26:15] [0m[1;33mNOTE  [0m[1;33mLimitation: Logical data length 520 B is not supported by these[0m
+[2m[18:00:23] [0m[1;33mNOTE  [0m[1;33mLimitation: Workshop OEM restriction: emc[0m
+[2m[18:00:23] [0m[1;33mNOTE  [0m[1;33mLimitation: Logical data length 520 B is not supported by these[0m
 [1;33m                 ordinary Linux I/O backends; collect native capacity/protection
                  evidence without converting format[0m
-[2m[16:26:15] [0m[1;33mNOTE  [0m[1;33mLimitation: Endpoint is generic, not an established ordinary[0m
+[2m[18:00:23] [0m[1;33mNOTE  [0m[1;33mLimitation: Endpoint is generic, not an established ordinary[0m
 [1;33m                 disk data endpoint[0m
-[2m[16:26:15] [0m[1;33mNOTE  [0m[1;33mLimitation: Synthetic generic endpoint has no established[0m
+[2m[18:00:23] [0m[1;33mNOTE  [0m[1;33mLimitation: Synthetic generic endpoint has no established[0m
 [1;33m                 ordinary block-data target[0m
 Procedure note: Synthetic generic endpoint has no established ordinary
 block-data target
@@ -230,7 +230,7 @@ reliability, inaccessible media, sanitization or end-to-end protection tags.
 [1;36mFinal disposition[0m
 [2m-----------------[0m
 [1;36m  Target:    [0m[1m/dev/sg77 | SIM-EMC-520[0m
-[2m[16:26:15] [0m[1;33m[0m[1;33mFINAL CONCLUSION — TRANSFER — DIAGNOSTICS ONLY[0m
+[2m[18:00:23] [0m[1;33m[0m[1;33mFINAL CONCLUSION — TRANSFER — DIAGNOSTICS ONLY[0m
 [1;36m  Next:      [0m[1mUse the documented compatible specialist system. Preserve the[0m
 [1m             current format and protection information; local diagnostics are
              not a qualification pass.[0m

@@ -33,7 +33,7 @@ COMPLETE filesystem 0.0s Temporary ext4 creation and read-only check
 COMPLETE teardown 0.0s Required temporary metadata cleanup
 COMPLETE zero 0.0s One full zero write with persistence
 COMPLETE post 0.0s Final health, coverage and conclusion
-[16:26:19] NOTE  Review: ATA attribute 199 increased: 0 -> 1
+[18:00:27] NOTE  Review: ATA attribute 199 increased: 0 -> 1
   Work order: checked by operator; technical result and company acceptance
               remain distinct
   Evidence:  Logging off; save the terminal buffer if required
@@ -43,7 +43,7 @@ reliability, inaccessible media, sanitization or end-to-end protection tags.
 Final disposition
 -----------------
   Target:    /dev/sdz | SIM-CRC-ERROR
-[16:26:19] FINAL CONCLUSION — HOLD CONNECTION
+[18:00:27] FINAL CONCLUSION — HOLD CONNECTION
   Next:      Do not grade the drive yet. Resolve the path/controller/cable issue
              using a known-good isolated connection, then repeat the affected
              checks.

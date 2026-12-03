@@ -6,8 +6,8 @@ physical drive was qualified by these sessions.
 
 The [capture manifest](images/startup-manifest.json) records the executable and
 generator hashes, session arguments, terminal dimensions, responses, transcript
-hashes, viewport offsets and PNG sizes. The current matrix contains **39 sessions,
-75 images and 217 actual prompt interactions**, including a separately identified
+hashes, viewport offsets and PNG sizes. The 0.8.4 matrix contains **46 sessions,
+105 images and 286 actual prompt interactions**, including a separately identified
 authentic 0.8.1 comparison. All retained layouts were visually inspected.
 
 ## Main workflow
@@ -35,6 +35,30 @@ Start remains a later deliberate decision.
 
 ![Work-order check](images/hdd-80x50-work-order.png)
 
+## Diagnostic continuation and exception decisions
+
+An eligible exception is offered before the work-order check. **1** opens its
+review; **0/Enter** keeps the safe limited plan. The review shows the affected
+operations and retained qualification limit, then requires both a risk
+acknowledgement and the exact target/reference confirmation. The revised plan
+still needs its separate Start approval.
+
+These sessions exercise the actual prompts, including the ordinary safe-read
+route without an exception. Completing permitted host work with the recorded
+health gap still produces **HOLD INCOMPLETE**. The limited procedure headings
+describe the selected coverage, and diagnostic-only plans are labelled
+**Diagnostic information only**.
+
+| Decision exercised | Actual captures |
+| --- | --- |
+| Keep the safe read with 0/Enter | [Offer](images/diagnostic-gap-default-exception-offer.png), [Start](images/diagnostic-gap-default-start.png), [retained health gap](images/diagnostic-gap-default-conclusion.png) |
+| Authorize the eligible health-gap exception | [Scope](images/diagnostic-exception-exception.png), [risk acknowledgement](images/diagnostic-exception-exception-risk.png), [target/reference confirmation](images/diagnostic-exception-exception-confirmation.png), [Start](images/diagnostic-exception-start.png), [HOLD result](images/diagnostic-exception-conclusion.png) |
+| Complete both confirmations at 40 × 25 | [Risk acknowledgement](images/diagnostic-exception-narrow-exception-risk.png), [target/reference confirmation](images/diagnostic-exception-narrow-exception-confirmation.png), [Start](images/diagnostic-exception-narrow-start.png) |
+| Continue after eligible diagnostic-command failures | [Offer](images/diagnostic-command-exception-exception-offer.png), [risk acknowledgement](images/diagnostic-command-exception-exception-risk.png), [target/reference confirmation](images/diagnostic-command-exception-exception-confirmation.png), [HOLD result](images/diagnostic-command-exception-conclusion.png) |
+| Decline the risk acknowledgement | [Risk prompt](images/diagnostic-exception-declined-exception-risk.png), [safe limited Start](images/diagnostic-exception-declined-start.png), [result](images/diagnostic-exception-declined-conclusion.png) |
+| Cancel the typed confirmation at 40 × 25 | [Confirmation](images/diagnostic-exception-cancelled-exception-confirmation.png), [safe limited Start](images/diagnostic-exception-cancelled-start.png), [result](images/diagnostic-exception-cancelled-conclusion.png) |
+| Request an exception for a locked target | [Exception unavailable](images/locked-exception-unavailable-exceptions-unavailable.png) |
+
 ## Additional views
 
 | View | Actual capture |
@@ -46,7 +70,7 @@ Start remains a later deliberate decision.
 | Individual operations | [Step editor](images/review-routes-edit.png) |
 | Exact planned commands | [Command review](images/review-routes-commands.png) |
 | SSD work-order review | [SSD review](images/ssd-80x50-work-order.png) |
-| Explicit scoped exception | [Reference and serial confirmation](images/scoped-exception-exception-confirmation.png) |
+| Inactive-layout exception | [Visible offer](images/scoped-exception-exception-offer.png), [reference and serial confirmation](images/scoped-exception-exception-confirmation.png) |
 | Optional log destination | [Logging prompt](images/logging-opt-in-log-destination.png) |
 | Successful HDD conclusion | [HDD conclusion](images/hdd-80x50-conclusion.png) |
 | Successful SSD conclusion | [SSD conclusion](images/ssd-80x50-conclusion.png) |
@@ -72,8 +96,8 @@ question:
 | Session | Emitted lines | Prompts |
 | --- | ---: | ---: |
 | Authentic 0.8.1 HDD | 94 | 6 |
-| Current 0.8.3 HDD | 66 | 6 |
-| Current 0.8.3 SSD | 70 | 6 |
+| Current 0.8.4 HDD | 66 | 6 |
+| Current 0.8.4 SSD | 70 | 6 |
 
 The HDD path emits 28 fewer lines while retaining all six decisions. This measures
 these captured journeys; it is not a promise that every device or diagnostic path
@@ -93,3 +117,6 @@ The verifier rejects stale source/generator hashes, altered transcripts or image
 misbound viewports and missing gallery coverage. A historical screenshot is never
 treated as a current-source screenshot. Retain the full transcript when a viewport
 starts partway through a longer section.
+
+During a resize, subsequent output uses the new width. The renderer preserves
+already-emitted lines; it does not reproduce terminal-specific history reflow.

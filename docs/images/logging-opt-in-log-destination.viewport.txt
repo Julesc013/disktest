@@ -1,10 +1,10 @@
 
-DISKTEST 0.8.4-dev.1 | SIMULATION - no real device access
----------------------------------------------------------
-2026-12-03 16:26:12 AEDT
+DISKTEST 0.8.4 | SIMULATION - no real device access
+---------------------------------------------------
+2026-12-03 18:00:20 AEDT
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Device (for example sda or nvme0n1) [/dev/sdz]: 
-[16:26:12] Checking identity, sector format, health and whether the drive is in
+[18:00:20] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -31,7 +31,7 @@ Save a log file [no] (yes/no): yes
 A new private UTF-8 file is required; existing files are never overwritten.
 Choose storage outside the disk being tested.
 Log destination
-[/workspace/scratch/f30a99b24f8a/disktest/SIMVENDOR_SIMULATED_WORKSHOP_HDD_SIM-S
+[/workspace/scratch/f245be924ff1/disktest/SIMVENDOR_SIMULATED_WORKSHOP_HDD_SIM-S
 ATA-HDD.log.txt]
 > 
 

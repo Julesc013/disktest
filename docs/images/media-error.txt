@@ -1,9 +1,9 @@
 
-DISKTEST 0.8.4-dev.1 | SIMULATION - no real device access
----------------------------------------------------------
-2026-12-03 16:26:19 AEDT
+DISKTEST 0.8.4 | SIMULATION - no real device access
+---------------------------------------------------
+2026-12-03 18:00:27 AEDT
 SYNTHETIC: Medium error during full-range read/compare; stop and diagnose
-[16:26:19] Checking identity, sector format, health and whether the drive is in
+[18:00:27] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -48,9 +48,9 @@ Work order confirmed for this procedure.
 Available alternative: Full reads use the verified Flexible I/O Tester;
 engine/depth are printed in the exact command. A compiled async engine can still
 be unavailable on this kernel.
-[16:26:19] STEP  CMD [SYNTHETIC] fio --version
+[18:00:27] STEP  CMD [SYNTHETIC] fio --version
 fio-3.38
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
 
 Step 1 of 9 - Record starting health and supported native diagnostics.
 ----------------------------------------------------------------------
@@ -80,95 +80,95 @@ Self-test idle; newest completed result sequence 10
   Pending sectors: 0
   Offline uncorrectable: 0
   Interface CRC errors: 0
-[16:26:19] Collecting additional native reports; missing optional reports are
+[18:00:27] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output native. Its full
 command responses are retained when debug logging is enabled.
-[16:26:19] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+[18:00:27] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
   Last logical block address=4194304
   Logical block length=512 bytes
   Exposed capacity=2147484160 bytes
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] OK  Stage 1/9 complete.
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] OK  Stage 1/9 complete.
 
 Step 2 of 9 - Run a short internal drive self-test and wait for a fresh result.
 -------------------------------------------------------------------------------
 short self-test wait: auto, at most 14400 seconds (4.0 hours); no usable device
 estimate.
-[16:26:19] STEP  CMD [SYNTHETIC] smartctl -t short /dev/sdz
+[18:00:27] STEP  CMD [SYNTHETIC] smartctl -t short /dev/sdz
 [SYNTHETIC] Device self-test command accepted; completion requires a fresh result.
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
 short self-test RUNNING; elapsed 0s; 10% complete; ETA unknown
-[16:26:19] Self-test result: Completed without error
+[18:00:27] Self-test result: Completed without error
 Captured self-test entry (structured native response): {"lifetime_hours": 1011, "num": 1, "remaining_percent": 0, "status": {"string": "Completed without error", "value": 0}, "type": {"string": "Short offline", "value": 1}}
-[16:26:19] OK  Fresh short self-test completed successfully after observed
+[18:00:27] OK  Fresh short self-test completed successfully after observed
                running state
-[16:26:19] OK  Stage 2/9 complete.
+[18:00:27] OK  Stage 2/9 complete.
 
 Step 3 of 9 - Replace the partition table with GPT; create a temporary 1 GiB
 partition.
 --------------------------------------------------------------------------------
-[16:26:19] STEP  CMD [SYNTHETIC] parted --script /dev/sdz mklabel gpt
+[18:00:27] STEP  CMD [SYNTHETIC] parted --script /dev/sdz mklabel gpt
 [SYNTHETIC] Partition table updated.
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] STEP  CMD [SYNTHETIC] parted --script /dev/sdz unit B mkpart primary ext4 1048576B 1074790399B
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] parted --script /dev/sdz unit B mkpart primary ext4 1048576B 1074790399B
 [SYNTHETIC] Partition table updated.
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] STEP  CMD [SYNTHETIC] partprobe /dev/sdz
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] partprobe /dev/sdz
 [SYNTHETIC] partprobe completed; no hardware operation was performed.
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] STEP  CMD [SYNTHETIC] udevadm settle --timeout=20
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] udevadm settle --timeout=20
 [SYNTHETIC] udevadm completed; no hardware operation was performed.
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] Verified scratch partition /dev/sdz1: offset=1048576
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] Verified scratch partition /dev/sdz1: offset=1048576
            length=1073741824
-[16:26:19] OK  Stage 3/9 complete.
+[18:00:27] OK  Stage 3/9 complete.
 
 Step 4 of 9 - Write and read-verify up to 1 GiB in the temporary partition.
 ---------------------------------------------------------------------------
-[16:26:19] STEP  CMD [SYNTHETIC] fio --name=disktest --filename=/dev/sdz1 --ioengine=psync --iodepth=1 --numjobs=1 --direct=1 --offset=0 --size=1073741824 --bs=1048576 --rw=write --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --verify=crc32c --do_verify=1 --refill_buffers=1 --end_fsync=1 --status-interval=10
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] fio --name=disktest --filename=/dev/sdz1 --ioengine=psync --iodepth=1 --numjobs=1 --direct=1 --offset=0 --size=1073741824 --bs=1048576 --rw=write --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --verify=crc32c --do_verify=1 --refill_buffers=1 --end_fsync=1 --status-interval=10
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
 fio job: disktest; reported error code: 0
   read: 1,073,741,824 bytes; 1,024 completed I/Os
   write: 1,073,741,824 bytes
   Verification verdict uses the checked error code and exact planned read/write byte counts.
-[16:26:19] STEP  CMD [SYNTHETIC] blockdev --flushbufs /dev/sdz1
+[18:00:27] STEP  CMD [SYNTHETIC] blockdev --flushbufs /dev/sdz1
 [SYNTHETIC] blockdev completed; no hardware operation was performed.
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] STEP  CMD [SYNTHETIC] sg_sync /dev/sg77
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] sg_sync /dev/sg77
 [SYNTHETIC] sg_sync completed; no hardware operation was performed.
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] OK  Exact verification complete: read/compared=1073741824 bytes,
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] OK  Exact verification complete: read/compared=1073741824 bytes,
                written=1073741824 bytes
-[16:26:19] OK  Stage 4/9 complete.
+[18:00:27] OK  Stage 4/9 complete.
 
 Step 5 of 9 - Create ext4 without discard; check it unmounted without repairs.
 ------------------------------------------------------------------------------
-[16:26:19] STEP  CMD [SYNTHETIC] mkfs.ext4 -E nodiscard,lazy_itable_init=1,lazy_journal_init=1 /dev/sdz1
+[18:00:27] STEP  CMD [SYNTHETIC] mkfs.ext4 -E nodiscard,lazy_itable_init=1,lazy_journal_init=1 /dev/sdz1
 mke2fs 1.47.0 [SYNTHETIC]
 Creating filesystem; discard disabled; lazy inode/journal initialization selected.
 Writing superblocks and filesystem accounting information: done
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] STEP  CMD [SYNTHETIC] blockdev --flushbufs /dev/sdz1
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] blockdev --flushbufs /dev/sdz1
 [SYNTHETIC] blockdev completed; no hardware operation was performed.
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] STEP  CMD [SYNTHETIC] sg_sync /dev/sg77
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] sg_sync /dev/sg77
 [SYNTHETIC] sg_sync completed; no hardware operation was performed.
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] STEP  CMD [SYNTHETIC] e2fsck -f -n /dev/sdz1
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] e2fsck -f -n /dev/sdz1
 e2fsck 1.47.0 [SYNTHETIC]
 Pass 1: Checking inodes, blocks, and sizes
 Pass 2: Checking directory structure
@@ -176,80 +176,80 @@ Pass 3: Checking directory connectivity
 Pass 4: Checking reference counts
 Pass 5: Checking group summary information
 Synthetic filesystem: clean; no modifications requested.
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] OK  Stage 5/9 complete.
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] OK  Stage 5/9 complete.
 
 Step 6 of 9 - Remove temporary filesystem signatures and partition table; verify
 cleanup.
 --------------------------------------------------------------------------------
-[16:26:19] STEP  CMD [SYNTHETIC] blockdev --flushbufs /dev/sdz1
+[18:00:27] STEP  CMD [SYNTHETIC] blockdev --flushbufs /dev/sdz1
 [SYNTHETIC] blockdev completed; no hardware operation was performed.
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] STEP  CMD [SYNTHETIC] sg_sync /dev/sg77
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] sg_sync /dev/sg77
 [SYNTHETIC] sg_sync completed; no hardware operation was performed.
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] STEP  CMD [SYNTHETIC] wipefs --all /dev/sdz1
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] wipefs --all /dev/sdz1
 /dev/sdz1: synthetic signatures erased
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] STEP  CMD [SYNTHETIC] blockdev --flushbufs /dev/sdz1
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] blockdev --flushbufs /dev/sdz1
 [SYNTHETIC] blockdev completed; no hardware operation was performed.
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] STEP  CMD [SYNTHETIC] sg_sync /dev/sg77
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] sg_sync /dev/sg77
 [SYNTHETIC] sg_sync completed; no hardware operation was performed.
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] STEP  CMD [SYNTHETIC] wipefs --all /dev/sdz
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] wipefs --all /dev/sdz
 /dev/sdz: synthetic signatures erased
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] STEP  CMD [SYNTHETIC] blockdev --flushbufs /dev/sdz
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] blockdev --flushbufs /dev/sdz
 [SYNTHETIC] blockdev completed; no hardware operation was performed.
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] STEP  CMD [SYNTHETIC] sg_sync /dev/sg77
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] sg_sync /dev/sg77
 [SYNTHETIC] sg_sync completed; no hardware operation was performed.
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] STEP  CMD [SYNTHETIC] partprobe /dev/sdz
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] partprobe /dev/sdz
 [SYNTHETIC] partprobe completed; no hardware operation was performed.
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] STEP  CMD [SYNTHETIC] udevadm settle --timeout=20
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] udevadm settle --timeout=20
 [SYNTHETIC] udevadm completed; no hardware operation was performed.
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] STEP  CMD [SYNTHETIC] wipefs --json /dev/sdz
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] OK  Stage 6/9 complete.
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] wipefs --json /dev/sdz
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] OK  Stage 6/9 complete.
 
 Step 7 of 9 - Write and read-verify up to 1 GiB at the end of the SSD.
 ----------------------------------------------------------------------
-[16:26:19] STEP  CMD [SYNTHETIC] fio --name=disktest --filename=/dev/sdz --ioengine=psync --iodepth=1 --numjobs=1 --direct=1 --offset=1073742336 --size=1073741824 --bs=1048576 --rw=write --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --verify=crc32c --do_verify=1 --refill_buffers=1 --end_fsync=1 --status-interval=10
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] fio --name=disktest --filename=/dev/sdz --ioengine=psync --iodepth=1 --numjobs=1 --direct=1 --offset=1073742336 --size=1073741824 --bs=1048576 --rw=write --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --verify=crc32c --do_verify=1 --refill_buffers=1 --end_fsync=1 --status-interval=10
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
 fio job: disktest; reported error code: 0
   read: 1,073,741,824 bytes; 1,024 completed I/Os
   write: 1,073,741,824 bytes
   Verification verdict uses the checked error code and exact planned read/write byte counts.
-[16:26:19] STEP  CMD [SYNTHETIC] blockdev --flushbufs /dev/sdz
+[18:00:27] STEP  CMD [SYNTHETIC] blockdev --flushbufs /dev/sdz
 [SYNTHETIC] blockdev completed; no hardware operation was performed.
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] STEP  CMD [SYNTHETIC] sg_sync /dev/sg77
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] sg_sync /dev/sg77
 [SYNTHETIC] sg_sync completed; no hardware operation was performed.
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] OK  Exact verification complete: read/compared=1073741824 bytes,
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] OK  Exact verification complete: read/compared=1073741824 bytes,
                written=1073741824 bytes
-[16:26:19] OK  Stage 7/9 complete.
+[18:00:27] OK  Stage 7/9 complete.
 
 Step 8 of 9 - Read the entire exposed disk: 2 GiB (2,147,484,160 bytes).
 ------------------------------------------------------------------------
-[16:26:19] STEP  CMD [SYNTHETIC] fio --name=disktest --filename=/dev/sdz --ioengine=libaio --iodepth=8 --numjobs=1 --direct=1 --offset=0 --size=2147483648 --bs=1048576 --rw=read --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --readonly --verify=0 --status-interval=10
-[16:26:19] $ fio --name=disktest --filename=/dev/sdz --ioengine=libaio --iodepth=8 --numjobs=1 --direct=1 --offset=0 --size=2147483648 --bs=1048576 --rw=read --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --readonly --verify=0 --status-interval=10
+[18:00:27] STEP  CMD [SYNTHETIC] fio --name=disktest --filename=/dev/sdz --ioengine=libaio --iodepth=8 --numjobs=1 --direct=1 --offset=0 --size=2147483648 --bs=1048576 --rw=read --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --readonly --verify=0 --status-interval=10
+[18:00:27] $ fio --name=disktest --filename=/dev/sdz --ioengine=libaio --iodepth=8 --numjobs=1 --direct=1 --offset=0 --size=2147483648 --bs=1048576 --rw=read --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --readonly --verify=0 --status-interval=10
 Diagnostic status 1
   fio: io_u error on file /dev/sdz: Input/output error: read offset=1073741824
-[16:26:19] NOTE  EXIT [SYNTHETIC] status=1 elapsed=0.001s
-[16:26:19] NOTE  Progression stopped. No automatic cleanup, reset, format or
+[18:00:27] NOTE  EXIT [SYNTHETIC] status=1 elapsed=0.001s
+[18:00:27] NOTE  Progression stopped. No automatic cleanup, reset, format or
                  write retry.
-[16:26:19] STOP  Command failed with status 1: fio --name=disktest
+[18:00:27] STOP  Command failed with status 1: fio --name=disktest
                  --filename=/dev/sdz --ioengine=libaio --iodepth=8 --numjobs=1
                  --direct=1 --offset=0 --size=2147483648 --bs=1048576 --rw=read
                  --allow_file_create=0 --verify_state_save=0 --verify_dump=0
                  --verify_fatal=1 --exitall_on_error=1 --eta=never
                  --output-format=json --readonly --verify=0 --status-interval=10
-[16:26:19] Automatic investigation: one bounded set of read-only health and
+[18:00:27] Automatic investigation: one bounded set of read-only health and
            protocol queries.
 
 Read-only investigation evidence
@@ -277,25 +277,25 @@ Self-test idle; newest completed result sequence 11
   Pending sectors: 1
   Offline uncorrectable: 0
   Interface CRC errors: 0
-[16:26:19] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+[18:00:27] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
   Last logical block address=4194304
   Logical block length=512 bytes
   Exposed capacity=2147484160 bytes
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[16:26:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:19] NOTE  Disposition: preserve this record, inspect the recorded
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[18:00:27] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:27] NOTE  Disposition: preserve this record, inspect the recorded
                  status/sense evidence, and re-audit before a new run. Partial
                  destructive stages are never automatically resumed.
 
@@ -341,17 +341,17 @@ COMPLETE teardown 0.0s Required temporary metadata cleanup
 COMPLETE tail 0.0s Tail sample write and comparison
 STOPPED read 0.0s One full logical read
 NOT RUN post 0.0s Final health, coverage and conclusion
-[16:26:19] NOTE  Failure: Command failed with status 1: fio --name=disktest
+[18:00:27] NOTE  Failure: Command failed with status 1: fio --name=disktest
                  --filename=/dev/sdz --ioengine=libaio --iodepth=8 --numjobs=1
                  --direct=1 --offset=0 --size=2147483648 --bs=1048576 --rw=read
                  --allow_file_create=0 --verify_state_save=0 --verify_dump=0
                  --verify_fatal=1 --exitall_on_error=1 --eta=never
                  --output-format=json --readonly --verify=0 --status-interval=10
-[16:26:19] NOTE  Failure: Unacceptable current media condition: pending
+[18:00:27] NOTE  Failure: Unacceptable current media condition: pending
                  sectors=1 (present before or after testing)
-[16:26:19] NOTE  Failure: ATA attribute 187 increased: 0 -> 1
-[16:26:19] NOTE  Failure: ATA attribute 197 increased: 0 -> 1
-[16:26:19] NOTE  Review: Existing ATA reported uncorrectable history=1; site
+[18:00:27] NOTE  Failure: ATA attribute 187 increased: 0 -> 1
+[18:00:27] NOTE  Failure: ATA attribute 197 increased: 0 -> 1
+[18:00:27] NOTE  Review: Existing ATA reported uncorrectable history=1; site
                  acceptance/history must be resolved, an unchanged value is not
                  a clean bill of health
 F001 UNRESOLVED [path-or-media]: Native command failed
@@ -360,7 +360,7 @@ are printed in the exact command. A compiled async engine can still be
 unavailable on this kernel.
 Procedure note: One bounded read-only investigation completed; its findings do
 not erase the original stopped stage
-[16:26:19] NOTE  An incomplete operation may have transferred additional bytes.
+[18:00:27] NOTE  An incomplete operation may have transferred additional bytes.
                  Those bytes are not credited; partial changes have no automatic
                  rollback.
   Work order: checked by operator; technical result and company acceptance
@@ -372,6 +372,6 @@ reliability, inaccessible media, sanitization or end-to-end protection tags.
 Final disposition
 -----------------
   Target:    /dev/sdz | SIM-MEDIUM-ERROR
-[16:26:19] FINAL CONCLUSION — FAIL DRIVE
+[18:00:27] FINAL CONCLUSION — FAIL DRIVE
   Next:      Do not release this drive. Current unacceptable media/health
              evidence is recorded below; follow the company failure disposition.

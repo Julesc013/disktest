@@ -22,7 +22,7 @@ COMPLETE teardown 0.0s Required temporary metadata cleanup
 COMPLETE tail 0.0s Tail sample write and comparison
 INTERRUPTED read 0.0s One full logical read
 NOT RUN post 0.0s Final health, coverage and conclusion
-[16:26:20] NOTE  Failure: Command stopped or deadline reached; its stage is
+[18:00:28] NOTE  Failure: Command stopped or deadline reached; its stage is
                  incomplete
 F001 UNRESOLVED [operator]: Command stopped or deadline reached; its stage is
 incomplete
@@ -31,7 +31,7 @@ are printed in the exact command. A compiled async engine can still be
 unavailable on this kernel.
 Procedure note: One bounded read-only investigation completed; its findings do
 not erase the original stopped stage
-[16:26:20] NOTE  An incomplete operation may have transferred additional bytes.
+[18:00:28] NOTE  An incomplete operation may have transferred additional bytes.
                  Those bytes are not credited; partial changes have no automatic
                  rollback.
   Work order: checked by operator; technical result and company acceptance
@@ -43,7 +43,7 @@ reliability, inaccessible media, sanitization or end-to-end protection tags.
 Final disposition
 -----------------
   Target:    /dev/sdz | SIM-CANCEL
-[16:26:20] FINAL CONCLUSION — HOLD INCOMPLETE — INTERRUPTED
+[18:00:28] FINAL CONCLUSION — HOLD INCOMPLETE — INTERRUPTED
   Next:      Not qualified yet. Complete the missing required checks or resolve
              the listed evidence before release; completed coverage is retained
              in this record.

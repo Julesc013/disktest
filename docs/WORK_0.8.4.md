@@ -148,6 +148,39 @@ that response before an automatic recovery claim can be established. Native
 520/528-byte read testing would require a separately designed and qualified
 backend; this change does not reformat those drives.
 
+## Recovery of the interrupted stable-release preparation
+
+The next session recovered the intact `dev` checkout at `65eda40`, including
+uncommitted limited-coverage headings, their regression assertions and a mixture
+of completed and interrupted terminal captures. The recovered local suite and
+CLI receipts matched the then-current runtime, but the latest capture run had
+stopped halfway through a narrow exception journey. Its old manifest therefore
+could not qualify the partially regenerated files. Final release checks use a
+new complete capture matrix and new exact-source receipts.
+
+The capture failure was a PTY framing defect: the exception prompt reader tried
+to render a buffer ending inside an ANSI colour sequence. Restoring the inherited
+complete-prompt check allows the rest of the sequence to arrive. The completed
+transcript still passes through the unchanged strict renderer. Byte-boundary and
+invalid-control regressions exercise both sides of this distinction.
+
+Independent runtime review found that failed alternative queries retained their
+error classification but lost cumulative health observations. A diagnostic
+exception could consequently miss growing defects or uncorrected reads reported
+only by the alternative. Each attempt now retains its health snapshot; meaningful
+contradictions and later growth, resets or lost observations pass through the
+existing health gates at execution boundaries. Complementary missing fields,
+uptime, temperature and ordinary endurance movement are treated according to
+their existing meanings rather than being frozen wholesale.
+
+The same review reproduced an approval-lifetime defect: a later `investigate`
+could otherwise replace the starting health values before a new executor was
+created. Diagnostic exception records now preserve their original per-query
+observations and revalidate continuity, so investigation cannot silently approve
+worsened data. The regressions cover both revoked authority after meaningful
+change and retained authority after benign observation changes. All such checks
+use synthetic responses with native subprocesses forbidden.
+
 ## Primary references
 
 - [smartctl status bit definitions](https://www.smartmontools.org/static/doxygen/smartctl_8h_source.html).

@@ -1,0 +1,50 @@
+  Full zero write: COMPLETE — 2,147,484,160 bytes; persistence barriers
+                   completed
+  Logical reads: 1,073,741,824 / 2,147,484,160 unique bytes
+  Full readback: not selected; a zero write does not prove readback
+  Payload:   2,147,484,160 unique bytes written; 1,073,741,824 compared;
+             2,147,484,160 persisted
+  Internal tests: no fresh successful completion credited
+  Final state: unpartitioned; full exposed range zero-written and persistence
+               barriers completed; no full readback claimed
+
+Health: before → after
+----------------------
+  Overall health: PASS → PASS
+  Temperature C: 32 → 32
+Other reported counters unchanged; full native evidence above. Existing defects
+remain findings below.
+
+Stage results
+-------------
+COMPLETE baseline 0.0s Initial identity and health evidence
+COMPLETE prepare 0.0s Temporary GPT and scratch partition
+COMPLETE front 0.0s Front sample write and comparison
+COMPLETE filesystem 0.0s Temporary ext4 creation and read-only check
+COMPLETE teardown 0.0s Required temporary metadata cleanup
+COMPLETE zero 0.0s One full zero write with persistence
+COMPLETE post 0.0s Final health, coverage and conclusion
+[18:00:16] NOTE  Failure: Final SMART evidence has command/identity errors: a
+                 command failed; core SMART fallback did not establish complete
+                 required evidence: Core SMART query reported an error or
+                 unresolved diagnostic
+[18:00:16] NOTE  Limitation: Required diagnostic evidence is incomplete: a
+                 command failed; core SMART fallback did not establish complete
+                 required evidence: Core SMART query reported an error or
+                 unresolved diagnostic
+Procedure note: Authorized diagnostic exception: approved host tests may
+proceed; missing health evidence still prevents a full PASS
+  Work order: checked by operator; technical result and company acceptance
+              remain distinct
+  Evidence:  Logging off; save the terminal buffer if required
+Coverage refers to exposed logical addresses. It does not certify future
+reliability, inaccessible media, sanitization or end-to-end protection tags.
+
+Final disposition
+-----------------
+  Target:    /dev/sdz | SIM-DIAGNOSTIC-COMMAND-GAP
+[18:00:16] FINAL CONCLUSION — HOLD INCOMPLETE
+  Next:      Not qualified yet. Complete the missing required checks or resolve
+             the listed evidence before release; completed coverage is retained
+             in this record.
+

@@ -1,10 +1,10 @@
 
-DISKTEST 0.8.4-dev.1 | SIMULATION - no real device access
----------------------------------------------------------
-2026-12-03 16:25:58 AEDT
+DISKTEST 0.8.4 | SIMULATION - no real device access
+---------------------------------------------------
+2026-12-03 17:59:59 AEDT
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Device (for example sda or nvme0n1) [/dev/sdz]: 
-[16:25:58] Checking identity, sector format, health and whether the drive is in
+[17:59:59] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive

@@ -1,9 +1,9 @@
 
-DISKTEST 0.8.4-dev.1 | SIMULATION - no real device access
----------------------------------------------------------
-2026-12-03 16:26:18 AEDT
+DISKTEST 0.8.4 | SIMULATION - no real device access
+---------------------------------------------------
+2026-12-03 18:00:26 AEDT
 SYNTHETIC: ATA security enabled and locked; never unlock, erase or change keys
-[16:26:18] Checking identity, sector format, health and whether the drive is in
+[18:00:26] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -71,29 +71,29 @@ Self-test idle; newest completed result sequence 10
   Pending sectors: 0
   Offline uncorrectable: 0
   Interface CRC errors: 0
-[16:26:18] Collecting additional native reports; missing optional reports are
+[18:00:26] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output native. Its full
 command responses are retained when debug logging is enabled.
-[16:26:18] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
-[16:26:18] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:18] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[16:26:18] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:18] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[16:26:18] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:18] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[16:26:18] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:18] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+[18:00:26] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+[18:00:26] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:26] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[18:00:26] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:26] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[18:00:26] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:26] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[18:00:26] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:26] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
   Last logical block address=4194304
   Logical block length=512 bytes
   Exposed capacity=2147484160 bytes
-[16:26:18] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:18] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[16:26:18] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:18] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[16:26:18] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:18] OK  Stage 1/2 complete.
+[18:00:26] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:26] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[18:00:26] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:26] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[18:00:26] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:26] OK  Stage 1/2 complete.
 
 Step 2 of 2 - Check final health and errors; report completed coverage and
 result.
@@ -125,30 +125,30 @@ Self-test idle; newest completed result sequence 10
   Pending sectors: 0
   Offline uncorrectable: 0
   Interface CRC errors: 0
-[16:26:18] Health comparison: no new issue found in the checked fields
-[16:26:18] Collecting additional native reports; missing optional reports are
+[18:00:26] Health comparison: no new issue found in the checked fields
+[18:00:26] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output native. Its full
 command responses are retained when debug logging is enabled.
-[16:26:18] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
-[16:26:18] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:18] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[16:26:18] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:18] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[16:26:18] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:18] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[16:26:18] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:18] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+[18:00:26] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+[18:00:26] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:26] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[18:00:26] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:26] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[18:00:26] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:26] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[18:00:26] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:26] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
   Last logical block address=4194304
   Logical block length=512 bytes
   Exposed capacity=2147484160 bytes
-[16:26:18] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:18] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[16:26:18] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:18] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[16:26:18] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[16:26:18] OK  Stage 2/2 complete.
+[18:00:26] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:26] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[18:00:26] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:26] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[18:00:26] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[18:00:26] OK  Stage 2/2 complete.
 
 Test result
 ------------
@@ -184,7 +184,7 @@ Stage results
 -------------
 COMPLETE inventory 0.0s Collect supported identity, capacity and diagnostics
 COMPLETE post 0.0s Report restrictions and observed health; no qualification
-[16:26:18] NOTE  Limitation: ATA security is enabled and locked; no automatic
+[18:00:26] NOTE  Limitation: ATA security is enabled and locked; no automatic
                  unlock or erasure
 Procedure note: Full reads use the verified Flexible I/O Tester; engine/depth
 are printed in the exact command. A compiled async engine can still be
@@ -198,7 +198,7 @@ reliability, inaccessible media, sanitization or end-to-end protection tags.
 Final disposition
 -----------------
   Target:    /dev/sdz | SIM-SED-LOCKED
-[16:26:18] FINAL CONCLUSION — HOLD — DIAGNOSTICS ONLY
+[18:00:26] FINAL CONCLUSION — HOLD — DIAGNOSTICS ONLY
   Next:      Not qualified yet. Complete the missing required checks or resolve
              the listed evidence before release; completed coverage is retained
              in this record.

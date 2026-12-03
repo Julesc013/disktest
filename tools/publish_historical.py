@@ -146,8 +146,8 @@ def release_record(client, repository, tag):
     release = client.api("repos/%s/releases/tags/%s" % (repository, tag), missing_ok=True)
     if release is not None:
         return release
-    # The tag endpoint documents published releases. Authenticated listings
-    # include drafts for push-capable callers, so a tag 404 is not sufficient.
+    # The tag endpoint documents published releases. Retain bounded listing
+    # checks for duplicate drafts, but do not infer absence from a lagging list.
     matches = []
     for page in range(1, 101):
         rows = client.api("repos/%s/releases?per_page=100&page=%d" % (repository, page))
@@ -156,8 +156,45 @@ def release_record(client, repository, tag):
         matches.extend(row for row in rows if row.get("tag_name") == tag)
         require(len(matches) <= 1, "Multiple releases share the requested tag")
         if len(rows) < 100:
-            return matches[0] if matches else None
-    raise PublicationError("Release enumeration exceeded its bounded page limit")
+            break
+    else:
+        raise PublicationError("Release enumeration exceeded its bounded page limit")
+    if matches:
+        identifier = matches[0].get("id")
+    else:
+        # GitHub CLI uses Repository.release(tagName) and then REST by ID to
+        # avoid the release-list replication lag after creating a draft.
+        # https://github.com/cli/cli/blob/trunk/pkg/cmd/release/shared/fetch.go
+        owner, name = repository.split("/", 1)
+        query = ("query DiskTestRelease($owner:String!,$name:String!,$tagName:String!){"
+                 "repository(owner:$owner,name:$name){release(tagName:$tagName){"
+                 "databaseId isDraft tagName}}}")
+        raw = client.command(["api", "graphql", "-f", "query=" + query,
+                              "-f", "owner=" + owner, "-f", "name=" + name,
+                              "-f", "tagName=" + tag])
+        try:
+            response = json.loads(raw)
+        except (ValueError, UnicodeError, TypeError) as exc:
+            raise PublicationError("Draft lookup returned malformed GraphQL JSON") from exc
+        require(isinstance(response, dict) and not response.get("errors") and
+                isinstance(response.get("data"), dict) and
+                isinstance(response["data"].get("repository"), dict) and
+                "release" in response["data"]["repository"],
+                "Draft lookup returned GraphQL errors or an unavailable repository")
+        found = response["data"]["repository"]["release"]
+        if found is None:
+            return None
+        require(isinstance(found, dict) and found.get("tagName") == tag and
+                type(found.get("isDraft")) is bool,
+                "Draft lookup returned an unexpected release identity")
+        identifier = found.get("databaseId")
+    require(type(identifier) is int and identifier > 0, "Draft lookup returned an invalid release ID")
+    # Read assets directly by ID even when the listing found the release: its
+    # embedded asset list can also lag a just-completed upload.
+    release = client.api("repos/%s/releases/%d" % (repository, identifier))
+    require(isinstance(release, dict) and release.get("id") == identifier and
+            release.get("tag_name") == tag, "Release ID lookup returned a different release")
+    return release
 
 
 def remote_state(client, repository, local):
@@ -187,9 +224,11 @@ def remote_state(client, repository, local):
             "Existing release assets differ from the reviewed archive set: " + tag)
     for asset in assets:
         file_info = local["files"][asset["name"]]
-        label = metadata["asset_label"] if asset["name"] == metadata["archive_name"] else None
+        label_matches = (asset.get("label") == metadata["asset_label"]
+                         if asset["name"] == metadata["archive_name"]
+                         else asset.get("label") in (None, ""))
         require(asset.get("state") == "uploaded" and type(asset.get("size")) is int and
-                asset["size"] == file_info["bytes"] and asset.get("label") == label,
+                asset["size"] == file_info["bytes"] and label_matches,
                 "Existing asset has incomplete or different bytes: " + tag + "/" + asset["name"])
         supplied = asset.get("digest")
         if supplied is not None:

@@ -56,6 +56,19 @@ Outputs are separated by version. ZIP entries are sorted and stored without comp
 
 ## Publication rules
 
+The dedicated [historical archive workflow](https://github.com/Julesc013/disktest/blob/main/.github/workflows/historical.yml)
+validates and publishes the pinned original runtimes independently of the current
+DiskTest package. It runs for archive-maintenance changes on `main`, after a
+successful current release, or by explicit dispatch. Publishing-tool maintenance
+does not rebuild or move an already published current release tag.
+
+DiskTest 0.8.3 was published from `ebf36771f56bbb8ded5d387d9e5df8e53230d8f3`.
+Subsequent archive-tool maintenance preserves that release and its assets. It
+handles GitHub's two representations of an unset asset label and refreshes
+drafts by their numeric release IDs, using the same GraphQL lookup approach as
+GitHub CLI when release listings lag behind draft creation. These changes affect
+publication orchestration, not the recovered original runtime bytes.
+
 Historical tags point at the exact recorded recovery commits, never at the current runtime with an old version label. Releases are clearly marked as superseded recovered source and are created without replacing the current latest release. Existing tags/releases/assets must be verified and preserved; a conflicting historical identity is an error, not permission to replace it.
 
 The [publisher](../tools/publish_historical.py) defaults to a read-only preflight:

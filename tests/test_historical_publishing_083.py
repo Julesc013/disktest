@@ -71,7 +71,7 @@ class FakeGitHub:
         identifier = self.next_asset
         self.next_asset += 1
         self.downloads[identifier] = Path(info["path"]).read_bytes()
-        label = local["metadata"]["asset_label"] if name == local["metadata"]["archive_name"] else None
+        label = local["metadata"]["asset_label"] if name == local["metadata"]["archive_name"] else ""
         return {"id": identifier, "name": name, "state": "uploaded", "label": label,
                 "size": info["bytes"], "digest": "sha256:" + info["sha256"]}
 
@@ -111,6 +111,9 @@ class FakeGitHub:
         elif endpoint.startswith(prefix + "/releases?per_page=100&page="):
             page = int(endpoint.rsplit("=", 1)[1])
             result = list(self.releases.values())[(page - 1) * 100:page * 100]
+        elif endpoint.startswith(prefix + "/releases/"):
+            identifier = int(endpoint.rsplit("/", 1)[1])
+            result = next((row for row in self.releases.values() if row["id"] == identifier), None)
         else:
             raise AssertionError("Unexpected mocked API endpoint: " + endpoint)
         if result is None and not missing_ok:
@@ -118,6 +121,15 @@ class FakeGitHub:
         return copy.deepcopy(result)
 
     def command(self, arguments, missing_ok=False):
+        if arguments[:2] == ["api", "graphql"]:
+            self.events.append(("graphql", list(arguments)))
+            if not {"owner=FixtureOwner", "name=FixtureRepo"}.issubset(arguments):
+                raise AssertionError("Draft lookup must use exact repository variables")
+            tag = next(value.split("=", 1)[1] for value in arguments if value.startswith("tagName="))
+            release = self.releases.get(tag)
+            row = ({"databaseId": release["id"], "tagName": release["tag_name"],
+                    "isDraft": release["draft"]} if release else None)
+            return json.dumps({"data": {"repository": {"release": row}}}).encode()
         if arguments[:4] == ["api", "--method", "POST", "repos/" + REPOSITORY + "/releases/generate-notes"]:
             self.events.append(("probe", list(arguments)))
             if self.probe_error:
@@ -231,6 +243,29 @@ class HistoricalPublicationTests(unittest.TestCase):
                 self.client = FakeGitHub(self.catalog)
                 self.client.seed_release(tag)
                 change(self.client.releases[tag])
+                with self.assertRaises(publisher.PublicationError):
+                    self.publish(True)
+                self.assertEqual(self.client.commands, [])
+
+    def test_unlabelled_metadata_assets_accept_null_or_empty_only(self):
+        for label in (None, ""):
+            with self.subTest(label=label):
+                self.client = FakeGitHub(self.catalog)
+                for tag, local in self.client.catalog.items():
+                    self.client.seed_release(tag)
+                    for asset in self.client.releases[tag]["assets"]:
+                        if asset["name"] != local["metadata"]["archive_name"]:
+                            asset["label"] = label
+                self.assertEqual({row["action"] for row in self.publish()["releases"]}, {"skip_verified"})
+                self.assertEqual(self.client.commands, [])
+        for name, label in (("SHA256SUMS", "unexpected label"),
+                            (self.catalog[0]["metadata"]["archive_name"], ""),
+                            (self.catalog[0]["metadata"]["archive_name"], None)):
+            with self.subTest(name=name, label=label):
+                self.client = FakeGitHub(self.catalog)
+                tag = self.catalog[0]["metadata"]["tag"]
+                self.client.seed_release(tag)
+                next(row for row in self.client.releases[tag]["assets"] if row["name"] == name)["label"] = label
                 with self.assertRaises(publisher.PublicationError):
                     self.publish(True)
                 self.assertEqual(self.client.commands, [])
@@ -478,6 +513,48 @@ class ReleaseAuthorizationTests(unittest.TestCase):
                 self.assertEqual(client.command.call_count, 3)
                 self.assertEqual(client.command.call_args.args[0][3],
                                  "repos/" + REPOSITORY + "/releases/generate-notes")
+
+
+class ReleaseLookupTests(unittest.TestCase):
+    def test_graphql_errors_and_malformed_identity_never_mean_absence(self):
+        invalid = ({"errors": [{"message": "forbidden"}], "data": {"repository": {"release": None}}},
+                   {"data": {"repository": None}}, {"data": {"repository": {}}},
+                   {"data": {"repository": {"release": {"databaseId": 83, "isDraft": True, "tagName": "wrong"}}}},
+                   {"data": {"repository": {"release": {"databaseId": True, "isDraft": True, "tagName": "v0.8.3"}}}})
+        for response in [json.dumps(value).encode() for value in invalid] + [b"not JSON"]:
+            with self.subTest(response=response):
+                client = mock.Mock()
+                client.api.side_effect = [None, []]
+                client.command.return_value = response
+                with self.assertRaises(publisher.PublicationError):
+                    publisher.release_record(client, REPOSITORY, "v0.8.3")
+                self.assertEqual(client.api.call_count, 2)
+        client = mock.Mock()
+        client.api.side_effect = [None, []]
+        client.command.side_effect = publisher.PublicationError("HTTP 403")
+        with self.assertRaisesRegex(publisher.PublicationError, "HTTP 403"):
+            publisher.release_record(client, REPOSITORY, "v0.8.3")
+
+    def test_exact_id_fetch_checks_identity_and_propagates_missing_or_denied(self):
+        for response in ({"id": 84, "tag_name": "v0.8.3"}, {"id": 83, "tag_name": "wrong"},
+                         publisher.PublicationError("HTTP 404"), publisher.PublicationError("HTTP 403")):
+            with self.subTest(response=response):
+                client = mock.Mock()
+                client.api.side_effect = [None, [], response]
+                client.command.return_value = json.dumps({"data": {"repository": {"release": {
+                    "databaseId": 83, "isDraft": True, "tagName": "v0.8.3"}}}}).encode()
+                with self.assertRaises(publisher.PublicationError):
+                    publisher.release_record(client, REPOSITORY, "v0.8.3")
+                client.api.assert_called_with("repos/" + REPOSITORY + "/releases/83")
+
+    def test_release_listing_remains_bounded_before_graphql_fallback(self):
+        client = mock.Mock()
+        page = [{"tag_name": "other"} for _ in range(100)]
+        client.api.side_effect = [None] + [page] * 100
+        with self.assertRaisesRegex(publisher.PublicationError, "bounded page limit"):
+            publisher.release_record(client, REPOSITORY, "v0.8.3")
+        self.assertEqual(client.api.call_count, 101)
+        client.command.assert_not_called()
 
 
 class LocalPublicationPreflightTests(unittest.TestCase):

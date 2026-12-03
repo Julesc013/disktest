@@ -48,6 +48,7 @@ class FakeCurrentGitHub:
         self.release = None
         self.latest = {"id": 82, "tag_name": "v0.8.2"}
         self.permission = True
+        self.probe_error = None
         self.errors = {}
         self.downloads = {}
         self.after_command = None
@@ -104,6 +105,8 @@ class FakeCurrentGitHub:
             self.events.append(("probe", arguments))
             if "tag_name=" + self.local["tag"] not in arguments or "target_commitish=" + COMMIT not in arguments:
                 raise AssertionError("Authorization probe must use the intended release")
+            if self.probe_error:
+                raise publication.PublicationError(self.probe_error)
             return b'{"name": "Synthetic generated notes", "body": "Not saved"}'
         self.events.append(("command", arguments))
         if arguments[:3] == ["api", "--method", "POST"]:
@@ -166,12 +169,13 @@ class CurrentPublicationTests(unittest.TestCase):
         self.assertEqual(self.client.commands, [])
         self.assertIn(("api", "repos/" + REPOSITORY + "/releases?per_page=100&page=1"), self.client.events)
         self.client.permission = False
-        with self.assertRaisesRegex(publication.PublicationError, "inspect draft"):
+        self.client.probe_error = "Synthetic HTTP 403 release authorization denied"
+        with self.assertRaisesRegex(publication.PublicationError, "HTTP 403"):
             self.run_publication(True)
         self.assertEqual(self.client.commands, [])
 
-    def test_installation_token_without_user_permissions_preserves_draft_recovery(self):
-        self.client.permission = None
+    def test_installation_token_with_false_push_metadata_preserves_draft_recovery(self):
+        self.client.permission = False
         existing = next(iter(self.local["files"]))
         self.client.seed(True, [existing])
         before = copy.deepcopy(self.client.release)

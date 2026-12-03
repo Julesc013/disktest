@@ -84,10 +84,11 @@ silently accept different notes or overwrite an existing release. Published
 matching assets are verified and preserved. See the
 [publisher](https://github.com/Julesc013/disktest/blob/v0.8.3/tools/publish_release.py) and [implementation record](https://github.com/Julesc013/disktest/blob/v0.8.3/docs/WORK_0.8.3.md).
 
-Actions installation tokens are checked through a server-authorized capability
-probe when user-style push metadata is absent. The probe generates notes without
-saving them; it does not create a tag, release or asset. Explicit denials remain
-errors. A separate trusted-`dev` preflight exercises this actual token path before
+Release access is checked through a server-authorized capability probe rather
+than inferred from user-style repository role metadata. The probe
+generates notes without saving them; it does not create a tag, release or asset.
+GitHub HTTP authorization denials remain errors. A separate trusted-`dev`
+preflight exercises this actual token path before
 publication.
 
 ## Qualification boundary and remaining work

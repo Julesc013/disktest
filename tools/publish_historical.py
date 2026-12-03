@@ -63,26 +63,26 @@ class GitHubCLI:
 
 
 def verify_release_access(client, repository, repo, tag, commit):
-    """Verify draft visibility without treating absent user metadata as denial.
+    """Verify release capability with GitHub's nonpersisting authorized endpoint.
 
-    GitHub Actions uses an installation token, which need not report the user
-    repository permission map. GitHub's generate-notes endpoint requires
+    Repository push metadata describes repository access, not the effective
+    release capability of an installation token. GitHub's endpoint requires
     Contents:write and explicitly does not save the generated content:
     https://docs.github.com/en/rest/releases/releases#generate-release-notes-content-for-a-release
-    Only an absent push field uses that capability check. An explicit denial
-    or malformed response is never bypassed, and no tag/release is created.
+    Always ask the endpoint to authorize this token. A false or absent push
+    flag cannot substitute for that check; a true flag cannot bypass it.
+    Actual HTTP denials and malformed responses stop publication.
     """
     require(isinstance(repo, dict) and str(repo.get("full_name", "")).lower() == repository.lower(),
             "Repository identity could not be verified")
     permissions = repo.get("permissions")
     require(permissions is None or isinstance(permissions, dict),
             "Malformed repository permission metadata")
-    evidence = {"method": "repository_push", "repository": repository,
+    evidence = {"method": "generate_release_notes", "repository": repository,
                 "tag": tag, "commit": commit}
     if isinstance(permissions, dict) and "push" in permissions:
-        require(permissions["push"] is True,
-                "Push-capable repository access is required to inspect draft releases reliably")
-        return evidence
+        require(type(permissions["push"]) is bool,
+                "Malformed repository push metadata")
     require(isinstance(tag, str) and bool(tag) and isinstance(commit, str) and
             re.fullmatch(r"[0-9a-f]{40}", commit), "Exact release tag and commit are required for authorization")
     body = client.command(["api", "--method", "POST",
@@ -95,7 +95,6 @@ def verify_release_access(client, repository, repo, tag, commit):
     require(isinstance(generated, dict) and isinstance(generated.get("name"), str) and
             bool(generated["name"]) and isinstance(generated.get("body"), str),
             "Release authorization returned invalid generated-note content")
-    evidence["method"] = "generate_release_notes"
     return evidence
 
 

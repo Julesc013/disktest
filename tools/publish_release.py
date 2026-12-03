@@ -16,7 +16,7 @@ import zipfile
 
 from build_release import (PackageError, atomic_write, build_release, checksum_text,
                            clean_snapshot, digest, git, release_version)
-from publish_historical import GitHubCLI, PublicationError, require, tag_commit
+from publish_historical import GitHubCLI, PublicationError, release_record, require, tag_commit
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -157,24 +157,6 @@ def latest_release(client, repository):
             isinstance(value.get("tag_name"), str) and bool(value["tag_name"]),
             "Cannot verify the current latest release")
     return {"id": value["id"], "tag": value["tag_name"]}
-
-
-def release_record(client, repository, tag):
-    release = client.api("repos/%s/releases/tags/%s" % (repository, tag), missing_ok=True)
-    if release is not None:
-        return release
-    # The tag endpoint documents published releases. Authenticated listings
-    # include drafts for push-capable callers, so a tag 404 is not sufficient.
-    matches = []
-    for page in range(1, 101):
-        rows = client.api("repos/%s/releases?per_page=100&page=%d" % (repository, page))
-        require(isinstance(rows, list) and all(isinstance(row, dict) for row in rows),
-                "Cannot enumerate existing release drafts")
-        matches.extend(row for row in rows if row.get("tag_name") == tag)
-        require(len(matches) <= 1, "Multiple releases share the requested tag")
-        if len(rows) < 100:
-            return matches[0] if matches else None
-    raise PublicationError("Release enumeration exceeded its bounded page limit")
 
 
 def remote_release(client, repository, local):

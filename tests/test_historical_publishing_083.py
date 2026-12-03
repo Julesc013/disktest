@@ -61,22 +61,31 @@ class FakeGitHub:
         self.next_asset = 1
         self.on_create = None
         self.on_api = None
+        self.on_command = None
+        self.push_permission = True
 
-    def seed_release(self, tag):
+    def seed_asset(self, tag, name):
         local = self.catalog[tag]
+        info = local["files"][name]
+        identifier = self.next_asset
+        self.next_asset += 1
+        self.downloads[identifier] = Path(info["path"]).read_bytes()
+        label = local["metadata"]["asset_label"] if name == local["metadata"]["archive_name"] else None
+        return {"id": identifier, "name": name, "state": "uploaded", "label": label,
+                "size": info["bytes"], "digest": "sha256:" + info["sha256"]}
+
+    def seed_release(self, tag, draft=False, asset_names=None):
+        local = self.catalog[tag]
+        metadata = local["metadata"]
         self.tags[tag] = {"ref": "refs/tags/" + tag,
-                          "object": {"type": "commit", "sha": local["metadata"]["commit"]}}
-        assets = []
-        for name, info in local["files"].items():
-            if name == "ARCHIVE_NOTES.md":
-                continue
-            identifier = self.next_asset
-            self.next_asset += 1
-            self.downloads[identifier] = Path(info["path"]).read_bytes()
-            assets.append({"id": identifier, "name": name, "state": "uploaded",
-                           "size": info["bytes"], "digest": "sha256:" + info["sha256"]})
+                          "object": {"type": "commit", "sha": metadata["commit"]}}
+        if asset_names is None:
+            asset_names = sorted(set(local["files"]) - {"ARCHIVE_NOTES.md"})
+        assets = [self.seed_asset(tag, name) for name in asset_names]
         self.releases[tag] = {"id": len(self.releases) + 1, "tag_name": tag,
-                              "draft": False, "prerelease": False, "assets": assets,
+                              "draft": draft, "prerelease": False, "assets": assets,
+                              "name": metadata["title"], "target_commitish": metadata["commit"],
+                              "body": Path(local["files"]["ARCHIVE_NOTES.md"]["path"]).read_text(),
                               "html_url": "https://example.invalid/releases/" + tag}
 
     def api(self, endpoint, missing_ok=False):
@@ -85,7 +94,7 @@ class FakeGitHub:
             self.on_api(endpoint)
         prefix = "repos/" + REPOSITORY
         if endpoint == prefix:
-            result = {"full_name": REPOSITORY}
+            result = {"full_name": REPOSITORY, "permissions": {"push": self.push_permission}}
         elif endpoint == prefix + "/releases/latest":
             result = self.latest
         elif endpoint.startswith(prefix + "/git/ref/tags/"):
@@ -94,6 +103,11 @@ class FakeGitHub:
             result = self.annotated.get(endpoint.rsplit("/", 1)[1])
         elif endpoint.startswith(prefix + "/releases/tags/"):
             result = self.releases.get(endpoint.split("/releases/tags/", 1)[1])
+            if result and result["draft"]:
+                result = None
+        elif endpoint.startswith(prefix + "/releases?per_page=100&page="):
+            page = int(endpoint.rsplit("=", 1)[1])
+            result = list(self.releases.values())[(page - 1) * 100:page * 100]
         else:
             raise AssertionError("Unexpected mocked API endpoint: " + endpoint)
         if result is None and not missing_ok:
@@ -102,14 +116,42 @@ class FakeGitHub:
 
     def command(self, arguments, missing_ok=False):
         self.events.append(("command", list(arguments)))
-        if arguments[:2] != ["release", "create"]:
-            raise AssertionError("Only a create command is permitted")
-        tag = arguments[2]
-        if tag in self.releases:
-            raise AssertionError("Attempted overwrite of a release")
-        self.seed_release(tag)
-        if self.on_create:
-            self.on_create(tag)
+        if arguments[:3] == ["api", "--method", "POST"]:
+            if arguments[3] != "repos/" + REPOSITORY + "/git/refs":
+                raise AssertionError("Unexpected mutation endpoint")
+            tag = next(value.split("refs/tags/", 1)[1] for value in arguments if value.startswith("ref=refs/tags/"))
+            commit = next(value.split("=", 1)[1] for value in arguments if value.startswith("sha="))
+            if tag in self.tags:
+                raise AssertionError("Attempted overwrite of a tag")
+            self.tags[tag] = {"ref": "refs/tags/" + tag, "object": {"type": "commit", "sha": commit}}
+        elif arguments[:2] == ["release", "create"]:
+            tag = arguments[2]
+            if tag in self.releases:
+                raise AssertionError("Attempted overwrite of a release")
+            if "--draft" not in arguments or "--verify-tag" not in arguments or tag not in self.tags:
+                raise AssertionError("Historical release must start as a draft with an existing tag")
+            self.seed_release(tag, draft=True, asset_names=[])
+            if self.on_create:
+                self.on_create(tag)
+        elif arguments[:2] == ["release", "upload"]:
+            tag = arguments[2]
+            release = self.releases[tag]
+            name = Path(arguments[3].split("#", 1)[0]).name
+            if not release["draft"] or name in {row["name"] for row in release["assets"]}:
+                raise AssertionError("Upload must add a missing draft asset")
+            release["assets"].append(self.seed_asset(tag, name))
+        elif arguments[:2] == ["release", "edit"]:
+            tag = arguments[2]
+            release = self.releases[tag]
+            if not release["draft"] or "--draft=false" not in arguments or "--latest=false" not in arguments:
+                raise AssertionError("Only publishing a draft without changing latest is allowed")
+            if {row["name"] for row in release["assets"]} != set(self.catalog[tag]["files"]) - {"ARCHIVE_NOTES.md"}:
+                raise AssertionError("Incomplete historical draft was published")
+            release["draft"] = False
+        else:
+            raise AssertionError("Unexpected mutation command")
+        if self.on_command:
+            self.on_command(arguments)
         return b"https://example.invalid/synthetic-created-release\n"
 
     def asset_bytes(self, repository, identifier):
@@ -171,7 +213,10 @@ class HistoricalPublicationTests(unittest.TestCase):
                    lambda row: row["assets"].pop(),
                    lambda row: row["assets"].append(dict(row["assets"][0])),
                    lambda row: row["assets"][0].update(name=[]),
-                   lambda row: row.update(draft=True),
+                   lambda row: row["assets"][0].update(label="changed"),
+                   lambda row: row.update(name="changed"),
+                   lambda row: row.update(body="changed"),
+                   lambda row: row.update(target_commitish="main"),
                    lambda row: row.update(prerelease=True))
         for index, change in enumerate(changes):
             with self.subTest(change=index):
@@ -197,23 +242,31 @@ class HistoricalPublicationTests(unittest.TestCase):
     def test_publish_preflights_all_nine_and_uses_reviewed_arguments(self):
         report = self.publish(True)
         self.assertEqual({row["action"] for row in report["releases"]}, {"published_verified"})
-        self.assertEqual(len(self.client.commands), 9)
+        self.assertEqual(len(self.client.commands), 54)
         first_write = next(index for index, event in enumerate(self.client.events)
                            if event[0] == "command")
         checked_before_write = {endpoint.rsplit("/", 1)[1]
                                 for kind, endpoint in self.client.events[:first_write]
                                 if kind == "api" and "/releases/tags/" in endpoint}
         self.assertEqual(checked_before_write, set(self.client.catalog))
-        for arguments, local in zip(self.client.commands, self.catalog):
+        creates = [args for args in self.client.commands if args[:2] == ["release", "create"]]
+        self.assertEqual(len(creates), 9)
+        for arguments, local in zip(creates, self.catalog):
             metadata, files = local["metadata"], local["files"]
             self.assertEqual(arguments[:3], ["release", "create", metadata["tag"]])
-            self.assertEqual(arguments[3], files[metadata["archive_name"]]["path"] + "#" + metadata["asset_label"])
-            self.assertEqual(arguments[4:6], [files["SHA256SUMS"]["path"], files["ARCHIVE_PROVENANCE.json"]["path"]])
             self.assertEqual(arguments[arguments.index("--target") + 1], metadata["commit"])
             self.assertEqual(arguments[arguments.index("--notes-file") + 1], files["ARCHIVE_NOTES.md"]["path"])
+            self.assertIn("--draft", arguments)
+            self.assertIn("--verify-tag", arguments)
             self.assertIn("--latest=false", arguments)
+            uploads = [args for args in self.client.commands if args[:3] == ["release", "upload", metadata["tag"]]]
+            self.assertEqual({args[3] for args in uploads},
+                             {files[metadata["archive_name"]]["path"] + "#" + metadata["asset_label"],
+                              files["SHA256SUMS"]["path"], files["ARCHIVE_PROVENANCE.json"]["path"]})
+        for arguments in self.client.commands:
             self.assertNotIn("--clobber", arguments)
             self.assertNotIn("--force", arguments)
+            self.assertNotIn("--latest=true", arguments)
 
     def test_existing_reviewed_tag_requires_verify_tag(self):
         first = self.catalog[0]["metadata"]
@@ -221,13 +274,94 @@ class HistoricalPublicationTests(unittest.TestCase):
                                             "object": {"type": "commit", "sha": first["commit"]}}
         self.publish(True)
         self.assertIn("--verify-tag", self.client.commands[0])
-        self.assertNotIn("--verify-tag", self.client.commands[1])
+        self.assertEqual(sum(args[:3] == ["api", "--method", "POST"] for args in self.client.commands), 8)
 
     def test_latest_release_change_stops_further_creations(self):
         self.client.on_create = lambda _tag: self.client.latest.update(id=840, tag_name="v0.8.4")
         with self.assertRaisesRegex(publisher.PublicationError, "latest release changed"):
             self.publish(True)
-        self.assertEqual(len(self.client.commands), 1)
+        self.assertEqual(len(self.client.commands), 2)
+        self.assertTrue(self.client.releases[self.catalog[0]["metadata"]["tag"]]["draft"])
+
+    def test_partial_matching_draft_only_uploads_missing_assets(self):
+        for tag in self.client.catalog:
+            self.client.seed_release(tag)
+        tag = self.catalog[0]["metadata"]["tag"]
+        self.client.seed_release(tag, draft=True, asset_names=["SHA256SUMS"])
+        original = copy.deepcopy(self.client.releases[tag]["assets"][0])
+        report = self.publish()
+        self.assertEqual(report["releases"][0]["action"], "would_resume")
+        self.assertEqual(self.client.commands, [])
+        report = self.publish(True)
+        self.assertEqual(report["releases"][0]["action"], "resumed_published_verified")
+        self.assertEqual(len(self.client.commands), 3)
+        self.assertEqual(self.client.releases[tag]["assets"][0], original)
+        self.assertFalse(self.client.releases[tag]["draft"])
+
+    def test_interrupted_creation_upload_or_publication_can_resume(self):
+        for phase in ("create", "upload", "edit"):
+            with self.subTest(phase=phase):
+                self.client = FakeGitHub(self.catalog)
+                for tag in list(self.client.catalog)[1:]:
+                    self.client.seed_release(tag)
+                tag = self.catalog[0]["metadata"]["tag"]
+                def interrupt(arguments):
+                    if arguments[:2] == ["release", phase]:
+                        raise publisher.PublicationError("Synthetic connection loss after successful mutation")
+                self.client.on_command = interrupt
+                with self.assertRaisesRegex(publisher.PublicationError, "connection loss"):
+                    self.publish(True)
+                saved = copy.deepcopy(self.client.releases[tag]["assets"])
+                self.client.on_command = None
+                report = self.publish(True)
+                expected = "skip_verified" if phase == "edit" else "resumed_published_verified"
+                self.assertEqual(report["releases"][0]["action"], expected)
+                self.assertEqual(self.client.releases[tag]["assets"][:len(saved)], saved)
+                self.assertEqual(sum(args[:2] == ["release", "create"] for args in self.client.commands), 1)
+                self.assertEqual(sum(args[:2] == ["release", "upload"] for args in self.client.commands), 3)
+                self.assertEqual(sum(args[:2] == ["release", "edit"] for args in self.client.commands), 1)
+                self.assertEqual(self.client.latest, {"id": 830, "tag_name": "v0.8.3"})
+
+    def test_mismatched_draft_cannot_be_repaired_or_replaced(self):
+        tag = self.catalog[-1]["metadata"]["tag"]
+        for field in ("digest", "body", "tag"):
+            with self.subTest(field=field):
+                self.client = FakeGitHub(self.catalog)
+                self.client.seed_release(tag, draft=True, asset_names=["SHA256SUMS"])
+                if field == "digest":
+                    self.client.releases[tag]["assets"][0]["digest"] = "sha256:" + "0" * 64
+                elif field == "body":
+                    self.client.releases[tag]["body"] = "different archival notes"
+                else:
+                    self.client.tags[tag]["object"]["sha"] = "0" * 40
+                with self.assertRaises(publisher.PublicationError):
+                    self.publish(True)
+                self.assertEqual(self.client.commands, [])
+
+    def test_latest_or_local_bytes_changed_during_upload_leave_draft(self):
+        for change in ("latest", "local"):
+            with self.subTest(change=change):
+                self.catalog = fixture_catalog(self.directory)
+                self.client = FakeGitHub(self.catalog)
+                tag = self.catalog[0]["metadata"]["tag"]
+                path = Path(self.catalog[0]["files"]["SHA256SUMS"]["path"])
+                def change_during_upload(arguments):
+                    if arguments[:2] == ["release", "upload"]:
+                        if change == "latest":
+                            self.client.latest = {"id": 840, "tag_name": "v0.8.4"}
+                        else:
+                            path.write_bytes(b"changed during staging")
+                self.client.on_command = change_during_upload
+                with self.assertRaisesRegex(publisher.PublicationError, "changed after preflight"):
+                    self.publish(True)
+                self.assertTrue(self.client.releases[tag]["draft"])
+                self.assertFalse(any(args[:2] == ["release", "edit"] for args in self.client.commands))
+
+    def test_draft_visibility_requires_push_capable_access(self):
+        self.client.push_permission = False
+        with self.assertRaisesRegex(publisher.PublicationError, "Push-capable"):
+            self.publish(True)
+        self.assertEqual(self.client.commands, [])
 
     def test_artifact_changed_during_preflight_is_not_uploaded(self):
         last_tag = self.catalog[-1]["metadata"]["tag"]

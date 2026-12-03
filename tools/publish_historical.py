@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Preflight and optionally publish immutable, superseded historical archives.
 
-The default is a read-only dry run. Only --publish creates releases. This tool
-never overwrites assets, moves tags, deletes releases or changes the latest flag
-of an existing release. All local and remote versions are checked before writes.
+The default is a read-only dry run. Only --publish creates or resumes drafts.
+This tool never overwrites assets, moves tags, deletes releases or promotes an
+archive to latest. All local and remote versions are checked before writes.
 """
 import argparse
 import json
@@ -104,31 +104,54 @@ def tag_commit(client, repository, tag):
     raise PublicationError("Annotated tag nesting exceeds the review limit: " + tag)
 
 
+def release_record(client, repository, tag):
+    release = client.api("repos/%s/releases/tags/%s" % (repository, tag), missing_ok=True)
+    if release is not None:
+        return release
+    # The tag endpoint documents published releases. Authenticated listings
+    # include drafts for push-capable callers, so a tag 404 is not sufficient.
+    matches = []
+    for page in range(1, 101):
+        rows = client.api("repos/%s/releases?per_page=100&page=%d" % (repository, page))
+        require(isinstance(rows, list) and all(isinstance(row, dict) for row in rows),
+                "Cannot enumerate existing release drafts")
+        matches.extend(row for row in rows if row.get("tag_name") == tag)
+        require(len(matches) <= 1, "Multiple releases share the requested tag")
+        if len(rows) < 100:
+            return matches[0] if matches else None
+    raise PublicationError("Release enumeration exceeded its bounded page limit")
+
+
 def remote_state(client, repository, local):
     metadata = local["metadata"]
     tag, expected = metadata["tag"], metadata["commit"]
     actual = tag_commit(client, repository, tag)
     require(actual is None or actual == expected, "Existing tag points at a different historical commit: " + tag)
-    release = client.api("repos/%s/releases/tags/%s" % (repository, tag), missing_ok=True)
+    expected_assets = set(local["files"]) - {"ARCHIVE_NOTES.md"}
+    release = release_record(client, repository, tag)
     if release is None:
-        return {"action": "create", "tag_exists": actual is not None}
+        return {"action": "create", "tag_exists": actual is not None,
+                "missing_assets": sorted(expected_assets)}
     require(actual == expected, "Existing release has no matching immutable tag: " + tag)
     require(isinstance(release, dict) and release.get("tag_name") == tag and
-            release.get("draft") is False and release.get("prerelease") is False,
+            type(release.get("draft")) is bool and release.get("prerelease") is False and
+            release.get("name") == metadata["title"] and
+            release.get("target_commitish") == expected and
+            release.get("body") == Path(local["files"]["ARCHIVE_NOTES.md"]["path"]).read_text(encoding="utf-8"),
             "Existing historical release has an unexpected identity or publication state: " + tag)
     require(type(release.get("id")) is int and release["id"] > 0, "Existing release identity is invalid")
     assets = release.get("assets")
     require(isinstance(assets, list) and all(isinstance(asset, dict) for asset in assets),
             "Existing release assets are unavailable: " + tag)
-    expected_assets = set(local["files"]) - {"ARCHIVE_NOTES.md"}
     names = [asset.get("name") for asset in assets]
     require(all(isinstance(name, str) for name in names) and
-            len(names) == len(set(names)) and set(names) == expected_assets,
+            len(names) == len(set(names)) and set(names).issubset(expected_assets),
             "Existing release assets differ from the reviewed archive set: " + tag)
     for asset in assets:
         file_info = local["files"][asset["name"]]
+        label = metadata["asset_label"] if asset["name"] == metadata["archive_name"] else None
         require(asset.get("state") == "uploaded" and type(asset.get("size")) is int and
-                asset["size"] == file_info["bytes"],
+                asset["size"] == file_info["bytes"] and asset.get("label") == label,
                 "Existing asset has incomplete or different bytes: " + tag + "/" + asset["name"])
         supplied = asset.get("digest")
         if supplied is not None:
@@ -138,7 +161,11 @@ def remote_state(client, repository, local):
             content = client.asset_bytes(repository, asset.get("id"))
             require(len(content) == file_info["bytes"] and digest(content) == file_info["sha256"],
                     "Existing asset download differs: " + tag + "/" + asset["name"])
-    return {"action": "skip_verified", "tag_exists": True,
+    missing = sorted(expected_assets - set(names))
+    require(release["draft"] or not missing,
+            "Published historical release is missing reviewed assets: " + tag)
+    return {"action": "resume" if release["draft"] else "skip_verified", "tag_exists": True,
+            "missing_assets": missing,
             "release_id": release["id"], "url": release.get("html_url")}
 
 
@@ -168,6 +195,8 @@ def publish_archives(repository, directory, publish=False, client=None, root=ROO
     repo = client.api("repos/" + repository)
     require(isinstance(repo, dict) and str(repo.get("full_name", "")).lower() == repository.lower(),
             "Repository identity could not be verified")
+    require(isinstance(repo.get("permissions"), dict) and repo["permissions"].get("push") is True,
+            "Push-capable repository access is required to inspect draft releases reliably")
     latest = latest_identity(client, repository)
     # Complete every local and remote preflight before any release creation.
     planned = [(item, remote_state(client, repository, item)) for item in local]
@@ -175,31 +204,59 @@ def publish_archives(repository, directory, publish=False, client=None, root=ROO
     for item, state in planned:
         metadata = item["metadata"]
         action = state["action"]
-        if publish:
+
+        def ready():
             unchanged_local(item)
             require(latest_identity(client, repository) == latest,
-                    "Latest release changed after preflight; stop and review")
+                    "The latest release changed after preflight; stop and review")
+
+        if publish:
+            ready()
             current = remote_state(client, repository, item)
             if current["action"] == "skip_verified":
                 action = "skip_verified"
             else:
-                require(state["action"] == "create", "An existing historical release disappeared after preflight")
+                require(state["action"] != "skip_verified" and
+                        not (state["action"] == "resume" and current["action"] == "create"),
+                        "An existing historical release disappeared after preflight")
                 files = item["files"]
-                arguments = ["release", "create", metadata["tag"],
-                             files[metadata["archive_name"]]["path"] + "#" + metadata["asset_label"],
-                             files["SHA256SUMS"]["path"], files["ARCHIVE_PROVENANCE.json"]["path"],
-                             "--repo", repository, "--target", metadata["commit"], "--latest=false",
-                             "--title", metadata["title"], "--notes-file", files["ARCHIVE_NOTES.md"]["path"]]
-                if current["tag_exists"]:
-                    arguments.append("--verify-tag")
-                client.command(arguments)
+                if not current["tag_exists"]:
+                    # Create-only ref operation; an existing mismatched tag is never moved.
+                    client.command(["api", "--method", "POST", "repos/%s/git/refs" % repository,
+                                    "-f", "ref=refs/tags/" + metadata["tag"],
+                                    "-f", "sha=" + metadata["commit"]])
+                    require(tag_commit(client, repository, metadata["tag"]) == metadata["commit"],
+                            "Created historical tag does not match the reviewed commit")
+                if current["action"] == "create":
+                    ready()
+                    client.command(["release", "create", metadata["tag"], "--repo", repository,
+                                    "--target", metadata["commit"], "--verify-tag", "--draft", "--latest=false",
+                                    "--title", metadata["title"], "--notes-file", files["ARCHIVE_NOTES.md"]["path"]])
+                for name in sorted(set(files) - {"ARCHIVE_NOTES.md"}):
+                    ready()
+                    current = remote_state(client, repository, item)
+                    require(current["action"] == "resume", "Historical release stopped being a draft during staging")
+                    if name in current["missing_assets"]:
+                        asset = files[name]["path"]
+                        if name == metadata["archive_name"]:
+                            asset += "#" + metadata["asset_label"]
+                        client.command(["release", "upload", metadata["tag"], asset, "--repo", repository])
+                        current = remote_state(client, repository, item)
+                        require(current["action"] == "resume" and name not in current["missing_assets"],
+                                "Uploaded historical draft asset did not verify")
+                ready()
+                current = remote_state(client, repository, item)
+                require(current["action"] == "resume" and not current["missing_assets"],
+                        "Only a complete verified historical draft can be published")
+                client.command(["release", "edit", metadata["tag"], "--repo", repository,
+                                "--draft=false", "--latest=false"])
                 confirmed = remote_state(client, repository, item)
                 require(confirmed["action"] == "skip_verified", "Published historical release did not verify")
                 require(latest_identity(client, repository) == latest,
                         "The latest release changed during publication; stop and review")
-                action = "published_verified"
-        elif action == "create":
-            action = "would_create"
+                action = "resumed_published_verified" if state["action"] == "resume" else "published_verified"
+        elif action in ("create", "resume"):
+            action = "would_" + action
         rows.append({"version": metadata["version"], "tag": metadata["tag"],
                      "commit": metadata["commit"], "action": action,
                      "archive_sha256": item["provenance"]["archive_sha256"]})
@@ -214,7 +271,7 @@ def main(argv=None):
     parser.add_argument("--repo", required=True)
     parser.add_argument("--directory", type=Path, default=Path("dist/historical"))
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--publish", action="store_true", help="Create missing releases after all preflight checks pass")
+    mode.add_argument("--publish", action="store_true", help="Create or resume archive drafts after all preflight checks pass")
     mode.add_argument("--dry-run", action="store_true", help="Validate and report without writes (the default)")
     parser.add_argument("--report-json", type=Path)
     args = parser.parse_args(argv)

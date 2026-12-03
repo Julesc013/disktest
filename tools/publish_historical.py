@@ -4,6 +4,8 @@
 The default is a read-only dry run. Only --publish creates or resumes drafts.
 This tool never overwrites assets, moves tags, deletes releases or promotes an
 archive to latest. All local and remote versions are checked before writes.
+Installation-token authorization may generate unsaved release-note content;
+neither that check nor a dry run persists any GitHub changes.
 """
 import argparse
 import json
@@ -58,6 +60,43 @@ class GitHubCLI:
         require(type(asset_id) is int and asset_id > 0, "Invalid release asset identity")
         return self.command(["api", "--method", "GET", "-H", "Accept: application/octet-stream",
                              "repos/%s/releases/assets/%d" % (repository, asset_id)])
+
+
+def verify_release_access(client, repository, repo, tag, commit):
+    """Verify draft visibility without treating absent user metadata as denial.
+
+    GitHub Actions uses an installation token, which need not report the user
+    repository permission map. GitHub's generate-notes endpoint requires
+    Contents:write and explicitly does not save the generated content:
+    https://docs.github.com/en/rest/releases/releases#generate-release-notes-content-for-a-release
+    Only an absent push field uses that capability check. An explicit denial
+    or malformed response is never bypassed, and no tag/release is created.
+    """
+    require(isinstance(repo, dict) and str(repo.get("full_name", "")).lower() == repository.lower(),
+            "Repository identity could not be verified")
+    permissions = repo.get("permissions")
+    require(permissions is None or isinstance(permissions, dict),
+            "Malformed repository permission metadata")
+    evidence = {"method": "repository_push", "repository": repository,
+                "tag": tag, "commit": commit}
+    if isinstance(permissions, dict) and "push" in permissions:
+        require(permissions["push"] is True,
+                "Push-capable repository access is required to inspect draft releases reliably")
+        return evidence
+    require(isinstance(tag, str) and bool(tag) and isinstance(commit, str) and
+            re.fullmatch(r"[0-9a-f]{40}", commit), "Exact release tag and commit are required for authorization")
+    body = client.command(["api", "--method", "POST",
+                           "repos/%s/releases/generate-notes" % repository,
+                           "-f", "tag_name=" + tag, "-f", "target_commitish=" + commit])
+    try:
+        generated = json.loads(body)
+    except (ValueError, UnicodeError, TypeError) as exc:
+        raise PublicationError("Release authorization returned malformed generated-note JSON") from exc
+    require(isinstance(generated, dict) and isinstance(generated.get("name"), str) and
+            bool(generated["name"]) and isinstance(generated.get("body"), str),
+            "Release authorization returned invalid generated-note content")
+    evidence["method"] = "generate_release_notes"
+    return evidence
 
 
 def local_archives(root, directory):
@@ -193,10 +232,8 @@ def publish_archives(repository, directory, publish=False, client=None, root=ROO
     client = client or GitHubCLI()
     local = local_archives(root, directory)
     repo = client.api("repos/" + repository)
-    require(isinstance(repo, dict) and str(repo.get("full_name", "")).lower() == repository.lower(),
-            "Repository identity could not be verified")
-    require(isinstance(repo.get("permissions"), dict) and repo["permissions"].get("push") is True,
-            "Push-capable repository access is required to inspect draft releases reliably")
+    metadata = local[0]["metadata"]
+    access = verify_release_access(client, repository, repo, metadata["tag"], metadata["commit"])
     latest = latest_identity(client, repository)
     # Complete every local and remote preflight before any release creation.
     planned = [(item, remote_state(client, repository, item)) for item in local]
@@ -263,6 +300,7 @@ def publish_archives(repository, directory, publish=False, client=None, root=ROO
     return {"schema_version": 1, "repository": repository,
             "mode": "publish" if publish else "dry_run",
             "status": "passed" if publish else "dry_run",
+            "authorization": access,
             "latest_release_preserved": latest, "releases": rows}
 
 

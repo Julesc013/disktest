@@ -77,7 +77,9 @@ class FakeCurrentGitHub:
             raise publication.PublicationError(self.errors[endpoint])
         prefix = "repos/" + REPOSITORY
         if endpoint == prefix:
-            result = {"full_name": REPOSITORY, "permissions": {"push": self.permission}}
+            result = {"full_name": REPOSITORY}
+            if self.permission is not None:
+                result["permissions"] = {"push": self.permission}
         elif endpoint == prefix + "/git/ref/heads/main":
             result = {"ref": "refs/heads/main", "object": {"type": "commit", "sha": self.main}}
         elif endpoint == prefix + "/git/ref/tags/" + self.local["tag"]:
@@ -98,6 +100,11 @@ class FakeCurrentGitHub:
 
     def command(self, arguments, missing_ok=False):
         arguments = list(arguments)
+        if arguments[:4] == ["api", "--method", "POST", "repos/" + REPOSITORY + "/releases/generate-notes"]:
+            self.events.append(("probe", arguments))
+            if "tag_name=" + self.local["tag"] not in arguments or "target_commitish=" + COMMIT not in arguments:
+                raise AssertionError("Authorization probe must use the intended release")
+            return b'{"name": "Synthetic generated notes", "body": "Not saved"}'
         self.events.append(("command", arguments))
         if arguments[:3] == ["api", "--method", "POST"]:
             if self.tag is not None:
@@ -162,6 +169,22 @@ class CurrentPublicationTests(unittest.TestCase):
         with self.assertRaisesRegex(publication.PublicationError, "inspect draft"):
             self.run_publication(True)
         self.assertEqual(self.client.commands, [])
+
+    def test_installation_token_without_user_permissions_preserves_draft_recovery(self):
+        self.client.permission = None
+        existing = next(iter(self.local["files"]))
+        self.client.seed(True, [existing])
+        before = copy.deepcopy(self.client.release)
+        report = self.run_publication()
+        self.assertEqual(report["action"], "would_resume")
+        self.assertEqual(report["authorization"]["method"], "generate_release_notes")
+        self.assertEqual(self.client.commands, [])
+        self.assertEqual(self.client.release, before)
+        self.assertEqual(sum(kind == "probe" for kind, _ in self.client.events), 1)
+        report = self.run_publication(True)
+        self.assertEqual(report["action"], "resumed_published_verified")
+        self.assertEqual(sum(command[:2] == ["release", "upload"] for command in self.client.commands), 2)
+        self.assertEqual(self.client.release["assets"][0], before["assets"][0])
 
     def test_new_release_uses_atomic_tag_and_fully_verified_draft_before_publish(self):
         report = self.run_publication(True)

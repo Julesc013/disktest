@@ -1,0 +1,54 @@
+name: Publication preflight
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publication-preflight-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  access:
+    name: Verify Actions release access without publishing
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Verify actual token capability and draft discovery
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          python -B - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import sys
+          sys.path.insert(0, str(Path.cwd() / "tools"))
+          from publish_historical import GitHubCLI, release_record, verify_release_access
+          from validate_cli08 import runtime_metadata
+          repository = os.environ["GH_REPO"]
+          version, _ = runtime_metadata(Path("disktest.py"))
+          tag = "v" + version
+          client = GitHubCLI()
+          repo = client.api("repos/" + repository)
+          result = verify_release_access(client, repository, repo, tag, os.environ["GITHUB_SHA"])
+          existing = release_record(client, repository, tag)
+          result["release_state"] = ("absent" if existing is None else
+                                     "draft" if existing["draft"] else "published")
+          result["persistent_mutations"] = 0
+          print(json.dumps(result, sort_keys=True))
+          PY

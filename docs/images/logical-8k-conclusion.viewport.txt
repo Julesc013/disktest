@@ -1,0 +1,50 @@
+  Procedure: SSD procedure - verified sample writes and full read
+  Steps:     5 complete / 5 planned | elapsed 0.0s
+  Native time: 0.0s active; 0.0s paused (including discovery commands)
+  Temperature guard: off — temperatures recorded; no thermal pauses/stops
+  Temperature: peak observed 32.0C across 7 readings; 0.0s cooling wait
+  Still required: Temporary ext4 creation and read-only check; Front sample
+                  write and comparison; Temporary GPT and scratch partition;
+                  Required temporary metadata cleanup
+Verified coverage and condition
+  Full zero write: not required by this procedure
+  Logical reads: 2,147,491,840 / 2,147,491,840 unique bytes
+  Full readback: full logical read complete; original byte values were not
+                 compared
+  Payload:   1,073,741,824 unique bytes written; 1,073,741,824 compared;
+             1,073,741,824 persisted
+  Internal tests: short fresh completion verified
+  Final state: unpartitioned; verified tail sample payload remains; no
+               sanitization claim
+
+Health: before → after
+----------------------
+  Overall health: PASS → PASS
+  Temperature C: 32 → 32
+Other reported counters unchanged; full native evidence above. Existing defects
+remain findings below.
+
+Stage results
+-------------
+COMPLETE baseline 0.0s Initial identity and health evidence
+COMPLETE short 0.0s Short internal self-test
+COMPLETE tail 0.0s Tail sample write and comparison
+COMPLETE read 0.0s One full logical read
+COMPLETE post 0.0s Final health, coverage and conclusion
+Procedure note: Full reads use the verified Flexible I/O Tester; engine/depth
+are printed in the exact command. A compiled async engine can still be
+unavailable on this kernel.
+  Work order: checked by operator; technical result and company acceptance
+              remain distinct
+  Evidence:  Logging off; save the terminal buffer if required
+Coverage refers to exposed logical addresses. It does not certify future
+reliability, inaccessible media, sanitization or end-to-end protection tags.
+
+Final disposition
+-----------------
+  Target:    /dev/nvme7n1 | SIM-NVME-8K
+[11:29:12] FINAL CONCLUSION — HOLD INCOMPLETE
+  Next:      Not qualified yet. Complete the missing required checks or resolve
+             the listed evidence before release; completed coverage is retained
+             in this record.
+

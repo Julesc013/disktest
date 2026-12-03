@@ -1,0 +1,198 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>
+<title>DiskTest 0.8.3 — actual terminal evidence</title><style>body{font:16px/1.5 system-ui,sans-serif;color:#172332;background:#f5f7fa;margin:2rem}main{max-width:110rem;margin:auto}h1,h2{line-height:1.2}p{max-width:90ch}nav{display:flex;flex-wrap:wrap;gap:.5rem 1rem}a{color:#145a9e}section{margin:3rem 0}figure{display:inline-block;vertical-align:top;margin:0 1rem 2rem 0;max-width:100%}img{max-width:100%;height:auto;border-radius:5px}figcaption{font-size:.9rem}code{overflow-wrap:anywhere}</style><main>
+<h1>DiskTest 0.8.3 — actual terminal evidence</h1><p>Every screen comes from actual executable output. Hardware replies are synthetic; these sessions test decisions, navigation, display and failure handling, not controller or drive qualification. Resize views replay emitted cells without inventing historical terminal reflow.</p>
+<p>Runtime SHA-256: <code>3deab2a0772a366ddabba22d041266bdafe9a1d87dbe7e47ae5e76f51bceaff3</code></p><nav>
+<a href="#hdd-80x50">hdd-80x50</a>
+<a href="#ssd-80x50">ssd-80x50</a>
+<a href="#startup-80x24">startup-80x24</a>
+<a href="#startup-40x24">startup-40x24</a>
+<a href="#hdd-40x25">hdd-40x25</a>
+<a href="#hdd-40x50">hdd-40x50</a>
+<a href="#ssd-80x25">ssd-80x25</a>
+<a href="#ssd-120x50">ssd-120x50</a>
+<a href="#ssd-160x50">ssd-160x50</a>
+<a href="#settings-coverage">settings-coverage</a>
+<a href="#settings-controls">settings-controls</a>
+<a href="#settings-output">settings-output</a>
+<a href="#settings-ssd-performance">settings-ssd-performance</a>
+<a href="#review-routes">review-routes</a>
+<a href="#scoped-exception">scoped-exception</a>
+<a href="#logging-opt-in">logging-opt-in</a>
+<a href="#dumb-40x25">dumb-40x25</a>
+<a href="#no-color-80x50">no-color-80x50</a>
+<a href="#resize">resize</a>
+<a href="#redirected">redirected</a>
+<a href="#hpe">hpe</a>
+<a href="#emc">emc</a>
+<a href="#sun">sun</a>
+<a href="#sas-pi2">sas-pi2</a>
+<a href="#physical-8k">physical-8k</a>
+<a href="#logical-8k">logical-8k</a>
+<a href="#native-format">native-format</a>
+<a href="#unsupported-selftest">unsupported-selftest</a>
+<a href="#encrypted">encrypted</a>
+<a href="#locked">locked</a>
+<a href="#missing-tools">missing-tools</a>
+<a href="#media-error">media-error</a>
+<a href="#path-error">path-error</a>
+<a href="#identity-change">identity-change</a>
+<a href="#persistence-error">persistence-error</a>
+<a href="#cancelled">cancelled</a>
+<a href="#hot-default">hot-default</a>
+<a href="#hot-guard">hot-guard</a>
+<a href="#baseline-081-hdd-80x50">baseline-081-hdd-80x50</a>
+</nav>
+<section id="hdd-80x50"><h2>hdd-80x50</h2><p>80 × 50 cells · exit 0 · PTY · <a href="hdd-80x50.txt">Printable transcript</a> · <a href="hdd-80x50.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="hdd-80x50-identity.png" alt="hdd-80x50 / identity"><figcaption>hdd-80x50 / identity</figcaption></figure>
+<figure><img loading="lazy" src="hdd-80x50-plan.png" alt="hdd-80x50 / plan"><figcaption>hdd-80x50 / plan</figcaption></figure>
+<figure><img loading="lazy" src="hdd-80x50-work-order.png" alt="hdd-80x50 / work-order"><figcaption>hdd-80x50 / work-order</figcaption></figure>
+<figure><img loading="lazy" src="hdd-80x50-start.png" alt="hdd-80x50 / start"><figcaption>hdd-80x50 / start</figcaption></figure>
+<figure><img loading="lazy" src="hdd-80x50-conclusion.png" alt="hdd-80x50 / conclusion"><figcaption>hdd-80x50 / conclusion</figcaption></figure>
+</section>
+<section id="ssd-80x50"><h2>ssd-80x50</h2><p>80 × 50 cells · exit 0 · PTY · <a href="ssd-80x50.txt">Printable transcript</a> · <a href="ssd-80x50.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="ssd-80x50-identity.png" alt="ssd-80x50 / identity"><figcaption>ssd-80x50 / identity</figcaption></figure>
+<figure><img loading="lazy" src="ssd-80x50-plan.png" alt="ssd-80x50 / plan"><figcaption>ssd-80x50 / plan</figcaption></figure>
+<figure><img loading="lazy" src="ssd-80x50-work-order.png" alt="ssd-80x50 / work-order"><figcaption>ssd-80x50 / work-order</figcaption></figure>
+<figure><img loading="lazy" src="ssd-80x50-start.png" alt="ssd-80x50 / start"><figcaption>ssd-80x50 / start</figcaption></figure>
+<figure><img loading="lazy" src="ssd-80x50-conclusion.png" alt="ssd-80x50 / conclusion"><figcaption>ssd-80x50 / conclusion</figcaption></figure>
+</section>
+<section id="startup-80x24"><h2>startup-80x24</h2><p>80 × 24 cells · exit 130 · PTY · <a href="startup-80x24.txt">Printable transcript</a> · <a href="startup-80x24.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="settings-80x24.png" alt="startup-80x24 / settings"><figcaption>startup-80x24 / settings</figcaption></figure>
+<figure><img loading="lazy" src="plan-80x24.png" alt="startup-80x24 / plan"><figcaption>startup-80x24 / plan</figcaption></figure>
+<figure><img loading="lazy" src="work-order-80x24.png" alt="startup-80x24 / work-order"><figcaption>startup-80x24 / work-order</figcaption></figure>
+</section>
+<section id="startup-40x24"><h2>startup-40x24</h2><p>40 × 24 cells · exit 130 · PTY · <a href="startup-40x24.txt">Printable transcript</a> · <a href="startup-40x24.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="settings-40x24.png" alt="startup-40x24 / settings"><figcaption>startup-40x24 / settings</figcaption></figure>
+</section>
+<section id="hdd-40x25"><h2>hdd-40x25</h2><p>40 × 25 cells · exit 130 · PTY · <a href="hdd-40x25.txt">Printable transcript</a> · <a href="hdd-40x25.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="hdd-40x25-identity.png" alt="hdd-40x25 / identity"><figcaption>hdd-40x25 / identity</figcaption></figure>
+<figure><img loading="lazy" src="hdd-40x25-settings.png" alt="hdd-40x25 / settings"><figcaption>hdd-40x25 / settings</figcaption></figure>
+<figure><img loading="lazy" src="hdd-40x25-start.png" alt="hdd-40x25 / start"><figcaption>hdd-40x25 / start</figcaption></figure>
+</section>
+<section id="hdd-40x50"><h2>hdd-40x50</h2><p>40 × 50 cells · exit 130 · PTY · <a href="hdd-40x50.txt">Printable transcript</a> · <a href="hdd-40x50.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="hdd-40x50-plan.png" alt="hdd-40x50 / plan"><figcaption>hdd-40x50 / plan</figcaption></figure>
+<figure><img loading="lazy" src="hdd-40x50-settings.png" alt="hdd-40x50 / settings"><figcaption>hdd-40x50 / settings</figcaption></figure>
+<figure><img loading="lazy" src="hdd-40x50-work-order.png" alt="hdd-40x50 / work-order"><figcaption>hdd-40x50 / work-order</figcaption></figure>
+</section>
+<section id="ssd-80x25"><h2>ssd-80x25</h2><p>80 × 25 cells · exit 130 · PTY · <a href="ssd-80x25.txt">Printable transcript</a> · <a href="ssd-80x25.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="ssd-80x25-plan.png" alt="ssd-80x25 / plan"><figcaption>ssd-80x25 / plan</figcaption></figure>
+<figure><img loading="lazy" src="ssd-80x25-settings.png" alt="ssd-80x25 / settings"><figcaption>ssd-80x25 / settings</figcaption></figure>
+<figure><img loading="lazy" src="ssd-80x25-start.png" alt="ssd-80x25 / start"><figcaption>ssd-80x25 / start</figcaption></figure>
+</section>
+<section id="ssd-120x50"><h2>ssd-120x50</h2><p>120 × 50 cells · exit 130 · PTY · <a href="ssd-120x50.txt">Printable transcript</a> · <a href="ssd-120x50.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="ssd-120x50-plan.png" alt="ssd-120x50 / plan"><figcaption>ssd-120x50 / plan</figcaption></figure>
+<figure><img loading="lazy" src="ssd-120x50-settings.png" alt="ssd-120x50 / settings"><figcaption>ssd-120x50 / settings</figcaption></figure>
+</section>
+<section id="ssd-160x50"><h2>ssd-160x50</h2><p>160 × 50 cells · exit 130 · PTY · <a href="ssd-160x50.txt">Printable transcript</a> · <a href="ssd-160x50.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="ssd-160x50-plan.png" alt="ssd-160x50 / plan"><figcaption>ssd-160x50 / plan</figcaption></figure>
+<figure><img loading="lazy" src="ssd-160x50-settings.png" alt="ssd-160x50 / settings"><figcaption>ssd-160x50 / settings</figcaption></figure>
+</section>
+<section id="settings-coverage"><h2>settings-coverage</h2><p>80 × 50 cells · exit 130 · PTY · <a href="settings-coverage.txt">Printable transcript</a> · <a href="settings-coverage.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="settings-coverage-settings.png" alt="settings-coverage / settings"><figcaption>settings-coverage / settings</figcaption></figure>
+<figure><img loading="lazy" src="settings-coverage-edit.png" alt="settings-coverage / edit"><figcaption>settings-coverage / edit</figcaption></figure>
+<figure><img loading="lazy" src="settings-coverage-step-options.png" alt="settings-coverage / step-options"><figcaption>settings-coverage / step-options</figcaption></figure>
+</section>
+<section id="settings-controls"><h2>settings-controls</h2><p>80 × 50 cells · exit 130 · PTY · <a href="settings-controls.txt">Printable transcript</a> · <a href="settings-controls.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="settings-controls-timing.png" alt="settings-controls / timing"><figcaption>settings-controls / timing</figcaption></figure>
+<figure><img loading="lazy" src="settings-controls-temperature.png" alt="settings-controls / temperature"><figcaption>settings-controls / temperature</figcaption></figure>
+</section>
+<section id="settings-output"><h2>settings-output</h2><p>80 × 50 cells · exit 130 · PTY · <a href="settings-output.txt">Printable transcript</a> · <a href="settings-output.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="settings-output-display-help.png" alt="settings-output / display-help"><figcaption>settings-output / display-help</figcaption></figure>
+<figure><img loading="lazy" src="settings-output-logging-detail.png" alt="settings-output / logging-detail"><figcaption>settings-output / logging-detail</figcaption></figure>
+</section>
+<section id="settings-ssd-performance"><h2>settings-ssd-performance</h2><p>80 × 50 cells · exit 130 · PTY · <a href="settings-ssd-performance.txt">Printable transcript</a> · <a href="settings-ssd-performance.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="settings-ssd-performance-performance.png" alt="settings-ssd-performance / performance"><figcaption>settings-ssd-performance / performance</figcaption></figure>
+</section>
+<section id="review-routes"><h2>review-routes</h2><p>80 × 50 cells · exit 130 · PTY · <a href="review-routes.txt">Printable transcript</a> · <a href="review-routes.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="review-routes-help.png" alt="review-routes / help"><figcaption>review-routes / help</figcaption></figure>
+<figure><img loading="lazy" src="review-routes-commands.png" alt="review-routes / commands"><figcaption>review-routes / commands</figcaption></figure>
+<figure><img loading="lazy" src="review-routes-edit.png" alt="review-routes / edit"><figcaption>review-routes / edit</figcaption></figure>
+</section>
+<section id="scoped-exception"><h2>scoped-exception</h2><p>80 × 50 cells · exit 0 · PTY · <a href="scoped-exception.txt">Printable transcript</a> · <a href="scoped-exception.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="scoped-exception-exception.png" alt="scoped-exception / exception"><figcaption>scoped-exception / exception</figcaption></figure>
+<figure><img loading="lazy" src="scoped-exception-exception-confirmation.png" alt="scoped-exception / exception-confirmation"><figcaption>scoped-exception / exception-confirmation</figcaption></figure>
+<figure><img loading="lazy" src="scoped-exception-conclusion.png" alt="scoped-exception / conclusion"><figcaption>scoped-exception / conclusion</figcaption></figure>
+</section>
+<section id="logging-opt-in"><h2>logging-opt-in</h2><p>80 × 50 cells · exit 130 · PTY · <a href="logging-opt-in.txt">Printable transcript</a> · <a href="logging-opt-in.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="logging-opt-in-log-destination.png" alt="logging-opt-in / log-destination"><figcaption>logging-opt-in / log-destination</figcaption></figure>
+<figure><img loading="lazy" src="logging-opt-in-start.png" alt="logging-opt-in / start"><figcaption>logging-opt-in / start</figcaption></figure>
+<figure><img loading="lazy" src="logging-opt-in-conclusion.png" alt="logging-opt-in / conclusion"><figcaption>logging-opt-in / conclusion</figcaption></figure>
+</section>
+<section id="dumb-40x25"><h2>dumb-40x25</h2><p>40 × 25 cells · exit 130 · PTY · <a href="dumb-40x25.txt">Printable transcript</a> · <a href="dumb-40x25.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="dumb-40x25-settings.png" alt="dumb-40x25 / settings"><figcaption>dumb-40x25 / settings</figcaption></figure>
+<figure><img loading="lazy" src="dumb-40x25-start.png" alt="dumb-40x25 / start"><figcaption>dumb-40x25 / start</figcaption></figure>
+</section>
+<section id="no-color-80x50"><h2>no-color-80x50</h2><p>80 × 50 cells · exit 130 · PTY · <a href="no-color-80x50.txt">Printable transcript</a> · <a href="no-color-80x50.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="no-color-80x50-plan.png" alt="no-color-80x50 / plan"><figcaption>no-color-80x50 / plan</figcaption></figure>
+<figure><img loading="lazy" src="no-color-80x50-settings.png" alt="no-color-80x50 / settings"><figcaption>no-color-80x50 / settings</figcaption></figure>
+</section>
+<section id="resize"><h2>resize</h2><p>80 × 50 cells · exit 130 · PTY · <a href="resize.txt">Printable transcript</a> · <a href="resize.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="resize-identity.png" alt="resize / identity"><figcaption>resize / identity</figcaption></figure>
+<figure><img loading="lazy" src="resize-settings.png" alt="resize / settings"><figcaption>resize / settings</figcaption></figure>
+<figure><img loading="lazy" src="resize-start.png" alt="resize / start"><figcaption>resize / start</figcaption></figure>
+</section>
+<section id="redirected"><h2>redirected</h2><p>80 × 50 cells · exit 0 · redirected stdout · <a href="redirected.txt">Printable transcript</a> · <a href="redirected.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="redirected-conclusion.png" alt="redirected / conclusion"><figcaption>redirected / conclusion</figcaption></figure>
+</section>
+<section id="hpe"><h2>hpe</h2><p>80 × 50 cells · exit 0 · PTY · <a href="hpe.txt">Printable transcript</a> · <a href="hpe.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="hpe-conclusion.png" alt="hpe / conclusion"><figcaption>hpe / conclusion</figcaption></figure>
+</section>
+<section id="emc"><h2>emc</h2><p>80 × 50 cells · exit 4 · PTY · <a href="emc.txt">Printable transcript</a> · <a href="emc.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="emc-conclusion.png" alt="emc / conclusion"><figcaption>emc / conclusion</figcaption></figure>
+</section>
+<section id="sun"><h2>sun</h2><p>80 × 50 cells · exit 4 · PTY · <a href="sun.txt">Printable transcript</a> · <a href="sun.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="sun-conclusion.png" alt="sun / conclusion"><figcaption>sun / conclusion</figcaption></figure>
+</section>
+<section id="sas-pi2"><h2>sas-pi2</h2><p>80 × 50 cells · exit 0 · PTY · <a href="sas-pi2.txt">Printable transcript</a> · <a href="sas-pi2.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="sas-pi2-conclusion.png" alt="sas-pi2 / conclusion"><figcaption>sas-pi2 / conclusion</figcaption></figure>
+</section>
+<section id="physical-8k"><h2>physical-8k</h2><p>80 × 50 cells · exit 0 · PTY · <a href="physical-8k.txt">Printable transcript</a> · <a href="physical-8k.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="physical-8k-conclusion.png" alt="physical-8k / conclusion"><figcaption>physical-8k / conclusion</figcaption></figure>
+</section>
+<section id="logical-8k"><h2>logical-8k</h2><p>80 × 50 cells · exit 3 · PTY · <a href="logical-8k.txt">Printable transcript</a> · <a href="logical-8k.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="logical-8k-conclusion.png" alt="logical-8k / conclusion"><figcaption>logical-8k / conclusion</figcaption></figure>
+</section>
+<section id="native-format"><h2>native-format</h2><p>80 × 50 cells · exit 4 · PTY · <a href="native-format.txt">Printable transcript</a> · <a href="native-format.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="native-format-conclusion.png" alt="native-format / conclusion"><figcaption>native-format / conclusion</figcaption></figure>
+</section>
+<section id="unsupported-selftest"><h2>unsupported-selftest</h2><p>80 × 50 cells · exit 0 · PTY · <a href="unsupported-selftest.txt">Printable transcript</a> · <a href="unsupported-selftest.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="unsupported-selftest-conclusion.png" alt="unsupported-selftest / conclusion"><figcaption>unsupported-selftest / conclusion</figcaption></figure>
+</section>
+<section id="encrypted"><h2>encrypted</h2><p>80 × 50 cells · exit 3 · PTY · <a href="encrypted.txt">Printable transcript</a> · <a href="encrypted.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="encrypted-conclusion.png" alt="encrypted / conclusion"><figcaption>encrypted / conclusion</figcaption></figure>
+</section>
+<section id="locked"><h2>locked</h2><p>80 × 50 cells · exit 4 · PTY · <a href="locked.txt">Printable transcript</a> · <a href="locked.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="locked-conclusion.png" alt="locked / conclusion"><figcaption>locked / conclusion</figcaption></figure>
+</section>
+<section id="missing-tools"><h2>missing-tools</h2><p>80 × 50 cells · exit 3 · PTY · <a href="missing-tools.txt">Printable transcript</a> · <a href="missing-tools.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="missing-tools-conclusion.png" alt="missing-tools / conclusion"><figcaption>missing-tools / conclusion</figcaption></figure>
+</section>
+<section id="media-error"><h2>media-error</h2><p>80 × 50 cells · exit 2 · PTY · <a href="media-error.txt">Printable transcript</a> · <a href="media-error.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="media-error-conclusion.png" alt="media-error / conclusion"><figcaption>media-error / conclusion</figcaption></figure>
+</section>
+<section id="path-error"><h2>path-error</h2><p>80 × 50 cells · exit 3 · PTY · <a href="path-error.txt">Printable transcript</a> · <a href="path-error.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="path-error-conclusion.png" alt="path-error / conclusion"><figcaption>path-error / conclusion</figcaption></figure>
+</section>
+<section id="identity-change"><h2>identity-change</h2><p>80 × 50 cells · exit 2 · PTY · <a href="identity-change.txt">Printable transcript</a> · <a href="identity-change.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="identity-change-conclusion.png" alt="identity-change / conclusion"><figcaption>identity-change / conclusion</figcaption></figure>
+</section>
+<section id="persistence-error"><h2>persistence-error</h2><p>80 × 50 cells · exit 3 · PTY · <a href="persistence-error.txt">Printable transcript</a> · <a href="persistence-error.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="persistence-error-conclusion.png" alt="persistence-error / conclusion"><figcaption>persistence-error / conclusion</figcaption></figure>
+</section>
+<section id="cancelled"><h2>cancelled</h2><p>80 × 50 cells · exit 130 · PTY · <a href="cancelled.txt">Printable transcript</a> · <a href="cancelled.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="cancelled-conclusion.png" alt="cancelled / conclusion"><figcaption>cancelled / conclusion</figcaption></figure>
+</section>
+<section id="hot-default"><h2>hot-default</h2><p>80 × 50 cells · exit 0 · PTY · <a href="hot-default.txt">Printable transcript</a> · <a href="hot-default.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="hot-default-conclusion.png" alt="hot-default / conclusion"><figcaption>hot-default / conclusion</figcaption></figure>
+</section>
+<section id="hot-guard"><h2>hot-guard</h2><p>80 × 50 cells · exit 3 · PTY · <a href="hot-guard.txt">Printable transcript</a> · <a href="hot-guard.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="hot-guard-conclusion.png" alt="hot-guard / conclusion"><figcaption>hot-guard / conclusion</figcaption></figure>
+</section>
+<section id="baseline-081-hdd-80x50"><h2>baseline-081-hdd-80x50</h2><p>80 × 50 cells · exit 130 · PTY · <a href="baseline-081-hdd-80x50.txt">Printable transcript</a> · <a href="baseline-081-hdd-80x50.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="baseline-081-hdd-80x50-identity.png" alt="baseline-081-hdd-80x50 / identity"><figcaption>baseline-081-hdd-80x50 / identity</figcaption></figure>
+<figure><img loading="lazy" src="baseline-081-hdd-80x50-plan.png" alt="baseline-081-hdd-80x50 / plan"><figcaption>baseline-081-hdd-80x50 / plan</figcaption></figure>
+<figure><img loading="lazy" src="baseline-081-hdd-80x50-work-order.png" alt="baseline-081-hdd-80x50 / work-order"><figcaption>baseline-081-hdd-80x50 / work-order</figcaption></figure>
+<figure><img loading="lazy" src="baseline-081-hdd-80x50-start.png" alt="baseline-081-hdd-80x50 / start"><figcaption>baseline-081-hdd-80x50 / start</figcaption></figure>
+<figure><img loading="lazy" src="baseline-081-hdd-80x50-settings.png" alt="baseline-081-hdd-80x50 / settings"><figcaption>baseline-081-hdd-80x50 / settings</figcaption></figure>
+</section>
+</main></html>

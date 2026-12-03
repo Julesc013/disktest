@@ -21,6 +21,85 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def verify_startup_captures(root, version, source_hash, require):
+    """Verify executable, transcript, viewport and gallery provenance separately."""
+    images = root / 'docs/images'
+    if not images.exists():
+        return
+    capture_file = images / 'startup-manifest.json'
+    require(capture_file.is_file(), 'Published startup images include their capture manifest')
+    capture = json.loads(capture_file.read_text())
+    require(capture.get('schema_version') == 2 and capture.get('complete_matrix') is True,
+            'Published captures use the complete versioned terminal matrix')
+    require(capture['program_version'] == version and capture['source_sha256'] == source_hash,
+            'Startup captures bind the current executable version and source bytes')
+    require(bool(capture['generator_inputs']) and bool(capture['cases']),
+            'Startup capture manifest records its generators and actual sessions')
+    for name, expected in capture['generator_inputs'].items():
+        relative = Path(name)
+        path = root / relative
+        require(not relative.is_absolute() and '..' not in relative.parts and
+                path.is_file() and not path.is_symlink() and digest(path) == expected,
+                'Startup capture generator matches: ' + name)
+    # This source is independently recovered from the published historical Git
+    # commit. Its images remain labelled historical, never current validation.
+    historical = {'11a9c73f6b4ba06ad4a1f0494e4e0e94b656e723':
+                  ('0.8.1', 'aeba785c263c1794852ba15364172eb72f49b3cb8e78498e96fdc7a18e0a20b1')}
+    capture_names, case_names = set(), set()
+    def artifact_check(artifact):
+        name = artifact['file']
+        relative = Path(name)
+        path = images / relative
+        require(name not in capture_names and not relative.is_absolute() and
+                '..' not in relative.parts and path.is_file() and not path.is_symlink() and
+                path.stat().st_size == artifact['bytes'] and digest(path) == artifact['sha256'],
+                'Captured artifact hash/size matches: ' + name)
+        capture_names.add(name)
+    for case in capture['cases']:
+        name = case['name']
+        require(isinstance(name, str) and re.fullmatch(r'[a-z0-9-]+', name) is not None and name not in case_names,
+                'Unique bounded terminal case: ' + str(name))
+        case_names.add(name)
+        require('--simulate' in case['command'] and case['columns'] > 0 and case['rows'] > 0,
+                'Captured session uses explicit synthetic hardware: ' + name)
+        expected = historical.get(case.get('historical_commit')) if 'historical_commit' in case else (version, source_hash)
+        require(expected is not None and (case['program_version'], case['source_sha256']) == expected,
+                'Captured runtime provenance matches current or pinned historical source: ' + name)
+        require(name.startswith('baseline-') == ('historical_commit' in case) and bool(case['images']),
+                'Current and historical cases are distinct and retain rendered evidence: ' + name)
+        for artifact in case['files']:
+            artifact_check(artifact)
+        raw_name = name + '.ansi.txt'
+        require(raw_name in capture_names and name + '.txt' in capture_names,
+                'Captured session retains exact bytes and printable transcript: ' + name)
+        raw = (images / raw_name).read_bytes()
+        for frame in case['images']:
+            filename = frame['file']
+            viewport = str(Path(filename).with_suffix('.viewport.txt'))
+            require(filename in capture_names and viewport in capture_names and
+                    frame['source_sha256'] == hashlib.sha256(raw).hexdigest() and
+                    type(frame['source_end_byte']) is int and 0 <= frame['source_end_byte'] <= len(raw) and
+                    frame['viewport_sha256'] == digest(images / viewport),
+                    'Terminal viewport binds its exact transcript and byte offset: ' + filename)
+            header = (images / filename).read_bytes()[:24]
+            require(header[:8] == b'\x89PNG\r\n\x1a\n' and
+                    int.from_bytes(header[16:20], 'big') == frame['pixel_width'] and
+                    int.from_bytes(header[20:24], 'big') == frame['pixel_height'],
+                    'Terminal PNG dimensions match the rendered viewport: ' + filename)
+    require({'hdd-80x50', 'ssd-80x50', 'startup-80x24', 'startup-40x24', 'hdd-40x25',
+             'hdd-40x50', 'ssd-120x50', 'ssd-160x50', 'settings-controls',
+             'settings-ssd-performance', 'review-routes', 'scoped-exception', 'logging-opt-in',
+             'dumb-40x25', 'no-color-80x50', 'resize', 'redirected'}.issubset(case_names),
+            'Terminal matrix covers ordinary startup, advanced navigation and terminal modes')
+    artifact_check(capture['gallery'])
+    summary = capture['summary']
+    require(summary['sessions'] == len(capture['cases']) and
+            summary['images'] == sum(len(case['images']) for case in capture['cases']) and
+            summary['prompts'] == sum(len(case['prompts']) for case in capture['cases']) and
+            summary['physical_hardware_qualified'] is False,
+            'Terminal summary counts actual evidence without claiming hardware qualification')
+
+
 def verify(root, suite_report=None):
     root = root.resolve()
     source = root / 'disktest.py'
@@ -52,35 +131,7 @@ def verify(root, suite_report=None):
     require(not broken, 'README/document relative links resolve' +
             (': ' + repr(broken) if broken else ''))
 
-    images = root / 'docs/images'
-    if images.exists():
-        capture_file = images / 'startup-manifest.json'
-        require(capture_file.is_file(), 'Published startup images include their capture manifest')
-        capture = json.loads(capture_file.read_text())
-        require(capture['program_version'] == version and capture['source_sha256'] == source_hash,
-                'Startup captures bind the current executable version and source bytes')
-        require(bool(capture['generator_inputs']) and bool(capture['cases']),
-                'Startup capture manifest records its generators and actual sessions')
-        for name, expected in capture['generator_inputs'].items():
-            relative = Path(name)
-            path = root / relative
-            require(not relative.is_absolute() and '..' not in relative.parts and
-                    path.is_file() and not path.is_symlink() and digest(path) == expected,
-                    'Startup capture generator matches: ' + name)
-        capture_names = set()
-        for case in capture['cases']:
-            require('--simulate' in case['command'] and case['columns'] > 0 and case['rows'] > 0,
-                    'Captured startup session uses explicit synthetic hardware: %sx%s' %
-                    (case['columns'], case['rows']))
-            for artifact in case['files']:
-                name = artifact['file']
-                relative = Path(name)
-                path = images / relative
-                require(name not in capture_names and not relative.is_absolute() and
-                        '..' not in relative.parts and path.is_file() and not path.is_symlink() and
-                        path.stat().st_size == artifact['bytes'] and digest(path) == artifact['sha256'],
-                        'Captured startup artifact hash/size matches: ' + name)
-                capture_names.add(name)
+    verify_startup_captures(root, version, source_hash, require)
 
     field = root / 'tests/fixtures/field_08'
     replay = json.loads((field / 'FIELD_REPLAY.json').read_text())
@@ -161,9 +212,18 @@ def verify(root, suite_report=None):
                 'Supplied suite receipt passed against unchanged current source')
         inputs = dict(report['test_source_hashes'])
         inputs.update(report['fixture_and_config_hashes'])
+        inputs.update(report.get('tool_source_hashes', {}))
+        inputs.update(report.get('document_hashes', {}))
         require(all((root / name).is_file() and digest(root / name) == expected
                     for name, expected in inputs.items()),
-                'Supplied suite receipt binds the current tests, fixtures and configuration')
+                'Supplied suite receipt binds the current tests, fixtures, tools and configuration')
+        if report.get('schema') == 2:
+            outcomes = report.get('test_outcomes', [])
+            identifiers = [row.get('test_id') for row in outcomes]
+            require(report.get('test_outcomes_complete_and_unique') is True and
+                    len(outcomes) == report['test_methods_run'] and
+                    len(set(identifiers)) == len(identifiers),
+                    'Supplied suite receipt records one explicit outcome per executed method')
         suite = {'sha256': digest(suite_report), 'python_version': report['python_version'],
                  'test_methods_run': report['test_methods_run'], 'skips': report['skips']}
 

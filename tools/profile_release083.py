@@ -1,0 +1,441 @@
+#!/usr/bin/env python3
+"""Measure fresh synthetic CLI processes against immutable 0.8.2 source.
+
+Linux only. Every measured DiskTest invocation contains --simulate. This tool
+does not accept a target, run --doctor, measure storage throughput or assert a
+performance threshold. Temporary source/output copies are removed on exit.
+"""
+import argparse
+import ast
+import datetime
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import platform
+import re
+import signal
+import statistics
+import subprocess
+import sys
+import tempfile
+import time
+
+
+ROOT = Path(__file__).resolve().parents[1]
+CAPTURE_LIMIT = 2 * 1024 * 1024
+CASES = (
+    {"id": "hdd-default", "scenario": "sata-hdd", "exit": 0,
+     "required": ("FINAL CONCLUSION — PASS", "Full zero write: COMPLETE"), "plan_only": False},
+    {"id": "ssd-default", "scenario": "sata-ssd", "exit": 0,
+     "required": ("FINAL CONCLUSION — PASS", "Full readback: full logical read complete"), "plan_only": False},
+    {"id": "restricted-oem", "scenario": "emc-520", "exit": 4,
+     "required": ("FINAL CONCLUSION — TRANSFER",), "plan_only": False},
+    {"id": "encrypted-read", "scenario": "encrypted-layout", "exit": 3,
+     "required": ("FINAL CONCLUSION — HOLD INCOMPLETE", "Full readback: full logical read complete"), "plan_only": False},
+    {"id": "plan-only-startup", "scenario": "sata-hdd", "exit": 0,
+     "required": ("Procedure for this drive", "PLAN ONLY: no test"), "plan_only": True},
+)
+
+
+class ProfileError(ValueError):
+    pass
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def literal_version(source):
+    declarations = []
+    for node in ast.parse(source.decode("utf-8")).body:
+        if isinstance(node, ast.Assign) and any(isinstance(item, ast.Name) and item.id == "VERSION"
+                                              for item in node.targets):
+            declarations.append(ast.literal_eval(node.value))
+    if len(declarations) != 1 or not isinstance(declarations[0], str):
+        raise ProfileError("Runtime must have one literal VERSION declaration")
+    return declarations[0]
+
+
+def baseline_source(root, reference):
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]*", reference):
+        raise ProfileError("Baseline must be a tag, branch or commit reference, without revision expressions")
+    try:
+        commit = subprocess.check_output(["git", "rev-parse", "--verify", reference + "^{commit}"],
+            cwd=str(root), stderr=subprocess.PIPE, timeout=10).decode("ascii").strip()
+        if not re.fullmatch(r"[0-9a-f]{40,64}", commit):
+            raise ProfileError("Git did not resolve an immutable baseline commit")
+        source = subprocess.check_output(["git", "show", commit + ":disktest.py"],
+            cwd=str(root), stderr=subprocess.PIPE, timeout=10)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError) as exc:
+        raise ProfileError("Cannot read baseline from local Git. Fetch the published v0.8.2 tag first: "
+                           "git fetch origin refs/tags/v0.8.2:refs/tags/v0.8.2") from exc
+    if literal_version(source) != "0.8.2":
+        raise ProfileError("The comparison baseline must actually declare VERSION 0.8.2")
+    return commit, source
+
+
+def command_for(script, case):
+    argv = [sys.executable, "-I", "-B", str(script), "--simulate", case["scenario"],
+            "--yes", "--job-checked", "--allow-destructive", "--no-log",
+            "--accept-optional-smart-gap", "--output", "normal", "--color", "never", "--progress", "plain"]
+    if case["plan_only"]:
+        argv.append("--plan-only")
+    return argv
+
+
+def wait_exit_status(status):
+    if os.WIFEXITED(status):
+        return os.WEXITSTATUS(status)
+    if os.WIFSIGNALED(status):
+        return -os.WTERMSIG(status)
+    raise ProfileError("Unexpected nonterminal child wait status")
+
+
+def _resident_kib():
+    """Current resident memory, not the process's inherited historical peak."""
+    pages = int(Path("/proc/self/statm").read_text().split()[1])
+    return pages * os.sysconf("SC_PAGE_SIZE") // 1024
+
+
+def _measure_child(argv, timeout, cwd):
+    """Collect one child's usage from an already-execed lightweight supervisor."""
+    if sys.platform != "linux" or not hasattr(os, "wait4"):
+        raise ProfileError("This profiler requires Linux wait4 resource accounting")
+    if type(timeout) not in (int, float) or not math.isfinite(timeout) or timeout <= 0:
+        raise ProfileError("Timeout must be finite positive seconds")
+    environment = dict(os.environ, TERM="dumb", NO_COLOR="1", COLUMNS="80", LINES="50", LC_ALL="C", TZ="UTC")
+    with tempfile.TemporaryFile() as output, tempfile.TemporaryFile() as errors:
+        collector_rss = _resident_kib()
+        tick = time.perf_counter()
+        proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=output, stderr=errors,
+            cwd=str(cwd), env=environment, start_new_session=True)
+        timed_out = False
+        usage = None
+        try:
+            while True:
+                pid, status, usage = os.wait4(proc.pid, os.WNOHANG)
+                if pid:
+                    proc.returncode = wait_exit_status(status)
+                    break
+                if time.perf_counter() - tick >= timeout:
+                    timed_out = True
+                    try:
+                        os.killpg(proc.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                    _pid, status, usage = os.wait4(proc.pid, 0)
+                    proc.returncode = wait_exit_status(status)
+                    break
+                time.sleep(0.002)
+        finally:
+            if proc.returncode is None:
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                _pid, status, _usage = os.wait4(proc.pid, 0)
+                proc.returncode = wait_exit_status(status)
+        elapsed = time.perf_counter() - tick
+        sizes = {"stdout": output.tell(), "stderr": errors.tell()}
+        output.seek(0)
+        errors.seek(0)
+        stdout = output.read(CAPTURE_LIMIT + 1)
+        stderr = errors.read(CAPTURE_LIMIT + 1)
+    captured = sizes["stdout"] <= CAPTURE_LIMIT and sizes["stderr"] <= CAPTURE_LIMIT
+    row = {"actual_exit": proc.returncode, "timed_out": timed_out,
+           "wall_seconds": elapsed, "user_cpu_seconds": usage.ru_utime,
+           "system_cpu_seconds": usage.ru_stime, "cpu_seconds": usage.ru_utime + usage.ru_stime,
+           "peak_rss_kib": usage.ru_maxrss,
+           "collector_rss_kib_before_launch": collector_rss,
+           "stdout_bytes": sizes["stdout"], "stderr_bytes": sizes["stderr"],
+           "stdout_sha256": digest(stdout) if captured else None,
+           "stderr_sha256": digest(stderr) if captured else None,
+           "output_complete": captured}
+    return row, stdout.decode("utf-8", "backslashreplace"), stderr.decode("utf-8", "backslashreplace")
+
+
+def _stop_collector(proc):
+    """Allow its finally block to kill/reap the measured process group first."""
+    try:
+        os.killpg(proc.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+    try:
+        proc.communicate(timeout=3)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        proc.communicate(timeout=3)
+
+
+def measure(argv, timeout, cwd):
+    """Exclude the main profiler's AST allocation from the child's RSS floor."""
+    if sys.platform != "linux" or not hasattr(os, "wait4"):
+        raise ProfileError("This profiler requires Linux wait4 resource accounting")
+    if type(timeout) not in (int, float) or not math.isfinite(timeout) or timeout <= 0:
+        raise ProfileError("Timeout must be finite positive seconds")
+    request = json.dumps({"argv": argv, "timeout": timeout, "cwd": str(cwd)})
+    proc = subprocess.Popen([sys.executable, "-I", "-B", str(Path(__file__).resolve()), "--_collect"],
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        text=True, start_new_session=True)
+    try:
+        stdout, stderr = proc.communicate(request, timeout=timeout + 15)
+    except subprocess.TimeoutExpired as exc:
+        _stop_collector(proc)
+        raise ProfileError("Resource collector exceeded its bounded deadline") from exc
+    except BaseException:
+        _stop_collector(proc)
+        raise
+    if proc.returncode:
+        raise ProfileError("Resource collector failed: " + stderr.strip()[:512])
+    try:
+        row, stdout, stderr = json.loads(stdout)
+    except (TypeError, ValueError) as exc:
+        raise ProfileError("Resource collector returned an invalid receipt") from exc
+    return row, stdout, stderr
+
+
+def _collector_main():
+    """Private transport; source inspection and report assembly stay outside."""
+    def stop(_signum, _frame):
+        raise InterruptedError("Resource collector interrupted")
+    signal.signal(signal.SIGTERM, stop)
+    try:
+        request = json.load(sys.stdin)
+        result = _measure_child(request["argv"], request["timeout"], request["cwd"])
+        print(json.dumps(result))
+        return 0
+    except (OSError, ValueError, KeyError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+
+
+def validate_output(case, row, stdout, stderr):
+    compact = re.sub(r"\s+", " ", stdout + "\n" + stderr)
+    checks = {"expected_exit": row["actual_exit"] == case["exit"],
+              "completed_without_timeout": not row["timed_out"],
+              "bounded_complete_output": row["output_complete"],
+              "synthetic_marker": "SYNTHETIC" in compact,
+              "no_traceback": "Traceback" not in compact,
+              "expected_disposition_and_coverage": all(text in compact for text in case["required"])}
+    if case["plan_only"]:
+        checks["plan_did_not_execute"] = "CMD [SYNTHETIC]" not in stdout and "FINAL CONCLUSION" not in stdout
+    if case["id"] in ("restricted-oem", "encrypted-read"):
+        emitted = [line for line in stdout.splitlines() if "CMD [SYNTHETIC]" in line]
+        checks["no_displayed_writer"] = not any(token in line for line in emitted
+            for token in ("parted ", "wipefs --all", "--rw=write", "dd if=/dev/zero", "blkdiscard "))
+    return checks
+
+
+def summarize(samples):
+    result = {}
+    for metric in ("wall_seconds", "cpu_seconds", "user_cpu_seconds", "system_cpu_seconds", "peak_rss_kib"):
+        values = [sample[metric] for sample in samples]
+        result[metric] = {"median": statistics.median(values), "minimum": min(values), "maximum": max(values)}
+    return result
+
+
+def verify_report(root, report):
+    """Reject stale or contradictory measurements before release aggregation."""
+    root = Path(root).resolve()
+    def require(condition, message):
+        if not condition:
+            raise ProfileError(message)
+    require(isinstance(report, dict) and report.get("schema_version") == 1 and
+            report.get("report_type") == "synthetic_process_performance" and report.get("status") == "passed",
+            "Expected a passed schema-1 performance receipt")
+    require(report.get("version") == literal_version((root / "disktest.py").read_bytes()) == "0.8.3",
+            "Performance receipt version differs from the runtime")
+    require(report.get("source_sha256") == digest((root / "disktest.py").read_bytes()), "Runtime changed since profiling")
+    require(report.get("harness_sha256") == digest(Path(__file__).read_bytes()), "Profiler changed since execution")
+    require(all(report.get(key) is True for key in ("source_unchanged", "harness_unchanged", "temporary_source_copies_unchanged")),
+            "Profile inputs were not unchanged")
+    require(all(report.get(key) is False for key in ("performance_gate_applied", "physical_qualification_performed",
+                "native_disk_commands_run", "hardware_throughput_measured")), "Profile claims unsupported physical/performance scope")
+    base = report.get("baseline", {})
+    require(isinstance(base, dict) and isinstance(base.get("requested_ref"), str), "Baseline reference is missing")
+    commit, source = baseline_source(root, base["requested_ref"])
+    require(base.get("version") == "0.8.2" and base.get("commit") == commit and
+            base.get("source_sha256") == digest(source), "Baseline source/commit does not match Git")
+    measurement = report.get("measurement", {})
+    count = measurement.get("repeats_per_source_and_case")
+    require(type(count) is int and 1 <= count <= 15 and measurement.get("warmups_per_source_and_case") == 1 and
+            measurement.get("concurrent_measured_processes") == 1, "Invalid repeat/warm-up/concurrency declaration")
+    require(measurement.get("fresh_resource_collector_per_process") is True and
+            measurement.get("collector_resources_included") is False,
+            "Measurements did not isolate the resource collector from the measured process")
+    rows = report.get("cases")
+    require(isinstance(rows, list) and len(rows) == len(CASES), "Performance case set is incomplete")
+    for row, expected in zip(rows, CASES):
+        require(isinstance(row, dict) and row.get("id") == expected["id"] and
+                row.get("synthetic_scenario") == expected["scenario"] and
+                row.get("arguments") == command_for(Path("disktest.py"), expected)[4:] and
+                row.get("expected_exit") == expected["exit"] and row.get("expected_text") == list(expected["required"]),
+                "Performance case arguments/expectation changed")
+        expected_checks = set(validate_output(expected, {"actual_exit": expected["exit"],
+            "timed_out": False, "output_complete": True}, "", ""))
+        for label in ("baseline", "current"):
+            warmup = row.get("warmups", {}).get(label, {})
+            require(warmup.get("status") == "passed" and set(warmup.get("checks", {})) == expected_checks and
+                    all(value is True for value in warmup["checks"].values()), "Warm-up was not validated")
+            samples = row.get("samples", {}).get(label)
+            require(isinstance(samples, list) and len(samples) == count, "Measured process count does not match repeats")
+            for index, sample in enumerate(samples, 1):
+                require(isinstance(sample, dict) and sample.get("iteration") == index and sample.get("status") == "passed" and
+                    sample.get("actual_exit") == expected["exit"] and sample.get("timed_out") is False and
+                    sample.get("output_complete") is True, "Measured process did not meet its expectation")
+                require(set(sample.get("checks", {})) == expected_checks and
+                    all(value is True for value in sample["checks"].values()), "Missing/failed process validation")
+                for key in ("wall_seconds", "cpu_seconds", "user_cpu_seconds", "system_cpu_seconds", "peak_rss_kib"):
+                    value = sample.get(key)
+                    require(type(value) in (int, float) and math.isfinite(value) and value >= 0,
+                            "Invalid measured quantity: " + key)
+                require(sample["wall_seconds"] > 0 and type(sample["peak_rss_kib"]) is int and sample["peak_rss_kib"] > 0,
+                        "Wall time and peak resident memory must be positive")
+                require(type(sample.get("collector_rss_kib_before_launch")) is int and
+                        sample["collector_rss_kib_before_launch"] > 0, "Collector resident-memory observation is missing")
+                require(sample["cpu_seconds"] == sample["user_cpu_seconds"] + sample["system_cpu_seconds"],
+                        "CPU total differs from per-child accounting")
+                for stream in ("stdout", "stderr"):
+                    require(type(sample.get(stream + "_bytes")) is int and 0 <= sample[stream + "_bytes"] <= CAPTURE_LIMIT and
+                            isinstance(sample.get(stream + "_sha256"), str) and
+                            re.fullmatch(r"[0-9a-f]{64}", sample[stream + "_sha256"]), "Invalid output receipt")
+            require(row.get("summary", {}).get(label) == summarize(samples), "Median/range summary does not match measured samples")
+        for metric in ("wall_seconds", "cpu_seconds", "peak_rss_kib"):
+            old, new = (row["summary"][label][metric]["median"] for label in ("baseline", "current"))
+            require(row.get("comparison", {}).get(metric) == {"median_difference": new - old,
+                "current_to_baseline_median_ratio": new / old if old else None}, "Comparison does not match measured samples")
+    return {"status": "passed", "case_count": len(rows), "measured_processes": len(rows) * count * 2,
+            "source_sha256": report["source_sha256"], "baseline_commit": commit}
+
+
+def profile(root, reference="v0.8.2", repeats=5, timeout=30):
+    root = Path(root).resolve()
+    if type(repeats) is not int or not 1 <= repeats <= 15:
+        raise ProfileError("Repeat count must be an integer from 1 through 15")
+    if type(timeout) not in (int, float) or not math.isfinite(timeout) or not 1 <= timeout <= 120:
+        raise ProfileError("Per-process timeout must be from 1 through 120 seconds")
+    current = (root / "disktest.py").read_bytes()
+    version = literal_version(current)
+    if version != "0.8.3":
+        raise ProfileError("This release comparison expects current VERSION 0.8.3")
+    commit, baseline = baseline_source(root, reference)
+    harness_path = Path(__file__).resolve()
+    harness_hash = digest(harness_path.read_bytes())
+    started = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+    load_before = list(os.getloadavg())
+    rows = []
+    with tempfile.TemporaryDirectory(prefix="disktest-profile-") as temporary:
+        paths = {}
+        for label, source in (("baseline", baseline), ("current", current)):
+            directory = Path(temporary) / label
+            directory.mkdir()
+            paths[label] = directory / "disktest.py"
+            paths[label].write_bytes(source)
+        for case in CASES:
+            samples = {"baseline": [], "current": []}
+            warmups = {}
+            for label in ("baseline", "current"):
+                row, stdout, stderr = measure(command_for(paths[label], case), timeout, root)
+                checks = validate_output(case, row, stdout, stderr)
+                warmups[label] = {"status": "passed" if all(checks.values()) else "failed", "checks": checks}
+                if not all(checks.values()):
+                    raise ProfileError("Warm-up failed for %s %s: %s" % (label, case["id"], checks))
+            for iteration in range(repeats):
+                order = ("baseline", "current") if iteration % 2 == 0 else ("current", "baseline")
+                for label in order:
+                    row, stdout, stderr = measure(command_for(paths[label], case), timeout, root)
+                    checks = validate_output(case, row, stdout, stderr)
+                    row.update(iteration=iteration + 1, checks=checks,
+                               status="passed" if all(checks.values()) else "failed")
+                    samples[label].append(row)
+            summary = {label: summarize(values) for label, values in samples.items()}
+            comparison = {}
+            for metric in ("wall_seconds", "cpu_seconds", "peak_rss_kib"):
+                old = summary["baseline"][metric]["median"]
+                new = summary["current"][metric]["median"]
+                comparison[metric] = {"median_difference": new - old,
+                                      "current_to_baseline_median_ratio": new / old if old else None}
+            # Actual commands refer to removed temporary paths. Preserve portable
+            # source roles plus their exact hashes instead of stale path names.
+            rows.append({"id": case["id"], "synthetic_scenario": case["scenario"],
+                "arguments": command_for(Path("disktest.py"), case)[4:],
+                "expected_exit": case["exit"], "expected_text": list(case["required"]),
+                "warmups": warmups, "samples": samples, "summary": summary, "comparison": comparison})
+        copies_unchanged = digest(paths["baseline"].read_bytes()) == digest(baseline) and digest(paths["current"].read_bytes()) == digest(current)
+    source_unchanged = digest((root / "disktest.py").read_bytes()) == digest(current)
+    harness_unchanged = digest(harness_path.read_bytes()) == harness_hash
+    success = source_unchanged and harness_unchanged and copies_unchanged and all(
+        sample["status"] == "passed" for row in rows for values in row["samples"].values() for sample in values)
+    return {"schema_version": 1, "report_type": "synthetic_process_performance", "version": version,
+        "status": "passed" if success else "failed", "started_utc": started,
+        "finished_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+        "source_sha256": digest(current), "source_unchanged": source_unchanged,
+        "harness_sha256": harness_hash, "harness_unchanged": harness_unchanged,
+        "temporary_source_copies_unchanged": copies_unchanged,
+        "baseline": {"version": "0.8.2", "requested_ref": reference, "commit": commit,
+                     "source_sha256": digest(baseline)},
+        "interpreter": {"path": sys.executable, "version": platform.python_version(),
+                        "implementation": platform.python_implementation(), "flags": ["-I", "-B"]},
+        "host": {"platform": platform.platform(), "machine": platform.machine(),
+                 "logical_cpu_count": os.cpu_count(), "load_average_before": load_before,
+                 "load_average_after": list(os.getloadavg())},
+        "measurement": {"repeats_per_source_and_case": repeats, "warmups_per_source_and_case": 1,
+            "per_process_timeout_seconds": timeout, "concurrent_measured_processes": 1,
+            "fresh_resource_collector_per_process": True, "collector_resources_included": False,
+            "ordering": "Alternating baseline/current order in paired iterations after one verified warm-up each",
+            "wall_clock": "perf_counter around process launch through wait4 completion; includes up to 2ms polling delay",
+            "cpu_and_memory": "Per-child Linux wait4 rusage from a fresh lightweight collector; CPU in seconds, peak resident set in KiB",
+            "output": "Regular temporary files; digests retained, buffers removed",
+            "environment": {"TERM": "dumb", "NO_COLOR": "1", "COLUMNS": "80", "LINES": "50", "LC_ALL": "C", "TZ": "UTC"}},
+        "scope": "Actual fresh Python CLI processes using built-in synthetic backends; software startup/planning/presentation/execution overhead only",
+        "performance_gate_applied": False, "physical_qualification_performed": False,
+        "native_disk_commands_run": False, "hardware_throughput_measured": False,
+        "limitations": ["Not a physical drive, controller, native utility or I/O throughput benchmark",
+            "Child RSS includes its lightweight collector's pre-exec footprint; that footprint is recorded separately and never subtracted",
+            "Small samples on a shared host; no CPU affinity, cache isolation or statistical significance claim",
+            "Version changes include added validation/provenance; a longer software run is not a storage throughput regression",
+            "Passed means source binding and expected software outcomes held, not that performance improved"],
+        "cases": rows}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--output", type=Path)
+    mode.add_argument("--verify", type=Path, help="Verify a retained receipt against current source/tool and local Git baseline")
+    parser.add_argument("--baseline-ref", default="v0.8.2")
+    parser.add_argument("--repeats", type=int, default=5)
+    parser.add_argument("--timeout", type=float, default=30)
+    options = parser.parse_args()
+    try:
+        if options.verify:
+            result = verify_report(ROOT, json.loads(options.verify.read_text(encoding="utf-8")))
+            print(json.dumps(result, sort_keys=True))
+            return 0
+        report = profile(ROOT, options.baseline_ref, options.repeats, options.timeout)
+        options.output.parent.mkdir(parents=True, exist_ok=True)
+        temporary = options.output.with_name(options.output.name + ".tmp")
+        try:
+            temporary.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+            os.replace(str(temporary), str(options.output))
+        finally:
+            if temporary.exists():
+                temporary.unlink()
+    except (ProfileError, OSError, ValueError) as exc:
+        print("Performance profile failed: " + str(exc), file=sys.stderr)
+        return 2
+    print("%s synthetic performance cases, %s measured fresh processes; %s" %
+          (len(report["cases"]), len(report["cases"]) * options.repeats * 2, report["status"]))
+    for row in report["cases"]:
+        old, new = (row["summary"][label]["wall_seconds"]["median"] for label in ("baseline", "current"))
+        print("%s: median wall %.6fs -> %.6fs" % (row["id"], old, new))
+    return 0 if report["status"] == "passed" else 1
+
+
+if __name__ == "__main__":
+    sys.exit(_collector_main() if sys.argv[1:] == ["--_collect"] else main())

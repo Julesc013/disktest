@@ -1,0 +1,65 @@
+# Changelog
+
+Published release assets and validation receipts identify the exact delivered
+source. Historical entries describe their own revisions, not a validation of
+later changes.
+
+## 0.8.3
+
+### Improved
+
+- One typed setting schema for CLI, preferences and interactive scalar controls.
+- Focused timing/read submenus, local `0`/Enter/Back navigation, concise edit
+  confirmation and explicit full-plan redisplay.
+- Inapplicable SSD discard controls are omitted from HDD and restricted menus;
+  the remaining setting numbers stay stable.
+- Transactional global and step-override validation, including effective
+  cross-field read settings; material changes invalidate execution approval.
+- Smaller command-capture, evidence-assessment and native-identity/geometry
+  responsibilities inside the single-file runtime.
+- Frozen command provenance and executable continuity checks after capability
+  observation, with unknown and simulated version state kept explicit.
+- Human and JSON host inventory using bounded, target-free version queries.
+
+### Validation and delivery
+
+- Per-method and subtest-aware regression receipts with complete input bindings.
+- A machine-checked software evidence map for all 19 physical cases/190 checklist
+  items, retaining pending physical observations and company acceptance.
+- Expanded actual PTY journeys, screenshots and a pinned 0.8.1 comparison.
+- Same-host software latency/CPU/memory profiling against immutable 0.8.2.
+- Python 3.8/3.12/3.15 release gates, native regular-file integration and strict
+  independent validation-receipt assembly.
+- Reproducible archival packaging for nine authenticated historical runtimes.
+- Interrupted historical draft publication resumes by verifying existing assets
+  and uploading only missing ones, without changing the latest release.
+- A prioritized maintenance and qualification roadmap with explicit closure
+  evidence for remaining software, hardware and owner decisions.
+
+### Correctness checks
+
+- New systematic regressions cover missing required stages/dependencies, stale
+  approval, restricted effects, incomplete native receipts and diagnostic routes.
+- Deallocation coverage remains distinct from reads, writes, comparison and
+  persistence; it cannot provide credit for those requirements.
+- Known unsupported physical/native capabilities remain explicitly restricted.
+- JSON evidence is limited to 128 nested containers before decoding on every
+  supported interpreter. Complete or partial malformed final fio frames cannot
+  reuse an earlier progress snapshot as completion evidence.
+
+See [release notes](docs/RELEASE_0.8.3.md) and the published `VALIDATION.json` for
+the executed results and their limits.
+
+## 0.8.2
+
+Recovered the complete development project from verified 0.8.1 source, restored
+the regression corpus and anonymized field fixtures, reorganized the startup
+review/settings, and introduced reproducible releases with permanent validation
+receipts. Settings return became a separate `0`/Enter action. See the
+[0.8.2 notes](docs/RELEASE_0.8.2.md).
+
+## Earlier recovered versions
+
+See [historical source archives](docs/HISTORY.md) for exact commit and runtime
+identities. The recovered originals do not establish publication dates or
+current software/hardware qualification. Versions 0.6.0 and 0.7.0 remain missing.

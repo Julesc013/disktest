@@ -1,0 +1,50 @@
+  Procedure: HDD procedure - one full zero write with persistence
+  Steps:     8 complete / 8 planned | elapsed 0.0s
+  Native time: 0.0s active; 0.0s paused (including discovery commands)
+  Temperature guard: off — temperatures recorded; no thermal pauses/stops
+  Temperature: peak observed 32.0C across 12 readings; 0.0s cooling wait
+Verified coverage and condition
+  Full zero write: COMPLETE — 2,147,487,744 bytes; persistence barriers
+                   completed
+  Logical reads: 1,073,741,824 / 2,147,487,744 unique bytes
+  Full readback: not selected; a zero write does not prove readback
+  Payload:   2,147,487,744 unique bytes written; 1,073,741,824 compared;
+             2,147,487,744 persisted
+  Internal tests: short fresh completion verified
+  Final state: unpartitioned; full exposed range zero-written and persistence
+               barriers completed; no full readback claimed
+
+Health: before → after
+----------------------
+  Overall health: PASS → PASS
+  Temperature C: 32 → 32
+Other reported counters unchanged; full native evidence above. Existing defects
+remain findings below.
+
+Stage results
+-------------
+COMPLETE baseline 0.0s Initial identity and health evidence
+COMPLETE short 0.0s Short internal self-test
+COMPLETE prepare 0.0s Temporary GPT and scratch partition
+COMPLETE front 0.0s Front sample write and comparison
+COMPLETE filesystem 0.0s Temporary ext4 creation and read-only check
+COMPLETE teardown 0.0s Required temporary metadata cleanup
+COMPLETE zero 0.0s One full zero write with persistence
+COMPLETE post 0.0s Final health, coverage and conclusion
+Device protection: type 2; 8 metadata bytes per logical block
+Protection metadata is separate from logical data bytes; end-to-end PI
+verification is not established by this workload
+  Work order: checked by operator; technical result and company acceptance
+              remain distinct
+  Evidence:  Logging off; save the terminal buffer if required
+Coverage refers to exposed logical addresses. It does not certify future
+reliability, inaccessible media, sanitization or end-to-end protection tags.
+
+Final disposition
+-----------------
+  Target:    /dev/sdz | SIM-SAS-4KN-PI2
+[11:29:12] FINAL CONCLUSION — PASS — PROCEDURE COMPLETED
+  Next:      Required technical checks completed. Ready for the recorded work
+             order, subject to its deployment and company acceptance
+             requirements.
+

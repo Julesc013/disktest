@@ -1,0 +1,94 @@
+
+DISKTEST 0.8.3 | SIMULATION - no real device access
+---------------------------------------------------
+2026-12-03 11:29:01 AEDT
+SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
+Device (for example sda or nvme0n1) [/dev/sdz]: 
+[11:29:01] Checking identity, sector format, health and whether the drive is in use...
+
+Selected drive
+--------------
+  Device:    /dev/sdz
+  Model:     SIMULATED WORKSHOP SSD
+  Serial:    SIM-SATA-SSD
+  Type:      SSD / ATA / SATA
+  Capacity:  2 GiB (2,147,484,160 bytes)
+  Sectors:   512 logical / 4096 physical bytes
+  Firmware:  SIM1
+  In use:    No mounts/holders; rechecked before work
+  Self-tests: supported
+  Health:    device reports passed
+  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline uncorrectable: 0 | Interface CRC errors: 0
+Security/encryption configuration: unreported; no unlock, key change or erase is performed
+Check model and serial against the physical drive.
+Does this model and serial match your drive [yes] (yes/no): 
+Use the carrier/label brand; Enter keeps the detected value.
+Brand/OEM on the physical label [SIMVENDOR]: 
+Save a log file [no] (yes/no): no
+File logging off; save the terminal buffer if needed.
+
+Procedure for this drive
+------------------------
+  Procedure: SSD procedure - verified sample writes and full read
+  Target:    /dev/sdz | SIMULATED WORKSHOP SSD | serial SIM-SATA-SSD
+ERASES existing partitions and data on this drive.
+  Preserve:  Sector format, PI and security/encryption configuration
+1. Initial identity and health evidence *
+2. Short internal self-test *
+3. Temporary GPT and scratch partition *
+4. Front sample write and comparison *
+5. Temporary ext4 creation and read-only check *
+6. Required temporary metadata cleanup *
+7. Tail sample write and comparison *
+8. One full logical read *
+9. Final health, coverage and conclusion *
+* Required evidence. Listed steps are planned, not yet verified.
+  Coverage:  Requires verified samples + full read; not a full-capacity write.
+  Finish:    No recognized partition/filesystem signatures; SSD tail sample remains
+  Temperature: off; reported values are still recorded
+Available alternative: Full reads use the verified Flexible I/O Tester; engine/depth are printed in the exact command. A compiled async engine can still be
+unavailable on this kernel.
+
+Work-order check
+----------------
+  Order:     QO specifications and additional instructions reviewed.
+  Part:      Drive/carrier and compatibility match the order.
+  System:    This bench is allowed; SAN parts use their specified system.
+  Coverage:  All QO tests included; unavailable/skipped checks remain outstanding.
+Are all these work-order checks complete [unsure] (yes/no/unsure): yes
+Work order confirmed for this procedure.
+  Target:    /dev/sdz | SIMULATED WORKSHOP SSD | SIM-SATA-SSD
+ERASES existing partitions and data on this drive.
+yes Start | no Exit (Enter) | settings | edit | commands
+More: investigate / exceptions / back | ? help
+Start this procedure [no]: settings
+
+Optional test settings
+----------------------
+TEST COVERAGE
+   1  Self-tests                   short
+   2  Verified sample size         1 GiB
+   3  Temporary partition          1 GiB
+   4  Full-read performance        engine auto; depth auto
+   5  Final SSD discard            off
+   6  Individual steps             edit selections and parameters
+RUN CONTROLS
+   7  Pause after stages           off
+   8  Timing / deadlines           adjust waits and intervals
+   9  Automatic investigation      auto
+  10  Temperature safeguards       off
+OUTPUT
+  11  Display detail               normal
+  12  Log detail                   debug; logging off
+  13  Progress display             auto
+
+   0  Return to plan               Enter
+Setting [0]: 
+Plan unchanged. Type plan to display it again.
+  Target:    /dev/sdz | SIMULATED WORKSHOP SSD | SIM-SATA-SSD
+ERASES existing partitions and data on this drive.
+yes Start | no Exit (Enter) | settings | edit | commands
+More: investigate / exceptions / back | ? help
+Start this procedure [no]: no
+Declined. No qualification stage executed.
+[11:29:01] FINAL CONCLUSION — NOT STARTED — operator declined; no workload executed

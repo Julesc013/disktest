@@ -4,18 +4,20 @@
 
 DiskTest identifies a drive, checks whether it can be tested safely, builds an applicable procedure, and records what actually completed. It combines native Linux storage utilities with explicit target approval, exact byte accounting, and a readable final disposition.
 
-[Download 0.8.2](https://github.com/Julesc013/disktest/releases/tag/v0.8.2) · [Workshop procedure](docs/WORKSHOP_PROCEDURE.md) · [Settings and policy](docs/SETTINGS_AND_POLICY.md) · [Contributing](CONTRIBUTING.md)
+[Download 0.8.3](https://github.com/Julesc013/disktest/releases/tag/v0.8.3) · [Workshop procedure](docs/WORKSHOP_PROCEDURE.md) · [Support matrix](docs/SUPPORT_MATRIX.md) · [Release notes](docs/RELEASE_0.8.3.md) · [Contributing](CONTRIBUTING.md)
 
-**Status:** 0.8.2 is a supervised bench candidate. Automated tests and simulations validate software behavior; physical-drive, controller, and intended-system qualification remain separate. See [qualification scope](docs/PHYSICAL_QUALIFICATION.md).
+**Status:** 0.8.3 is a supervised Workshop/Lab candidate with reproducible packages and source-bound validation receipts. Automated tests and simulations validate software behavior; qualification of the workshop's drives, controllers and intended systems remains separate. Start with the [workshop acceptance guide](docs/QUALIFICATION_0.8.3.md).
 
 ![DiskTest optional settings in an 80-column terminal](docs/images/settings-80x24.png)
 
-Actual terminal output from a synthetic HDD session at readable display detail.
-[Plan](docs/images/plan-80x24.png) · [Work-order check](docs/images/work-order-80x24.png) · [40-column settings](docs/images/settings-40x24.png) · [Capture provenance](docs/images/startup-manifest.json)
+Actual terminal output from synthetic hardware; the normal procedure and approval prompts are real program paths.
+[Plan](docs/images/hdd-80x50-plan.png) · [Work-order check](docs/images/hdd-80x50-work-order.png) · [40-column settings](docs/images/settings-40x24.png) · [Screenshot gallery](docs/TERMINAL_GALLERY.md) · [Capture provenance](docs/images/startup-manifest.json)
 
 ## Try it without a disk
 
 DiskTest runs on **Linux with Python 3.8+ and the standard library**. Real procedures also require the native utilities for the selected operations. Simulation uses an in-memory backend and does not run disk commands.
+
+The release validation matrix runs Python **3.8, 3.12 and 3.15**. Retained 3.8 compatibility supports older environments; use a security-maintained interpreter for a permanent workshop installation. The release receipt records the versions that actually executed.
 
 ```sh
 python3 -I disktest.py --simulate sata-hdd --interactive --no-log
@@ -31,11 +33,12 @@ Useful discovery commands:
 
 ```sh
 python3 -I disktest.py --doctor
+python3 -I disktest.py --doctor-json
 python3 -I disktest.py --list-scenarios
 python3 -I disktest.py --help
 ```
 
-`--doctor` checks the host and installed command capabilities without selecting or opening a target. It does not install software.
+`--doctor` inventories the host and installed command versions without selecting or opening a target. `--doctor-json` emits the same structured observations on stdout for a bench record or automation. A successful inventory command is not proof that all utilities or hardware are suitable for a particular plan. Neither command installs software.
 
 ## What DiskTest does
 
@@ -44,18 +47,19 @@ python3 -I disktest.py --help
 - **Explicit coverage.** A completed write is not presented as a readback. Missing, skipped, or interrupted required work prevents a full technical PASS.
 - **Native evidence with a concise interface.** Important SMART and command results remain visible; optional logs retain independently selected detail.
 - **Bounded recovery.** Known read-only diagnostic alternatives can recover missing observations. Ambiguous writes are not blindly retried.
+- **Traceable evidence.** Each command retains its exact arguments, observed executable identity, version state and timing. Coverage, findings and final assessment remain separate from presentation.
 - **One deployable file.** No Python package installation, service, database, network connection, or adjacent fixture directory is required at runtime.
 
 ## Install
 
-Download the **DiskTest 0.8.2 (python)** ZIP from the [release page](https://github.com/Julesc013/disktest/releases/tag/v0.8.2). Its portable filename is `DiskTest-0.8.2-python.zip`. Extract it and work from the directory containing `disktest.py`. Check the published `SHA256SUMS` before installation.
+Download the **DiskTest 0.8.3 (python)** ZIP from the [release page](https://github.com/Julesc013/disktest/releases/tag/v0.8.3). Its portable filename is `DiskTest-0.8.3-python.zip`. Extract it and work from the directory containing `disktest.py`. Check the published `SHA256SUMS` before installation.
 
 With the ZIP, `VALIDATION.json` and the release's `SHA256SUMS` in the same directory:
 
 ```sh
 sha256sum -c SHA256SUMS
-unzip DiskTest-0.8.2-python.zip
-cd DiskTest-0.8.2-python
+unzip DiskTest-0.8.3-python.zip
+cd DiskTest-0.8.3-python
 ```
 
 For a permanent privileged installation, use an administrator-owned path whose parent directories are not writable by ordinary users:
@@ -135,13 +139,14 @@ Sector compatibility depends on the actual Linux endpoint and validated backend.
 | Control | Purpose |
 |---|---|
 | `commands` | Show the exact planned command arguments |
+| `plan` | Redisplay the complete procedure after an editor or detail view |
 | `edit` | Change individual operations and their supported parameters |
 | `settings` | Adjust test, timing, display, logging-detail, and recovery preferences |
 | `investigate` | Recheck supported evidence before deciding how to proceed |
 | `exceptions` | Review explicitly eligible, scoped exceptions; hard restrictions remain binding |
 | `back` | Return to target selection, or end a target-bound logged invocation |
 
-In **0.8.2**, settings use unnumbered group headings and numbered editable controls. **`0 — Return to plan` is separate and is the Enter default.** The opening plan and work-order checks use compact summaries and stronger emphasis. Status words accompany color, and text wraps for narrower terminals.
+Settings use unnumbered group headings and numbered editable controls. **`0 — Return to plan` is separate and is the Enter default.** Timing and read-performance settings open focused submenus. Changing one setting confirms that row; `menu` shows the complete settings again. Returning without a material change keeps the review compact; `plan` displays the full procedure on demand. Changes to approved effects require fresh approval. Status words accompany color, and text wraps for narrower terminals.
 
 The normal display includes key native evidence and results. Use `--output readable` for summaries, `--output native` for more human-readable diagnostics, or `--output debug` for raw structured responses and repeated probes. Use `--color never --progress plain` for a basic terminal or an append-only transcript.
 
@@ -171,10 +176,16 @@ Separate instances can operate on independent eligible targets. Local leases pro
 | [Workshop procedure](docs/WORKSHOP_PROCEDURE.md) | Sequential operator workflow and evidence requirements |
 | [Settings and policy](docs/SETTINGS_AND_POLICY.md) | CLI controls, typed preferences, restrictions, and exceptions |
 | [Architecture](docs/ARCHITECTURE.md) | Runtime responsibilities and authority boundaries |
+| [Terminal gallery](docs/TERMINAL_GALLERY.md) | Actual startup, settings, fault and conclusion screenshots with capture provenance |
 | [Diagnostics and limits](docs/DIAGNOSTICS_AND_LIMITS.md) | Recovery behavior, geometry, and unsupported claims |
 | [Physical qualification](docs/PHYSICAL_QUALIFICATION.md) | Hardware validation still required for a deployment |
-| [0.8.2 release notes](docs/RELEASE_0.8.2.md) | Recovery provenance, interface changes, and release validation scope |
+| [Workshop acceptance and software evidence](docs/QUALIFICATION_0.8.3.md) | All 190 checklist items mapped to exact software tests, plus the first workshop session |
+| [Support matrix](docs/SUPPORT_MATRIX.md) | Implemented protocols/effects, restrictions and explicitly unimplemented scope |
+| [Performance methodology](docs/PERFORMANCE.md) | Source-bound software latency, CPU and memory comparison; no storage-throughput claim |
+| [Maintenance and qualification roadmap](docs/ROADMAP.md) | Prioritized workshop checks, remaining engineering work and the evidence needed to close each item |
+| [0.8.3 release notes](docs/RELEASE_0.8.3.md) | Recovery provenance, interface changes, and release validation scope |
 | [Recovery record](docs/RECOVERY.md) | Recovered source identity and treatment of public fixtures |
+| [Historical source archives](docs/HISTORY.md) | Authentic recovered versions, byte identities and missing originals |
 | [Contributing](CONTRIBUTING.md) | Development workflow, tests, and review expectations |
 
 The complete runtime is `disktest.py`; `tests/` and `tools/` are development resources. Run the offline suite from a checkout:
@@ -184,6 +195,16 @@ python3 -B tests/run_suite_08.py --report-json /tmp/disktest-suite.json
 ```
 
 The suite exercises synthetic hardware/topology, subprocess supervision, terminal interaction, and disposable regular files. It does not qualify physical disks. Native-tool and preview tests have their own dependencies and scopes; missing dependencies must remain visible in results.
+
+Generate the software qualification map from that exact receipt:
+
+```sh
+python3 -B tools/qualify_software083.py \
+  --suite-report /tmp/disktest-suite.json \
+  --output-json /tmp/disktest-qualification.json
+```
+
+Every referenced method must have passed against the same source, tests, tools and fixtures. The report preserves all physical results as `not_run`. Release publication requires complete passing method receipts and independently checks the CLI captures, package payload and qualification map. The downloadable `VALIDATION.json` retains those receipts after temporary CI artifacts expire.
 
 Build the release package from a clean, validated checkout:
 

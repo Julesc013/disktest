@@ -1,0 +1,50 @@
+  Device:    /dev/sdz | SYNTHETIC SIMULATION
+  Identity:  ST330055SSUN300G | SIM-SUN-DISK
+  Procedure: Available diagnostics and specialist/issue handoff
+  Continue on: Identify the applicable Solaris or storage fixture
+A Linux scan does not replace the documented Sun acceptance route.
+  Steps:     2 complete / 2 planned | elapsed 0.0s
+  Native time: 0.0s active; 0.0s paused (including discovery commands)
+  Temperature guard: off — temperatures recorded; no thermal pauses/stops
+  Temperature: peak observed 32.0C across 2 readings; 0.0s cooling wait
+  Still required: Initial identity and health evidence; Temporary ext4 creation
+                  and read-only check; Front sample write and comparison;
+                  Temporary GPT and scratch partition; Short internal self-test;
+                  Required temporary metadata cleanup; One full zero write with
+                  persistence
+Verified coverage and condition
+  Full zero write: not completed
+  Logical reads: 0 / 2,147,484,160 unique bytes
+  Full readback: not selected; a zero write does not prove readback
+  Payload:   0 unique bytes written; 0 compared; 0 persisted
+  Internal tests: no fresh successful completion credited
+  Final state: unchanged / not established
+
+Health: before → after
+----------------------
+  Overall health: PASS → PASS
+  Temperature C: 32 → 32
+Other reported counters unchanged; full native evidence above. Existing defects
+remain findings below.
+
+Stage results
+-------------
+COMPLETE inventory 0.0s Collect supported identity, capacity and diagnostics
+COMPLETE post 0.0s Report restrictions and observed health; no qualification
+[11:29:11] NOTE  Limitation: Workshop OEM restriction: sun
+Procedure note: Manual handoff is informational only: no SSH connection, remote
+program or array mutation will be executed
+  Work order: checked by operator; technical result and company acceptance
+              remain distinct
+  Evidence:  Logging off; save the terminal buffer if required
+Coverage refers to exposed logical addresses. It does not certify future
+reliability, inaccessible media, sanitization or end-to-end protection tags.
+
+Final disposition
+-----------------
+  Target:    /dev/sdz | SIM-SUN-DISK
+[11:29:11] FINAL CONCLUSION — TRANSFER — DIAGNOSTICS ONLY
+  Next:      Use the documented compatible specialist system. Preserve the
+             current format and protection information; local diagnostics are
+             not a qualification pass.
+

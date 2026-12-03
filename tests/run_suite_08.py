@@ -18,13 +18,89 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
+class EvidenceTestResult(unittest.TextTestResult):
+    """Retain the outcome of each executed method, including failed subtests.
+
+    A successful process exit or a test count alone cannot establish that a
+    particular qualification invariant was actually exercised successfully.
+    """
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.test_outcomes = []
+        self._records = {}
+        self._started = {}
+
+    def startTest(self, test):
+        super().startTest(test)
+        record = {"test_id": test.id(), "status": "running"}
+        self.test_outcomes.append(record)
+        self._records[id(test)] = record
+        self._started[id(test)] = time.monotonic()
+
+    def _record(self, test, status, reason=None):
+        record = self._records.get(id(test))
+        if record is None:
+            record = {"test_id": test.id(), "status": "running"}
+            self.test_outcomes.append(record)
+            self._records[id(test)] = record
+        # unittest may report a parent success after subtest callbacks. Never
+        # let a later callback erase an earlier failure or skipped subtest.
+        priority = {"running": 0, "passed": 1, "skipped": 2,
+                    "expected_failure": 3, "unexpected_success": 4,
+                    "failed": 5, "error": 6}
+        if priority[status] >= priority.get(record["status"], 0):
+            record["status"] = status
+        if reason is not None:
+            record.setdefault("reasons", []).append(str(reason)[:2000])
+
+    def addSuccess(self, test):
+        super().addSuccess(test)
+        self._record(test, "passed")
+
+    def addFailure(self, test, err):
+        super().addFailure(test, err)
+        self._record(test, "failed", err[1])
+
+    def addError(self, test, err):
+        super().addError(test, err)
+        self._record(test, "error", err[1])
+
+    def addSkip(self, test, reason):
+        super().addSkip(test, reason)
+        parent = getattr(test, "test_case", test)
+        self._record(parent, "skipped", reason)
+
+    def addExpectedFailure(self, test, err):
+        super().addExpectedFailure(test, err)
+        self._record(test, "expected_failure", err[1])
+
+    def addUnexpectedSuccess(self, test):
+        super().addUnexpectedSuccess(test)
+        self._record(test, "unexpected_success")
+
+    def addSubTest(self, test, subtest, err):
+        super().addSubTest(test, subtest, err)
+        if err is not None:
+            status = "failed" if issubclass(err[0], test.failureException) else "error"
+            self._record(test, status, "%s: %s" % (subtest.id(), err[1]))
+
+    def stopTest(self, test):
+        record = self._records.get(id(test))
+        if record is not None:
+            record["duration_seconds"] = round(time.monotonic() - self._started.get(id(test), time.monotonic()), 6)
+        super().stopTest(test)
+
+
 def revision():
     paths = {ROOT / "disktest.py"}
     paths.update((ROOT / "tests").rglob("*.py"))
+    paths.update((ROOT / "tools").rglob("*.py"))
     paths.update(path for path in (ROOT / "tests" / "fixtures").rglob("*")
                  if path.is_file() and "__pycache__" not in path.parts)
     paths.update(path for path in (ROOT / "policy.example.json", ROOT / "preferences.example.json")
                  if path.is_file())
+    paths.add(ROOT / "docs" / "PHYSICAL_QUALIFICATION_TEMPLATE.json")
     return {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
             for path in sorted(paths)}
 
@@ -38,10 +114,16 @@ def main():
     started = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
     tick = time.monotonic()
     suite = unittest.defaultTestLoader.discover(str(ROOT / "tests"))
-    result = unittest.TextTestRunner(verbosity=2 if args.verbose else 1).run(suite)
+    result = unittest.TextTestRunner(verbosity=2 if args.verbose else 1,
+                                     resultclass=EvidenceTestResult).run(suite)
     after = revision()
     unchanged = before == after
+    identifiers = [row["test_id"] for row in result.test_outcomes]
+    complete = (len(identifiers) == result.testsRun and
+                len(set(identifiers)) == len(identifiers) and
+                all(row["status"] != "running" for row in result.test_outcomes))
     report = {
+        "schema": 2,
         "scope": "Offline fixtures, subprocess/PTY supervision and disposable regular files; no physical disk qualification",
         "started_utc": started,
         "finished_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
@@ -58,16 +140,23 @@ def main():
         "skips": [{"test": case.id(), "reason": reason} for case, reason in result.skipped],
         "expected_failures": [case.id() for case, _ in result.expectedFailures],
         "unexpected_successes": [case.id() for case in result.unexpectedSuccesses],
+        "test_outcomes": result.test_outcomes,
+        "test_outcomes_complete_and_unique": complete,
         "suite_successful": result.wasSuccessful(),
         "source_tests_and_fixtures_unchanged": unchanged,
         "source_sha256": before["disktest.py"],
         "test_source_hashes": {name: digest for name, digest in before.items()
                                if name.startswith("tests/") and name.endswith(".py")},
+        "tool_source_hashes": {name: digest for name, digest in before.items()
+                               if name.startswith("tools/") and name.endswith(".py")},
+        "document_hashes": {name: digest for name, digest in before.items()
+                            if name.startswith("docs/")},
         "fixture_and_config_hashes": {name: digest for name, digest in before.items()
-                                      if name != "disktest.py" and not name.endswith(".py")},
+                                      if name != "disktest.py" and not name.endswith(".py")
+                                      and not name.startswith("docs/")},
         "changed_files": sorted(name for name in set(before) | set(after)
                                 if before.get(name) != after.get(name)),
-        "status": "passed" if result.wasSuccessful() and unchanged else "failed",
+        "status": "passed" if result.wasSuccessful() and unchanged and complete else "failed",
     }
     args.report_json.parent.mkdir(parents=True, exist_ok=True)
     args.report_json.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

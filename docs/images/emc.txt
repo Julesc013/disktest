@@ -1,0 +1,236 @@
+
+DISKTEST 0.8.3 | SIMULATION - no real device access
+---------------------------------------------------
+2026-12-03 11:29:11 AEDT
+SYNTHETIC: EMC/DGC 520-byte generic SCSI endpoint; inventory only
+[11:29:11] Checking identity, sector format, health and whether the drive is in
+           use...
+
+Selected drive
+--------------
+  Device:    /dev/sg77
+  Model:     EMC VNX SIMULATION
+  Serial:    SIM-EMC-520
+  Type:      HDD / SCSI / SAS | 7200 rpm
+  Capacity:  2 GiB (2,147,484,040 bytes)
+  Sectors:   520 logical / 520 physical bytes
+  Firmware:  SIM1
+  In use:    No mounts/holders; rechecked before work
+  Self-tests: supported
+  Health:    device reports passed
+  Temperature: 32 C | Grown defects: 0 | Uncorrected read errors: 0 |
+  Uncorrected write errors: 0 | Uncorrected verify errors: 0
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+File logging off; save the terminal buffer if needed.
+
+Available diagnostics and testing restrictions
+----------------------------------------------
+- Workshop OEM restriction: emc
+- Logical data length 520 B is not supported by these ordinary Linux I/O
+backends; collect native capacity/protection evidence without converting format
+- Endpoint is generic, not an established ordinary disk data endpoint
+- Synthetic generic endpoint has no established ordinary block-data target
+No workload, format, write, discard or removal has started. No disk pass/fail
+verdict is established.
+[11:29:11] NOTE  HANDOFF emc-unspecified: Unresolved Dell EMC family; station:
+                 Identify the exact array family and compatible fixture
+[11:29:11] NOTE  Required before platform work: Match carrier TLA, marketing
+                 part, enclosure, platform and current OE compatibility before
+                 insertion.
+[11:29:11] NOTE  Required before platform work: Do not infer test eligibility
+                 from unbound status; system disks require independent
+                 protection.
+[11:29:11] Route source emc-training: Lakrisi Training day EMC, 26 June 2025,
+           pp. 1-2
+[11:29:11] Route source emc-matrix: VNX/CLARiiON/Celerra compatibility matrix,
+           28 February 2020; current revision unverified
+[11:29:11] Remote work is a separate reviewed session. Establish the approved
+           station and ownership before login, then re-audit there; this program
+           never selects a host or invokes SSH.
+
+Procedure for this drive
+------------------------
+  Procedure: Available diagnostics and specialist/issue handoff
+  Target:    /dev/sg77 | EMC VNX SIMULATION | serial SIM-EMC-520
+Information collection only. This will not qualify the disk.
+  Preserve:  Sector format, PI and security/encryption configuration
+Review: Workshop OEM restriction: emc
+Review: Logical data length 520 B is not supported by these ordinary Linux I/O
+backends; collect native capacity/protection evidence without converting format
+Review: Endpoint is generic, not an established ordinary disk data endpoint
+Review: Synthetic generic endpoint has no established ordinary block-data target
+Review: Manual handoff is informational only: no SSH connection, remote program
+or array mutation will be executed
+1. Collect supported identity, capacity and diagnostics *
+2. Report restrictions and observed health; no qualification *
+* Required evidence. Listed steps are planned, not yet verified.
+[11:29:11] NOTE  HANDOFF emc-unspecified: Unresolved Dell EMC family; station:
+                 Identify the exact array family and compatible fixture
+[11:29:11] NOTE  Required before platform work: Match carrier TLA, marketing
+                 part, enclosure, platform and current OE compatibility before
+                 insertion.
+[11:29:11] NOTE  Required before platform work: Do not infer test eligibility
+                 from unbound status; system disks require independent
+                 protection.
+[11:29:11] Route source emc-training: Lakrisi Training day EMC, 26 June 2025,
+           pp. 1-2
+[11:29:11] Route source emc-matrix: VNX/CLARiiON/Celerra compatibility matrix,
+           28 February 2020; current revision unverified
+[11:29:11] Remote work is a separate reviewed session. Establish the approved
+           station and ownership before login, then re-audit there; this program
+           never selects a host or invokes SSH.
+
+Step 1 of 2 - Collect supported identity, capacity and health information.
+--------------------------------------------------------------------------
+
+Initial SMART / health evidence
+-------------------------------
+Source: smartctl --json=o -x /dev/sg77 (captured response)
+smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
+=== START OF INFORMATION SECTION ===
+Device Model: EMC VNX SIMULATION
+Serial Number: SIM-EMC-520
+Firmware Version: SIM1
+User Capacity: 2,147,484,040 bytes
+Sector Sizes: 520 bytes logical, 520 bytes physical
+Rotation Rate: 7200 rpm
+SMART overall-health self-assessment test result: PASSED
+Elements in grown defect list: 0
+Read/write/verify total uncorrected errors: 0/0/0
+Self-test idle; newest completed result sequence 10
+  Overall health: device reports passed
+  Temperature: 32 C
+  Grown defects: 0
+  Uncorrected read errors: 0
+  Uncorrected write errors: 0
+  Uncorrected verify errors: 0
+[11:29:11] Collecting additional native reports; missing optional reports are
+           recorded separately from required test coverage.
+Deep controller/inquiry output is available with --output native. Its full
+command responses are retained when debug logging is enabled.
+[11:29:11] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:29:11] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:29:11] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:29:11] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+Read Capacity results [SYNTHETIC]:
+  Last logical block address=4129776
+  Logical block length=520 bytes
+  Exposed capacity=2147484040 bytes
+[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:29:11] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:29:11] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:29:11] OK  Stage 1/2 complete.
+
+Step 2 of 2 - Check final health and errors; report completed coverage and
+result.
+--------------------------------------------------------------------------------
+
+Final SMART / health evidence
+-----------------------------
+Source: smartctl --json=o -x /dev/sg77 (captured response)
+smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
+=== START OF INFORMATION SECTION ===
+Device Model: EMC VNX SIMULATION
+Serial Number: SIM-EMC-520
+Firmware Version: SIM1
+User Capacity: 2,147,484,040 bytes
+Sector Sizes: 520 bytes logical, 520 bytes physical
+Rotation Rate: 7200 rpm
+SMART overall-health self-assessment test result: PASSED
+Elements in grown defect list: 0
+Read/write/verify total uncorrected errors: 0/0/0
+Self-test idle; newest completed result sequence 10
+  Overall health: device reports passed
+  Temperature: 32 C
+  Grown defects: 0
+  Uncorrected read errors: 0
+  Uncorrected write errors: 0
+  Uncorrected verify errors: 0
+[11:29:11] Health comparison: no new issue found in the checked fields
+[11:29:11] Collecting additional native reports; missing optional reports are
+           recorded separately from required test coverage.
+Deep controller/inquiry output is available with --output native. Its full
+command responses are retained when debug logging is enabled.
+[11:29:11] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:29:11] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:29:11] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:29:11] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+Read Capacity results [SYNTHETIC]:
+  Last logical block address=4129776
+  Logical block length=520 bytes
+  Exposed capacity=2147484040 bytes
+[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:29:11] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:29:11] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[11:29:11] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:29:11] OK  Stage 2/2 complete.
+
+Test result
+------------
+  Result:    TRANSFER — DIAGNOSTICS ONLY
+  Device:    /dev/sg77 | SYNTHETIC SIMULATION
+  Identity:  EMC VNX SIMULATION | SIM-EMC-520
+  Procedure: Available diagnostics and specialist/issue handoff
+  Continue on: Identify the exact array family and compatible fixture
+Match carrier TLA, marketing part, enclosure, platform and current OE
+compatibility before insertion.
+Do not infer test eligibility from unbound status; system disks require
+independent protection.
+  Steps:     2 complete / 2 planned | elapsed 0.0s
+  Native time: 0.0s active; 0.0s paused (including discovery commands)
+  Temperature guard: off — temperatures recorded; no thermal pauses/stops
+  Temperature: peak observed 32.0C across 2 readings; 0.0s cooling wait
+Verified coverage and condition
+  Full zero write: not required by this procedure
+  Logical reads: 0 / 2,147,484,040 unique bytes
+  Full readback: not selected; a zero write does not prove readback
+  Payload:   0 unique bytes written; 0 compared; 0 persisted
+  Internal tests: no fresh successful completion credited
+  Final state: unchanged / not established
+
+Health: before → after
+----------------------
+  Overall health: PASS → PASS
+  Temperature C: 32 → 32
+Other reported counters unchanged; full native evidence above. Existing defects
+remain findings below.
+
+Stage results
+-------------
+COMPLETE inventory 0.0s Collect supported identity, capacity and diagnostics
+COMPLETE post 0.0s Report restrictions and observed health; no qualification
+[11:29:11] NOTE  Limitation: Workshop OEM restriction: emc
+[11:29:11] NOTE  Limitation: Logical data length 520 B is not supported by these
+                 ordinary Linux I/O backends; collect native capacity/protection
+                 evidence without converting format
+[11:29:11] NOTE  Limitation: Endpoint is generic, not an established ordinary
+                 disk data endpoint
+[11:29:11] NOTE  Limitation: Synthetic generic endpoint has no established
+                 ordinary block-data target
+Procedure note: Synthetic generic endpoint has no established ordinary
+block-data target
+Procedure note: Manual handoff is informational only: no SSH connection, remote
+program or array mutation will be executed
+  Work order: checked by operator; technical result and company acceptance
+              remain distinct
+  Evidence:  Logging off; save the terminal buffer if required
+Coverage refers to exposed logical addresses. It does not certify future
+reliability, inaccessible media, sanitization or end-to-end protection tags.
+
+Final disposition
+-----------------
+  Target:    /dev/sg77 | SIM-EMC-520
+[11:29:11] FINAL CONCLUSION — TRANSFER — DIAGNOSTICS ONLY
+  Next:      Use the documented compatible specialist system. Preserve the
+             current format and protection information; local diagnostics are
+             not a qualification pass.

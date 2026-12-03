@@ -1,0 +1,44 @@
+name: Bug report
+description: Report a reproducible software, terminal or workflow problem.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Include redacted evidence. Replace real serials, WWNs, customer/work-order identifiers, hostnames and private paths consistently. For a sensitive safety/security issue, use the reporting guidance in CONTRIBUTING.md.
+  - type: input
+    id: version
+    attributes:
+      label: DiskTest version and source
+      description: Release tag or full commit, and whether the Python file was modified.
+    validations:
+      required: true
+  - type: dropdown
+    id: evidence_kind
+    attributes:
+      label: Evidence source
+      options:
+        - Physical workshop target
+        - Built-in simulation
+        - Captured-response replay
+        - Disposable regular-file test
+        - Installation or host inventory
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Linux, Python, relevant native tools, controller/transport and terminal dimensions. Redacted --doctor-json output can help.
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Exact redacted command, selections, observed result and expected result. State which stage failed and whether any changes may have occurred.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Relevant evidence
+      description: A short redacted terminal excerpt, screenshot or log section. Preserve exit status, units, missing values and the final disposition.

@@ -27,6 +27,7 @@ EXPECTED = {
     'unsupported-selftest': (0, 'PASS'), 'identity-change': (2, 'STOPPED UNSAFE'),
     'discard-error': (3, 'HOLD INCOMPLETE'), 'cancel': (130, 'HOLD INCOMPLETE — INTERRUPTED'),
     'sata-hdd-1k': (0, 'PASS'), 'sata-hdd-2k': (0, 'PASS'),
+    'sata-8k-physical': (0, 'PASS'),
     'nvme-8k': (3, 'HOLD INCOMPLETE'), 'sas-4kn-pi2': (0, 'PASS'),
     'scsi-8k-native': (4, 'TRANSFER'), 'ata-pending': (2, 'FAIL DRIVE'),
     'nvme-worn': (3, 'HOLD INCOMPLETE'), 'scsi-history': (3, 'HOLD INCOMPLETE'),
@@ -71,6 +72,31 @@ def runtime_metadata(script):
     return version, tuple(scenarios)
 
 
+def check_cli_result(name, returncode, buffer):
+    """Evaluate recorded bytes against code-owned expected outcomes.
+
+    Shared by execution and release assembly so receipt-owned labels cannot
+    redefine a fault scenario as a successful procedure.
+    """
+    if name not in EXPECTED or type(returncode) is not int or not isinstance(buffer, str):
+        return False
+    expected_code, expected_text = EXPECTED[name]
+    ok = (returncode == expected_code and 'FINAL CONCLUSION — ' + expected_text in buffer
+          and 'Traceback' not in buffer and 'SYNTHETIC' in buffer)
+    if name in ('unknown-media', 'encrypted-layout', 'inactive-member'):
+        emitted = [line for line in buffer.splitlines() if 'CMD [SYNTHETIC]' in line]
+        ok = ok and not any('parted ' in line or 'wipefs --all' in line or '--rw=write' in line
+                            or 'dd if=/dev/zero' in line or 'blkdiscard ' in line for line in emitted)
+    if name in ('hot-hdd', 'hot-ssd', 'nvme-temperature'):
+        compact = re.sub(r'\s+', ' ', buffer)
+        stages = re.search(r'Steps: (\d+) complete / (\d+) planned', compact)
+        coverage = ('Full zero write: COMPLETE' if name == 'hot-hdd' else
+                    'Full readback: full logical read complete')
+        ok = ok and 'Temperature guard: off' in compact and coverage in compact
+        ok = ok and bool(stages and stages[1] == stages[2] and int(stages[1]) > 0)
+    return ok
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output-dir', type=Path, required=True)
@@ -94,22 +120,7 @@ def main():
         path = destination / (name + '.txt')
         path.write_text(buffer)
         expected_code, expected_text = EXPECTED[name]
-        ok = (completed.returncode == expected_code and 'FINAL CONCLUSION — ' + expected_text in buffer
-              and 'Traceback' not in buffer and 'SYNTHETIC' in buffer)
-        # These scenarios may read and self-test, but may issue no host writer.
-        if name in ('unknown-media', 'encrypted-layout', 'inactive-member'):
-            emitted = [line for line in buffer.splitlines() if 'CMD [SYNTHETIC]' in line]
-            ok = ok and not any('parted ' in line or 'wipefs --all' in line or '--rw=write' in line
-                                or 'dd if=/dev/zero' in line or 'blkdiscard ' in line for line in emitted)
-        if name in ('hot-hdd', 'hot-ssd', 'nvme-temperature'):
-            # The default must complete the ordinary workload, not quietly
-            # bypass its full-disk stage because the fixture reports heat.
-            compact = re.sub(r'\s+', ' ', buffer)
-            stages = re.search(r'Steps: (\d+) complete / (\d+) planned', compact)
-            coverage = ('Full zero write: COMPLETE' if name == 'hot-hdd' else
-                        'Full readback: full logical read complete')
-            ok = ok and 'Temperature guard: off' in compact and coverage in compact
-            ok = ok and bool(stages and stages[1] == stages[2] and int(stages[1]) > 0)
+        ok = check_cli_result(name, completed.returncode, buffer)
         return {'scenario': name, 'argv': argv, 'expected_exit': expected_code,
                 'expected_disposition': expected_text, 'actual_exit': completed.returncode,
                 'status': 'passed' if ok else 'failed', 'buffer': path.name,

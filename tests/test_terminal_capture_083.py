@@ -1,0 +1,129 @@
+"""Negative checks for source-bound terminal screenshot provenance.
+
+Tiny synthetic file records exercise the verifier, not the program renderer.
+Actual terminal visuals are generated separately by tools/capture_startup.py.
+"""
+import base64
+import copy
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+spec = importlib.util.spec_from_file_location("verify_terminal_test083", ROOT / "tools/verify_release08.py")
+verifier = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(verifier)
+PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aHh8AAAAASUVORK5CYII=")
+NAMES = ("hdd-80x50", "ssd-80x50", "startup-80x24", "startup-40x24", "hdd-40x25",
+         "hdd-40x50", "ssd-120x50", "ssd-160x50", "settings-controls",
+         "settings-ssd-performance", "review-routes", "scoped-exception", "logging-opt-in",
+         "dumb-40x25", "no-color-80x50", "resize", "redirected")
+
+
+class TerminalCaptureIntegrityTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.images = self.root / "docs/images"
+        self.images.mkdir(parents=True)
+        generator = self.root / "tools/renderer.py"
+        generator.parent.mkdir()
+        generator.write_text("# Synthetic verifier fixture, not a screenshot generator.\n")
+        self.manifest = {"schema_version": 2, "complete_matrix": True,
+            "program_version": "0.8.3", "source_sha256": "a" * 64,
+            "generator_inputs": {"tools/renderer.py": verifier.digest(generator)},
+            "cases": [self.case(name) for name in NAMES]}
+        self.manifest["gallery"] = self.artifact("index.html", b"<html>Verifier fixture</html>")
+        self.summary()
+
+    def artifact(self, name, data):
+        path = self.images / name
+        path.write_bytes(data)
+        return {"file": name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+
+    def case(self, name):
+        files = [self.artifact(name + ".ansi.txt", b"source\n"),
+                 self.artifact(name + ".txt", b"source\n"),
+                 self.artifact(name + ".png", PNG),
+                 self.artifact(name + ".viewport.txt", b"source\n")]
+        return {"name": name, "program_version": "0.8.3", "source_sha256": "a" * 64,
+            "command": ["python3", "disktest.py", "--simulate", "sata-hdd"],
+            "columns": 80, "rows": 50, "files": files, "prompts": [],
+            "images": [{"file": name + ".png", "source_sha256": files[0]["sha256"],
+                "source_end_byte": 7, "viewport_sha256": files[3]["sha256"],
+                "pixel_width": 1, "pixel_height": 1}]}
+
+    def summary(self):
+        self.manifest["summary"] = {"sessions": len(self.manifest["cases"]),
+            "images": sum(len(c["images"]) for c in self.manifest["cases"]),
+            "prompts": 0, "physical_hardware_qualified": False}
+
+    def verify(self):
+        (self.images / "startup-manifest.json").write_text(json.dumps(self.manifest))
+        def require(value, message):
+            self.assertTrue(value, message)
+        verifier.verify_startup_captures(self.root, "0.8.3", "a" * 64, require)
+
+    def test_current_capture_manifest_accepts_intact_records(self):
+        self.verify()
+
+    def test_gallery_is_bound_by_size_and_digest(self):
+        (self.images / "index.html").write_text("<html>Altered</html>")
+        with self.assertRaisesRegex(AssertionError, "index.html"):
+            self.verify()
+
+    def test_transcript_change_cannot_keep_a_valid_image_receipt(self):
+        (self.images / (NAMES[0] + ".ansi.txt")).write_bytes(b"forged\n")
+        with self.assertRaisesRegex(AssertionError, "artifact hash/size"):
+            self.verify()
+
+    def test_viewport_binding_and_png_dimensions_are_checked(self):
+        frame = self.manifest["cases"][0]["images"][0]
+        frame["source_end_byte"] = 999
+        with self.assertRaisesRegex(AssertionError, "byte offset"):
+            self.verify()
+        frame["source_end_byte"] = 7
+        frame["pixel_width"] = 2
+        with self.assertRaisesRegex(AssertionError, "PNG dimensions"):
+            self.verify()
+
+    def test_historical_comparison_requires_the_exact_pinned_source(self):
+        case = self.case("baseline-081-fixture")
+        case.update(program_version="0.8.1",
+            source_sha256="aeba785c263c1794852ba15364172eb72f49b3cb8e78498e96fdc7a18e0a20b1",
+            historical_commit="11a9c73f6b4ba06ad4a1f0494e4e0e94b656e723")
+        self.manifest["cases"].append(case)
+        self.summary()
+        self.verify()
+        case["historical_commit"] = "0" * 40
+        with self.assertRaisesRegex(AssertionError, "runtime provenance"):
+            self.verify()
+
+    def test_historical_source_cannot_masquerade_as_current_coverage(self):
+        case = self.manifest["cases"][0]
+        case.update(program_version="0.8.1",
+            source_sha256="aeba785c263c1794852ba15364172eb72f49b3cb8e78498e96fdc7a18e0a20b1",
+            historical_commit="11a9c73f6b4ba06ad4a1f0494e4e0e94b656e723")
+        with self.assertRaisesRegex(AssertionError, "Current and historical"):
+            self.verify()
+
+    def test_incomplete_matrix_and_inflated_summary_are_rejected(self):
+        self.manifest["complete_matrix"] = False
+        with self.assertRaisesRegex(AssertionError, "complete versioned"):
+            self.verify()
+        self.manifest["complete_matrix"] = True
+        self.manifest["summary"]["images"] += 1
+        with self.assertRaisesRegex(AssertionError, "summary counts"):
+            self.verify()
+
+
+if __name__ == "__main__":
+    unittest.main()
+

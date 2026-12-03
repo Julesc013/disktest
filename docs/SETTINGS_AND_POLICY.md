@@ -1,4 +1,4 @@
-# Settings, policy and authorization — 0.8.2
+# Settings, policy and authorization — 0.8.3
 
 There is one public workflow. The internal `inventory`, `read`, `metadata`, `hdd` and `ssd` scopes are implementation details, not a menu of competing procedures.
 
@@ -12,7 +12,11 @@ Settings are grouped under unnumbered **Test coverage**, **Run controls** and **
 | Run controls | 7 Pause after stages; 8 Timing / deadlines; 9 Automatic investigation; 10 Temperature safeguards |
 | Output | 11 Display detail; 12 Log detail; 13 Progress display |
 
-A test-setting change refreshes the plan and invalidates applicable approval; a display-only change does not grant authority or enable logging. Required checks and cleanup remain enforced by the planner and executor.
+The root numbers remain stable across device classes. Entry 4 is **Additional full reads** for an HDD and **Full-read performance** for an SSD. Entry 5 appears only for the SSD procedure; HDD and restricted procedures omit the inapplicable discard control without renumbering the other settings. Entry 8 opens a timing and diagnostic limits submenu: select one field rather than answering a sequence of unrelated questions. SSD read-engine/depth settings also use a submenu. Submenus use **0 / Enter / back** to return one level; the individual-step editor also accepts the retained `done` alias.
+
+After one edit, the menu echoes the changed setting instead of flooding the screen with every setting again. Type `menu` to show the full list. Leaving settings unchanged does not repeat the complete plan; the Start prompt accepts `plan` when it is useful to see it again. Each parameter has contextual help and is validated before applying the change, including cross-field and step-local combinations.
+
+A test-setting change refreshes the plan and invalidates applicable approval; a display-only change does not grant authority or enable logging. Required checks and cleanup remain enforced by the planner and executor. The frozen `SettingSpec` registry shares non-authority setting defaults, parsing, choices, preference eligibility and help across CLI and simple interactive editors. Authorization and conditional procedure selection remain explicit controls.
 
 ## Defaults and their purpose
 
@@ -128,4 +132,4 @@ There is no general policy/acceptance waiver engine and no `--force`. If a compa
 
 `--doctor` reports the host/tool environment without target I/O. The ordinary families are smartmontools, util-linux/lsblk/blockdev/wipefs, GNU dd, fio, sg3_utils, nvme-cli, hdparm, parted/partprobe, e2fsprogs and udev utilities; only operations needing an available validated tool are enabled. Missing `partprobe` may use the validated `blockdev` refresh path; `mkfs.ext4` may use `mke2fs` with the same restricted semantics. Known read-only diagnostic option incompatibilities may use supported alternatives. No tool is downloaded or installed by the runtime.
 
-Record actual command versions and results during qualification. Current release validation is described in [the release notes](RELEASE_0.8.2.md); historical receipts do not qualify later source or utility versions. Availability is not proof that every legacy/newer version has the same options. Runtime capability probes and closed argv contracts do not replace physical validation or a published supported-host matrix.
+Record actual command versions and results during qualification. Current release validation is described in [the release notes](RELEASE_0.8.3.md); historical receipts do not qualify later source or utility versions. Availability is not proof that every legacy/newer version has the same options. Runtime capability probes and closed argv contracts do not replace physical validation or a published supported-host matrix.

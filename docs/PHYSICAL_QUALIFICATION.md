@@ -28,7 +28,7 @@ Select one expendable target. Review the device card against the physical label,
 
 Start only after the displayed destructive scope, serial, destination requirements and final-state implications are understood. If an allowed inactive-layout exception is needed, record its authority/reference and both confirmations. An exception cannot waive mounted storage, ambiguous ownership, identity conflicts, unknown bounds, encryption preservation, OEM prohibitions or outstanding I/O. `--yes` does not create an exception or a PASS.
 
-Record the selected temperature setting for each test. In 0.8.2 it defaults off; do not assume a running workload has automatic thermal stopping. Validate off-mode observation and enabled thresholds separately on an appropriate supervised bench. Do not deliberately overheat a physical drive to reproduce synthetic fixtures.
+Record the selected temperature setting for each test. In 0.8.3 it defaults off; do not assume a running workload has automatic thermal stopping. Validate off-mode observation and enabled thresholds separately on an appropriate supervised bench. Do not deliberately overheat a physical drive to reproduce synthetic fixtures.
 
 Retain the complete native baseline and final reports, fresh self-test completion evidence, full exact-byte accounting and persistence results. Record any investigation, fallback, missing evidence, thermal hold or operator action. Do not combine different drives' records into one result.
 

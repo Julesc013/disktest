@@ -507,6 +507,11 @@ def legacy_outcome_disposition(verdict):
     """
     if verdict.startswith("PASS"):
         return "pass"
+    for prefix, code in (("STOPPED UNSAFE", "stopped-unsafe"), ("FAIL DRIVE", "fail-drive"),
+                         ("HOLD CONNECTION", "hold-connection"), ("HOLD THERMAL", "hold-thermal"),
+                         ("HOLD TEMPERATURE", "hold-thermal"), ("HOLD — DIAGNOSTICS ONLY", "hold-diagnostics")):
+        if verdict.startswith(prefix):
+            return code
     if verdict.startswith(("INVENTORY", "TRANSFER")):
         return "inventory" if verdict.startswith("INVENTORY") else "transfer-diagnostics"
     if "INTERRUPTED" in verdict or verdict.startswith("INCOMPLETE"):
@@ -3473,21 +3478,28 @@ class UI:
         """The evidence evaluator supplies both text and semantic disposition."""
         self.say("FINAL CONCLUSION — " + str(text), role=role)
 
-    def result(self, result, why, next_action, verdict="", role="warning", target="", next_command=None):
+    def result(self, result, why, next_action, verdict="", role="warning", target="", next_command=None, facts=()):
         """A plain final decision; the canonical assessment stays in the audit log."""
         self.record("Result guidance: " + json.dumps({"result": str(result), "why": str(why),
-                    "next": str(next_action), "target": str(target), "verdict": str(verdict)},
+                    "next": str(next_action), "target": str(target), "verdict": str(verdict), "facts": list(facts)},
                     sort_keys=True, ensure_ascii=False) + "\n", "debug")
         if verdict:
             self.record(self._stamp() + " FINAL CONCLUSION — " + safe_text(verdict) + "\n")
         self.section("Result", role=role)
+        self.text(result, role=role)
         if target:
             self.field("Target", target, role="strong")
-        self.text(result, role=role)
         self.field("Why", why)
+        for label, value in facts:
+            self.field(label, value)
         self.field("Next", next_action, role="strong")
         if next_command:
             self.command(next_command)
+
+    def result_footer(self, result, next_action, role="warning"):
+        """Keep the outcome actionable after detail without a second report."""
+        self.field("Result", result, role=role)
+        self.field("Next", next_action, role="strong")
 
     def say(self, text, level="INFO", role=None):
         clean = safe_text(text)
@@ -3611,7 +3623,7 @@ class UI:
             return
         row = compact_transfer(done, total, elapsed, max(1, self.width - 1), safe_text(label))
         valid_time = isinstance(elapsed, (int, float)) and math.isfinite(elapsed) and elapsed >= 0
-        record = "%s: completed=%s bytes; total=%s bytes; elapsed=%s seconds; %s" % (
+        record = "%s: reported=%s bytes; total=%s bytes; elapsed=%s seconds; provisional until command/coverage validation; %s" % (
             label, done, total, "%.3f" % elapsed if valid_time else "unknown", row)
         self.progress(row, force=force, final=final, log_text=record)
         if not final:
@@ -4181,6 +4193,19 @@ def fio_progress_total(argv):
             values.get('verify', '0') not in ('0', 'none')):
         total *= 2
     return total
+
+
+def transfer_work_label(argv):
+    """Name a command's reported work, never its accepted evidence credit."""
+    if argv and Path(argv[0]).name == "fio":
+        values = dict(part[2:].split("=", 1) for part in argv[1:] if part.startswith("--") and "=" in part)
+        if (values.get("rw") == "write" and values.get("do_verify", "1") == "1"
+                and values.get("verify", "0") not in ("0", "none")):
+            return "Sample write + read"
+        return "Host read" if values.get("rw") == "read" else "Host write"
+    if argv and Path(argv[0]).name == "dd":
+        return "Host write" if "if=/dev/zero" in argv else "Host read"
+    return "Transfer"
 
 
 def owned_group_states(pgid):
@@ -5146,6 +5171,9 @@ class Runner:
                 progress_total = int(count_arg)
         if fio_stream:
             progress_total = fio_progress_total(argv)
+        progress_label = transfer_work_label(argv)
+        if progress_total is not None and announce:
+            self.ui.field("Progress", progress_label + "; reported bytes await command completion and coverage/persistence validation.")
         interrupted = timed_out = skipped = ever_paused = False
         failure = original_failure = None
         cleanup_causes = []
@@ -5561,7 +5589,7 @@ class Runner:
                                     progress_high_water = transferred
                                     progress_active_at = seconds
                                 if not menu:
-                                    self.ui.transfer(transferred, progress_total, seconds)
+                                    self.ui.transfer(transferred, progress_total, seconds, label=progress_label)
                                     last_progress = now
                     if native_progress and progress_total is not None and key.data == 'stderr':
                         progress_tail = (progress_tail + decoded)[-8192:]
@@ -5575,7 +5603,7 @@ class Runner:
                                     progress_active_at = max(0.0, now - started - pause_seconds -
                                                             (now - paused_at if paused_at is not None else 0))
                                 if not menu and (now - last_progress >= 1 or transferred >= progress_total):
-                                    self.ui.transfer(transferred, progress_total, native_seconds)
+                                    self.ui.transfer(transferred, progress_total, native_seconds, label=progress_label)
                                     last_progress = now
                                     progress_tail = ''
                 # Drain available progress before judging it stale. A bounded
@@ -5587,7 +5615,7 @@ class Runner:
                         progress_total is not None and progress_high_water < progress_total and
                         watchdog_limit and active_elapsed - progress_active_at >= watchdog_limit):
                     timed_out = True
-                    stall_reason = ('No increase in confirmed transfer bytes for %.1fs at %s of %s bytes; '
+                    stall_reason = ('No increase in reported transfer bytes for %.1fs at %s of %s bytes; '
                                     'the transfer is incomplete, not proof of a defective drive.' %
                                     (active_elapsed - progress_active_at, progress_high_water, progress_total))
                     stop(now)
@@ -5729,7 +5757,7 @@ class Runner:
             if frames_omitted:
                 self.ui.record('fio progress: %s intermediate native JSON snapshots were rendered as progress; the complete final object is retained for validation.\n' % frames_omitted, 'debug')
             if progress_measurement is not None:
-                self.ui.transfer(progress_measurement[0], progress_total, progress_measurement[1], final=True)
+                self.ui.transfer(progress_measurement[0], progress_total, progress_measurement[1], label=progress_label, final=True)
             else:
                 self.ui.finish_progress()
             if native_progress and not display:
@@ -7627,7 +7655,7 @@ def selftest_wait_description(device, config, kind):
     text += "; device estimate %.0f seconds (%s)" % (estimate, duration(estimate)) if estimate else "; no usable device estimate"
     if estimate and estimate > wait:
         text += ". WARNING: this selected wait is shorter than the device estimate; expiry leaves the result incomplete"
-    return text + "."
+    return text + ". This is a maximum wait deadline, not an expected completion time."
 
 
 def required_tools(device, config, profile):
@@ -9732,9 +9760,11 @@ def print_plan(device, config, policy, steps, ui, commands=False, proposal=False
         # A trailing required marker can otherwise occupy a line by itself on
         # narrow terminals. Keep it with the numbered title in the compact view.
         title = ("* " + step.title if ui.width < 60 else step.title + " *") if step.required else step.title
-        ui.text("%2d. %s" % (i, title),
-                role="strong" if step.mutation else None)
-    ui.text("* Required evidence. Listed steps are planned, not yet verified.", role="secondary")
+        state = "Conditional" if step.condition else "Required" if step.required else "Optional"
+        ui.text("%2d. %s: %s" % (i, state, title), role="strong" if step.mutation else None)
+        if step.condition == "host-coverage-incomplete":
+            ui.text("Only if no complete host pass was recorded; missing host checks remain required.", "    ", role="secondary")
+    ui.text("* Required evidence. Listed steps are planned, not yet verified. Conditional and optional steps do not replace missing requirements.", role="secondary")
     states = operation_states(device, config, policy)
     unavailable = [row for row in states if row.state != "ON" and row.required]
     grouped = {}
@@ -11215,7 +11245,8 @@ def completed_host_coverage(outcome, capacity):
 
 def result_guidance(device, config, policy, outcome, command_result=None):
     """Explain an existing assessment; this never changes eligibility or coverage."""
-    verdict = outcome.verdict
+    assessment = outcome_assessment(outcome)
+    disposition = assessment.disposition
     open_findings = [item for item in outcome.findings
                      if item.get("state") not in EvidenceLedger.CLOSED_STATES]
     findings = admission_findings(device)
@@ -11246,19 +11277,19 @@ def result_guidance(device, config, policy, outcome, command_result=None):
             excerpt, _ = diagnostic_excerpt(native.splitlines(), limit=1, line_limit=240)
             name = Path(command_result.argv[0]).name if command_result.argv else "native command"
             reason = excerpt[0] if excerpt else "%s failed with status %s" % (name, command_result.returncode)
-    if verdict.startswith("PASS"):
+    if disposition == "pass":
         return ("PASS — Required tests completed", "Every required check in this procedure completed successfully.",
                 "Use the recorded work order to complete any deployment or company acceptance checks.")
-    if verdict.startswith("FAIL"):
+    if disposition == "fail-drive":
         return ("FAIL — Drive failed required checks", reason,
                 "Keep this drive out of service. Give the recorded media/health failures to the workshop owner for the failure disposition.")
-    if outcome.thermal_fault:
+    if disposition == "hold-thermal":
         return ("Testing incomplete: temperature needs attention", reason,
                 "Check cooling and the drive's reported temperature on this bench. Obtain a fresh clear health report before restarting the missing checks.")
-    if verdict.startswith("HOLD CONNECTION"):
+    if disposition == "hold-connection":
         return ("Testing incomplete: connection needs attention", reason,
                 "Check this drive's cable, power and controller using a known-good isolated connection. Repeat the affected checks; a path error alone does not identify failed media.")
-    if verdict.startswith("TRANSFER"):
+    if disposition == "transfer-diagnostics":
         routes = routing_decision(device, config)["routes"]
         catalog = platform_catalog(config)
         stations = list(dict.fromkeys(catalog.get(identifier, catalog["unknown"])["station_hint"]
@@ -11269,7 +11300,7 @@ def result_guidance(device, config, policy, outcome, command_result=None):
         return ("Testing needs a compatible system", reason,
                 destination + ". Match the physical part and intended system before testing; preserve the current sector format and protection information.")
     codes = {item.code for item in findings}
-    if verdict.startswith("STOPPED"):
+    if disposition == "stopped-unsafe":
         action = "Check the selected drive's model, serial, device path and current users, then review a fresh plan."
     elif "H-SECURITY-LOCKED" in codes:
         action = "Use the owning system's approved unlock process for this drive. Return to DiskTest only after fresh identity and security checks; DiskTest does not unlock it."
@@ -11289,17 +11320,36 @@ def result_guidance(device, config, policy, outcome, command_result=None):
         action = "Install the required missing utilities on this bench (%s), then review the missing checks again." % ", ".join(missing_tools)
     elif unavailable and device.logical > min(65536, os.sysconf("SC_PAGE_SIZE")):
         action = "Use an approved test environment whose filesystem backend supports %s-byte logical sectors, then complete the missing metadata tests. Preserve the drive's current sector format." % device.logical
-    elif "INTERRUPTED" in verdict:
+    elif disposition == "interrupted":
         action = "Review the completed stages and current drive state before starting another run. Incomplete writes are not rolled back or automatically repeated."
     elif missing:
         action = "Review and complete these missing checks on the approved bench: " + "; ".join(missing) + "."
     else:
         action = "Give the recorded findings to the workshop owner for acceptance review before releasing this drive."
-    title = ("Testing stopped: target safety needs attention" if verdict.startswith("STOPPED") else
-             "Testing interrupted; coverage is incomplete" if "INTERRUPTED" in verdict else
+    title = ("Testing stopped: target safety needs attention" if disposition == "stopped-unsafe" else
+             "Testing interrupted; coverage is incomplete" if disposition == "interrupted" else
              "Diagnostics collected; testing is still required" if policy.profile == "inventory" else
              "Not qualified for release")
     return title, reason, action
+
+
+def result_activity(outcome, runner, command_result=None):
+    """Describe observed custody separately from qualification and hardware state."""
+    if getattr(runner, "simulated", False):
+        native = "synthetic commands only; no real device accessed"
+    elif getattr(runner, "active", None) is not None:
+        native = "owned native activity remains pending; custody retained"
+    elif command_result is not None and getattr(command_result, "actor_state", "") == "terminated":
+        native = "last supervised native worker terminated; no owned native worker active"
+    else:
+        native = "no owned native worker active at this boundary"
+    uncertain_test = any(row.get("key") in ("short", "long") and row.get("status") not in
+                         ("COMPLETE", "NOT RUN", "NOT NEEDED") for row in outcome.stage_results)
+    firmware = ("self-test completion unconfirmed; inspect current firmware state before another workload"
+                if uncertain_test else "native-worker exit is not a measurement of all firmware/device activity")
+    return {"native": native, "firmware": firmware,
+            "runner_state": str(getattr(runner, "state", "unobserved")),
+            "blocked_reason": str(getattr(runner, "blocked_reason", ""))}
 
 
 class Execution:
@@ -11872,7 +11922,7 @@ class Execution:
         if not obj.get("device"):
             self.ui.text("Partial SMART response: target binding and health remain unverified.", role="warning")
         actual = obj.get("_disktest_smart_argv", smart_command(self.device)) if isinstance(obj, dict) else smart_command(self.device)
-        self.ui.text("Source: " + shlex.join(actual) + " (captured response)")
+        self.ui.command(actual, label="Source: captured response from this earlier query")
         observation = obj.get("_disktest_observation", {})
         if isinstance(observation, dict) and observation:
             self.ui.text("Observation %s | captured %s | %s" % (observation.get("id", "unknown"),
@@ -12877,17 +12927,33 @@ class Execution:
 
     def summary(self):
         out = self.outcome
-        role = "success" if out.verdict.startswith("PASS") else "danger" if out.verdict.startswith(("FAIL", "STOPPED")) else "warning"
+        assessment = outcome_assessment(out)
+        role = "success" if assessment.disposition == "pass" else "danger" if assessment.disposition in ("fail-drive", "stopped-unsafe", "failure") else "warning"
         out.paused_seconds = getattr(self.runner, "paused_seconds", 0.0)
         out.command_seconds = getattr(self.runner, "command_seconds", 0.0)
         self.observe_temperatures([out.final_health.get("temperature")])
         result, reason, next_action = result_guidance(self.device, self.base_config, self.policy, out,
                                                      getattr(self, "last_result", None))
+        activity = result_activity(out, self.runner, getattr(self, "last_result", None))
+        missing = "; ".join(OPERATION_BY_KEY[key].title if key in OPERATION_BY_KEY else key
+                            for key in assessment.required_missing) or "none in this assessed procedure"
+        changes = out.final_state if out.mutation_attempted else "No host mutation attempted. " + out.final_state
+        if out.partial_io_unknown:
+            changes += "; additional partial changes possible; no rollback or credit for unconfirmed bytes"
+        facts = (("Activity", activity["native"]), ("Changes", changes),
+                 ("Coverage", "%s unique bytes read; %s written; %s compared; %s persisted" %
+                  tuple(format(value, ",") for value in (out.read_bytes, out.written_bytes, out.compared_bytes, out.persisted_bytes))),
+                 ("Still required", missing))
+        if any(row.get("key") in ("short", "long") and row.get("status") not in ("COMPLETE", "NOT RUN", "NOT NEEDED")
+               for row in out.stage_results):
+            facts += (("Firmware", activity["firmware"]),)
+        self.ui.result(result, reason, next_action, verdict=assessment.verdict, role=role,
+                       target="%s | %s" % (self.device.path, self.device.serial or self.device.wwn or "unverified"), facts=facts)
         self.ui.section("Completed work")
         self.ui.field("Device", self.device.path + (" | SYNTHETIC SIMULATION" if self.runner.simulated else ""))
         self.ui.field("Identity", "%s | %s" % (self.device.model, self.device.serial or self.device.wwn or "unverified"), role="strong")
         self.ui.field("Procedure", plan_name(self.policy.profile, self.device, self.plan, self.required_steps))
-        if out.verdict.startswith("TRANSFER"):
+        if assessment.disposition == "transfer-diagnostics":
             route = routing_decision(self.device, self.base_config)
             catalog = platform_catalog(self.base_config)
             for identifier in route["routes"]:
@@ -12899,7 +12965,7 @@ class Execution:
         not_needed = sum(row.get("status") == "NOT NEEDED" for row in out.stage_results)
         self.ui.field("Steps", "%s complete / %s planned%s | elapsed %.1fs" % (
             complete, len(self.plan), "; %s not needed" % not_needed if not_needed else "", time.monotonic() - self.started))
-        self.ui.field("Native time", "%.1fs active; %.1fs paused (including discovery commands)" % (out.command_seconds, out.paused_seconds))
+        self.ui.field("Native time", "%.1fs summed subprocess wall time; %.1fs controlled pauses (including discovery). Firmware/device active time is not measured by this sum." % (out.command_seconds, out.paused_seconds))
         self.ui.field("Temperature guard", temperature_setting(self.base_config) +
                       (" — temperatures recorded; no thermal pauses/stops" if self.base_config.max_temperature == 0 else " — configured safeguards enabled"))
         if out.peak_temperature is not None:
@@ -12974,8 +13040,7 @@ class Execution:
         else:
             self.ui.field("Recovery", "Off; no saved recovery", role="secondary")
         self.ui.text("Coverage refers to exposed logical addresses. It does not certify future reliability, inaccessible media, sanitization or end-to-end protection tags.")
-        self.ui.result(result, reason, next_action, verdict=out.verdict, role=role,
-                       target="%s | %s" % (self.device.path, self.device.serial or self.device.wwn or "unverified"))
+        self.ui.result_footer(result, next_action, role=role)
 
 
 def execute(device, config, runner, probe, ui=None):
@@ -13375,7 +13440,7 @@ class SimRunner(Runner):
         presented = self.present_native_result(result, requested_display)
         self.report_suppressed_error(result, display or presented)
         if name == "dd":
-            self.ui.transfer(amount, size, 10.0, label="Transfer [SYNTHETIC]", final=True)
+            self.ui.transfer(amount, size, 10.0, label=transfer_work_label(argv) + " [SYNTHETIC]", final=True)
             if not display and self.ui.show_native:
                 self.ui.native_report(dd_completion_text(result.stderr), log=False)
         if announce:

@@ -122,15 +122,15 @@ class DisplayEvidenceTests(unittest.TestCase):
         self.assertIn("AUDIT LOG FAILED", fallback.getvalue())
         self.assertIn("INCOMPLETE", fallback.getvalue())
 
-    def test_command_argv_wraps_on_screen_but_remains_exact_in_log(self):
+    def test_command_argv_stays_exact_on_narrow_screen_and_in_log(self):
         command = "$ fio --filename=/SYNTHETIC --size=1073741824 --verify=crc32c"
         output, log = io.StringIO(), MemoryLog()
         with mock.patch.object(dc.shutil, "get_terminal_size", return_value=os.terminal_size((40, 24))):
             ui = dc.UI("never", output, log=log)
             ui.say(command)
-        self.assertGreater(len(output.getvalue().splitlines()), 1)
-        self.assertTrue(all(dc.display_cells(line) <= 40 for line in output.getvalue().splitlines()))
-        self.assertIn(command, " ".join(output.getvalue().split()))
+        self.assertEqual(len(output.getvalue().splitlines()), 1)
+        self.assertEqual(output.getvalue().split("$ ", 1)[1], command[2:] + "\n")
+        self.assertEqual(dc.shlex.split(output.getvalue().split("$ ", 1)[1]), dc.shlex.split(command[2:]))
         self.assertEqual(len(log.rows), 1)
         self.assertIn(command + "\n", log.rows[0][1])
 
@@ -250,7 +250,7 @@ class LiveProgressTests(unittest.TestCase):
         self.assertEqual(output.count("\r\x1b[K"), 3)
         progress = [text for category, text in log.rows if category == "progress"]
         self.assertEqual(len(progress), 2)
-        self.assertIn("completed=1000 bytes; total=1000 bytes", progress[-1])
+        self.assertIn("reported=1000 bytes; total=1000 bytes", progress[-1])
         self.assertNotIn("\x1b", "".join(progress))
         self.assertNotIn("\r", "".join(progress))
 
@@ -262,7 +262,7 @@ class LiveProgressTests(unittest.TestCase):
         with mock.patch.object(dc.time, "monotonic", return_value=102):
             ui.transfer(200, 1000, 2)
             ui.say("Stage ended", "PASS")
-        self.assertIn("completed=200 bytes", log.rows[-2][1])
+        self.assertIn("reported=200 bytes", log.rows[-2][1])
         self.assertIn("Stage ended", log.rows[-1][1])
 
     def test_append_progress_throttles_but_keeps_completion(self):

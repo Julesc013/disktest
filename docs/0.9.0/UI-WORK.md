@@ -138,3 +138,32 @@ paste-mode controls before worker markers; their worker-state assertions remain.
 
 Next: canonical result-first presentation, optional guarded qualification export,
 and source-bound keyboard/line capture journeys.
+
+## Result-first presentation and truthful quantities
+
+The terminal now projects the canonical OutcomeAssessment disposition. A changed
+friendly heading cannot change the displayed kind of result or the existing
+exit. The explicit compatibility adapter preserves specific historical hold,
+safety and drive-failure meanings for older hand-constructed Outcome callers.
+The initial result gives the cause, target, observed native custody, confirmed
+and possible changes, exact credited coverage and missing requirements before
+detail. Existing detailed summaries remain available in normal output and end
+with a compact Result/Next footer. Accepted history is retained.
+
+Plan labels now distinguish Required, Conditional and Optional from execution
+completion. Sample progress names its combined write-plus-read total; native
+byte reports stay provisional until command and coverage/persistence checks.
+Summed subprocess wall time is explicitly distinct from autonomous firmware
+activity, and self-test wait bounds are deadlines rather than completion ETAs.
+Captured SMART source argv use the exact command renderer with a captured-source
+label. These presentation changes do not create observations or coverage.
+
+Validation: 196 focused UI/display/CLI/native-output/readability/assessment/
+review/SCSI/self-test-timing methods pass under Python 3.12.16. Exact-command
+fixtures now verify preserved bytes/argv independently while retaining prose
+width limits. Legacy CLI Back expectations follow root-stay and fresh selection
+after rejected identity; one-execution and fresh-audit assertions are retained.
+The local prerequisite integration through dev@204fa46 supplies source-bound
+captured observations; integration-only merge commits are not UI deliverables.
+
+Next: optional guarded qualification file and late Save, then capture journeys.

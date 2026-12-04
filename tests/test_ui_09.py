@@ -564,5 +564,83 @@ class SupervisedKeyboardControls(unittest.TestCase):
         self.assertEqual(len(delivered), 1)
 
 
+class ResultProjectionTests(unittest.TestCase):
+    def test_guidance_uses_canonical_assessment_even_if_friendly_text_changes(self):
+        device = dc.simulated_device('sata-ssd')
+        config = dc.Config()
+        policy = dc.derive_policy(device, config)
+        cases = (('pass', 'Required tests completed', 0),
+                 ('fail-drive', 'Drive failed required checks', 2),
+                 ('stopped-unsafe', 'target safety needs attention', 2),
+                 ('hold-thermal', 'temperature needs attention', 3),
+                 ('hold-connection', 'connection needs attention', 3),
+                 ('interrupted', 'Testing interrupted', 130))
+        for code, expected, status in cases:
+            with self.subTest(code=code):
+                out = dc.Outcome(verdict='PASS — deliberately misleading display text',
+                                 failures=['Synthetic exact cause'], required_missing=['read'])
+                out.assessment = dc.OutcomeAssessment('Changed friendly label', ('read',), (), (), code, status)
+                title, reason, action = dc.result_guidance(device, config, policy, out)
+                self.assertIn(expected, title)
+                self.assertEqual(dc.outcome_exit(out), status)
+                self.assertIs(out.assessment, dc.outcome_assessment(out))
+                if code != 'pass':
+                    self.assertEqual(reason, 'Synthetic exact cause')
+
+    def test_result_precedes_detail_and_ends_with_only_compact_footer(self):
+        from test_workflow import execution
+        exe, _, _ = execution()
+        out = exe.outcome
+        out.failures = ['Synthetic read interrupted at recorded offset']
+        out.required_missing = ['read']
+        out.partial_io_unknown = True
+        out.mutation_attempted = True
+        out.final_state = 'temporary metadata may remain'
+        out.assessment = dc.OutcomeAssessment('HOLD INCOMPLETE — INTERRUPTED', ('read',), (), (), 'interrupted', 130)
+        out.stage_results = [{'key': 'short', 'status': 'INTERRUPTED', 'elapsed': 2.0}]
+        exe.summary()
+        text = exe.ui.stream.getvalue()
+        first, detail = text.split('Completed work', 1)
+        for value in ('Testing interrupted', 'Synthetic read interrupted', 'Target:', 'Activity:',
+                      'Changes:', 'Coverage:', 'Still required:', 'self-test completion unconfirmed', 'Next:'):
+            self.assertIn(value, ' '.join(first.split()))
+        self.assertIn('Firmware/device active time is not measured', ' '.join(detail.split()))
+        footer = detail[detail.rfind('Result:'):]
+        self.assertIn('Testing interrupted', footer)
+        self.assertIn('Next:', footer)
+        self.assertNotIn('Why:', footer)
+        self.assertNotIn('Coverage:', footer)
+        self.assertEqual(text.count('Why:'), 1)
+        self.assertNotIn('\x1b[2J', text)
+
+    def test_sample_aggregate_progress_is_provisional_not_coverage_credit(self):
+        argv = ['fio', '--rw=write', '--size=4096', '--verify=crc32c', '--do_verify=1']
+        label = dc.transfer_work_label(argv)
+        self.assertEqual(label, 'Sample write + read')
+        self.assertEqual(dc.fio_progress_total(argv), 8192)
+        from test_display_05 import MemoryLog
+        log, stream = MemoryLog(), io.StringIO()
+        ui = dc.UI('never', stream, log=log)
+        out = dc.Outcome()
+        ui.transfer(8192, 8192, 1, label=label, final=True)
+        record = ''.join(value for _, value in log.rows)
+        self.assertIn('Sample write + read: reported=8192 bytes; total=8192 bytes', record)
+        self.assertIn('provisional until command/coverage validation', record)
+        self.assertEqual((out.written_bytes, out.compared_bytes, out.persisted_bytes), (0, 0, 0))
+
+    def test_plan_labels_are_required_conditional_optional_not_completion(self):
+        device = dc.simulated_device('sata-ssd')
+        config = dc.Config()
+        policy = dc.derive_policy(device, config)
+        stream = io.StringIO()
+        dc.print_plan(device, config, policy, dc.build_plan(device, config, policy), dc.UI('never', stream))
+        text = ' '.join(stream.getvalue().split())
+        self.assertIn('Required:', text)
+        self.assertIn('Conditional:', text)
+        self.assertIn('Only if no complete host pass was recorded', text)
+        self.assertIn('Listed steps are planned, not yet verified', text)
+        self.assertNotIn('COMPLETE —', text)
+
+
 if __name__ == '__main__':
     unittest.main()

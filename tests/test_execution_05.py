@@ -151,8 +151,8 @@ os.write(2,b'\\n7+0 records in\\n7+0 records out\\n3584 bytes (fixture) copied, 
         log.close()
         self.assertEqual(result.returncode, 0)
         self.assertGreaterEqual(visible.count("\r\x1b[K"), 2)
-        self.assertIn("Transfer", visible)
-        self.assertNotIn("still active", visible[visible.index("Transfer"):])
+        self.assertIn("Host read", visible)
+        self.assertNotIn("still active", visible[visible.index("\r\x1b[KHost read"):])
         self.assertEqual(visible.count("7+0 records in"), 1)
         self.assertEqual(visible.count("7+0 records out"), 1)
         self.assertEqual(visible.count("3584 bytes (fixture) copied, 1.54 s, 1 MB/s"), 1)
@@ -163,7 +163,7 @@ os.write(2,b'\\n7+0 records in\\n7+0 records out\\n3584 bytes (fixture) copied, 
         self.assertNotIn("\x1b", evidence)
         self.assertIn("\n512 bytes", evidence)
         self.assertNotIn("\\x0d512 bytes", evidence)
-        self.assertIn("completed=3584 bytes; total=3584 bytes", evidence)
+        self.assertIn("reported=3584 bytes; total=3584 bytes", evidence)
         self.assertIn("status=0", evidence)
 
     def test_real_optional_query_retry_keeps_both_commands_statuses_and_bodies(self):

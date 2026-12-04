@@ -391,8 +391,9 @@ class ScsiSenseProbeIntegrationTests(unittest.TestCase):
         execution = dc.Execution(device, dc.Config(), runner, probe)
         execution.present_smart(obj, "Captured source")
         text = runner.ui.stream.getvalue()
-        self.assertIn("Source: " + shlex.join(runner.history[0]) + " (captured response)", text)
-        self.assertNotIn("Source: sg_requests", text)
+        self.assertIn("Source: captured response from this earlier query", text)
+        self.assertIn("$ " + shlex.join(runner.history[0]), text)
+        self.assertNotIn("$ " + shlex.join(runner.history[1]), text)
         self.assertEqual(len(runner.history), 2)
 
     def test_real_discovery_and_revalidation_accept_supported_clean_empty_history(self):

@@ -169,6 +169,8 @@ class WizardTests(unittest.TestCase):
                     p.startswith("Does this model and serial match your drive") for p in seen) == 1:
                 checkpoints.append("rejected")
                 return "no"
+            if prompt.startswith("Device (") and checkpoints:
+                return "1"  # Fresh selection; a rejected target is not an Enter default.
             return self.approve(prompt, seen)
         original_execute = dc.execute
         executions = []
@@ -182,9 +184,9 @@ class WizardTests(unittest.TestCase):
         self.assertEqual(sum(p.startswith("Device (") for p in prompts), 2)
         self.assertEqual(sum(p.startswith("Does this model and serial match your drive") for p in prompts), 2)
         self.assertEqual(executions, [(True, "SIM-SATA-HDD", "SIM-SATA-HDD")])
-        self.assertIn("Back to device selection", output)
+        self.assertIn("Closing the reviewed target session", output)
 
-    def test_back_at_final_approval_reaudits_before_one_execution(self):
+    def test_back_at_root_review_stays_before_one_execution(self):
         def response(prompt, seen):
             if prompt.startswith("Start this procedure") and sum(p.startswith("Start this procedure") for p in seen) == 1:
                 return "back"
@@ -193,8 +195,9 @@ class WizardTests(unittest.TestCase):
         with mock.patch.object(dc, "execute", wraps=original_execute) as execute:
             code, prompts, output = self.run_wizard(response)
         self.assertEqual(code, 0, output)
-        self.assertEqual(sum(p.startswith("Device (") for p in prompts), 2)
-        self.assertEqual(sum(p.startswith("Does this model and serial match your drive") for p in prompts), 2)
+        self.assertEqual(sum(p.startswith("Device (") for p in prompts), 1)
+        self.assertEqual(sum(p.startswith("Does this model and serial match your drive") for p in prompts), 1)
+        self.assertEqual(sum(p.startswith("Start this procedure") for p in prompts), 2)
         self.assertEqual(execute.call_count, 1)
 
     def test_declined_default_confirmation_does_not_execute(self):

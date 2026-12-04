@@ -3,6 +3,7 @@ import contextlib
 import copy
 import io
 import os
+import shlex
 import unittest
 from unittest import mock
 
@@ -31,8 +32,12 @@ class ReadableWidthTests(unittest.TestCase):
                     finally:
                         terminal.close()
                     self.assertEqual(ui.width, min(physical, 100))
+                    command_rows = [row for row in output.splitlines() if "$ " in row]
+                    self.assertEqual(len(command_rows), 1)
+                    self.assertEqual(shlex.split(command_rows[0].split("$ ", 1)[1]),
+                                     shlex.split(command[2:]))
                     self.assertTrue(all(dc.display_cells(row) <= min(physical, 100)
-                                        for row in output.splitlines()))
+                                        for row in output.splitlines() if row not in command_rows))
                     self.assertIn(identity, "".join("".join(output.splitlines()).split()))
                     records = [text for _, text in log.rows if command in text]
                     self.assertEqual(len(records), 1)

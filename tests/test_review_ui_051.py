@@ -187,7 +187,8 @@ class OrdinaryDiagnosticEvidenceTests(unittest.TestCase):
         with mock.patch.object(runner, "run", side_effect=AssertionError("Presentation must reuse captured evidence")):
             execution.present_smart(obj, "Required core SMART evidence")
         text = " ".join(output.getvalue().split())
-        self.assertIn("Source: " + shlex.join(source) + " (captured response)", text)
+        self.assertIn("Source: captured response from this earlier query", text)
+        self.assertIn("$ " + shlex.join(source), text)
         self.assertIn("SYNTHETIC CORE REPORT", text)
         self.assertNotIn(" -x ", text)
 

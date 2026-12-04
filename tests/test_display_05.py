@@ -151,7 +151,8 @@ class DisplayEvidenceTests(unittest.TestCase):
         with mock.patch("builtins.input", return_value=""):
             result = ui.question("Work-order check", "unsure", ("yes", "no", "unsure"))
         self.assertEqual(result, "unsure")
-        self.assertIn("Work-order check [unsure] (yes/no/unsure): ", log.rows[-1][1])
+        self.assertIn("Work-order check [Unsure]: ", log.rows[-1][1])
+        self.assertTrue(any("Yes [y] | No [n] | Unsure" in text for _category, text in log.rows))
 
     def test_short_window_prompt_does_not_overrun_or_turn_help_into_yes(self):
         output, prompts = io.StringIO(), []
@@ -298,7 +299,7 @@ class LiveProgressTests(unittest.TestCase):
         self.terminal.read()
         with mock.patch("builtins.input", return_value="no"):
             self.assertEqual(ui.question("Continue", "no", ("yes", "no")), "no")
-        self.assertEqual(self.terminal.read(), "\n")
+        self.assertEqual(self.terminal.read(), "\nYes [y] | No [n]\n")
         self.assertFalse(ui._progress_active)
 
     def test_empty_incremental_decoder_chunk_does_not_close_live_row(self):

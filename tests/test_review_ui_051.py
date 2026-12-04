@@ -52,7 +52,7 @@ class OptionalEvidenceApprovalTests(unittest.TestCase):
                 return "yes"  # Explicit end after the tested decline/navigation.
             if "work-order checks complete" in prompt:
                 return "yes"
-            if prompt.startswith("Start this procedure"):
+            if prompt.startswith(("Start this procedure", "Start with this SMART limitation")):
                 starts.append((prompt, output.getvalue()))
                 return next(answer_iter)
             return ""
@@ -81,7 +81,7 @@ class OptionalEvidenceApprovalTests(unittest.TestCase):
         self.assertEqual(config.job_check, "yes")
         self.assertEqual(len(starts), 1)
         prompt, preceding = starts[0]
-        self.assertIn("stated SMART limitation", prompt)
+        self.assertEqual(prompt, "Start with this SMART limitation [No]: ")
         self.assertIn("SYNTHETIC OPTIONAL GAP", preceding)
         self.assertIn("Required telemetry gaps prevent PASS", preceding)
         self.assertIn("Erases existing partitions", preceding)
@@ -92,7 +92,7 @@ class OptionalEvidenceApprovalTests(unittest.TestCase):
         self.assertEqual(code, 0, output)
         self.assertEqual(len(executions), 1)
         self.assertFalse(executions[0][1].accept_optional_smart_gap)
-        self.assertNotIn("stated SMART limitation", starts[0][0])
+        self.assertNotIn("SMART limitation", starts[0][0])
 
     def test_no_back_and_settings_never_start_a_procedure(self):
         for answers in (["n"], ["back", "no"], ["settings", "no"]):

@@ -4,15 +4,15 @@ Updated 4 December 2026 (AEDT). This file is the live recovery entry point. Read
 
 ## Current checkpoint
 
-- Stage: strict completion and migration integrated; the first combined run exposed exceptional-finalization and remaining fixture integration failures. Those repairs are in progress before final qualification. Earlier failing receipts remain historical failures, not current-source passes.
-- Branch: dev. Source before this checkpoint: 9630485 (current guides and complete requirement map). Remote durability through c3b20ad496e3d61f212776ba020c5af95752c63f is already verified; subsequent local commits are being published in order. Main remains bb5dda89f516231fb27edff3dd56f7c3e63a52c2.
-- Candidate runtime: 0.9.0-rc.1; semantic prerelease identifies development/qualification source and does not imply an existing publication.
+- Stage: the final local integrated software checks passed after the exceptional terminal-finalization and captured-fixture repairs. The complete suite, CLI, current gallery, source-tree verification, paired profile and independent companion qualification have retained source-bound results. Exact publication-source CI and artifact verification remain enforced by the release workflows; older failing receipts remain historical failures.
+- Branch/source checkpoint: development remains on dev. Local software freeze `300057205fbaafbd04225aed2aa7f2b2d2b7fb8a` is the same complete Git tree as verified remote canonical commit `9821a509ade5c191052635f60ecda298a1d294ab` (tree `b19d38b34c5729d375043c2d368ec2aa763eb928`). The terminal-finalization fix is published in remote commit `6057b6d`. Current gallery evidence is retained in local commit `7f4633b9a07d040118eb03d4371f1f8f1370eba7`; inspect actual remote refs before treating later evidence/documentation commits as durable.
+- Candidate runtime: **0.9.0-rc.1**, SHA-256 `ce840803ca88d1757f99c7f19de1782fc64bf2d0396de3d81032a0d0a5d61d42`. A semantic prerelease version and local qualification do not assert that publication has occurred.
 - Baseline runtime: 0.8.5, SHA-256 61a7d7aa81a37c7b22acb08caec9528f7530038594e5dc3457b4ea46d7151109.
 - Authority: the repository owner requested the initial plan commit on dev, full 0.9 implementation with frequent detailed commits, testing, polish, merge and release when the applicable specification gates pass. Routine implementation and release steps within that scope do not need repeated confirmation. No physical target has been identified for this session.
 - Plan: [R3 master specification](0.9.0/planning/DiskTest-0.9.0-Master-Specification.md), [work packages](0.9.0/planning/R3-WORK-PACKAGES.md), [129 requirements](0.9.0/planning/requirements.csv).
-- Verification baseline: [fresh review](0.9.0/planning/FRESH-VERIFICATION.md) records the original defects. Those core counterexamples have subsequent named passing checks below. The last published development CI remains red at its own source; a final complete candidate run is still required.
-- Release route: a runtime change reaching main currently triggers automatic publication. Keep incomplete development on dev.
-- Next action: integrate the exceptional terminal-annotation fix and remaining capture-faithful fixtures; rerun the complete suite with DISKTEST_NATIVE_TOOL_ROOT, regenerate the final gallery, freeze and run exact candidate qualification/publication.
+- Verification: the [final local software summary](0.9.0/receipts/final-local-software-qualification.json) retains all 1,755 passing suite methods and input maps, all 120 independent companion outcomes, the original receipt hashes, CLI buffers' hashes, complete gallery manifest, source-tree checks and full paired measurements. The suite receipt records **163.568 seconds** on actual CPython 3.12.16 with zero failures/errors/skips and unchanged inputs. The [fresh review](0.9.0/planning/FRESH-VERIFICATION.md) and earlier failed receipts keep their original scope.
+- Release route: use `release/disktest-0.9.0-rc.1` and `v0.9.0-rc.1`, with `make_latest=false`; the independent companion uses its own product route and `adaptive-lsblk-v2.0.0`. A runtime change reaching main can trigger stable publication, so do not use that route to bypass the open G5 requirements.
+- Next action: finish and verify remote evidence/checkpoint integration, run the exact publication-source Python 3.8/3.12/3.15 matrix and required native/package checks, then publish and verify the authorized candidate and independent companion assets. After publication, the attached `VALIDATION.json` and `COMPANION_VALIDATION.json` are the authoritative final software records. G5 remains open; no stable 0.9.0 completion is claimed here.
 
 ## Recovery procedure
 
@@ -27,32 +27,36 @@ A checkpoint cannot truthfully contain its own eventual commit SHA. Record its p
 
 ## Work-package status
 
+"Local checks passed" below refers to the recorded `3000572` runtime and complete suite, with separate current gallery and companion receipts. It does not transfer a pass to changed source or replace the publication-source validation attachments.
+
 | Increment | Status | Evidence / next boundary |
 | --- | --- | --- |
-| R3-01 | completed regression corpus | Historical red receipts remain preserved; the named corrected corpus passed at G1. Rerun on the final integrated source. |
-| R3-02 | implemented; named G1 checks passed | Mixed-cause/closure corpus passed; final-source regression pending. |
-| R3-03 | implemented; named G1 checks passed | Explicit fio thread jobs, finite process admission, measured submission pause and native custody passed; final-source regression pending. |
-| R3-04 | implemented; named G1 checks passed | Typed guard IPC, exactly-one terminal accounting, worker-task custody and retained leader identity; final-source regression pending. |
-| R3-05 | implemented; integrated checks passed | Captured command/target/time identity, truthful cache replay and recovery links; pending full candidate rerun. |
-| R3-06 | implemented; integrated validation in progress | All optional routes use shared Auto/Ask/Stop admission and bounded allowance; 355 preparation methods pass, including the retained SCSI historical-counter negative control. |
-| R3-07 | implemented; combined regressions under repair | Strict completion/closure and supported migration passed 558 preparation methods on each actual 3.8/3.12 interpreter. Combined run found exceptional terminal-annotation ordering and remaining fixture boundaries. |
-| R3-08 | implementation present; requirement audit in progress | Common-procedure/policy/acceptance controls and effective settings need explicit final-source evidence mapping. |
-| R3-09 | implementation present; requirement audit in progress | Exact command/adapter/tool contracts preserved; conditional new adapters need explicit supported or disabled disposition. |
-| R3-10 | implemented; final-source checks pending | Shared bounded remedies/recovery routes integrated; retain execution witnesses and disqualifying controls. |
-| R3-11 | implemented; final-source checks pending | Identity/custody/session controls plus exact-current/0.8.5 settings migration and unsupported-version rejection integrated. |
-| R3-12 | implemented; final-source checks pending | Optional canonical report export passed 16 real Python 3.8 preparation methods; exact candidate rerun pending. |
-| R3-13 | implemented; integration/qualification in progress | Six prepared UI increments integrated; 40 UI plus five active-observer methods pass after the merge. Final real captures and matrix remain pending. |
-| R3-14 | in progress | Exact commands, settings dependencies, target-session lifecycle and canonical result-first output integrated; readable-density correction and final captures remain pending. |
-| R3-15 | implemented; final-source checks pending | Trust/pidfd fixes and interactive adoption integrated; nine Bash/Zsh interaction methods passed after recovery. |
-| R3-16 | implemented; final-source checks pending | Independent transactions and permission/path edit conflicts integrated; all 30 installer methods passed after recovery. |
-| R3-17 | implemented; publication pending | Frozen ZIP and 30 original members, independent manifests and product publication routes implemented. |
-| R3-18 | qualification in progress | Native fio and real Python 3.8 recovered; final full interpreter/CLI/native/PTY/installer/profile/package matrix pending. |
-| R3-19 | in progress | Current guides and all 129 requirement dispositions integrated. Final gallery and exact-source software matrix pending; G5 remains external and unperformed. |
-| R3-20 | pending | Publish and verify exact candidate after G1–G4; no stable/latest promotion without required external qualification. |
+| R3-01 | regression corpus passed locally | Complete 1,755-method source-bound suite passed; historical red receipts and positive/disqualifying witnesses remain preserved. |
+| R3-02 | implemented; local checks passed | Mixed-cause admission and cause-specific closure retain original faults and reject uncertain effects. |
+| R3-03 | implemented; local checks passed | Explicit fio thread jobs, finite process admission, measured submission pause and native custody passed with the actual native-tool prerequisite. Release native-file harness evidence remains required. |
+| R3-04 | implemented; local checks passed | Typed guard IPC, exactly-one terminal accounting, worker-task custody, retained leader identity and exceptional terminal-finalization controls passed. |
+| R3-05 | implemented; local checks passed | Captured command/target/time identity, immutable observations, truthful cache replay and recovery links passed. |
+| R3-06 | implemented; local checks passed | Optional routes share Auto/Ask/Stop admission and bounded allowance, including the SCSI historical-counter negative control. |
+| R3-07 | implemented; local checks passed | Strict owned-source completion, exact coverage, ordered persistence and finding closure passed after the exceptional-finalization and captured-fixture repairs. |
+| R3-08 | implemented and mapped; local checks passed | Common procedure, policy, acceptance and effective settings are mapped in the live 129-row requirement register. |
+| R3-09 | implemented and scoped; local checks passed | Exact command/adapter/tool contracts remain; every conditional extension has an explicit retained, disabled or measured disposition. |
+| R3-10 | implemented; local checks passed | Bounded remedies and diagnostic rereads retain execution witnesses, admission, original faults and zero qualification credit. |
+| R3-11 | implemented; local checks passed | Identity/custody/session controls and exact-current/0.8.5 settings migration passed; unsupported versions cannot restore authority or coverage. |
+| R3-12 | implemented; local checks passed | Optional canonical report export, separate delivery failures and final assessment projection passed in the complete current suite. |
+| R3-13 | implemented; local checks and gallery passed | Real keyboard/line and interrupt controls, terminal restoration and active-observer paths passed; the current gallery retains exact source/generator identities. |
+| R3-14 | implemented; local checks and gallery passed | Exact command semantics, settings dependencies, target-session lifecycle, readable output and result-first presentation passed. |
+| R3-15 | implemented; local checks passed | Launcher trust, pidfd custody, Bash/Zsh forwarding and interactive shell adoption passed. |
+| R3-16 | implemented; local checks passed | Independent installation transactions, permission/path edit conflicts, rollback and external ownership controls passed. |
+| R3-17 | implemented; independent local qualification passed | Frozen archive and all 30 original members retained; companion qualification passed 120 methods at its own source. Publication requires its independent receipt and product verification. |
+| R3-18 | local qualification recorded; release receipt required | Full local suite, 43 CLI scenarios, source-bound gallery, 1,124 source-tree checks and paired exact-0.8.5 profile passed. Actual final 3.8/3.12/3.15, native and extracted-package receipts remain release gates. |
+| R3-19 | mapping and local evidence recorded | Current guides, all 129 dispositions and complete local receipts are retained. Final attached validation records determine publication-source software completion; G5 stays open. |
+| R3-20 | candidate publication receipt-gated | Publish and verify exact RC/product tags, assets, checksums and downloads after required software validation. Keep stable/latest routing unchanged and G5 explicit. |
 
 ## Gates
 
-G0 intake is complete for the recorded baseline: clean dev checkout, main/dev equality, instructions inspected, full planning handoff verified in the preceding review, automatic release route inspected. G1 is complete at the recorded core checkpoint; G2–G6 remain open. Documentation setup does not close a runtime or qualification gate.
+G0 intake is complete for the recorded baseline. G1–G3 passed the current local source-bound software checks; their final publication-source results must still be present in the attached validation record. G4 has the complete local preparation evidence above, while the release workflows enforce actual Python 3.8/3.12/3.15 execution, native disposable-file and extracted-package verification at the publication source. The 1,124-check local verifier explicitly checked a source tree without release checksums; it is not a downloaded-package receipt.
+
+G5 is open and unperformed: no authorized named hardware or unassisted operator qualification occurred. G6 requires actual public tag/source/asset/checksum/download and product/latest verification; this checkpoint does not assert a publication result. The published `VALIDATION.json` and independent `COMPANION_VALIDATION.json`, verified against their assets, provide the durable final software authority. [Qualification status](0.9.0/QUALIFICATION-STATUS.md) records these boundaries; earlier checkpoints below retain their original dates, source identities and failures.
 
 ## Commit discipline
 

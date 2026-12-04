@@ -2,7 +2,19 @@
 
 Updated 5 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
-## Active RC3 architecture review — 5 December 2026
+## Active RC3 follow-up — 5 December 2026
+
+The owner now authorizes necessary breaking changes and requests a second report
+and plan covering a four-mode output proposal, complete independent human/machine
+logs, CLI/interface redesign, other Linux distributions, mandatory Windows 10
+support as a target, desirable Windows 7, Intel macOS and BSD feasibility. Read
+[the follow-up entry point](0.9.0/rc3/followup/README.md). This turn is research,
+design and a committed fresh-chat handoff; no runtime port or refactor has begun.
+The final follow-up decision deltas supersede affected first-review proposals,
+while the original source-bound evidence remains unchanged. Do not start from an
+older work-package order without reading the follow-up integration.
+
+## Completed first RC3 architecture review — 5 December 2026
 
 The owner requested a comprehensive review and RC3 design/implementation plan
 covering data definitions, reuse, decomposition, exceptions/callbacks, state,

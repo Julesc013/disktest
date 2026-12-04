@@ -1,0 +1,55 @@
+# RC3 follow-up: breaking changes, output contracts and platform support
+
+Started 5 December 2026 AEDT. **Status: research and design in progress; no
+runtime implementation or new platform qualification.** This package extends
+the [first RC3 review](../README.md) at the owner's request.
+
+## Latest user direction
+
+The owner authorizes necessary breaking changes to internals, CLI/interface,
+configuration, compatibility and deployment for the next candidate. The required
+work in this turn is another investigated report and plan, committed to dev,
+with a reliable fresh-chat handoff.
+
+The requested output direction is independent display and full logging:
+`normal`, human-complete `verbose`, machine-readable complete `debug`, and an
+investigation of a useful `concise` display. No `minimal` mode is requested.
+Logging remains optional; when enabled its default format stays debug in 0.9 and
+changes to verbose in 1.0. Complete logs should not have an artificial total-size
+cap; bounded memory and explicit failure/completeness semantics remain necessary.
+
+The workshop's primary host is Debian with HBAs. Other Linux distributions are
+targets for qualification. Windows support must include Windows 10; Windows 7
+is desirable and requires a separate feasibility decision. Intel macOS and BSD
+are additional investigated targets. An alternative command is not proof that
+target identity, ownership, process custody or persistence works on another OS.
+
+## Source and prior evidence
+
+- Starting dev head: `8f3b4aac26467ad4c93ffeb42ece45032591c8e9`, clean and equal
+  to the remote at inspection.
+- Published runtime source: `78ca6ece36e40464babc7e9bd76958fb7a380866`.
+- Runtime version: `0.9.0-rc.2`; SHA-256
+  `13d0681c807627d29d5c6b451ff1ba04b4b43f02c069164e7301db27922b4feb`.
+- The first review's measurements, defect reproductions and 22 findings remain
+  evidence about those bytes. Revised product decisions must not rewrite them
+  into new implementation or platform-test results.
+
+## Research ownership and next integration
+
+- Output/CLI: `audits/OUTPUT-AND-CLI.md`.
+- Windows: `audits/WINDOWS-FEASIBILITY.md`.
+- Linux/macOS/BSD: `audits/UNIX-PLATFORM-FEASIBILITY.md`.
+- Root: consolidated recommendation, decision deltas, cross-platform contracts,
+  updated implementation and acceptance plan, source links and fresh-chat handoff.
+
+Reviewers write only assigned documents in the existing checkout; no extra
+repository copies, physical I/O or runtime edits. External technical claims use
+primary documentation with access date and distinguish documented capability,
+inference and unperformed qualification. Preserve complete logs' new requested
+semantics while explaining finite RAM/storage, failures and OS-level limits
+honestly. Preserve the existing evidence/approval/custody invariants.
+
+The final decision-delta and handoff documents will identify exactly which first
+review recommendations are superseded. Until that integration, do not begin a
+runtime refactor from either partly updated plan.

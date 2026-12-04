@@ -38,7 +38,7 @@ class StartupTests(unittest.TestCase):
         original = copy.deepcopy(config)
         config, output, prompts = self.menu([""], config)
         self.assertEqual(config, original)
-        self.assertEqual(prompts, ["Option group [0]: "])
+        self.assertEqual(prompts, ["Option group [Back]: "])
         self.assertRegex(output, r"0\s+Back to Review\s+Enter")
         self.assertNotIn("8 Return", output)
 
@@ -103,7 +103,7 @@ class StartupTests(unittest.TestCase):
             self.assertIn(label, output)
         self.assertNotRegex(output, r"(?m)^\s*[1-4]\. ")
         self.assertIn("Not started", output)
-        self.assertTrue(questions.call_args_list[-1].args[0].startswith("Quit this run? [Yes / No (Enter)]"))
+        self.assertTrue(questions.call_args_list[-1].args[0].startswith("Quit this run? [No]"))
 
     def test_compact_plan_keeps_erasure_scope_and_missing_evidence_visible(self):
         device = dc.SimRunner("sata-hdd").device
@@ -126,9 +126,9 @@ class StartupTests(unittest.TestCase):
             input="\nyes\n\nyes\n\nyes\n", text=True, capture_output=True, timeout=20,
             env=dict(os.environ, COLUMNS="80", LINES="24"))
         self.assertEqual(run.returncode, 130, run.stdout + run.stderr)
-        self.assertIn("Start this procedure [Yes / No (Enter)]:", run.stdout)
+        self.assertIn("Start this procedure [No]:", run.stdout)
         self.assertIn("Not started — you chose to quit", " ".join(run.stdout.split()))
-        self.assertIn("Quit this run? [Yes / No (Enter)]", run.stdout)
+        self.assertIn("Quit this run? [No]", run.stdout)
         self.assertNotIn("CMD [SYNTHETIC]", run.stdout)
 
     def test_ssd_finish_summary_tracks_selected_tail_and_discard_operations(self):

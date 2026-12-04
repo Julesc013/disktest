@@ -39,11 +39,11 @@ class ExceptionUI084Tests(unittest.TestCase):
                 return job
             if prompt.startswith("Does this model"):
                 return "yes"
-            if prompt.startswith(("Start this procedure", "Collect the diagnostic", "Continue with these changes")):
+            if prompt.startswith(("Start this procedure", "Collect these diagnostics", "Continue with these changes")):
                 if pending:
                     self.fail("Expected review question was never offered: " + repr(pending[0]))
                 return start
-            if prompt.startswith(("Device (", "Brand/OEM", "After ")):
+            if prompt.startswith(("Device", "Brand/OEM", "After ")):
                 return ""
             self.fail("Unexpected actual prompt: " + prompt)
 
@@ -94,7 +94,7 @@ class ExceptionUI084Tests(unittest.TestCase):
                     self.assertFalse(executions)
                     decision = [p for p in prompts if p.startswith("Continue with these changes")]
                     self.assertEqual(len(decision), 1)
-                    self.assertIn("No (Enter)", decision[0])
+                    self.assertIn("[No]", decision[0])
                     self.assertFalse(any(p.startswith("Start this procedure") for p in prompts))
                     self.assertEqual(sum(p.startswith("Quit this run") for p in prompts), 1)
                     self.assertEqual(self.approved_configs, [])
@@ -158,7 +158,7 @@ class ExceptionUI084Tests(unittest.TestCase):
         self.assertFalse(executions)
         self.assertFalse(any(p.startswith("Continue with these changes") for p in prompts))
         order = next(p for p in prompts if p.startswith("Are all these work-order"))
-        self.assertIn("No (Enter)", order)
+        self.assertIn("[No]", order)
 
     def test_help_commands_and_full_plan_do_not_grant_authority(self):
         script = (("Continue with these changes", "?"),

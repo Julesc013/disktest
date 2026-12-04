@@ -57,7 +57,7 @@ class TranscriptUX(unittest.TestCase):
         self.assertEqual(code, 130, output)
         execute.assert_not_called()
         self.assertTrue(prompts[0].startswith('Device'))
-        self.assertTrue(prompts[-2].startswith('Collect the diagnostic information'))
+        self.assertTrue(prompts[-2].startswith('Collect these diagnostics'))
         self.assertTrue(prompts[-1].startswith('Quit this run?'))
         self.assertIn('Permission denied', ' '.join(output.split()))
         self.assertIn('Available diagnostics and testing restrictions', output)

@@ -315,7 +315,7 @@ class JobAndExecutionApprovalAcceptance(unittest.TestCase):
                 ['--simulate', 'sata-ssd', '--interactive', '--color', 'never'], response)
         self.assertIn(code, (2, 130), output)
         self.assertEqual(len(jobs), 2, prompts)
-        self.assertTrue(all('[Yes / No (Enter)]' in prompt for prompt in jobs), prompts)
+        self.assertTrue(all('[No]' in prompt for prompt in jobs), prompts)
         self.assertEqual(len(final_questions), 1, prompts)
         self.assertIn('64 MiB', output)
         self.assertFalse(runners[0].payload_mutations)

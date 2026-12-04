@@ -105,7 +105,7 @@ class Review08Tests(unittest.TestCase):
     def test_restricted_interactive_target_reaches_review_not_old_early_exit(self):
         ui, out = self.ui()
         def answer(label, default="", *args, **kwargs):
-            if label.startswith(("Start this procedure", "Collect the diagnostic")):
+            if label.startswith(("Start this procedure", "Collect these diagnostics")):
                 return "no"
             if label.startswith("Does this model"):
                 return "yes"

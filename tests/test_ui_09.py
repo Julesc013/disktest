@@ -4,6 +4,7 @@ import fcntl
 import json
 import os
 import pty
+import re
 import select
 import shlex
 import signal
@@ -204,7 +205,7 @@ class KeyboardQuestions(unittest.TestCase):
 
     def test_narrow_prompt_renders_one_question_with_its_safe_default(self):
         label = 'Long fixture with required default'
-        for mode, ready in (('keyboard', 'Back'), ('line', '(Enter)]:')):
+        for mode, ready in (('keyboard', 'Back'), ('line', '[No]:')):
             with self.subTest(mode=mode):
                 process = self.start('print("COMMITTED",ui.question(%r,"no",("yes","no")),flush=True)' % label,
                                      mode=mode, width=40)
@@ -273,7 +274,7 @@ class KeyboardQuestions(unittest.TestCase):
 
     def test_actual_main_root_escape_and_nested_options_do_not_start_work(self):
         process = self.start('print("EXIT",d.main(["--simulate","sata-hdd","--interactive","--no-log","--color","never"]),flush=True)')
-        for token, answer in (('Device (path', '\r'), ('Does this model and serial', 'yes\r'),
+        for token, answer in (('Device [', '\r'), ('Does this model and serial', 'yes\r'),
                               ('Brand/OEM on the physical', '\r'), ('Are all these work-order', 'yes\r')):
             process.wait(token)
             process.send(answer)
@@ -294,8 +295,10 @@ class KeyboardQuestions(unittest.TestCase):
         process.wait('EXIT 130')
         process.wait('RESTORED True')
         self.assertNotIn('CMD [SYNTHETIC]', process.text)
-        for action in ('Options', 'Details', 'Change drive', 'Help', 'Quit'):
-            self.assertIn(action, process.text)
+        plain = re.sub(r'\x1b\[[?0-9;]*[A-Za-z]', '', process.text)
+        visible = ' '.join(plain.split())
+        for action in ('Options [o]', 'Details [d]', 'Change drive [c]', 'Help [h]', 'Quit [q]'):
+            self.assertIn(action, visible)
 
 
 class ExactCommands(unittest.TestCase):

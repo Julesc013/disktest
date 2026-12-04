@@ -102,7 +102,7 @@ class TransactionalEditorTests(unittest.TestCase):
         original = dc.Config(job_check="yes")
         result, output, prompts = self.menu(
             ["1", "4", "1", "libaio", "2", "8", "0", "0", "0"], original, "sata-ssd")
-        self.assertEqual(prompts[2], "Advanced setting [0]: ")
+        self.assertEqual(prompts[2], "Advanced setting [Back]: ")
         self.assertFalse(any("Require a full logical read" in prompt for prompt in prompts))
         self.assertNotIn("HDD defaults", output)
         self.assertEqual((result.read_engine, result.read_depth), ("libaio", 8))
@@ -233,7 +233,7 @@ class ReviewJourneyTests(unittest.TestCase):
         self.assertEqual(output.count("Procedure for this drive"), 1)
         self.assertEqual(output.count("Are all these work-order checks complete"), 1)
         self.assertIn("Plan unchanged", output)
-        self.assertEqual(output.count("Start this procedure [Yes / No (Enter)]"), 2)
+        self.assertEqual(output.count("Start this procedure [No]"), 2)
 
     def test_changed_coverage_prints_new_plan_and_requires_new_order_check(self):
         output = self.journey(["", "yes", "", "yes", "settings", "1", "2", "32MiB", "0", "0", "yes", "no"])

@@ -97,9 +97,15 @@ def verify_startup_captures(root, version, source_hash, require):
              'hdd-60x30', 'hdd-100x50', 'quit-enter-default', 'quit-interrupt-return',
              'diagnostic-exception-60x30', 'recovery-settings-accepted',
              'recovery-settings-declined', 'keyboard-60x24', 'keyboard-80x24', 'keyboard-100x24',
-             'keyboard-no-color-80x24', 'keyboard-light-80x24'}.issubset(case_names),
-            'Terminal matrix covers ordinary startup, advanced navigation, terminal modes and scoped exception decisions')
+             'keyboard-no-color-80x24', 'keyboard-light-80x24',
+             'prompt-retries-line', 'prompt-retries-keyboard',
+             'output-readable', 'output-readable-persistence', 'output-normal', 'output-normal-persistence',
+             'output-native', 'output-native-persistence', 'output-debug', 'output-debug-persistence'}.issubset(case_names),
+            'Terminal matrix covers ordinary startup, advanced navigation, terminal modes, scoped exception decisions, validation retries and every verbosity')
     artifact_check(capture['gallery'])
+    require({path.name for path in images.iterdir() if path.is_file()} ==
+            capture_names | {'startup-manifest.json'},
+            'Published image directory contains only manifest-bound current or pinned historical artifacts')
     summary = capture['summary']
     require(summary['sessions'] == len(capture['cases']) and
             summary['images'] == sum(len(case['images']) for case in capture['cases']) and

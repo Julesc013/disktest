@@ -148,7 +148,7 @@ class WizardTests(unittest.TestCase):
     def test_device_then_one_identity_review_then_consequential_choices(self):
         code, prompts, output = self.run_wizard(self.approve)
         self.assertEqual(code, 0, output)
-        expected = ("Device (", "Does this model and serial match your drive", "Brand/OEM on the physical label")
+        expected = ("Device", "Does this model and serial match your drive", "Brand/OEM on the physical label")
         self.assertLessEqual(len(prompts), 6, prompts)
         for prompt, prefix in zip(prompts[:3], expected):
             self.assertTrue(prompt.startswith(prefix), (prefix, prompts))
@@ -169,7 +169,7 @@ class WizardTests(unittest.TestCase):
                     p.startswith("Does this model and serial match your drive") for p in seen) == 1:
                 checkpoints.append("rejected")
                 return "no"
-            if prompt.startswith("Device (") and checkpoints:
+            if prompt.startswith("Device") and checkpoints:
                 return "1"  # Fresh selection; a rejected target is not an Enter default.
             return self.approve(prompt, seen)
         original_execute = dc.execute
@@ -181,7 +181,7 @@ class WizardTests(unittest.TestCase):
         with mock.patch.object(dc, "execute", side_effect=checked_execute):
             code, prompts, output = self.run_wizard(response)
         self.assertEqual(code, 0, output)
-        self.assertEqual(sum(p.startswith("Device (") for p in prompts), 2)
+        self.assertEqual(sum(p.startswith("Device") for p in prompts), 2)
         self.assertEqual(sum(p.startswith("Does this model and serial match your drive") for p in prompts), 2)
         self.assertEqual(executions, [(True, "SIM-SATA-HDD", "SIM-SATA-HDD")])
         self.assertIn("Closing the reviewed target session", output)
@@ -195,7 +195,7 @@ class WizardTests(unittest.TestCase):
         with mock.patch.object(dc, "execute", wraps=original_execute) as execute:
             code, prompts, output = self.run_wizard(response)
         self.assertEqual(code, 0, output)
-        self.assertEqual(sum(p.startswith("Device (") for p in prompts), 1)
+        self.assertEqual(sum(p.startswith("Device") for p in prompts), 1)
         self.assertEqual(sum(p.startswith("Does this model and serial match your drive") for p in prompts), 1)
         self.assertEqual(sum(p.startswith("Start this procedure") for p in prompts), 2)
         self.assertEqual(execute.call_count, 1)
@@ -204,8 +204,8 @@ class WizardTests(unittest.TestCase):
         with mock.patch.object(dc, "execute", side_effect=AssertionError("Decline executed a workflow")):
             code, prompts, output = self.run_wizard(lambda prompt, seen: "yes" if prompt.startswith(("Does this model", "Are all these work-order", "Quit this run")) else "")
         self.assertEqual(code, 130)
-        self.assertTrue(prompts[-2].startswith("Start this procedure [Yes / No (Enter)]"), prompts)
-        self.assertTrue(prompts[-1].startswith("Quit this run? [Yes / No (Enter)]"), prompts)
+        self.assertTrue(prompts[-2].startswith("Start this procedure [No]"), prompts)
+        self.assertTrue(prompts[-1].startswith("Quit this run? [No]"), prompts)
         self.assertNotIn("CMD [SYNTHETIC] dd", output)
         self.assertIn("Not started — you chose to quit", output)
 
@@ -213,13 +213,13 @@ class WizardTests(unittest.TestCase):
         def response(prompt, seen):
             if prompt.startswith("Does this model and serial match your drive"):
                 return "no"
-            if prompt.startswith("Device (") and sum(p.startswith("Device (") for p in seen) > 1:
+            if prompt.startswith("Device") and sum(p.startswith("Device") for p in seen) > 1:
                 raise EOFError()
             return ""
         with mock.patch.object(dc, "execute", side_effect=AssertionError("Rejected target executed")):
             code, prompts, output = self.run_wizard(response)
         self.assertEqual(code, 130)
-        self.assertEqual(sum(p.startswith("Device (") for p in prompts), 2)
+        self.assertEqual(sum(p.startswith("Device") for p in prompts), 2)
         self.assertNotIn("CMD [SYNTHETIC] dd", output)
         self.assertIn("\nResult\n", output)
 

@@ -42,11 +42,11 @@ class JourneyAnswers(ORIGINAL_ANSWERS):
         self.device_answer = device_answer
 
     def __call__(self, prompt):
-        if prompt.startswith(("Start this procedure", "Collect the diagnostic")):
+        if prompt.startswith(("Start this procedure", "Collect the diagnostic", "Collect these diagnostics", "Start with this SMART limitation")):
             self.approvals += 1
         elif prompt.startswith("Setting"):
             self.settings += 1
-        elif prompt.startswith("Step number"):
+        elif prompt.startswith("Step"):
             self.steps += 1
         if self.script and prompt.startswith(self.script[0][0]):
             return self.script.pop(0)[1]
@@ -54,7 +54,7 @@ class JourneyAnswers(ORIGINAL_ANSWERS):
             return "yes"
         if prompt.startswith("Does this model"):
             return "yes"
-        if prompt.startswith("Device ("):
+        if prompt.startswith(("Device (", "Device [")):
             return self.device_answer
         if prompt.startswith("Brand/OEM"):
             return ""
@@ -68,7 +68,7 @@ class JourneyAnswers(ORIGINAL_ANSWERS):
             if self.script:
                 raise RuntimeError("Journey missed question: " + repr(self.script[0]))
             return ""
-        if prompt.startswith(("Start this procedure", "Collect the diagnostic")):
+        if prompt.startswith(("Start this procedure", "Collect the diagnostic", "Collect these diagnostics", "Start with this SMART limitation")):
             if self.script:
                 raise RuntimeError("Journey missed question: " + repr(self.script[0]))
             return self.start
@@ -159,6 +159,13 @@ def cases():
     add("keyboard-light-80x24", columns=80, rows=24, theme="light",
         input_mode="keyboard", script=keyboard,
         images=("start", "settings", "quit", "conclusion"))
+    retry = (("Start this procedure", "banana"), ("Start this procedure", "options"),
+        ("Option group", "99"), ("Option group", "1"), ("Setting", "99"),
+        ("Setting", "0"), ("Option group", "0"), ("Start this procedure", "quit"),
+        ("Quit this run", "yes"))
+    for mode in ("line", "keyboard"):
+        add("prompt-retries-" + mode, rows=24, input_mode=mode, script=retry,
+            images=("start-retry", "options-retry", "settings-retry", "conclusion"))
     add("quit-enter-default", script=(("Start this procedure", ""), ("Quit this run", ""),
         ("Start this procedure", ""), ("Quit this run", ""),
         ("Start this procedure", "no"), ("Quit this run", "yes")),
@@ -176,9 +183,9 @@ def cases():
         ("Setting", "2"), ("Maximum bytes per verified sample", ""),
         ("Setting", "3"), ("Maximum temporary partition size", ""),
         ("Setting", "4"), ("Require an additional full logical read", ""), ("Add full zero", ""),
-        ("Setting", "5"), ("Step number", "2"),
+        ("Setting", "5"), ("Step", "2"),
         ("short selection", "auto"), ("Parameter to adjust", "0"),
-        ("Step number", "0"), ("Setting", "0"), ("Option group", "0")),
+        ("Step", "0"), ("Setting", "0"), ("Option group", "0")),
         images=("options", "settings", "edit", "step-options"))
     timing = [("Start this procedure", "options"), ("Option group", "2"), ("Setting", "1"),
               ("Pause after every completed stage", ""), ("Setting", "2")]
@@ -201,7 +208,7 @@ def cases():
         ("Advanced setting", "back"), ("Setting", "back"), ("Option group", "back")), images=("performance",))
     add("review-routes", script=(("Start this procedure", "?"), ("Start this procedure", "plan"),
         ("Start this procedure", "commands"), ("Start this procedure", "investigate"),
-        ("Start this procedure", "edit"), ("Step number", "0"),
+        ("Start this procedure", "edit"), ("Step", "0"),
         ("Start this procedure", "options"), ("Option group", "back")), images=("help", "commands", "edit"))
     consent = (("Continue with these changes", "y"),)
     add("scoped-exception", "inactive-member", expected=0, script=consent,
@@ -227,7 +234,7 @@ def cases():
     add("diagnostic-exception-eof", "diagnostic-gap", expected=130,
         script=(("Continue with these changes", "\x04"),), images=("exception", "conclusion"))
     add("locked-exception-unavailable", "sed-locked", start="no", expected=130,
-        script=(("Collect the diagnostic", "exceptions"),),
+        script=(("Collect these diagnostics", "exceptions"),),
         images=("exceptions-unavailable", "conclusion"))
     add("step-pauses", start="yes", expected=0, extra=("--step",),
         images=("step-pause", "conclusion"))
@@ -276,12 +283,12 @@ def cases():
 
 
 def frame_offsets(raw, prompts):
-    frames, previous_starts, display_seen = {}, [], 0
+    frames, previous_starts, display_seen, previous = {}, [], 0, None
     for item in prompts:
         prompt, offset = item["prompt"], item["byte_offset"]
         mapping = (("Does this model", "identity"), ("Are all these work-order", "work-order"),
             ("Option group", "options"), ("Setting", "settings"), ("Detail", "details"),
-            ("Step number", "edit"), ("short selection", "step-options"),
+            ("Step", "edit"), ("short selection", "step-options"),
             ("Temperature safeguards", "temperature"), ("Log detail", "logging-detail"),
             ("Log destination", "log-destination"),
             ("Quit this run", "quit"),
@@ -290,6 +297,9 @@ def frame_offsets(raw, prompts):
         for prefix, name in mapping:
             if prompt.startswith(prefix):
                 frames.setdefault(name, offset)
+                if (previous and previous["prompt"].startswith(prefix)
+                        and previous["answer"].strip() == "99"):
+                    frames.setdefault(name + "-retry", offset)
         if prompt.startswith("Advanced setting"):
             text = capture.old_gallery.printable_terminal(raw[:offset].decode("utf-8"))
             name = "performance" if text.rfind("Full-read performance") > text.rfind(" > Timing") else "timing"
@@ -298,8 +308,10 @@ def frame_offsets(raw, prompts):
             display_seen += 1
             if display_seen == 2:
                 frames.setdefault("display-help", offset)
-        if prompt.startswith(("Start this procedure", "Collect the diagnostic")):
+        if prompt.startswith(("Start this procedure", "Collect the diagnostic", "Collect these diagnostics", "Start with this SMART limitation")):
             frames.setdefault("start", offset)
+            if previous_starts and previous_starts[-1]["answer"].strip() == "banana":
+                frames.setdefault("start-retry", offset)
             if previous_starts:
                 frames.setdefault("returned-start", offset)
             if previous_starts and previous_starts[-1]["answer"] in ("?", "commands"):
@@ -307,6 +319,7 @@ def frame_offsets(raw, prompts):
             if previous_starts and previous_starts[-1]["answer"] == "exceptions":
                 frames.setdefault("exceptions-unavailable", offset)
             previous_starts.append(item)
+        previous = item
     order = raw.find(b"Work-order check")
     if order >= 0:
         frames["plan"] = raw.rfind(b"\n", 0, order) + 1
@@ -413,6 +426,22 @@ def capture_one(case, runtime, temporary, destination):
     for evidence in case.get("required", ()):
         if capture.old_gallery.normalize(evidence) not in capture.old_gallery.normalize(plain):
             raise RuntimeError("Missing branch evidence in " + case["name"] + ": " + evidence)
+    if case["name"].startswith("prompt-retries-"):
+        retries = 0
+        for previous, current in zip(result["prompts"], result["prompts"][1:]):
+            if previous["answer"].strip() not in ("banana", "99"):
+                continue
+            before = previous["prompt"].split(" [", 1)[0]
+            after = current["prompt"].split(" [", 1)[0]
+            if before != after:
+                raise RuntimeError("Invalid input left its pending decision: " + case["name"])
+            segment = capture.old_gallery.printable_terminal(
+                raw[previous["byte_offset"]:current["byte_offset"]].decode("utf-8"))
+            if before in ("Option group", "Setting") and "Back to " in segment:
+                raise RuntimeError("Invalid input unnecessarily reprinted the numbered menu: " + case["name"])
+            retries += 1
+        if retries != 3:
+            raise RuntimeError("Expected root, Options and setting validation retries: " + case["name"])
     record = {"name": case["name"], "scenario": case["scenario"], "columns": case["columns"],
         "rows": case["rows"], "term": case["term"], "input_mode": case.get("input_mode", "line"), "capture": "redirected stdout" if case.get("redirected") else "PTY",
         "command": result["command"], "exit_status": result["exit_status"], "prompts": result["prompts"],
@@ -515,6 +544,7 @@ def main():
     before = digest(source)
     labels = [capture.BASE_PROMPT_PATTERN] + [re.escape(spec.label) for spec in runtime.SETTING_SPECS]
     labels += [r"Option group", r"Detail", r"Completed run", r"Device \(path, number, or filter TEXT\)",
+        r"Device", r"Step", r"Parameter to adjust", r"Collect these diagnostics", r"Start with this SMART limitation",
         r"Advanced setting", r"Require an additional full logical read", r"Add full zero readback/comparison",
         r"Drive self-tests", r"Pause after every completed stage", r"Discard after testing",
         r"Continue with these changes", r"After [a-z0-9_-]+: press Enter to continue",

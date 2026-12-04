@@ -39,11 +39,11 @@ class ConsistentPromptTests(unittest.TestCase):
                 with self.subTest(default=default, answer=answer):
                     value, output, prompts, _ = self.question([answer], default=default)
                     self.assertEqual(value, expected)
-                    self.assertEqual(output, "")
-                    expected_options = "Yes (Enter) / No" if default == "yes" else "Yes / No (Enter)"
-                    self.assertEqual(prompts, ["Continue [" + expected_options + "]: "])
-                    self.assertEqual(prompts[0].count("Yes"), 1)
-                    self.assertEqual(prompts[0].count("No"), 1)
+                    self.assertEqual(output, "Yes [y] | No [n]\n")
+                    self.assertEqual(prompts, ["Continue [" + default.title() + "]: "])
+                    self.assertEqual(output.count("Yes [y]"), 1)
+                    self.assertEqual(output.count("No [n]"), 1)
+                    self.assertNotIn(" / ", prompts[0])
 
     def test_navigation_does_not_change_the_primary_binary_decision(self):
         choices = ("yes", "no", "commands", "settings", "back")
@@ -51,8 +51,8 @@ class ConsistentPromptTests(unittest.TestCase):
             with self.subTest(show_choices=shown):
                 value, output, prompts, _ = self.question(["commands"], choices=choices, show_choices=shown)
                 self.assertEqual(value, "commands")
-                self.assertEqual(prompts, ["Continue [Yes / No (Enter)]: "])
-                self.assertEqual(output, "More: commands / settings / back\n" if shown else "")
+                self.assertEqual(prompts, ["Continue [No]: "])
+                self.assertEqual(output, "Yes [y] | No [n] | Commands | Settings | Back [b]\n" if shown else "")
 
     def test_interrupt_starts_status_on_a_new_line_at_primary_and_quit_prompts(self):
         output = io.StringIO()
@@ -69,8 +69,8 @@ class ConsistentPromptTests(unittest.TestCase):
         with mock.patch("builtins.input", side_effect=answer), self.assertRaises(dc.OperatorQuit):
             ui.question("Start this procedure", "no", ("yes", "no"))
         visible = output.getvalue()
-        self.assertIn("[Yes / No (Enter)]: ^C\nPaused at this question.", visible)
-        self.assertIn("[Yes / No (Enter)]: ^C\nStill paused.", visible)
+        self.assertIn("[No]: ^C\nPaused at this question.", visible)
+        self.assertIn("[No]: ^C\nStill paused.", visible)
         self.assertEqual(len(calls), 3)
 
     def test_narrow_questions_keep_default_and_all_label_words_without_overrun(self):
@@ -84,18 +84,19 @@ class ConsistentPromptTests(unittest.TestCase):
                 visible = output + "\n".join(prompts)
                 compact = "".join(visible.split())
                 self.assertIn("".join(label.split()), compact)
-                self.assertIn("Yes/No(Enter)", compact)
+                self.assertIn("Yes[y]|No[n]", compact)
+                self.assertIn("[No]:", compact)
 
     def test_prompt_emphasis_never_changes_words_or_plain_evidence(self):
         plain = self.question(["y"], color="never")
         colored = self.question(["y"], color="always")
         self.assertEqual(plain[0], colored[0])
         self.assertNotIn("\x1b", plain[2][0])
-        self.assertIn("\x1b[1mContinue\x1b[0m", colored[2][0])
-        self.assertIn("\x1b[1;36m [Yes / No (Enter)]: ", colored[2][0])
+        self.assertIn("\x1b[1mYes [y] | No [n]\x1b[0m", colored[1])
+        self.assertIn("\x1b[1;36mContinue [No]: ", colored[2][0])
         self.assertEqual(re.sub(r"\x1b\[[0-9;]*m", "", colored[2][0]), plain[2][0])
         self.assertEqual(plain[3], colored[3])
-        self.assertEqual(colored[3][-1], ("display", "Continue [Yes / No (Enter)]: y\n"))
+        self.assertEqual(colored[3][-1], ("display", "Continue [No]: y\n"))
 
     def test_help_and_invalid_answers_never_accept_a_binary_decision(self):
         value, output, prompts, rows = self.question(["?", "yesterday", ""])
@@ -106,9 +107,10 @@ class ConsistentPromptTests(unittest.TestCase):
         self.assertTrue(any("yesterday" in row for _, row in rows))
 
     def test_nonbinary_settings_and_free_text_keep_their_meaning(self):
-        value, _, prompts, _ = self.question([""], default="normal", choices=("compact", "normal", "debug"))
+        value, output, prompts, _ = self.question([""], default="normal", choices=("compact", "normal", "debug"))
         self.assertEqual(value, "normal")
-        self.assertEqual(prompts, ["Continue [normal] (compact/normal/debug): "])
+        self.assertEqual(output, "Compact | Normal | Debug\n")
+        self.assertEqual(prompts, ["Continue [Normal]: "])
         for value in ("y", "n"):
             ui = dc.UI("never", io.StringIO())
             with mock.patch("builtins.input", return_value=value):

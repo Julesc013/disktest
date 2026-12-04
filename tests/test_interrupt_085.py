@@ -28,7 +28,7 @@ class PendingDecisionTests(unittest.TestCase):
         self.assertEqual(value, "yes")
         self.assertEqual(len(prompts), 7)
         self.assertTrue(all(prompts[i].startswith("Continue with these changes") for i in (0, 2, 4, 6)))
-        self.assertTrue(all(prompts[i] == "Quit this run? [Yes / No (Enter)]: " for i in (1, 3, 5)))
+        self.assertTrue(all(prompts[i] == "Quit this run? [No]: " for i in (1, 3, 5)))
 
     def test_no_returns_only_after_explicit_yes_to_quit(self):
         value, prompts, _ = self.ask(["no", "yes"])
@@ -41,7 +41,7 @@ class PendingDecisionTests(unittest.TestCase):
                                           KeyboardInterrupt(), "", "yes"])
         self.assertEqual(value, "yes")
         self.assertEqual(len(prompts), 5)
-        self.assertEqual(prompts[1:4], ["Quit this run? [Yes / No (Enter)]: "] * 3)
+        self.assertEqual(prompts[1:4], ["Quit this run? [No]: "] * 3)
         self.assertIn("Still paused", output)
         self.assertIn("no work starts", output)
 
@@ -290,7 +290,7 @@ class CoolingAndRetryDecisionTests(unittest.TestCase):
             with mock.patch("builtins.input", side_effect=answer) as entered:
                 self.assertIs(ex.temperature_ready(ex.device), ready)
         prompts = [call.args[0] for call in entered.call_args_list]
-        self.assertTrue(all(prompts[i] == "Wait for cooling before this step [Yes / No (Enter)]: " for i in (0, 2, 4)))
+        self.assertTrue(all(prompts[i] == "Wait for cooling before this step [No]: " for i in (0, 2, 4)))
         self.assertTrue(all(prompts[i].startswith("Quit this run?") for i in (1, 3)))
         revalidate.assert_called_once()
         self.assertEqual(runner.history, [dc.smart_command(ex.device)])
@@ -321,7 +321,7 @@ class CoolingAndRetryDecisionTests(unittest.TestCase):
         prompts = [call.args[0] for call in entered.call_args_list]
         self.assertEqual(code, 130)
         discover.assert_called_once()
-        self.assertTrue(all(prompts[i] == "Select the device again [Yes / No (Enter)]: " for i in (1, 3, 5)))
+        self.assertTrue(all(prompts[i] == "Select the device again [No]: " for i in (1, 3, 5)))
         self.assertTrue(all(prompts[i].startswith("Quit this run?") for i in (2, 4, 6)))
         self.assertIn("Operator confirmed quit", output.getvalue())
         self.assertIn("Synthetic discovery fault", output.getvalue())

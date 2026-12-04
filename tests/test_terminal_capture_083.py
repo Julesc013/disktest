@@ -40,7 +40,9 @@ NAMES = ("hdd-80x50", "ssd-80x50", "startup-80x24", "startup-40x24", "hdd-40x25"
          "hdd-60x30", "hdd-100x50", "quit-enter-default", "quit-interrupt-return",
          "diagnostic-exception-60x30", "recovery-settings-accepted", "recovery-settings-declined",
          "keyboard-60x24", "keyboard-80x24", "keyboard-100x24", "keyboard-no-color-80x24",
-         "keyboard-light-80x24")
+         "keyboard-light-80x24", "prompt-retries-line", "prompt-retries-keyboard",
+         "output-readable", "output-readable-persistence", "output-normal", "output-normal-persistence",
+         "output-native", "output-native-persistence", "output-debug", "output-debug-persistence")
 
 
 class TerminalPromptFramingTests(unittest.TestCase):
@@ -267,9 +269,9 @@ class TerminalCaptureIntegrityTests(unittest.TestCase):
     def test_current_capture_manifest_accepts_intact_records(self):
         self.verify()
 
-    def test_exception_decision_paths_cannot_be_omitted_from_complete_matrix(self):
+    def test_decision_and_display_paths_cannot_be_omitted_from_complete_matrix(self):
         original = copy.deepcopy(self.manifest["cases"])
-        for name in NAMES[-17:]:
+        for name in NAMES[22:]:
             with self.subTest(missing=name):
                 self.manifest["cases"] = [case for case in original if case["name"] != name]
                 self.summary()
@@ -279,6 +281,11 @@ class TerminalCaptureIntegrityTests(unittest.TestCase):
     def test_gallery_is_bound_by_size_and_digest(self):
         (self.images / "index.html").write_text("<html>Altered</html>")
         with self.assertRaisesRegex(AssertionError, "index.html"):
+            self.verify()
+
+    def test_unlisted_old_image_cannot_survive_as_current_gallery_evidence(self):
+        (self.images / "stale-screen.png").write_bytes(PNG)
+        with self.assertRaisesRegex(AssertionError, "only manifest-bound"):
             self.verify()
 
     def test_transcript_change_cannot_keep_a_valid_image_receipt(self):

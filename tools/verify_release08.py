@@ -96,7 +96,8 @@ def verify_startup_captures(root, version, source_hash, require):
              'diagnostic-exception-eof', 'step-pauses', 'diagnostic-safe-limited',
              'hdd-60x30', 'hdd-100x50', 'quit-enter-default', 'quit-interrupt-return',
              'diagnostic-exception-60x30', 'recovery-settings-accepted',
-             'recovery-settings-declined'}.issubset(case_names),
+             'recovery-settings-declined', 'keyboard-60x24', 'keyboard-80x24', 'keyboard-100x24',
+             'keyboard-no-color-80x24', 'keyboard-light-80x24'}.issubset(case_names),
             'Terminal matrix covers ordinary startup, advanced navigation, terminal modes and scoped exception decisions')
     artifact_check(capture['gallery'])
     summary = capture['summary']

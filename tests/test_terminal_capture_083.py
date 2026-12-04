@@ -11,11 +11,13 @@ import json
 import os
 from pathlib import Path
 import pty
+import re
 import select
 import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,7 +37,9 @@ NAMES = ("hdd-80x50", "ssd-80x50", "startup-80x24", "startup-40x24", "hdd-40x25"
          "locked-exception-unavailable", "diagnostic-command-exception",
          "diagnostic-exception-eof", "step-pauses", "diagnostic-safe-limited",
          "hdd-60x30", "hdd-100x50", "quit-enter-default", "quit-interrupt-return",
-         "diagnostic-exception-60x30", "recovery-settings-accepted", "recovery-settings-declined")
+         "diagnostic-exception-60x30", "recovery-settings-accepted", "recovery-settings-declined",
+         "keyboard-60x24", "keyboard-80x24", "keyboard-100x24", "keyboard-no-color-80x24",
+         "keyboard-light-80x24")
 
 
 class TerminalPromptFramingTests(unittest.TestCase):
@@ -94,10 +98,31 @@ class TerminalPromptFramingTests(unittest.TestCase):
                     self.assertEqual(startup_capture.prompt_reader(raw.decode("utf-8")), expected)
 
     def test_prompt_reader_still_rejects_invalid_complete_controls(self):
-        for control in ("\x1b[2J", "\x1b[1A", "\x1b]0;title\x07"):
+        for control in ("\x1b[2J", "\x1b[1B", "\x1b]0;title\x07"):
             with self.subTest(control=repr(control)):
                 with self.assertRaisesRegex(RuntimeError, "terminal control|cursor/screen control"):
                     startup_capture.prompt_reader(control + "Continue with these changes [Yes / No (Enter)]: ")
+
+    def test_keyboard_redraw_waits_for_complete_footer_and_reads_current_choice(self):
+        title = "Start this procedure"
+        footer = "Arrows/Tab: focus | Enter: select | Esc: stay here"
+        initial = "\x1b[?2004h" + title + "\r\nYes | > No <\r\n" + footer
+        redraw = (initial + "\r\x1b[1A\x1b[1A\r\x1b[2K" + title +
+                  "\r\n\r\x1b[2K> Yes < | No\r\n\r\x1b[2K" + footer)
+        self.assertIsNone(startup_capture.prompt_reader(initial[:-1]))
+        result = startup_capture.prompt_reader(redraw)
+        self.assertIn("> Yes < | No", result)
+        self.assertNotIn("Yes | > No <", result)
+        self.assertTrue(result.endswith(footer))
+        self.assertIsNone(startup_capture.prompt_reader(redraw + "\r\n\x1b[?2004l"))
+
+    def test_keyboard_action_named_details_is_not_a_detail_prompt(self):
+        raw = ("Start this procedure\r\nYes | > No < | Options [o]\r\n"
+               "Details [d] | Change drive [c] | Help [h] | Quit [q]\r\n"
+               "Arrows/Tab: focus | Enter: select | Esc: stay here")
+        pattern = startup_capture.capture.old_gallery.PROMPT_LABEL.pattern + "|Detail"
+        with mock.patch.object(startup_capture.capture.old_gallery, "PROMPT_LABEL", re.compile(pattern)):
+            self.assertTrue(startup_capture.prompt_reader(raw).startswith("Start this procedure"))
 
     def test_incomplete_controls_are_waited_for_but_rejected_at_capture_end(self):
         for control in ("\x1b", "\x1b[", "\x1b[1;36", "\x1b[0"):
@@ -119,6 +144,15 @@ class NarrowDecisionViewportTests(unittest.TestCase):
             with self.subTest(missing=lines[removed]):
                 with self.assertRaisesRegex(RuntimeError, "Scoped decision"):
                     startup_capture.require_decision_viewport("\n".join(lines[:removed] + lines[removed + 1:]))
+
+    def test_navigation_actions_preserve_the_explicit_default_no_requirement(self):
+        facts = "Issue: gap\nAdds: work\nData: erased\nResult: limited\nTarget: synthetic\n"
+        prompt = "Continue with these changes [Yes / No (Enter) / Options / Details / Change drive / Help / Quit / Limited]:"
+        startup_capture.require_decision_viewport(facts + prompt)
+        for changed in (prompt.replace("No (Enter)", "No"), prompt.replace("Yes / ", ""),
+                        prompt.replace("No (Enter)", "Yes (Enter)")):
+            with self.subTest(prompt=changed), self.assertRaisesRegex(RuntimeError, "Enter default"):
+                startup_capture.require_decision_viewport(facts + changed)
 
 
 class TerminalCaptureIntegrityTests(unittest.TestCase):

@@ -29,12 +29,12 @@ import time
 import unittest
 
 import generate_mock_buffers as old_gallery
-from generate_previews_06 import TerminalCells, replay, BACKGROUND, FOREGROUND, FONT_ROOT
+from generate_previews_06 import TerminalCells, replay, BACKGROUND, FOREGROUND, FONT_ROOT, COLORS, BRIGHT
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / 'disktest.py'
 DEST = ROOT / 'previews_07'
-ANSI = re.compile(r'\x1b\[[0-9;]*[A-Za-z]')
+ANSI = re.compile(r'\x1b\[[?0-9;]*[A-Za-z]')
 BASE_PROMPT_PATTERN = old_gallery.PROMPT_LABEL.pattern
 ROWS = 50
 
@@ -71,23 +71,36 @@ def load_runtime():
     return module
 
 
-def png_view(screen, title, caption):
+def png_view(screen, title, caption, theme='dark'):
     from PIL import Image, ImageColor, ImageDraw, ImageFont
+    if theme not in ('dark', 'light'):
+        raise ValueError('Unknown preview terminal palette: ' + theme)
+    palette = {}
+    if theme == 'light':
+        # DiskTest emits ANSI palette roles. This explicit terminal palette
+        # changes rendering only; every cell still comes from the same PTY.
+        values = ('#20252b', '#b3192d', '#1d6425', '#8a5700', '#1557a0', '#824098', '#006d78', '#59636e')
+        bright = ('#5a6470', '#a80f25', '#1a5b20', '#805000', '#134d94', '#74318b', '#00636b', '#111820')
+        palette.update(zip(COLORS, values))
+        palette.update(zip(BRIGHT, bright))
+        palette.update({BACKGROUND: '#f7f9fc', FOREGROUND: '#202731'})
+    background = palette.get(BACKGROUND, BACKGROUND)
     regular = ImageFont.truetype(str(FONT_ROOT / 'DejaVuSansMono.ttf'), 15)
     bold = ImageFont.truetype(str(FONT_ROOT / 'DejaVuSansMono-Bold.ttf'), 15)
     cell_width, cell_height, margin, header = int(math.ceil(regular.getlength('M'))), 20, 12, 52
     canvas = Image.new('RGB', (screen.columns * cell_width + 2 * margin,
-                              screen.rows * cell_height + header + 2 * margin), BACKGROUND)
+                              screen.rows * cell_height + header + 2 * margin), background)
     draw = ImageDraw.Draw(canvas)
-    draw.text((margin, 8), caption, fill='#8ae1e8', font=bold)
-    draw.text((margin, 29), title, fill='#a7b3c2', font=regular)
+    draw.text((margin, 8), caption, fill='#00636b' if theme == 'light' else '#8ae1e8', font=bold)
+    draw.text((margin, 29), title, fill='#59636e' if theme == 'light' else '#a7b3c2', font=regular)
     draw.line((margin, header - 3, canvas.width - margin, header - 3), fill='#354353')
     rows = screen.lines[-screen.rows:]
     for row_index, row in enumerate(rows):
         y = margin + header + row_index * cell_height
         for column, (char, fg, bg, heavy, dim) in enumerate(row[:screen.columns]):
             x = margin + column * cell_width
-            if bg != BACKGROUND:
+            fg, bg = palette.get(fg, fg), palette.get(bg, bg)
+            if bg != background:
                 draw.rectangle((x, y, x + cell_width, y + cell_height), fill=bg)
             if dim:
                 f, b = ImageColor.getrgb(fg), ImageColor.getrgb(bg)
@@ -97,10 +110,10 @@ def png_view(screen, title, caption):
     return canvas
 
 
-def save_frame(name, raw, end, columns, events, title, native=False):
+def save_frame(name, raw, end, columns, events, title, native=False, theme='dark'):
     screen = replay(raw, columns, ROWS, events, end=end)
     caption = 'ACTUAL PTY / NATIVE REGULAR-FILE FIXTURE' if native else 'ACTUAL PROGRAM / SYNTHETIC HARDWARE'
-    picture = png_view(screen, title, caption)
+    picture = png_view(screen, title + ' / ' + theme + ' palette', caption, theme=theme)
     path = DEST / (name + '.png')
     picture.save(path, 'PNG', optimize=True)
     visible = screen.lines[-screen.rows:]
@@ -111,7 +124,7 @@ def save_frame(name, raw, end, columns, events, title, native=False):
             'source_end_byte': end, 'source_sha256': hashlib.sha256(raw).hexdigest(),
             'viewport_sha256': hashlib.sha256(('\n'.join(text)+'\n').encode()).hexdigest(),
             'pixel_width': picture.width, 'pixel_height': picture.height,
-            'title': title, 'native_regular_file': native}
+            'title': title, 'native_regular_file': native, 'terminal_palette': theme}
 
 
 class WizardAnswers:
@@ -185,6 +198,7 @@ def capture_case(name, case, runtime):
     prompts, frames, events = [], [], []
     answer = WizardAnswers(edit=name=='wizard')
     last_handled = -1
+    responded_generation = -1
     deadline = time.monotonic()+45
     try:
         while True:
@@ -199,11 +213,19 @@ def capture_case(name, case, runtime):
                 if not data:break
                 raw.extend(data)
             if interactive and len(raw)!=last_handled:
+                # Keyboard questions may redraw more than once while restoring
+                # focus. Bracketed-paste activation marks the actual question
+                # lifetime; do not submit a second scripted answer to a redraw.
+                generation = raw.rfind(b'\x1b[?2004h')
+                if raw.rfind(b'\x1b[?2004l') > generation:
+                    generation = -1
+                if generation >= 0 and generation == responded_generation:
+                    continue
                 prompt = old_gallery.displayed_prompt(raw.decode('utf-8','backslashreplace'))
                 if prompt:
                     response=answer(prompt)
                     prompts.append({'prompt':prompt,'answer':response,'byte_offset':len(raw)})
-                    if len(prompts)>45:raise RuntimeError('Wizard prompt loop')
+                    if len(prompts)>90:raise RuntimeError('Wizard prompt loop')
                     if prompt.startswith('Does this model'):frames.append(('identity',len(raw),'Identity confirmation'))
                     elif prompt.startswith('Start this procedure') and answer.approvals==1:frames.append(('plan',len(raw),'Automatically derived plan / default no'))
                     elif prompt.startswith('Step number') and answer.steps==1:frames.append(('edit',len(raw),'Individual step selection and restrictions'))
@@ -216,7 +238,11 @@ def capture_case(name, case, runtime):
                         fcntl.ioctl(master,termios.TIOCSWINSZ,struct.pack('HHHH',ROWS,width,0,0))
                         events.append({'kind':'resize','byte_offset':len(raw),'columns':width,'rows':ROWS,'trigger':prompt})
                     last_handled=len(raw)
-                    os.write(master, (response if response in ('\x03', '\x04') else response + '\n').encode())
+                    responded_generation = generation
+                    # ESC is a complete semantic Back/stay event. Do not add
+                    # Enter, which would belong to a later input generation.
+                    keys = response if response in ('\x03', '\x04', '\x1b') or response.endswith(('\r', '\n')) else response + '\n'
+                    os.write(master, keys.encode())
         code=process.wait(timeout=5)
     finally:
         os.close(master)

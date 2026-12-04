@@ -53,7 +53,9 @@ class JourneyAnswers(ORIGINAL_ANSWERS):
             return "yes"
         if prompt.startswith("Does this model"):
             return "yes"
-        if prompt.startswith(("Device (", "Brand/OEM")):
+        if prompt.startswith("Device ("):
+            return "1"
+        if prompt.startswith("Brand/OEM"):
             return ""
         if prompt.startswith(("Save a log", "Save diagnostic")):
             return "yes" if self.log_path else "no"
@@ -71,14 +73,28 @@ class JourneyAnswers(ORIGINAL_ANSWERS):
             return self.start
         if prompt.startswith("After "):
             return ""
-        raise RuntimeError("Unexpected actual question: " + prompt)
+        if prompt.startswith("Completed run"):
+            return "done"
+        raise RuntimeError("Unexpected actual question: %s; remaining journey: %r" % (prompt, self.script))
 
 
 def prompt_reader(buffer):
+    # Keyboard prompts are complete only after their visible control footer.
+    # Use the actual last rendered prompt, never the first write of a title;
+    # new input generations deliberately flush obsolete typeahead.
+    tail = capture.old_gallery.ANSI.sub("", buffer[-4096:])
+    footer = r"(?:Arrows/Tab: focus\s*\|\s*Enter: select\s*\|\s*Esc: (?:stay here|Back|No)|Enter: accept\s*\|\s*Esc: Back)"
+    if re.search(footer + r"\Z", tail):
+        plain = capture.old_gallery.printable_terminal(buffer)
+        labels = re.compile(r"(?m)^(?:" + capture.old_gallery.PROMPT_LABEL.pattern + r")(?![A-Za-z0-9_-])")
+        for match in reversed(list(labels.finditer(plain))):
+            suffix = capture.old_gallery.normalize(plain[match.end():])
+            if re.search(footer + r"\Z", suffix):
+                return capture.old_gallery.normalize(plain[match.start():])
     # PTY reads may stop inside a color escape. Match the inherited reader's
     # prompt framing before asking the strict renderer to parse the stream.
     # Completed captures still pass through that renderer without this guard.
-    if not capture.old_gallery.ANSI.sub("", buffer[-256:]).endswith((": ", "> ")):
+    if not capture.old_gallery.ANSI.sub("", buffer[-256:]).endswith((": ", "> ", ":")):
         return None
     plain = capture.old_gallery.printable_terminal(buffer)
     flat = capture.old_gallery.normalize(plain)
@@ -99,7 +115,8 @@ def cases():
         result.append(dict(name=name, scenario=scenario, columns=columns, rows=rows,
             start=start, script=list(script), term=term, extra=list(extra),
             interactive=interactive, expected=expected, images=images, **kwargs))
-    settings = (("Start this procedure", "settings"), ("Setting", ""))
+    settings = (("Start this procedure", "options"), ("Option group", "1"),
+                ("Setting", "0"), ("Option group", "0"))
     add("hdd-80x50", start="yes", expected=0)
     add("ssd-80x50", "sata-ssd", start="yes", expected=0)
     add("startup-80x24", rows=24, script=settings, images=("settings", "plan", "work-order"))
@@ -113,6 +130,22 @@ def cases():
         images=("plan", "start", "conclusion"))
     add("hdd-100x50", columns=100, start="yes", expected=0,
         images=("plan", "start", "conclusion"))
+    keyboard = (("Start this procedure", "\x1b"),
+        ("Start this procedure", "o\r"), ("Option group", "1\r"),
+        ("Setting", "\x1b"), ("Option group", "\x1b"),
+        ("Start this procedure", "d\r"), ("Detail", "\x1b"),
+        ("Start this procedure", "q\r"), ("Quit this run", "yes\r"))
+    for columns in (60, 80, 100):
+        add("keyboard-%sx24" % columns, columns=columns, rows=24,
+            input_mode="keyboard", script=keyboard,
+            images=("start", "options", "settings", "details", "quit", "conclusion"))
+    add("keyboard-no-color-80x24", columns=80, rows=24,
+        input_mode="keyboard", script=keyboard,
+        extra=("--color", "never", "--progress", "plain"),
+        images=("start", "settings", "quit", "conclusion"))
+    add("keyboard-light-80x24", columns=80, rows=24, theme="light",
+        input_mode="keyboard", script=keyboard,
+        images=("start", "settings", "quit", "conclusion"))
     add("quit-enter-default", script=(("Start this procedure", ""), ("Quit this run", ""),
         ("Start this procedure", ""), ("Quit this run", ""),
         ("Start this procedure", "no"), ("Quit this run", "yes")),
@@ -125,34 +158,38 @@ def cases():
             script=(("Reuse these settings for a fresh run", answer),),
             images=("recovery", "work-order", "start", "conclusion"))
     add("settings-coverage", script=(
-        ("Start this procedure", "settings"), ("Setting", "1"), ("Drive self-tests", ""),
+        ("Start this procedure", "options"), ("Option group", "1"),
+        ("Setting", "1"), ("Drive self-tests", ""),
         ("Setting", "2"), ("Maximum bytes per verified sample", ""),
         ("Setting", "3"), ("Maximum temporary partition size", ""),
-        ("Setting", "4"), ("Require a full logical read", ""), ("Add full zero", ""),
-        ("Setting", "5"), ("Setting", "6"), ("Step number", "2"),
+        ("Setting", "4"), ("Require an additional full logical read", ""), ("Add full zero", ""),
+        ("Setting", "5"), ("Step number", "2"),
         ("short selection", "auto"), ("Parameter to adjust", "0"),
-        ("Step number", "0"), ("Setting", "0")), images=("settings", "edit", "step-options"))
-    timing = [("Start this procedure", "settings"), ("Setting", "7"),
-              ("Pause after every completed stage", ""), ("Setting", "8")]
+        ("Step number", "0"), ("Setting", "0"), ("Option group", "0")),
+        images=("options", "settings", "edit", "step-options"))
+    timing = [("Start this procedure", "options"), ("Option group", "2"), ("Setting", "1"),
+              ("Pause after every completed stage", ""), ("Setting", "2")]
     for n, label in enumerate(("Workload deadline", "Self-test wait limit", "Self-test polling",
             "Progress/status interval", "Target observation interval", "No byte progress limit",
             "Additional read-only diagnostic"), 1):
         timing.extend((("Advanced setting", str(n)), (label, "")))
-    timing.extend((("Advanced setting", "0"), ("Setting", "9"),
-        ("Read-only investigation", ""), ("Setting", "10"), ("Temperature safeguards", ""), ("Setting", "0")))
+    timing.extend((("Advanced setting", "0"), ("Setting", "3"),
+        ("Read-only investigation", ""), ("Setting", "4"), ("Temperature safeguards", ""),
+        ("Setting", "0"), ("Option group", "0")))
     add("settings-controls", script=timing, images=("timing", "temperature"))
-    add("settings-output", script=(("Start this procedure", "settings"),
-        ("Setting", "11"), ("Display detail", "?"), ("Display detail", "normal"),
-        ("Setting", "12"), ("Log detail", "debug"), ("Setting", "13"),
-        ("Progress display", "plain"), ("Setting", "0")), images=("display-help", "logging-detail"))
-    add("settings-ssd-performance", "sata-ssd", script=(("Start this procedure", "settings"),
+    add("settings-output", log=True, script=(("Start this procedure", "options"), ("Option group", "3"),
+        ("Setting", "1"), ("Display detail", "?"), ("Display detail", "normal"),
+        ("Setting", "3"), ("Log detail", "debug"), ("Setting", "4"),
+        ("Progress display", "plain"), ("Setting", "0"), ("Option group", "0")),
+        images=("options", "display-help", "logging-detail"))
+    add("settings-ssd-performance", "sata-ssd", script=(("Start this procedure", "options"), ("Option group", "1"),
         ("Setting", "4"), ("Advanced setting", "1"),
         ("Full-read fio engine", ""), ("Advanced setting", "2"), ("Read queue depth", ""),
-        ("Advanced setting", "back"), ("Setting", "back")), images=("performance",))
+        ("Advanced setting", "back"), ("Setting", "back"), ("Option group", "back")), images=("performance",))
     add("review-routes", script=(("Start this procedure", "?"), ("Start this procedure", "plan"),
         ("Start this procedure", "commands"), ("Start this procedure", "investigate"),
         ("Start this procedure", "edit"), ("Step number", "0"),
-        ("Start this procedure", "settings"), ("Setting", "back")), images=("help", "commands", "edit"))
+        ("Start this procedure", "options"), ("Option group", "back")), images=("help", "commands", "edit"))
     consent = (("Continue with these changes", "y"),)
     add("scoped-exception", "inactive-member", expected=0, script=consent,
         images=("work-order", "exception", "conclusion"))
@@ -225,7 +262,8 @@ def frame_offsets(raw, prompts):
     for item in prompts:
         prompt, offset = item["prompt"], item["byte_offset"]
         mapping = (("Does this model", "identity"), ("Are all these work-order", "work-order"),
-            ("Setting", "settings"), ("Step number", "edit"), ("short selection", "step-options"),
+            ("Option group", "options"), ("Setting", "settings"), ("Detail", "details"),
+            ("Step number", "edit"), ("short selection", "step-options"),
             ("Temperature safeguards", "temperature"), ("Log detail", "logging-detail"),
             ("Log destination", "log-destination"),
             ("Quit this run", "quit"),
@@ -236,7 +274,7 @@ def frame_offsets(raw, prompts):
                 frames.setdefault(name, offset)
         if prompt.startswith("Advanced setting"):
             text = capture.old_gallery.printable_terminal(raw[:offset].decode("utf-8"))
-            name = "performance" if text.rfind("Full-read performance") > text.rfind("Timing and diagnostic limits") else "timing"
+            name = "performance" if text.rfind("Full-read performance") > text.rfind(" > Timing") else "timing"
             frames.setdefault(name, offset)
         if prompt.startswith("Display detail"):
             display_seen += 1
@@ -264,7 +302,7 @@ def require_decision_viewport(text):
         if not re.search(r"(?m)^\s*" + label + r":", text):
             raise RuntimeError("Scoped decision scrolled out of view: " + label)
     compact = capture.old_gallery.normalize(text)
-    if "Continue with these changes [Yes / No (Enter)]:" not in compact:
+    if not re.search(r"Continue with these changes \[Yes / No \(Enter\)(?: / [^\]]+)?\]:", compact):
         raise RuntimeError("Scoped decision must show Yes/No and the Enter default")
 
 
@@ -303,6 +341,8 @@ def capture_one(case, runtime, temporary, destination):
     # Interactive runs exercise the real optional log question (default no),
     # rather than suppressing a normal first-run decision with --no-log.
     extra = ["--output", "normal"] + ([] if case["interactive"] else ["--no-log"]) + case["extra"]
+    if not case.get("baseline"):
+        extra += ["--input-mode", case.get("input_mode", "line")]
     recovery_inputs = recovery_fixture(runtime, capture.DEST / "prior-session") if case.get("recovery") else ()
     recovery_digest = digest(recovery_inputs[0]) if recovery_inputs else ""
     if recovery_inputs:
@@ -328,6 +368,8 @@ def capture_one(case, runtime, temporary, destination):
         raise RuntimeError("Unvisited questions in " + case["name"] + ": " + repr(answers.script))
     if case["name"].startswith("no-color") and b"\x1b" in raw:
         raise RuntimeError("Explicit plain/no-colour output contains terminal controls")
+    if case["name"].startswith("keyboard-no-color") and re.search(rb"\x1b\[[0-9;]*m", raw):
+        raise RuntimeError("Keyboard input remains usable without colour, but SGR must be absent")
     plain = capture.old_gallery.printable_terminal(raw.decode("utf-8", "strict"))
     complete_result = ("FINAL CONCLUSION" in plain if case.get("baseline") else
                        bool(re.search(r"\nResult\n-+\n", plain)) and "Why:" in plain and "Next:" in plain)
@@ -337,7 +379,7 @@ def capture_one(case, runtime, temporary, destination):
         if capture.old_gallery.normalize(evidence) not in capture.old_gallery.normalize(plain):
             raise RuntimeError("Missing branch evidence in " + case["name"] + ": " + evidence)
     record = {"name": case["name"], "scenario": case["scenario"], "columns": case["columns"],
-        "rows": case["rows"], "term": case["term"], "capture": "redirected stdout" if case.get("redirected") else "PTY",
+        "rows": case["rows"], "term": case["term"], "input_mode": case.get("input_mode", "line"), "capture": "redirected stdout" if case.get("redirected") else "PTY",
         "command": result["command"], "exit_status": result["exit_status"], "prompts": result["prompts"],
         "resize_events": result["resize_events"], "files": [], "images": [], "line_count": len(plain.splitlines())}
     record["program_version"] = runtime.VERSION
@@ -377,7 +419,8 @@ def capture_one(case, runtime, temporary, destination):
             raise RuntimeError("Missing actual screen: " + case["name"] + "/" + frame)
         name = case["name"] + "-" + frame
         details = capture.save_frame(name, raw, frames[frame], case["columns"],
-                                     result["resize_events"], case["name"] + " / " + frame)
+                                     result["resize_events"], case["name"] + " / " + frame,
+                                     theme=case.get("theme", "dark"))
         if case["name"] in ("diagnostic-exception-narrow", "diagnostic-exception-60x30") and frame == "exception":
             require_decision_viewport((capture.DEST / (name + ".viewport.txt")).read_text(encoding="utf-8"))
         published = {("startup-80x24", "settings"): "settings-80x24", ("startup-40x24", "settings"): "settings-40x24",
@@ -434,7 +477,8 @@ def main():
     source, runtime = ROOT / "disktest.py", capture.load_runtime()
     before = digest(source)
     labels = [capture.BASE_PROMPT_PATTERN] + [re.escape(spec.label) for spec in runtime.SETTING_SPECS]
-    labels += [r"Advanced setting", r"Require a full logical read", r"Add full zero readback/comparison",
+    labels += [r"Option group", r"Detail", r"Completed run", r"Device \(path, number, or filter TEXT\)",
+        r"Advanced setting", r"Require an additional full logical read", r"Add full zero readback/comparison",
         r"Drive self-tests", r"Pause after every completed stage", r"Discard after testing",
         r"Continue with these changes", r"After [a-z0-9_-]+: press Enter to continue",
         r"Run one read-only recheck", r"Select the device again"]
@@ -477,6 +521,8 @@ def main():
                 manifest["cases"].append(capture_one(case, runtime, Path(temporary), destination))
     if digest(source) != before:
         raise RuntimeError("Runtime changed during capture; regenerate before publication")
+    if any(digest(ROOT / name) != value for name, value in manifest["generator_inputs"].items()):
+        raise RuntimeError("Capture generator changed during capture; regenerate before publication")
     manifest["summary"] = {"sessions": len(manifest["cases"]),
         "images": sum(len(case["images"]) for case in manifest["cases"]),
         "prompts": sum(len(case["prompts"]) for case in manifest["cases"]), "physical_hardware_qualified": False}

@@ -36,6 +36,20 @@ class TerminalReplayTests(unittest.TestCase):
         self.assertEqual(after.columns, 20)
         self.assertEqual("".join(after.text_lines()), "old prompt: new output")
 
+    def test_keyboard_redraw_preserves_prior_history_and_replaces_owned_rows(self):
+        screen = preview.TerminalCells(80, 4)
+        screen.feed("Prior evidence\r\nStart this procedure\r\nYes | > No <\r\nEnter selects")
+        screen.feed("\x1b[?2004h\r\x1b[1A\x1b[1A\r\x1b[2KStart this procedure\r\n"
+                    "\r\x1b[2K> Yes < | No\r\n\r\x1b[2KEnter selects\x1b[?2004l")
+        self.assertEqual(screen.text_lines(), ["Prior evidence", "Start this procedure",
+                                               "> Yes < | No", "Enter selects"])
+
+    def test_cursor_up_cannot_rewrite_rows_outside_visible_screen(self):
+        screen = preview.TerminalCells(80, 2)
+        screen.feed("Retained scrollback\r\nVisible first\r\nVisible last")
+        screen.feed("\r\x1b[999A\x1b[2KUpdated first")
+        self.assertEqual(screen.text_lines(), ["Retained scrollback", "Updated first", "Visible last"])
+
     def test_unrecognized_screen_controls_are_not_silently_rendered_as_evidence(self):
         for text in ("\x1b[2J", "\x1b[H", "\x07", "\x1b[38;5;123m"):
             with self.subTest(text=repr(text)), self.assertRaises(RuntimeError):

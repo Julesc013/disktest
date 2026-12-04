@@ -241,3 +241,34 @@ parent's next combined receipt remains the authority for overall suite status.
 
 Next: source-bound keyboard/line capture tooling, then actual final candidate
 captures after strict completion/report fields and version are integrated.
+
+## Recovered capture tooling and keyboard gallery
+
+The 0.9 capture journeys now follow the visible Options hierarchy, retain explicit
+Back actions, and finish through the completed-run controls. The terminal replay
+handles the emitted cursor-up/erase redraws and bracketed-paste negotiation while
+still rejecting unsupported screen controls. Keyboard journeys respond once per
+actual prompt lifetime, wait for the complete control footer and distinguish the
+Details action from the Detail question. This avoids feeding stale scripted input
+to a restored-focus redraw. Runtime input-generation policy is unchanged.
+
+The gallery now includes actual 60/80/100-column, 24-row keyboard journeys and
+independent no-colour and light-palette views. The light view changes only the
+explicit ANSI terminal palette; all cells remain replayed from recorded program
+bytes. Narrow scoped-decision checks retain Issue, Adds, Data, Result, Target and
+explicit default-No requirements while allowing the additional visible actions.
+The release verifier requires the new keyboard cases. Generator-source changes
+during capture are rejected alongside runtime changes.
+
+Preparation used runtime SHA-256
+78834034e7ba4c9433e8e6e0a3b739aa777a68743185099762f5153789eba34c.
+Seven terminal-replay and fifteen prompt/provenance methods passed on actual
+CPython 3.8.20 and 3.12.16 before the added scoped-prompt negative controls. Six
+line journeys produced 15 images and 111 prompts; four keyboard journeys produced
+22 images and 56 prompts; the light-palette journey produced four images and
+14 prompts. Target/effect/default/action visibility, settings and protected Quit
+were visually inspected in those generated screenshots. These preparation
+captures are outside the repository and are not final candidate evidence. A full
+matrix run exposed the obsolete Yes/No-only capture assertion and stopped there;
+it is not reported as a completed matrix. Final generation must use the integrated
+candidate and unchanged current generators, followed by source verification.

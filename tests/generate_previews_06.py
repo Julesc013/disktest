@@ -24,7 +24,7 @@ import generate_mock_buffers as gallery
 ROOT = gallery.ROOT
 SCRIPT = gallery.SCRIPT
 DEST = ROOT / "previews_06"
-ANSI = re.compile(r"\x1b\[([0-9;]*)([A-Za-z])")
+ANSI = re.compile(r"\x1b\[([?0-9;]*)([A-Za-z])")
 FONT_ROOT = Path("/usr/share/fonts/truetype/dejavu")
 COLORS = ("#282c34", "#e06c75", "#98c379", "#e5c07b", "#61afef", "#c678dd", "#56b6c2", "#d8dee9")
 BRIGHT = ("#5c6370", "#ff858f", "#b5e890", "#ffdf96", "#8ecbff", "#e5a3fa", "#8ae1e8", "#ffffff")
@@ -33,7 +33,7 @@ FOREGROUND = "#e5e9f0"
 
 
 class TerminalCells:
-    """Replay only the terminal controls emitted by Disktest: SGR, CR and EL.
+    """Replay DiskTest's SGR, CR, EL, cursor-up and paste-mode controls.
 
     Fixed-width autowrap, tabs, combining and wide characters are represented.
     A resize changes subsequent output width; historical rows are not reflowed.
@@ -42,6 +42,7 @@ class TerminalCells:
     def __init__(self, columns, rows):
         self.columns, self.rows = columns, rows
         self.lines = [[]]
+        self.row = 0
         self.column = 0
         self.foreground, self.background = FOREGROUND, BACKGROUND
         self.bold = self.dim = False
@@ -51,14 +52,16 @@ class TerminalCells:
         self.column = min(self.column, columns)
 
     def newline(self):
-        self.lines.append([])
+        self.row += 1
+        if self.row == len(self.lines):
+            self.lines.append([])
         self.column = 0
         if len(self.lines) > 10000:
             raise RuntimeError("Unexpectedly large preview terminal history")
 
     def put(self, char):
         if unicodedata.combining(char):
-            row = self.lines[-1]
+            row = self.lines[self.row]
             index = min(self.column, len(row)) - 1
             while index >= 0 and not row[index][0]:
                 index -= 1
@@ -69,7 +72,7 @@ class TerminalCells:
         width = 2 if unicodedata.east_asian_width(char) in ("W", "F") else 1
         if self.column + width > self.columns:
             self.newline()
-        row = self.lines[-1]
+        row = self.lines[self.row]
         blank = (" ", FOREGROUND, BACKGROUND, False, False)
         while len(row) < self.column + width:
             row.append(blank)
@@ -116,9 +119,16 @@ class TerminalCells:
                 if command == "m":
                     self.style(parameters)
                 elif command == "K" and parameters in ("", "0"):
-                    del self.lines[-1][self.column:]
+                    del self.lines[self.row][self.column:]
                 elif command == "K" and parameters == "2":
-                    self.lines[-1] = []
+                    self.lines[self.row] = []
+                elif command == "A" and (not parameters or parameters.isdecimal()):
+                    # CUU is bounded by the visible screen, never scrollback.
+                    self.row = max(max(0, len(self.lines) - self.rows),
+                                   self.row - max(1, int(parameters or 1)))
+                elif command in ("h", "l") and parameters == "?2004":
+                    # Bracketed-paste negotiation changes input, not cells.
+                    pass
                 else:
                     raise RuntimeError("Unsupported terminal command: " + match.group())
                 index = match.end()

@@ -1,0 +1,625 @@
+{
+  "audited_base_commit": "510379f6a7bea72c06e3ef858600e8952b6e4f15",
+  "cpu_count": 9,
+  "executable": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+  "finished_utc": "2026-12-04T14:40:21+00:00",
+  "input_files_unchanged": true,
+  "input_sha256": {
+    "disktest.py": "13d0681c807627d29d5c6b451ff1ba04b4b43f02c069164e7301db27922b4feb",
+    "tools/build_release.py": "2ed316118eedb46bc668b3cc4dbdb17f4a9506e7cb1eaff56d4b5f536d3b3864",
+    "tools/profile_release083.py": "a190b7b2316d7e5fdc08dbf0dc01b86ffd2549b63e3151d438abcc1cdf6b34c9",
+    "tools/verify_release08.py": "b80a09a72d01e93d0928a1ed2e5a6a29422bfd35bd55c622968fe4106df9e1ac"
+  },
+  "load_average_at_start": [
+    0.41259765625,
+    0.11865234375,
+    0.03515625
+  ],
+  "native_disk_commands_run": false,
+  "observations": {
+    "cases": [
+      {
+        "argv": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/workspace/scratch/c636b71a5387/disktest-rc3-performance/disktest.py",
+          "--simulate",
+          "sata-hdd",
+          "--version"
+        ],
+        "case": "version",
+        "samples": [
+          {
+            "actual_exit": 0,
+            "collector_rss_kib_before_launch": 15052,
+            "cpu_seconds": 0.32400799999999996,
+            "output_complete": true,
+            "peak_rss_kib": 70144,
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_bytes": 20,
+            "stdout_sha256": "bc39adabbde72b3c117df87c56402a7d532d579654fe257344586ae7697e0e6b",
+            "system_cpu_seconds": 0.050783999999999996,
+            "timed_out": false,
+            "user_cpu_seconds": 0.27322399999999997,
+            "wall_seconds": 0.3252399070006504
+          },
+          {
+            "actual_exit": 0,
+            "collector_rss_kib_before_launch": 15052,
+            "cpu_seconds": 0.48655499999999996,
+            "output_complete": true,
+            "peak_rss_kib": 70144,
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_bytes": 20,
+            "stdout_sha256": "bc39adabbde72b3c117df87c56402a7d532d579654fe257344586ae7697e0e6b",
+            "system_cpu_seconds": 0.226434,
+            "timed_out": false,
+            "user_cpu_seconds": 0.260121,
+            "wall_seconds": 0.4932162450004398
+          },
+          {
+            "actual_exit": 0,
+            "collector_rss_kib_before_launch": 15056,
+            "cpu_seconds": 0.31762799999999997,
+            "output_complete": true,
+            "peak_rss_kib": 70144,
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_bytes": 20,
+            "stdout_sha256": "bc39adabbde72b3c117df87c56402a7d532d579654fe257344586ae7697e0e6b",
+            "system_cpu_seconds": 0.042964999999999996,
+            "timed_out": false,
+            "user_cpu_seconds": 0.274663,
+            "wall_seconds": 0.3196054810014175
+          }
+        ],
+        "summary": {
+          "cpu_seconds": {
+            "max": 0.48655499999999996,
+            "median": 0.32400799999999996,
+            "min": 0.31762799999999997
+          },
+          "peak_rss_kib": {
+            "max": 70144,
+            "median": 70144,
+            "min": 70144
+          },
+          "wall_seconds": {
+            "max": 0.4932162450004398,
+            "median": 0.3252399070006504,
+            "min": 0.3196054810014175
+          }
+        },
+        "warmups": 1
+      },
+      {
+        "argv": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/workspace/scratch/c636b71a5387/disktest-rc3-performance/disktest.py",
+          "--simulate",
+          "sata-hdd",
+          "--help"
+        ],
+        "case": "help",
+        "samples": [
+          {
+            "actual_exit": 0,
+            "collector_rss_kib_before_launch": 15052,
+            "cpu_seconds": 0.34104399999999996,
+            "output_complete": true,
+            "peak_rss_kib": 70144,
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_bytes": 15903,
+            "stdout_sha256": "79e522d3a2459bf92c9d8ba3d519bd32a37dc4acbed723d503802fefb594e50d",
+            "system_cpu_seconds": 0.01903,
+            "timed_out": false,
+            "user_cpu_seconds": 0.32201399999999997,
+            "wall_seconds": 0.343325026000457
+          },
+          {
+            "actual_exit": 0,
+            "collector_rss_kib_before_launch": 15052,
+            "cpu_seconds": 0.31198499999999996,
+            "output_complete": true,
+            "peak_rss_kib": 70144,
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_bytes": 15903,
+            "stdout_sha256": "79e522d3a2459bf92c9d8ba3d519bd32a37dc4acbed723d503802fefb594e50d",
+            "system_cpu_seconds": 0.049581,
+            "timed_out": false,
+            "user_cpu_seconds": 0.26240399999999997,
+            "wall_seconds": 0.31243587999961164
+          },
+          {
+            "actual_exit": 0,
+            "collector_rss_kib_before_launch": 15052,
+            "cpu_seconds": 0.333516,
+            "output_complete": true,
+            "peak_rss_kib": 70144,
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_bytes": 15903,
+            "stdout_sha256": "79e522d3a2459bf92c9d8ba3d519bd32a37dc4acbed723d503802fefb594e50d",
+            "system_cpu_seconds": 0.070952,
+            "timed_out": false,
+            "user_cpu_seconds": 0.26256399999999996,
+            "wall_seconds": 0.33535978899999463
+          }
+        ],
+        "summary": {
+          "cpu_seconds": {
+            "max": 0.34104399999999996,
+            "median": 0.333516,
+            "min": 0.31198499999999996
+          },
+          "peak_rss_kib": {
+            "max": 70144,
+            "median": 70144,
+            "min": 70144
+          },
+          "wall_seconds": {
+            "max": 0.343325026000457,
+            "median": 0.33535978899999463,
+            "min": 0.31243587999961164
+          }
+        },
+        "warmups": 1
+      },
+      {
+        "argv": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/workspace/scratch/c636b71a5387/disktest-rc3-performance/disktest.py",
+          "--simulate",
+          "sata-hdd",
+          "--yes",
+          "--job-checked",
+          "--allow-destructive",
+          "--no-log",
+          "--accept-optional-smart-gap",
+          "--output",
+          "normal",
+          "--color",
+          "never",
+          "--progress",
+          "plain"
+        ],
+        "case": "hdd-default",
+        "samples": [
+          {
+            "actual_exit": 0,
+            "collector_rss_kib_before_launch": 15052,
+            "cpu_seconds": 0.460964,
+            "output_complete": true,
+            "peak_rss_kib": 70144,
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_bytes": 16905,
+            "stdout_sha256": "1684602509484a4a5a8ee3156ca4d7a94fee50e6d45760bbcf0d6210a38b9113",
+            "system_cpu_seconds": 0.065006,
+            "timed_out": false,
+            "user_cpu_seconds": 0.395958,
+            "wall_seconds": 0.46261597699958656
+          },
+          {
+            "actual_exit": 0,
+            "collector_rss_kib_before_launch": 15052,
+            "cpu_seconds": 0.670962,
+            "output_complete": true,
+            "peak_rss_kib": 70144,
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_bytes": 16905,
+            "stdout_sha256": "314251db66b66e45a77e09698e02c536483958956418a23a2173815e72605158",
+            "system_cpu_seconds": 0.258364,
+            "timed_out": false,
+            "user_cpu_seconds": 0.41259799999999996,
+            "wall_seconds": 0.672655352998845
+          },
+          {
+            "actual_exit": 0,
+            "collector_rss_kib_before_launch": 15052,
+            "cpu_seconds": 0.529026,
+            "output_complete": true,
+            "peak_rss_kib": 70144,
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_bytes": 16905,
+            "stdout_sha256": "ddf87d5957bc61aa590f557d8a6509bf4a92f2a84ad8ddf843d906a698a51847",
+            "system_cpu_seconds": 0.10833799999999999,
+            "timed_out": false,
+            "user_cpu_seconds": 0.420688,
+            "wall_seconds": 0.5296629580006993
+          }
+        ],
+        "summary": {
+          "cpu_seconds": {
+            "max": 0.670962,
+            "median": 0.529026,
+            "min": 0.460964
+          },
+          "peak_rss_kib": {
+            "max": 70144,
+            "median": 70144,
+            "min": 70144
+          },
+          "wall_seconds": {
+            "max": 0.672655352998845,
+            "median": 0.5296629580006993,
+            "min": 0.46261597699958656
+          }
+        },
+        "warmups": 1
+      },
+      {
+        "argv": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/workspace/scratch/c636b71a5387/disktest-rc3-performance/disktest.py",
+          "--simulate",
+          "sata-ssd",
+          "--yes",
+          "--job-checked",
+          "--allow-destructive",
+          "--no-log",
+          "--accept-optional-smart-gap",
+          "--output",
+          "normal",
+          "--color",
+          "never",
+          "--progress",
+          "plain"
+        ],
+        "case": "ssd-default",
+        "samples": [
+          {
+            "actual_exit": 0,
+            "collector_rss_kib_before_launch": 15052,
+            "cpu_seconds": 0.5146419999999999,
+            "output_complete": true,
+            "peak_rss_kib": 70144,
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_bytes": 18921,
+            "stdout_sha256": "dacd79f7bf982179cd3f693776019d0b756af39de1d8ca464cc5dd3fa7e0301e",
+            "system_cpu_seconds": 0.052814,
+            "timed_out": false,
+            "user_cpu_seconds": 0.46182799999999996,
+            "wall_seconds": 0.5159091890000127
+          },
+          {
+            "actual_exit": 0,
+            "collector_rss_kib_before_launch": 15052,
+            "cpu_seconds": 0.568319,
+            "output_complete": true,
+            "peak_rss_kib": 70144,
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_bytes": 18921,
+            "stdout_sha256": "26565b66cb73daf89531e0e1d07d1645e63bd33e3f00cdba21ed73e3de4ebf1c",
+            "system_cpu_seconds": 0.11552799999999999,
+            "timed_out": false,
+            "user_cpu_seconds": 0.452791,
+            "wall_seconds": 0.5697223429997393
+          },
+          {
+            "actual_exit": 0,
+            "collector_rss_kib_before_launch": 15052,
+            "cpu_seconds": 1.036823,
+            "output_complete": true,
+            "peak_rss_kib": 70144,
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_bytes": 18921,
+            "stdout_sha256": "de7fb640ea1196d523c731a63856a2420250d12aa5fb6fe985484c3bb6dcd771",
+            "system_cpu_seconds": 0.523546,
+            "timed_out": false,
+            "user_cpu_seconds": 0.513277,
+            "wall_seconds": 1.0387031999998726
+          }
+        ],
+        "summary": {
+          "cpu_seconds": {
+            "max": 1.036823,
+            "median": 0.568319,
+            "min": 0.5146419999999999
+          },
+          "peak_rss_kib": {
+            "max": 70144,
+            "median": 70144,
+            "min": 70144
+          },
+          "wall_seconds": {
+            "max": 1.0387031999998726,
+            "median": 0.5697223429997393,
+            "min": 0.5159091890000127
+          }
+        },
+        "warmups": 1
+      },
+      {
+        "argv": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/workspace/scratch/c636b71a5387/disktest-rc3-performance/disktest.py",
+          "--simulate",
+          "emc-520",
+          "--yes",
+          "--job-checked",
+          "--allow-destructive",
+          "--no-log",
+          "--accept-optional-smart-gap",
+          "--output",
+          "normal",
+          "--color",
+          "never",
+          "--progress",
+          "plain"
+        ],
+        "case": "restricted-oem",
+        "samples": [
+          {
+            "actual_exit": 4,
+            "collector_rss_kib_before_launch": 15052,
+            "cpu_seconds": 0.444001,
+            "output_complete": true,
+            "peak_rss_kib": 70144,
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_bytes": 12009,
+            "stdout_sha256": "a0fdc866b871d71c0b59502608a3ed9b58f95acb83f2ce65bec0ef1d57d302ce",
+            "system_cpu_seconds": 0.090431,
+            "timed_out": false,
+            "user_cpu_seconds": 0.35357,
+            "wall_seconds": 0.44574611999996705
+          },
+          {
+            "actual_exit": 4,
+            "collector_rss_kib_before_launch": 15048,
+            "cpu_seconds": 0.373513,
+            "output_complete": true,
+            "peak_rss_kib": 70144,
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_bytes": 12009,
+            "stdout_sha256": "9953bc44d972e123266ee86e37213de6434a996c8b3f2e54694a2937adacb9b5",
+            "system_cpu_seconds": 0.065873,
+            "timed_out": false,
+            "user_cpu_seconds": 0.30763999999999997,
+            "wall_seconds": 0.3753615630012064
+          },
+          {
+            "actual_exit": 4,
+            "collector_rss_kib_before_launch": 15048,
+            "cpu_seconds": 0.34411899999999995,
+            "output_complete": true,
+            "peak_rss_kib": 70144,
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_bytes": 12009,
+            "stdout_sha256": "29f314686b71d76b8c4a3f5717c90856fc5aa066f9f3faf459b7bfe59a4abc36",
+            "system_cpu_seconds": 0.035761,
+            "timed_out": false,
+            "user_cpu_seconds": 0.30835799999999997,
+            "wall_seconds": 0.3453500170016923
+          }
+        ],
+        "summary": {
+          "cpu_seconds": {
+            "max": 0.444001,
+            "median": 0.373513,
+            "min": 0.34411899999999995
+          },
+          "peak_rss_kib": {
+            "max": 70144,
+            "median": 70144,
+            "min": 70144
+          },
+          "wall_seconds": {
+            "max": 0.44574611999996705,
+            "median": 0.3753615630012064,
+            "min": 0.3453500170016923
+          }
+        },
+        "warmups": 1
+      },
+      {
+        "argv": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/workspace/scratch/c636b71a5387/disktest-rc3-performance/disktest.py",
+          "--simulate",
+          "encrypted-layout",
+          "--yes",
+          "--job-checked",
+          "--allow-destructive",
+          "--no-log",
+          "--accept-optional-smart-gap",
+          "--output",
+          "normal",
+          "--color",
+          "never",
+          "--progress",
+          "plain"
+        ],
+        "case": "encrypted-read",
+        "samples": [
+          {
+            "actual_exit": 3,
+            "collector_rss_kib_before_launch": 15052,
+            "cpu_seconds": 0.37936099999999995,
+            "output_complete": true,
+            "peak_rss_kib": 70144,
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_bytes": 12478,
+            "stdout_sha256": "750f04ebaed19371cee9b73a1d2515fde47a35d5ebb877eba9e8c286c6f59c1b",
+            "system_cpu_seconds": 0.028679999999999997,
+            "timed_out": false,
+            "user_cpu_seconds": 0.35068099999999996,
+            "wall_seconds": 0.3819675630002166
+          },
+          {
+            "actual_exit": 3,
+            "collector_rss_kib_before_launch": 15052,
+            "cpu_seconds": 0.39258899999999997,
+            "output_complete": true,
+            "peak_rss_kib": 70144,
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_bytes": 12478,
+            "stdout_sha256": "70a24c7a28bb42bec2e8dc0b67cb8474a130efe0e8c3fbd8ae63aa03c88f891e",
+            "system_cpu_seconds": 0.038551999999999996,
+            "timed_out": false,
+            "user_cpu_seconds": 0.354037,
+            "wall_seconds": 0.39913066000008257
+          },
+          {
+            "actual_exit": 3,
+            "collector_rss_kib_before_launch": 15052,
+            "cpu_seconds": 0.402255,
+            "output_complete": true,
+            "peak_rss_kib": 70016,
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_bytes": 12478,
+            "stdout_sha256": "740acabae3f2af4e2022d5675e4d56695fc40b40858fc85c148ef89b6083ea33",
+            "system_cpu_seconds": 0.03879,
+            "timed_out": false,
+            "user_cpu_seconds": 0.363465,
+            "wall_seconds": 0.4034903800002212
+          }
+        ],
+        "summary": {
+          "cpu_seconds": {
+            "max": 0.402255,
+            "median": 0.39258899999999997,
+            "min": 0.37936099999999995
+          },
+          "peak_rss_kib": {
+            "max": 70144,
+            "median": 70144,
+            "min": 70016
+          },
+          "wall_seconds": {
+            "max": 0.4034903800002212,
+            "median": 0.39913066000008257,
+            "min": 0.3819675630002166
+          }
+        },
+        "warmups": 1
+      },
+      {
+        "argv": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/workspace/scratch/c636b71a5387/disktest-rc3-performance/disktest.py",
+          "--simulate",
+          "sata-hdd",
+          "--yes",
+          "--job-checked",
+          "--allow-destructive",
+          "--no-log",
+          "--accept-optional-smart-gap",
+          "--output",
+          "normal",
+          "--color",
+          "never",
+          "--progress",
+          "plain",
+          "--plan-only"
+        ],
+        "case": "plan-only-startup",
+        "samples": [
+          {
+            "actual_exit": 0,
+            "collector_rss_kib_before_launch": 15052,
+            "cpu_seconds": 0.35340999999999995,
+            "output_complete": true,
+            "peak_rss_kib": 70144,
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_bytes": 11388,
+            "stdout_sha256": "add195dd41a9847684e84fcef60f2c8627949d3570676bf770f5034a7de09383",
+            "system_cpu_seconds": 0.053015,
+            "timed_out": false,
+            "user_cpu_seconds": 0.30039499999999997,
+            "wall_seconds": 0.3547727750010381
+          },
+          {
+            "actual_exit": 0,
+            "collector_rss_kib_before_launch": 15052,
+            "cpu_seconds": 0.648271,
+            "output_complete": true,
+            "peak_rss_kib": 70144,
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_bytes": 11388,
+            "stdout_sha256": "add195dd41a9847684e84fcef60f2c8627949d3570676bf770f5034a7de09383",
+            "system_cpu_seconds": 0.272467,
+            "timed_out": false,
+            "user_cpu_seconds": 0.37580399999999997,
+            "wall_seconds": 0.6526016300012998
+          },
+          {
+            "actual_exit": 0,
+            "collector_rss_kib_before_launch": 15052,
+            "cpu_seconds": 0.34391999999999995,
+            "output_complete": true,
+            "peak_rss_kib": 70144,
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_bytes": 11388,
+            "stdout_sha256": "3258ad873b6ec5b7405fac15e5141cabccfa2dbcbcad7d9ed6a35527567dcbf1",
+            "system_cpu_seconds": 0.03923,
+            "timed_out": false,
+            "user_cpu_seconds": 0.30468999999999996,
+            "wall_seconds": 0.34546907399999327
+          }
+        ],
+        "summary": {
+          "cpu_seconds": {
+            "max": 0.648271,
+            "median": 0.35340999999999995,
+            "min": 0.34391999999999995
+          },
+          "peak_rss_kib": {
+            "max": 70144,
+            "median": 70144,
+            "min": 70144
+          },
+          "wall_seconds": {
+            "max": 0.6526016300012998,
+            "median": 0.3547727750010381,
+            "min": 0.34546907399999327
+          }
+        },
+        "warmups": 1
+      }
+    ],
+    "scope": "Fresh Linux wait4 process measurements with source-bound existing profiler; no throughput claim."
+  },
+  "physical_qualification_performed": false,
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "probe_sha256": "5f53dd4623ab350faa4f187e41567d8560a960355da300bd941a92f408c1c380",
+  "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]",
+  "report_type": "rc3_performance_audit_probe",
+  "schema_version": 1,
+  "section": "cli",
+  "started_utc": "2026-12-04T14:40:06+00:00",
+  "status": "observed",
+  "timing_threshold_applied": false,
+  "tracked_status_unchanged": true
+}

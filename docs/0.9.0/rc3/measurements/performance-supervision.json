@@ -1,0 +1,77 @@
+{
+  "audited_base_commit": "510379f6a7bea72c06e3ef858600e8952b6e4f15",
+  "finished_utc": "2026-12-04T14:43:38+00:00",
+  "native_disk_commands_run": false,
+  "observations": {
+    "cases": [
+      {
+        "case": "raw-complete",
+        "elapsed_seconds": 0.06709657899955346,
+        "feed_calls": 33,
+        "feed_chunk_sizes": [
+          65536
+        ],
+        "interrupted": false,
+        "max_feed_seconds": 0.00021423199905257206,
+        "max_tick_gap_seconds": 0.004776493000463233,
+        "returncode": 0,
+        "runner_active_cleared": true,
+        "signal_to_return_seconds": null,
+        "stdout_bytes_read": 2097152,
+        "stdout_bytes_retained": 2097152,
+        "tick_calls": 9,
+        "timed_out": false
+      },
+      {
+        "case": "fio-complete",
+        "elapsed_seconds": 1.1430796120002924,
+        "feed_calls": 33,
+        "feed_chunk_sizes": [
+          65536
+        ],
+        "interrupted": false,
+        "max_feed_seconds": 0.12120599700028833,
+        "max_tick_gap_seconds": 0.12190657000064675,
+        "returncode": 0,
+        "runner_active_cleared": true,
+        "signal_to_return_seconds": null,
+        "stdout_bytes_read": 2097152,
+        "stdout_bytes_retained": 2097153,
+        "tick_calls": 32,
+        "timed_out": false
+      },
+      {
+        "case": "fio-interrupt",
+        "elapsed_seconds": 0.5315761439997004,
+        "feed_calls": 19,
+        "feed_chunk_sizes": [
+          65536
+        ],
+        "interrupted": true,
+        "interrupted_output_rejected_as_completion": true,
+        "max_feed_seconds": 0.03381301199988229,
+        "max_tick_gap_seconds": 0.032336622000002535,
+        "returncode": -2,
+        "runner_active_cleared": true,
+        "signal_to_return_seconds": 0.2283225119990675,
+        "stdout_bytes_read": 1179648,
+        "stdout_bytes_retained": 1179648,
+        "tick_calls": 17,
+        "timed_out": false
+      }
+    ],
+    "document_bytes": 2097152,
+    "fixture_override": "Existing test-only same-session admission for Python; capture parser selected in-memory; all production Runner loop/cleanup logic retained.",
+    "scope": "Single sample per condition; real controlled Python pipes/process/signal, no native fio/storage throughput or physical qualification."
+  },
+  "physical_qualification_performed": false,
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "probe_sha256": "ad3fd095879f4419e7945c066279c162b7099186f539d1486b2fa8fa3d706ecc",
+  "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]",
+  "report_type": "rc3_targeted_validation_probe",
+  "runtime_sha256": "13d0681c807627d29d5c6b451ff1ba04b4b43f02c069164e7301db27922b4feb",
+  "runtime_unchanged": true,
+  "schema_version": 1,
+  "section": "supervision",
+  "started_utc": "2026-12-04T14:43:36+00:00"
+}

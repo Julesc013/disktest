@@ -1,13 +1,18 @@
 """RC2 prompt presentation and honest no-work summaries; no disk devices."""
 import io
+import copy
 import os
+from pathlib import Path
 import re
+import stat
+import tempfile
 import unittest
 from unittest import mock
 
 from test_foundation import dc
 from test_ui_09 import QuestionPTY
 from test_workflow import execution
+from test_recovery_085 import encode_record
 
 
 class ShortPromptTests(unittest.TestCase):
@@ -179,6 +184,72 @@ class SummaryPresentationTests(unittest.TestCase):
             footer.assert_not_called()
             exe.summary(details=True)
             footer.assert_called_once()
+
+
+class RC1SettingsMigrationTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="disktest-rc1-migration-")
+        self.addCleanup(temporary.cleanup)
+        self.log = dc.EvidenceLog(isolated=False)
+        self.ui = dc.UI("never", io.StringIO(), log=self.log)
+        self.runner = dc.SimRunner("sata-hdd", self.ui)
+        self.probe = dc.SimProbe(self.runner, self.ui)
+        self.device = self.probe.discover(self.runner.device.path, verbose=False)
+        self.config = dc.Config(simulate="sata-hdd", device=self.device.path, audited=True,
+                                job_check="yes", allow_destructive=True, input_mode="line")
+        self.log.open(Path(temporary.name) / "evidence.log.txt", lambda fd, info: stat.S_ISDIR(info.st_mode))
+        self.addCleanup(self.log.close)
+        with mock.patch.object(dc, "VERSION", "0.9.0-rc.1"):
+            journal = dc.RecoveryJournal(self.log, self.runner, self.device, self.config, now=100)
+            self.assertTrue(journal.checkpoint(stage="baseline", now=110))
+            self.record = dc.parse_recovery_record(Path(journal.path).read_bytes(), self.device, now=110)
+
+    def test_exact_rc1_settings_keep_selection_semantics_but_restore_no_authority(self):
+        original = dc.dataclasses.replace(self.config, yes=True, approved_plan_digest="old-approval",
+            exceptions=[{"confirmation": "old"}], _exception_activation={"pid": 1},
+            command_backends={"old": "route"}, tool_features={"old": True}, tool_snapshot={"old": True},
+            hotplug_confirmed=True, slot="old-slot", remove="scsi")
+        for retries in (0, 2, 5):
+            for recovery in ("auto", "ask", "stop"):
+                record = copy.deepcopy(self.record)
+                record["settings"]["values"].update(retries=retries, recovery=recovery, sample_bytes=512 * dc.MIB)
+                with self.subTest(retries=retries, recovery=recovery), mock.patch.object(dc, "VERSION", "0.9.0-rc.2"):
+                    parsed = dc.parse_recovery_record(encode_record(record), self.device, now=120)
+                    restored = dc.restore_recovery_settings(original, self.device, parsed)
+                self.assertEqual((restored.retries, restored.recovery, restored.input_mode), (retries, recovery, "line"))
+                self.assertEqual(restored.sample_bytes, 512 * dc.MIB)
+                self.assertFalse(restored.yes or restored.audited or restored.allow_destructive)
+                self.assertEqual(restored.approved_plan_digest, "")
+                self.assertEqual(restored.job_check, "unknown")
+                self.assertEqual(restored.exceptions, [])
+                self.assertEqual(restored._exception_activation, {})
+                self.assertEqual(restored.command_backends, {})
+                self.assertEqual(restored.tool_features, {})
+                self.assertIsNone(restored.tool_snapshot)
+                self.assertEqual((restored.remove, restored.hotplug_confirmed, restored.slot), ("none", False, ""))
+                fresh = dc.Execution(self.device, restored, self.runner, self.probe, self.ui)
+                self.assertEqual(fresh.outcome.completed, [])
+                self.assertEqual(fresh.outcome.coverage, {})
+                self.assertEqual(fresh.outcome.written_bytes, 0)
+                controller = dc.RecoveryController(restored, self.runner)
+                self.assertEqual((controller.shared_limit, controller.used), (min(16, 8 * retries), 0))
+        self.assertTrue(original.yes and original.allow_destructive)
+
+    def test_rc1_migration_rejects_unknown_candidates_and_changed_settings_shape(self):
+        for version in ("0.9.0-rc.0", "0.9.0-rc.1-custom", "0.9.0-rc.3", "0.9.0-rc.999", "0.9.0"):
+            record = copy.deepcopy(self.record)
+            record["program_version"] = version
+            with self.subTest(version=version), mock.patch.object(dc, "VERSION", "0.9.0-rc.2"), \
+                    self.assertRaisesRegex(dc.CheckError, "not supported"):
+                dc.parse_recovery_record(encode_record(record), self.device, now=120)
+        for change in (lambda values: values.pop("input_mode"), lambda values: values.update(allow_destructive=True)):
+            record = copy.deepcopy(self.record)
+            change(record["settings"]["values"])
+            with self.subTest(change=change), mock.patch.object(dc, "VERSION", "0.9.0-rc.2"), \
+                    self.assertRaisesRegex(dc.CheckError, "missing, unknown or authority"):
+                dc.parse_recovery_record(encode_record(record), self.device, now=120)
+        with mock.patch.object(dc, "VERSION", "0.9.0-rc.3"), self.assertRaisesRegex(dc.CheckError, "not supported"):
+            dc.parse_recovery_record(encode_record(self.record), self.device, now=120)
 
 
 if __name__ == "__main__":

@@ -2263,7 +2263,10 @@ def recovery_settings(config):
 
 def _validated_recovery_settings(settings, program_version=None):
     program_version = VERSION if program_version is None else program_version
-    if program_version not in (VERSION, "0.8.5"):
+    # RC1 and RC2 have the same reviewed settings schema and retry semantics.
+    # This exception is deliberately tied to RC2, not all future candidates.
+    rc1_to_rc2 = program_version == "0.9.0-rc.1" and VERSION == "0.9.0-rc.2"
+    if program_version not in (VERSION, "0.8.5") and not rc1_to_rc2:
         raise CheckError("Recovery settings from DiskTest %s are not supported by %s; keep the old evidence and select settings afresh" %
                          (safe_text(str(program_version)), VERSION))
     if not isinstance(settings, dict) or set(settings) != {"values", "step_overrides", "step_parameters"}:
@@ -15005,6 +15008,9 @@ def offer_session_recovery(config, device, runner, ui, explicit_path=""):
         ui.text("0.8.5 settings migration: existing values are preserved; new input mode defaults to Auto. "
                 "Retries remain additional attempts (0–5); every optional recovery route now shares the "
                 "current min(16, 8 × retries) allowance and Auto/Ask/Stop rules.")
+    elif record["program_version"] == "0.9.0-rc.1" and VERSION == "0.9.0-rc.2":
+        ui.text("0.9.0 RC 1 settings migration: selections and retry limits are preserved. "
+                "Approval, coverage and recovery usage start fresh; no earlier authority is restored.")
     unclosed_mutation = record["status"] == "running" and record["stage"] in MUTATING_OPERATIONS
     if record["summary"]["mutation_attempted"] or record["summary"]["partial_io_unknown"] or unclosed_mutation:
         ui.text("Earlier changes may be partial. Starting again can overwrite the drive; no rollback or write-offset resume is available.", role="warning")

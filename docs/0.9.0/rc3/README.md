@@ -13,10 +13,50 @@ maintenance plan.
 - The two commits have identical runtime, tests, tools, installer, captures and
   workflows; the later checkpoint records public-download verification.
 
-This package records a source-backed review and proposed RC3 changes. Its status
-and exact next action are in [WORK.md](WORK.md). Findings must identify concrete
-symbols, evidence, impact, confidence and an acceptance test. Measured results,
-inferences and proposed targets are distinguished explicitly.
+This package records a completed source review and proposed RC3 changes. Its
+status and exact next action are in [WORK.md](WORK.md). Runtime changes remain
+unimplemented. Findings identify concrete symbols, evidence, impact, confidence
+and an acceptance test. Measured results, inferences and proposed targets are
+distinguished explicitly.
+
+## Read the deliverables
+
+1. [Complete report](REPORT.md): recommendation, reproduced findings, architecture,
+   measurements, compatibility, test quality and completion criteria.
+2. [Findings register](FINDINGS.csv): 22 items with evidence class, owner, source,
+   limits, proposed change, validation gates and work-package mapping.
+3. [Design](DESIGN.md): nine architecture decisions and concrete data, control,
+   evidence, event, compatibility and build contracts.
+4. [Implementation plan](IMPLEMENTATION-PLAN.md): fourteen ordered packages and
+   coherent commit boundaries, from focused regressions through candidate release
+   and continuing qualification.
+5. [Validation matrix](VALIDATION-MATRIX.md): sixteen boundary/property gates,
+   six proposed performance/resource gates and explicit qualification layers.
+
+### Specialist source reviews
+
+| Review | Focus |
+| --- | --- |
+| [Architecture and data](audits/ARCHITECTURE-AND-DATA.md) | Shared definitions, state ownership, operation completeness, compatibility and modular authoring |
+| [Control and debug](audits/CONTROL-AND-DEBUG.md) | Fault handling, finalization, custody, recovery accounting, control state and debug projections |
+| [Performance and validation](audits/PERFORMANCE-AND-VALIDATION.md) | Measured scaling, parser/control interaction, packaging, resource bounds and test quality |
+
+### Reproducible evidence
+
+- [Static inventory generator](measurements/source_inventory.py) and
+  [receipt](measurements/source-inventory.json): source-bound AST/line/byte counts;
+  repeated text is a candidate for review, not an automatic defect.
+- [Control/debug probe](measurements/control-debug-probe.py) and
+  [receipt](measurements/control-debug-receipt.json): simulated events, internal
+  fault, diagnostic eviction and disposable-descriptor finalization.
+- [Performance measurement index](measurements/PERFORMANCE-README.md): two probe
+  scripts and seven receipts with exact reproduction commands and scope limits.
+- Architecture audit section 8 includes the complete import-only scalar/view
+  reproduction and its positive controls.
+
+The retained review evidence is CPython 3.12.16 software evidence. The 43 focused
+existing tests passed; the full interpreter/native/hardware release programme
+was not rerun for a documentation-only review. No RC3 release is asserted.
 
 ## Review scope
 

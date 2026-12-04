@@ -10,8 +10,13 @@ compatibility, performance, debug visibility, testing and hardening. The audited
 baseline is dev `510379f6a7bea72c06e3ef858600e8952b6e4f15`, whose runtime is the
 published RC2 source. Follow [the RC3 review package](0.9.0/rc3/README.md) and
 [its recovery checkpoint](0.9.0/rc3/WORK.md) for current review ownership,
-evidence and the next concrete action. The RC2 publication record below remains
-the immutable delivered baseline.
+evidence and the next concrete action. The review package now contains the full
+report, 22-item findings register, nine architecture decisions, fourteen work
+packages and explicit validation gates, with reproduced synthetic measurements.
+RC3 runtime changes are proposed, not implemented; the runtime remains RC2.
+Finish the package's integration checkpoint, then begin RC3-WP-01 regressions
+and bounded repairs. The RC2 publication record below remains the immutable
+delivered baseline.
 
 ## Current RC2 publication checkpoint — 4 December 2026
 

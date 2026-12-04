@@ -46,8 +46,10 @@ index](../measurements/PERFORMANCE-README.md) for reproduction and raw records.
 **FACT:** all observed return codes and scenario-specific output contracts
 matched; no sample timed out. Peak RSS is process high-water memory, not retained
 memory after startup. The collector itself had approximately 15,052 KiB resident
-memory before launch; its resources are excluded from the reported child
-measurements. [Raw CLI receipt](../measurements/performance-cli.json).
+memory before launch. The collector's own running CPU/RSS are not added to the
+child measurements. The child's peak RSS can include the lightweight collector's
+inherited pre-exec footprint; that footprint is recorded separately and is not
+subtracted. [Raw CLI receipt](../measurements/performance-cli.json).
 
 A separate phase-attribution probe measured compilation at 197–424 ms across
 three fresh helper processes, median 262 ms. Instrumented module execution was

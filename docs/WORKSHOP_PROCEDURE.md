@@ -10,6 +10,8 @@ An approved payload test does change user-addressable data. Temporary GPT/ext4 c
 
 ## Sequential procedure
 
+At each decision, read the details and relevant warnings before the choices. Available actions appear once in the menu or directly above the short question; brackets show the initial default. In line mode, a blank Enter accepts that default. In keyboard mode, arrows/Tab change focus, the brackets update, and Enter selects the focused choice. **No or Enter** below means leaving the initial No default selected. The same choices remain available at every display-detail level.
+
 **1. Select the exact target.** Choose an entry from the displayed internal inventory or enter the exact device reference. An inventory row is only a selection aid: the program freshly discovers and compares the selected endpoint before review. It normalizes an established reference, claims its local ownership scope and collects identity and topology. It never chooses a similar disk or supplies a missing NVMe namespace by guesswork. **Change drive** closes the prior target session and creates fresh discovery, logging, report and approval context; unresolved active work prevents switching.
 
 **2. Check the physical label against the identity card.** Verify model, serial/WWN, capacity, OEM label, protocol/transport, medium, logical/physical block sizes and visible protection/security observations. Confirm the card only when it matches. A typed replacement is an expectation to verify, not permission to overwrite measured facts.

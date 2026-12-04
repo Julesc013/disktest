@@ -17,6 +17,12 @@ Repeated Ctrl+C keeps the controls open. Read the status: a host transfer can be
 paused as the same owned worker, a metadata operation may need to reach a
 boundary, and an autonomous firmware self-test may continue inside the drive.
 
+The available choices appear once after that status and any relevant warning,
+above the short question or in its menu. Brackets show the initial default.
+In line mode, a blank Enter uses that default; keyboard arrows/Tab change focus,
+the brackets update, and Enter selects the focused choice. **No or Enter** below
+means leaving the initial No default selected.
+
 **Resume this run** defaults to No. Yes resumes when its current execution
 requirements are satisfied. No or Enter opens **Quit this run?**. Yes there
 ends the run once the required worker state is established; No or Enter returns

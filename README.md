@@ -4,9 +4,9 @@
 
 DiskTest identifies a drive, checks whether it can be tested safely, builds an applicable procedure, and records what actually completed. It combines native Linux storage utilities with explicit target approval, exact byte accounting, and a readable final disposition.
 
-[0.9.0-rc.1 candidate](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.1) · [Stable 0.8.5](https://github.com/Julesc013/disktest/releases/tag/v0.8.5) · [Installation](docs/INSTALLATION.md) · [Support matrix](docs/SUPPORT_MATRIX.md) · [Candidate notes](docs/RELEASE_0.9.0-rc.1.md)
+[DiskTest 0.9.0 RC 2](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.2) · [Stable 0.8.5](https://github.com/Julesc013/disktest/releases/tag/v0.8.5) · [Installation](docs/INSTALLATION.md) · [Support matrix](docs/SUPPORT_MATRIX.md) · [Candidate notes](docs/RELEASE_0.9.0-rc.2.md)
 
-**Status:** **0.9.0-rc.1 is published and its public downloads are independently verified**. Its exact-source automated qualification and download checks are recorded in the [publication report](docs/0.9.0/PUBLICATION-VERIFICATION.md), candidate assets and development checkpoint. Named physical-device and unassisted operator qualification remain open; the candidate does not claim a completed stable 0.9.0 qualification. The published 0.8.5 stable release remains separate. See [qualification status](docs/0.9.0/QUALIFICATION-STATUS.md) for the current gates.
+**Status:** **DiskTest 0.9.0 RC 2 (`0.9.0-rc.2`) is the current candidate.** It separates the visible choices from short questions and bracketed defaults, and refreshes the source-bound terminal examples. Exact-source automated qualification is recorded in the candidate's `VALIDATION.json` and [development checkpoint](docs/WORK_0.9.0.md). Named physical-device and unassisted operator qualification remain open; the candidate does not claim a completed stable 0.9.0 qualification. The published 0.8.5 stable release remains separate. See [qualification status](docs/0.9.0/QUALIFICATION-STATUS.md) for the current gates.
 
 **In 0.9:** source-bound mixed-cause evidence and closure, one bounded recovery policy, explicit native process/custody contracts, fresh keyboard/line decisions, visible Options/Details/Change drive/Help/Quit, result-first output, optional qualification JSON and independent staged installation. The optional Adaptive LSBLK distribution preserves its original runtime and every original member. Logs and reports remain opt-in; saved settings confer no previous authority or coverage.
 
@@ -56,12 +56,12 @@ python3 -I disktest.py --help
 
 ## Install
 
-Download the candidate's `DiskTest-0.9.0-rc.1-python.zip`, `VALIDATION.json` and `SHA256SUMS` from its [exact release tag](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.1). Candidate assets become available only after that exact source passes its publication workflow. With the three files together:
+Download the candidate's `DiskTest-0.9.0-rc.2-python.zip`, `VALIDATION.json` and `SHA256SUMS` from its [exact release tag](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.2). Candidate assets become available only after that exact source passes its publication workflow. With the three files together:
 
 ```sh
 sha256sum -c SHA256SUMS
-unzip DiskTest-0.9.0-rc.1-python.zip
-cd DiskTest-0.9.0-rc.1-python
+unzip DiskTest-0.9.0-rc.2-python.zip
+cd DiskTest-0.9.0-rc.2-python
 python3 -I -S install.py --scope user
 ```
 
@@ -97,7 +97,7 @@ sudo /usr/local/bin/disktest
 2. Select optional logging. If a recent matching run is found in that directory, choose whether to reuse its settings, then review the newly generated procedure.
 3. Confirm the work-order, part, intended-system, and required-coverage checks. **No** also covers a check that is not yet established.
 4. Use visible Options and Details to review settings, coverage and exact commands. Change drive starts a fresh target session. If a scoped continuation is offered, read its cause, changed operations and consequences.
-5. Choose **Yes** to start the displayed procedure, including the stated exception when applicable. **No or Enter does not start work** and asks **Quit this run?**; Yes quits, while No or Enter returns to the decision. Accepting the exception is the Start approval; no second approval or typed reference follows.
+5. Choose **Yes** to start the displayed procedure, including the stated exception when applicable. **No**, the initial default, does not start work and asks **Quit this run?**; Yes quits, while No returns to the decision. Accepting the exception is the Start approval; no second approval or typed reference follows.
 
 To inspect a real target without executing its test procedure, replace both placeholders with verified values:
 
@@ -142,7 +142,9 @@ Sector compatibility depends on the actual Linux endpoint and validated backend.
 | `investigate` / `exceptions` | Review supported fresh evidence or explicitly eligible scoped exceptions |
 | **Escape / Back** | Return one nested level; at root Review remain in Review with no approval |
 
-Keyboard and line modes use the same actions. Use arrows/Tab to focus a visible choice and Enter to select it; typed mnemonics also require Enter. Approval defaults to No, and old queued input/paste cannot approve a later question. `--input-mode line` selects the plain line interface. Only displayed enabled settings are selectable. Logging detail is inactive while logging is off, and test-setting changes invalidate affected approval. No material edit is hidden behind a stale menu number.
+Read the details and relevant warnings before the choices. The available actions appear once, either in the menu or immediately above the short question; the prompt shows the default in brackets. Numbered menus keep their labelled rows instead of repeating every number in the prompt. The same controls remain available in every display-detail level.
+
+Keyboard and line modes use the same actions. In line mode, a blank Enter accepts the bracketed default. In keyboard mode, arrows/Tab change focus, the brackets identify that focused choice, and Enter selects it; typed mnemonics also require Enter. New approval questions start at No, and old queued input/paste cannot approve a later question. References to **No or Enter** in this guide mean the untouched No default, not a choice deliberately focused with the keyboard. `--input-mode line` selects the plain line interface. Only displayed enabled settings are selectable. Logging detail is inactive while logging is off, and test-setting changes invalidate affected approval. No material edit is hidden behind a stale menu number.
 
 Changes are confirmed with their before/after value. Returning restores the parent context. Ordinary prose adapts to 60–100 columns; exact copyable commands preserve bytes and quoting even when a token exceeds that width. The independent LSBLK display is not rewrapped. Optional pauses after completed stages use Enter to continue the already approved procedure.
 
@@ -197,7 +199,7 @@ Separate instances can operate on independent eligible targets. Local leases pro
 | [Support matrix](docs/SUPPORT_MATRIX.md) | Implemented protocols/effects, restrictions and explicitly unimplemented scope |
 | [Performance methodology](docs/PERFORMANCE.md) | Source-bound software latency, CPU and memory comparison; no storage-throughput claim |
 | [Maintenance and qualification roadmap](docs/ROADMAP.md) | Prioritized workshop checks, remaining engineering work and the evidence needed to close each item |
-| [0.9 candidate notes](docs/RELEASE_0.9.0-rc.1.md) | Implemented changes, exact assets and qualification limits |
+| [0.9 candidate notes](docs/RELEASE_0.9.0-rc.2.md) | Implemented changes, exact assets and qualification limits |
 | [Installation](docs/INSTALLATION.md) | Independent products, shell activation, preview, rollback and uninstall |
 | [Qualification reports](docs/QUALIFICATION_REPORT.md) | Opt-in versioned evidence export and delivery boundaries |
 | [0.9 development checkpoint](docs/WORK_0.9.0.md) | Recoverable progress, source-bound checks and remaining gates |

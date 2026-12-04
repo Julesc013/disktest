@@ -1,11 +1,258 @@
 """Semantic UI and exact-command regressions; synthetic targets only."""
 import io
+import fcntl
+import json
 import os
+import pty
+import select
 import shlex
+import signal
+import struct
+import sys
+import termios
+import time
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+from test_foundation import ROOT, dc
+
+
+class QuestionPTY:
+    """Real controlling terminal; only isolated Python UI code is executed."""
+    def __init__(self, test, statements, mode='auto', term='xterm-256color', width=60):
+        self.test, self.buffer, self.reaped = test, b'', False
+        source = '\n'.join([
+            'import importlib.util,sys,termios,json,signal',
+            'spec=importlib.util.spec_from_file_location("ui_fixture",%r)' % str(ROOT / 'disktest.py'),
+            'd=importlib.util.module_from_spec(spec);sys.modules[spec.name]=d;spec.loader.exec_module(d)',
+            'before=termios.tcgetattr(0)',
+            'ui=d.UI("never",input_mode=%r)' % mode,
+            'def stop(sig,frame): raise KeyboardInterrupt("SIGTERM requested an orderly stop")',
+            'signal.signal(signal.SIGTERM,stop)',
+            'try:',
+        ] + [' '+line for line in statements.splitlines()] + [
+            'except d.SessionStopped as exc: print("STOPPED",str(exc),flush=True)',
+            'finally: print("RESTORED",termios.tcgetattr(0)==before,flush=True)',
+        ])
+        self.pid, self.fd = pty.fork()
+        if self.pid == 0:
+            fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack('HHHH', 24, width, 0, 0))
+            os.execve(sys.executable, [sys.executable, '-B', '-c', source], dict(os.environ, TERM=term, NO_COLOR='1'))
+
+    @property
+    def text(self):
+        return self.buffer.decode('utf-8', 'replace')
+
+    def drain(self, seconds=.12):
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            ready, _, _ = select.select([self.fd], [], [], min(.03, max(0, deadline-time.monotonic())))
+            if ready:
+                try:
+                    chunk = os.read(self.fd, 65536)
+                except OSError:
+                    return
+                if not chunk:
+                    return
+                self.buffer += chunk
+
+    def wait(self, token, count=1, seconds=5):
+        deadline = time.monotonic()+seconds
+        while time.monotonic() < deadline:
+            if self.text.count(token) >= count:
+                return
+            self.drain(.04)
+        self.test.fail('Missing %r (%s) in real PTY:\n%s' % (token, count, self.text))
+
+    def send(self, value):
+        os.write(self.fd, value if isinstance(value, bytes) else value.encode('utf-8'))
+
+    def close(self):
+        try:
+            got, _status = os.waitpid(self.pid, os.WNOHANG)
+            if not got:
+                os.kill(self.pid, signal.SIGKILL)
+                os.waitpid(self.pid, 0)
+        except ProcessLookupError:
+            pass
+        os.close(self.fd)
+
+
+class TerminalDecoderTests(unittest.TestCase):
+    def test_split_escape_sequences_are_one_navigation_event(self):
+        for sequence, expected in ((b'\x1b[A', 'previous'), (b'\x1bOB', 'next'), (b'\x1b[Z', 'previous')):
+            decoder = dc.TerminalInputDecoder()
+            events = []
+            for index, byte in enumerate(sequence):
+                events.extend(decoder.feed(bytes([byte]), index * .04))
+            self.assertEqual([event.kind for event in events], [expected])
+
+    def test_lone_escape_and_incomplete_csi_expire_boundedly(self):
+        for sequence, expected in ((b'\x1b', 'escape'), (b'\x1b[', 'discard')):
+            decoder = dc.TerminalInputDecoder()
+            self.assertEqual(decoder.feed(sequence, 0), [])
+            self.assertEqual([event.kind for event in decoder.feed(b'', .3)], [expected])
+
+    def test_fragmented_utf8_survives_and_invalid_utf8_is_not_a_choice(self):
+        decoder = dc.TerminalInputDecoder()
+        encoded = '界'.encode('utf-8')
+        self.assertEqual(decoder.feed(encoded[:1], 0), [])
+        self.assertEqual(decoder.feed(encoded[1:2], .1), [])
+        self.assertEqual(decoder.feed(encoded[2:], .2), [dc.InputEvent('text', '界')])
+        self.assertEqual(decoder.feed(b'\xe7', 1), [])
+        self.assertEqual(decoder.feed(b'', 1.6)[0].kind, 'discard')
+
+    def test_bracketed_paste_is_data_not_enter_events(self):
+        decoder = dc.TerminalInputDecoder()
+        self.assertEqual(decoder.feed(b'\x1b[200~yes\nno', 0), [])
+        self.assertEqual(decoder.feed(b'\x1b[201~', .1), [dc.InputEvent('paste', 'yes\nno')])
+        self.assertEqual(decoder.feed(b'\t', .2), [dc.InputEvent('next')])
+
+    def test_unterminated_paste_is_bounded(self):
+        decoder = dc.TerminalInputDecoder()
+        decoder.feed(b'\x1b[200~' + b'x'*9000, 0)
+        self.assertLessEqual(len(decoder.pending), 8192)
+        self.assertEqual(decoder.feed(b'', 4)[0].kind, 'discard')
+        self.assertFalse(decoder.pasting)
+
+
+class KeyboardQuestions(unittest.TestCase):
+    def start(self, statements, **kwargs):
+        process = QuestionPTY(self, statements, **kwargs)
+        self.addCleanup(process.close)
+        return process
+
+    def test_mnemonic_only_focuses_enter_commits_and_restores_terminal(self):
+        process = self.start('value=ui.question("Start fixture", "no", ("yes","no"), escape_value="stay")\nprint("COMMITTED",value,flush=True)')
+        process.wait('Arrows/Tab')
+        process.send('y')
+        process.wait('> Yes [y] <')
+        self.assertNotIn('COMMITTED', process.text)
+        process.send('\r')
+        process.wait('COMMITTED yes')
+        process.wait('RESTORED True')
+        self.assertNotIn('\x1b[2J', process.text)
+        self.assertNotIn('\x1b[?1049', process.text)
+
+    def test_repeated_enter_and_escape_preserve_protected_review(self):
+        process = self.start('value=ui.question("Start fixture", "no", ("yes","no"), quit_on_no=True, escape_value="stay")\nprint("COMMITTED",value,flush=True)')
+        process.wait('Start fixture')
+        process.send('\r')
+        process.wait('Quit this run?')
+        process.send('\r')
+        process.wait('Start fixture', count=2)
+        process.send(b'\x1b')
+        process.wait('Review remains open')
+        self.assertNotIn('COMMITTED', process.text)
+        process.send(b'\x1b[D')
+        process.wait('> Yes [y] <')
+        process.send('\r')
+        process.wait('COMMITTED yes')
+        process.wait('RESTORED True')
+
+    def test_tab_moves_focus_without_submitting(self):
+        process = self.start('print("COMMITTED",ui.question("Pick fixture", "no", ("yes","no")),flush=True)')
+        process.wait('Arrows/Tab')
+        process.send('\t')
+        process.wait('> Yes [y] <')
+        self.assertNotIn('COMMITTED', process.text)
+        process.send('\r')
+        process.wait('COMMITTED yes')
+
+    def test_bracketed_paste_cannot_approve(self):
+        process = self.start('print("COMMITTED",ui.question("Start fixture", "no", ("yes","no")),flush=True)')
+        process.wait('Arrows/Tab')
+        process.send(b'\x1b[200~yes\r\x1b[201~\r')
+        process.wait('Pasted text cannot select an action')
+        self.assertNotIn('COMMITTED', process.text)
+        process.send('yes\r')
+        process.wait('COMMITTED yes')
+
+    def test_multiple_queued_submissions_are_not_approval(self):
+        process = self.start('print("COMMITTED",ui.question("Start fixture", "no", ("yes","no")),flush=True)')
+        process.wait('Arrows/Tab')
+        process.send('yes\ryes\r')
+        process.wait('Multiple queued submissions discarded')
+        self.assertNotIn('COMMITTED', process.text)
+        process.send('no\r')
+        process.wait('COMMITTED no')
+
+    def test_paste_into_text_field_is_a_draft_until_a_new_enter(self):
+        process = self.start('print("COMMITTED",repr(ui.question("Reference fixture")),flush=True)')
+        process.wait('Reference fixture')
+        process.send(b'\x1b[200~QO 123\x1b[201~\r')
+        process.wait('QO 123')
+        self.assertNotIn('COMMITTED', process.text)
+        process.send('\r')
+        process.wait("COMMITTED 'QO 123'")
+
+    def test_explicit_line_and_unsupported_term_have_no_keyboard_controls(self):
+        for mode, term in (('line', 'xterm-256color'), ('auto', 'dumb')):
+            with self.subTest(mode=mode, term=term):
+                process = self.start('print("COMMITTED",ui.question("Start fixture", "no", ("yes","no")),flush=True)', mode=mode, term=term)
+                process.wait('Start fixture')
+                self.assertNotIn('Arrows', process.text)
+                self.assertNotIn('\x1b', process.text)
+                process.send('no\n')
+                process.wait('COMMITTED no')
+                process.wait('RESTORED True')
+
+    def test_catchable_termination_restores_terminal_without_another_prompt(self):
+        process = self.start('print("COMMITTED",ui.question("Start fixture", "no", ("yes","no")),flush=True)')
+        process.wait('Arrows/Tab')
+        os.kill(process.pid, signal.SIGTERM)
+        process.wait('STOPPED SIGTERM requested an orderly stop')
+        process.wait('RESTORED True')
+        self.assertNotIn('Quit this run?', process.text)
+
+    def test_escape_cancels_nested_draft_and_declines_quit(self):
+        process = self.start('try:\n ui.question("Draft fixture", "kept")\nexcept d.Back:\n print("DRAFT_CANCELLED",flush=True)\nprint("QUIT",ui.question("Quit fixture", "no", ("yes","no"), _quit_confirmation=True),flush=True)')
+        process.wait('Draft fixture')
+        process.send('uncommitted')
+        process.wait('uncommitted')
+        process.send(b'\x1b')
+        process.wait('DRAFT_CANCELLED')
+        process.wait('Quit fixture')
+        process.send(b'\x1b')
+        process.wait('QUIT no')
+        process.wait('RESTORED True')
+
+    def test_resize_retains_history_and_keyboard_mode_without_colour(self):
+        process = self.start('ui.text("KEEP_THIS_DECISION_HISTORY")\nprint("COMMITTED",ui.question("Resize fixture", "no", ("yes","no")),flush=True)', width=100)
+        process.wait('Arrows/Tab')
+        fcntl.ioctl(process.fd, termios.TIOCSWINSZ, struct.pack('HHHH', 24, 60, 0, 0))
+        process.wait('Resize fixture', count=2)
+        process.send('\r')
+        process.wait('COMMITTED no')
+        process.wait('RESTORED True')
+        self.assertIn('KEEP_THIS_DECISION_HISTORY', process.text)
+        self.assertNotIn('\x1b[2J', process.text)
+        self.assertNotIn('\x1b[1;3', process.text)
+
+    def test_raw_eof_stops_without_a_confirmation_and_restores(self):
+        process = self.start('print("COMMITTED",ui.question("Start fixture", "no", ("yes","no")),flush=True)')
+        process.wait('Arrows/Tab')
+        process.send(b'\x04')
+        process.wait('STOPPED Input ended')
+        process.wait('RESTORED True')
+        self.assertNotIn('Quit this run?', process.text)
+
+    def test_fragmented_arrow_and_utf8_work_in_a_real_pty(self):
+        process = self.start('print("ACTION",ui.question("Arrow fixture", "no", ("yes","no")),flush=True)\nprint("TEXT",ui.question("UTF8 fixture"),flush=True)')
+        process.wait('Arrow fixture')
+        for fragment in (b'\x1b', b'[', b'D'):
+            process.send(fragment)
+            process.drain(.03)
+        process.wait('> Yes [y] <')
+        process.send('\r')
+        process.wait('ACTION yes')
+        process.wait('UTF8 fixture')
+        for fragment in (b'\xe7', b'\x95', b'\x8c'):
+            process.send(fragment)
+            process.drain(.03)
+        process.send('\r')
+        process.wait('TEXT 界')
+        process.wait('RESTORED True')
 
 
 class ExactCommands(unittest.TestCase):

@@ -21,7 +21,36 @@ This increment does not implement terminal input or close the UI acceptance gate
 
 ## Next increments
 
-Implement the shared semantic input model and bounded terminal decoder, then
-three visible Options groups, nested navigation, effective settings, explicit
+## Semantic input adapter
+
+The shared code-owned `UIAction` / `UIPanel` projection now drives terminal
+focus and line choices. `--input-mode auto|keyboard|line` is a presentation-only
+setting. Unsupported/noninteractive terminals fall back to line interaction;
+`NO_COLOR` does not disable keyboard navigation. The decoder bounds split
+CSI/SS3 and UTF-8 sequences, bracketed paste, input size and unfinished paste.
+Mnemonics focus only; Enter submits one action. New decisions discard queued
+TTY responses and reset focus. Paste cannot submit a choice. Escaping a draft
+or protected Quit is distinct from submitting a default. The root-review
+caller must explicitly select `escape_value="stay"` in the next increment.
+
+`ControlInput.feed` / `poll` are nonblocking so Runner can retain its selector,
+deadlines and custody. Runner integration deliberately waits for R3-04's
+process-control changes. A local owned prompt region redraws without clearing
+the screen; resize begins a fresh region to retain preceding history. Saved
+terminal attributes are restored on normal, EOF and catchable termination
+paths. No claim is made for SIGKILL or power loss, or for authenticating human
+intent from unbracketed input.
+
+Validation: 21 `test_ui_09.py` methods (including 12 real controlling-PTY
+methods), 21 inherited settings methods, 12 prompt methods and 31 interruption
+methods pass under Python 3.12.16. PTY evidence covers focus-only mnemonics,
+Tab, split arrows/UTF-8, nested/root Escape, protected repeated Enter, paste,
+queued submissions, resize/history, line fallback, EOF and SIGTERM restoration.
+The first false-TTY mock exposed a missing descriptor check; the adapter now
+requires both the stream's TTY report and `os.isatty(fd)` before using the fd.
+
+## Next increments
+
+Implement three visible Options groups, nested navigation, effective settings, explicit
 pre-execution target changes and result-first presentation. Migrate old menu
 fixtures to the visible hierarchy while preserving their safety assertions.

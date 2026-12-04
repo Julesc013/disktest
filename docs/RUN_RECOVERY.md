@@ -96,16 +96,6 @@ an old policy path or weaken the current full-write, full-read or full-compare
 requirements. Restored settings and step selections pass the ordinary typed
 configuration validators. The selected current log path remains current.
 
-Recovery source versions need an explicit compatibility contract, as well as a
-known file schema. The 0.9 migration work supports the current runtime and the
-reviewed 0.8.5 settings shape; unknown older, future or custom source versions
-must be selected afresh. The 0.8.5 input-mode omission maps to Auto, while its
-retry preference keeps its value under the current uniform route/shared
-allowance. Migration restores choices only. See the [live requirement
-map](0.9.0/REQUIREMENT-STATUS.md) and [qualification
-status](0.9.0/QUALIFICATION-STATUS.md) for the integrated implementation and
-exact-source verification state.
-
 The new run obtains fresh observations and command-backend selections. It clears
 old work-order approval, destructive permission, plan approval, exceptions and
 removal/hotplug permission. A physical-label check already completed against the

@@ -3746,7 +3746,7 @@ def owned_group_states(pgid):
 
 
 def supervised_io(label, callback, timeout=30.0, heartbeat=5.0, pass_fds=(),
-                  descriptor_count=0, notice=None):
+                  descriptor_count=0, notice=None, control=None, pause_allowed=None):
     """Run one blocking local-I/O callback in a private, reaped worker.
 
     Values cross a bounded JSON channel; descriptors use SCM_RIGHTS. The callback
@@ -3754,9 +3754,15 @@ def supervised_io(label, callback, timeout=30.0, heartbeat=5.0, pass_fds=(),
     results return (JSON value, fd tuple), with the exact declared descriptor
     count. The main process never treats a deadline/signal as actual quiescence.
     This is an internal operation boundary, not an executable plugin interface.
+    An active read-only observer may supply a parent-side control notification:
+    pause/stop requests reach its native worker before this helper settles.
     """
     if not callable(callback) or type(descriptor_count) is not int or not 0 <= descriptor_count <= 8:
         raise CheckError('Invalid supervised local-I/O contract')
+    if control is not None and not callable(control):
+        raise CheckError('Invalid local-I/O control notification')
+    if pause_allowed is not None and type(pause_allowed) is not bool:
+        raise CheckError('Invalid local-I/O pause capability')
     if (not isinstance(timeout, (int, float)) or isinstance(timeout, bool) or
             not math.isfinite(timeout) or timeout <= 0 or
             not isinstance(heartbeat, (int, float)) or isinstance(heartbeat, bool) or
@@ -3787,16 +3793,39 @@ def supervised_io(label, callback, timeout=30.0, heartbeat=5.0, pass_fds=(),
     response_length = None
     eof = False
     failure = None
+    control_errors = []
     started = last_notice = time.monotonic()
     stop_at = None
     max_message = 2 * MIB
     notify = notice or EvidenceLog._io_notice
+    def can_pause():
+        return sys.stdin.isatty() if pause_allowed is None else pause_allowed
     def announce(message):
         notify(safe_text(label) + ': ' + message)
+    def notify_control(event):
+        nonlocal failure
+        if control is None:
+            return
+        try:
+            control(event)
+        except BaseException as exc:
+            # A notification defect cannot abandon the observation worker.
+            # Preserve any earlier stop while proceeding with its settlement.
+            item = {'event': event, 'exception_type': type(exc).__name__,
+                    'message': safe_text(str(exc))[:1024]}
+            if item not in control_errors and len(control_errors) < 8:
+                control_errors.append(item)
+            if failure is None:
+                failure = SupervisionError('Local observation control notification failed',
+                                           {'observer_control_errors': list(control_errors)})
+            else:
+                failure.stop_details = dict(getattr(failure, 'stop_details', {}),
+                                            observer_control_errors=list(control_errors))
     def request_stop():
         nonlocal stop_at
         if stop_at is None:
             stop_at = time.monotonic()
+            notify_control('stop')
             try:
                 os.kill(pid, signal.SIGTERM)
             except ProcessLookupError:
@@ -3821,7 +3850,7 @@ def supervised_io(label, callback, timeout=30.0, heartbeat=5.0, pass_fds=(),
     try:
         for sig in (signal.SIGTERM, signal.SIGHUP):
             signal.signal(sig, requested)
-        if pending[0] is not None and (pending[0] != signal.SIGINT or not sys.stdin.isatty()):
+        if pending[0] is not None and (pending[0] != signal.SIGINT or not can_pause()):
             raise SessionStopped(signal.Signals(pending[0]).name + ' requested an orderly stop before local-I/O launch')
         parent, child = socket.socketpair()
         pid = os.fork()
@@ -3881,8 +3910,9 @@ def supervised_io(label, callback, timeout=30.0, heartbeat=5.0, pass_fds=(),
             now = time.monotonic()
             if pending[0] is not None:
                 signum, pending[0] = pending[0], None
-                if signum == signal.SIGINT and sys.stdin.isatty() and failure is None:
+                if signum == signal.SIGINT and can_pause() and failure is None:
                     globals()['LOCAL_IO_PAUSE_REQUESTED'] = True
+                    notify_control('pause')
                     announce('pause requested; this local operation must reach its boundary first')
                 else:
                     if not isinstance(failure, SessionStopped):
@@ -3893,6 +3923,10 @@ def supervised_io(label, callback, timeout=30.0, heartbeat=5.0, pass_fds=(),
             if failure is None and now - started >= timeout:
                 failure = CheckError('%s exceeded %.1fs; no result/completion is credited' % (safe_text(label), timeout))
                 request_stop()
+            if failure is not None and stop_at is None:
+                request_stop()
+            if stop_at is not None:
+                notify_control('settling')
             if stop_at is not None and now - stop_at >= 2:
                 try:
                     os.killpg(pid, signal.SIGKILL)
@@ -3987,6 +4021,7 @@ def supervised_io(label, callback, timeout=30.0, heartbeat=5.0, pass_fds=(),
                 waited = last = time.monotonic()
                 while not poll_exit():
                     now = time.monotonic()
+                    notify_control('settling')
                     if now - waited >= 2:
                         try:
                             os.killpg(pid, signal.SIGKILL)
@@ -3999,6 +4034,7 @@ def supervised_io(label, callback, timeout=30.0, heartbeat=5.0, pass_fds=(),
             except OSError:
                 # Failure to establish worker quiescence is never a safe release.
                 while not poll_exit():
+                    notify_control('settling')
                     EvidenceLog._io_notice(safe_text(label) + ': cannot establish local worker exit; ownership retained')
                     time.sleep(min(heartbeat, 1.0))
         if selector is not None:
@@ -4057,6 +4093,8 @@ class Runner:
         self.last_result = None
         self.capture_limit = 16 * MIB
         self.active = None
+        self._active_observer_control = None
+        self._active_observer_can_pause = False
         self.audit_output = 'normal'
         self.pending_diagnostics = []
         self.last_visible_argv = None
@@ -4246,6 +4284,9 @@ class Runner:
             raise CheckError('Nested local I/O requires an explicit read-only monitoring boundary')
         if self.simulated:
             return callback()
+        owner = self.active if allow_active else None
+        if owner is not None and not callable(self._active_observer_control):
+            raise SupervisionError('Active observation lacks its native control contract')
         def notice(message):
             quiet = self.ui.quiet_depth
             self.ui.quiet_depth = 0
@@ -4254,12 +4295,22 @@ class Runner:
             finally:
                 self.ui.quiet_depth = quiet
         try:
-            return supervised_io(label, callback, timeout=timeout,
-                                 heartbeat=min(max(self.heartbeat, 0.1), 5.0),
-                                 pass_fds=tuple(self.pass_fds) + tuple(pass_fds),
-                                 descriptor_count=descriptor_count, notice=notice)
+            options = dict(timeout=timeout, heartbeat=min(max(self.heartbeat, 0.1), 5.0),
+                           pass_fds=tuple(self.pass_fds) + tuple(pass_fds),
+                           descriptor_count=descriptor_count, notice=notice)
+            if owner is not None:
+                options['control'] = self._active_observer_control
+                options['pause_allowed'] = self._active_observer_can_pause
+            return supervised_io(label, callback, **options)
         except SessionStopped as exc:
             self.stop_reason = str(exc)
+            raise
+        except (TargetStateStop, SupervisionError, Cancelled):
+            raise
+        except (CheckError, OSError, UnicodeError) as exc:
+            if allow_active:
+                raise TargetStateStop('observer-unavailable', str(exc),
+                    dict(getattr(exc, 'stop_details', {}), exception_type=type(exc).__name__)) from exc
             raise
 
     def display_native(self, argv, requested=True):
@@ -4700,9 +4751,38 @@ class Runner:
             self.state = 'skip requested' if skipped else 'cancelling'
             self.ui.say(('Skip' if skipped else 'Cancel') + ' requested; waiting for actual worker exit. Ownership retained; partial work is not a pass.', 'WARN')
 
+        def observation_control(event):
+            # A local required observer may still be settling. Keep one native
+            # stop clock and pause accounting while its parent forwards control
+            # requests; no renderer or new command is involved here.
+            nonlocal pause_pending, ever_paused, interrupted, stopping, sent_term, sent_kill
+            now = time.monotonic()
+            if event == 'pause' and stopping is None:
+                pause_pending = ever_paused = True
+                if pause_capable:
+                    signal_child(signal.SIGSTOP)
+                    self.state = 'pause requested'
+                return
+            if event == 'stop':
+                interrupted = True
+                finish_pause(now)
+                if stopping is None:
+                    stopping = now
+                    signal_child(signal.SIGINT)
+                    signal_child(signal.SIGCONT)
+                self.state = 'stop pending'
+            if stopping is not None:
+                if now - stopping >= self.cancel_grace and not sent_term:
+                    sent_term = True
+                    signal_child(signal.SIGTERM)
+                    signal_child(signal.SIGCONT)
+                if now - stopping >= self.kill_grace and not sent_kill:
+                    sent_kill = True
+                    signal_child(signal.SIGKILL)
+
         def finish_after_failure():
             """Drain/reap even when selector creation or audit output failed."""
-            stop_started = time.monotonic()
+            stop_started = stopping if stopping is not None else time.monotonic()
             signal_child(signal.SIGINT)
             signal_child(signal.SIGCONT)
             pipes = []
@@ -4715,7 +4795,7 @@ class Runner:
                         secondary(exc, 'prepare-output-drain')
                         with contextlib.suppress(OSError, ValueError):
                             pipe.close()
-            term_sent = kill_sent = False
+            term_sent, kill_sent = sent_term, sent_kill
             disabled_capture = set()
             last_notice = stop_started
             while True:
@@ -4792,6 +4872,8 @@ class Runner:
                                     stderr=subprocess.PIPE, env=env, shell=False,
                                     start_new_session=True, pass_fds=tuple(self.pass_fds))
             self.active = proc
+            self._active_observer_control = observation_control
+            self._active_observer_can_pause = stdin_fd is not None
             self.state = 'running'
             sel = selectors.DefaultSelector()
             sel.register(proc.stdout, selectors.EVENT_READ, 'stdout')
@@ -5014,6 +5096,8 @@ class Runner:
             # Both normal completion and failure cleanup reach this boundary
             # only after actual wait/reap and complete supported-group exit.
             self.active = None
+            self._active_observer_control = None
+            self._active_observer_can_pause = False
             if menu_quiet is not None:
                 self.ui.quiet_depth = menu_quiet
             self.state = 'quiescent'

@@ -262,6 +262,9 @@ class LocalIOSupervision071(unittest.TestCase):
         runner = fixture_runner(dc, dc.UI('never', io.StringIO()))
         token = object()
         runner.active = token
+        # This synthetic active record has no process. Production run() binds
+        # its real control callback before allowing an active observation.
+        runner._active_observer_control = lambda event: None
         runner.state = 'running'
         with self.assertRaisesRegex(dc.CheckError, 'Nested local I/O'):
             runner.local_io('not an observation', lambda: 1)

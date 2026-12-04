@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import signal
+import sys
 import tempfile
 import time
 import unittest
@@ -17,9 +18,44 @@ from unittest import mock
 
 from test_foundation import dc
 from test_native_runtime_090 import required_engine, reads, direct_target_open
+from runner_fixtures import fixture_runner
 
 
 class ActiveObservation090Tests(unittest.TestCase):
+    def test_native_escalation_clock_does_not_restart_after_helper_returns(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            marker = Path(temporary) / 'ready'
+            runner = fixture_runner(dc, dc.UI('never', io.StringIO()), heartbeat=.1)
+            runner.tick_interval = .02
+            runner.cancel_grace, runner.kill_grace = .1, .5
+            requests, worker = [], []
+            killpg = os.killpg
+            def signal_owned(pid, signum):
+                if worker and pid == worker[0] and signum in (signal.SIGINT, signal.SIGTERM, signal.SIGKILL):
+                    requests.append((signum, time.monotonic()))
+                return killpg(pid, signum)
+            def observe():
+                if marker.exists():
+                    worker.append(runner.active_pid)
+                    def delayed():
+                        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+                        time.sleep(.45)
+                        return True
+                    runner.local_io('Delayed observer', delayed, timeout=.05, allow_active=True)
+            runner.tick_check = observe
+            code = ('import signal,time,pathlib; signal.signal(signal.SIGINT,signal.SIG_IGN); '
+                    'signal.signal(signal.SIGTERM,signal.SIG_IGN); pathlib.Path(%r).write_text("ready"); time.sleep(20)' % str(marker))
+            with mock.patch.object(dc.os, 'killpg', side_effect=signal_owned), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(dc.TargetStateStop) as caught:
+                    runner.run([sys.executable, '-c', code], timeout=3)
+            self.assertEqual(len(worker), 1)
+            first = next(at for signum, at in requests if signum == signal.SIGINT)
+            killed = next(at for signum, at in requests if signum == signal.SIGKILL)
+            self.assertLess(killed - first, .8, 'observer settlement must not restart the original 0.5s escalation clock')
+            self.assertEqual(caught.exception.command_result.returncode, -signal.SIGKILL)
+            self.assertEqual(caught.exception.stop_kind, 'observer-unavailable')
+
     def exercise(self, event):
         runner = dc.Runner(dc.UI('never', io.StringIO()), heartbeat=.1)
         fio = required_engine(runner, 'libaio')
@@ -33,9 +69,9 @@ class ActiveObservation090Tests(unittest.TestCase):
                 runner.pass_fds = [descriptor]
                 runner.tick_interval = .02
                 runner.cancel_grace, runner.kill_grace = .05, .15
-                runner.interactive = True
+                runner.interactive = event != 'interrupt-unattended'
                 runner.pause_mode = 'worker'
-                runner._interactive_input = lambda: input_read
+                runner._interactive_input = lambda: None if event == 'interrupt-unattended' else input_read
                 device = dc.Device(path='/SYNTHETIC', size=512 * 1024, logical=4096,
                                    physical=4096, media='ssd', protocol='nvme')
                 config = dc.Config(tool_features={'fio_engines': ['psync', 'libaio']})
@@ -59,7 +95,7 @@ class ActiveObservation090Tests(unittest.TestCase):
                             # not wait for this helper to finish.
                             signal.signal(signal.SIGTERM, signal.SIG_IGN)
                             before = reads(native_pid)
-                            if event == 'pause':
+                            if event in ('pause', 'interrupt-unattended'):
                                 os.kill(controller, signal.SIGINT)
                             elif event == 'terminate':
                                 os.kill(controller, signal.SIGTERM)
@@ -103,7 +139,7 @@ class ActiveObservation090Tests(unittest.TestCase):
                     self.assertEqual(proof['native_states'], [],
                                      'native work must stop before delayed observer settlement: %r' % proof)
                     self.assertEqual(result.stop_kind, 'observer-unavailable' if event == 'timeout' else 'operator-interruption')
-                    if event == 'terminate':
+                    if event in ('terminate', 'interrupt-unattended'):
                         self.assertIsInstance(caught, dc.SessionStopped)
                 self.assertTrue(result.interrupted)
                 self.assertEqual(result.actor_state, 'terminated')
@@ -122,6 +158,9 @@ class ActiveObservation090Tests(unittest.TestCase):
 
     def test_pause_reaches_native_before_observer_returns(self):
         self.exercise('pause')
+
+    def test_sigint_without_active_input_stops_native_even_on_a_tty(self):
+        self.exercise('interrupt-unattended')
 
 
 if __name__ == '__main__':

@@ -1,24 +1,38 @@
 # DiskTest 0.9.0 candidate qualification status
 
-Updated 4 December 2026 (AEDT). Candidate identity: **0.9.0-rc.1**. The final local integrated software checks passed at commit `300057205fbaafbd04225aed2aa7f2b2d2b7fb8a`, runtime SHA-256 `ce840803ca88d1757f99c7f19de1782fc64bf2d0396de3d81032a0d0a5d61d42`. Remote canonical commit `9821a509ade5c191052635f60ecda298a1d294ab` was verified to have the same complete Git tree. The [local qualification summary](receipts/final-local-software-qualification.json) retains the executed outcomes, input maps and original receipt hashes.
+Updated **4 December 2026 (AEDT)** after public-download verification. **0.9.0-rc.1 is published**, with exact source `257e718aa019cae839d88c14adf098da449c8e70` and runtime SHA-256 `ce840803ca88d1757f99c7f19de1782fc64bf2d0396de3d81032a0d0a5d61d42`. The [publication report](PUBLICATION-VERIFICATION.md) and [independent verification receipt](receipts/publication-verification.json) record actual release, tag, download and product-routing checks.
 
-This page distinguishes the dated local checkpoint from final publication. After publication, the attached **`VALIDATION.json`** is the authoritative DiskTest software completion record; the independent companion uses **`COMPANION_VALIDATION.json`**. Read their exact source/interpreter/package identities and verify the public assets and checksums. A local pass, version string, source archive or screenshot cannot establish an unperformed release, physical or operator check. Historical planning/audit receipts retain their original source and scope.
+The published [VALIDATION.json](https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.1/VALIDATION.json) is the authoritative final DiskTest software record; the companion has its own [COMPANION_VALIDATION.json](https://github.com/Julesc013/disktest/releases/download/adaptive-lsblk-v2.0.0/COMPANION_VALIDATION.json). Both were downloaded, checked against their public checksums, and independently revalidated against exact source. A later documentation commit does not alter the immutable published package or transfer its qualification to modified runtime code. Historical preparation and failed receipts retain their original identities.
 
 ## Current gates
 
-| Gate | Status at this checkpoint | Required closure |
+| Gate | Verified status | Continuing boundary |
 | --- | --- | --- |
-| G0 — Intake | Complete | Original documents, amendments, source refs and frozen companion identities reconciled; development on dev with recoverable commits |
-| G1 — Core correctness | Passed in the complete current local suite | Publication-source validation must retain mixed-cause, closure, process/custody, typed-stop and terminal-accounting positive and disqualifying outcomes |
-| G2 — Core behavior | Passed in the complete current local suite | Publication-source validation must retain strict completion provenance, all-route recovery, saved-settings migration and policy/adapter/remedy outcomes |
-| G3 — Interface and installation | Local suite, source-bound gallery and independent companion checks passed | Publication-source validation must retain PTY/shell/installer, ownership, permission/conflict rollback, command semantics and readable-output evidence |
-| G4 — Candidate software | Local preparation passed; final completion is receipt-gated | Actual publication-source Python 3.8/3.12/3.15 suite, CLI, native regular-file harness, extracted packages, current captures and paired software measurements in `VALIDATION.json` |
+| G0 — Intake | Complete | Actual refs and original requirements reconciled; recoverable development history preserved |
+| G1 — Core correctness | Passed at exact publication source | Mixed-cause, closure, custody, typed-stop and terminal-accounting outcomes retained on all three interpreters |
+| G2 — Core behavior | Passed at exact publication source | Strict completion provenance, recovery, settings migration and policy/adapter/remedy outcomes retained |
+| G3 — Interface and installation | Passed at exact publication source | Actual PTY/shell/installer and product tests, current source-bound gallery, separate ownership and rollback checks retained |
+| G4 — Candidate software | **Complete for 0.9.0-rc.1** | Actual 3.8.18/3.12.16/3.15.2 suites/CLI, native regular-file checks, extracted packages and paired measurements are in the public attachment |
 | G5 — Named hardware and operators | **Open and unperformed** | Authorized expendable targets on named benches plus recorded unassisted operator tasks appropriate to the intended claims |
-| G6 — Publication | No publication pass is asserted by this local checkpoint | Exact validated source, immutable candidate/product tags, coherent assets/receipts, verified public downloads and latest-product routing |
+| G6 — Candidate publication | **Complete and independently verified** | Exact source/tags/assets/receipts, public downloaded bytes, package reproduction and unchanged latest-stable routing checked; stable 0.9.0 promotion remains pending |
 
-The release workflows enforce the final interpreter matrix, package and native checks. The local CPython 3.12.16 run and historical focused 3.8 receipts do not assert that the publication-source CI jobs already ran. Preparation receipts from another source, source-tree-only checks and compatibility parsing cannot substitute for actual execution. Current integration details and the next action are in [WORK_0.9.0.md](../WORK_0.9.0.md).
+## Final publication-source evidence
 
-## Executed local evidence
+| Check | Verified result | Scope |
+| --- | --- | --- |
+| Complete suite | **1,755 methods passed on each of CPython 3.8.18, 3.12.16 and 3.15.2**; zero failures/errors/skips and unchanged inputs | Same declared method catalog executed independently on three interpreters |
+| Synthetic CLI | **43/43 scenarios on each interpreter** | Actual processes and synthetic hardware; no physical commands |
+| Native harness | **61 checks, 68 command executions**, no unavailable prerequisite | Actual native commands on disposable regular files, with executable hashes and outputs retained |
+| Extracted packages | **3,821 checks on each interpreter**, **674 payload files** verified | Exact release package integrity and safe CLI execution |
+| Independent public download | Exact independent rebuild and receipt validation; a fresh **3,821-check** extracted-package run passed on CPython 3.12.16 | Actual public ZIP and attachments, separately retrieved after publication |
+| Independent companion | **120/120 methods** on CPython 3.12.16, zero failures/errors/skips, unchanged inputs | Public archives independently rebuilt; original ZIP and all 30 members byte-exact |
+| Product routing | Both published tags at `257e718`; latest stable remains **v0.8.5** | Candidate remains prerelease; companion retains its separate product/version |
+
+See the publication report for exact asset hashes, workflow links, full receipt references, measured overhead and verification distinctions. Counts from different harnesses overlap and must not be added as independent tests. The 65-session/157-image gallery is retained source-bound terminal evidence, not a human usability trial.
+
+## Historical local preparation evidence
+
+The following local results predate publication. They remain useful preparation evidence at `300057205fbaafbd04225aed2aa7f2b2d2b7fb8a`; its complete tree was verified equivalent to canonical remote `9821a509ade5c191052635f60ecda298a1d294ab`. The final release-source records above supersede their pending publication status, not their measured outcomes.
 
 | Check | Recorded outcome | Boundary |
 | --- | --- | --- |
@@ -42,6 +56,6 @@ For operator qualification, record representative users performing target select
 
 ## Release disposition
 
-After the publication-source G1–G4 checks pass, the authorized delivery is an explicitly versioned **software prerelease**, with G5 still open. The candidate publication branch is `release/disktest-0.9.0-rc.1`; the tag is `v0.9.0-rc.1`, and `make_latest=false` preserves the existing stable release. Stable 0.9.0 promotion must not silently turn an unperformed G5 task into a pass or merge into automatic stable publication prematurely. This local record makes no stable 0.9.0 completion claim.
+The authorized **software prerelease is delivered and verified** with G5 explicitly open. Its branch is `release/disktest-0.9.0-rc.1`, its immutable tag is `v0.9.0-rc.1`, and the publisher used `make_latest=false`. Latest stable remains 0.8.5. Stable 0.9.0 promotion must wait for the applicable external qualification and validation of the distinct stable source; do not merge into automatic stable publication prematurely.
 
-Adaptive LSBLK has an independent distribution identity, exact frozen original bytes, product-specific qualification and `adaptive-lsblk-v2.0.0`. Its publication cannot select a DiskTest asset, change DiskTest's runtime version, update an externally owned provider, or replace the repository's latest stable release.
+Adaptive LSBLK is also published and verified with its independent distribution identity and tag `adaptive-lsblk-v2.0.0`. Its exact original runtime/archive/member bytes remain intact. It does not replace DiskTest assets or latest-stable routing. All actual downloads and source identities are recorded in the [publication report](PUBLICATION-VERIFICATION.md).

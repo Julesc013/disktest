@@ -1,0 +1,154 @@
+{
+  "schema": 1,
+  "document_type": "post_publication_verification",
+  "checked_utc": "2026-12-04T06:57:32.337357+00:00",
+  "status": "passed",
+  "repository": "Julesc013/disktest",
+  "version": "0.9.0-rc.1",
+  "source_commit": "257e718aa019cae839d88c14adf098da449c8e70",
+  "source_tree": "ca0db26deec018fd2236ea23132e4496171a7b1a",
+  "runtime_sha256": "ce840803ca88d1757f99c7f19de1782fc64bf2d0396de3d81032a0d0a5d61d42",
+  "release_url": "https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.1",
+  "published_at_utc": "2026-12-04T06:49:43Z",
+  "release_id": 468787807,
+  "tag": "v0.9.0-rc.1",
+  "tag_commit": "257e718aa019cae839d88c14adf098da449c8e70",
+  "prerelease": true,
+  "workflow_url": "https://github.com/Julesc013/disktest/actions/runs/47283440728",
+  "workflow_conclusion": "success",
+  "publication_action": "published_verified",
+  "source_branch": "release/disktest-0.9.0-rc.1",
+  "make_latest": false,
+  "stable_latest": {
+    "id": 468526072,
+    "tag": "v0.8.5",
+    "commit": "bb5dda89f516231fb27edff3dd56f7c3e63a52c2"
+  },
+  "downloaded_assets": {
+    "DiskTest-0.9.0-rc.1-python.zip": {
+      "url": "https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.1/DiskTest-0.9.0-rc.1-python.zip",
+      "bytes": 28154150,
+      "sha256": "ecdcf02fdf6260d3d593833d70988aa80c25083ff066c446942f3564bf4c6366"
+    },
+    "VALIDATION.json": {
+      "url": "https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.1/VALIDATION.json",
+      "bytes": 3718780,
+      "sha256": "52f5614a92ed16bc3287a7a003c8c5e015fdb113bf04bc105331a7cfff6930b9"
+    },
+    "SHA256SUMS": {
+      "url": "https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.1/SHA256SUMS",
+      "bytes": 179,
+      "sha256": "d4e7e5f8e09ec84a8f465be4adc5e55b37975803c9202aaf4d965a97980d12c6"
+    }
+  },
+  "independent_checks": {
+    "public_asset_hashes_equal_github_metadata": true,
+    "checksums_bind_exact_zip_and_validation": true,
+    "public_archive_equals_independent_build_of_release_commit": true,
+    "embedded_interpreter_receipts_revalidated_against_exact_source_catalog": true,
+    "archive_crc_and_safe_paths": true,
+    "extracted_package_fresh_verification": true,
+    "tag_and_release_target_equal_validated_source": true,
+    "stable_latest_preserved": true
+  },
+  "published_interpreter_evidence": {
+    "3.8": {
+      "python_version": "3.8.18",
+      "test_methods_run": 1755,
+      "test_outcome_counts": {
+        "passed": 1755
+      },
+      "failure_entries": 0,
+      "error_entries": 0,
+      "skips": [],
+      "source_tests_and_fixtures_unchanged": true,
+      "duration_seconds": 150.892,
+      "cli_scenarios": 43,
+      "cli_status": "passed",
+      "package_check_count": 3821,
+      "package_status": "passed",
+      "package_checksums": "verified 674 payload files"
+    },
+    "3.12": {
+      "python_version": "3.12.16",
+      "test_methods_run": 1755,
+      "test_outcome_counts": {
+        "passed": 1755
+      },
+      "failure_entries": 0,
+      "error_entries": 0,
+      "skips": [],
+      "source_tests_and_fixtures_unchanged": true,
+      "duration_seconds": 139.872,
+      "cli_scenarios": 43,
+      "cli_status": "passed",
+      "package_check_count": 3821,
+      "package_status": "passed",
+      "package_checksums": "verified 674 payload files"
+    },
+    "3.15": {
+      "python_version": "3.15.2",
+      "test_methods_run": 1755,
+      "test_outcome_counts": {
+        "passed": 1755
+      },
+      "failure_entries": 0,
+      "error_entries": 0,
+      "skips": [],
+      "source_tests_and_fixtures_unchanged": true,
+      "duration_seconds": 140.869,
+      "cli_scenarios": 43,
+      "cli_status": "passed",
+      "package_check_count": 3821,
+      "package_status": "passed",
+      "package_checksums": "verified 674 payload files"
+    }
+  },
+  "native_regular_files": {
+    "status": "passed",
+    "python_version": "3.12.16",
+    "source_unchanged": true,
+    "harness_unchanged": true,
+    "native_executables_unchanged": true,
+    "unavailable": [],
+    "checks": 61,
+    "commands": 68
+  },
+  "fresh_downloaded_package": {
+    "release": "0.9.0-rc.1",
+    "status": "passed",
+    "runtime_sha256": "ce840803ca88d1757f99c7f19de1782fc64bf2d0396de3d81032a0d0a5d61d42",
+    "utc": "2026-12-04T06:55:56+00:00",
+    "python_version": "3.12.16",
+    "check_count": 3821,
+    "checksums": "verified 674 payload files",
+    "suite_receipt": {
+      "sha256": "8aca240cf38837bff9b5cd4c7e78c78d52c24979205cc0949b8e489510d77197",
+      "python_version": "3.12.16",
+      "test_methods_run": 1755,
+      "skips": []
+    },
+    "physical_qualification_performed": false,
+    "scope": "Current files, anonymized fixture integrity and synthetic executable checks; no physical target or hardware qualification"
+  },
+  "fresh_verifier_receipt": {
+    "path": "public-download-package-verification.json",
+    "sha256": "592642b666f39dafb8ac5aaae7ab9a93e57aa1d4562fd3b03e8d1d0a997ea287"
+  },
+  "companion_receipt": {
+    "path": "companion-publication-verification.json",
+    "sha256": "f094755c8c01919379186ed73940fca9d2161a87ba3416a4234633d1f4f14893"
+  },
+  "physical_qualification_performed": false,
+  "unassisted_operator_qualification_performed": false,
+  "remaining_gate": "G5 named hardware and unassisted operator qualification; stable 0.9.0 promotion not performed",
+  "scope": "Independent public-asset retrieval, exact-source reproduction and receipt validation, plus fresh synthetic verification of the extracted published package. CI results are retained published evidence, not a newly repeated full suite.",
+  "fresh_installer_smoke": {
+    "path": "public-download-install-smoke.json",
+    "sha256": "88b7f051a3d4a2d583fff9ad5a4a18b43cb88c19f2e7cb0b40151e314d4030ad",
+    "status": "passed",
+    "actual_commands": 6,
+    "scope": "Disposable custom prefix only; no shell startup edits, sudo, native physical disk commands or system/user installation. Installed command runs only version and synthetic plan-only scenario.",
+    "previous_audit_harness_error_retained": true
+  }
+}

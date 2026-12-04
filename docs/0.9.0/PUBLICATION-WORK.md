@@ -1,5 +1,13 @@
 # Product publication implementation checkpoint
 
+## Current result — 4 December 2026
+
+Both product publication workflows completed successfully from `257e718aa019cae839d88c14adf098da449c8e70`. DiskTest **0.9.0-rc.1** and **Adaptive LSBLK 2.0.0** are public. Independent download, exact-source reproduction, embedded-receipt, extracted-package and latest-product checks passed. See [PUBLICATION-VERIFICATION.md](PUBLICATION-VERIFICATION.md) and its committed receipts for exact URLs, hashes, counts and boundaries. G4 and candidate G6 are complete; G5 remains open. Release assets/tags stay immutable while documentation recovery continues on dev.
+
+## Historical implementation checkpoints
+
+The following notes retain their original preparation state. Statements that publication was pending describe those earlier checkpoints; they are superseded by the actual verified result above.
+
 The runtime and installer source must be bound to the same candidate test receipt. `run_suite_08.py` now records the top-level installer hash, and assembly, qualification and extracted-package verification reject missing/stale support-source identity. The standalone DiskTest package includes its installer while continuing to exclude the optional companion payload.
 
 The existing immutable draft publication transaction is shared by product-specific routes. Stable DiskTest still requires exact `main`. A semantic prerelease requires its exact `release/disktest-VERSION` branch, explicit prerelease metadata and `make_latest=false`. Adaptive LSBLK requires its separate product tag/branch and can never become the repository's latest release. Existing tag, metadata and asset collisions remain errors; no replacement or tag movement was added.

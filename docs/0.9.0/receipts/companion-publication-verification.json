@@ -1,0 +1,123 @@
+{
+  "schema": 1,
+  "check": "independent_public_companion_assets",
+  "checked_utc": "2026-12-04T06:55:09.856726+00:00",
+  "source_commit": "257e718aa019cae839d88c14adf098da449c8e70",
+  "release_url": "https://github.com/Julesc013/disktest/releases/tag/adaptive-lsblk-v2.0.0",
+  "workflow_url": "https://github.com/Julesc013/disktest/actions/runs/47283443932",
+  "job_url": "https://github.com/Julesc013/disktest/actions/runs/47283443932/job/144874316084",
+  "status": "passed",
+  "assets": {
+    "Adaptive-LSBLK-2.0.0-installer.zip": {
+      "bytes": 271321,
+      "sha256": "f2c7087baecc124f5d8b8036f136f924517b289a34411a3a35448b214a36b574"
+    },
+    "COMPANION_VALIDATION.json": {
+      "bytes": 30153,
+      "sha256": "16e6615a87318d40e0e2f304c5234bd0f249424f351b636161d333852fde6c66"
+    },
+    "SHA256SUMS": {
+      "bytes": 278,
+      "sha256": "a77c3290833dbfc250564d54b6eaf78a6e836589a47c5543c39bbf28e38bb3f6"
+    },
+    "lsblk-auto-2.0.zip": {
+      "bytes": 207518,
+      "sha256": "7f82119bb3205ba2aec1347e3e357f8c99d2eae5e7a885449b75d1fc0a32c367"
+    }
+  },
+  "checks": {
+    "exact_source_local_publication_preflight": true,
+    "downloaded_archives_equal_rebuild": true,
+    "downloaded_receipt_source_and_catalog_valid": true,
+    "checksums_bind_exact_three_payloads": true,
+    "original_archive_equals_user_handoff": true,
+    "all_30_members_match_committed_identity_catalog": true,
+    "support_contains_identical_original_archive": true,
+    "support_manifest_payload_hashes_match": true
+  },
+  "qualification": {
+    "status": "passed",
+    "commit": "257e718aa019cae839d88c14adf098da449c8e70",
+    "test_methods_run": 120,
+    "python_version": "3.12.16",
+    "duration_seconds": 15.997,
+    "source_unchanged": true,
+    "failure_entries": 0,
+    "error_entries": 0,
+    "skips": []
+  },
+  "test_outcome_counts": {
+    "passed": 120
+  },
+  "manifest": {
+    "commit": "257e718aa019cae839d88c14adf098da449c8e70",
+    "files": [
+      {
+        "bytes": 1161,
+        "path": "README.md",
+        "sha256": "e71c69d24f607a14288884cf8f12fc781ec7fc3a71e9a2c3e8e66182ce76c0fa"
+      },
+      {
+        "bytes": 5402,
+        "path": "companions/adaptive-lsblk-2.0.0.json",
+        "sha256": "43b6e23e3faebfaa40c092d8d4438b96bd80e09e6ecff24521cb6819848e3d75"
+      },
+      {
+        "bytes": 207518,
+        "path": "companions/lsblk-auto-2.0.zip",
+        "sha256": "7f82119bb3205ba2aec1347e3e357f8c99d2eae5e7a885449b75d1fc0a32c367"
+      },
+      {
+        "bytes": 9236,
+        "path": "docs/INSTALLATION.md",
+        "sha256": "75565a0c49461f5615ad9dbc55ddd1107da048602e688017ba0051ce4b653c67"
+      },
+      {
+        "bytes": 44831,
+        "path": "install.py",
+        "sha256": "2ab80c57a0f798f826fda482a66fdff34d682c7034d4a3ef84a2e9daf055a67b"
+      }
+    ],
+    "make_latest": false,
+    "original_archive_sha256": "7f82119bb3205ba2aec1347e3e357f8c99d2eae5e7a885449b75d1fc0a32c367",
+    "original_member_count": 30,
+    "package_version": "2.0.0",
+    "product": "adaptive-lsblk",
+    "runtime_sha256": "7353784acbc85ce30788566a76e894ba18839371aa3825c3ba74110a260803ad",
+    "runtime_version": "2.0",
+    "schema": 1,
+    "scope": "Independent installer support around the unchanged original companion archive",
+    "tag": "adaptive-lsblk-v2.0.0",
+    "tree": "ca0db26deec018fd2236ea23132e4496171a7b1a"
+  },
+  "workflow_log_evidence": {
+    "job_id": 144874316084,
+    "workflow_id": 47283443932,
+    "conclusion": "success",
+    "source_commit": "257e718aa019cae839d88c14adf098da449c8e70",
+    "publication_action": "published_verified",
+    "make_latest": false,
+    "test_methods": 120,
+    "status": "OK",
+    "excerpt_sha256": "a3b1401c61d408b2793724b32f25f17c827730e9735b37ea19b4683424c6d122",
+    "excerpt": [
+      "2026-12-04T06:42:52.9054733Z 257e718aa019cae839d88c14adf098da449c8e70",
+      "2026-12-04T06:42:53.0568684Z 257e718aa019cae839d88c14adf098da449c8e70",
+      "2026-12-04T06:43:16.5581166Z Adaptive LSBLK package 2.0.0 / runtime 2.0: original ZIP and 30 members unchanged",
+      "2026-12-04T06:43:33.8630096Z Ran 120 tests in 15.988s",
+      "2026-12-04T06:43:33.8630382Z OK",
+      "2026-12-04T06:43:33.8737083Z Companion qualification: passed, 120 methods",
+      "2026-12-04T06:43:33.9672386Z   \"commit\": \"257e718aa019cae839d88c14adf098da449c8e70\",",
+      "2026-12-04T06:43:33.9675165Z       \"sha256\": \"7f82119bb3205ba2aec1347e3e357f8c99d2eae5e7a885449b75d1fc0a32c367\"",
+      "2026-12-04T06:43:33.9676999Z       \"sha256\": \"f2c7087baecc124f5d8b8036f136f924517b289a34411a3a35448b214a36b574\"",
+      "2026-12-04T06:43:58.7824758Z   \"commit\": \"257e718aa019cae839d88c14adf098da449c8e70\",",
+      "2026-12-04T06:43:58.7825820Z   \"action\": \"published_verified\",",
+      "2026-12-04T06:43:58.7827155Z   \"make_latest\": false,",
+      "2026-12-04T06:43:58.7828844Z     \"commit\": \"257e718aa019cae839d88c14adf098da449c8e70\"",
+      "2026-12-04T06:43:58.7833211Z       \"sha256\": \"7f82119bb3205ba2aec1347e3e357f8c99d2eae5e7a885449b75d1fc0a32c367\",",
+      "2026-12-04T06:43:58.7835915Z       \"sha256\": \"f2c7087baecc124f5d8b8036f136f924517b289a34411a3a35448b214a36b574\",",
+      "2026-12-04T06:43:58.7838110Z       \"sha256\": \"16e6615a87318d40e0e2f304c5234bd0f249424f351b636161d333852fde6c66\",",
+      "2026-12-04T06:43:58.7840123Z       \"sha256\": \"a77c3290833dbfc250564d54b6eaf78a6e836589a47c5543c39bbf28e38bb3f6\","
+    ]
+  }
+}

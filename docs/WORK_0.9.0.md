@@ -1,6 +1,17 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
-Updated 4 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
+Updated 5 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
+
+## Active RC3 architecture review — 5 December 2026
+
+The owner requested a comprehensive review and RC3 design/implementation plan
+covering data definitions, reuse, decomposition, exceptions/callbacks, state,
+compatibility, performance, debug visibility, testing and hardening. The audited
+baseline is dev `510379f6a7bea72c06e3ef858600e8952b6e4f15`, whose runtime is the
+published RC2 source. Follow [the RC3 review package](0.9.0/rc3/README.md) and
+[its recovery checkpoint](0.9.0/rc3/WORK.md) for current review ownership,
+evidence and the next concrete action. The RC2 publication record below remains
+the immutable delivered baseline.
 
 ## Current RC2 publication checkpoint — 4 December 2026
 

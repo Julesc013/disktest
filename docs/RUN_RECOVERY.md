@@ -145,10 +145,18 @@ option. See [settings and policy](SETTINGS_AND_POLICY.md) and
 
 ## Supported saved-settings versions
 
-Schema 1 records are accepted only from this exact runtime version or the reviewed
-0.8.5 release. Other old, future and custom versions are rejected with an instruction
-to retain the earlier evidence and select settings afresh. Matching a version-shaped
-string is not evidence of a compatible settings contract.
+Schema 1 records are accepted only from this exact runtime version, the reviewed
+0.8.5 release, or the exact `0.9.0-rc.1` candidate when running `0.9.0-rc.2`.
+Other old, future and custom versions are rejected with an instruction to retain
+the earlier evidence and select settings afresh. Matching a version-shaped string
+is not evidence of a compatible settings contract.
+
+The RC 1 to RC 2 migration uses the same strict settings schema. It preserves
+validated selections, input mode, Auto/Ask/Stop and retry limits. The review
+explicitly states that approval, coverage and used recovery allowance start
+fresh. It does not resume earlier work, import completion or grant authority;
+the target and current policy must still match before fresh procedure approval.
+This reviewed compatibility path does not implicitly admit another candidate.
 
 The 0.8.5 migration requires its complete original allowlist and preserves each
 existing selection, including Auto/Ask/Stop and the exact retries value from 0–5.

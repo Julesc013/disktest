@@ -3029,6 +3029,32 @@ class UI:
             if len(lines) > 1:
                 self._emit(self._role("\n".join(lines[1:]), role) + "\n")
 
+    def command(self, argv, label="", log=True):
+        """Render exact shell arguments without inserting prose line breaks.
+
+        Terminal soft wrapping is harmless; adding a newline inside a path or
+        an unquoted argument changes the command. Exact commands are therefore
+        an explicit exception to the ordinary 100-column prose limit.
+        """
+        if not isinstance(argv, (list, tuple)) or not argv or not all(isinstance(arg, str) for arg in argv):
+            raise CheckError("Command display requires a nonempty argument vector")
+        command = shlex.join(argv)
+        if any(ord(char) < 32 or ord(char) == 127 for char in command):
+            # Never turn a terminal-control character into executable output
+            # while labelling its escaped representation an exact command.
+            self.field(label or "Command", "Contains control characters; see the escaped argument list below.", role="warning")
+            self.text(json.dumps(list(argv), ensure_ascii=True), role="command", log=log)
+            return
+        if label:
+            self.text(label + ":", role="strong", log=log)
+        visible = not self.quiet_depth or self.debug
+        if visible:
+            self._begin_output()
+        if log:
+            self.record("$ " + command + "\n")
+        if visible:
+            self._emit(self._role("$ " + command, "command") + "\n")
+
     def operation(self, number, state, title, required=False, reason=""):
         """Selection is never green success: ON means planned, not verified."""
         state = safe_text(state).upper()
@@ -3041,7 +3067,7 @@ class UI:
         """The evidence evaluator supplies both text and semantic disposition."""
         self.say("FINAL CONCLUSION — " + str(text), role=role)
 
-    def result(self, result, why, next_action, verdict="", role="warning", target=""):
+    def result(self, result, why, next_action, verdict="", role="warning", target="", next_command=None):
         """A plain final decision; the canonical assessment stays in the audit log."""
         self.record("Result guidance: " + json.dumps({"result": str(result), "why": str(why),
                     "next": str(next_action), "target": str(target), "verdict": str(verdict)},
@@ -3054,6 +3080,8 @@ class UI:
         self.text(result, role=role)
         self.field("Why", why)
         self.field("Next", next_action, role="strong")
+        if next_command:
+            self.command(next_command)
 
     def say(self, text, level="INFO", role=None):
         clean = safe_text(text)
@@ -3075,6 +3103,8 @@ class UI:
             prefix += marker
             clean = clean[len(marker):]
             rendered_prefix += self._role(marker, "command")
+            self._emit(rendered_prefix + self._role(clean, body_role) + "\n")
+            return
         if display_cells(prefix) >= self.width - 8:
             self._emit(self._role("\n".join(wrap_cells(prefix.rstrip(), self.width)), body_role) + "\n")
             self._emit(self._role("\n".join(wrap_cells(clean, self.width)), body_role) + "\n")
@@ -9251,10 +9281,10 @@ def print_command_detail(device, config, policy, steps, ui):
         ui.text("Temperature is checked at operation boundaries and during self-tests. Long data I/O uses a mapped live hwmon sensor when exposed; otherwise its temperature coverage is boundary-only.")
     if policy.profile != "inventory" and device.protocol == "scsi":
         ui.text("Additional current-state guard before treating SCSI as idle; it never supplies a completed-test verdict:")
-        ui.say("$ " + shlex.join(scsi_sense_command(device)))
+        ui.command(scsi_sense_command(device), label="Planned current-state query")
     if device.telemetry_limitations:
         ui.text("Conditional core SMART query after the recognized optional extended-query failure; no failed write is retried:")
-        ui.say("$ " + shlex.join(smart_command(device, core=True)))
+        ui.command(smart_command(device, core=True), label="Planned conditional query")
     stages = command_plan(device, config, policy, steps)
     for stage in stages:
         ui.section(stage.title)
@@ -9264,7 +9294,7 @@ def print_command_detail(device, config, policy, steps, ui):
             if row.condition:
                 ui.text("Condition: " + row.condition, role="warning")
             if row.argv:
-                ui.say("$ " + shlex.join(row.argv))
+                ui.command(row.argv, label="Planned command")
     ui.text("Repeated identity/use/health discovery is additional read-only work. --output debug shows those commands and their machine responses too.", role="secondary")
 
 
@@ -13191,8 +13221,9 @@ def _run_main(argv=None, ui=None):
     if not config.simulate and os.geteuid() != 0:
         ui.result("Not started — administrator access required",
                   "Identity, health and in-use checks need privileged access. No disk command was run.",
-                  shlex.join(["sudo", "python3", str(Path(__file__).resolve())] + arguments),
-                  verdict="NOT STARTED — administrator access required", role="warning")
+                  "Run this exact command with administrator access, then review the selected drive.",
+                  verdict="NOT STARTED — administrator access required", role="warning",
+                  next_command=["sudo", "python3", str(Path(__file__).resolve())] + arguments)
         return 2
     runner = SimRunner(config.simulate, ui, config.heartbeat) if config.simulate else Runner(ui, config.heartbeat)
     runner.interactive = bool(sys.stdin.isatty())  # Interrupt UI is independent of wizard / --yes.
@@ -13220,7 +13251,7 @@ def _run_main(argv=None, ui=None):
                     source = getattr(probe, "last_smart", {}).get("_disktest_smart_argv")
                     if isinstance(source, list) and source and all(isinstance(arg, str) for arg in source):
                         ui.text("Verified core evidence from this completed read-only query:")
-                        ui.text("$ " + shlex.join(source), "  ")
+                        ui.command(source, label="Completed query (captured evidence)")
                 expect_identity(device, config)
                 # Every discovered target reaches a reviewable scoped plan.
                 # Actual hazards still prohibit dependent operations at their gates.

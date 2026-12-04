@@ -4,6 +4,19 @@ Published release assets and validation receipts identify the exact delivered
 source. Historical entries describe their own revisions, not a validation of
 later changes.
 
+## 0.9.0-rc.1
+
+Software candidate for 0.9.0, with physical-device and unassisted operator qualification explicitly open. The 0.8.5 stable release remains unchanged.
+
+- Preserve mixed failure causes and bind compatible finding closure to captured command and target identity. Retain observation time, status, completeness and truthful raw-retention limits.
+- Apply one Auto/Ask/Stop and bounded retry policy across optional recovery routes. Preserve original obligations, exact ranges, mandatory safety observations and operation-specific completion evidence.
+- Qualify supported native process models, require fio thread jobs, retain target/lock custody through supported worker activity, forward control while required observers settle, and preserve typed terminal evidence through output failures.
+- Add semantic keyboard and line controls, fresh decision generations, visible nested Options/Details/Change drive/Help/Quit, explicit target-session lifecycle, truthful progress and result-first presentation.
+- Add opt-in guarded qualification JSON and late Save using the same canonical assessment as the terminal and exit code. Keep delivery failures separate from device defects.
+- Add advisory inventory launch and independent product installation with previews, external-provider reuse, Bash/Zsh activation, staged versions, ownership manifests and recoverable conflict-preserving rollback.
+- Freeze the original Adaptive LSBLK ZIP and all 30 members. Publish its 2.0.0 distribution separately from unchanged runtime 2.0, with independent assets and `make_latest=false`.
+- Bind installer/runtime/test/tool/capture/package identities to candidate receipts and compare source-bound software overhead with exact published 0.8.5. Preserve historical red checkpoints and separate software, hardware and operator evidence.
+
 ## 0.8.5
 
 - Correct the earlier HP/HPE workshop-policy interpretation: use a default

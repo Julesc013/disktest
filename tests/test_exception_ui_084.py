@@ -43,7 +43,7 @@ class ExceptionUI084Tests(unittest.TestCase):
                 if pending:
                     self.fail("Expected review question was never offered: " + repr(pending[0]))
                 return start
-            if prompt.startswith(("Device", "Brand/OEM", "After ")):
+            if prompt.startswith(("Device", "Brand/OEM", "Next action")):
                 return ""
             self.fail("Unexpected actual prompt: " + prompt)
 
@@ -192,9 +192,10 @@ class ExceptionUI084Tests(unittest.TestCase):
     def test_step_pauses_need_only_enter_and_do_not_repeat_authorization(self):
         code, prompts, output, executions = self.journey("diagnostic-gap", start="yes", extra=("--step",))
         self.assertEqual(code, 3, output)
-        pauses = [p for p in prompts if p.startswith("After ")]
+        pauses = [p for p in prompts if p.startswith("Next action")]
         self.assertTrue(pauses)
-        self.assertTrue(all("press Enter" in p and "Yes / No" not in p for p in pauses))
+        self.assertTrue(all(p == "Next action [Continue]: " for p in pauses))
+        self.assertIn("Continue [Enter] | Back [b] | Quit [q]", output)
         self.assertEqual(sum(p.startswith("Continue with these changes") for p in prompts), 1)
         self.assertGreater(executions[0][0].full_written_bytes, 0)
 

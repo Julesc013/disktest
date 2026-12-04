@@ -109,6 +109,7 @@ class TerminalPromptFramingTests(unittest.TestCase):
 
     def test_prompt_reader_tolerates_every_split_of_colored_prompt_bytes(self):
         prompts = [
+            ("Next action [Continue]", "Next action [Continue]:"),
             ("Continue with these changes [No]", "Continue with these changes [No]:"),
             ("Start this procedure [No]", "Start this procedure [No]:"),
             ("Quit this run? [No]", "Quit this run? [No]:"),

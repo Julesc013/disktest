@@ -72,7 +72,7 @@ class JourneyAnswers(ORIGINAL_ANSWERS):
             if self.script:
                 raise RuntimeError("Journey missed question: " + repr(self.script[0]))
             return self.start
-        if prompt.startswith("After "):
+        if prompt.startswith(("After ", "Next action")):
             return ""
         if prompt.startswith("Completed run"):
             return "done"
@@ -87,7 +87,7 @@ def prompt_reader(buffer):
     if tail.endswith((": ", "> ", ":")):
         plain = capture.old_gallery.printable_terminal(buffer)
         flat = capture.old_gallery.normalize(plain)
-        labels = re.compile(r"(?:" + capture.old_gallery.PROMPT_LABEL.pattern + r")(?![A-Za-z0-9_-])")
+        labels = re.compile(r"(?:" + capture.old_gallery.PROMPT_LABEL.pattern + r"|Next action)(?![A-Za-z0-9_-])")
         for match in reversed(list(labels.finditer(flat))):
             suffix = flat[match.end():]
             if re.fullmatch(r"\?? \[[^\[\]]+\]:", suffix):
@@ -293,7 +293,8 @@ def frame_offsets(raw, prompts):
             ("Log destination", "log-destination"),
             ("Quit this run", "quit"),
             ("Reuse these settings for a fresh run", "recovery"),
-            ("Continue with these changes", "exception"), ("After ", "step-pause"))
+            ("Continue with these changes", "exception"), ("After ", "step-pause"),
+            ("Next action", "step-pause"))
         for prefix, name in mapping:
             if prompt.startswith(prefix):
                 frames.setdefault(name, offset)
@@ -547,7 +548,7 @@ def main():
         r"Device", r"Step", r"Parameter to adjust", r"Collect these diagnostics", r"Start with this SMART limitation",
         r"Advanced setting", r"Require an additional full logical read", r"Add full zero readback/comparison",
         r"Drive self-tests", r"Pause after every completed stage", r"Discard after testing",
-        r"Continue with these changes", r"After [a-z0-9_-]+: press Enter to continue",
+        r"Continue with these changes", r"After [a-z0-9_-]+: press Enter to continue", r"Next action",
         r"Run one read-only recheck", r"Select the device again"]
     capture.BASE_PROMPT_PATTERN = "|".join(labels)
     capture.old_gallery.displayed_prompt = prompt_reader

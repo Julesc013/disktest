@@ -121,8 +121,8 @@ class ApprovedStepPauseTests(unittest.TestCase):
     def test_enter_alone_resumes_without_an_authorization_question(self):
         ui = dc.UI("never", io.StringIO())
         with mock.patch("builtins.input", return_value="") as question:
-            self.assertIsNone(ui.pause("After baseline: press Enter to continue"))
-        question.assert_called_once_with("After baseline: press Enter to continue: ")
+            self.assertIsNone(ui.pause())
+        question.assert_called_once_with("Next action [Continue]: ")
 
     def test_pause_does_not_treat_yes_or_no_as_a_new_authorization(self):
         output = io.StringIO()

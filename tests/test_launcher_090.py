@@ -1,0 +1,157 @@
+"""Advisory startup preserves argv, privilege boundaries and actual child custody."""
+import importlib.util
+import json
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+SOURCE = ROOT / "tools/disktest_launcher.py"
+SPEC = importlib.util.spec_from_file_location("launcher090", SOURCE)
+launcher = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(launcher)
+
+
+class LauncherTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="disktest-launch-")
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.engine = self.root / "engine with space.py"
+        self.engine.write_text("import sys,json\nprint(json.dumps({'argv':sys.argv[1:],'stdin':sys.stdin.read()}))\nsys.exit(7)\n")
+        self.config = self.root / "launcher.json"
+        self.settings = {"schema": 1, "engine": self.engine.name, "interpreter": sys.executable,
+                         "inventory": True, "inventory_seconds": 0.25, "provider": None}
+        self.save()
+
+    def save(self):
+        self.config.write_text(json.dumps(self.settings))
+
+    def test_noninteractive_calls_preserve_every_argv_element_stdin_and_status(self):
+        marker = self.root / "provider-ran"
+        provider = self.root / "provider.py"
+        provider.write_text("from pathlib import Path\nPath(%r).touch()\n" % str(marker))
+        self.settings["provider"] = {"argv": [sys.executable, str(provider)], "ownership": "external"}
+        self.save()
+        values = ["", "space and ünicode", "$(touch forbidden)", "--version", "--", "-operand"]
+        result = subprocess.run([sys.executable, "-I", "-S", str(SOURCE), "--config", str(self.config), "--"] + values,
+                                input="original input\n", text=True, capture_output=True, timeout=5)
+        self.assertEqual(result.returncode, 7, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"argv": values, "stdin": "original input\n"})
+        self.assertFalse(marker.exists())
+
+    def test_noninteractive_explicit_inventory_still_preserves_machine_output(self):
+        result = subprocess.run([sys.executable, str(SOURCE), "--config", str(self.config), "--inventory", "--", "--doctor"],
+                                input="", text=True, capture_output=True, timeout=5)
+        self.assertEqual(result.returncode, 7, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["argv"], ["--doctor"])
+
+    def test_provider_configuration_is_literal_and_malformed_optional_provider_falls_back(self):
+        self.settings["provider"] = {"argv": [str(self.root / "a;$(bad)"), "", "quoted ' text"], "ownership": "external"}
+        self.save()
+        self.assertEqual(launcher.load_config(self.config)["provider"]["argv"], self.settings["provider"]["argv"])
+        self.settings["provider"] = {"argv": "eval me"}
+        self.save()
+        data = launcher.load_config(self.config)
+        self.assertIsNone(data["provider"])
+        self.assertIn("Malformed", data["provider_error"])
+
+    def test_invalid_engine_config_and_writable_elevated_paths_fail(self):
+        self.settings["schema"] = 999
+        self.save()
+        with self.assertRaises(launcher.LaunchError):
+            launcher.load_config(self.config)
+        self.settings["schema"] = 1
+        self.save()
+        os.chmod(str(self.engine), 0o666)
+        with mock.patch.object(launcher.os, "geteuid", return_value=0):
+            with self.assertRaisesRegex(launcher.LaunchError, "administrator-owned"):
+                launcher.engine_argv(launcher.load_config(self.config), [])
+
+    def test_elevated_inventory_never_executes_a_provider_or_native_route(self):
+        data = launcher.load_config(self.config)
+        data["provider"] = {"argv": ["untrusted"], "ownership": "external"}
+        with mock.patch.object(launcher.os, "geteuid", return_value=0), mock.patch.object(launcher, "InventorySupervisor") as supervisor:
+            launcher.inventory(data)
+        supervisor.assert_not_called()
+
+    def test_recursive_provider_inode_and_launcher_reentry_are_refused(self):
+        link = self.root / "provider-link"
+        os.link(str(self.engine), str(link))
+        self.assertTrue(launcher.provider_is_recursive([sys.executable, str(link)], str(self.engine)))
+        with mock.patch.dict(os.environ, {launcher.REENTRY: "1"}), mock.patch.object(launcher.os, "execv") as execute:
+            self.assertEqual(launcher.main(["--config", str(self.config), "--"]), 125)
+        execute.assert_not_called()
+
+    def test_ordinary_failure_falls_back_in_order_and_cancellation_does_not(self):
+        data = launcher.load_config(self.config)
+        data["provider"] = {"argv": ["/deliberately/missing"], "ownership": "external"}
+        fake = mock.MagicMock()
+        fake.__enter__.return_value = fake
+        fake.run.side_effect = [7, 0]
+        fake.cancelled = 0
+        with mock.patch.object(launcher.os, "geteuid", return_value=1000), mock.patch.object(launcher, "InventorySupervisor", return_value=fake), mock.patch.object(launcher, "native_inventory_argv", return_value=["/native"]):
+            launcher.inventory(data)
+            self.assertEqual([call.args[0] for call in fake.run.call_args_list], [["/deliberately/missing"], ["/native"]])
+            fake.run.reset_mock()
+            fake.run.side_effect = [130]
+            with self.assertRaises(launcher.InventoryCancelled):
+                launcher.inventory(data)
+            self.assertEqual(fake.run.call_count, 1)
+
+    def test_missing_every_inventory_route_still_returns_without_selecting_a_target(self):
+        data = launcher.load_config(self.config)
+        with mock.patch.object(launcher.os, "geteuid", return_value=1000), mock.patch.object(launcher, "native_inventory_argv", return_value=None), mock.patch.object(launcher, "kernel_inventory", return_value=False):
+            self.assertIsNone(launcher.inventory(data))
+
+    def test_actual_detached_closed_pipe_child_is_stopped_before_return(self):
+        heartbeat = self.root / "heartbeat"
+        provider = self.root / "detach.py"
+        provider.write_text("""import os,time
+from pathlib import Path
+if os.fork(): os._exit(0)
+os.setsid()
+os.close(1)
+os.close(2)
+p=Path(%r)
+for i in range(1000):
+ p.write_text(str(i))
+ time.sleep(.01)
+""" % str(heartbeat))
+        started = time.monotonic()
+        with launcher.InventorySupervisor(0.25) as supervisor:
+            self.assertEqual(supervisor.run([sys.executable, str(provider)], .2), 124)
+            self.assertFalse(launcher.owned_processes())
+        self.assertLess(time.monotonic() - started, 2.7)
+        before = heartbeat.read_text()
+        time.sleep(.08)
+        self.assertEqual(heartbeat.read_text(), before)
+
+    def test_actual_success_waits_for_detached_child_natural_completion(self):
+        marker = self.root / "done"
+        provider = self.root / "detach-success.py"
+        provider.write_text("import os,time\nfrom pathlib import Path\nif os.fork(): os._exit(0)\nos.setsid()\nos.close(1)\nos.close(2)\ntime.sleep(.15)\nPath(%r).touch()\n" % str(marker))
+        with launcher.InventorySupervisor(2) as supervisor:
+            self.assertEqual(supervisor.run([sys.executable, str(provider)], 1), 0)
+            self.assertTrue(marker.exists())
+            self.assertFalse(launcher.owned_processes())
+
+    def test_supervisor_restores_signal_handlers_and_preserves_nonzero_status(self):
+        handlers = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
+        with launcher.InventorySupervisor(1) as supervisor:
+            self.assertEqual(supervisor.run([sys.executable, "-c", "raise SystemExit(19)"], 1), 19)
+        self.assertEqual(handlers, {sig: signal.getsignal(sig) for sig in handlers})
+
+    def test_no_interactive_control_input_cannot_continue_after_cancel(self):
+        with mock.patch.object(launcher, "interactive", return_value=False):
+            self.assertFalse(launcher.resume_after_interrupt())
+
+
+if __name__ == "__main__":
+    unittest.main()

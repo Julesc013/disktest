@@ -42,7 +42,7 @@ A checkpoint cannot truthfully contain its own eventual commit SHA. Record its p
 | R3-12 | pending | See work-package acceptance criteria |
 | R3-13 | pending | See work-package acceptance criteria |
 | R3-14 | pending | See work-package acceptance criteria |
-| R3-15 | pending | See work-package acceptance criteria |
+| R3-15 | in progress | Advisory launcher and subreaper custody implemented; 12 focused checks pass. Shell hooks/adoption/PTY qualification remain pending. |
 | R3-16 | pending | See work-package acceptance criteria |
 | R3-17 | in progress | Original companion ZIP and 30 member bytes frozen; four integrity/negative-boundary tests pass. Product publication routing still pending. |
 | R3-18 | pending | See work-package acceptance criteria |
@@ -70,3 +70,5 @@ Independent companion foundation: copied the original archive and all 30 members
 R3-02 integrated from 4b7f246000134c3d3710006f0834e531ba33828a. It preserves all material original causes, uses a shared compatibility guard, binds failed command/finding identity and closes only the supported cause after exact evidence. Source-bound focused validation: 102 passed, zero errors/skips; root separately ran tests/test_remedies_09.py after integration. Runtime SHA-256: 01b92609469b4f750cfe9b38e75f0bbedde54d8a6e4ba316fec3b550163c5888. Ask/budget/provenance and native worker/typed-stop changes remain unfinished. Previous remote checkpoint: be3d2a69e981232524bb470c879710b00592c098.
 
 R3-03 integrated from c39f104e24cfdad0638385b22bf302a72d8df0b9. All code-owned fio workloads now use an explicit validated thread job and require native capability evidence. Unsupported production process contracts are rejected before launch; synthetic subprocess test contracts are declared only in tests. Native pinned-descriptor O_DIRECT read/compare/sample verification and measured pause/resume were exercised. Runtime preparation reports 375 affected methods and 15 focused methods plus four capability subcases passed. New libaio-enabled native qualification is being completed separately. Combined runtime SHA-256: 44f765716d9ad48b463b4c862c734748a0378da6cb9ba54f3163d4f7111f305e. R3-04 remains red and G1 is still open. Previous remote checkpoint: 1ae06436b25030d3c694b65a8629aa1c4bb89ad6.
+
+Launcher foundation: twelve focused methods pass under Python 3.12.16, including actual detached closed-pipe child timeout/natural-completion, literal argv/stdin/status and elevated-provider refusal. A failed initial experiment revealed the optional proc children interface was absent; the implementation now uses kernel waitpid state for completion with bounded PPID observations for signals. This is a local process guarantee, not service/remote activity containment. Shell hooks, adoption and real cancellation input remain the next integration boundary.

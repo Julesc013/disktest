@@ -4,14 +4,14 @@ Updated 4 December 2026 (AEDT). This file is the live recovery entry point. Read
 
 ## Current checkpoint
 
-- Stage: documentation and development setup; no 0.9 runtime changes yet.
+- Stage: R3-01 intentional red regression checkpoint; production runtime remains unchanged.
 - Branch: dev. Baseline main/dev: bb5dda89f516231fb27edff3dd56f7c3e63a52c2.
 - Baseline runtime: 0.8.5, SHA-256 61a7d7aa81a37c7b22acb08caec9528f7530038594e5dc3457b4ea46d7151109.
 - Authority: the repository owner requested the initial plan commit on dev, full 0.9 implementation with frequent detailed commits, testing, polish, merge and release when the applicable specification gates pass. Routine implementation and release steps within that scope do not need repeated confirmation. No physical target has been identified for this session.
 - Plan: [R3 master specification](0.9.0/planning/DiskTest-0.9.0-Master-Specification.md), [work packages](0.9.0/planning/R3-WORK-PACKAGES.md), [129 requirements](0.9.0/planning/requirements.csv).
 - Verification baseline: [fresh review](0.9.0/planning/FRESH-VERIFICATION.md). The existing full suite is 1,533 passed / 1 failed / 2 skipped; two native methods passed separately. Mixed-fault and process counterexamples are still unfixed.
 - Release route: a runtime change reaching main currently triggers automatic publication. Keep incomplete development on dev.
-- Next action: R3-01 corrected-behavior regressions and positive controls, followed by R3-02/03/04 and G1.
+- Next action: R3-02 correct mixed-cause remedy admission and cause-specific closure; runtime red regressions follow in parallel. R3-03/04 must also pass before G1 closes.
 
 ## Recovery procedure
 
@@ -28,7 +28,7 @@ A checkpoint cannot truthfully contain its own eventual commit SHA. Record its p
 
 | Increment | Status | Evidence / next boundary |
 | --- | --- | --- |
-| R3-01 | pending | See work-package acceptance criteria |
+| R3-01 | in progress; intentionally red | Mixed-fault/closure corpus: seven methods, 2 pass / 5 fail, 11 failing assertions/subtests, no errors/skips; see EVIDENCE-WORK.md and committed receipt. |
 | R3-02 | pending | See work-package acceptance criteria |
 | R3-03 | pending | See work-package acceptance criteria |
 | R3-04 | pending | See work-package acceptance criteria |
@@ -56,3 +56,9 @@ G0 intake is complete for the recorded baseline: clean dev checkout, main/dev eq
 ## Commit discipline
 
 Explain the concrete problem, behavior changed, relevant boundary, exact checks and known limitations. Keep ordinary prose in natural paragraphs. Preserve deliberate red regression checkpoints as explicitly unreleasable. Do not change test expectations to hide an uncorrected defect, remove a required gate or present mocks as physical evidence.
+
+## Integrated checkpoints
+
+The first source-bound mixed-fault regression commit was prepared from docs commit dc0117619f7166b33929b17ec4bb6906f1b13c5a. Its focused receipt is retained with the tests. It intentionally fails corrected-behavior expectations and must not be released. Production runtime hash remains the baseline hash. Local preparation commit fd54e4d3742421cc0d7f5423d1953824f5c86758 is integrated here with this root checkpoint.
+
+Isolated work streams: evidence/recovery, runtime/process control and UI. UI changes may develop independently, but broader UI/autonomy integration waits for G1. Root owns launcher/installer/publication and shared requirement progress. Preserve outstanding worktree commits before resuming or recreating work.

@@ -134,6 +134,24 @@ class KeyboardPromptTests(unittest.TestCase):
         process.wait("COMMITTED no")
         process.wait("RESTORED True")
 
+    def test_approved_stage_pause_exposes_controls_and_quit_no_returns_before_resume(self):
+        for mode, enter in (("auto", "\r"), ("line", "\n")):
+            with self.subTest(mode=mode):
+                process = self.start('ui.text("Stage complete: baseline")\nui.pause()\n'
+                                     'print("RESUMED",flush=True)', mode=mode, width=80)
+                process.wait("Next action [Continue]: ")
+                initial = process.text
+                for option in ("Continue [Enter]", "Back [b]", "Quit [q]"):
+                    self.assertEqual(initial.count(option), 1)
+                process.send("q" + enter)
+                process.wait("Quit this run? [No]: ")
+                process.send(enter)
+                process.wait("Next action [Continue]: ", count=2)
+                self.assertNotIn("RESUMED", process.text)
+                process.send(enter)
+                process.wait("RESUMED")
+                process.wait("RESTORED True")
+
 
 class SummaryPresentationTests(unittest.TestCase):
     def test_no_host_work_does_not_imply_a_zero_write_or_retained_host_coverage(self):

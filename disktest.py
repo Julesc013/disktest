@@ -4242,13 +4242,15 @@ class UI:
                     continue
             return answer.lower() if choices else answer
 
-    def pause(self, label="Press Enter to continue", help_text=""):
+    def pause(self, label="Next action", help_text=""):
         """Resume an already approved procedure; this never grants new authority."""
         def entered(value):
             if value:
                 raise CheckError("Press Enter to continue; q or Ctrl+C opens quit controls.")
             return None
         return self.question(label, validator=entered,
+                             actions=(UIAction("", "Continue", "Enter"), UIAction("back", "Back", "b"),
+                                      UIAction("quit", "Quit", "q")),
                              help_text=help_text or "Enter resumes the approved procedure; back reviews it, q or Ctrl+C opens quit controls.")
 
 
@@ -13944,7 +13946,8 @@ class Execution:
         """Pause only after the native child and the complete stage have finished."""
         while True:
             try:
-                self.ui.pause("After %s: press Enter to continue" % stage,
+                self.ui.text("Stage complete: " + stage, role="strong")
+                self.ui.pause(
                     help_text="This step is complete and ownership remains held. Enter resumes the approved plan after fresh safety checks; q or Ctrl+C opens quit controls; back reviews the plan.")
                 if self.policy.profile != "inventory":
                     self.gate()

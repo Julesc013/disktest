@@ -39,7 +39,8 @@ class StartupTests(unittest.TestCase):
         config, output, prompts = self.menu([""], config)
         self.assertEqual(config, original)
         self.assertEqual(prompts, ["Option group [Back]: "])
-        self.assertRegex(output, r"0\s+Back to Review\s+Enter")
+        self.assertRegex(output, r"(?m)^\s+0\s+Back to Review\s*$")
+        self.assertNotRegex(output, r"Back to Review\s+Enter")
         self.assertNotIn("8 Return", output)
 
     def test_three_group_actions_are_visible_and_menu_fits_80_by_24(self):

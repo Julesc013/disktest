@@ -138,6 +138,8 @@ class TerminalPromptFramingTests(unittest.TestCase):
         # A footer/choice write alone must not submit an answer before the
         # final question. This fixture represents RC2's emitted order.
         self.assertIsNone(startup_capture.prompt_reader(prefix))
+        previous = "\x1b[?2004hStart this procedure [No]: \r\n\x1b[?2004l\r\n"
+        self.assertIsNone(startup_capture.prompt_reader(previous + prefix.split("Yes [y]", 1)[0].rstrip("\r\n")))
         self.assertIsNone(startup_capture.prompt_reader(prefix + question[:-2]))
         self.assertEqual(startup_capture.prompt_reader(prefix + question), question.strip())
         self.assertIsNone(startup_capture.prompt_reader(prefix + question + "\r\n\x1b[?2004l"))

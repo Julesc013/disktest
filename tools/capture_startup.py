@@ -98,7 +98,10 @@ def prompt_reader(buffer):
     tail = capture.old_gallery.ANSI.sub("", buffer[-4096:])
     footer = r"(?:Arrows/Tab: focus\s*\|\s*Enter: select\s*\|\s*Esc: (?:stay here|Back|No)|Enter: accept\s*\|\s*Esc: Back)"
     if re.search(footer + r"\Z", tail):
-        plain = capture.old_gallery.printable_terminal(buffer)
+        # New keyboard help precedes the input line. A fragmented read of that
+        # help must not reuse a prior question from a closed input generation.
+        active = buffer.rsplit("\x1b[?2004h", 1)[-1]
+        plain = capture.old_gallery.printable_terminal(active)
         labels = re.compile(r"(?m)^(?:" + capture.old_gallery.PROMPT_LABEL.pattern + r")(?![A-Za-z0-9_-])")
         for match in reversed(list(labels.finditer(plain))):
             suffix = capture.old_gallery.normalize(plain[match.end():])
@@ -543,7 +546,16 @@ def main():
     destination.mkdir(parents=True, exist_ok=True)
     source, runtime = ROOT / "disktest.py", capture.load_runtime()
     before = digest(source)
-    labels = [capture.BASE_PROMPT_PATTERN] + [re.escape(spec.label) for spec in runtime.SETTING_SPECS]
+    labels = [capture.BASE_PROMPT_PATTERN]
+    metadata_labels = [spec.label for spec in runtime.SETTING_SPECS]
+    metadata_labels += [value[0] for value in runtime.PARAMETERS.values()]
+    for label in metadata_labels:
+        labels.append(re.escape(label))
+        question = re.fullmatch(r"(.+?)\s+\(([^()]*)\)", str(label))
+        if question:
+            # Current freeform inputs move range/format help before the short
+            # question. Keep full labels for the authentic historical reader.
+            labels.append(re.escape(question[1]))
     labels += [r"Option group", r"Detail", r"Completed run", r"Device \(path, number, or filter TEXT\)",
         r"Device", r"Step", r"Parameter to adjust", r"Collect these diagnostics", r"Start with this SMART limitation",
         r"Advanced setting", r"Require an additional full logical read", r"Add full zero readback/comparison",

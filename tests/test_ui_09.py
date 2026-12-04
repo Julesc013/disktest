@@ -202,6 +202,18 @@ class KeyboardQuestions(unittest.TestCase):
                 process.wait('COMMITTED no')
                 process.wait('RESTORED True')
 
+    def test_narrow_prompt_renders_one_question_with_its_safe_default(self):
+        label = 'Long fixture with required default'
+        for mode, ready in (('keyboard', 'Back'), ('line', '(Enter)]:')):
+            with self.subTest(mode=mode):
+                process = self.start('print("COMMITTED",ui.question(%r,"no",("yes","no")),flush=True)' % label,
+                                     mode=mode, width=40)
+                process.wait(ready)
+                self.assertEqual(process.text.count(label), 1, process.text)
+                process.send('\r' if mode == 'keyboard' else '\n')
+                process.wait('COMMITTED no')
+                process.wait('RESTORED True')
+
     def test_catchable_termination_restores_terminal_without_another_prompt(self):
         process = self.start('print("COMMITTED",ui.question("Start fixture", "no", ("yes","no")),flush=True)')
         process.wait('Arrows/Tab')

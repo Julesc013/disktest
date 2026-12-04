@@ -272,3 +272,19 @@ captures are outside the repository and are not final candidate evidence. A full
 matrix run exposed the obsolete Yes/No-only capture assertion and stopped there;
 it is not reported as a completed matrix. Final generation must use the integrated
 candidate and unchanged current generators, followed by source verification.
+
+## Narrow prompt title correction
+
+Actual gallery inspection found duplicate long question titles at narrow widths:
+the legacy input fallback rendered a heading before the semantic keyboard/line
+adapter rendered its own full prompt. The fallback renderer now runs only when
+that adapter is unavailable. The adapter retains the complete question, visible
+safe default and keyboard help without consuming extra rows. The fallback's own
+wrapping and recorded prompt stay unchanged, as do consent and signal handling.
+
+A new actual controlling-PTY regression failed for both keyboard and line modes
+before the correction (two title occurrences instead of one), then passed with
+Enter returning No and terminal restoration verified. All 42 UI methods pass on
+CPython 3.8.20 and 3.12.16; 74 inherited prompt/settings/startup/interruption methods
+pass on 3.12.16, without failures or skips. Final source-bound captures still need
+the integrated candidate runtime.

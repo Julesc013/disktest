@@ -3830,26 +3830,7 @@ class UI:
             if choices and show_choices and not binary:
                 suffix += " (%s)" % "/".join(choices)
             plain_prompt = safe_text(label) + suffix + ": "
-            prompt = self._terminal_text(plain_prompt)
-            # Keep the question and default together when an expanded menu
-            # would otherwise leave an anonymous '[no]' input prompt.
-            compact = safe_text(label) + (" [%s]" % safe_text(default) if default != "" else "") + ": "
-            if choices and show_choices and not binary and display_cells(prompt) > self.width and display_cells(compact) <= self.width:
-                self.text("Choices: " + " / ".join(choices), role="secondary")
-                prompt = self._terminal_text(compact)
-            if display_cells(prompt) > self.width:
-                self.text(label, role="strong")
-                if display_cells(suffix.lstrip() + ": ") > self.width:
-                    self.text(suffix.lstrip())
-                    prompt = "> "
-                else:
-                    prompt = suffix.lstrip() + ": "
             try:
-                if binary and " [" in prompt:
-                    title, options = prompt.split(" [", 1)
-                    rendered_prompt = self._role(title, "strong") + self._role(" [" + options, "section")
-                else:
-                    rendered_prompt = self._role(prompt, "section")
                 previous_interrupt = None
                 if threading.current_thread() is threading.main_thread():
                     previous_interrupt = signal.signal(signal.SIGINT, signal.default_int_handler)
@@ -3862,6 +3843,27 @@ class UI:
                     control = self.control_input(label, actions if actions is not None else choices,
                                                  default, "no" if _quit_confirmation else escape_value or "back")
                     if control is None:
+                        # The semantic adapter owns its complete prompt. Only
+                        # fallback input() needs the legacy wrapping renderer.
+                        prompt = self._terminal_text(plain_prompt)
+                        # Keep the question and default together when an expanded menu
+                        # would otherwise leave an anonymous '[no]' input prompt.
+                        compact = safe_text(label) + (" [%s]" % safe_text(default) if default != "" else "") + ": "
+                        if choices and show_choices and not binary and display_cells(prompt) > self.width and display_cells(compact) <= self.width:
+                            self.text("Choices: " + " / ".join(choices), role="secondary")
+                            prompt = self._terminal_text(compact)
+                        if display_cells(prompt) > self.width:
+                            self.text(label, role="strong")
+                            if display_cells(suffix.lstrip() + ": ") > self.width:
+                                self.text(suffix.lstrip())
+                                prompt = "> "
+                            else:
+                                prompt = suffix.lstrip() + ": "
+                        if binary and " [" in prompt:
+                            title, options = prompt.split(" [", 1)
+                            rendered_prompt = self._role(title, "strong") + self._role(" [" + options, "section")
+                        else:
+                            rendered_prompt = self._role(prompt, "section")
                         answer = input(rendered_prompt).strip()
                     else:
                         with control:

@@ -4,14 +4,14 @@ Updated 4 December 2026 (AEDT). This file is the live recovery entry point. Read
 
 ## Current checkpoint
 
-- Stage: R3-02 mixed-fault/closure correction integrated; process-control and later gates remain open.
+- Stage: core corrections and native async qualification integrated; active-observer stop propagation remains the final named G1 blocker. UI commits are prepared separately; installer is in progress.
 - Branch: dev. Baseline main/dev: bb5dda89f516231fb27edff3dd56f7c3e63a52c2.
 - Baseline runtime: 0.8.5, SHA-256 61a7d7aa81a37c7b22acb08caec9528f7530038594e5dc3457b4ea46d7151109.
 - Authority: the repository owner requested the initial plan commit on dev, full 0.9 implementation with frequent detailed commits, testing, polish, merge and release when the applicable specification gates pass. Routine implementation and release steps within that scope do not need repeated confirmation. No physical target has been identified for this session.
 - Plan: [R3 master specification](0.9.0/planning/DiskTest-0.9.0-Master-Specification.md), [work packages](0.9.0/planning/R3-WORK-PACKAGES.md), [129 requirements](0.9.0/planning/requirements.csv).
 - Verification baseline: [fresh review](0.9.0/planning/FRESH-VERIFICATION.md). The existing full suite is 1,533 passed / 1 failed / 2 skipped; two native methods passed separately. Mixed-fault and process counterexamples are still unfixed.
 - Release route: a runtime change reaching main currently triggers automatic publication. Keep incomplete development on dev.
-- Next action: R3-02 correct mixed-cause remedy admission and cause-specific closure; runtime/process corrected-behavior regressions are also recorded and red. R3-03/04 must also pass before G1 closes.
+- Next action: finish active-observer stop propagation and rerun the named G1 corpus, then integrate prepared UI increments. Complete remaining recovery routes, report export, installer/shell/product routing and exact-candidate qualification.
 
 ## Recovery procedure
 
@@ -32,7 +32,7 @@ A checkpoint cannot truthfully contain its own eventual commit SHA. Record its p
 | R3-02 | implemented; focused validation passed | 102 passing methods in source-bound receipt, including 11 remedy methods; native process/accounting gate remains open. |
 | R3-03 | implemented; native/affected checks passed | Explicit fio thread jobs and finite process admission; 375 affected methods plus focused native controls pass. Typed-stop/accounting remains R3-04. |
 | R3-04 | implemented; integrated gate pending | Typed guard IPC, exactly-one terminal accounting, worker-task custody and retained leader identity; focused 20 + local-I/O 21 preparation checks pass. |
-| R3-05 | pending | See work-package acceptance criteria |
+| R3-05 | implemented; integrated checks passed | Captured command/target/time identity, truthful cache replay and recovery links; pending full candidate rerun. |
 | R3-06 | in progress | Shared reservation/controller implemented for optional NVMe and async read; 31 focused methods pass. Discovery/SMART/kernel/waits/investigation wiring remains pending. |
 | R3-07 | in progress | Immutable canonical assessment/disposition API integrated; 33 focused methods pass. Remaining provenance/completion validation follows R3-05/06. |
 | R3-08 | pending | See work-package acceptance criteria |
@@ -78,3 +78,7 @@ Canonical assessment interface integrated from 1a9019b9092fd74f1190b1d58806ad00e
 R3-04 integrated from fedaf19844d8d1cb8a62e16121b7ba37081f9cf0. Typed target/observer causes survive local-I/O workers; exceptional output/cleanup paths retain terminal status, timing and causes after supported tasks settle. Thread-aware process observation and retained waitable leader identity prevent premature completion and PID reuse. Preparation: final 20 focused and 21 local-I/O methods passed; an obsolete older PTY expectation was corrected to assert the typed failure and attached result. The combined G1 run is next and no whole-suite green claim is made.
 
 Recovery controller foundation integrated from 4e12c9cedfef33fc5629500c044a52a11dddbd15. Auto/Ask/Stop and zero/exhausted allowance apply to both demonstrated fallback routes; reservations distinguish prelaunch refusal from attempted native work. Recovery decisions/debits are explicit outcome events. Thirty-one focused methods passed in preparation. Remaining discovery and other recovery routes are still being integrated, with no scope reclassification to evade the optional budget.
+
+Capture-finalization correction integrated from 1827b683118036e861d54ede8e60d6971284c5eb: actual native exit 7, bounded raw bytes and exactly one terminal record survive a final decoding exception. Observation identity integrated from 4dd857d5a5fe409e311233e053cd9bcbe62fd0ad. Native qualification/frozen reviewed delta integrated from 41e9e654c4ad5dbd37337815db470277bdfb624a. Root reran all 33 *_090.py methods with the selected real libaio fio build: passed, no errors/skips, 12.578 seconds. These exercise disposable files, not physical devices.
+
+First complete combined run at remote 0a8ab9d6a70782a44150c9038ddf9b0e849f4777: 1,581 methods, 1,578 passed / 3 failed, 9 failure entries, zero errors/skips, unchanged source/test/fixture inputs. The retained summary identifies every failed method and exact source hashes. Two failures expected a display status before the now-required provenance event; the third contained seven subcases omitting the reviewed fio --thread=1 delta. Specific corrections are now integrated; historical frozen fixture bytes remain unchanged. This old failing receipt is not relabelled green. G1 is held open for the subsequently found active-observer stop-propagation defect.

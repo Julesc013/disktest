@@ -33,6 +33,126 @@ class InstallFixture(unittest.TestCase):
 
 
 class TransactionTests(InstallFixture):
+    def test_unchanged_plan_still_detects_an_edit_after_preview(self):
+        path = self.prefix / 'unchanged'
+        path.write_bytes(b'original')
+        path.chmod(0o644)
+        action = self.action('unchanged', b'original')
+        path.write_bytes(b'local edit')
+        with installer.Transaction(self.prefix) as transaction:
+            with self.assertRaisesRegex(installer.InstallError, 'changed after preview'):
+                transaction.apply([action], ['disktest'])
+        self.assertEqual(path.read_bytes(), b'local edit')
+
+    def test_permission_only_change_is_applied_and_rolls_back_exactly(self):
+        path = self.prefix / 'mode-only'
+        path.write_bytes(b'unchanged payload')
+        path.chmod(0o644)
+        action = installer.Action(path, path.read_bytes(), 0o755, installer.file_hash(path), 'disktest', 'mode-only test')
+        with installer.Transaction(self.prefix) as transaction:
+            result = transaction.apply([action], ['disktest'])
+            self.assertEqual(result['status'], 'committed')
+            self.assertEqual(path.stat().st_mode & 0o7777, 0o755)
+            self.assertEqual(transaction.recover(result['transaction'], rollback=True)['status'], 'rolled-back')
+        self.assertEqual(path.read_bytes(), b'unchanged payload')
+        self.assertEqual(path.stat().st_mode & 0o7777, 0o644)
+
+    def test_rollback_preserves_later_permission_edits_to_existing_and_new_files(self):
+        old = self.prefix / 'existing'
+        old.write_bytes(b'before')
+        old.chmod(0o640)
+        with installer.Transaction(self.prefix) as transaction:
+            result = transaction.apply([self.action('existing', b'after'), self.action('created', b'new')], ['disktest'])
+            old.chmod(0o600)
+            (self.prefix / 'created').chmod(0o600)
+            restored = transaction.recover(result['transaction'], rollback=True)
+        self.assertEqual(restored['status'], 'rollback-pending')
+        self.assertEqual(set(restored['conflicts']), {str(old), str(self.prefix / 'created')})
+        self.assertEqual(old.read_bytes(), b'after')
+        self.assertEqual((self.prefix / 'created').read_bytes(), b'new')
+        self.assertEqual(old.stat().st_mode & 0o7777, 0o600)
+        self.assertEqual((self.prefix / 'created').stat().st_mode & 0o7777, 0o600)
+
+    def test_permission_change_after_preview_refuses_before_any_replacement(self):
+        path = self.prefix / 'original'
+        path.write_bytes(b'before')
+        path.chmod(0o644)
+        action = self.action('original', b'after')
+        path.chmod(0o600)
+        with installer.Transaction(self.prefix) as transaction:
+            with self.assertRaisesRegex(installer.InstallError, 'changed after preview'):
+                transaction.apply([self.action('new', b'must not create'), action], ['disktest'])
+        self.assertEqual(path.read_bytes(), b'before')
+        self.assertEqual(path.stat().st_mode & 0o7777, 0o600)
+        self.assertFalse((self.prefix / 'new').exists())
+
+    def test_committed_recovery_preserves_permission_drift_and_active_record(self):
+        with installer.Transaction(self.prefix) as transaction:
+            result = transaction.apply([self.action('a', b'managed')], ['disktest'])
+            (self.prefix / 'a').chmod(0o600)
+            installer.atomic_write(transaction.control / 'active.json', installer.json_bytes({'schema': 1, 'id': result['transaction']}), 0o600)
+            restored = transaction.recover()
+            self.assertEqual(restored['status'], 'committed-with-edits')
+            self.assertEqual(restored['conflicts'], [str(self.prefix / 'a')])
+            self.assertTrue((transaction.control / 'active.json').exists())
+        self.assertEqual((self.prefix / 'a').stat().st_mode & 0o7777, 0o600)
+
+    def test_permission_change_during_apply_preserves_later_edit_and_rolls_back_prior_file(self):
+        for name in ('a', 'b'):
+            path = self.prefix / name
+            path.write_bytes(b'before')
+            path.chmod(0o644)
+        actions = [self.action('a', b'after-a'), self.action('b', b'after-b')]
+        def fault(index, action):
+            if index == 0:
+                (self.prefix / 'b').chmod(0o600)
+        with installer.Transaction(self.prefix) as transaction:
+            with self.assertRaisesRegex(installer.InstallError, 'Concurrent destination edit'):
+                transaction.apply(actions, ['disktest'], fault)
+            restored = transaction.recover()
+        self.assertEqual(restored['status'], 'rollback-pending')
+        self.assertEqual(restored['conflicts'], [str(self.prefix / 'b')])
+        self.assertEqual((self.prefix / 'a').read_bytes(), b'before')
+        self.assertEqual((self.prefix / 'a').stat().st_mode & 0o7777, 0o644)
+        self.assertEqual((self.prefix / 'b').read_bytes(), b'before')
+        self.assertEqual((self.prefix / 'b').stat().st_mode & 0o7777, 0o600)
+
+    def test_parent_symlink_change_during_apply_cannot_delete_foreign_identical_file(self):
+        managed = self.prefix / 'managed'
+        managed.mkdir()
+        (managed / 'payload').write_bytes(b'same bytes')
+        external = self.root / 'external'
+        external.mkdir()
+        (external / 'payload').write_bytes(b'same bytes')
+        actions = [self.action('a', b'prior replacement'), self.action('managed/payload', None)]
+        def fault(index, action):
+            if index == 0:
+                managed.rename(self.prefix / 'original-directory')
+                managed.symlink_to(external, target_is_directory=True)
+        with installer.Transaction(self.prefix) as transaction:
+            with self.assertRaisesRegex(installer.InstallError, 'Symlink'):
+                transaction.apply(actions, ['disktest'], fault)
+            restored = transaction.recover()
+        self.assertEqual(restored['status'], 'rollback-pending')
+        self.assertEqual(len(restored['conflicts']), 1)
+        self.assertIn(str(managed / 'payload'), restored['conflicts'][0])
+        self.assertFalse((self.prefix / 'a').exists())
+        self.assertEqual((external / 'payload').read_bytes(), b'same bytes')
+        self.assertEqual((self.prefix / 'original-directory/payload').read_bytes(), b'same bytes')
+
+    def test_missing_backup_preserves_conflict_and_restores_other_unchanged_files(self):
+        for name in ('a', 'b'):
+            (self.prefix / name).write_bytes(b'before')
+        with installer.Transaction(self.prefix) as transaction:
+            result = transaction.apply([self.action('a', b'after-a'), self.action('b', b'after-b')], ['disktest'])
+            directory = transaction.control / 'transactions' / result['transaction']
+            (directory / '1.before').unlink()
+            restored = transaction.recover(result['transaction'], rollback=True)
+        self.assertEqual(restored['status'], 'rollback-pending')
+        self.assertEqual(restored['conflicts'], [str(self.prefix / 'b') + ' (backup unavailable)'])
+        self.assertEqual((self.prefix / 'a').read_bytes(), b'before')
+        self.assertEqual((self.prefix / 'b').read_bytes(), b'after-b')
+
     def test_commit_and_explicit_rollback_restore_exact_bytes_and_modes(self):
         old = self.prefix / "old"
         old.write_bytes(b"original\x00bytes\n")

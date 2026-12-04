@@ -72,7 +72,7 @@ python3 -I -S install.py rollback --prefix /chosen/disktools --transaction RECOR
 python3 -I -S install.py uninstall --product disktest --prefix /chosen/disktools
 ```
 
-The apply result prints its transaction identifier. Recovery finalizes a completed journal or restores an interrupted change. Explicit rollback restores only files whose current bytes still match that transaction's installed result. Later edits become recorded conflicts and remain intact, with backups/journal retained for review. Resolve the named conflict before retrying recovery. An old rollback cannot clear a different pending transaction or undo the independently installed other product.
+The apply result prints its transaction identifier. Recovery finalizes a completed journal or restores an interrupted change. Explicit rollback restores only files whose current bytes and permissions still match that transaction's installed result. Later edits become recorded conflicts and remain intact, with backups/journal retained for review. Resolve the named conflict before retrying recovery. An old rollback cannot clear a different pending transaction or undo the independently installed other product.
 
 Uninstall removes only the selected product's unchanged owned files and unchanged managed shell blocks. Other startup text, external providers/config and unrelated files remain. Empty directories and small transaction/lock records may remain; the installer performs no blanket directory deletion. An active recovery record must be resolved before another installation.
 

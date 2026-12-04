@@ -86,6 +86,16 @@ def file_hash(path):
     return None if data is None else digest(data)
 
 
+def file_mode(path):
+    try:
+        info = Path(path).lstat()
+    except FileNotFoundError:
+        return None
+    if not stat.S_ISREG(info.st_mode):
+        raise InstallError("Expected a regular destination file: " + str(path))
+    return stat.S_IMODE(info.st_mode)
+
+
 def atomic_write(path, data, mode=0o644):
     path = checked_path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -120,15 +130,23 @@ class Action:
     product: str
     purpose: str
 
+    def __post_init__(self):
+        self.before_mode = file_mode(self.path) if self.before is not None else None
+
     @property
     def after(self):
         return None if self.data is None else digest(self.data)
 
+    @property
+    def changed(self):
+        return self.before != self.after or self.data is not None and self.before_mode != self.mode
+
     def preview(self):
         return {"path": str(self.path), "action": "remove" if self.data is None else
-                "create" if self.before is None else "keep" if self.before == self.after else "replace",
+                "create" if self.before is None else "keep" if not self.changed else "replace",
                 "product": self.product, "purpose": self.purpose,
                 "before_sha256": self.before, "after_sha256": self.after,
+                "before_mode": None if self.before_mode is None else oct(self.before_mode),
                 "bytes": 0 if self.data is None else len(self.data), "mode": oct(self.mode)}
 
 
@@ -171,13 +189,13 @@ class Transaction:
         active = self.control / "active.json"
         if active.exists():
             raise InstallError("An interrupted installation needs --recover before new changes")
-        actions = [action for action in actions if action.before != action.after]
-        if not actions:
-            return {"status": "unchanged", "products": product_names}
         for action in actions:
             checked_path(action.path)
-            if file_hash(action.path) != action.before:
+            if file_hash(action.path) != action.before or file_mode(action.path) != action.before_mode:
                 raise InstallError("Destination changed after preview: " + str(action.path))
+        actions = [action for action in actions if action.changed]
+        if not actions:
+            return {"status": "unchanged", "products": product_names}
         transaction_id = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()) + "-" + uuid.uuid4().hex[:12]
         directory = self.control / "transactions" / transaction_id
         directory.mkdir(parents=True, mode=0o700)
@@ -185,7 +203,10 @@ class Transaction:
                    "products": list(product_names), "prefix": str(self.prefix), "entries": []}
         for index, action in enumerate(actions):
             before = read_file(action.path, missing=True)
-            old_mode = stat.S_IMODE(action.path.stat().st_mode) if before is not None else None
+            observed = None if before is None else digest(before)
+            if observed != action.before or file_mode(action.path) != action.before_mode:
+                raise InstallError("Destination changed during preparation: " + str(action.path))
+            old_mode = action.before_mode
             if before is not None:
                 atomic_write(directory / (str(index) + ".before"), before, 0o600)
             if action.data is not None:
@@ -197,7 +218,8 @@ class Transaction:
             journal["status"] = "applying"
             self.save(directory, journal)
             for index, action in enumerate(actions):
-                if file_hash(action.path) != action.before:
+                checked_path(action.path)
+                if file_hash(action.path) != action.before or file_mode(action.path) != action.before_mode:
                     raise InstallError("Concurrent destination edit: " + str(action.path))
                 if action.data is None:
                     action.path.unlink()
@@ -230,18 +252,27 @@ class Transaction:
         atomic_write(active, json_bytes({"schema": SCHEMA, "id": journal["id"]}), 0o600)
         conflicts = []
         for entry in reversed(journal["entries"]):
-            path = checked_path(Path(entry["path"]))
-            current = file_hash(path)
-            before, after = entry["before_sha256"], entry["after_sha256"]
-            if current == before:
+            try:
+                path = checked_path(Path(entry["path"]))
+                current, current_mode = file_hash(path), file_mode(path)
+            except (InstallError, OSError) as error:
+                conflicts.append(entry["path"] + " (destination unavailable: " + str(error) + ")")
                 continue
-            if current != after:
+            before, after = entry["before_sha256"], entry["after_sha256"]
+            after_mode = None if after is None else int(entry["mode"], 8)
+            if current == before and current_mode == entry["old_mode"]:
+                continue
+            if current != after or current_mode != after_mode:
                 conflicts.append(str(path))
                 continue
             if before is None:
                 path.unlink()
             else:
-                data = read_file(directory / (str(entry["index"]) + ".before"))
+                try:
+                    data = read_file(directory / (str(entry["index"]) + ".before"))
+                except (InstallError, OSError):
+                    conflicts.append(str(path) + " (backup unavailable)")
+                    continue
                 if digest(data) != before:
                     conflicts.append(str(path) + " (backup changed)")
                     continue
@@ -274,7 +305,8 @@ class Transaction:
             raise InstallError("Another transaction needs recovery first")
         if journal["status"] == "committed" and not rollback:
             conflicts = [entry["path"] for entry in journal["entries"]
-                         if file_hash(checked_path(entry["path"])) != entry["after_sha256"]]
+                         if file_hash(checked_path(entry["path"])) != entry["after_sha256"] or
+                         file_mode(entry["path"]) != (None if entry["after_sha256"] is None else int(entry["mode"], 8))]
             if conflicts:
                 return {"status": "committed-with-edits", "transaction": transaction_id,
                         "conflicts": conflicts}

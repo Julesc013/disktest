@@ -211,13 +211,12 @@ class ReviewJourneyTests(unittest.TestCase):
                         output = re.sub(r"\x1b\[[0-9;]*m", "", stream.getvalue())
                         self.assertNotIn("*", [line.strip() for line in output.splitlines()])
                         self.assertTrue(all(dc.display_cells(line) <= width for line in output.splitlines()))
-                        if width == 40:
-                            marked = re.findall(r"(?m)^\s*\d+\. \* ", output)
-                            self.assertEqual(len(marked), sum(step.required for step in steps))
-                        else:
-                            for i, step in enumerate(steps, 1):
-                                if step.required:
-                                    self.assertIn("%d. %s *" % (i, step.title), output)
+                        marked = re.findall(r"(?m)^\s*\d+\. \* Required: ", output)
+                        self.assertEqual(len(marked), sum(step.required for step in steps))
+                        for i, step in enumerate(steps, 1):
+                            if step.required:
+                                self.assertIn("%d. * Required:" % i, output)
+                                self.assertIn(step.title, " ".join(output.split()))
 
     def journey(self, answers):
         result = subprocess.run([sys.executable, str(ROOT / "disktest.py"),

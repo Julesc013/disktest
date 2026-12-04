@@ -233,18 +233,23 @@ class CompletionPresentationAndSettingsTests(unittest.TestCase):
         self.assertFalse(config.allow_destructive)
         self.assertEqual(config.job_check, "unknown")
 
-    def test_disposition_is_after_stage_and_evidence_details(self):
+    def test_disposition_leads_detail_and_compact_footer_ends_it(self):
         exe, runner, probe = execution()
         exe.outcome.verdict = "HOLD INCOMPLETE"
         exe.outcome.required_missing = ["read"]
         exe.summary()
         output = exe.ui.stream.getvalue()
-        result = output.rindex("\nResult\n")
-        self.assertLess(output.index("Stage results"), result)
-        self.assertLess(output.index("Evidence"), result)
-        self.assertIn("Not qualified for release", output[result:])
-        self.assertIn("Why:", output[result:])
-        self.assertIn("Next:", output[result:])
+        result = output.index("\nResult\n")
+        detail = output.index("Stage results")
+        footer = output.rindex("Result:")
+        self.assertLess(result, detail)
+        self.assertLess(output.index("Evidence"), footer)
+        self.assertIn("Not qualified for release", output[result:detail])
+        self.assertIn("Why:", output[result:detail])
+        self.assertIn("Next:", output[result:detail])
+        self.assertIn("Not qualified for release", output[footer:])
+        self.assertIn("Next:", output[footer:])
+        self.assertNotIn("Why:", output[footer:])
 
     def test_recorded_command_time_does_not_sum_argv_history_as_results(self):
         exe, runner, probe = execution()

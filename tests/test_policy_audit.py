@@ -339,10 +339,17 @@ class WholeProgramSignalAudit(unittest.TestCase):
 
     def test_sigterm_during_prompt_preserves_signal_in_conclusion(self):
         output = io.StringIO()
+        inventory = ['lsblk', '--bytes', '--json', '--paths', '--output',
+                     'NAME,KNAME,MAJ:MIN,TYPE,SIZE,MODEL,SERIAL,TRAN,RO,MOUNTPOINTS,WWN']
+        def listing_only(argv, *args, **kwargs):
+            self.assertEqual(argv, inventory, 'No target or workload command is allowed before selection')
+            return dc.CommandResult(argv, 0, json.dumps({'blockdevices': []}))
         with contextlib.redirect_stdout(output), mock.patch('builtins.input', self.send_term), \
              mock.patch.object(dc.os, 'geteuid', return_value=0), \
-             mock.patch.object(dc.Runner, 'run', side_effect=AssertionError('Device command forbidden')):
+             mock.patch.object(dc.Runner, 'run', side_effect=listing_only) as run:
             result = dc.main([])
+        self.assertEqual(run.call_count, 1)
+        self.assertEqual(run.call_args.args[0], inventory)
         self.assertEqual(result, 130)
         self.assertIn('SIGTERM', output.getvalue())
 

@@ -302,6 +302,8 @@ class JobAndExecutionApprovalAcceptance(unittest.TestCase):
             if prompt.startswith('Start this procedure'):
                 final_questions.append(prompt)
                 return 'settings' if len(final_questions) == 1 else 'no'
+            if prompt.startswith('Option group'):
+                return '1' if sum(item.startswith('Option group') for item in seen) == 1 else '0'
             if prompt.startswith('Setting'):
                 return '2' if sum(item.startswith('Setting') for item in seen) == 1 else '0'
             if prompt.startswith('Maximum bytes per verified sample'):

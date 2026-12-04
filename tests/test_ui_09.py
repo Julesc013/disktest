@@ -61,10 +61,10 @@ class QuestionPTY:
                     return
                 self.buffer += chunk
 
-    def wait(self, token, count=1, seconds=5):
+    def wait(self, token, count=1, seconds=5, after=0):
         deadline = time.monotonic()+seconds
         while time.monotonic() < deadline:
-            if self.text.count(token) >= count:
+            if self.text[after:].count(token) >= count:
                 return
             self.drain(.04)
         self.test.fail('Missing %r (%s) in real PTY:\n%s' % (token, count, self.text))
@@ -266,12 +266,16 @@ class KeyboardQuestions(unittest.TestCase):
             process.wait(token)
             process.send(answer)
         process.wait('Start this procedure')
+        generation_start = len(process.text)
         process.send(b'\x1b')
         process.wait('Review remains open')
+        process.wait('Esc: stay here', after=generation_start)
         process.send('o\r')
         process.wait('Option group')
+        generation_start = len(process.text)
         process.send(b'\x1b')
         process.wait('Plan unchanged')
+        process.wait('Esc: stay here', after=generation_start)
         process.send('q\r')
         process.wait('Quit this run?')
         process.send('yes\r')

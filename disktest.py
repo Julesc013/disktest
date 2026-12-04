@@ -9945,11 +9945,11 @@ def print_plan(device, config, policy, steps, ui, commands=False, proposal=False
                                     "If accepted: listed host tests may proceed").replace("Authorized exception", "Proposed exception")
         ui.text("Review: " + reason, role="warning")
     for i, step in enumerate(steps, 1):
-        # A trailing required marker can otherwise occupy a line by itself on
-        # narrow terminals. Keep it with the numbered title in the compact view.
-        title = ("* " + step.title if ui.width < 60 else step.title + " *") if step.required else step.title
+        # Keep a required marker with its visible state and numbered action at
+        # every width; a trailing marker can otherwise wrap onto its own line.
         state = "Conditional" if step.condition else "Required" if step.required else "Optional"
-        ui.text("%2d. %s: %s" % (i, state, title), role="strong" if step.mutation else None)
+        ui.text("%2d. %s%s: %s" % (i, "* " if step.required else "", state, step.title),
+                role="strong" if step.mutation else None)
         if step.condition == "host-coverage-incomplete":
             ui.text("Only if no complete host pass was recorded; missing host checks remain required.", "    ", role="secondary")
     ui.text("* Required evidence. Listed steps are planned, not yet verified. Conditional and optional steps do not replace missing requirements.", role="secondary")
@@ -11538,6 +11538,17 @@ def result_guidance(device, config, policy, outcome, command_result=None):
              "Diagnostics collected; testing is still required" if policy.profile == "inventory" else
              "Not qualified for release")
     return title, reason, action
+
+
+def readback_description(outcome, device, required_steps):
+    """Describe the credited read and comparison facts without changing them."""
+    if outcome.full_compared_bytes == device.size and device.size > 0:
+        return "COMPLETE — independent zero comparison"
+    if outcome.read_bytes == device.size and device.size > 0:
+        return "full logical read complete; original byte values were not compared"
+    if device.media == "hdd" and "compare" not in required_steps:
+        return "not selected; a zero write does not prove readback"
+    return "not established"
 
 
 def result_activity(outcome, runner, command_result=None):
@@ -13454,9 +13465,11 @@ class Execution:
         changes = out.final_state if out.mutation_attempted else "No host mutation attempted. " + out.final_state
         if out.partial_io_unknown:
             changes += "; additional partial changes possible; no rollback or credit for unconfirmed bytes"
-        facts = (("Activity", activity["native"]), ("Changes", changes),
+        facts = (("Procedure", plan_name(self.policy.profile, self.device, self.plan, self.required_steps)),
+                 ("Activity", activity["native"]), ("Changes", changes),
                  ("Coverage", "%s unique bytes read; %s written; %s compared; %s persisted" %
                   tuple(format(value, ",") for value in (out.read_bytes, out.written_bytes, out.compared_bytes, out.persisted_bytes))),
+                 ("Full readback", readback_description(out, self.device, self.required_steps)),
                  ("Still required", missing))
         if any(row.get("key") in ("short", "long") and row.get("status") not in ("COMPLETE", "NOT RUN", "NOT NEEDED")
                for row in out.stage_results):
@@ -13509,11 +13522,8 @@ class Execution:
         self.ui.text("Verified coverage and condition", role="strong")
         self.ui.field("Full zero write", "COMPLETE — %s bytes; persistence barriers completed" % format(out.full_written_bytes, ",")
                       if out.full_written_bytes == self.device.size and self.device.size > 0 else "not completed" if "zero" in self.required_steps else "not required by this procedure")
-        complete_read = out.read_bytes == self.device.size and self.device.size > 0
         self.ui.field("Logical reads", "%s / %s unique bytes" % (format(out.read_bytes, ","), format(self.device.size, ",")))
-        self.ui.field("Full readback", "COMPLETE — independent zero comparison" if out.full_compared_bytes == self.device.size and self.device.size > 0 else
-                      "full logical read complete; original byte values were not compared" if complete_read else
-                      "not selected; a zero write does not prove readback" if self.device.media == "hdd" and "compare" not in self.required_steps else "not established")
+        self.ui.field("Full readback", readback_description(out, self.device, self.required_steps))
         self.ui.field("Payload", "%s unique bytes written; %s compared; %s persisted" %
                       (format(out.written_bytes, ","), format(out.compared_bytes, ","), format(out.persisted_bytes, ",")))
         tests = [key for key in ("short", "long") if key in out.completed]

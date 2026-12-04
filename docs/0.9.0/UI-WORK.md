@@ -216,3 +216,28 @@ Outcome data and will receive the evidence agent's finalized API at integration.
 The known inherited plan-marker/summary-order/Options fixtures and compact
 procedure/readback presentation are the next focused integration repair; this
 checkpoint does not claim the complete combined suite is green.
+
+## Combined UI integration repair
+
+The initial result now retains concise procedure and full-readback facts, using
+one presentation projection for both compact and detailed views. This preserves
+the distinction between a full logical read and independent byte comparison.
+Required plan markers lead their state and title at every width, so a trailing
+asterisk cannot become an empty-looking row.
+
+Legacy journey tests now follow the visible Options hierarchy while still
+requiring a fresh work-order confirmation after coverage changes. Result-order
+assertions verify the first canonical result and the final compact footer. The
+real PTY root-escape journey waits for the newly rendered input generation
+before sending Quit; production typeahead rejection is unchanged. The SIGTERM
+selector fixture permits exactly one structured inventory read and still forbids
+all target/workload commands, asserting exit 130 and the preserved signal.
+
+Validation: 198 focused completion, diagnostic exception, procedure approval,
+settings/width, signal-policy, keyboard PTY and transcript regression methods
+pass under Python 3.12.16. The existing readable output budget remains unchanged.
+This addresses the named UI failures from the combined 1,689-method run; the
+parent's next combined receipt remains the authority for overall suite status.
+
+Next: source-bound keyboard/line capture tooling, then actual final candidate
+captures after strict completion/report fields and version are integrated.

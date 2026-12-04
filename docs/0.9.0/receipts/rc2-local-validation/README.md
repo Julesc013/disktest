@@ -42,11 +42,11 @@ temporary paths and source bindings unchanged.
 - `members.json`: exact archive member paths, sizes, SHA-256 hashes and original
   source locations. Original receipt bytes are preserved without rewriting.
 - `summary.json`: compact machine-readable results, limits and verification facts.
-- `SHA256SUMS`: checksums for the archive, member manifest, summary and this README.
+- `CHECKSUMS.sha256`: checksums for the archive, member manifest, summary and this README.
 
 ## Verify and reproduce
 
-From this directory, `sha256sum -c SHA256SUMS` checks the retained deliverables.
+From this directory, `sha256sum -c CHECKSUMS.sha256` checks the retained deliverables.
 The following standard-library check verifies every archive member without
 extracting files, then reconstructs the deterministic archive and compares all
 compressed bytes. Reproduction was verified with CPython 3.12.16 and zlib

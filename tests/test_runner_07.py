@@ -148,8 +148,18 @@ class PtySession:
     def text(self): return self.buffer.decode('utf-8','replace')
 
     def ready(self):
-        self.wait('\r\nWORKER_READY ')
-        self.worker_pid=int(re.search(r'\r\nWORKER_READY (\d+)',self.text).group(1))
+        deadline = time.monotonic() + 8
+        match = None
+        while time.monotonic() < deadline:
+            # Terminal mode restoration is a nonprinting CSI sequence; it
+            # must not hide the independently printed worker PID marker.
+            plain = re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]', '', self.text)
+            match = re.search(r'\r\nWORKER_READY (\d+)', plain)
+            if match:
+                break
+            self.drain(.05)
+        self.test.assertIsNotNone(match, self.text)
+        self.worker_pid=int(match.group(1))
         return self.worker_pid
 
     def interrupt(self): os.write(self.fd,b'\x03')
@@ -268,7 +278,7 @@ class InterruptPTYTests(unittest.TestCase):
         end=time.monotonic()+3
         while not s.counter.exists() and time.monotonic()<end: s.drain(.02)
         self.assertTrue(s.counter.exists())
-        s.interrupt();s.wait('Resume this run [Yes / No (Enter)]');s.answer('r');result=s.result()
+        s.interrupt();s.wait('Resume this run');s.wait('> No [n] <');s.answer('r');result=s.result()
         self.assertFalse(result['interrupted'])
 
     def test_metadata_pause_allows_command_to_finish_then_holds_result(self):

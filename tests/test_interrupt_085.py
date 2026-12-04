@@ -394,9 +394,14 @@ class LiveInterruptControlsTests(unittest.TestCase):
 
     def wait_count(self, session, text, count):
         deadline = time.monotonic() + 5
-        while session.text.count(text) < count and time.monotonic() < deadline:
+        other = {'Resume this run': 'Quit this run?', 'Quit this run?': 'Resume this run'}.get(text)
+        def ready():
+            # Keyboard focus/state redraw may repeat a label within one
+            # prompt. A response belongs to the newest semantic context.
+            return session.text.count(text) >= count and (other is None or session.text.rfind(text) > session.text.rfind(other))
+        while not ready() and time.monotonic() < deadline:
             session.drain(.05)
-        self.assertGreaterEqual(session.text.count(text), count, session.text)
+        self.assertTrue(ready(), session.text)
 
     def test_repeated_enter_and_ctrl_c_hold_same_worker_and_ownership(self):
         session = self.session(duration=1.3, lock=True)
@@ -510,6 +515,7 @@ class LiveInterruptControlsTests(unittest.TestCase):
     def test_firmware_wait_keeps_no_default_and_does_not_claim_hardware_pause(self):
         session = self.session(point=True)
         session.wait("Firmware activity continues.")
+        session.wait("Resume this run")
         session.answer("")
         session.wait("Quit this run?")
         session.interrupt()

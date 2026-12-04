@@ -111,3 +111,30 @@ Integrate the shared input adapter into the completed R3-04 Runner controls.
 Use the canonical assessment/provenance API for result-first presentation.
 Adapt the source-bound capture journeys to the visible menus, retain keyboard
 event/visual evidence, and inspect the actual 60/80/100-column frames.
+
+## Shared supervised interruption input
+
+Runner pause and completed-command controls now use the same nonblocking semantic
+input adapter as ordinary questions. Keyboard Escape follows the protected
+Resume/ Quit route, focus-only Yes never resumes a worker, pasted choices cannot
+authorize work, and a fresh decision generation discards stale queued input.
+Line controls share those decisions without terminal mode changes. Terminal
+attributes restore before resume and after orderly stop, with secondary cleanup
+failures retaining the original stop cause. Native output and progress end the
+active control region before appending; progress ends before controls redraw.
+
+A SIGINT arriving after the final worker-loop exit decision is transferred to
+the next safe boundary. A repeated pause while leaving a prelaunch decision is
+also handled before any new process starts. This closes a narrow late-signal
+window without replacing the process supervisor or its custody rules.
+
+Validation: 36 UI, 31 interruption, 41 Runner and 15 runtime methods pass under
+Python 3.12.16. Both suites with native methods used the verified private fio
+3.39/libaio and dd tools; none skipped. New real-PTY cases establish Escape and
+paste behavior while an actual disposable-file worker is paused, same-PID
+resume, terminal restoration after TERM, and late-SIGINT handoff. Inherited
+fixtures now recognize the current semantic prompt and ignore nonprinting ANSI
+paste-mode controls before worker markers; their worker-state assertions remain.
+
+Next: canonical result-first presentation, optional guarded qualification export,
+and source-bound keyboard/line capture journeys.

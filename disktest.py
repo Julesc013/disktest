@@ -3006,6 +3006,8 @@ class ControlInput:
     def render(self):
         if self.closed:
             return
+        if self.ui._progress_active:
+            self.ui.finish_progress()
         self.ui._refresh_terminal()
         if not self.keyboard:
             if not self.rows:
@@ -3525,6 +3527,8 @@ class UI:
             return
         visible = not self.quiet_depth or self.debug
         if visible:
+            if self._control is not None:
+                self._control.end_region()
             self.finish_progress()
         if log:
             self.record(clean, category)
@@ -3583,6 +3587,8 @@ class UI:
         interval = 1.0 if self.live else 15.0
         if not (force or final or self._progress_last_shown is None or now - self._progress_last_shown >= interval):
             return
+        if self._control is not None:
+            self._control.end_region()
         if self.live:
             if not self._progress_active and self._line_open:
                 self._emit("\n")
@@ -3628,16 +3634,17 @@ class UI:
             mnemonics.get(str(choice), str(choice) if str(choice).isdigit() else "")) for choice in (choices or ()))
         return UIPanel(str(label), actions, str(default), str(escape))
 
-    def control_input(self, label, choices=(), default="no", escape="back"):
+    def control_input(self, label, choices=(), default="no", escape="back", fd=None):
         """A nonblocking semantic adapter shared by questions and Runner."""
         try:
-            fd = sys.stdin.fileno()
-            if not sys.stdin.isatty() or not os.isatty(fd):
-                return None
+            if fd is None:
+                fd = sys.stdin.fileno()
+                if not sys.stdin.isatty() or not os.isatty(fd):
+                    return None
         except (AttributeError, OSError, ValueError):
             return None
         self._refresh_terminal()
-        return ControlInput(self, self.panel(label, choices, default, escape), fd, self.keyboard_available)
+        return ControlInput(self, self.panel(label, choices, default, escape), fd, self.keyboard_available and os.isatty(fd))
 
     def question(self, label, default="", choices=None, hint="", validator=None, help_text="", show_choices=True, back_value=None,
                  quit_on_no=False, _quit_confirmation=False, escape_value=None, aliases=None, actions=None, focus=None):
@@ -4912,11 +4919,12 @@ class Runner:
 
     def _interactive_input(self):
         try:
-            return sys.stdin.fileno() if self.interactive and sys.stdin.isatty() else None
+            fd = sys.stdin.fileno()
+            return fd if self.interactive and sys.stdin.isatty() and os.isatty(fd) else None
         except (AttributeError, OSError, ValueError):
             return None
 
-    def _pause_display(self, state, command='', progress='', elapsed=0.0, autonomous=False):
+    def _pause_display(self, state, command='', progress='', elapsed=0.0, autonomous=False, controls=True):
         self.ui.finish_progress()
         self.ui.section('Procedure paused' if state == 'paused' else 'Pause requested')
         if self.target_label:
@@ -4924,7 +4932,7 @@ class Runner:
         self.ui.field('Activity', self.operation_label or 'Current command')
         self.ui.field('State', state)
         if command:
-            self.ui.text('$ ' + command)
+            self.ui.say('$ ' + command)
         self.ui.field('Elapsed', '%.1fs wall time; ownership retained' % elapsed)
         if progress:
             self.ui.text(progress)
@@ -4934,18 +4942,26 @@ class Runner:
             self.ui.text('Suspending userspace does not cancel queued I/O or prove persistence.')
         else:
             self.ui.text('This command finishes at its safe boundary; no next command starts while this menu is open.')
-        self._pause_controls()
+        if controls:
+            self._pause_controls()
 
-    def _pause_controls(self, quitting=False):
+    def _pause_controls(self, quitting=False, control=None):
         if quitting:
             self.ui.text('No or Enter returns to Resume; no work restarts.', role='secondary')
-            self.ui.text('Quit this run? [Yes / No (Enter)]:', role='strong')
         else:
             self.ui.text('Other action: skip step [s]. Ctrl+C keeps these controls open.', role='secondary')
+        if control is not None:
+            control.reset('Quit this run?' if quitting else 'Resume this run',
+                          ('yes', 'no') if quitting else ('yes', 'no', 'skip'), default='no', escape='no')
+        elif quitting:
+            self.ui.text('Quit this run? [Yes / No (Enter)]:', role='strong')
+        else:
             self.ui.text('Resume this run [Yes / No (Enter)]:', role='strong')
 
     @staticmethod
     def _pause_choice(choice, quitting=False):
+        if choice == '\x1b':
+            choice = 'no'
         if quitting:
             if choice in ('y', 'yes'):
                 return 'quit'
@@ -4980,6 +4996,7 @@ class Runner:
             if signum != signal.SIGINT and not self.stop_reason:
                 self.stop_reason = signal.Signals(signum).name + ' requested an orderly stop'
         selector = None
+        control = None
         started = time.monotonic()
         last_check = started
         try:
@@ -4988,8 +5005,8 @@ class Runner:
             selector = selectors.DefaultSelector()
             selector.register(fd, selectors.EVENT_READ)
             self.state = 'waiting' if autonomous else 'paused'
-            self._pause_display(self.state, autonomous=autonomous)
-            buffer = b''
+            self._pause_display(self.state, autonomous=autonomous, controls=False)
+            control = self.ui.control_input('Resume this run', ('yes', 'no', 'skip'), default='no', escape='no', fd=fd)
             quitting = False
             while True:
                 now = time.monotonic()
@@ -5004,21 +5021,29 @@ class Runner:
                 if pending[0]:
                     pending[0] = False
                     self.ui.text('Still paused.')
-                    self._pause_controls(quitting)
+                    self._pause_controls(quitting, control)
+                answers = []
                 for _key, _event in selector.select(0.25):
                     data = os.read(fd, 4096)
                     if not data:
                         self.stop_reason = 'Terminal input ended while paused'
                         raise SessionStopped(self.stop_reason)
-                    buffer = (buffer + data)[-4096:]
-                    if b'\n' not in buffer:
+                    try:
+                        answer = control.feed(data)
+                    except EOFError:
+                        self.stop_reason = 'Terminal input ended while paused'
+                        raise SessionStopped(self.stop_reason)
+                    except KeyboardInterrupt:
+                        pending[0] = True
                         continue
-                    answer, _unused = buffer.split(b'\n', 1)
-                    # A rejected answer must not remain the first line forever.
-                    # Discard pasted trailing choices too: each menu decision
-                    # needs a fresh response to the currently displayed state.
-                    buffer = b''
-                    choice = answer.decode('utf-8', 'replace').strip().lower()
+                    if answer is not None:
+                        answers.append(answer)
+                if not answers:
+                    answer = control.poll()
+                    if answer is not None:
+                        answers.append(answer)
+                for answer in answers[:1]:
+                    choice = answer.strip().lower()
                     self.ui.record('Pause action%s: %s\n' % (' (quit confirmation)' if quitting else '', safe_text(choice) or 'no'))
                     action = self._pause_choice(choice, quitting)
                     if action == 'resume':
@@ -5036,15 +5061,29 @@ class Runner:
                         quitting = action == 'confirm'
                     else:
                         self.ui.text('Choose Yes or No; Enter means No.', role='warning')
-                    self._pause_controls(quitting)
+                    self._pause_controls(quitting, control)
         finally:
-            if selector:
-                selector.close()
-            for signum, handler in old_handlers.items():
-                signal.signal(signum, handler)
-            self.operation_label = old_label
-            self.ui.quiet_depth = old_quiet
-            self.state = 'quiescent'
+            original_error = sys.exc_info()[1]
+            close_error = None
+            try:
+                if control is not None:
+                    control.close()
+            except Exception as exc:
+                close_error = exc
+            finally:
+                if selector:
+                    selector.close()
+                for signum, handler in old_handlers.items():
+                    signal.signal(signum, handler)
+                if pending[0]:
+                    globals()['LOCAL_IO_PAUSE_REQUESTED'] = True
+                self.operation_label = old_label
+                self.ui.quiet_depth = old_quiet
+                self.state = 'quiescent'
+            if close_error is not None:
+                if original_error is None:
+                    raise close_error
+                self.ui._fallback('Terminal cleanup also failed after the original stop: ' + safe_text(close_error) + '\n')
 
     def run(self, argv, timeout=0.0, display=True, announce=True):
         _raise_if_session_stopped(self)
@@ -5120,7 +5159,7 @@ class Runner:
         quitting = False
         menu_quiet = None
         stdin_registered = False
-        input_buffer = b''
+        control = None
         stdin_fd = self._interactive_input()
         pause_capable = self.pause_mode == 'worker'
         last_pause_state = ''
@@ -5220,7 +5259,7 @@ class Runner:
                 paused_at = None
 
         def stop(now, skip=False):
-            nonlocal interrupted, skipped, stopping, menu, stdin_registered
+            nonlocal interrupted, skipped, stopping, menu, stdin_registered, control
             interrupted = True
             skipped = skipped or skip
             finish_pause(now)
@@ -5234,6 +5273,9 @@ class Runner:
             if stdin_registered:
                 sel.unregister(stdin_fd)
                 stdin_registered = False
+            if control is not None:
+                control.close()
+                control = None
             self.state = 'skip requested' if skipped else 'cancelling'
             self.ui.say(('Skip' if skipped else 'Cancel') + ' requested; waiting for actual worker exit. Ownership retained; partial work is not a pass.', 'WARN')
 
@@ -5265,6 +5307,42 @@ class Runner:
                 if now - stopping >= self.kill_grace and not sent_kill:
                     sent_kill = True
                     signal_child(signal.SIGKILL)
+
+        def choose_pause_action(choice):
+            nonlocal menu, quitting, stdin_registered, menu_quiet, control
+            self.ui.record('Pause action%s: %s\n' % (' (quit confirmation)' if quitting else '', safe_text(choice) or 'no'))
+            action = self._pause_choice(choice.strip().lower(), quitting)
+            if action == 'resume':
+                if self.resume_check:
+                    self.resume_check()  # Preserve the typed guard failure in cleanup.
+                if pause_pending or cancel_pending or globals().get('LOCAL_IO_PAUSE_REQUESTED', False):
+                    self._pause_controls(quitting, control)
+                    return
+                finish_pause(time.monotonic())
+                if control is not None:
+                    control.close()
+                    control = None
+                if pause_capable:
+                    signal_child(signal.SIGCONT)
+                menu = False
+                sel.unregister(stdin_fd)
+                stdin_registered = False
+                self.state = 'running' if worker_alive() else 'completed'
+                self.ui.say('Resuming the same worker; completed progress is retained.')
+                if menu_quiet is not None:
+                    self.ui.quiet_depth = menu_quiet
+                    menu_quiet = None
+            elif action == 'skip':
+                stop(time.monotonic(), skip=True)
+            elif action == 'quit':
+                self.quit_confirmed = True
+                stop(time.monotonic())
+            else:
+                if action in ('confirm', 'review'):
+                    quitting = action == 'confirm'
+                else:
+                    self.ui.text('Choose Yes or No; Enter means No.', role='warning')
+                self._pause_controls(quitting, control)
 
         def finish_after_failure():
             """Drain/reap even when selector creation or audit output failed."""
@@ -5349,10 +5427,13 @@ class Runner:
                     self.stop_reason = 'Interrupted without an interactive terminal'
             if cancel_pending:
                 raise SessionStopped(self.stop_reason or 'Stopped before command launch')
-            if pause_pending:
+            while pause_pending or globals().get('LOCAL_IO_PAUSE_REQUESTED', False):
+                globals()['LOCAL_IO_PAUSE_REQUESTED'] = False
                 pause_pending = False
                 ever_paused = True
                 pause_seconds += self.pause_point('Before command launch')
+                if cancel_pending:
+                    raise SessionStopped(self.stop_reason or 'Stopped before command launch')
             self.state = 'preparing'
             proc = subprocess.Popen(real_argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                     stderr=subprocess.PIPE, env=env, shell=False,
@@ -5401,10 +5482,11 @@ class Runner:
                             self.state = 'pause requested' if pause_capable and group_running else 'waiting' if group_running else 'completed'
                             last_pause_state = self.state
                             progress = progress_text(progress_measurement[0], progress_total, progress_measurement[1]) if progress_measurement else 'No completed byte count reported; ETA unknown.'
-                            self._pause_display(self.state, shlex.join(argv), progress, now - started)
+                            self._pause_display(self.state, shlex.join(argv), progress, now - started, controls=False)
+                            control = self.ui.control_input('Resume this run', ('yes', 'no', 'skip'), default='no', escape='no', fd=stdin_fd)
                         else:
                             self.ui.text('Still paused.')
-                            self._pause_controls(quitting)
+                            self._pause_controls(quitting, control)
                 if menu:
                     if pause_capable and group_running:
                         state = ('paused' if group_states and all(s in ('T', 't') for s in group_states) else
@@ -5433,6 +5515,10 @@ class Runner:
                         sent_kill = True
                         signal_child(signal.SIGKILL)
                         self.ui.say('SIGKILL requested for the owned group; kernel-blocked I/O may remain. Waiting with ownership retained.', 'WARN')
+                if menu and control is not None:
+                    choice = control.poll(now)
+                    if choice is not None:
+                        choose_pause_action(choice)
                 for key, _mask in sel.select(0.1):
                     if key.data == 'input':
                         data = os.read(stdin_fd, 4096)
@@ -5440,46 +5526,17 @@ class Runner:
                             self.stop_reason = 'Terminal input ended while paused'
                             stop(time.monotonic())
                             continue
-                        input_buffer = (input_buffer + data)[-4096:]
-                        if b'\n' not in input_buffer:
-                            continue
-                        answer, _unused = input_buffer.split(b'\n', 1)
-                        input_buffer = b''
-                        choice = answer.decode('utf-8', 'replace').strip().lower()
-                        self.ui.record('Pause action%s: %s\n' % (' (quit confirmation)' if quitting else '', safe_text(choice) or 'no'))
-                        action = self._pause_choice(choice, quitting)
-                        if action == 'resume':
-                            try:
-                                if self.resume_check:
-                                    self.resume_check()
-                            except Exception:
-                                # The typed guard failure must reach the same
-                                # terminal accounting path as an active check.
-                                raise
-                            if pause_pending or cancel_pending or globals().get('LOCAL_IO_PAUSE_REQUESTED', False):
-                                continue
-                            finish_pause(time.monotonic())
-                            if pause_capable:
-                                signal_child(signal.SIGCONT)
-                            menu = False
-                            sel.unregister(stdin_fd)
-                            stdin_registered = False
-                            self.state = 'running' if worker_alive() else 'completed'
-                            self.ui.say('Resuming the same worker; completed progress is retained.')
-                            if menu_quiet is not None:
-                                self.ui.quiet_depth = menu_quiet
-                                menu_quiet = None
-                        elif action == 'skip':
-                            stop(time.monotonic(), skip=True)
-                        elif action == 'quit':
-                            self.quit_confirmed = True
+                        try:
+                            choice = control.feed(data)
+                        except EOFError:
+                            self.stop_reason = 'Terminal input ended while paused'
                             stop(time.monotonic())
-                        else:
-                            if action in ('confirm', 'review'):
-                                quitting = action == 'confirm'
-                            else:
-                                self.ui.text('Choose Yes or No; Enter means No.', role='warning')
-                            self._pause_controls(quitting)
+                            continue
+                        except KeyboardInterrupt:
+                            pause_pending = True
+                            continue
+                        if choice is not None:
+                            choose_pause_action(choice)
                         continue
                     data = os.read(key.fileobj.fileno(), 65536)
                     if not data:
@@ -5562,11 +5619,21 @@ class Runner:
                         emergency_notice('worker settlement remains unconfirmed; retaining custody and retrying exit observation')
                         time.sleep(0.1)
         finally:
+            if control is not None:
+                try:
+                    control.close()
+                except Exception as exc:
+                    secondary(exc, 'restore-terminal-input')
             for signum, handler in old_handlers.items():
                 try:
                     signal.signal(signum, handler)
                 except (OSError, ValueError) as exc:
                     secondary(exc, 'restore-signal-handler')
+            if pause_pending:
+                # A late SIGINT after the loop's final exit decision still
+                # belongs to the pending outer boundary, not a new command.
+                globals()['LOCAL_IO_PAUSE_REQUESTED'] = True
+                ever_paused = True
             if sel is not None:
                 try:
                     sel.close()

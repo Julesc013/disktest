@@ -18,6 +18,8 @@ import unittest
 from unittest import mock
 
 from test_foundation import ROOT, dc
+from test_runner_07 import PtySession
+from runner_fixtures import fixture_runner
 
 
 class QuestionPTY:
@@ -482,6 +484,84 @@ class TargetSessions(unittest.TestCase):
             self.assertIn('Earlier discarded native output is unavailable', text)
             self.assertIn(runner.device.serial, text)
             self.assertIn('LOG CLOSED', text)
+
+
+class SupervisedKeyboardControls(unittest.TestCase):
+    def session(self, **kwargs):
+        session = PtySession(self, **kwargs)
+        self.addCleanup(session.close)
+        return session
+
+    def current_prompt(self, session, label, seconds=5):
+        other = 'Quit this run?' if label == 'Resume this run' else 'Resume this run'
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            if session.text.rfind(label) > session.text.rfind(other):
+                return
+            session.drain(.04)
+        self.fail('Missing current prompt %s:\n%s' % (label, session.text))
+
+    def test_escape_and_focus_do_not_cancel_or_resume_the_actual_worker(self):
+        session = self.session(duration=1.2, lock=True)
+        pid = session.ready()
+        session.interrupt()
+        session.wait('Worker state: paused')
+        session.wait('Arrows/Tab')
+        before = session.counter.read_text()
+        os.write(session.fd, b'\x1b')
+        session.wait('Quit this run?')
+        os.write(session.fd, b'\x1b')
+        self.current_prompt(session, 'Resume this run')
+        os.write(session.fd, b'y')
+        session.wait('> Yes [y] <')
+        session.drain(.12)
+        self.assertEqual(session.counter.read_text(), before)
+        self.assertNotIn('Cancel requested', session.text)
+        self.assertNotIn('Resuming the same worker', session.text)
+        os.write(session.fd, b'\r')
+        result = session.result()
+        self.assertEqual(result['returncode'], 0)
+        self.assertFalse(result['interrupted'])
+        self.assertIn('WORKER_DONE %s' % pid, result['stdout'])
+
+    def test_paste_cannot_resume_and_term_restores_terminal_after_settlement(self):
+        setup = ('import termios\nbefore_tty=termios.tcgetattr(0)\nfinished=r.command_finished\n'
+                 'def check_tty(result,provenance):\n print("TTY_RESTORED",termios.tcgetattr(0)==before_tty,flush=True)\n return finished(result,provenance)\n'
+                 'r.command_finished=check_tty')
+        session = self.session(duration=10, setup=setup)
+        session.ready()
+        session.interrupt()
+        session.wait('Worker state: paused')
+        os.write(session.fd, b'\x1b[200~yes\n\x1b[201~\r')
+        session.wait('Pasted text cannot select an action')
+        self.assertNotIn('Resuming the same worker', session.text)
+        os.kill(session.pid, signal.SIGTERM)
+        result = session.result()
+        self.assertTrue(result['interrupted'])
+        self.assertEqual(result['actor_state'], 'terminated')
+        self.assertIn('TTY_RESTORED True', session.text)
+
+    def test_signal_at_final_wait_is_forwarded_to_the_outer_boundary(self):
+        runner = fixture_runner(dc, dc.UI('never', io.StringIO()), heartbeat=0)
+        read_fd, write_fd = os.pipe()
+        self.addCleanup(os.close, read_fd)
+        self.addCleanup(os.close, write_fd)
+        runner._interactive_input = lambda: read_fd
+        original_wait = dc.subprocess.Popen.wait
+        delivered = []
+        def late_signal(process, *args, **kwargs):
+            code = original_wait(process, *args, **kwargs)
+            if not delivered:
+                delivered.append(True)
+                os.kill(os.getpid(), signal.SIGINT)
+            return code
+        with mock.patch.object(dc, 'LOCAL_IO_PAUSE_REQUESTED', False), \
+                mock.patch.object(dc.subprocess.Popen, 'wait', late_signal):
+            result = runner.run([sys.executable, '-c', 'print("owned fixture completed")'])
+            self.assertTrue(dc.LOCAL_IO_PAUSE_REQUESTED)
+            self.assertTrue(result.pause_requested)
+            self.assertEqual(result.actor_state, 'terminated')
+        self.assertEqual(len(delivered), 1)
 
 
 if __name__ == '__main__':

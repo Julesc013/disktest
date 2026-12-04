@@ -127,8 +127,8 @@ def check_cli_result(name, returncode, buffer):
         if name in ('diagnostic-gap', 'diagnostic-command-gap'):
             ok = ok and not any('smartctl -t ' in line or 'device-self-test' in line for line in emitted)
         if name == 'diagnostic-command-gap':
-            compact = re.sub(r'\s+', ' ', buffer)
-            ok = ok and 'Logical reads: 0 /' in compact and 'Payload: 0 unique bytes written; 0 compared; 0 persisted' in compact
+            ok = (ok and 'Logical reads: 0 /' in compact_card and
+                  'Coverage: 0 unique bytes read; 0 written; 0 compared; 0 persisted' in compact_card)
             ok = ok and not any('--rw=read' in line or re.search(r'\bif=(?:/dev/|/proc/self/fd/)', line)
                                 for line in emitted)
     if name in ('hot-hdd', 'hot-ssd', 'nvme-temperature'):

@@ -103,7 +103,7 @@ class ConsistentPromptTests(unittest.TestCase):
         self.assertEqual(value, "no")
         self.assertEqual(len(prompts), 3)
         self.assertIn("Choose Yes (y) or No (n). Enter means No", output)
-        self.assertIn("Use y or n; Enter means No", output)
+        self.assertIn("Choose a displayed option; ? for help.", output)
         self.assertTrue(any("yesterday" in row for _, row in rows))
 
     def test_nonbinary_settings_and_free_text_keep_their_meaning(self):

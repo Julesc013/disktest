@@ -418,7 +418,7 @@ class EndToEndModelTests(unittest.TestCase):
         self.assertTrue(result.partial_io_unknown)
         self.assertNotIn("unchanged", result.final_state.lower())
         text = " ".join(runner.ui.stream.getvalue().lower().split())
-        self.assertIn("payload: 0 unique bytes written; 0 compared; 0 persisted", text)
+        self.assertIn("coverage: 0 unique bytes read; 0 written; 0 compared; 0 persisted", text)
         self.assertIn("those bytes are not credited", text)
         self.assertIn("partial changes", text)
 

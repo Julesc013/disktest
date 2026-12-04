@@ -210,6 +210,20 @@ class ReleaseEvidenceGateTests(unittest.TestCase):
         wrapped = "[12:34:56] CMD [SYNTHETIC] dd\n               if=/dev/zero of=/dev/SYNTHETIC\n"
         self.assertFalse(check_cli_result("encrypted-layout", 3, wrapped + card))
 
+    def test_diagnostic_command_gap_requires_all_four_zero_coverage_facts(self):
+        card = ("SYNTHETIC\nResult\n------------\nNot qualified for release\n"
+                "  Why: Required diagnostics failed\n"
+                "  Coverage: 0 unique bytes read; 0 written; 0 compared; 0 persisted\n"
+                "  Next: Resolve the missing evidence\n"
+                "  Logical reads: 0 / 2147484160 unique bytes\n")
+        self.assertTrue(check_cli_result("diagnostic-command-gap", 3, card))
+        for fact in ("0 unique bytes read", "0 written", "0 compared", "0 persisted"):
+            with self.subTest(changed=fact):
+                self.assertFalse(check_cli_result("diagnostic-command-gap", 3,
+                    card.replace(fact, fact.replace("0", "1", 1))))
+        self.assertFalse(check_cli_result("diagnostic-command-gap", 3,
+            card.replace("Coverage: 0 unique bytes read; 0 written; 0 compared; 0 persisted", "Coverage: unavailable")))
+
     def test_duplicate_json_fields_are_not_silently_overwritten(self):
         path = self.root / "ambiguous.json"
         path.write_text('{"status":"failed","status":"passed"}')

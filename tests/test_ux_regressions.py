@@ -207,7 +207,7 @@ class TranscriptUX(unittest.TestCase):
         with mock.patch('builtins.input', side_effect=['1', '6', '0', '0']):
             dc.settings_menu(config, dc.simulated_device('hpe-hdd'), ui)
         self.assertFalse(config.discard)
-        self.assertIn('Choose 0, 1, 2, 3, 4, 5', ' '.join(out.getvalue().split()))
+        self.assertIn('Choose a displayed option; ? for help.', ' '.join(out.getvalue().split()))
 
     def test_explicitly_unsupported_optional_selftest_never_runs_or_fails_the_drive(self):
         code, output, prompts, runners = invoke(['--simulate', 'nvme-legacy-dell', '--job-checked', '--brand', 'Dell', '--self-test', 'both', '--allow-destructive', '--yes', '--color', 'never'])

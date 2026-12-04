@@ -33,7 +33,7 @@ A checkpoint cannot truthfully contain its own eventual commit SHA. Record its p
 | R3-03 | implemented; native/affected checks passed | Explicit fio thread jobs and finite process admission; 375 affected methods plus focused native controls pass. Typed-stop/accounting remains R3-04. |
 | R3-04 | implemented; integrated gate pending | Typed guard IPC, exactly-one terminal accounting, worker-task custody and retained leader identity; focused 20 + local-I/O 21 preparation checks pass. |
 | R3-05 | pending | See work-package acceptance criteria |
-| R3-06 | pending | See work-package acceptance criteria |
+| R3-06 | in progress | Shared reservation/controller implemented for optional NVMe and async read; 31 focused methods pass. Discovery/SMART/kernel/waits/investigation wiring remains pending. |
 | R3-07 | in progress | Immutable canonical assessment/disposition API integrated; 33 focused methods pass. Remaining provenance/completion validation follows R3-05/06. |
 | R3-08 | pending | See work-package acceptance criteria |
 | R3-09 | pending | See work-package acceptance criteria |
@@ -76,3 +76,5 @@ Launcher foundation: twelve focused methods pass under Python 3.12.16, including
 Canonical assessment interface integrated from 1a9019b9092fd74f1190b1d58806ad00ec7f3c11: immutable disposition and exit_code, one saved final assessment, explicit legacy fixture adapter. Friendly heading changes cannot alter an executed result. The source-bound preparation ran 33 assessment/runtime tests without failures/skips. This is an integration interface extraction; remaining R3-07 evidence validation is still open.
 
 R3-04 integrated from fedaf19844d8d1cb8a62e16121b7ba37081f9cf0. Typed target/observer causes survive local-I/O workers; exceptional output/cleanup paths retain terminal status, timing and causes after supported tasks settle. Thread-aware process observation and retained waitable leader identity prevent premature completion and PID reuse. Preparation: final 20 focused and 21 local-I/O methods passed; an obsolete older PTY expectation was corrected to assert the typed failure and attached result. The combined G1 run is next and no whole-suite green claim is made.
+
+Recovery controller foundation integrated from 4e12c9cedfef33fc5629500c044a52a11dddbd15. Auto/Ask/Stop and zero/exhausted allowance apply to both demonstrated fallback routes; reservations distinguish prelaunch refusal from attempted native work. Recovery decisions/debits are explicit outcome events. Thirty-one focused methods passed in preparation. Remaining discovery and other recovery routes are still being integrated, with no scope reclassification to evade the optional budget.

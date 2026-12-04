@@ -431,6 +431,7 @@ class Outcome:
     paused_seconds: float = 0.0
     disposition: str = ""
     assessment: Optional["OutcomeAssessment"] = None
+    recovery_events: List[Dict[str, Any]] = field(default_factory=list)
 
 
 def merge_ranges(ranges, start, length, capacity):
@@ -937,6 +938,198 @@ def fio_read_initialization_rejected(argv, result, runner=None):
         return True
     except (TypeError, ValueError):
         return False
+
+
+class RecoveryDenied(CheckError):
+    """Optional recovery was not admitted; the original evidence still applies."""
+
+
+@dataclass
+class RecoveryRoute:
+    identifier: str
+    kind: str
+    target_epoch: str
+    original_command: str
+    reason: str
+    limit: int
+    attempts: int = 0
+    decision: Optional[bool] = None
+    attempted_argv: List[Tuple[str, ...]] = field(default_factory=list)
+
+
+class RecoveryController:
+    """One invocation's optional recovery choices and additional-command budget.
+
+    A route is bound to its original failed logical attempt and target epoch.
+    Required containment/current-state observations use an explicit safety
+    context; a failed safety query's optional replacement creates its own route
+    and is charged normally. Merely calling a retry 'investigation' does not
+    exempt it. Reservations are released only for a refusal before dispatch.
+    """
+    def __init__(self, config, runner, ui=None):
+        self.runner, self.ui = runner, ui or runner.ui
+        self.used = 0
+        self.events = []
+        self.routes = {}
+        self.origins = []
+        self.active_route = None
+        self.dispatch_depth = 0
+        self.configure(config)
+
+    def configure(self, config):
+        if config.recovery not in ("auto", "ask", "stop") or type(config.retries) is not int or not 0 <= config.retries <= 5:
+            raise CheckError("Recovery requires auto/ask/stop and 0 through 5 additional attempts")
+        self.config = config
+        self.shared_limit = min(16, 8 * config.retries)
+
+    @property
+    def remaining(self):
+        return max(0, self.shared_limit - self.used)
+
+    @remaining.setter
+    def remaining(self, value):
+        if type(value) is not int or not 0 <= value <= self.remaining:
+            raise CheckError("Recovery allowance cannot be increased by resetting a counter")
+        self.used = self.shared_limit - value
+
+    def event(self, route, state, **details):
+        record = {"route_id": route.identifier, "route": route.kind,
+                  "target_epoch": route.target_epoch, "original_command": route.original_command,
+                  "state": state, "time": EvidenceLedger.timestamp(),
+                  "route_attempts": route.attempts, "route_limit": route.limit,
+                  "shared_used": self.used, "shared_limit": self.shared_limit}
+        record.update(copy.deepcopy(details))
+        self.events.append(record)
+        return record
+
+    def route(self, kind, original=None, target_epoch="", reason="", cap=None):
+        if self.active_route is not None:
+            return self.active_route
+        provenance = getattr(original, "provenance", None)
+        command = getattr(provenance, "command_id", "")
+        if not command and original is not None:
+            index = next((index for index, source in enumerate(self.origins) if source is original), None)
+            if index is None:
+                index = len(self.origins)
+                self.origins.append(original)
+            command = "unrecorded-result-%03d" % (index + 1)
+        command = command or "state:" + kind
+        key = (command, str(target_epoch))
+        if key not in self.routes:
+            limit = self.config.retries if cap is None else min(self.config.retries, max(0, cap))
+            route = RecoveryRoute("R%03d" % (len(self.routes) + 1), kind, str(target_epoch), command, reason, limit)
+            self.routes[key] = route
+            self.event(route, "proposed", reason=reason)
+        return self.routes[key]
+
+    def available(self, route):
+        if not any(item is route for item in self.routes.values()):
+            raise CheckError("Recovery route belongs to another invocation")
+        if self.config.recovery == "stop":
+            return "Optional recovery is disabled by --recovery stop"
+        if route.attempts >= route.limit or self.remaining <= 0:
+            return "Optional recovery allowance is exhausted"
+        state = vars(self.runner)
+        if state.get("active") is not None or state.get("blocked_reason"):
+            return "Native activity or supervision is unresolved"
+        if self.ui.output_failed or self.ui.log_failed:
+            return "Evidence output is unavailable"
+        if route.decision is False:
+            return "Optional recovery was declined"
+        return ""
+
+    def authorize(self, route):
+        refusal = self.available(route)
+        if refusal:
+            self.event(route, "not-admitted", reason=refusal)
+            raise RecoveryDenied(refusal)
+        if route.decision is None:
+            if self.config.recovery == "ask":
+                if vars(self.runner).get("interactive") is not True:
+                    route.decision = False
+                    self.event(route, "not-admitted", reason="Ask requires an explicit interactive recovery decision")
+                    raise RecoveryDenied("Optional recovery needs an interactive choice with --recovery ask")
+                self.ui.text(route.reason or "A bounded read-only alternative is available.", role="recovery")
+                try:
+                    accepted = self.ui.question("Attempt this bounded recovery", "no", ("yes", "no")) == "yes"
+                except Back:
+                    accepted = False
+                route.decision = accepted
+                self.event(route, "accepted" if accepted else "declined", mode="ask")
+                if not accepted:
+                    raise RecoveryDenied("Optional recovery was declined; original evidence retained")
+            else:
+                route.decision = True
+                self.event(route, "accepted", mode="auto")
+
+    @contextlib.contextmanager
+    def context(self, route):
+        self.authorize(route)
+        previous, self.active_route = self.active_route, route
+        try:
+            yield route
+        finally:
+            self.active_route = previous
+
+    @contextlib.contextmanager
+    def safety(self):
+        previous, self.active_route = self.active_route, None
+        try:
+            yield
+        finally:
+            self.active_route = previous
+
+    def dispatch(self, route, argv, callback, before_launch=None):
+        refusal = self.available(route)
+        if refusal:
+            self.event(route, "not-admitted", reason=refusal)
+            raise RecoveryDenied(refusal)
+        if before_launch is not None:
+            with self.safety():
+                before_launch()
+        self.authorize(route)
+        arguments = tuple(argv)
+        # Repeating an exact query can be a bounded readiness/range observation.
+        # Syntax alternatives, however, cannot cycle through the same argv.
+        if route.kind in ("optional-syntax", "read-engine", "smart-query", "inventory-syntax", "kernel-syntax") and arguments in route.attempted_argv:
+            self.event(route, "not-admitted", reason="Equivalent adapter cycle", argv=list(argv))
+            raise RecoveryDenied("This compatibility command was already attempted for the same failure")
+        route.attempts += 1
+        self.used += 1
+        route.attempted_argv.append(arguments)
+        self.event(route, "reserved", argv=list(argv))
+        history = vars(self.runner).get("history")
+        count = len(history) if isinstance(history, list) else None
+        self.dispatch_depth += 1
+        try:
+            result = callback()
+        except BaseException as exc:
+            reached = count is None or len(history) != count or getattr(exc, "command_result", None) is not None
+            if not reached:
+                route.attempts -= 1
+                self.used -= 1
+                route.attempted_argv.pop()
+                self.event(route, "reservation-released", argv=list(argv), reason=str(exc))
+            else:
+                self.event(route, "attempted", argv=list(argv), reason=str(exc))
+            raise
+        finally:
+            self.dispatch_depth -= 1
+        self.event(route, "attempted", argv=list(argv), status=getattr(result, "returncode", None))
+        return result
+
+    def run(self, route, argv, before_launch=None, **kwargs):
+        return self.dispatch(route, argv, lambda: self.runner.run(argv, **kwargs), before_launch)
+
+
+def recovery_controller(runner, config=None):
+    controller = vars(runner).get("recovery_controller")
+    if not isinstance(controller, RecoveryController):
+        controller = RecoveryController(config or Config(), runner)
+        runner.recovery_controller = controller
+    elif config is not None:
+        controller.configure(config)
+    return controller
 
 
 def safe_text(value):
@@ -10093,7 +10286,8 @@ class Execution:
         self.kernel_epoch = self.device.identity()
         self.kernel_seen = set()
         self.optional_unavailable = {}
-        self.recovery_remaining = min(16, max(0, config.retries) * 8)
+        self.recovery = recovery_controller(runner, config)
+        self.outcome.recovery_events = self.recovery.events
         self.active_step = None
         self.recovery_journal = None
         self._recovery_notice = ""
@@ -10131,6 +10325,14 @@ class Execution:
             requirement=self.active_step.key if self.active_step and self.active_step.required else "")
         self.ui.record("Finding: " + json.dumps(item, sort_keys=True) + "\n", "debug")
         return item
+
+    @property
+    def recovery_remaining(self):
+        return self.recovery.remaining
+
+    @recovery_remaining.setter
+    def recovery_remaining(self, value):
+        self.recovery.remaining = value
 
     def resolve_finding(self, finding, resolution, evidence=None, state="resolved"):
         """Close one observed issue with specific evidence; never erase its event."""
@@ -10550,17 +10752,26 @@ class Execution:
             finding = self.finding(command_failure_kind(result), "Additional report failed; checking a compatible alternative",
                                    "investigating", evidence=command_evidence(result))
         self.outcome.path_fault = self.outcome.path_fault or bool(result.returncode and "path-or-media" in command_failure_causes(result))
-        for _attempt in range(0 if self.config.recovery == "stop" else min(2, getattr(self.config, "retries", 2))):
+        route = None
+        for _attempt in range(2):
             if compatibility_rejection(result, argv, runner=self.runner):
                 break
             alternative = readonly_diagnostic_fallback(argv, result)
-            if alternative is None or self.recovery_remaining <= 0:
+            if alternative is None:
                 break
-            self.recovery_remaining -= 1
-            argv, reason = alternative
+            if route is None:
+                route = self.recovery.route("optional-syntax", result, repr(self.device.identity()),
+                    "Repeat the same optional read-only report using its supported syntax.", cap=2)
+            candidate, reason = alternative
+            try:
+                replacement = self.recovery.run(route, candidate,
+                    before_launch=self.gate if self.active_step is not None else None, timeout=45)
+            except RecoveryDenied as exc:
+                self.outcome.diagnostic_notes.append(str(exc))
+                break
+            argv, result = candidate, replacement
             self.ui.say("Read-only diagnostic compatibility: " + reason, "RECOVERY")
             self.outcome.diagnostic_notes.append("Retried optional diagnostic syntax: " + shlex.join(original) + "; " + reason)
-            result = self.runner.run(argv, timeout=45)
             self.outcome.path_fault = self.outcome.path_fault or bool(result.returncode and "path-or-media" in command_failure_causes(result))
         if result.interrupted or result.timed_out or result.returncode < 0:
             raise Cancelled("Diagnostic command did not complete normally")
@@ -10881,16 +11092,21 @@ class Execution:
                 result = self.required(argv)
             except CheckError as exc:
                 failed = getattr(exc, "command_result", None)
-                if self.config.recovery == "stop" or not fio_read_initialization_rejected(argv, failed, self.runner):
+                if not fio_read_initialization_rejected(argv, failed, self.runner):
                     raise
                 recovered_finding = next((finding for finding in self.outcome.findings
                                           if finding["id"] == getattr(exc, "finding_id", None)), None)
                 if recovered_finding is None:
                     raise
                 alternative = ["--ioengine=psync" if x.startswith("--ioengine=") else "--iodepth=1" if x.startswith("--iodepth=") else x for x in argv]
-                self.ui.say("Async read initialization was rejected. Retrying the same read-only range with psync/depth 1; no writes are added.", "RECOVERY")
-                self.gate()
-                result = self.required(alternative)
+                route = self.recovery.route("read-engine", failed, repr(self.device.identity()),
+                    "Async initialization was rejected. Retry the same read-only range with psync/depth 1; no writes are added.", cap=1)
+                try:
+                    result = self.recovery.dispatch(route, alternative, lambda: self.required(alternative), before_launch=self.gate)
+                except RecoveryDenied as denied:
+                    self.outcome.diagnostic_notes.append(str(denied))
+                    raise exc
+                self.ui.say("Async read initialization was rejected. Retried the same read-only range with psync/depth 1; no writes were added.", "RECOVERY")
                 argv = alternative
                 self.read_backend_fallback = True
             if argv[0] == "fio":

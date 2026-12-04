@@ -2,22 +2,28 @@
 
 The [live CSV](requirement-status.csv) maps **all 129 unique R3 requirement IDs** to source anchors, named software coverage, explicit dispositions and remaining evidence. It is separate from the immutable [planning register](planning/requirements.csv), whose original requirements, acceptance text and planning statuses remain unchanged.
 
-The current local verification checkpoint is commit `300057205fbaafbd04225aed2aa7f2b2d2b7fb8a`, runtime SHA-256 `ce840803ca88d1757f99c7f19de1782fc64bf2d0396de3d81032a0d0a5d61d42`. The complete local suite and current terminal gallery passed on that source. The map now records those executed checks rather than treating every named test as awaiting its first run. It remains a traceability map: each published DiskTest asset's **`VALIDATION.json` is the authoritative final software completion record**, bound to the actual publication source, interpreter matrix and downloadable package.
+**The 0.9.0-rc.1 candidate is published and its G4 software and G6 candidate-publication evidence is verified.** Both the DiskTest candidate and independent Adaptive LSBLK 2.0.0 distribution bind source commit `257e718aa019cae839d88c14adf098da449c8e70`, tree `ca0db26deec018fd2236ea23132e4496171a7b1a`. The DiskTest runtime SHA-256 is `ce840803ca88d1757f99c7f19de1782fc64bf2d0396de3d81032a0d0a5d61d42`. Named hardware and unassisted operator qualification, **G5, remains open and unperformed**; stable 0.9.0 is not qualified by these software results.
+
+The [publication verification report](PUBLICATION-VERIFICATION.md), [DiskTest public-asset receipt](receipts/publication-verification.json) and [independent companion receipt](receipts/companion-publication-verification.json) retain the delivery checks. The published [DiskTest VALIDATION.json](https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.1/VALIDATION.json) and [COMPANION_VALIDATION.json](https://github.com/Julesc013/disktest/releases/download/adaptive-lsblk-v2.0.0/COMPANION_VALIDATION.json) remain the authoritative source-bound software records. Later documentation reconciliation does not change the immutable publication source or retest its runtime.
+
+The earlier local verification checkpoint `300057205fbaafbd04225aed2aa7f2b2d2b7fb8a` and companion preparation source `7f4633b9a07d040118eb03d4371f1f8f1370eba7` retain their original labels and receipts below and in the CSV. New publication columns distinguish the actual release checks from those historical runs. This map records evidence for each requirement; a passing module or publication check does not prove every cross-cutting acceptance clause, enable a disabled extension or supply external observations.
 
 ## How to use the CSV
 
 | Column | Meaning |
 | --- | --- |
 | `id`, `priority`, `scope`, `requirement`, `r3_steps` | Exact retained planning identity, disposition and work-package assignment |
-| `implementation_status` | Mapped source, explicit conditional/deferred choice, documentation change, or a qualification/publication receipt gate |
+| `implementation_status` | Mapped source, explicit conditional/deferred choice, documentation change, verified candidate-software/publication obligation, or an unperformed external task |
 | `implementation_refs` | Repository-relative files and searchable symbols; references after a colon are source-navigation anchors |
-| `software_test_refs` | Named test modules or harnesses covering the relevant contract; mapped DiskTest methods/modules were checked against the executed local suite catalog |
+| `software_test_refs` | Named test modules or harnesses covering the relevant contract; mapped DiskTest methods/modules were checked against the historical local catalog and all three actual publication catalogs |
 | `pending_refs` | Prepared integration references, if any, which need confirmation before claiming coverage; empty at this checkpoint |
-| `software_verification` | Executed local suite, gallery or paired-profile evidence at the recorded source; companion receipt requirements and non-automated work remain distinct |
-| `remaining_gate` | Continuing release-source validation/publication requirement or explicitly unperformed external task; a required receipt is not a claim that it has already been produced |
+| `software_verification` | Unchanged historical local suite, gallery or paired-profile label; this column is not relabeled as a release-source execution |
+| `publication_verification` | Actual release-source evidence status, limited to mapped software, supported/disabled boundaries, publication checks or the explicit lack of external evidence |
+| `publication_evidence_refs` | Repository-relative public-verification report and product receipts, plus the immutable public validation attachment appropriate to the row |
+| `remaining_gate` | Unperformed external tasks, conditional/deferred boundaries or ongoing review duties after the recorded G4/G6 candidate checks |
 | `disposition_notes` | Implemented behavior, limits, retained requirements and the concrete unfinished boundary |
 
-`mapped` means a concrete implementation and relevant coverage have been located. `local_suite_passed_3000572` means the referenced DiskTest test methods/modules are present in the complete passing local catalog; it does not close every cross-cutting acceptance clause or claim a later source passed. Gallery/profile variants identify additional executed evidence below. The companion variant records both the DiskTest checkpoint and the independent companion run at `7f4633b`; companion publication separately requires `COMPANION_VALIDATION.json`. `qualification_receipt_gated` and `publication_receipt_gated` retain the required final checks without a global pending label that becomes stale after publication. External hardware/operator rows remain unperformed until actual observations are recorded.
+`mapped` still means a concrete implementation and relevant coverage have been located. `local_suite_passed_3000572` and its gallery/profile/companion variants retain their historical meanings. The new `mapped_tests_passed_release_matrix_257e718` status means every mapped DiskTest test module or named method was found in the passing catalog of **each actual publication interpreter**; it is not blanket closure of every requirement clause. Companion variants additionally reference the separate 120-method companion receipt at that same source. `candidate_software_verified` and `candidate_publication_verified` replace the former receipt-gated implementation labels only where those specific software or delivery checks have now occurred. External hardware/operator rows remain `external_not_performed`; conditional and deferred implementation statuses are unchanged.
 
 The register contains **121 required rows, seven conditional rows and one deferred feature row**. The [conditional-scope record](CONDITIONAL-SCOPE.md) gives each optional extension an explicit supported/disabled disposition and preserves its required existing boundaries. In particular, the existing bounded diagnostic reread remains enabled under its contract; new NVMe/HBA adapters, resource scheduling, block-node locking and physical automation are not silently advertised.
 
@@ -42,12 +48,27 @@ The following local checks bind the `3000572` runtime identified above. The [fin
 
 The independent Adaptive LSBLK qualification at commit `7f4633b9a07d040118eb03d4371f1f8f1370eba7` passed **120/120 methods** on CPython **3.12.16**, zero failures/errors/skips and unchanged source inputs. Its own receipt binds the frozen renderer and installer/launcher checks; it does not borrow the DiskTest runtime identity or claim physical qualification. The local summary retains both products' separate evidence.
 
-## Publication and external completion
+## Verified publication-source software and delivery
 
-The local results above do not claim execution of the publication-source CI matrix. Release requires the actual Python **3.8/3.12/3.15** jobs and applicable source-bound CLI, native disposable-file, terminal capture, installer/product, paired-performance and package checks. The published `VALIDATION.json`, assembled from those executed receipts, records their exact source/input identities and outcomes. Verify that attachment against the published checksums and package; use it to determine final software completion rather than assuming a local pass applies to changed bytes. The independent companion asset uses `COMPANION_VALIDATION.json` and its own product checks.
+The [candidate workflow](https://github.com/Julesc013/disktest/actions/runs/47283440728) completed successfully for `257e718aa019cae839d88c14adf098da449c8e70`. Its published validation attachment records the following actual checks. These categories overlap and must not be added together as a count of independent tests.
 
-Publication rows close only after the public tag, source, downloadable archive, checksums, validation attachment and latest-product routing agree. Retain original failing receipts and their source labels. For each acceptance review, confirm that named coverage reaches both the positive and disqualifying branches; a source anchor or test name alone is insufficient.
+| Evidence | Publication-source result |
+| --- | --- |
+| Full suite | **1,755 methods passed on each of CPython 3.8.18, 3.12.16 and 3.15.2**; zero failures, errors or skips; recorded inputs unchanged. Every mapped DiskTest module/named method in this CSV is present in each passing catalog. |
+| CLI processes | **43 synthetic-hardware scenarios passed per interpreter**; source and harness unchanged. |
+| Extracted package | **3,821 verification checks passed per interpreter**. Independent public-download verification rebuilt the ZIP and checked the downloaded/extracted payload, including its **674 manifested payload files**. |
+| Native regular-file harness | **61 checks passed** using actual native tools and disposable ordinary files; no physical-media qualification. |
+| Terminal and profile evidence | Publication-source validation checks the retained runtime/generator-bound gallery and includes the executed same-host profile. The earlier gallery and paired-profile preparation receipts keep their own identities; no new operator study or disk-throughput result is implied. |
+| Independent companion | **120 methods passed** on CPython **3.12.16** at the same source, with zero failures, errors or skips and unchanged inputs. Public-download checks matched rebuilt assets, the original ZIP and all **30 original members**. |
 
-Named hardware and unassisted operator rows require actual authorized bench/task observations. **G5 remains open and unperformed.** Completed software may proceed through the explicitly labeled candidate route with that status; neither the local suite nor a final software receipt supplies physical or operator evidence.
+The DiskTest public ZIP SHA-256 is `ecdcf02fdf6260d3d593833d70988aa80c25083ff066c446942f3564bf4c6366`. The independent [companion workflow](https://github.com/Julesc013/disktest/actions/runs/47283443932) published distribution `2.0.0` around unchanged runtime `2.0`. Product-specific receipts record exact source/tag/asset/checksum agreement and separate publication routes; neither release replaces the repository's stable latest pointer. Public tag and asset verification closes the recorded **G6 candidate delivery**, not stable-promotion G5.
+
+## Remaining qualification and scope boundaries
+
+**G5 remains open and unperformed.** DT090-048, AM090-034 and AM090-035 retain their explicit `external_not_performed` status because named authorized hardware and unassisted operator observations have not occurred. AL090-30 and SYN090-011 now record completed candidate delivery while retaining the external gate. The [physical qualification guide](../PHYSICAL_QUALIFICATION.md) defines the missing bench evidence.
+
+All seven conditional dispositions and the deferred feature boundary remain unchanged. Published tests qualify the retained software paths and their restrictions; they do not enable disabled NVMe/HBA query extensions, scheduling, cooperative block-node locks or physical automation. The existing bounded diagnostic reread remains the specifically supported route. Performance evidence remains software-only and does not imply faster disks.
+
+Retain original failing receipts and their source labels. For each later acceptance review, confirm that named coverage reaches both the positive and disqualifying branches; a source anchor, passing module or public download alone does not prove broader hardware support or human comprehension. Any later runtime/package change needs its own applicable source-bound checks.
 
 The root [development checkpoint](../WORK_0.9.0.md) records the next active action. This map intentionally does not embed the SHA of its own containing commit; Git history binds the document, and external receipts bind the candidate that was actually executed.

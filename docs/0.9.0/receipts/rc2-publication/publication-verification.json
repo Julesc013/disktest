@@ -1,0 +1,185 @@
+{
+  "schema": 1,
+  "document_type": "post_publication_verification",
+  "status": "passed",
+  "repository": "Julesc013/disktest",
+  "version": "0.9.0-rc.2",
+  "source_commit": "78ca6ece36e40464babc7e9bd76958fb7a380866",
+  "source_tree": "08d99026e6325acee0c879556c4582ece046b665",
+  "runtime_sha256": "13d0681c807627d29d5c6b451ff1ba04b4b43f02c069164e7301db27922b4feb",
+  "verification_harness_sha256": "d46444160895873d37e7f7cbf042ad860e30dfef3d87f6adaaed415c74a2f036",
+  "started_utc": "2026-12-04T12:06:09+00:00",
+  "independent_checks": {
+    "tag_and_release_target_equal_validated_source": true,
+    "public_asset_sizes_equal_github_metadata": true,
+    "public_asset_hashes_equal_github_metadata": true,
+    "checksums_bind_exact_zip_and_validation": true,
+    "public_archive_equals_independent_build_of_release_commit": true,
+    "embedded_interpreter_receipts_revalidated_against_exact_source_catalog": true,
+    "published_notes_equal_committed_notes": true,
+    "archive_crc_and_safe_paths": true,
+    "extracted_package_fresh_verification": true
+  },
+  "physical_qualification_performed": false,
+  "unassisted_operator_qualification_performed": false,
+  "raw_metadata": {
+    "release-metadata.json": {
+      "path": "release-metadata.json",
+      "sha256": "110befc4a633d8b73d980714b49dfa3f403b2e2f830bbd00b7e8e65560d080d2"
+    },
+    "tag-metadata.json": {
+      "path": "tag-metadata.json",
+      "sha256": "2310d498298f6b3fb638731a5b6ba43055477c88d01869e770f34936e9ecea18"
+    }
+  },
+  "release_url": "https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.2",
+  "published_at_utc": "2026-12-04T12:04:56Z",
+  "release_id": 469107095,
+  "tag": "v0.9.0-rc.2",
+  "tag_commit": "78ca6ece36e40464babc7e9bd76958fb7a380866",
+  "prerelease": true,
+  "downloaded_assets": {
+    "DiskTest-0.9.0-rc.2-python.zip": {
+      "url": "https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.2/DiskTest-0.9.0-rc.2-python.zip",
+      "bytes": 31614757,
+      "sha256": "9779ed9d71df98cac1db44b65bfc2919f4d36a324d6bc8c4de16dd09704c988d",
+      "github_asset_id": 831988419,
+      "github_digest": "sha256:9779ed9d71df98cac1db44b65bfc2919f4d36a324d6bc8c4de16dd09704c988d",
+      "metadata_digest_verified": true,
+      "downloaded_utc": "2026-12-04T12:06:23+00:00",
+      "transport": {
+        "status": 200,
+        "final_host": "release-assets.githubusercontent.com",
+        "final_path": "/github-production-release-asset/1479289761/5061b5e9-1bd5-4aa0-86d0-d938ae544813",
+        "content_type": "application/octet-stream",
+        "content_length": "31614757"
+      }
+    },
+    "VALIDATION.json": {
+      "url": "https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.2/VALIDATION.json",
+      "bytes": 3839357,
+      "sha256": "a17a4ebd5b837092d71509afeea72786d52395dcd28198e90de85c4328479364",
+      "github_asset_id": 831988799,
+      "github_digest": "sha256:a17a4ebd5b837092d71509afeea72786d52395dcd28198e90de85c4328479364",
+      "metadata_digest_verified": true,
+      "downloaded_utc": "2026-12-04T12:06:22+00:00",
+      "transport": {
+        "status": 200,
+        "final_host": "release-assets.githubusercontent.com",
+        "final_path": "/github-production-release-asset/1479289761/ba377930-b3f2-4965-b560-a8e5d6549437",
+        "content_type": "application/octet-stream",
+        "content_length": "3839357"
+      }
+    },
+    "SHA256SUMS": {
+      "url": "https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.2/SHA256SUMS",
+      "bytes": 179,
+      "sha256": "58e3878f078fd477e301cb6234d927fed4fbc74c6cca73633210e7448d8ed948",
+      "github_asset_id": 831988623,
+      "github_digest": "sha256:58e3878f078fd477e301cb6234d927fed4fbc74c6cca73633210e7448d8ed948",
+      "metadata_digest_verified": true,
+      "downloaded_utc": "2026-12-04T12:06:22+00:00",
+      "transport": {
+        "status": 200,
+        "final_host": "release-assets.githubusercontent.com",
+        "final_path": "/github-production-release-asset/1479289761/03625660-41d5-48cc-8aae-52ea0d714a01",
+        "content_type": "application/octet-stream",
+        "content_length": "179"
+      }
+    }
+  },
+  "published_interpreter_evidence": {
+    "3.12": {
+      "python_version": "3.12.16",
+      "test_methods_run": 1778,
+      "test_outcome_counts": {
+        "passed": 1778
+      },
+      "failure_entries": 0,
+      "error_entries": 0,
+      "skips": [],
+      "source_tests_and_fixtures_unchanged": true,
+      "duration_seconds": 149.81,
+      "cli_scenarios": 43,
+      "cli_status": "passed",
+      "package_check_count": 4328,
+      "package_status": "passed",
+      "package_checksums": "verified 759 payload files"
+    },
+    "3.15": {
+      "python_version": "3.15.2",
+      "test_methods_run": 1778,
+      "test_outcome_counts": {
+        "passed": 1778
+      },
+      "failure_entries": 0,
+      "error_entries": 0,
+      "skips": [],
+      "source_tests_and_fixtures_unchanged": true,
+      "duration_seconds": 181.482,
+      "cli_scenarios": 43,
+      "cli_status": "passed",
+      "package_check_count": 4328,
+      "package_status": "passed",
+      "package_checksums": "verified 759 payload files"
+    },
+    "3.8": {
+      "python_version": "3.8.18",
+      "test_methods_run": 1778,
+      "test_outcome_counts": {
+        "passed": 1778
+      },
+      "failure_entries": 0,
+      "error_entries": 0,
+      "skips": [],
+      "source_tests_and_fixtures_unchanged": true,
+      "duration_seconds": 196.286,
+      "cli_scenarios": 43,
+      "cli_status": "passed",
+      "package_check_count": 4328,
+      "package_status": "passed",
+      "package_checksums": "verified 759 payload files"
+    }
+  },
+  "native_regular_files": {
+    "status": "passed",
+    "python_version": "3.12.16",
+    "source_unchanged": true,
+    "harness_unchanged": true,
+    "native_executables_unchanged": true,
+    "unavailable": [],
+    "checks": 61,
+    "commands": 68
+  },
+  "archive_members": 760,
+  "fresh_downloaded_package": {
+    "release": "0.9.0-rc.2",
+    "status": "passed",
+    "runtime_sha256": "13d0681c807627d29d5c6b451ff1ba04b4b43f02c069164e7301db27922b4feb",
+    "utc": "2026-12-04T12:06:39+00:00",
+    "python_version": "3.12.16",
+    "check_count": 4328,
+    "checksums": "verified 759 payload files",
+    "suite_receipt": {
+      "sha256": "34e5da70e96da0683424d84db6df2028d1421bd0f8ee421a8aaa09cbde62f6f9",
+      "python_version": "3.12.16",
+      "test_methods_run": 1778,
+      "skips": []
+    },
+    "physical_qualification_performed": false,
+    "scope": "Current files, anonymized fixture integrity and synthetic executable checks; no physical target or hardware qualification"
+  },
+  "fresh_verifier_receipt": {
+    "path": "public-download-package-verification.json",
+    "sha256": "4cf349b5f8777d3a3bf2cf53f38ef7f4d42d902b547c1ae6618237e525ad077b"
+  },
+  "fresh_installer_smoke": {
+    "path": "public-download-install-smoke.json",
+    "sha256": "29cc078fcf2d49db514ad41ef5d9e2402090a9fc8a592f9589535f764827c84c",
+    "status": "passed",
+    "actual_commands": 6,
+    "scope": "Disposable custom prefix only; no shell startup edits, sudo, native physical disk commands or system/user installation. Installed executable runs only version and synthetic plan-only."
+  },
+  "checked_utc": "2026-12-04T12:06:41+00:00",
+  "scope": "Independent public-asset downloads, exact-source rebuild and embedded receipt validation, plus fresh verification of the extracted published package and a disposable-prefix installer smoke. Published full suites are retained evidence, not newly rerun suites."
+}

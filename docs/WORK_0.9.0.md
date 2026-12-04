@@ -2,9 +2,11 @@
 
 Updated 4 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
-## Active RC2 patch — 4 December 2026
+## Current RC2 publication checkpoint — 4 December 2026
 
-The owner requested **DiskTest 0.9.0 RC 2**: show each available choice once after details/relevant warnings or in its existing menu, then use a short question with only the default in brackets. Audit related redundant, missing and irrelevant output across verbosity levels; refresh current images, samples and guides; commit on dev and publish a new candidate now. This supersedes the RC1-only next action below. Follow [RC2-WORK.md](0.9.0/RC2-WORK.md) for the active source, changes and verification. RC1's published evidence and G5 limits remain historical facts; they do not qualify a changed RC2 runtime.
+**DiskTest 0.9.0 RC 2 is published and independently verified.** The requested short prompts, complete nonduplicated choices, related output fixes, current guides and full regenerated captures are delivered. The immutable tag `v0.9.0-rc.2` and candidate branch identify commit `78ca6ece36e40464babc7e9bd76958fb7a380866`; runtime SHA-256 is `13d0681c807627d29d5c6b451ff1ba04b4b43f02c069164e7301db27922b4feb`. All three actual Python 3.8/3.12/3.15 CI jobs passed, and fresh public downloads matched an independent build. The release includes 27 detailed preparation commits; a subsequent documentation checkpoint records publication verification.
+
+Read [RC2-WORK.md](0.9.0/RC2-WORK.md) and [RC2 publication verification](0.9.0/RC2-PUBLICATION-VERIFICATION.md) first. This supersedes the RC1-only source and next action below. Stable 0.8.5, RC1 and the companion assets remain unchanged. The requested RC2 work is complete; G5 physical-device/controller and unassisted-operator qualification remain open before distinct stable 0.9.0 promotion. Preserve the RC2 tag/assets; later runtime changes require a new candidate and fresh evidence.
 
 ## RC1 publication checkpoint
 

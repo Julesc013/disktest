@@ -1,8 +1,8 @@
 # DiskTest 0.9.0 candidate qualification status
 
-## Current RC 2 work
+## Published RC 2
 
-The separately authorized **0.9.0-rc.2** prompt/output patch is recorded in [RC2-WORK.md](RC2-WORK.md). Its frozen runtime has passed the fresh local 1,778-method suite, all 43 canonical CLI scenarios, the 172-run four-mode output audit and complete regenerated capture checks. Exact-commit Python 3.8/3.12/3.15 CI and public-download verification remain the publication gate. The RC 1 results below remain historical evidence for the immutable RC 1 release; they do not qualify RC 2. The physical and operator gates remain open for both candidates.
+**DiskTest 0.9.0 RC 2 is published and independently verified**, from exact commit `78ca6ece36e40464babc7e9bd76958fb7a380866`. Actual CPython 3.8.18/3.12.16/3.15.2 each passed 1,778 methods, 43 CLI scenarios and 4,328 package checks with zero failures/errors/skips; release CI completed 61 native disposable-file checks. Fresh public downloads matched their checksums and an independent exact-source rebuild; fresh extracted-package and disposable installer checks passed. See [RC2 publication verification](RC2-PUBLICATION-VERIFICATION.md), [recovery state](RC2-WORK.md), the retained 172-run four-mode output audit and regenerated gallery. The RC 1 results below remain historical evidence for the immutable RC 1 release. Physical and unassisted-operator qualification remain open; stable remains 0.8.5.
 
 ## Published RC 1 evidence
 

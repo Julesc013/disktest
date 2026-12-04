@@ -107,6 +107,10 @@ class TerminalPromptFramingTests(unittest.TestCase):
 
     def test_prompt_reader_tolerates_every_split_of_colored_prompt_bytes(self):
         prompts = [
+            ("Continue with these changes [No]", "Continue with these changes [No]:"),
+            ("Start this procedure [No]", "Start this procedure [No]:"),
+            ("Quit this run? [No]", "Quit this run? [No]:"),
+            ("Reuse these settings for a fresh run [No]", "Reuse these settings for a fresh run [No]:"),
             ("Continue with these changes [Yes / No (Enter)]", "Continue with these changes [Yes / No (Enter)]:"),
             ("After baseline: press Enter to continue", "After baseline: press Enter to continue:"),
             ("Start this procedure [Yes / No (Enter)]", "Start this procedure [Yes / No (Enter)]:"),
@@ -123,6 +127,17 @@ class TerminalPromptFramingTests(unittest.TestCase):
                     result = startup_capture.prompt_reader(partial)
                     self.assertIn(result, (None, expected))
                     self.assertEqual(startup_capture.prompt_reader(raw.decode("utf-8")), expected)
+
+    def test_short_keyboard_question_is_ready_only_after_its_final_default_prompt(self):
+        prefix = ("\x1b[?2004hArrows/Tab: focus | Enter: select | Esc: stay here\r\n"
+                  "Yes [y] | > No [n] < | Options [o] | Details [d]\r\n")
+        question = "Start this procedure [No]: "
+        # A footer/choice write alone must not submit an answer before the
+        # final question. This fixture represents RC2's emitted order.
+        self.assertIsNone(startup_capture.prompt_reader(prefix))
+        self.assertIsNone(startup_capture.prompt_reader(prefix + question[:-2]))
+        self.assertEqual(startup_capture.prompt_reader(prefix + question), question.strip())
+        self.assertIsNone(startup_capture.prompt_reader(prefix + question + "\r\n\x1b[?2004l"))
 
     def test_prompt_reader_still_rejects_invalid_complete_controls(self):
         for control in ("\x1b[2J", "\x1b[1B", "\x1b]0;title\x07"):
@@ -161,6 +176,18 @@ class TerminalPromptFramingTests(unittest.TestCase):
 
 
 class NarrowDecisionViewportTests(unittest.TestCase):
+    def test_separate_choice_row_and_short_default_are_both_required(self):
+        facts = "Issue: gap\nAdds: work\nData: erased\nResult: limited\nTarget: synthetic\n"
+        choices = "Yes [y] | No [n] | Options [o] | Details [d] | Limited [l]\n"
+        question = "Continue with these changes [No]:"
+        startup_capture.require_decision_viewport(facts + choices + question)
+        for changed in (choices.replace("Yes [y]", ""), choices.replace("No [n]", "")):
+            with self.subTest(choices=changed), self.assertRaisesRegex(RuntimeError, "Enter default"):
+                startup_capture.require_decision_viewport(facts + changed + question)
+        for default in ("Yes", "", "No / Yes"):
+            with self.subTest(default=default), self.assertRaisesRegex(RuntimeError, "Enter default"):
+                startup_capture.require_decision_viewport(facts + choices + question.replace("[No]", "[" + default + "]"))
+
     def test_critical_scope_labels_cannot_scroll_above_the_prompt(self):
         # A structural verifier fixture, not an invented screenshot/session.
         lines = ["Issue: synthetic gap", "Adds: synthetic selected operation",

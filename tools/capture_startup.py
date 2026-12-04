@@ -80,6 +80,18 @@ class JourneyAnswers(ORIGINAL_ANSWERS):
 
 
 def prompt_reader(buffer):
+    # RC2 puts one short question/default after the choices and keyboard help.
+    # That final input line is the readiness boundary in both input modes. The
+    # older footer-terminated keyboard reader remains for retained comparisons.
+    tail = capture.old_gallery.ANSI.sub("", buffer[-4096:])
+    if tail.endswith((": ", "> ", ":")):
+        plain = capture.old_gallery.printable_terminal(buffer)
+        flat = capture.old_gallery.normalize(plain)
+        labels = re.compile(r"(?:" + capture.old_gallery.PROMPT_LABEL.pattern + r")(?![A-Za-z0-9_-])")
+        for match in reversed(list(labels.finditer(flat))):
+            suffix = flat[match.end():]
+            if re.fullmatch(r"\?? \[[^\[\]]+\]:", suffix):
+                return flat[match.start():]
     # Keyboard prompts are complete only after their visible control footer.
     # Use the actual last rendered prompt, never the first write of a title;
     # new input generations deliberately flush obsolete typeahead.
@@ -224,6 +236,11 @@ def cases():
     add("no-color-80x50", extra=("--color", "never", "--progress", "plain"), script=settings, images=("plan", "settings"))
     add("resize", script=settings, images=("identity", "settings", "start"))
     add("redirected", "sata-ssd", interactive=False, expected=0, redirected=True, images=("conclusion",))
+    for verbosity in ("readable", "normal", "native", "debug"):
+        add("output-" + verbosity, rows=24, script=settings,
+            extra=("--output", verbosity), images=("settings", "start", "conclusion"))
+        add("output-" + verbosity + "-persistence", scenario="flush-error",
+            interactive=False, expected=3, extra=("--output", verbosity), images=("conclusion",))
     full_read_evidence = ("Front sample write and comparison", "Tail sample write and comparison",
         "Full readback: full logical read complete", "Internal tests: short fresh completion verified",
         "Extended self-test not needed: a full host pass completed.")
@@ -303,7 +320,10 @@ def require_decision_viewport(text):
         if not re.search(r"(?m)^\s*" + label + r":", text):
             raise RuntimeError("Scoped decision scrolled out of view: " + label)
     compact = capture.old_gallery.normalize(text)
-    if not re.search(r"Continue with these changes \[Yes / No \(Enter\)(?: / [^\]]+)?\]:", compact):
+    short = re.search(r"Continue with these changes\?? \[No\]:", compact)
+    visible_binary_choices = "Yes [y]" in compact and "No [n]" in compact
+    historical = re.search(r"Continue with these changes \[Yes / No \(Enter\)(?: / [^\]]+)?\]:", compact)
+    if not (short and visible_binary_choices or historical):
         raise RuntimeError("Scoped decision must show Yes/No and the Enter default")
 
 
@@ -316,6 +336,8 @@ def require_review_viewport(text):
     for label in required:
         if label not in compact:
             raise RuntimeError("Keyboard review scrolled out of view: " + label)
+    if "Start this procedure [" in compact and "Start this procedure [No]:" not in compact:
+        raise RuntimeError("Keyboard review must retain the initial No default")
 
 
 def recovery_fixture(runtime, directory):

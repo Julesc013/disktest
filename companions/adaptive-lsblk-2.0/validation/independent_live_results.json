@@ -1,0 +1,376 @@
+{
+  "scope": "real PTY plus pyte0.8.2 screen/history replay; mock native data only",
+  "target_sha256": "7353784acbc85ce30788566a76e894ba18839371aa3825c3ba74110a260803ad",
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "passed": 15,
+  "total": 15,
+  "results": [
+    {
+      "name": "unchanged frames are silent; changed row, growth and shrink preserve history",
+      "passed": true,
+      "evidence": {
+        "unchanged_update_bytes": 0,
+        "single_row_change_bytes": 25,
+        "native_queries": 21,
+        "stop": {
+          "status": 130,
+          "stop_seconds": 0.06153258999984246,
+          "native_pids": [
+            6,
+            7,
+            8,
+            9,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            20,
+            21,
+            22,
+            24,
+            25,
+            26,
+            27,
+            29,
+            30,
+            31
+          ]
+        },
+        "screen": [
+          "OUTSIDE-008                                                                     ",
+          "OUTSIDE-009                                                                     ",
+          "OUTSIDE-010                                                                     ",
+          "OUTSIDE-011                                                                     ",
+          "OUTSIDE-012                                                                     ",
+          "OUTSIDE-013                                                                     ",
+          "OUTSIDE-014                                                                     ",
+          "OUTSIDE-015                                                                     ",
+          "OUTSIDE-016                                                                     ",
+          "OUTSIDE-017                                                                     ",
+          "OUTSIDE-018                                                                     ",
+          "OUTSIDE-019                                                                     ",
+          "OUTSIDE-020                                                                     ",
+          "OUTSIDE-021                                                                     ",
+          "OUTSIDE-022                                                                     ",
+          "OUTSIDE-023                                                                     ",
+          "OUTSIDE-024                                                                     ",
+          "OUTSIDE-025                                                                     ",
+          "OUTSIDE-026                                                                     ",
+          "NAME SIZE MODEL                                                                 ",
+          "sda    1T ALPHA                                                                 ",
+          "^C                                                                              ",
+          "                                                                                ",
+          "                                                                                "
+        ]
+      }
+    },
+    {
+      "name": "terminal resize appends a fresh frame without touching prior history",
+      "passed": true,
+      "evidence": {
+        "resize_appends_fresh_region": true,
+        "stop": {
+          "status": 130,
+          "stop_seconds": 0.06157340999925509,
+          "native_pids": [
+            33,
+            34,
+            35,
+            36,
+            38,
+            39,
+            40,
+            42,
+            43,
+            44
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrapped full content is printed once, repaint pauses, then safe recovery works",
+      "passed": true,
+      "evidence": {
+        "full_overflow_printed": true,
+        "paused_update_bytes": 0,
+        "stop": {
+          "status": 130,
+          "stop_seconds": 0.061701878999883775,
+          "native_pids": [
+            46,
+            47,
+            48,
+            49,
+            50,
+            51,
+            52,
+            53,
+            55,
+            57,
+            56
+          ]
+        }
+      }
+    },
+    {
+      "name": "taller-than-viewport content is complete once and later recovers safely",
+      "passed": true,
+      "evidence": {
+        "all_tall_rows_printed": true,
+        "stop": {
+          "status": 130,
+          "stop_seconds": 0.06448772800104052,
+          "native_pids": [
+            59,
+            60,
+            61,
+            62,
+            63,
+            64,
+            65,
+            66,
+            68,
+            69,
+            70
+          ]
+        }
+      }
+    },
+    {
+      "name": "slow native queries never overlap or accumulate catch-up workers",
+      "passed": true,
+      "evidence": {
+        "start_gaps_seconds": [
+          0.19378376100030437,
+          0.1956258579994028
+        ],
+        "stop": {
+          "status": 130,
+          "stop_seconds": 0.14385373200093454,
+          "native_pids": [
+            72,
+            73,
+            74,
+            75
+          ]
+        }
+      }
+    },
+    {
+      "name": "Ctrl-C during a stubborn query cancels and reaps the backend",
+      "passed": true,
+      "evidence": {
+        "status": 130,
+        "stop_seconds": 0.3993736020001961,
+        "native_pids": [
+          77
+        ]
+      }
+    },
+    {
+      "name": "SIGTERM during a stubborn query cancels and reaps the backend",
+      "passed": true,
+      "evidence": {
+        "status": 143,
+        "stop_seconds": 0.39436242900046636,
+        "native_pids": [
+          79
+        ]
+      }
+    },
+    {
+      "name": "SIGHUP during a stubborn query cancels and reaps the backend",
+      "passed": true,
+      "evidence": {
+        "status": 129,
+        "stop_seconds": 0.39431442599925504,
+        "native_pids": [
+          81
+        ]
+      }
+    },
+    {
+      "name": "closing the controlling PTY stops the process and its active backend",
+      "passed": true,
+      "evidence": {
+        "status": 129,
+        "close_seconds": 0.36421640899970953,
+        "native_pids": [
+          83
+        ]
+      }
+    },
+    {
+      "name": "a timed-out native query reports cleanly and is reaped",
+      "passed": true,
+      "evidence": {
+        "status": 1,
+        "output": "lsblk-auto: native query exceeded 0.12 seconds; adjust --timeout in --auto or --live\r\n"
+      }
+    },
+    {
+      "name": "ANSI/xterm terminfo works; dumb and padded VT100 are rejected safely",
+      "passed": true,
+      "evidence": [
+        {
+          "term": "ansi",
+          "stop": {
+            "status": 130,
+            "stop_seconds": 0.09364393200121413,
+            "native_pids": [
+              87,
+              88,
+              89,
+              91,
+              92,
+              93
+            ]
+          }
+        },
+        {
+          "term": "xterm",
+          "stop": {
+            "status": 130,
+            "stop_seconds": 0.06150847699973383,
+            "native_pids": [
+              95,
+              96,
+              97,
+              99,
+              100,
+              101
+            ]
+          }
+        },
+        {
+          "term": "xterm-256color",
+          "stop": {
+            "status": 130,
+            "stop_seconds": 0.04542155899980571,
+            "native_pids": [
+              103,
+              104,
+              105,
+              107,
+              108
+            ]
+          }
+        },
+        {
+          "term": "dumb",
+          "status": 1,
+          "output": "lsblk-auto: --live needs cursor movement; use ordinary output with this terminal\r\n"
+        },
+        {
+          "term": "vt100",
+          "status": 1,
+          "output": "lsblk-auto: --live terminal capabilities unavailable: required unpadded cursor/line capabilities are unavailable\r\n"
+        }
+      ]
+    },
+    {
+      "name": "default refresh is half a second and a long idle interval cancels promptly",
+      "passed": true,
+      "evidence": {
+        "observed_default_start_gaps_seconds": [
+          0.5001703260004433,
+          0.5051026869987254
+        ],
+        "idle_cancel": {
+          "status": 143,
+          "stop_seconds": 0.0936187589995825,
+          "native_pids": [
+            116
+          ]
+        }
+      }
+    },
+    {
+      "name": "live configuration is parsed once instead of reloaded every refresh",
+      "passed": true,
+      "evidence": {
+        "continued_after_on_disk_config_changed": true,
+        "stop": {
+          "status": 130,
+          "stop_seconds": 0.061528318999990006,
+          "native_pids": [
+            118,
+            119,
+            120,
+            121,
+            122,
+            123,
+            124,
+            125,
+            126
+          ]
+        }
+      }
+    },
+    {
+      "name": "invalid intervals and redirected live output fail without cursor controls",
+      "passed": true,
+      "evidence": {
+        "invalid_intervals": [
+          {
+            "interval": "0",
+            "status": 2
+          },
+          {
+            "interval": "-1",
+            "status": 2
+          },
+          {
+            "interval": "nan",
+            "status": 2
+          },
+          {
+            "interval": "inf",
+            "status": 2
+          },
+          {
+            "interval": "-inf",
+            "status": 2
+          },
+          {
+            "interval": "oops",
+            "status": 2
+          }
+        ],
+        "redirected_status": 1
+      }
+    },
+    {
+      "name": "unchanged warnings are silent; a cleared and recurring warning is reported again",
+      "passed": true,
+      "evidence": {
+        "warning_occurrences": 2,
+        "stop": {
+          "status": 130,
+          "stop_seconds": 0.06161342999985209,
+          "native_pids": [
+            135,
+            136,
+            137,
+            138,
+            139,
+            140,
+            141,
+            142,
+            143,
+            144,
+            145,
+            146,
+            147,
+            148
+          ]
+        }
+      }
+    }
+  ],
+  "limits": "Named terminfo entries and emulator behavior, not all physical terminals. Resize replay clips rather than emulating each terminal reflow policy; append-only reset avoids depending on reflow."
+}

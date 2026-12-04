@@ -1,0 +1,449 @@
+#!/usr/bin/env python3
+"""Focused synthetic regression tests. No block devices are opened by these tests."""
+from __future__ import annotations
+
+import contextlib
+import importlib.machinery
+import importlib.util
+import io
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+loader = importlib.machinery.SourceFileLoader('lsblk_auto_candidate', str(ROOT / 'lsblk-auto.py'))
+spec = importlib.util.spec_from_loader(loader.name, loader)
+auto = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = auto
+loader.exec_module(auto)
+
+CONFIG = 'NAME 1000 0 0 none left yes\nSIZE 900 0 0 none right no\n'
+PAYLOAD = {'blockdevices': [{'name': 'sda', 'size': '1T', 'children': [{'name': 'sda1', 'size': '1T'}]}]}
+
+
+def result(stdout='', stderr='', status=0):
+    return subprocess.CompletedProcess([], status, stdout, stderr)
+
+
+def column(name, position=0, required=False):
+    return auto.Column(name, 100, 0, 0, 'none', 'left', required, position)
+
+
+class ConfigurationTests(unittest.TestCase):
+    def test_embedded_and_sample_match_all_38_fields(self):
+        settings, actual = auto.parse_config(auto.DEFAULT_CONFIG_TEXT)
+        sample_settings, sample = auto.parse_config((ROOT / 'lsblk-auto.example.conf').read_text())
+        self.assertEqual(settings, sample_settings)
+        self.assertFalse(settings.escape_format_controls)
+        self.assertEqual(actual, sample)
+        self.assertEqual(len(actual), 38)
+        self.assertEqual([c.field for c in actual[:5]], ['NAME', 'SIZE', 'TYPE', 'PTTYPE', 'FSTYPE'])
+
+    def test_malformed_and_duplicate_rows_fail(self):
+        for extra in ['SIZE broken', 'NAME 1 0 0 none left yes', 'X 1 2 1 end left no',
+                      'X 1 0 1 chop left no', 'ESCAPE_FORMAT_CONTROLS 2',
+                      'ESCAPE_FORMAT_CONTROLS true', 'ESCAPE_FORMAT_CONTROLS']:
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                auto.parse_config(CONFIG + extra)
+
+    def test_name_is_mandatory_and_required(self):
+        with self.assertRaises(ValueError):
+            auto.parse_config('SIZE 1 0 0 none left no')
+        _, cols = auto.parse_config('NAME 1 0 0 none left no')
+        self.assertTrue(cols[0].required)
+
+    def test_sudo_disabled_only(self):
+        auto.parse_config('SUDO 0\n' + CONFIG)
+        with self.assertRaisesRegex(ValueError, 'privilege escalation'):
+            auto.parse_config('SUDO 1\n' + CONFIG)
+
+    def test_explicit_missing_and_empty_config_fail(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {}, clear=True):
+            with self.assertRaisesRegex(ValueError, 'cannot read configuration'):
+                auto.load_config(str(Path(tmp) / 'missing'))
+            with patch.dict(os.environ, {'LSBLK_AUTO_CONFIG': ''}), self.assertRaises(ValueError):
+                auto.load_config()
+
+    def test_config_precedence_and_xdg(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            xdg = root / 'xdg' / 'lsblk-auto'
+            xdg.mkdir(parents=True)
+            (xdg / 'lsblk-auto.conf').write_text(CONFIG)
+            env = root / 'env.conf'
+            env.write_text(CONFIG)
+            flag = root / 'flag.conf'
+            flag.write_text(CONFIG)
+            with patch.dict(os.environ, {'HOME': tmp, 'XDG_CONFIG_HOME': str(root / 'xdg')}, clear=True):
+                self.assertEqual(auto.load_config()[2], str(xdg / 'lsblk-auto.conf'))
+                with patch.dict(os.environ, {'LSBLK_AUTO_CONFIG': str(env)}):
+                    self.assertEqual(auto.load_config()[2], str(env))
+                    self.assertEqual(auto.load_config(str(flag))[2], str(flag))
+            for invalid in ['', 'relative-path']:
+                with patch.dict(os.environ, {'HOME': tmp, 'XDG_CONFIG_HOME': invalid}, clear=True):
+                    self.assertEqual(auto.load_config()[2], '<embedded defaults>')
+
+
+class DataAndRenderingTests(unittest.TestCase):
+    def test_schema_accepts_empty_tree_null_optional_old_and_new_scalars(self):
+        for obj in [ {'blockdevices': []}, {'blockdevices': [{'name': 'sda', 'model': None, 'ro': False, 'size': 123}]},
+                     {'blockdevices': [{'name': 'sda', 'ro': '0', 'size': '123', 'children': None}]} ]:
+            self.assertEqual(auto.validate_snapshot(json.dumps(obj)), obj)
+
+    def test_schema_rejects_bad_roots_nodes_children_and_names(self):
+        for obj in [None, [], {}, {'blockdevices': {}}, {'blockdevices': [None]},
+                    {'blockdevices': [{'name': 'sda', 'children': {}}]},
+                    {'blockdevices': [{'name': 'sda', 'children': [7]}]},
+                    {'blockdevices': [{'name': None}]},
+                    {'blockdevices': [{'name': 'sda', 'model': {'unexpected': 1}}]}]:
+            with self.subTest(obj=obj), self.assertRaises(RuntimeError):
+                auto.validate_snapshot(json.dumps(obj))
+
+    def test_invalid_json_fails_cleanly(self):
+        with self.assertRaisesRegex(RuntimeError, 'invalid JSON'):
+            auto.validate_snapshot('{')
+
+    def test_control_bidi_and_separator_escaping(self):
+        raw = 'x\x1b\n\r\t\x7f\x85\u061c\u200e\u202e\u2066\u2028\u2029'
+        rendered = auto.safe_text(raw)
+        self.assertEqual(rendered, r'x\x1b\n\r\t\x7f\x85\u061c\u200e\u202e\u2066\u2028\u2029')
+        self.assertEqual(auto.safe_text([None, '/', '/a\nb']), r'/ | /a\nb')
+
+    def test_table_format_control_escaping_is_opt_in(self):
+        raw = 'x\x1b\n\r\t\x7f\x85\u061c\u200e\u202e\u2066\u2028\u2029'
+        preserved = r'x\x1b\n\r\t\x7f\x85' + '\u061c\u200e\u202e\u2066\u2028\u2029'
+        escaped = r'x\x1b\n\r\t\x7f\x85\u061c\u200e\u202e\u2066\u2028\u2029'
+        config = CONFIG + 'MODEL 100 0 0 none left no\nMOUNTPOINTS 50 0 0 none left no\n'
+        nodes = [{'name': 'sda', 'model': raw, 'mountpoints': [raw, '/b']}]
+        for option, expected in [('', preserved), ('ESCAPE_FORMAT_CONTROLS 0\n', preserved),
+                                 ('ESCAPE_FORMAT_CONTROLS 1\n', escaped)]:
+            with self.subTest(option=option):
+                settings, columns = auto.parse_config(config + option)
+                rows = auto.flatten_tree(nodes, settings, columns)
+                self.assertEqual(rows[0]['MODEL'], expected)
+                self.assertEqual(rows[0]['MOUNTPOINTS'], expected + ' | /b')
+
+    def test_old_and_new_boolean_rendering(self):
+        for value, expected in [(True, '1'), (False, '0'), ('0', '0'), ('1', '1'), (0, '0'), (1, '1')]:
+            self.assertEqual(auto.safe_text(value), expected)
+
+    def test_ascii_fast_paths_preserve_controls_and_unicode_widths(self):
+        self.assertEqual(auto.display_width('ASCII 012 /:_-%'), len('ASCII 012 /:_-%'))
+        self.assertEqual(auto.display_width('A\x00\x1b\n\tB'), 2)
+        self.assertEqual(auto.display_width('A界B'), 4)
+        self.assertEqual(auto.display_width('e\u0301'), 1)
+        self.assertEqual(auto.printable('ASCII 012 /:_-%'), 'ASCII 012 /:_-%')
+
+    def test_tree_ascii_only_changes_branches(self):
+        settings = auto.Settings(tree='ascii')
+        nodes = [{'name': '界', 'children': [{'name': 'part'}]}]
+        rows = auto.flatten_tree(nodes, settings, [column('NAME', required=True)])
+        self.assertEqual([r['NAME'] for r in rows], ['界', '`-part'])
+
+    def test_deep_tree_renderer_is_iterative(self):
+        root = {'name': 'n'}
+        node = root
+        for i in range(1100):
+            child = {'name': str(i)}
+            node['children'] = [child]
+            node = child
+        self.assertEqual(len(auto.flatten_tree([root], auto.Settings(), [column('NAME')])), 1101)
+
+    def test_original_renderer_regressions(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            __import__('original_renderer_checks').self_test(auto)
+
+    def test_explicit_ascii_encoding_escapes_unencodable_data(self):
+        sink = io.TextIOWrapper(io.BytesIO(), encoding='ascii')
+        with patch.object(sys, 'stdout', sink):
+            rows = auto.flatten_tree([{'name': '界\u202e\u2028\u2029'}], auto.Settings(), [column('NAME')])
+        self.assertEqual(rows[0]['NAME'], r'\u754c\u202e\u2028\u2029')
+
+    def test_required_width_overflow_is_reported(self):
+        cfg = 'NAME 1000 0 0 none left yes\n'
+        settings, cols = auto.parse_config(cfg)
+        snapshot = auto.Snapshot({'blockdevices': [{'name': 'unusually-long-name'}]}, cols, [], [['native', '--json']], [])
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with patch.object(auto, 'load_config', return_value=(settings, cols, 'test')), \
+             patch.object(auto, 'resolve_lsblk', return_value='/native'), \
+             patch.object(auto, 'read_snapshot', return_value=snapshot), \
+             contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            self.assertEqual(auto.main(['--auto', '--width', '5']), 0)
+        self.assertIn('output may wrap', stderr.getvalue())
+        self.assertIn('unusually-long-name', stdout.getvalue())
+
+
+class BackendTests(unittest.TestCase):
+    def test_one_successful_data_call_with_explicit_device_delimiter(self):
+        _, cols = auto.parse_config(CONFIG)
+        with patch.object(auto, 'run_native', return_value=result(json.dumps(PAYLOAD))) as run:
+            shot = auto.read_snapshot('/native', auto.Settings(), cols, ['/dev/x space'])
+        self.assertEqual(run.call_count, 1)
+        self.assertEqual(shot.queries[0][-2:], ['--', '/dev/x space'])
+        self.assertEqual(shot.capabilities, [])
+
+    def test_optional_column_fallback_reports_both_actual_queries(self):
+        _, cols = auto.parse_config(CONFIG + 'UNKNOWN 1 0 0 none left no\n')
+        responses = [result(stderr='lsblk: unknown column: UNKNOWN', status=1),
+                     result(json.dumps({'lsblk-columns': [{'holder': 'NAME'}, {'holder': 'SIZE'}]})),
+                     result(json.dumps(PAYLOAD))]
+        with patch.object(auto, 'run_native', side_effect=responses):
+            shot = auto.read_snapshot('/native', auto.Settings(), cols, [])
+        self.assertEqual(len(shot.queries), 2)
+        self.assertEqual(len(shot.capabilities), 1)
+        self.assertIn('UNKNOWN', shot.queries[0][-1])
+        self.assertNotIn('UNKNOWN', shot.queries[-1][-1])
+        out = io.StringIO()
+        auto.explain(shot, 'test', shot.columns[:1], [], 4, auto.Settings(), 4, out)
+        self.assertIn('NAME,SIZE,UNKNOWN', out.getvalue())
+        self.assertIn('NAME,SIZE', out.getvalue())
+
+    def test_unsupported_required_column_is_not_dropped(self):
+        _, cols = auto.parse_config(CONFIG + 'UNKNOWN 1 0 0 none left yes\n')
+        responses = [result(stderr='lsblk: unknown column: UNKNOWN', status=1),
+                     result(json.dumps({'lsblk-columns': [{'holder': 'NAME'}, {'holder': 'SIZE'}]}))]
+        with patch.object(auto, 'run_native', side_effect=responses) as run, \
+             self.assertRaisesRegex(RuntimeError, 'required columns: UNKNOWN'):
+            auto.read_snapshot('/native', auto.Settings(), cols, [])
+        self.assertEqual(run.call_count, 2)
+
+    def test_old_help_fallback(self):
+        responses = [result(stderr="lsblk: unrecognized option '--list-columns'", status=1),
+                     result('Options:\n ...\n\nAvailable output columns:\n NAME device name\n SIZE device size\n FSUSE% used\n\nFor more details')]
+        commands = []
+        with patch.object(auto, 'run_native', side_effect=responses):
+            self.assertEqual(auto.supported_columns('/native', commands), {'NAME', 'SIZE', 'FSUSE%'})
+        self.assertEqual(commands, [['/native', '--list-columns', '--json'], ['/native', '--help']])
+
+    def test_permission_device_and_mixed_failures_never_retry(self):
+        _, cols = auto.parse_config(CONFIG)
+        for stderr in ['lsblk: /dev/no: not a block device', 'lsblk: permission denied',
+                       'lsblk: unknown column: X\nlsblk: permission denied']:
+            with self.subTest(stderr=stderr), patch.object(auto, 'run_native', return_value=result(stderr=stderr, status=1)) as run, \
+                 self.assertRaises(RuntimeError):
+                auto.read_snapshot('/native', auto.Settings(), cols, [])
+            self.assertEqual(run.call_count, 1)
+
+    def test_renamed_backend_unknown_column_prefix_and_mixed_error(self):
+        self.assertTrue(auto.unsupported_column_error('native-lsblk: unknown column: X', '/opt/native-lsblk'))
+        self.assertTrue(auto.unsupported_column_error('lsblk: unknown column: X', '/opt/native-lsblk'))
+        self.assertFalse(auto.unsupported_column_error('native-lsblk: unknown column: X\nnative-lsblk: permission denied', '/opt/native-lsblk'))
+        _, cols = auto.parse_config(CONFIG + 'UNKNOWN 1 0 0 none left no\n')
+        responses = [result(stderr='native-lsblk: unknown column: UNKNOWN', status=1),
+                     result(json.dumps({'lsblk-columns': [{'holder': 'NAME'}, {'holder': 'SIZE'}]})),
+                     result(json.dumps(PAYLOAD))]
+        with patch.object(auto, 'run_native', side_effect=responses):
+            shot = auto.read_snapshot('/opt/native-lsblk', auto.Settings(), cols, [])
+        self.assertEqual([c.field for c in shot.columns], ['NAME', 'SIZE'])
+
+    def test_malformed_capability_schema_is_not_silently_fallback(self):
+        for obj in [None, {}, {'lsblk-columns': [{'holder': 'NAME'}, None]}]:
+            with patch.object(auto, 'run_native', return_value=result(json.dumps(obj))) as run, self.assertRaises(RuntimeError):
+                auto.supported_columns('/native', [])
+            self.assertEqual(run.call_count, 1)
+
+    def test_strict_bad_override_and_self_identity(self):
+        with patch.dict(os.environ, {'LSBLK_AUTO_REAL': 'lsblk'}), self.assertRaisesRegex(ValueError, 'absolute'):
+            auto.resolve_lsblk()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            own = root / 'wrapper.py'
+            own.write_text('#!/usr/bin/env python3\n')
+            own.chmod(0o755)
+            hardlink = root / 'hardlink'
+            symlink = root / 'symlink'
+            os.link(own, hardlink)
+            symlink.symlink_to(own)
+            # ZIP extraction need not preserve executable mode, and the installed
+            # source may be read-only or on another filesystem than temporary files.
+            with patch.object(auto, '__file__', str(own)):
+                for path in [own, hardlink, symlink]:
+                    with patch.dict(os.environ, {'LSBLK_AUTO_REAL': str(path)}), self.assertRaisesRegex(ValueError, 'wrapper'):
+                        auto.resolve_lsblk()
+
+    def test_nonlinux_backend_is_explicitly_unsupported(self):
+        with patch.object(sys, 'platform', 'darwin'), self.assertRaisesRegex(RuntimeError, 'no macOS'):
+            auto.resolve_lsblk()
+
+    def test_native_env_only_adds_guard_and_machine_locale(self):
+        with patch.dict(os.environ, {'LANG': 'de_DE.UTF-8', 'LC_ALL': 'fr_FR.UTF-8', 'EXAMPLE': 'value'}, clear=True):
+            native = auto.native_env(False)
+            machine = auto.native_env(True)
+        self.assertEqual(native, {'LANG': 'de_DE.UTF-8', 'LC_ALL': 'fr_FR.UTF-8', 'EXAMPLE': 'value', 'LSBLK_AUTO_ACTIVE': auto.GUARD})
+        self.assertEqual(machine['LC_ALL'], 'C')
+
+    def test_native_arguments_bypass_config(self):
+        class Executed(Exception):
+            pass
+        for argv in [['--json', '--output', 'NAME,SIZE']]:
+            with patch.object(sys.stdout, 'isatty', return_value=False), \
+                 patch.object(auto, 'load_config', side_effect=AssertionError('config accessed')), \
+                 patch.object(auto, 'resolve_lsblk', return_value='/native'), \
+                 patch.object(auto, 'exec_native', side_effect=Executed) as execute, \
+                 self.assertRaises(Executed):
+                auto.main(argv)
+            execute.assert_called_once_with('/native', argv)
+
+    def test_auto_loads_config_once(self):
+        settings, cols = auto.parse_config(CONFIG)
+        snapshot = auto.Snapshot(PAYLOAD, cols, [], [['/native', '--json']], [])
+        with patch.object(auto, 'load_config', return_value=(settings, cols, 'test')) as load, \
+             patch.object(auto, 'resolve_lsblk', return_value='/native'), \
+             patch.object(auto, 'read_snapshot', return_value=snapshot), \
+             contextlib.redirect_stdout(io.StringIO()):
+            auto.main(['--auto', '--width', '80'])
+        self.assertEqual(load.call_count, 1)
+
+    def test_recursion_marker_fails_before_backend(self):
+        with patch.dict(os.environ, {'LSBLK_AUTO_ACTIVE': auto.GUARD}), self.assertRaisesRegex(RuntimeError, 'recursive'):
+            auto.main(['--json'])
+
+    def test_argparse_errors_route_to_safe_diagnostic_exception(self):
+        with self.assertRaises(auto.UsageError) as caught:
+            auto.main(['--auto', '--bad\x1b\u202e'])
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            auto.err(str(caught.exception))
+        self.assertNotIn('\x1b', stderr.getvalue())
+        self.assertNotIn('\u202e', stderr.getvalue())
+        self.assertIn(r'\x1b', stderr.getvalue())
+
+
+class VersionTwoTests(unittest.TestCase):
+    def test_header_ellipsis_and_mount_separator_are_opt_in(self):
+        text = CONFIG + 'HEADER 0\nELLIPSIS "..."\nMOUNT_SEPARATOR " / " # note\n'
+        settings, columns = auto.parse_config(text)
+        self.assertFalse(settings.header)
+        self.assertEqual(settings.ellipsis, '...')
+        self.assertEqual(auto.safe_text(['/a', '/b'], settings.mount_separator), '/a / /b')
+        self.assertEqual(auto.truncate('abcdefgh', 5, 'middle', settings.ellipsis), 'a...h')
+        self.assertEqual(auto.truncate('abcdefgh', 1, 'end', settings.ellipsis), '.')
+        snapshot = auto.Snapshot(PAYLOAD, columns, [], [], [])
+        rows = auto.prepare_table(snapshot, settings)
+        _, _, lines = auto.fit_table(columns, rows, settings, 80)
+        self.assertFalse(lines[0].startswith('NAME'))
+
+    def test_text_knobs_reject_terminal_controls_and_bad_quoting(self):
+        for row in ['ELLIPSIS "\\u001b"', 'ELLIPSIS "\\u202e"', 'ELLIPSIS "\\u2028"',
+                    'MOUNT_SEPARATOR "\\u2029"', 'MOUNT_SEPARATOR unquoted', 'ELLIPSIS "x" junk']:
+            with self.subTest(row=row), self.assertRaises(ValueError):
+                auto.parse_config(CONFIG + row + '\n')
+
+    def test_live_same_json_reuses_validation_but_still_queries(self):
+        settings, columns = auto.parse_config(CONFIG)
+        cache = {}
+        payload = json.dumps(PAYLOAD)
+        with patch.object(auto, 'run_native', return_value=result(payload)) as run, \
+             patch.object(auto, 'validate_snapshot', wraps=auto.validate_snapshot) as validate:
+            first = auto.read_snapshot('/native', settings, columns, [], cache)
+            second = auto.read_snapshot('/native', settings, columns, [], cache)
+        self.assertIs(first.data, second.data)
+        self.assertEqual(run.call_count, 2)
+        self.assertEqual(validate.call_count, 1)
+        self.assertNotIn('--tree', first.queries[0])
+
+    def test_historical_and_modern_help_headings(self):
+        for heading in ['Available columns:', 'Available columns (for --output):',
+                        'Available output columns:']:
+            with self.subTest(heading=heading), patch.object(auto, 'run_native', side_effect=[
+                result(stderr="lsblk: unrecognized option '--list-columns'", status=1),
+                result(heading + '\n       NAME  device name\n       SIZE  size\n')]):
+                self.assertEqual(auto.supported_columns('/native', []), {'NAME', 'SIZE'})
+
+    def test_bare_redirect_preserves_original_adaptive_behavior(self):
+        settings, cols = auto.parse_config(CONFIG)
+        snap = auto.Snapshot(PAYLOAD, cols, [], [], [])
+        with patch.object(sys.stdout, 'isatty', return_value=False), \
+             patch.object(auto, 'load_config', return_value=(settings, cols, 'test')) as load, \
+             patch.object(auto, 'resolve_lsblk', return_value='/native'), \
+             patch.object(auto, 'read_snapshot', return_value=snap), \
+             patch.object(auto, 'detect_width', return_value=80), \
+             patch.object(auto, 'exec_native', side_effect=AssertionError('native delegation')), \
+             patch.object(auto, 'parse_options', side_effect=AssertionError('bare option parsing')), \
+             contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(auto.main([]), 0)
+        self.assertEqual(load.call_count, 1)
+        self.assertTrue(output.getvalue().startswith('NAME'))
+
+    def test_cancellation_during_creation_cleans_the_child(self):
+        stop = auto.Cancellation()
+        class Child:
+            pid = 12345
+            stdout = stderr = None
+            def communicate(self, timeout):
+                return '', ''
+        def start(*args, **kwargs):
+            stop.signum = auto.signal.SIGTERM
+            return Child()
+        with patch.object(auto.subprocess, 'Popen', side_effect=start), \
+             patch.object(auto.os, 'killpg') as kill, self.assertRaises(SystemExit) as error:
+            auto.run_native(['/native'], cancellation=stop)
+        self.assertEqual(error.exception.code, 143)
+        kill.assert_called_once_with(12345, auto.signal.SIGTERM)
+
+    def test_interval_requires_positive_finite_seconds(self):
+        for value in ['0', '-1', 'nan', 'inf', 'oops']:
+            with self.subTest(value=value), self.assertRaises(auto.UsageError):
+                auto.seconds_value(value)
+        self.assertEqual(auto.seconds_value('0.1'), 0.1)
+        self.assertEqual(auto.seconds_value('10'), 10)
+
+
+    def test_tiny_width_explanation_uses_the_actual_minimum_budget(self):
+        settings, cols = auto.parse_config(CONFIG + 'MARGIN 10\n')
+        snapshot = auto.Snapshot(PAYLOAD, cols, [], [], [])
+        rows = auto.prepare_table(snapshot, settings)
+        chosen, used, _ = auto.fit_table(cols, rows, settings, 1)
+        output = io.StringIO()
+        auto.explain(snapshot, 'test', chosen, rows, 1, settings, used, output)
+        self.assertIn('Margin/budget  : 10/1', output.getvalue())
+        self.assertIn(f'Overflow       : {used - 1}', output.getvalue())
+
+    def test_cancellation_after_formatting_cannot_return_success(self):
+        def finish(argv, cancellation):
+            cancellation.request(auto.signal.SIGINT, None)
+            return 0
+        with patch.object(auto, 'adaptive_main', side_effect=finish), \
+             self.assertRaises(SystemExit) as error:
+            auto.main([])
+        self.assertEqual(error.exception.code, 130)
+
+    def test_live_warning_recurs_after_clear_without_unbounded_history(self):
+        settings, cols = auto.parse_config(CONFIG)
+        snapshots = [auto.Snapshot(PAYLOAD, cols, warnings, [], [])
+                     for warnings in [['example warning'], ['example warning'], [], ['example warning']]]
+        class Finished(Exception):
+            pass
+        class Stop:
+            sleeps = 0
+            def check(self):
+                pass
+            def sleep(self, seconds):
+                self.sleeps += 1
+                if self.sleeps == 4:
+                    raise Finished()
+        with patch.object(auto, 'LiveRegion'), \
+             patch.object(auto, 'read_snapshot', side_effect=snapshots), \
+             patch.object(auto.os, 'get_terminal_size', return_value=os.terminal_size((80, 24))), \
+             patch.object(auto, 'err') as error, self.assertRaises(Finished):
+            auto.live_view('/native', settings, cols, [], 'test', .5, 30, None, False, Stop())
+        self.assertEqual([c.args[0] for c in error.call_args_list], ['example warning', 'example warning'])
+
+
+    def test_explicit_wrapper_options_still_validate_values(self):
+        args = auto.parse_options('--live', ['--width', '80', '--interval', '0.1', '--', '/dev/example'])
+        self.assertEqual((args.width, args.interval, args.timeout, args.devices),
+                         (80, 0.1, 30.0, ['/dev/example']))
+        for argv in [['--width', '0'], ['--width', 'wide'], ['--timeout', 'nan'],
+                     ['--interval', '-1']]:
+            with self.subTest(argv=argv), self.assertRaises(auto.UsageError):
+                auto.parse_options('--live', argv)
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

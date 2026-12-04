@@ -1,0 +1,30 @@
+{
+  "scope": "supplementary complete table bytes for original bidi and U+2028/U+2029 behavior, widths 1..10000",
+  "target_sha256": "7353784acbc85ce30788566a76e894ba18839371aa3825c3ba74110a260803ad",
+  "golden_sha256": "08566829bcee2ae40939699917800af0696cad018f45a4a22071df108f1f9e51",
+  "original_source_sha256": "1bec74c641f21341c159ef8acb6486711a7d3dbcc7350531b379023bb0d34516",
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "elapsed_seconds": 0.23928063200037286,
+  "defaults_match_original": {
+    "embedded": true,
+    "sample_config": true
+  },
+  "cases_passed": 2,
+  "cases_total": 2,
+  "width_checks": 20000,
+  "results": [
+    {
+      "name": "default_format_controls",
+      "widths_checked": 10000,
+      "passed": true,
+      "failures": []
+    },
+    {
+      "name": "format_controls_with_existing_truncation",
+      "widths_checked": 10000,
+      "passed": true,
+      "failures": []
+    }
+  ],
+  "limits": "Synthetic fixtures and byte equality, not every possible inventory or terminal's visual Unicode behavior. A supplementary frozen oracle checks unusual Unicode controls; extra table escaping is opt-in and tested separately."
+}

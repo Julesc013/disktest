@@ -44,7 +44,7 @@ A checkpoint cannot truthfully contain its own eventual commit SHA. Record its p
 | R3-14 | pending | See work-package acceptance criteria |
 | R3-15 | pending | See work-package acceptance criteria |
 | R3-16 | pending | See work-package acceptance criteria |
-| R3-17 | pending | See work-package acceptance criteria |
+| R3-17 | in progress | Original companion ZIP and 30 member bytes frozen; four integrity/negative-boundary tests pass. Product publication routing still pending. |
 | R3-18 | pending | See work-package acceptance criteria |
 | R3-19 | pending | See work-package acceptance criteria |
 | R3-20 | pending | See work-package acceptance criteria |
@@ -64,3 +64,5 @@ The first source-bound mixed-fault regression commit was prepared from docs comm
 Isolated work streams: evidence/recovery, runtime/process control and UI. UI changes may develop independently, but broader UI/autonomy integration waits for G1. Root owns launcher/installer/publication and shared requirement progress. Preserve outstanding worktree commits before resuming or recreating work.
 
 The native/process/terminal-accounting R3-01 corpus is integrated from local preparation commit 5f437ad2ecaee3f9fc851ef94bac9d31b6c7af06: six methods failed with 11 assertions/subtests, zero errors/skips. Callback invocation is witnessed; production source remains unchanged. See RUNTIME-WORK.md for exact commands and limits. Previous remote checkpoint: 8edffc357c71aa3561c283407c90072c78691d88.
+
+Independent companion foundation: copied the original archive and all 30 members without modification; outer metadata explicitly distinguishes distribution 2.0.0 and runtime 2.0. Four integrity tests cover changed ZIP/member/version, missing/extra members and symlinks. Command: python3 -B -m unittest discover -s companions/tests -v (CPython 3.12.16). Current runtime gates remain red; no companion release was published.

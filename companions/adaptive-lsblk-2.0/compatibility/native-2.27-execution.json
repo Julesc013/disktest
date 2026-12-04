@@ -1,0 +1,81 @@
+{
+  "scope": "Locally compiled official util-linux2.27; real native CLI/version/help/error execution, not successful hardware inventory",
+  "official_tarball": "https://www.kernel.org/pub/linux/utils/util-linux/v2.27/util-linux-2.27.tar.xz",
+  "tarball_sha256": "fcbf04e3ef8377fc8369af7f9afee341c5eef9b02dd5a7ce71532d0957e86dc7",
+  "checksum_matches_official_sha256sums": true,
+  "checksum_signature_verified": false,
+  "source_modified": false,
+  "configuration": [
+    "--disable-nls",
+    "--without-udev",
+    "--without-selinux",
+    "--without-python"
+  ],
+  "compiler_compatibility_flags": {
+    "CFLAGS": "-O2 -Wno-error=implicit-function-declaration",
+    "CPPFLAGS": "-include sys/sysmacros.h"
+  },
+  "build_target": "make -j2 lsblk",
+  "installed": false,
+  "binary_sha256": "63b27ceaaae3577a37f0b9c96e0f20c60ca216df5301bce3de0db3b7a9622f60",
+  "sys_dev_block_present": false,
+  "cases": [
+    {
+      "name": "version",
+      "argv": [
+        "--version"
+      ],
+      "returncode": 0,
+      "stdout": "lsblk from util-linux 2.27\n",
+      "stderr": ""
+    },
+    {
+      "name": "help",
+      "argv": [
+        "--help"
+      ],
+      "returncode": 0,
+      "stdout": "\nUsage:\n lsblk [options] [<device> ...]\n\nList information about block devices.\n\nOptions:\n -a, --all            print all devices\n -b, --bytes          print SIZE in bytes rather than in human readable format\n -d, --nodeps         don't print slaves or holders\n -D, --discard        print discard capabilities\n -e, --exclude <list> exclude devices by major number (default: RAM disks)\n -f, --fs             output info about filesystems\n -i, --ascii          use ascii characters only\n -I, --include <list> show only devices with specified major numbers\n -J, --json           use JSON output format\n -l, --list           use list format output\n -m, --perms          output info about permissions\n -n, --noheadings     don't print headings\n -o, --output <list>  output columns\n -O, --output-all     output all columns\n -p, --paths          print complete device path\n -P, --pairs          use key=\"value\" output format\n -r, --raw            use raw output format\n -s, --inverse        inverse dependencies\n -S, --scsi           output info about SCSI devices\n -t, --topology       output info about topology\n -x, --sort <column>  sort output by <column>\n\n -h, --help     display this help and exit\n -V, --version  output version information and exit\n\nAvailable columns (for --output):\n        NAME  device name\n       KNAME  internal kernel device name\n     MAJ:MIN  major:minor device number\n      FSTYPE  filesystem type\n  MOUNTPOINT  where the device is mounted\n       LABEL  filesystem LABEL\n        UUID  filesystem UUID\n    PARTTYPE  partition type UUID\n   PARTLABEL  partition LABEL\n    PARTUUID  partition UUID\n   PARTFLAGS  partition flags\n          RA  read-ahead of the device\n          RO  read-only device\n          RM  removable device\n     HOTPLUG  removable or hotplug device (usb, pcmcia, ...)\n       MODEL  device identifier\n      SERIAL  disk serial number\n        SIZE  size of the device\n       STATE  state of the device\n       OWNER  user name\n       GROUP  group name\n        MODE  device node permissions\n   ALIGNMENT  alignment offset\n      MIN-IO  minimum I/O size\n      OPT-IO  optimal I/O size\n     PHY-SEC  physical sector size\n     LOG-SEC  logical sector size\n        ROTA  rotational device\n       SCHED  I/O scheduler name\n     RQ-SIZE  request queue size\n        TYPE  device type\n    DISC-ALN  discard alignment offset\n   DISC-GRAN  discard granularity\n    DISC-MAX  discard max bytes\n   DISC-ZERO  discard zeroes data\n       WSAME  write same max bytes\n         WWN  unique storage identifier\n        RAND  adds randomness\n      PKNAME  internal parent kernel device name\n        HCTL  Host:Channel:Target:Lun for SCSI\n        TRAN  device transport type\n  SUBSYSTEMS  de-duplicated chain of subsystems\n         REV  device revision\n      VENDOR  device vendor\n\nFor more details see lsblk(8).\n",
+      "stderr": ""
+    },
+    {
+      "name": "json_name",
+      "argv": [
+        "--json",
+        "--output",
+        "NAME"
+      ],
+      "returncode": 1,
+      "stdout": "",
+      "stderr": "lsblk: failed to access sysfs directory: /sys/dev/block: No such file or directory\n"
+    },
+    {
+      "name": "unsupported_explicit_tree",
+      "argv": [
+        "--tree"
+      ],
+      "returncode": 1,
+      "stdout": "",
+      "stderr": "/workspace/scratch/99d4ef9b9805/lsblk-legacy-work/util-linux-2.27/.libs/lsblk: unrecognized option '--tree'\n\nUsage:\n lsblk [options] [<device> ...]\n\nList information about block devices.\n\nOptions:\n -a, --all            print all devices\n -b, --bytes          print SIZE in bytes rather than in human readable format\n -d, --nodeps         don't print slaves or holders\n -D, --discard        print discard capabilities\n -e, --exclude <list> exclude devices by major number (default: RAM disks)\n -f, --fs             output info about filesystems\n -i, --ascii          use ascii characters only\n -I, --include <list> show only devices with specified major numbers\n -J, --json           use JSON output format\n -l, --list           use list format output\n -m, --perms          output info about permissions\n -n, --noheadings     don't print headings\n -o, --output <list>  output columns\n -O, --output-all     output all columns\n -p, --paths          print complete device path\n -P, --pairs          use key=\"value\" output format\n -r, --raw            use raw output format\n -s, --inverse        inverse dependencies\n -S, --scsi           output info about SCSI devices\n -t, --topology       output info about topology\n -x, --sort <column>  sort output by <column>\n\n -h, --help     display this help and exit\n -V, --version  output version information and exit\n\nAvailable columns (for --output):\n        NAME  device name\n       KNAME  internal kernel device name\n     MAJ:MIN  major:minor device number\n      FSTYPE  filesystem type\n  MOUNTPOINT  where the device is mounted\n       LABEL  filesystem LABEL\n        UUID  filesystem UUID\n    PARTTYPE  partition type UUID\n   PARTLABEL  partition LABEL\n    PARTUUID  partition UUID\n   PARTFLAGS  partition flags\n          RA  read-ahead of the device\n          RO  read-only device\n          RM  removable device\n     HOTPLUG  removable or hotplug device (usb, pcmcia, ...)\n       MODEL  device identifier\n      SERIAL  disk serial number\n        SIZE  size of the device\n       STATE  state of the device\n       OWNER  user name\n       GROUP  group name\n        MODE  device node permissions\n   ALIGNMENT  alignment offset\n      MIN-IO  minimum I/O size\n      OPT-IO  optimal I/O size\n     PHY-SEC  physical sector size\n     LOG-SEC  logical sector size\n        ROTA  rotational device\n       SCHED  I/O scheduler name\n     RQ-SIZE  request queue size\n        TYPE  device type\n    DISC-ALN  discard alignment offset\n   DISC-GRAN  discard granularity\n    DISC-MAX  discard max bytes\n   DISC-ZERO  discard zeroes data\n       WSAME  write same max bytes\n         WWN  unique storage identifier\n        RAND  adds randomness\n      PKNAME  internal parent kernel device name\n        HCTL  Host:Channel:Target:Lun for SCSI\n        TRAN  device transport type\n  SUBSYSTEMS  de-duplicated chain of subsystems\n         REV  device revision\n      VENDOR  device vendor\n\nFor more details see lsblk(8).\n"
+    },
+    {
+      "name": "unsupported_list_columns",
+      "argv": [
+        "--list-columns",
+        "--json"
+      ],
+      "returncode": 1,
+      "stdout": "",
+      "stderr": "/workspace/scratch/99d4ef9b9805/lsblk-legacy-work/util-linux-2.27/.libs/lsblk: unrecognized option '--list-columns'\n\nUsage:\n lsblk [options] [<device> ...]\n\nList information about block devices.\n\nOptions:\n -a, --all            print all devices\n -b, --bytes          print SIZE in bytes rather than in human readable format\n -d, --nodeps         don't print slaves or holders\n -D, --discard        print discard capabilities\n -e, --exclude <list> exclude devices by major number (default: RAM disks)\n -f, --fs             output info about filesystems\n -i, --ascii          use ascii characters only\n -I, --include <list> show only devices with specified major numbers\n -J, --json           use JSON output format\n -l, --list           use list format output\n -m, --perms          output info about permissions\n -n, --noheadings     don't print headings\n -o, --output <list>  output columns\n -O, --output-all     output all columns\n -p, --paths          print complete device path\n -P, --pairs          use key=\"value\" output format\n -r, --raw            use raw output format\n -s, --inverse        inverse dependencies\n -S, --scsi           output info about SCSI devices\n -t, --topology       output info about topology\n -x, --sort <column>  sort output by <column>\n\n -h, --help     display this help and exit\n -V, --version  output version information and exit\n\nAvailable columns (for --output):\n        NAME  device name\n       KNAME  internal kernel device name\n     MAJ:MIN  major:minor device number\n      FSTYPE  filesystem type\n  MOUNTPOINT  where the device is mounted\n       LABEL  filesystem LABEL\n        UUID  filesystem UUID\n    PARTTYPE  partition type UUID\n   PARTLABEL  partition LABEL\n    PARTUUID  partition UUID\n   PARTFLAGS  partition flags\n          RA  read-ahead of the device\n          RO  read-only device\n          RM  removable device\n     HOTPLUG  removable or hotplug device (usb, pcmcia, ...)\n       MODEL  device identifier\n      SERIAL  disk serial number\n        SIZE  size of the device\n       STATE  state of the device\n       OWNER  user name\n       GROUP  group name\n        MODE  device node permissions\n   ALIGNMENT  alignment offset\n      MIN-IO  minimum I/O size\n      OPT-IO  optimal I/O size\n     PHY-SEC  physical sector size\n     LOG-SEC  logical sector size\n        ROTA  rotational device\n       SCHED  I/O scheduler name\n     RQ-SIZE  request queue size\n        TYPE  device type\n    DISC-ALN  discard alignment offset\n   DISC-GRAN  discard granularity\n    DISC-MAX  discard max bytes\n   DISC-ZERO  discard zeroes data\n       WSAME  write same max bytes\n         WWN  unique storage identifier\n        RAND  adds randomness\n      PKNAME  internal parent kernel device name\n        HCTL  Host:Channel:Target:Lun for SCSI\n        TRAN  device transport type\n  SUBSYSTEMS  de-duplicated chain of subsystems\n         REV  device revision\n      VENDOR  device vendor\n\nFor more details see lsblk(8).\n"
+    },
+    {
+      "name": "unsupported_merge",
+      "argv": [
+        "--merge"
+      ],
+      "returncode": 1,
+      "stdout": "",
+      "stderr": "/workspace/scratch/99d4ef9b9805/lsblk-legacy-work/util-linux-2.27/.libs/lsblk: unrecognized option '--merge'\n\nUsage:\n lsblk [options] [<device> ...]\n\nList information about block devices.\n\nOptions:\n -a, --all            print all devices\n -b, --bytes          print SIZE in bytes rather than in human readable format\n -d, --nodeps         don't print slaves or holders\n -D, --discard        print discard capabilities\n -e, --exclude <list> exclude devices by major number (default: RAM disks)\n -f, --fs             output info about filesystems\n -i, --ascii          use ascii characters only\n -I, --include <list> show only devices with specified major numbers\n -J, --json           use JSON output format\n -l, --list           use list format output\n -m, --perms          output info about permissions\n -n, --noheadings     don't print headings\n -o, --output <list>  output columns\n -O, --output-all     output all columns\n -p, --paths          print complete device path\n -P, --pairs          use key=\"value\" output format\n -r, --raw            use raw output format\n -s, --inverse        inverse dependencies\n -S, --scsi           output info about SCSI devices\n -t, --topology       output info about topology\n -x, --sort <column>  sort output by <column>\n\n -h, --help     display this help and exit\n -V, --version  output version information and exit\n\nAvailable columns (for --output):\n        NAME  device name\n       KNAME  internal kernel device name\n     MAJ:MIN  major:minor device number\n      FSTYPE  filesystem type\n  MOUNTPOINT  where the device is mounted\n       LABEL  filesystem LABEL\n        UUID  filesystem UUID\n    PARTTYPE  partition type UUID\n   PARTLABEL  partition LABEL\n    PARTUUID  partition UUID\n   PARTFLAGS  partition flags\n          RA  read-ahead of the device\n          RO  read-only device\n          RM  removable device\n     HOTPLUG  removable or hotplug device (usb, pcmcia, ...)\n       MODEL  device identifier\n      SERIAL  disk serial number\n        SIZE  size of the device\n       STATE  state of the device\n       OWNER  user name\n       GROUP  group name\n        MODE  device node permissions\n   ALIGNMENT  alignment offset\n      MIN-IO  minimum I/O size\n      OPT-IO  optimal I/O size\n     PHY-SEC  physical sector size\n     LOG-SEC  logical sector size\n        ROTA  rotational device\n       SCHED  I/O scheduler name\n     RQ-SIZE  request queue size\n        TYPE  device type\n    DISC-ALN  discard alignment offset\n   DISC-GRAN  discard granularity\n    DISC-MAX  discard max bytes\n   DISC-ZERO  discard zeroes data\n       WSAME  write same max bytes\n         WWN  unique storage identifier\n        RAND  adds randomness\n      PKNAME  internal parent kernel device name\n        HCTL  Host:Channel:Target:Lun for SCSI\n        TRAN  device transport type\n  SUBSYSTEMS  de-duplicated chain of subsystems\n         REV  device revision\n      VENDOR  device vendor\n\nFor more details see lsblk(8).\n"
+    }
+  ]
+}

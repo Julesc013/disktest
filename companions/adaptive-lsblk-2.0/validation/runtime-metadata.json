@@ -1,0 +1,13 @@
+{
+  "version": "2.0",
+  "bytes": 45814,
+  "lines": 1067,
+  "sha256": "7353784acbc85ce30788566a76e894ba18839371aa3825c3ba74110a260803ad",
+  "top_level_functions": 34,
+  "classes": 6,
+  "focused_tests": 43,
+  "focused_tests_pass": true,
+  "test_entrypoint": "lsblk-auto.py --auto-test",
+  "syntax_38": "Parses under Python 3.8 grammar; historical runtime not tested.",
+  "runtime_tested": "3.12.14"
+}

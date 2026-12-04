@@ -428,6 +428,26 @@ class CurrentLocalPreflightTests(unittest.TestCase):
         self.assertEqual(package["sha256"], publication.digest(self.archive.read_bytes()))
         self.assertEqual(package["commit"], self.commit)
 
+    def test_real_rc2_preflight_uses_requested_display_title_and_semantic_tag(self):
+        (self.root / "disktest.py").write_text('VERSION = "0.9.0-rc.2"\n')
+        previous = self.notes
+        self.notes = self.root / "docs/RELEASE_0.9.0-rc.2.md"
+        previous.rename(self.notes)
+        self.git("add", ".")
+        self.git("commit", "-qm", "Synthetic RC2 source fixture")
+        self.commit = self.git("rev-parse", "HEAD")
+        self.archive, self.manifest = publication.build_release(self.root, self.dist)
+        self.write_checksums()
+        # Only the separate qualification receipt validator is isolated. The
+        # real preflight reads committed version/notes, rebuilds the archive,
+        # verifies checksums, and produces the metadata used for publication.
+        with mock.patch.object(publication, "validate_receipt"):
+            local = publication.local_release(self.root, self.dist, self.commit, self.notes)
+        self.assertEqual(local["title"], "DiskTest 0.9.0 RC 2")
+        self.assertEqual(local["tag"], "v0.9.0-rc.2")
+        self.assertEqual(local["version"], "0.9.0-rc.2")
+        self.assertEqual(local["commit"], self.commit)
+
     def test_changed_zip_even_with_updated_checksums_is_rejected_before_network(self):
         self.archive.write_bytes(self.archive.read_bytes() + b"unexpected trailing bytes")
         self.write_checksums()

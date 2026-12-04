@@ -3228,6 +3228,7 @@ class UIPanel:
     default: str = ""
     escape: str = "back"
     show_choices: bool = True
+    input_hint: str = ""
 
 
 @dataclass(frozen=True)
@@ -3397,7 +3398,7 @@ class ControlInput:
                 termios.tcsetattr(fd, termios.TCSANOW, mode)
                 ui._emit('\x1b[?2004h')
             ui._control = self
-            self.reset(panel.label, panel.actions, panel.default, panel.escape, panel.show_choices)
+            self.reset(panel.label, panel.actions, panel.default, panel.escape, panel.show_choices, panel.input_hint)
         except BaseException:
             self.close()
             raise
@@ -3408,9 +3409,9 @@ class ControlInput:
     def __exit__(self, *_exc):
         self.close()
 
-    def reset(self, label, choices, default='no', escape='back', show_choices=True):
+    def reset(self, label, choices, default='no', escape='back', show_choices=True, input_hint=''):
         self.end_region()
-        self.panel = self.ui.panel(label, choices, default, escape, show_choices)
+        self.panel = self.ui.panel(label, choices, default, escape, show_choices, input_hint)
         self.decoder.clear()
         self.line_buffer = b''
         self.text, self.cursor = '', 0
@@ -3438,6 +3439,8 @@ class ControlInput:
         self.ui._refresh_terminal()
         if not self.keyboard:
             if not self.rows:
+                if self.panel.input_hint:
+                    self.ui.text(self.panel.input_hint, role='secondary')
                 if self.panel.show_choices and self.panel.actions:
                     self.ui.text(self.ui.choice_text(self.panel), role='strong')
                 prompt = self.ui.prompt_text(self.panel)
@@ -3462,6 +3465,8 @@ class ControlInput:
         else:
             rows.extend(wrap_cells('Enter: accept | Esc: ' + escape, width))
             selected = self.panel.default
+        if self.panel.input_hint:
+            rows.extend(wrap_cells(safe_text(self.panel.input_hint), width))
         rows.extend(wrap_cells(safe_text(self.ui.prompt_text(self.panel, selected) + self.text), width))
         if not self.text and display_cells(rows[-1]) < width:
             rows[-1] += ' '
@@ -3507,7 +3512,9 @@ class ControlInput:
                 self.render()
                 return None
             self.end_region()
-            return answer.decode('utf-8', 'replace').strip()
+            value = answer.decode('utf-8', 'replace').strip()
+            matched = self._lookup(value)
+            return matched if matched is not None else value
         events = self.decoder.feed(data, now)
         if sum(event.kind == 'enter' for event in events) > 1:
             self.decoder.clear()
@@ -4058,7 +4065,7 @@ class UI:
         self.progress(value, force=force)
 
     @staticmethod
-    def panel(label, choices=(), default="", escape="back", show_choices=True):
+    def panel(label, choices=(), default="", escape="back", show_choices=True, input_hint=""):
         labels = {"yes": "Yes", "no": "No", "options": "Options", "details": "Details",
                   "change": "Change drive", "help": "Help", "quit": "Quit", "back": "Back",
                   "skip": "Skip step", "limited": "Keep original scope", "0": "Back"}
@@ -4067,7 +4074,7 @@ class UI:
         actions = tuple(choice if isinstance(choice, UIAction) else UIAction(
             str(choice), labels.get(str(choice), str(choice).replace('_', ' ').capitalize()),
             mnemonics.get(str(choice), str(choice) if str(choice).isdigit() else "")) for choice in (choices or ()))
-        return UIPanel(str(label), actions, str(default), str(escape), show_choices)
+        return UIPanel(str(label), actions, str(default), str(escape), show_choices, str(input_hint))
 
     @staticmethod
     def prompt_text(panel, selected=None):
@@ -4086,7 +4093,7 @@ class UI:
             choices.append("> " + label + " <" if index == focus else label)
         return " | ".join(choices)
 
-    def control_input(self, label, choices=(), default="no", escape="back", fd=None, show_choices=True):
+    def control_input(self, label, choices=(), default="no", escape="back", fd=None, show_choices=True, input_hint=""):
         """A nonblocking semantic adapter shared by questions and Runner."""
         try:
             if fd is None:
@@ -4096,13 +4103,21 @@ class UI:
         except (AttributeError, OSError, ValueError):
             return None
         self._refresh_terminal()
-        return ControlInput(self, self.panel(label, choices, default, escape, show_choices), fd, self.keyboard_available and os.isatty(fd))
+        return ControlInput(self, self.panel(label, choices, default, escape, show_choices, input_hint), fd, self.keyboard_available and os.isatty(fd))
 
     def question(self, label, default="", choices=None, hint="", validator=None, help_text="", show_choices=True, back_value=None,
                  quit_on_no=False, _quit_confirmation=False, escape_value=None, aliases=None, actions=None, focus=None):
         self._begin_output()
         if hint:
             self.text(hint)
+        # Freeform metadata keeps accepted formats and ranges, but the input
+        # line needs only its short label and default. Render the guidance
+        # beside every fresh decision, after keyboard help and any warning.
+        input_hint = ""
+        formats = re.fullmatch(r"(.+?)\s+\(([^()]*)\)", str(label)) if not choices else None
+        if formats:
+            label, accepted = formats.groups()
+            input_hint = "Input: " + accepted
         def confirm_quit():
             return self.question("Quit this run?", "no", ("yes", "no"),
                 hint="No or Enter returns to the pending decision; no work starts.",
@@ -4110,7 +4125,7 @@ class UI:
                 _quit_confirmation=True) == "yes"
         binary = bool(choices and default in ("yes", "no") and "yes" in choices and "no" in choices)
         panel = self.panel(label, actions if actions is not None else choices, default,
-                           "no" if _quit_confirmation else escape_value or "back", show_choices)
+                           "no" if _quit_confirmation else escape_value or "back", show_choices, input_hint)
         while True:
             if globals().get('LOCAL_IO_PAUSE_REQUESTED', False):
                 globals()['LOCAL_IO_PAUSE_REQUESTED'] = False
@@ -4131,8 +4146,10 @@ class UI:
                         globals()['LOCAL_IO_PAUSE_REQUESTED'] = False
                         raise KeyboardInterrupt()
                     control = self.control_input(label, panel.actions, default, panel.escape,
-                                                 show_choices=show_choices)
+                                                 show_choices=show_choices, input_hint=panel.input_hint)
                     if control is None:
+                        if panel.input_hint:
+                            self.text(panel.input_hint, role="secondary")
                         if panel.show_choices and panel.actions:
                             self.text(self.choice_text(panel), role="strong")
                         rows = wrap_cells(self._terminal_text(plain_prompt), self.width)
@@ -5595,7 +5612,7 @@ class Runner:
                     if action in ('confirm', 'review'):
                         quitting = action == 'confirm'
                     else:
-                        self.ui.text('Choose Yes or No; Enter means No.', role='warning')
+                        self.ui.text('Choose a displayed action.', role='warning')
                     self._pause_controls(quitting, control)
         finally:
             original_error = sys.exc_info()[1]
@@ -5889,7 +5906,7 @@ class Runner:
                 if action in ('confirm', 'review'):
                     quitting = action == 'confirm'
                 else:
-                    self.ui.text('Choose Yes or No; Enter means No.', role='warning')
+                    self.ui.text('Choose a displayed action.', role='warning')
                 self._pause_controls(quitting, control)
 
         def finish_after_failure():
@@ -10932,17 +10949,17 @@ def invalidate_edited_approval(config, device, previous_scope, previous_plan, ui
 
 
 def settings_submenu(config, device, ui, title, names, parent_label="Options"):
-    """Edit one advanced field at a time; Enter always returns one level."""
+    """Edit one advanced field at a time; Back returns one level."""
     focused = "0"
     while True:
         ui.section(title)
         for index, name in enumerate(names, 1):
             spec = SETTING_BY_NAME[name]
             ui.menu_item(index, spec.menu_label or spec.label, setting_display(config, name))
-        ui.menu_item(0, "Back to " + parent_label, "Enter")
+        ui.menu_item(0, "Back to " + parent_label)
         choice = ui.question("Advanced setting", "0", tuple(str(n) for n in range(len(names) + 1)),
             actions=(UIAction("0", "Back", "0"),) + tuple(UIAction(str(index), SETTING_BY_NAME[name].menu_label or SETTING_BY_NAME[name].label, str(index)) for index, name in enumerate(names, 1)),
-            show_choices=False, back_value="0", focus=focused, help_text="Choose one field; ? at its question explains it. 0, Enter or Back returns one level to " + parent_label + ". No workload starts here.")
+            show_choices=False, back_value="0", focus=focused, help_text="Choose one field; ? at its question explains it. 0 or Back returns one level to " + parent_label + ". Enter selects the bracketed choice. No workload starts here.")
         if choice == "0":
             return
         edit_setting(config, names[int(choice) - 1], device, ui)
@@ -11075,10 +11092,10 @@ def edit_steps(config, device, ui, parent_label="Review"):
             reason = row.reason if row.state in ("UNSUPPORTED", "PROHIBITED") or row.reason.startswith("requires") else ""
             ui.operation(index, row.state, row.title, row.required, reason)
         ui.text("* Required evidence. Turning a required test off leaves HOLD INCOMPLETE.", role="warning")
-        ui.menu_item(0, "Back to " + parent_label, "Enter")
+        ui.menu_item(0, "Back to " + parent_label)
         choice = ui.question("Step", "0", tuple(str(n) for n in range(len(rows) + 1)) + ("done",),
             actions=(UIAction("0", "Back", "0", ("done",)),) + tuple(UIAction(str(index), row.title, str(index)) for index, row in enumerate(rows, 1)),
-            show_choices=False, back_value="0", focus=focused, help_text="Choose a numbered operation to edit its selection and parameters. 0, Enter, Back or done returns to " + parent_label + ". Required evidence stays required when a stage is omitted.")
+            show_choices=False, back_value="0", focus=focused, help_text="Choose a numbered operation to edit its selection and parameters. 0, Back or done returns to " + parent_label + ". Enter selects the bracketed choice. Required evidence stays required when a stage is omitted.")
         if choice in ("0", "done"):
             if before != job_scope(config):
                 config.job_check, config.allow_destructive, config.approved_plan_digest = "unknown", False, ""
@@ -11235,11 +11252,11 @@ def settings_group(config, device, ui, group, title, runner=None):
         ui.section(parent)
         for index, row in enumerate(rows, 1):
             ui.menu_item(index, row.label, row.effective + (" [not editable]" if not row.editable else ""))
-        ui.menu_item(0, "Back to Options", "Enter")
+        ui.menu_item(0, "Back to Options")
         focus = next((str(index) for index, row in enumerate(rows, 1) if row.key == focused_key), "0")
         choice = ui.question("Setting", "0", tuple(str(index) for index in range(len(rows) + 1)),
             actions=(UIAction("0", "Back", "0"),) + tuple(UIAction(str(index), row.label, str(index)) for index, row in enumerate(rows, 1)),
-            show_choices=False, back_value="0", focus=focus, help_text="Choose a visible row. 0, Enter or Back returns to Options. A disabled row explains its dependency; it cannot change required work.")
+            show_choices=False, back_value="0", focus=focus, help_text="Choose a visible row. 0 or Back returns to Options. Enter selects the bracketed choice. A disabled row explains its dependency; it cannot change required work.")
         if choice == "0":
             return
         row = rows[int(choice) - 1]
@@ -11294,12 +11311,12 @@ def settings_menu(config, device, ui, runner=None):
         ui.menu_item(2, "Run behaviour", "pauses, timing and investigation")
         ui.menu_item(3, "Display and recording", "screen, input and optional evidence file")
         ui.menu_item("a", "Advanced", "individual steps and parameters")
-        ui.menu_item(0, "Back to Review", "Enter")
+        ui.menu_item(0, "Back to Review")
         choice = ui.question("Option group", "0", ("0", "1", "2", "3", "advanced"),
             actions=(UIAction("0", "Back", "0"), UIAction("1", "Test coverage", "1"), UIAction("2", "Run behaviour", "2"),
                      UIAction("3", "Display and recording", "3"), UIAction("advanced", "Advanced", "a")),
             show_choices=False, back_value="0", focus=focused, aliases={"a": "advanced", "coverage": "1", "behaviour": "2", "display": "3"},
-            help_text="Open Test coverage, Run behaviour, or Display and recording. Advanced exposes per-step selections and parameters. 0, Enter or Back returns to the pending Review without approving it.")
+            help_text="Open Test coverage, Run behaviour, or Display and recording. Advanced exposes per-step selections and parameters. 0 or Back returns to the pending Review without approving it. Enter selects the bracketed choice.")
         if choice == "0":
             return config
         focused = choice
@@ -11444,7 +11461,7 @@ def details_menu(device, config, policy, plan, ui):
                 ("exceptions", "Review available scoped exceptions"))
         for index, (_key, label) in enumerate(rows, 1):
             ui.menu_item(index, label)
-        ui.menu_item(0, "Back to Review", "Enter")
+        ui.menu_item(0, "Back to Review")
         choice = ui.question("Detail", "0", tuple(str(index) for index in range(len(rows) + 1)),
                              actions=(UIAction("0", "Back", "0"),) + tuple(UIAction(str(index), label, str(index)) for index, (_key, label) in enumerate(rows, 1)),
                              show_choices=False, back_value="0")

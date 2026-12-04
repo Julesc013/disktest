@@ -62,6 +62,25 @@ class ShortPromptTests(unittest.TestCase):
         self.assertIn("[" + default + "]:", text.replace("\n", ""))
         self.assertTrue(all(dc.display_cells(line) <= 24 for line in text.splitlines()))
 
+    def test_all_shared_freeform_formats_and_ranges_precede_short_question_once(self):
+        labels = {spec.label for spec in dc.SETTING_SPECS if not spec.choices}
+        labels.update(value[0] for value in dc.PARAMETERS.values() if not value[2])
+        checked = []
+        for original in sorted(labels):
+            formats = re.fullmatch(r"(.+?)\s+\(([^()]*)\)", original)
+            if not formats:
+                continue
+            label, accepted = formats.groups()
+            with self.subTest(label=original):
+                result, text = self.fallback(original, "kept")
+                self.assertEqual(result, "kept")
+                self.assertEqual(text, "Input: " + accepted + "\n" + label + " [kept]: ")
+                checked.append(label)
+        self.assertIn("Temperature safeguards", checked)
+        self.assertIn("Self-test wait limit", checked)
+        self.assertIn("Self-test wait", checked)
+        self.assertIn("Read queue depth", checked)
+
     def test_pause_fallback_lists_skip_without_repeating_it_in_question(self):
         stream = io.StringIO()
         runner = object.__new__(dc.Runner)
@@ -150,6 +169,33 @@ class KeyboardPromptTests(unittest.TestCase):
                 self.assertNotIn("RESUMED", process.text)
                 process.send(enter)
                 process.wait("RESUMED")
+                process.wait("RESTORED True")
+
+    def test_freeform_guidance_follows_controls_and_precedes_short_input(self):
+        for mode, enter in (("auto", "\r"), ("line", "\n")):
+            with self.subTest(mode=mode):
+                process = self.start('print("VALUE",ui.question("Temperature safeguards (off, auto, or Celsius)","off"),flush=True)',
+                                     mode=mode, width=80)
+                process.wait("Temperature safeguards [off]: ")
+                initial = process.text
+                self.assertEqual(initial.count("Input: off, auto, or Celsius"), 1)
+                self.assertLess(initial.index("Input:"), initial.index("Temperature safeguards [off]: "))
+                self.assertNotIn("Temperature safeguards (", initial)
+                if mode == "auto":
+                    self.assertLess(initial.index("Enter: accept"), initial.index("Input:"))
+                process.send("auto" + enter)
+                process.wait("VALUE auto")
+                process.wait("RESTORED True")
+
+    def test_runner_line_controls_accept_displayed_skip_label_and_keep_enter_safe(self):
+        for answer, expected in (("Skip step", "skip"), ("", "confirm"), ("banana", "invalid")):
+            with self.subTest(answer=answer):
+                process = self.start('with ui.control_input("Resume fixture",("yes","no","skip"),default="no",escape="no") as control:\n'
+                    ' value=control.read()\nprint("ACTION",d.Runner._pause_choice(value),flush=True)', mode="line")
+                process.wait("Resume fixture [No]: ")
+                self.assertIn("Skip step [s]", process.text)
+                process.send(answer + "\n")
+                process.wait("ACTION " + expected)
                 process.wait("RESTORED True")
 
 

@@ -6235,13 +6235,24 @@ class Runner:
         self.paused_seconds += max(0.0, pause_seconds)
         self.last_result = result
 
-        def update_failure_result():
+        def update_failure_result(terminal=False):
             result.interrupted = True
             result.stop_kind = failure.stop_kind
             result.stop_details = dict(failure.stop_details)
             failure.command_result = result
             failure.cleanup_causes = result.cleanup_causes
-            self.annotate_observation(result)
+            if terminal:
+                if result.provenance is None:
+                    result.provenance = dataclasses.replace(provenance,
+                        finished_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="microseconds"),
+                        finished_monotonic=time.monotonic())
+                if result.provenance.command_id not in self._observation_ids:
+                    # A failed terminal callback may have raised before its
+                    # in-memory capture. Keep one owned record without calling
+                    # that callback again or discarding the original stop.
+                    self.record_observation(result)
+                else:
+                    self.annotate_observation(result)
 
         if cleanup_causes and failure is None:
             retain_failure(SupervisionError('Command cleanup did not finish cleanly',
@@ -6258,10 +6269,7 @@ class Runner:
                 secondary(exc, 'terminal-evidence-output')
             else:
                 retain_failure(exc)
-            if result.provenance is None:
-                result.provenance = dataclasses.replace(provenance,
-                    finished_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="microseconds"))
-            update_failure_result()
+            update_failure_result(terminal=True)
         if failure is not None:
             if failure is original_failure:
                 raise failure
@@ -6291,7 +6299,7 @@ class Runner:
                 self.ui.record(self.ui._stamp() + ' Command ended: status=%s, elapsed=%.2fs%s\n' % (code, elapsed, suffix), 'debug')
         except BaseException as exc:
             retain_failure(exc)
-            update_failure_result()
+            update_failure_result(terminal=True)
             emergency_notice(self.blocked_reason + '; terminal command evidence retained in memory')
             if failure is original_failure:
                 raise failure

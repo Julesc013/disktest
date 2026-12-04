@@ -144,6 +144,36 @@ class ProcessContract090Tests(unittest.TestCase):
 
 
 class TerminalEvidence090Tests(unittest.TestCase):
+    def test_terminal_callback_failure_before_or_after_capture_keeps_one_owned_record(self):
+        for captured in (False, True):
+            with self.subTest(captured=captured):
+                runner = fixture_runner()
+                calls = []
+                original = runner.command_finished
+                def terminal(result, provenance):
+                    calls.append(result)
+                    if captured:
+                        original(result, provenance)
+                    raise RuntimeError('synthetic terminal callback failed')
+                runner.command_finished = terminal
+                with self.assertRaisesRegex(dc.SupervisionError, 'terminal callback failed') as caught:
+                    runner.run([sys.executable, '-c', 'import sys; print("retained-body"); sys.exit(7)'])
+                self.assertEqual(len(calls), 1)
+                result = caught.exception.command_result
+                self.assertIs(result, calls[0])
+                self.assertEqual(result.returncode, 7)
+                self.assertEqual(result.stdout, 'retained-body\n')
+                self.assertEqual(result.actor_state, 'terminated')
+                self.assertEqual(result.stop_kind, 'supervisor-error')
+                self.assertTrue(result.interrupted)
+                self.assertEqual(len(runner.observations), 1)
+                self.assertEqual(len(runner._terminal_observations), 1)
+                self.assertEqual(runner.terminal_observation(result)['stop_kind'], 'supervisor-error')
+                self.assertGreaterEqual(result.provenance.finished_monotonic, result.provenance.started_monotonic)
+                with self.assertRaises(dc.CheckError):
+                    runner.terminal_observation(result, successful=True)
+                self.assertIsNone(runner.active)
+
     def test_capture_finalization_failure_still_accounts_for_actual_terminal_status(self):
         runner = fixture_runner()
         finished = []

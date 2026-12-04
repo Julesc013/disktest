@@ -10,11 +10,12 @@ import unittest
 from unittest import mock
 
 from test_foundation import dc
+from runner_fixtures import fixture_runner
 
 
 class CommandProvenanceTests(unittest.TestCase):
     def setUp(self):
-        self.runner = dc.Runner(dc.UI("never", io.StringIO()), heartbeat=0)
+        self.runner = fixture_runner(dc, dc.UI("never", io.StringIO()), heartbeat=0)
 
     def test_actual_native_result_records_exact_argv_path_and_utc(self):
         result = self.runner.run(["dd", "--version"], display=False, announce=False)

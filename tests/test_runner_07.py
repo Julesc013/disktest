@@ -19,6 +19,7 @@ import sys
 import tempfile
 import time
 import unittest
+from runner_fixtures import fixture_runner
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -75,7 +76,7 @@ class PtySession:
                 raise unittest.SkipTest('Native Flexible I/O Tester with status-interval is unavailable')
             self.target.write_bytes(b'\xa5' * (8 * 1024 * 1024))
             args = [str(tool),'--name=disktest-pty-read','--filename='+str(self.target),
-                    '--rw=read','--readonly','--ioengine=psync','--iodepth=1',
+                    '--rw=read','--readonly','--thread=1','--ioengine=psync','--iodepth=1',
                     '--size=8388608','--bs=64K','--rate=2M','--direct=0','--output-format=json',
                     '--status-interval=1','--eta=never']
             self.worker.write_text('import os\nprint("WORKER_READY %%s" %% os.getpid(),flush=True)\nos.execve(%r,%r,%r)\n' % (str(tool),args,env))
@@ -91,6 +92,7 @@ class PtySession:
             's=importlib.util.spec_from_file_location("fixture_disktest",%r)' % str(ROOT / 'disktest.py'),
             'd=importlib.util.module_from_spec(s);sys.modules[s.name]=d;s.loader.exec_module(d)',
             'r=d.Runner(d.UI(%r,output="native"),heartbeat=.2)' % color,
+            'r.process_model=lambda argv: d.command_process_model(argv) if d.Path(argv[0]).name in d.NATIVE_PROCESS_MODELS else "same-session"',
             'r.audit_output="native";r.interactive=True;r.pause_mode=%r;r.operation_label="Disposable test worker";r.target_label="REGULAR-FILE-FIXTURE"' % mode,
             'r.cancel_grace=.25;r.kill_grace=.6',
             'r.resume_check=lambda: print("RESUME_CHECK_OK",flush=True)',
@@ -344,13 +346,13 @@ class RunnerSafetyTests(unittest.TestCase):
         self.assertFalse(r.skipped);self.assertFalse(r.pause_requested);self.assertEqual(r.pause_seconds,0)
 
     def test_noninteractive_sigint_cancels_without_prompt(self):
-        ui=dc.UI('never',io.StringIO(),output='native');runner=dc.Runner(ui,heartbeat=0)
+        ui=dc.UI('never',io.StringIO(),output='native');runner=fixture_runner(dc, ui,heartbeat=0)
         code='import os,signal,time; print("ready",flush=True); os.kill(os.getppid(),signal.SIGINT); time.sleep(5)'
         result=runner.run([sys.executable,'-c',code])
         self.assertTrue(result.interrupted);self.assertNotIn('Resume this run',ui.stream.getvalue())
 
     def test_callback_failure_stops_worker_and_latches(self):
-        runner=dc.Runner(dc.UI('never',io.StringIO(),output='native'),heartbeat=0)
+        runner=fixture_runner(dc, dc.UI('never',io.StringIO(),output='native'),heartbeat=0)
         def fail(): raise dc.CheckError('synthetic temperature limit')
         runner.tick_interval=.1;runner.tick_check=fail
         with self.assertRaises(dc.CheckError): runner.run([sys.executable,'-c','import time; time.sleep(10)'])
@@ -358,12 +360,12 @@ class RunnerSafetyTests(unittest.TestCase):
         with self.assertRaises(dc.CheckError): runner.run([sys.executable,'-c','pass'])
 
     def test_nested_command_is_refused(self):
-        runner=dc.Runner(dc.UI('never',io.StringIO()))
+        runner=fixture_runner(dc, dc.UI('never',io.StringIO()))
         runner.active=mock.Mock(pid=123)
         with self.assertRaises(dc.CheckError): runner.run([sys.executable,'-c','pass'])
 
     def test_live_descendant_with_closed_output_remains_supervised(self):
-        runner=dc.Runner(dc.UI('never',io.StringIO()),heartbeat=0)
+        runner=fixture_runner(dc, dc.UI('never',io.StringIO()),heartbeat=0)
         # The leader exits immediately. The descendant closes both output pipes,
         # so EOF alone must not release ownership while that process is live.
         code='import os,time; child=os.fork(); (os.close(1),os.close(2),time.sleep(.35),os._exit(0)) if child==0 else os._exit(0)'
@@ -372,7 +374,7 @@ class RunnerSafetyTests(unittest.TestCase):
         self.assertGreaterEqual(time.monotonic()-started,.3)
 
     def test_pause_point_rejects_noninteractive_without_wait(self):
-        runner=dc.Runner(dc.UI('never',io.StringIO()))
+        runner=fixture_runner(dc, dc.UI('never',io.StringIO()))
         with self.assertRaises(dc.Cancelled): runner.pause_point('synthetic')
 
     def test_zero_terminal_dimensions_fall_back_to_readable_width(self):
@@ -382,7 +384,7 @@ class RunnerSafetyTests(unittest.TestCase):
         self.assertEqual(ui.width,80);self.assertEqual(ui.height,24)
 
     def test_environment_injection_is_not_inherited(self):
-        runner=dc.Runner(dc.UI('never',io.StringIO()),heartbeat=0)
+        runner=fixture_runner(dc, dc.UI('never',io.StringIO()),heartbeat=0)
         with mock.patch.dict(os.environ,{'PYTHONPATH':'/SYNTHETIC-UNTRUSTED','LD_PRELOAD':'/does/not/exist','BASH_ENV':'/does/not/exist'}):
             result=runner.run([sys.executable,'-c','import os;print([k for k in ("PYTHONPATH","LD_PRELOAD","BASH_ENV") if k in os.environ])'])
         self.assertEqual(result.returncode,0);self.assertEqual(result.stdout.strip(),'[]')
@@ -449,9 +451,9 @@ class FioFramesTests(unittest.TestCase):
             executable=Path(directory)/'fio'
             executable.write_text('#!'+sys.executable+'\nimport json\nfor i in range(100): print(json.dumps({"jobs":[{"error":0,"read":{"io_bytes":4096 if i==99 else i},"write":{"io_bytes":0}}]}),flush=True)\n')
             executable.chmod(0o700)
-            runner=dc.Runner(dc.UI('never',io.StringIO()),heartbeat=0)
+            runner=fixture_runner(dc, dc.UI('never',io.StringIO()),heartbeat=0)
             runner.capture_limit=256
-            result=runner.run([str(executable),'--output-format=json','--rw=read','--size=4096','--readonly','--filename=/SYNTHETIC-ONLY'])
+            result=runner.run([str(executable),'--output-format=json','--rw=read','--size=4096','--readonly','--thread=1','--filename=/SYNTHETIC-ONLY'])
             self.assertEqual(result.returncode,0)
             self.assertFalse(result.truncated)
             self.assertEqual(result.progress_frames_omitted,99)
@@ -464,8 +466,8 @@ class FioFramesTests(unittest.TestCase):
                 executable=Path(directory)/'fio'
                 executable.write_text('#!'+sys.executable+'\nprint('+repr(self.frame())+')\n'+payload+'\n')
                 executable.chmod(0o700)
-                runner=dc.Runner(dc.UI('never',io.StringIO()),heartbeat=0);runner.capture_limit=256
-                result=runner.run([str(executable),'--output-format=json','--rw=read','--size=4096','--readonly','--filename=/SYNTHETIC-ONLY'])
+                runner=fixture_runner(dc, dc.UI('never',io.StringIO()),heartbeat=0);runner.capture_limit=256
+                result=runner.run([str(executable),'--output-format=json','--rw=read','--size=4096','--readonly','--thread=1','--filename=/SYNTHETIC-ONLY'])
                 with self.assertRaises(dc.CheckError):dc.parse_fio_result(result)
 
 

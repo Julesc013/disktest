@@ -304,6 +304,7 @@ class CommandResult:
     provenance: Optional[CommandProvenance] = None
     stalled: bool = False
     stall_reason: str = ""
+    process_model: str = ""
 
 
 @dataclass
@@ -562,7 +563,7 @@ def validate_command_contract(argv):
         raise CheckError("Preservation contract rejects %s: %s" % (name, detail))
     # A pure documentation query has no device operand. A version flag mixed
     # with mutating flags is deliberately not an escape from validation.
-    if (args in (["--version"], ["--help"], ["-V"]) or name == "fio" and args == ["--enghelp"]
+    if (args in (["--version"], ["--help"], ["-V"]) or name == "fio" and args in (["--enghelp"], ["--cmdhelp=thread"])
             or name == "nvme" and args == ["version"]):
         return
     if name == "zpool" and args == ["status", "-P", "-L"]:
@@ -677,7 +678,7 @@ def validate_command_contract(argv):
         # can bypass operation effects. They are never accepted as fallbacks.
         keys = {"name", "filename", "ioengine", "iodepth", "numjobs", "direct", "offset", "size", "bs", "rw", "allow_file_create",
                 "verify_state_save", "verify_dump", "verify_fatal", "exitall_on_error", "eta", "output-format", "verify", "do_verify",
-                "refill_buffers", "end_fsync", "verify_pattern", "status-interval", "readonly", "rate"}
+                "refill_buffers", "end_fsync", "verify_pattern", "status-interval", "readonly", "rate", "thread"}
         opts = {}
         for value in args:
             if not value.startswith("--"):
@@ -690,6 +691,8 @@ def validate_command_contract(argv):
             reject("unreviewed workload engine or operation")
         if opts.get("numjobs", "1") != "1" or opts.get("direct", "0") not in ("0", "1"):
             reject("unreviewed workload concurrency or direct-I/O setting")
+        if opts.get("thread") != "1":
+            reject("workloads require explicit thread=1; forked job sessions are not a qualified process model")
         if opts.get("rw") == "read" and ("readonly" not in opts or opts["readonly"]):
             reject("read workloads must carry fio's readonly guard")
         if "readonly" in opts and opts["readonly"]:
@@ -3687,6 +3690,28 @@ def supervised_io(label, callback, timeout=30.0, heartbeat=5.0, pass_fds=(),
             signal.signal(sig, handler)
 
 
+NATIVE_PROCESS_MODELS = frozenset((
+    "smartctl", "lsblk", "blockdev", "fuser", "dd", "fio", "wipefs", "parted",
+    "partprobe", "udevadm", "mkfs.ext4", "mke2fs", "e2fsck", "sg_requests",
+    "sg_sync", "sg_readcap", "sg_inq", "sg_logs", "sg_start", "hdparm", "nvme",
+    "blkdiscard", "journalctl", "dmesg", "zpool"))
+
+
+def command_process_model(argv):
+    """Admit only the finite code-owned native utility/process configurations.
+
+    Commands are still checked by their preservation grammar and tool identity.
+    These utilities run in the launched session; fio workloads explicitly use
+    one thread job rather than a new-session forked job. No arbitrary shell,
+    interpreter, job file, helper program or external engine is a production
+    backend. This is not a universal descendant/daemon containment mechanism.
+    """
+    name = Path(argv[0]).name
+    if name not in NATIVE_PROCESS_MODELS:
+        raise CheckError("No qualified native process model for backend: " + name)
+    return "threaded-session" if name == "fio" and "--thread=1" in argv else "same-session"
+
+
 class Runner:
     """One supervisor for commands, output, deadlines and interactive pauses.
 
@@ -3723,6 +3748,9 @@ class Runner:
         self.stop_reason = ''
         self.tool_versions = {}
         self.tool_bindings = {}
+
+    def process_model(self, argv):
+        return command_process_model(argv)
 
     def command_started(self, argv, executable=""):
         """Snapshot provenance without running another utility or target probe."""
@@ -4058,6 +4086,9 @@ class Runner:
             raise CheckError('Nested command launch during active supervision is prohibited')
         argv = [str(x) for x in argv]
         validate_command_contract(argv)
+        process_model = self.process_model(argv)
+        if process_model not in ("same-session", "threaded-session"):
+            raise CheckError("Native backend returned an unqualified process model")
         if not argv or not self.available(argv[0]):
             raise CheckError('Required executable unavailable: ' + (argv[0] if argv else '<empty>'))
         requested_display = display
@@ -4459,6 +4490,7 @@ class Runner:
                                interrupted, timed_out, truncated, pause_seconds, skipped, ever_paused, frames_omitted)
         result.stalled = bool(stall_reason)
         result.stall_reason = stall_reason
+        result.process_model = process_model
         self.command_seconds += max(0.0, elapsed - pause_seconds)
         self.paused_seconds += max(0.0, pause_seconds)
         if frames_omitted:
@@ -6409,6 +6441,18 @@ def snapshot_tool_availability(config, device, runner):
             config.tool_features["fio_engines"] = []
     if config.tool_features.get("fio_version") == "unverified":
         config.tool_snapshot["fio"] = False
+    if config.tool_snapshot.get("fio") and "fio_thread" not in config.tool_features:
+        if runner.simulated:
+            config.tool_features["fio_thread"] = True
+        else:
+            with runner.ui.inspection():
+                thread_help = runner.run(["fio", "--cmdhelp=thread"], timeout=15, display=False)
+            config.tool_features["fio_thread"] = bool(
+                thread_help.returncode == 0 and not (thread_help.interrupted or thread_help.timed_out or thread_help.truncated)
+                and re.search(r"(?m)^\s*thread:\s*Use threads instead of processes\s*$", thread_help.stdout)
+                and re.search(r"(?m)^\s*type:.*boolean", thread_help.stdout))
+    if config.tool_features.get("fio_thread") is False:
+        config.tool_snapshot["fio"] = False
     if device.media == "ssd" and config.tool_snapshot.get("fio") and config.tool_features.get("fio_engines"):
         config.command_backends["read"] = "fio"
     if config.command_backends.get("read") == "fio" and not config.tool_snapshot.get("fio"):
@@ -6429,6 +6473,8 @@ def backend_notes(config):
         notes.append("Full reads use the verified Flexible I/O Tester; engine/depth are printed in the exact command. A compiled async engine can still be unavailable on this kernel.")
     if config.tool_features.get("fio_version") == "unverified":
         notes.append("The executable named fio did not establish the Flexible I/O Tester version contract. Dependent tests remain unavailable; this is not a drive failure.")
+    elif config.tool_features.get("fio_thread") is False:
+        notes.append("fio did not establish explicit thread-job support. Dependent work remains unavailable because its process-control contract is unverified; this is not a drive failure.")
     if config.tool_features.get("dd_version") == "unverified":
         notes.append("The dd executable did not establish the GNU coreutils contract for exact byte counts, direct I/O and progress. Only verified alternative read operations remain available.")
     return notes
@@ -7861,7 +7907,7 @@ def fio_commands(device, target, offset, size, mode, config=None):
     jobs = []
     for relative, length, block in aligned_ranges(size, MIB, device.logical):
         argv = ["fio", "--name=disktest", "--filename=" + target,
-                "--ioengine=" + engine, "--iodepth=" + str(depth), "--numjobs=1", "--direct=1",
+                "--ioengine=" + engine, "--iodepth=" + str(depth), "--numjobs=1", "--thread=1", "--direct=1",
                 "--offset=%s" % (offset + relative), "--size=%s" % length,
                 "--bs=%s" % block, "--rw=" + ("write" if mode == "sample" else "read"),
                 "--allow_file_create=0", "--verify_state_save=0", "--verify_dump=0",
@@ -11587,6 +11633,8 @@ class SimRunner(Runner):
             result.stdout = "[SYNTHETIC] Device self-test command accepted; completion requires a fresh result.\n"
         elif name == "fio" and "--version" in argv:
             result.stdout = "fio-3.38\n"
+        elif name == "fio" and argv[1:] == ["--cmdhelp=thread"]:
+            result.stdout = "thread: Use threads instead of processes\n  type: empty or boolean value ([0|1])\n"
         elif name == "fio":
             length = int(opts["size"])
             sample = opts.get("rw") == "write"

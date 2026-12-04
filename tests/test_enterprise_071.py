@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from runner_fixtures import fixture_runner
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -545,7 +546,7 @@ class SupervisedObservationIntegrationTests(unittest.TestCase):
         self.tree = TargetTree()
         self.addCleanup(self.tree.close)
         self.ui = dc.UI("never", io.StringIO())
-        self.runner = dc.Runner(self.ui, heartbeat=0.1)
+        self.runner = fixture_runner(dc, self.ui, heartbeat=0.1)
         self.runner.cancel_grace = 0.1
         self.runner.kill_grace = 0.2
         config = dc.Config(platform="generic-linux", profile="read", job_check="yes", self_test="none")

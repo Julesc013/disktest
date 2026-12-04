@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from runner_fixtures import fixture_runner
 from unittest import mock
 from test_foundation import dc
 from test_display_05 import Terminal
@@ -50,7 +51,7 @@ class RunnerEvidencePipelineTests(unittest.TestCase):
         self.logs.append(log)
         screen = stream if stream is not None else io.StringIO()
         ui = dc.UI("never", screen, output=display, log=log)
-        runner = dc.Runner(ui, heartbeat=heartbeat)
+        runner = fixture_runner(dc, ui, heartbeat=heartbeat)
         runner.audit_output = display
         return runner, screen, log, path
 

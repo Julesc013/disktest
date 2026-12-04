@@ -13,6 +13,7 @@ import sys
 import tempfile
 import time
 import unittest
+from runner_fixtures import fixture_runner
 from unittest import mock
 
 from test_foundation import dc
@@ -258,7 +259,7 @@ class LocalIOSupervision071(unittest.TestCase):
             forked.assert_not_called()
 
     def test_runner_observation_preserves_active_native_record(self):
-        runner = dc.Runner(dc.UI('never', io.StringIO()))
+        runner = fixture_runner(dc, dc.UI('never', io.StringIO()))
         token = object()
         runner.active = token
         runner.state = 'running'
@@ -414,7 +415,7 @@ class TransferStall071(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix='disktest-stall071-')
         self.root = Path(self.temp.name)
         self.stream = io.StringIO()
-        self.runner = dc.Runner(dc.UI('never', self.stream), heartbeat=0.04)
+        self.runner = fixture_runner(dc, dc.UI('never', self.stream), heartbeat=0.04)
         self.runner.stall_seconds = 0.16
         self.runner.cancel_grace = 0.04
         self.runner.kill_grace = 0.12
@@ -470,7 +471,7 @@ class TransferStall071(unittest.TestCase):
     def test_fio_without_periodic_status_has_no_invented_progress_watchdog(self):
         frame = {'jobs': [{'error': 0, 'read': {'io_bytes': 512}, 'write': {'io_bytes': 0}}]}
         worker = self.worker('fio', 'print(json.dumps(%r),flush=True)\ntime.sleep(.3)' % frame)
-        result = self.runner.run([worker, '--readonly', '--filename=/SYNTHETIC-ONLY', '--name=fixture', '--size=4096', '--rw=read',
+        result = self.runner.run([worker, '--readonly', '--thread=1', '--filename=/SYNTHETIC-ONLY', '--name=fixture', '--size=4096', '--rw=read',
                                   '--output-format=json'], timeout=2)
         self.assertFalse(result.stalled)
         self.assertEqual(result.returncode, 0)
@@ -486,7 +487,7 @@ class TransferStall071(unittest.TestCase):
     def test_fio_repeated_verified_json_progress_stalls(self):
         frame = {'jobs': [{'error': 0, 'read': {'io_bytes': 512}, 'write': {'io_bytes': 0}}]}
         worker = self.worker('fio', "for _ in range(100):\n print(json.dumps(%r),flush=True)\n time.sleep(.025)" % frame)
-        result = self.runner.run([worker, '--readonly', '--filename=/SYNTHETIC-ONLY', '--name=fixture', '--size=4096', '--numjobs=1', '--rw=read',
+        result = self.runner.run([worker, '--readonly', '--thread=1', '--filename=/SYNTHETIC-ONLY', '--name=fixture', '--size=4096', '--numjobs=1', '--rw=read',
                                   '--output-format=json', '--status-interval=1'], timeout=3)
         self.assertTrue(result.stalled)
         self.assertLess(result.elapsed, 3)

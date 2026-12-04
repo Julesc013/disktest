@@ -14,6 +14,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 from test_foundation import dc
 from test_enterprise_071 import TargetTree
@@ -63,6 +64,29 @@ class ProcessContract090Tests(unittest.TestCase):
                 '--readonly', '--size=4096', '--numjobs=1', '--ioengine=psync']
         with self.assertRaisesRegex(dc.CheckError, 'thread|process'):
             dc.validate_command_contract(argv)
+
+    def test_unproven_thread_capability_disables_fio_before_plan_selection(self):
+        device = dc.Device(path='/SYNTHETIC', size=dc.MIB, logical=4096,
+                           physical=4096, media='ssd', protocol='nvme')
+        valid = 'thread: Use threads instead of processes\n type: empty or boolean value ([0|1])\n'
+        for output, flags, expected in ((valid, {}, True), ('unknown option', {}, False),
+                                        (valid, {'truncated': True}, False),
+                                        (valid, {'interrupted': True}, False)):
+            with self.subTest(output=output, flags=flags):
+                runner = dc.Runner(dc.UI('never', io.StringIO()))
+                queries = []
+                def run(argv, **_kwargs):
+                    queries.append(tuple(argv))
+                    self.assertEqual(argv, ['fio', '--cmdhelp=thread'])
+                    return dc.CommandResult(argv, 0, output, **flags)
+                config = dc.Config(tool_features={'fio_version': 'fio-3.39',
+                                                   'fio_engines': ['psync']})
+                with mock.patch.object(runner, 'available', side_effect=lambda name: name == 'fio'), \
+                        mock.patch.object(runner, 'run', side_effect=run):
+                    dc.snapshot_tool_availability(config, device, runner)
+                self.assertEqual(queries, [('fio', '--cmdhelp=thread')])
+                self.assertIs(config.tool_features['fio_thread'], expected)
+                self.assertIs(config.tool_snapshot['fio'], expected)
 
     def test_unqualified_interpreter_is_rejected_before_any_child_launch(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -120,6 +144,37 @@ class ProcessContract090Tests(unittest.TestCase):
 
 
 class NativeProcessContract090Tests(unittest.TestCase):
+    def test_production_pinned_fio_modes_keep_exact_main_and_tail_coverage(self):
+        fio = fio_tool()
+        size = dc.MIB + 4096
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / 'ordinary.bin'
+            for mode in ('read', 'compare', 'sample'):
+                with self.subTest(mode=mode):
+                    path.write_bytes(bytes(size))
+                    descriptor = os.open(str(path), os.O_RDWR if mode == 'sample' else os.O_RDONLY)
+                    try:
+                        runner = dc.Runner(dc.UI('never', io.StringIO()), heartbeat=0)
+                        runner.pass_fds = [descriptor]
+                        device = dc.Device(path='/SYNTHETIC', size=size, logical=4096,
+                                           physical=4096, media='hdd', protocol='ata')
+                        jobs = dc.fio_commands(device, '/proc/self/fd/%s' % descriptor,
+                                               0, size, mode, dc.Config())
+                        self.assertEqual([length for _argv, length in jobs], [dc.MIB, 4096])
+                        read_total = write_total = 0
+                        for argv, length in jobs:
+                            argv[0] = fio
+                            result = runner.run(argv, timeout=15)
+                            self.assertEqual(result.returncode, 0, result.stderr)
+                            self.assertEqual(result.process_model, 'threaded-session')
+                            reads, writes = dc.fio_coverage(dc.parse_fio_result(result), length, mode)
+                            read_total += reads
+                            write_total += writes
+                        self.assertEqual(read_total, size)
+                        self.assertEqual(write_total, size if mode == 'sample' else 0)
+                    finally:
+                        os.close(descriptor)
+
     def test_production_pinned_fio_pause_stops_actual_submissions(self):
         fio = fio_tool()
         with tempfile.TemporaryDirectory() as temporary:

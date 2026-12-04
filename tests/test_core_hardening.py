@@ -10,6 +10,7 @@ import subprocess
 import sys
 import unittest
 from unittest import mock
+from runner_fixtures import fixture_runner
 from test_foundation import dc
 
 
@@ -177,7 +178,7 @@ class AuditOutputTests(unittest.TestCase):
 
     def test_split_utf8_decoded_incrementally(self):
         output = io.StringIO()
-        runner = dc.Runner(dc.UI('never', output, output='native'), heartbeat=0)
+        runner = fixture_runner(dc, dc.UI('never', output, output='native'), heartbeat=0)
         runner.audit_output = 'native'
         code = "import os,time; os.write(1,b'\\xce'); time.sleep(.08); os.write(1,b'\\xa9\\n')"
         result = runner.run([sys.executable, '-c', code], announce=False)
@@ -186,7 +187,7 @@ class AuditOutputTests(unittest.TestCase):
 
     def test_invalid_utf8_is_visible_and_invalid_as_json(self):
         output = io.StringIO()
-        runner = dc.Runner(dc.UI('never', output, output='native'), heartbeat=0)
+        runner = fixture_runner(dc, dc.UI('never', output, output='native'), heartbeat=0)
         runner.audit_output = 'native'
         result = runner.run([sys.executable, '-c', "import os; os.write(1,b'{\"serial\":\"\\xff\"}')"], announce=False)
         self.assertIn('\\xff', output.getvalue())
@@ -208,7 +209,7 @@ class AuditOutputTests(unittest.TestCase):
         self.assertIn('INCOMPLETE', fallback.getvalue())
         with mock.patch.object(dc.subprocess, 'Popen') as launch:
             with self.assertRaises(dc.CheckError):
-                dc.Runner(ui).run([sys.executable, '-c', 'pass'])
+                fixture_runner(dc, ui).run([sys.executable, '-c', 'pass'])
             launch.assert_not_called()
 
 
@@ -236,7 +237,7 @@ class ChildSupervisionTests(unittest.TestCase):
         class BrokenUI(dc.UI):
             def raw(self, text):
                 raise BrokenPipeError('synthetic closed terminal')
-        runner = dc.Runner(BrokenUI('never', io.StringIO(), output='native'), heartbeat=0)
+        runner = fixture_runner(dc, BrokenUI('never', io.StringIO(), output='native'), heartbeat=0)
         runner.audit_output = 'native'
         children, record = self.record_children()
         old_int, old_term = signal.getsignal(signal.SIGINT), signal.getsignal(signal.SIGTERM)
@@ -256,7 +257,7 @@ class ChildSupervisionTests(unittest.TestCase):
             self.cleanup(children)
 
     def test_selector_resource_failure_reaps_without_new_selector(self):
-        runner = dc.Runner(dc.UI('never', io.StringIO()), heartbeat=0)
+        runner = fixture_runner(dc, dc.UI('never', io.StringIO()), heartbeat=0)
         children, record = self.record_children()
         try:
             with mock.patch.object(dc.subprocess, 'Popen', side_effect=record), \
@@ -272,7 +273,7 @@ class ChildSupervisionTests(unittest.TestCase):
             self.cleanup(children)
 
     def test_threaded_caller_cannot_spawn_before_signal_setup_fails(self):
-        runner = dc.Runner(dc.UI('never', io.StringIO()), heartbeat=0)
+        runner = fixture_runner(dc, dc.UI('never', io.StringIO()), heartbeat=0)
         with mock.patch.object(dc.subprocess, 'Popen') as launch:
             with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
                 result = pool.submit(runner.run, [sys.executable, '-c', 'pass'])

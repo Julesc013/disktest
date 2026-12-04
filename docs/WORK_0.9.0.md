@@ -30,7 +30,7 @@ A checkpoint cannot truthfully contain its own eventual commit SHA. Record its p
 | --- | --- | --- |
 | R3-01 | in progress; intentionally red | Mixed-fault/closure corpus: seven methods, 2 pass / 5 fail, 11 failing assertions/subtests, no errors/skips; see EVIDENCE-WORK.md and committed receipt. |
 | R3-02 | implemented; focused validation passed | 102 passing methods in source-bound receipt, including 11 remedy methods; native process/accounting gate remains open. |
-| R3-03 | pending | See work-package acceptance criteria |
+| R3-03 | implemented; native/affected checks passed | Explicit fio thread jobs and finite process admission; 375 affected methods plus focused native controls pass. Typed-stop/accounting remains R3-04. |
 | R3-04 | pending | See work-package acceptance criteria |
 | R3-05 | pending | See work-package acceptance criteria |
 | R3-06 | pending | See work-package acceptance criteria |
@@ -68,3 +68,5 @@ The native/process/terminal-accounting R3-01 corpus is integrated from local pre
 Independent companion foundation: copied the original archive and all 30 members without modification; outer metadata explicitly distinguishes distribution 2.0.0 and runtime 2.0. Four integrity tests cover changed ZIP/member/version, missing/extra members and symlinks. Command: python3 -B -m unittest discover -s companions/tests -v (CPython 3.12.16). Current runtime gates remain red; no companion release was published.
 
 R3-02 integrated from 4b7f246000134c3d3710006f0834e531ba33828a. It preserves all material original causes, uses a shared compatibility guard, binds failed command/finding identity and closes only the supported cause after exact evidence. Source-bound focused validation: 102 passed, zero errors/skips; root separately ran tests/test_remedies_09.py after integration. Runtime SHA-256: 01b92609469b4f750cfe9b38e75f0bbedde54d8a6e4ba316fec3b550163c5888. Ask/budget/provenance and native worker/typed-stop changes remain unfinished. Previous remote checkpoint: be3d2a69e981232524bb470c879710b00592c098.
+
+R3-03 integrated from c39f104e24cfdad0638385b22bf302a72d8df0b9. All code-owned fio workloads now use an explicit validated thread job and require native capability evidence. Unsupported production process contracts are rejected before launch; synthetic subprocess test contracts are declared only in tests. Native pinned-descriptor O_DIRECT read/compare/sample verification and measured pause/resume were exercised. Runtime preparation reports 375 affected methods and 15 focused methods plus four capability subcases passed. New libaio-enabled native qualification is being completed separately. Combined runtime SHA-256: 44f765716d9ad48b463b4c862c734748a0378da6cb9ba54f3163d4f7111f305e. R3-04 remains red and G1 is still open. Previous remote checkpoint: 1ae06436b25030d3c694b65a8629aa1c4bb89ad6.

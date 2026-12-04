@@ -18,6 +18,7 @@ import tempfile
 import time
 import unittest
 from unittest import mock
+from runner_fixtures import fixture_runner
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("disktest", str(ROOT / "disktest.py"))
@@ -163,7 +164,7 @@ class QuestionTests(unittest.TestCase):
 class RunnerTests(unittest.TestCase):
     def setUp(self):
         self.output = io.StringIO()
-        self.runner = dc.Runner(dc.UI("never", self.output, output="native"), heartbeat=0.05)
+        self.runner = fixture_runner(dc, dc.UI("never", self.output, output="native"), heartbeat=0.05)
         self.runner.audit_output = "native"
 
     def test_stdout_stderr_and_exact_literal_arguments(self):

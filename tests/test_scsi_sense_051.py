@@ -4,6 +4,7 @@ import json
 import shlex
 import sys
 import unittest
+from runner_fixtures import fixture_runner
 
 from test_foundation import dc
 from test_probe import LinuxFixture
@@ -163,7 +164,7 @@ class ScsiSenseStateTests(unittest.TestCase):
         self.assertIsNone(dc.scsi_sense_state(self.result(stdout=text.replace("p", "70", 1)))[0])
 
     def test_ordinary_subprocess_fixture_through_real_runner(self):
-        runner = dc.Runner(dc.UI("never", io.StringIO()))
+        runner = fixture_runner(dc, dc.UI("never", io.StringIO()))
         result = runner.run([sys.executable, "-c", "import sys;sys.stdout.write(%r)" % sense_hex(fixed_sense())], timeout=5)
         self.assertIs(dc.scsi_sense_state(result)[0], False)
         self.assertEqual(len(runner.history), 1)

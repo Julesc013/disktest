@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure fresh synthetic CLI processes against immutable 0.8.2 source.
+"""Measure fresh synthetic CLI processes against immutable 0.8.5 source.
 
 Linux only. Every measured DiskTest invocation contains --simulate. This tool
 does not accept a target, run --doctor, measure storage throughput or assert a
@@ -24,20 +24,22 @@ import time
 
 
 ROOT = Path(__file__).resolve().parents[1]
+BASELINE_COMMIT = "bb5dda89f516231fb27edff3dd56f7c3e63a52c2"
+BASELINE_SHA256 = "61a7d7aa81a37c7b22acb08caec9528f7530038594e5dc3457b4ea46d7151109"
 CAPTURE_LIMIT = 2 * 1024 * 1024
 CASES = (
     {"id": "hdd-default", "scenario": "sata-hdd", "exit": 0,
-     "required": ("Required tests completed", "Why:", "Next:", "Full zero write: COMPLETE"),
-     "baseline_required": ("FINAL CONCLUSION — PASS", "Full zero write: COMPLETE"), "plan_only": False},
+     "required": ("Required tests completed", "Why:", "Next:", "Activity:", "Changes:", "Full zero write: COMPLETE"),
+     "baseline_required": ("Required tests completed", "Why:", "Next:", "Full zero write: COMPLETE"), "plan_only": False},
     {"id": "ssd-default", "scenario": "sata-ssd", "exit": 0,
-     "required": ("Required tests completed", "Why:", "Next:", "Full readback: full logical read complete"),
-     "baseline_required": ("FINAL CONCLUSION — PASS", "Full readback: full logical read complete"), "plan_only": False},
+     "required": ("Required tests completed", "Why:", "Next:", "Activity:", "Changes:", "Full readback: full logical read complete"),
+     "baseline_required": ("Required tests completed", "Why:", "Next:", "Full readback: full logical read complete"), "plan_only": False},
     {"id": "restricted-oem", "scenario": "emc-520", "exit": 4,
-     "required": ("Testing needs a compatible system", "Why:", "Next:"),
-     "baseline_required": ("FINAL CONCLUSION — TRANSFER",), "plan_only": False},
+     "required": ("Testing needs a compatible system", "Why:", "Next:", "Activity:", "Changes:"),
+     "baseline_required": ("Testing needs a compatible system", "Why:", "Next:"), "plan_only": False},
     {"id": "encrypted-read", "scenario": "encrypted-layout", "exit": 3,
-     "required": ("Not qualified for release", "Why:", "Next:", "Full readback: full logical read complete"),
-     "baseline_required": ("FINAL CONCLUSION — HOLD INCOMPLETE", "Full readback: full logical read complete"), "plan_only": False},
+     "required": ("Not qualified for release", "Why:", "Next:", "Activity:", "Changes:", "Full readback: full logical read complete"),
+     "baseline_required": ("Not qualified for release", "Why:", "Next:", "Full readback: full logical read complete"), "plan_only": False},
     {"id": "plan-only-startup", "scenario": "sata-hdd", "exit": 0,
      "required": ("Procedure for this drive", "PLAN ONLY: no test"), "plan_only": True},
 )
@@ -84,10 +86,12 @@ def baseline_source(root, reference):
         source = subprocess.check_output(["git", "show", commit + ":disktest.py"],
             cwd=str(root), stderr=subprocess.PIPE, timeout=10)
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError) as exc:
-        raise ProfileError("Cannot read baseline from local Git. Fetch the published v0.8.2 tag first: "
-                           "git fetch origin refs/tags/v0.8.2:refs/tags/v0.8.2") from exc
-    if literal_version(source) != "0.8.2":
-        raise ProfileError("The comparison baseline must actually declare VERSION 0.8.2")
+        raise ProfileError("Cannot read baseline from local Git. Fetch the published v0.8.5 tag first: "
+                           "git fetch origin refs/tags/v0.8.5:refs/tags/v0.8.5") from exc
+    if literal_version(source) != "0.8.5":
+        raise ProfileError("The comparison baseline must actually declare VERSION 0.8.5")
+    if commit != BASELINE_COMMIT or digest(source) != BASELINE_SHA256:
+        raise ProfileError("The comparison baseline must match the reviewed immutable 0.8.5 commit and runtime bytes")
     return commit, source
 
 
@@ -278,7 +282,7 @@ def verify_report(root, report):
     base = report.get("baseline", {})
     require(isinstance(base, dict) and isinstance(base.get("requested_ref"), str), "Baseline reference is missing")
     commit, source = baseline_source(root, base["requested_ref"])
-    require(base.get("version") == "0.8.2" and base.get("commit") == commit and
+    require(base.get("version") == "0.8.5" and base.get("commit") == commit and
             base.get("source_sha256") == digest(source), "Baseline source/commit does not match Git")
     measurement = report.get("measurement", {})
     count = measurement.get("repeats_per_source_and_case")
@@ -332,7 +336,7 @@ def verify_report(root, report):
             "source_sha256": report["source_sha256"], "baseline_commit": commit}
 
 
-def profile(root, reference="v0.8.2", repeats=5, timeout=30):
+def profile(root, reference="v0.8.5", repeats=5, timeout=30):
     root = Path(root).resolve()
     if type(repeats) is not int or not 1 <= repeats <= 15:
         raise ProfileError("Repeat count must be an integer from 1 through 15")
@@ -394,7 +398,7 @@ def profile(root, reference="v0.8.2", repeats=5, timeout=30):
         "source_sha256": digest(current), "source_unchanged": source_unchanged,
         "harness_sha256": harness_hash, "harness_unchanged": harness_unchanged,
         "temporary_source_copies_unchanged": copies_unchanged,
-        "baseline": {"version": "0.8.2", "requested_ref": reference, "commit": commit,
+        "baseline": {"version": "0.8.5", "requested_ref": reference, "commit": commit,
                      "source_sha256": digest(baseline)},
         "interpreter": {"path": sys.executable, "version": platform.python_version(),
                         "implementation": platform.python_implementation(), "flags": ["-I", "-B"]},
@@ -425,7 +429,7 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--output", type=Path)
     mode.add_argument("--verify", type=Path, help="Verify a retained receipt against current source/tool and local Git baseline")
-    parser.add_argument("--baseline-ref", default="v0.8.2")
+    parser.add_argument("--baseline-ref", default="v0.8.5")
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--timeout", type=float, default=30)
     options = parser.parse_args()

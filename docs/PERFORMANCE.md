@@ -1,23 +1,23 @@
 # Software performance measurements
 
-DiskTest 0.8.3 includes a reproducible comparison of its **software process overhead** with the published 0.8.2 runtime. It measures fresh Python processes that use the built-in synthetic backend. It does not measure a drive, controller, native storage utility, read/write throughput or the duration of a workshop qualification.
+The 0.9 profiler compares the candidate’s **software process overhead** with the reviewed published 0.8.5 runtime. Earlier releases retain their own historical receipts and comparison baselines. It measures fresh Python processes that use the built-in synthetic backend. It does not measure a drive, controller, native storage utility, read/write throughput or the duration of a workshop qualification.
 
 ## Run and verify
 
 Use a Linux checkout with the published baseline tag available:
 
 ```bash
-git fetch origin refs/tags/v0.8.2:refs/tags/v0.8.2
+git fetch origin refs/tags/v0.8.5:refs/tags/v0.8.5
 python3 -B tools/profile_release083.py \
   --output evidence/performance.json \
-  --baseline-ref v0.8.2 \
+  --baseline-ref v0.8.5 \
   --repeats 5
 python3 -B tools/profile_release083.py --verify evidence/performance.json
 ```
 
-The profiler itself never fetches code. It resolves the local reference to an immutable Git commit, reads that commit's `disktest.py`, and requires its literal version to be 0.8.2. The current source must declare 0.8.3. Both sources are copied to one temporary directory and hashed; the copies and captured output files are removed when the run ends. The retained JSON report is small and contains output digests, not duplicate terminal buffers or source archives.
+The profiler itself never fetches code. It resolves the local reference to an immutable Git commit, reads that commit's `disktest.py`, and requires version 0.8.5, commit `bb5dda89f516231fb27edff3dd56f7c3e63a52c2` and runtime SHA-256 `61a7d7aa81a37c7b22acb08caec9528f7530038594e5dc3457b4ea46d7151109`. A matching version string alone cannot substitute another source. The current source must declare one literal semantic version, including an explicit prerelease identifier when applicable. Both sources are copied to one temporary directory and hashed; the copies and captured output files are removed when the run ends. The retained JSON report is small and contains output digests, not duplicate terminal buffers or source archives.
 
-Every measured DiskTest command contains `--simulate`, `--no-log`, `--color never` and `--progress plain`. There is no target argument and no `--doctor` execution. The harness checks the expected exit status, synthetic marker, disposition and relevant coverage text before accepting a sample. The plan-only case must not execute a synthetic command. Restricted cases also check that the displayed command stream contains no host writer; the release's independent policy and execution tests provide the stronger operation-boundary evidence.
+Every measured DiskTest command contains `--simulate`, `--no-log`, `--color never` and `--progress plain`. There is no target argument and no `--doctor` execution. The harness checks the expected exit status, synthetic marker, disposition and relevant coverage text before accepting a sample. The candidate’s output also has to retain its explicit activity/custody and change statements. Each version has its own reviewed output contract; historical fixtures are not rewritten to resemble the new interface. The plan-only case must not execute a synthetic command. Restricted cases also check that the displayed command stream contains no host writer; the release's independent policy and execution tests provide the stronger operation-boundary evidence.
 
 ## Cases and sampling
 
@@ -45,7 +45,7 @@ The report identifies the actual interpreter, host platform, logical CPU count, 
 
 Linux child resource accounting includes memory inherited before `exec`. Parsing the runtime in the main profiler can therefore create an artificial common RSS floor for every measured child. The fresh collector avoids inheriting that large parent allocation when it launches DiskTest. A regression test deliberately allocates 64 MiB in the main process and verifies that a trivial measured child does not report that allocation. The measured maximum still includes the small collector footprint present before the DiskTest child executes; it is an operating-system process measurement, not Python heap or allocation attribution.
 
-The `status: passed` field means the source bindings and expected software outcomes held. **No performance threshold is applied, and this status does not mean 0.8.3 is faster.** Added validation and provenance can legitimately consume more CPU or memory. Meaningful optimization requires a repeatable cause and unchanged qualification behavior.
+The `status: passed` field means the source bindings and expected software outcomes held. **No performance threshold is applied, and this status does not mean the candidate is faster.** Added validation and provenance can legitimately consume more CPU or memory. Meaningful optimization requires a repeatable cause and unchanged qualification behavior.
 
 ## Limits
 

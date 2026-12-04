@@ -102,7 +102,7 @@ class ConsistentPromptTests(unittest.TestCase):
         value, output, prompts, rows = self.question(["?", "yesterday", ""])
         self.assertEqual(value, "no")
         self.assertEqual(len(prompts), 3)
-        self.assertIn("Choose Yes (y) or No (n). Enter means No", output)
+        self.assertIn("Enter selects the bracketed choice. Back returns; q asks to quit.", output)
         self.assertIn("Choose a displayed option; ? for help.", output)
         self.assertTrue(any("yesterday" in row for _, row in rows))
 

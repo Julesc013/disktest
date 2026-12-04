@@ -4120,8 +4120,8 @@ class UI:
             input_hint = "Input: " + accepted
         def confirm_quit():
             return self.question("Quit this run?", "no", ("yes", "no"),
-                hint="No or Enter returns to the pending decision; no work starts.",
-                help_text="Yes ends this run safely. No or Enter returns to the pending decision without approving it.",
+                hint="No returns to the pending decision; no work starts.",
+                help_text="Yes ends this run safely. No returns to the pending decision without approving it.",
                 _quit_confirmation=True) == "yes"
         binary = bool(choices and default in ("yes", "no") and "yes" in choices and "no" in choices)
         panel = self.panel(label, actions if actions is not None else choices, default,
@@ -4181,7 +4181,7 @@ class UI:
                 # Ctrl+C has none and opens controls without losing this input.
                 if str(exc):
                     raise SessionStopped(str(exc))
-                self.text("Still paused. No or Enter returns to the pending decision." if _quit_confirmation
+                self.text("Still paused. No returns to the pending decision." if _quit_confirmation
                           else "Paused at this question. No new work has been approved.", role="warning")
                 if not _quit_confirmation and confirm_quit():
                     raise OperatorQuit("Operator confirmed quit")
@@ -4222,7 +4222,7 @@ class UI:
                 raise Back()
             if lowered in ("quit", "q", "exit", "stop") and (not choices or lowered not in choices):
                 if _quit_confirmation:
-                    self.text("Choose Yes to quit. No or Enter returns to the pending decision.")
+                    self.text("Choose Yes to quit. No returns to the pending decision.")
                 elif confirm_quit():
                     raise OperatorQuit("Operator confirmed quit")
                 continue
@@ -4233,7 +4233,7 @@ class UI:
             if lowered in ("help", "?") or (choices and lowered not in choices and answer and ("?" in answer or any(word in lowered for word in ("what ", "don't know", "dont know", "no idea", "do not know", "understand", "meaning")))):
                 if choices and "commands" in choices and "command" in lowered:
                     return "commands"
-                fallback = ("Choose Yes (y) or No (n). Enter means %s; back returns, q asks to quit." % default.title()
+                fallback = ("Enter selects the bracketed choice. Back returns; q asks to quit."
                             if binary else "Enter accepts the value in brackets; back returns, q asks to quit.")
                 self.text(help_text or hint or fallback)
                 continue
@@ -5499,7 +5499,7 @@ class Runner:
 
     def _pause_controls(self, quitting=False, control=None):
         if quitting:
-            self.ui.text('No or Enter returns to Resume; no work restarts.', role='secondary')
+            self.ui.text('No returns to Resume; no work restarts.', role='secondary')
         else:
             self.ui.text('Ctrl+C keeps these controls open.', role='secondary')
         panel = self.ui.panel('Quit this run?' if quitting else 'Resume this run',
@@ -9601,7 +9601,7 @@ def audit_job(config, device, policy, ui):
     ui.field("Coverage", "All QO tests included; unavailable/skipped checks remain outstanding.")
     answer = ui.question("Are all these work-order checks complete", "no", ("yes", "no"),
         quit_on_no=True,
-        help_text="Confirm the order, physical part, intended system and required coverage. Yes confirms all four checks; No or Enter asks whether to quit. If unsure, choose No. Back returns to drive selection. This check does not start the procedure.")
+        help_text="Confirm the order, physical part, intended system and required coverage. Yes confirms all four checks; No asks whether to quit. If unsure, choose No. Back returns to drive selection. This check does not start the procedure.")
     config.job_check = "yes" if answer == "yes" else "no"
     if config.job_check != "yes":
         ui.result("Not started", "The required work-order checks were not confirmed.",
@@ -15037,7 +15037,7 @@ def offer_session_recovery(config, device, runner, ui, explicit_path=""):
     ui.record("Recovery suggestion: " + json.dumps({"path": selected["path"], "run_id": record["run_id"],
               "updated_unix": record["updated_unix"], "settings": record["settings"]}, sort_keys=True) + "\n", "debug")
     if ui.question("Reuse these settings for a fresh run", "no", ("yes", "no"),
-                   help_text="Yes restores selections only. Current identity, ownership, health, work order and Start approval still apply. No or Enter keeps this invocation's settings; neither choice executes a test.") != "yes":
+                   help_text="Yes restores selections only. Current identity, ownership, health, work order and Start approval still apply. No keeps this invocation's settings; neither choice executes a test.") != "yes":
         ui.text("Keeping the current settings for a new procedure.", role="secondary")
         return config
     # This physical-label check was performed in this invocation, against the
@@ -15459,7 +15459,7 @@ def _run_main(argv=None, ui=None):
                         action = ui.question(approval, "no", actions, quit_on_no=True, escape_value="stay",
                             actions=ui.panel(approval, visible, "no", "stay").actions,
                             aliases={"o": "options", "d": "details", "c": "change", "h": "help", "q": "quit", "change drive": "change", "settings": "options"},
-                            help_text="Yes starts the displayed procedure, including any scoped changes above. No or Enter asks whether to quit, with No as the default. y/n are accepted. "
+                            help_text="Yes starts the displayed procedure, including any scoped changes above. No asks whether to quit, with No as the initial default. y/n are accepted. "
                             "Options changes the proposal; Details shows the plan, commands and observations. Change drive finalizes this target session before a new review. "
                             "Escape stays at Review. Quit opens a protected No-default question. Expert plan/commands/settings/edit/investigate/exceptions words remain available. "
                             "Missing required evidence still prevents PASS.")
@@ -15471,7 +15471,7 @@ def _run_main(argv=None, ui=None):
                             return 130
                         if action == "quit":
                             if ui.question("Quit this run?", "no", ("yes", "no"), _quit_confirmation=True,
-                                hint="No or Enter returns to the pending decision; no work starts.") == "yes":
+                                hint="No returns to the pending decision; no work starts.") == "yes":
                                 raise OperatorQuit("Operator confirmed quit before qualification")
                             continue
                         if action == "help":

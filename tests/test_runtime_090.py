@@ -1,0 +1,185 @@
+"""0.9 native process contracts and typed terminal evidence.
+
+Every target is a disposable regular file or the existing synthetic proc/sys
+fixture. No physical block device or external process is accessed for I/O.
+"""
+import contextlib
+import io
+import os
+from pathlib import Path
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+from test_foundation import dc
+from test_enterprise_071 import TargetTree
+
+
+def fixture_runner():
+    """Explicitly qualify only this test's known same-session Python worker.
+
+    This instance override does not relax the production contract registry and
+    is never used by a test of a declared native storage backend.
+    """
+    runner = dc.Runner(dc.UI('never', io.StringIO()), heartbeat=.05)
+    runner.process_model = lambda argv: 'same-session'
+    runner.cancel_grace = .1
+    runner.kill_grace = .3
+    runner.tick_interval = .02
+    return runner
+
+
+def fio_tool():
+    root = os.environ.get('DISKTEST_NATIVE_TOOL_ROOT', '')
+    private = Path(root) / 'usr/bin/fio' if root else None
+    value = str(private) if private and private.exists() else shutil.which('fio', path=dc.SAFE_PATH)
+    if not value:
+        raise unittest.SkipTest('Native Flexible I/O Tester is unavailable')
+    version = subprocess.run([value, '--version'], capture_output=True, text=True, timeout=5)
+    if version.returncode or not version.stdout.startswith('fio-'):
+        raise unittest.SkipTest('The executable named fio is not Flexible I/O Tester')
+    return value
+
+
+class ProcessContract090Tests(unittest.TestCase):
+    def test_every_fio_workload_requests_one_thread_job(self):
+        device = dc.Device(path='/SYNTHETIC', size=8 * dc.MIB, logical=4096,
+                           physical=4096, media='ssd', protocol='nvme')
+        config = dc.Config(tool_features={'fio_engines': ['psync', 'libaio', 'io_uring']})
+        for mode in ('sample', 'compare', 'read'):
+            for argv, _length in dc.fio_commands(device, '/proc/self/fd/7', 0,
+                                                  dc.MIB + 4096, mode, config):
+                with self.subTest(mode=mode, argv=argv):
+                    self.assertIn('--thread=1', argv)
+                    self.assertEqual(argv.count('--thread=1'), 1)
+                    dc.validate_command_contract(argv)
+
+    def test_fio_workload_without_explicit_thread_contract_is_rejected(self):
+        argv = ['fio', '--name=fixture', '--filename=/SYNTHETIC', '--rw=read',
+                '--readonly', '--size=4096', '--numjobs=1', '--ioengine=psync']
+        with self.assertRaisesRegex(dc.CheckError, 'thread|process'):
+            dc.validate_command_contract(argv)
+
+    def test_unqualified_interpreter_is_rejected_before_any_child_launch(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            marker = Path(temporary) / 'must-not-exist'
+            runner = dc.Runner(dc.UI('never', io.StringIO()))
+            with self.assertRaisesRegex(dc.CheckError, 'process|backend|qualified'):
+                runner.run([sys.executable, '-c',
+                            'from pathlib import Path; Path(%r).write_text("launched")' % str(marker)])
+            self.assertFalse(marker.exists())
+            self.assertIsNone(runner.active)
+
+    def test_mounted_target_keeps_typed_cause_across_local_observer(self):
+        tree = TargetTree()
+        self.addCleanup(tree.close)
+        tree.process(41001, tree.mount(tree.device.major_minor))
+        runner = dc.Runner(dc.UI('never', io.StringIO()))
+        with self.assertRaises(dc.CheckError) as caught:
+            runner.local_io('Synthetic target observation', tree.observe, timeout=2)
+        self.assertEqual(getattr(caught.exception, 'stop_kind', ''), 'target-mounted')
+        self.assertIn('mounted', str(caught.exception))
+
+    def test_callback_failure_records_actual_terminal_result_and_time_once(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            marker = Path(temporary) / 'worker-started'
+            runner = fixture_runner()
+            finished = []
+            previous = runner.command_finished
+            def terminal(result, provenance):
+                finished.append(result)
+                return previous(result, provenance)
+            runner.command_finished = terminal
+            calls = []
+            def callback():
+                if marker.exists():
+                    calls.append(runner.active_pid)
+                    raise RuntimeError('synthetic callback defect')
+            runner.tick_check = callback
+            with contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(dc.CheckError) as caught:
+                    runner.run([sys.executable, '-c',
+                        'from pathlib import Path; import time; Path(%r).write_text("ready"); time.sleep(20)' % str(marker)], timeout=2)
+            self.assertEqual(len(calls), 1, 'fault branch must execute after native launch')
+            self.assertEqual(len(finished), 1)
+            result = finished[0]
+            self.assertIs(getattr(caught.exception, 'command_result', None), result)
+            self.assertIs(getattr(runner, 'last_result', None), result)
+            self.assertEqual(getattr(result, 'stop_kind', ''), 'supervisor-error')
+            self.assertEqual(getattr(result, 'actor_state', ''), 'terminated')
+            self.assertTrue(result.interrupted)
+            self.assertGreater(runner.command_seconds, 0)
+            self.assertTrue(result.provenance.finished_utc)
+            self.assertIsNone(runner.active)
+            with self.assertRaises(ProcessLookupError):
+                os.kill(calls[0], 0)
+
+
+class NativeProcessContract090Tests(unittest.TestCase):
+    def test_production_pinned_fio_pause_stops_actual_submissions(self):
+        fio = fio_tool()
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / 'ordinary.bin'
+            size = 512 * 1024
+            path.write_bytes(b'x' * size)
+            descriptor = os.open(str(path), os.O_RDONLY)
+            input_read, input_write = os.pipe()
+            self.addCleanup(os.close, descriptor)
+            self.addCleanup(os.close, input_read)
+            self.addCleanup(os.close, input_write)
+            device = dc.Device(path='/SYNTHETIC', size=size, logical=4096,
+                               physical=4096, media='hdd', protocol='ata')
+            argv, length = dc.fio_commands(device, '/proc/self/fd/%s' % descriptor,
+                                           0, size, 'read', dc.Config())[0]
+            self.assertIn('--thread=1', argv)
+            argv[0] = fio
+            argv.append('--rate=131072')
+            runner = dc.Runner(dc.UI('never', io.StringIO()), heartbeat=.05)
+            runner.pass_fds = [descriptor]
+            runner.interactive = True
+            runner.pause_mode = 'worker'
+            runner._interactive_input = lambda: input_read
+            runner.tick_interval = .02
+            runner.cancel_grace, runner.kill_grace = .1, .3
+            observed = {'phase': 'start'}
+            def reads():
+                values = dict(line.split(':', 1) for line in
+                              Path('/proc/%s/io' % runner.active_pid).read_text().splitlines())
+                return int(values['syscr'])
+            def callback():
+                phase = observed['phase']
+                if phase == 'start':
+                    observed.update(phase='confirm-activity', reads=reads(), at=time.monotonic())
+                elif phase == 'confirm-activity' and time.monotonic() - observed['at'] >= .25:
+                    now = reads()
+                    if now <= observed['reads']:
+                        return
+                    observed.update(phase='pause-requested', active_delta=now-observed['reads'])
+                    os.kill(os.getpid(), signal.SIGINT)
+                elif phase == 'pause-requested' and runner.state == 'paused':
+                    observed.update(phase='measure-pause', before=reads(), at=time.monotonic())
+                elif phase == 'measure-pause' and time.monotonic() - observed['at'] >= .3:
+                    observed.update(phase='resume-requested', pause_delta=reads()-observed['before'])
+                    os.write(input_write, b'yes\n')
+                elif phase == 'resume-requested' and runner.state == 'running':
+                    observed.update(phase='measure-resume', before=reads(), at=time.monotonic())
+                elif phase == 'measure-resume' and time.monotonic() - observed['at'] >= .25:
+                    observed.update(phase='stop-requested', resume_delta=reads()-observed['before'])
+                    os.kill(os.getpid(), signal.SIGTERM)
+            runner.tick_check = callback
+            result = runner.run(argv, timeout=6)
+            self.assertEqual(length, size)
+            self.assertEqual(observed['phase'], 'stop-requested')
+            self.assertGreater(observed['active_delta'], 0)
+            self.assertEqual(observed['pause_delta'], 0)
+            self.assertGreater(observed['resume_delta'], 0)
+            self.assertTrue(result.interrupted)
+            self.assertIsNone(runner.active)
+
+
+if __name__ == '__main__':
+    unittest.main()

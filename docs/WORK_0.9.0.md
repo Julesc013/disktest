@@ -11,7 +11,7 @@ Updated 4 December 2026 (AEDT). This file is the live recovery entry point. Read
 - Plan: [R3 master specification](0.9.0/planning/DiskTest-0.9.0-Master-Specification.md), [work packages](0.9.0/planning/R3-WORK-PACKAGES.md), [129 requirements](0.9.0/planning/requirements.csv).
 - Verification baseline: [fresh review](0.9.0/planning/FRESH-VERIFICATION.md). The existing full suite is 1,533 passed / 1 failed / 2 skipped; two native methods passed separately. Mixed-fault and process counterexamples are still unfixed.
 - Release route: a runtime change reaching main currently triggers automatic publication. Keep incomplete development on dev.
-- Next action: R3-02 correct mixed-cause remedy admission and cause-specific closure; runtime red regressions follow in parallel. R3-03/04 must also pass before G1 closes.
+- Next action: R3-02 correct mixed-cause remedy admission and cause-specific closure; runtime/process corrected-behavior regressions are also recorded and red. R3-03/04 must also pass before G1 closes.
 
 ## Recovery procedure
 
@@ -62,3 +62,5 @@ Explain the concrete problem, behavior changed, relevant boundary, exact checks 
 The first source-bound mixed-fault regression commit was prepared from docs commit dc0117619f7166b33929b17ec4bb6906f1b13c5a. Its focused receipt is retained with the tests. It intentionally fails corrected-behavior expectations and must not be released. Production runtime hash remains the baseline hash. Local preparation commit fd54e4d3742421cc0d7f5423d1953824f5c86758 is integrated here with this root checkpoint.
 
 Isolated work streams: evidence/recovery, runtime/process control and UI. UI changes may develop independently, but broader UI/autonomy integration waits for G1. Root owns launcher/installer/publication and shared requirement progress. Preserve outstanding worktree commits before resuming or recreating work.
+
+The native/process/terminal-accounting R3-01 corpus is integrated from local preparation commit 5f437ad2ecaee3f9fc851ef94bac9d31b6c7af06: six methods failed with 11 assertions/subtests, zero errors/skips. Callback invocation is witnessed; production source remains unchanged. See RUNTIME-WORK.md for exact commands and limits. Previous remote checkpoint: 8edffc357c71aa3561c283407c90072c78691d88.

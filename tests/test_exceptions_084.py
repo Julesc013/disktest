@@ -27,14 +27,14 @@ def setup(scenario="diagnostic-gap", telemetry=None, query_transform=None, **set
         native = runner.telemetry
         runner.telemetry = lambda advance=True: telemetry(native(advance))
     if query_transform is not None:
-        native_run = runner.run
-        def transformed_query(argv, **kwargs):
-            result = native_run(argv, **kwargs)
+        native_finish = runner.command_finished
+        def transformed_query(result, provenance):
+            argv = result.argv
             if argv[0] == "smartctl" and "--json=o" in argv:
                 obj = query_transform(argv, dc.json.loads(result.stdout), runner)
                 result.stdout = dc.json.dumps(obj)
-            return result
-        runner.run = transformed_query
+            return native_finish(result, provenance)
+        runner.command_finished = transformed_query
     probe = NativeShapeProbe(runner, ui)
     device = probe.discover(runner.device.path, verbose=False)
     config = dc.Config(simulate=scenario, device=device.path, job_check="yes", audited=True,

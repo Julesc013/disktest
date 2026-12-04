@@ -132,12 +132,24 @@ class ModelProbe:
         argv = dc.smart_command(self.device)
         self.runner.history.append(argv)
         self.runner.set_target_context(self.device)
-        start = self.runner.command_started(argv)
-        self.last_smart_result = self.runner.command_finished(
-            dc.CommandResult(argv, 0, json.dumps(obj), elapsed=0.001), start)
+        previous, self.runner.simulated = self.runner.simulated, True
+        try:
+            start = self.runner.command_started(argv)
+            self.last_smart_result = self.runner.command_finished(
+                dc.CommandResult(argv, 0, json.dumps(obj), elapsed=0.001), start)
+        finally:
+            self.runner.simulated = previous
         obj["_disktest_observation"] = self.runner.observation_record(self.last_smart_result)
         self.last_smart = obj
         return obj, self.smart_issues[:] if issues is None else list(issues)
+
+    def capture_device(self, current):
+        """Represent a revalidation fixture's fresh thermal SMART observation."""
+        obj = copy.deepcopy(self.smart_object)
+        obj["temperature"] = {"current": current.health.get("temperature")}
+        obj["smart_status"] = {"passed": current.health.get("passed")}
+        self.capture_smart(obj)
+        return current
 
 
 def execution(profile="read", fault="", device=None, **settings):

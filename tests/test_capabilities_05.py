@@ -42,16 +42,31 @@ def config(missing=(), **changes):
     return dc.Config(**values)
 
 
+class CapturedCommandMock(mock.Mock):
+    """A synthetic adapter whose queued results enter the real capture boundary."""
+    def __call__(self, *args, **kwargs):
+        provenance = self._runner.command_started(args[0])
+        result = super().__call__(*args, **kwargs)
+        if isinstance(result, dc.CommandResult):
+            return self._runner.command_finished(result, provenance)
+        return result
+
+
 def execution(dev, cfg, missing=()):
     ui = dc.UI("never", io.StringIO())
-    runner = mock.Mock()
-    runner.ui, runner.simulated, runner.pass_fds = ui, True, []
-    runner.available.side_effect = lambda name: name not in missing
+    runner = dc.Runner(ui)
+    runner.simulated = True
+    runner.available = mock.Mock(side_effect=lambda name: name not in missing)
+    runner.run = CapturedCommandMock()
+    runner.run._runner = runner
     runner.run.side_effect = AssertionError("This test must not execute a native command")
     probe = mock.Mock()
     probe.discover.return_value = dev
     probe.last_smart_limitations = []
     probe.last_smart_recovered = []
+    probe.last_smart_query = {}
+    probe.last_smart_result = None
+    probe.last_sense_result = None
     ex = dc.Execution(dev, cfg, runner, probe, ui)
     ex.gate = mock.Mock(return_value=dev)
     ex.target = mock.Mock(return_value="/SYNTHETIC-PINNED-TARGET")

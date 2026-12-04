@@ -388,6 +388,10 @@ class FreshBindingTests(unittest.TestCase):
         ex, runner, probe = execution(dev, config(profile="read"))
         obj = {"device": {"protocol": "ATA"}, "serial_number": dev.serial,
                "model_name": dev.model, "smart_status": {"passed": False}}
+        argv = dc.smart_command(dev)
+        source = runner.command_finished(dc.CommandResult(argv, 8, json.dumps(obj)), runner.command_started(argv))
+        probe.last_smart_result = source
+        obj["_disktest_observation"] = runner.observation_record(source)
         probe.last_smart_issues = ["current health failure"]
         probe.smart.return_value = obj, probe.last_smart_issues
         ex.present_smart = mock.Mock()

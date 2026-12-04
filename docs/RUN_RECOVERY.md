@@ -1,4 +1,4 @@
-# Interruption and run recovery — 0.8.5
+# Interruption and run recovery — 0.9
 
 DiskTest supports continuing a paused live operation and reusing saved settings
 after a process has ended. These have different evidence and approval rules.
@@ -136,3 +136,18 @@ The separate `--recovery auto/ask/stop` setting controls bounded diagnostic
 investigation after an operation fails. It is not the saved-run `--recover PATH`
 option. See [settings and policy](SETTINGS_AND_POLICY.md) and
 [diagnostics and limits](DIAGNOSTICS_AND_LIMITS.md) for those execution rules.
+
+## Supported saved-settings versions
+
+Schema 1 records are accepted only from this exact runtime version or the reviewed
+0.8.5 release. Other old, future and custom versions are rejected with an instruction
+to retain the earlier evidence and select settings afresh. Matching a version-shaped
+string is not evidence of a compatible settings contract.
+
+The 0.8.5 migration requires its complete original allowlist and preserves each
+existing selection, including Auto/Ask/Stop and the exact retries value from 0–5.
+The new input mode starts at Auto. The review explains that every optional route
+now uses the shared `min(16, 8 × retries)` allowance; no used allowance, old consent,
+completion or successful result is imported. Unknown, added and missing old fields
+are rejected. Preferences remain their separate schema 1 format with partial
+allowlisted defaults; they do not carry a prior run or execution authority.

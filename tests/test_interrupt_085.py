@@ -282,7 +282,7 @@ class CoolingAndRetryDecisionTests(unittest.TestCase):
         ex, runner, probe = self.hot_execution()
         ready = copy.deepcopy(ex.device)
         ready.health["temperature"] = 40
-        with mock.patch.object(probe, "revalidate", return_value=ready) as revalidate:
+        with mock.patch.object(probe, "revalidate", side_effect=lambda _: probe.capture_device(ready)) as revalidate:
             answers = iter(["", "", "", "", "yes"])
             def answer(prompt):
                 revalidate.assert_not_called()
@@ -293,7 +293,7 @@ class CoolingAndRetryDecisionTests(unittest.TestCase):
         self.assertTrue(all(prompts[i] == "Wait for cooling before this step [Yes / No (Enter)]: " for i in (0, 2, 4)))
         self.assertTrue(all(prompts[i].startswith("Quit this run?") for i in (1, 3)))
         revalidate.assert_called_once()
-        self.assertEqual(runner.history, [])
+        self.assertEqual(runner.history, [dc.smart_command(ex.device)])
         self.assertFalse(ex.outcome.thermal_fault)
         self.assertEqual(ex.outcome.peak_temperature, 65)
 
@@ -339,7 +339,7 @@ class IdleWaitSignalTests(unittest.TestCase):
         runner.pause_point = mock.Mock(side_effect=dc.OperatorQuit("Confirmed quit while waiting"))
         ex.watch_target = mock.Mock()
         ex.gate = mock.Mock(return_value=device)
-        ex.checked_smart = mock.Mock(return_value=copy.deepcopy(probe.smart_object))
+        ex.checked_smart = mock.Mock(side_effect=lambda: probe.capture_smart(probe.smart_object)[0])
         if kind == "cooling":
             return ex, runner, lambda: ex.temperature_ready(device), False
         if kind == "existing":

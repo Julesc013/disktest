@@ -799,6 +799,9 @@ class EvidenceLedger:
             ids = [item["command_id"] for item in records]
             if not ids or len(set(ids)) != len(ids):
                 raise CheckError("Completion sources are missing or duplicated")
+            if any(previous["provenance"]["finished_monotonic"] > current["provenance"]["started_monotonic"]
+                   for previous, current in zip(records, records[1:])):
+                raise CheckError("Completion commands were not captured in their required sequence")
             if any(item["kind"] == kind and item["source_observation_ids"] == ids for item in self._completions):
                 raise CheckError("This command already supplied that completion kind")
             predicate = validate_range_completion(kind, start, length, sources, scope, self.target)
@@ -2226,6 +2229,9 @@ RECOVERY_MAX_RECORDS = 128
 RECOVERY_RECENT_SECONDS = 24 * 3600
 RECOVERY_SUFFIX = ".recovery.json"
 RECOVERY_BOOLEAN_SETTINGS = ("step", "full_read_required", "full_compare", "discard")
+RECOVERY_085_SETTINGS = frozenset(("self_test", "sample_bytes", "scratch_bytes", "read_engine", "read_depth",
+    "timeout", "selftest_timeout", "poll_seconds", "heartbeat", "watch_seconds", "stall_seconds",
+    "cooldown_seconds", "max_temperature", "recovery", "retries", "audit_output", "log_level", "progress", "color"))
 
 
 def recovery_identity(device):
@@ -2255,12 +2261,17 @@ def recovery_settings(config):
             "step_parameters": copy.deepcopy(config.step_parameters)}
 
 
-def _validated_recovery_settings(settings):
+def _validated_recovery_settings(settings, program_version=None):
+    program_version = VERSION if program_version is None else program_version
+    if program_version not in (VERSION, "0.8.5"):
+        raise CheckError("Recovery settings from DiskTest %s are not supported by %s; keep the old evidence and select settings afresh" %
+                         (safe_text(str(program_version)), VERSION))
     if not isinstance(settings, dict) or set(settings) != {"values", "step_overrides", "step_parameters"}:
         raise CheckError("Recovery settings have an unsupported shape")
     values, overrides, parameters = (settings[name] for name in
                                      ("values", "step_overrides", "step_parameters"))
-    allowed = set(SETTING_BY_NAME) | set(RECOVERY_BOOLEAN_SETTINGS)
+    legacy = program_version == "0.8.5" and program_version != VERSION
+    allowed = (set(RECOVERY_085_SETTINGS) if legacy else set(SETTING_BY_NAME)) | set(RECOVERY_BOOLEAN_SETTINGS)
     if not isinstance(values, dict) or set(values) != allowed:
         raise CheckError("Recovery contains missing, unknown or authority settings")
     parsed = {}
@@ -2271,6 +2282,8 @@ def _validated_recovery_settings(settings):
             parsed[name] = value
         else:
             parsed[name] = setting_value(name, value)
+    if legacy and "input_mode" in SETTING_BY_NAME:
+        parsed["input_mode"] = "auto"
     if not isinstance(overrides, dict) or not isinstance(parameters, dict):
         raise CheckError("Recovery step selections must be mappings")
     selected, local = {}, {}
@@ -2354,7 +2367,7 @@ def _validate_recovery_payload(record, device, now=None):
     if (not isinstance(record["policy_digest"], str) or
             record["policy_digest"] and not re.fullmatch(r"[0-9a-f]{64}", record["policy_digest"])):
         raise CheckError("Recovery policy observation is malformed")
-    _validated_recovery_settings(record["settings"])
+    _validated_recovery_settings(record["settings"], record["program_version"])
     return copy.deepcopy(record)
 
 
@@ -2380,7 +2393,7 @@ def restore_recovery_settings(config, device, record):
     record = _validate_recovery_payload(record, device)
     if record["policy_digest"] != config.policy_digest:
         raise CheckError("Recovery policy differs from the currently loaded policy; select settings afresh")
-    values, overrides, parameters = _validated_recovery_settings(record["settings"])
+    values, overrides, parameters = _validated_recovery_settings(record["settings"], record["program_version"])
     # New invocation requirements cannot be weakened by an earlier selection.
     for name in ("full_read_required", "full_compare"):
         values[name] = bool(values[name] or getattr(config, name))
@@ -5047,6 +5060,7 @@ class Runner:
         self._observation_ids = set()
         self._terminal_observations = {}
         self._terminal_sources = weakref.WeakValueDictionary()
+        self._observation_target_bindings = {}
         self._presented_diagnostics = set()
 
     def set_target_context(self, device=None, reference=""):
@@ -5144,7 +5158,10 @@ class Runner:
             expected = dataclasses.asdict(target)
             fields = ("epoch", "identity", "binding", "path", "major_minor", "diskseq", "sys_path",
                       "controller", "nsid", "sg", "protocol", "size", "logical", "physical")
-            if expected["binding"] != "observed-device" or any(context.get(name) != expected[name] for name in fields):
+            original_matches = all(context.get(name) == expected[name] for name in fields)
+            verified = self._observation_target_bindings.get(identifier, {})
+            verified_matches = all(verified.get(name) == expected[name] for name in fields)
+            if expected["binding"] != "observed-device" or not (original_matches or verified_matches):
                 raise CheckError("Completion belongs to another target epoch, scope or geometry")
         start, end = provenance.get("started_monotonic"), provenance.get("finished_monotonic")
         if (type(start) not in (int, float) or type(end) not in (int, float) or
@@ -5156,6 +5173,38 @@ class Runner:
                 not record["complete"] or record["actor_state"] != "terminated" or record["cleanup_causes"]):
             raise CheckError("Completion needs successful, complete evidence after established termination")
         return copy.deepcopy(record)
+
+    def confirm_discovery_observation(self, source, device):
+        """Retain later verified attribution without rewriting the captured context.
+
+        Native discovery learns protocol and identity from its SMART response.
+        After revalidation establishes that device, bind the original response
+        through its unchanged kernel instance/scope and native identity fields.
+        This adds no command, freshness, completed work or execution authority.
+        """
+        record = self.terminal_observation(source)
+        captured = record.get("target_context") or {}
+        fields = ("path", "major_minor", "diskseq", "sys_path", "controller", "nsid", "sg", "size", "logical", "physical")
+        if (captured.get("binding") != "observed-device" or
+                any(captured.get(name) != getattr(device, name) for name in fields) or
+                captured.get("protocol") not in ("", "unknown", device.protocol)):
+            raise CheckError("Discovery attribution has a changed kernel target, scope or geometry")
+        if (not record["complete"] or record["actor_state"] != "terminated" or record["cleanup_causes"] or
+                Path(source.argv[0]).name != "smartctl" or "--json=o" not in source.argv or source.argv[-1] != device.path):
+            raise CheckError("Discovery attribution needs the complete matching native SMART observation")
+        validate_smart_binding(device, smart_response(source))
+        context = dataclasses.asdict(self.set_target_context(device))
+        if context == captured:
+            return
+        identifier = record["command_id"]
+        previous = self._observation_target_bindings.get(identifier)
+        if previous is not None and previous != context:
+            raise CheckError("A captured observation cannot be attributed to another verified target")
+        if previous is None:
+            self._observation_target_bindings[identifier] = copy.deepcopy(context)
+            self.observation_events.append({"observation_id": identifier, "state": "target-attribution-verified",
+                "captured_target_context": copy.deepcopy(captured), "verified_target_context": copy.deepcopy(context),
+                "time": EvidenceLedger.timestamp()})
 
     def mark_diagnostic_recovered(self, original, equivalent, reason):
         before, after = self.observation_record(original), self.observation_record(equivalent)
@@ -9833,6 +9882,10 @@ def validate_stage_completion(key, sources, details, target):
                 latest_object["_disktest_scsi_sense"] = {"running": running, "summary": summary}
         latest = selftest_state(latest_object, target.protocol)
         start = starts[0]
+        ordered = [queries[0], start] + queries[1:]
+        if any(previous.provenance.finished_monotonic > current.provenance.started_monotonic
+               for previous, current in zip(ordered, ordered[1:])):
+            raise CheckError("Firmware baseline, initiation and completion observations are out of sequence")
         requested = (start.argv[start.argv.index("-t") + 1] if "-t" in start.argv else
                      "short" if start.argv[start.argv.index("-s") + 1] == "1" else "long")
         if requested != key or start.returncode < 0 or start.returncode & 7:
@@ -12741,6 +12794,9 @@ class Execution:
             # never attribute an unbound/replaced target's counters to ours.
             self.check_diagnostic_health(retain_prior_error=True)
             raise
+        source = vars(self.probe).get("last_smart_result")
+        if isinstance(source, CommandResult):
+            self.runner.confirm_discovery_observation(source, current)
         self.check_diagnostic_health()
         return current
 
@@ -13003,7 +13059,6 @@ class Execution:
     def run_selftest(self, kind):
         self.gate()
         obj = self.checked_smart()
-        before_source = self.smart_source(obj)
         running, previous, summary = selftest_state(obj, self.device.protocol)
         if running:
             raise CheckError("A self-test is already active; do not overwrite or abort it")
@@ -13018,6 +13073,7 @@ class Execution:
             self.ui.say("UNAVAILABLE: self-test status parser has no supported result; no test started", "WARN")
             self.operation_proof(kind, "fresh-firmware-result", {"unavailable": "Uninterpretable current status"})
             return
+        before_source = self.smart_source(obj)
         argv = selftest_command(self.device, kind)
         wait_limit = selftest_wait_seconds(self.device, self.config, kind)
         self.ui.text(selftest_wait_description(self.device, self.config, kind))
@@ -14927,6 +14983,10 @@ def offer_session_recovery(config, device, runner, ui, explicit_path=""):
     if record["summary"]["message"]:
         ui.field("Earlier stop", record["summary"]["message"][:240])
     ui.text("Reuse its settings, then review and approve a fresh procedure. Completed stages are not carried over.")
+    if record["program_version"] == "0.8.5" and VERSION != "0.8.5":
+        ui.text("0.8.5 settings migration: existing values are preserved; new input mode defaults to Auto. "
+                "Retries remain additional attempts (0–5); every optional recovery route now shares the "
+                "current min(16, 8 × retries) allowance and Auto/Ask/Stop rules.")
     unclosed_mutation = record["status"] == "running" and record["stage"] in MUTATING_OPERATIONS
     if record["summary"]["mutation_attempted"] or record["summary"]["partial_io_unknown"] or unclosed_mutation:
         ui.text("Earlier changes may be partial. Starting again can overwrite the drive; no rollback or write-offset resume is available.", role="warning")

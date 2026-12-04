@@ -173,6 +173,47 @@ class Recovery085(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(dc.CheckError):
                 dc.parse_recovery_record(encode_record(record), self.device, now=120)
 
+    def test_known_085_settings_migrate_without_retry_or_authority_reinterpretation(self):
+        record = copy.deepcopy(self.record)
+        record["program_version"] = "0.8.5"
+        record["settings"]["values"].pop("input_mode", None)
+        before = copy.deepcopy(record)
+        for retries in (0, 2, 5):
+            for mode in ("auto", "ask", "stop"):
+                record["settings"]["values"].update(retries=retries, recovery=mode)
+                with self.subTest(retries=retries, mode=mode), mock.patch.object(dc, "VERSION", "0.9.0-rc.1"):
+                    parsed = dc.parse_recovery_record(encode_record(record), self.device, now=120)
+                    restored = dc.restore_recovery_settings(self.config, self.device, parsed)
+                    self.assertEqual((restored.retries, restored.recovery), (retries, mode))
+                    self.assertFalse(restored.allow_destructive)
+                    self.assertFalse(restored.yes)
+                    self.assertEqual(restored.approved_plan_digest, "")
+                    self.assertEqual(restored.exceptions, [])
+                    if "input_mode" in dc.SETTING_BY_NAME:
+                        self.assertEqual(restored.input_mode, "auto")
+                    controller = dc.RecoveryController(restored, self.runner)
+                    self.assertEqual(controller.shared_limit, min(16, 8 * retries))
+                    self.assertEqual(controller.used, 0)
+        self.assertEqual(record["program_version"], before["program_version"])
+        self.assertNotIn("input_mode", record["settings"]["values"])
+
+    def test_unreviewed_old_future_and_candidate_versions_are_rejected(self):
+        for version in ("0.8.4", "0.8.5-custom", "0.9.0-rc.999", "0.10.0", "999.0.0"):
+            record = copy.deepcopy(self.record)
+            record["program_version"] = version
+            with self.subTest(version=version), self.assertRaisesRegex(dc.CheckError, "not supported.*select settings afresh"):
+                dc.parse_recovery_record(encode_record(record), self.device, now=120)
+
+    def test_legacy_migration_rejects_missing_or_added_fields(self):
+        for change in (lambda v: v.pop("retries"), lambda v: v.update(input_mode="line"),
+                       lambda v: v.update(allow_destructive=True)):
+            record = copy.deepcopy(self.record)
+            record["program_version"] = "0.8.5"
+            record["settings"]["values"].pop("input_mode", None)
+            change(record["settings"]["values"])
+            with self.subTest(change=change), mock.patch.object(dc, "VERSION", "0.9.0-rc.1"), self.assertRaises(dc.CheckError):
+                dc.parse_recovery_record(encode_record(record), self.device, now=120)
+
     def test_auto_discovery_is_recent_matching_unfinished_and_explicit_can_be_old(self):
         other = copy.deepcopy(self.record)
         other["identity"]["serial"] = "DIFFERENT"

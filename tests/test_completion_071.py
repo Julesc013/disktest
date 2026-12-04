@@ -41,7 +41,8 @@ class CoolingBoundaryTests(unittest.TestCase):
         exe, runner, probe = self.make()
         borderline = self.temperature(exe.device, 52)
         ready = self.temperature(exe.device, 51)
-        with mock.patch.object(probe, "revalidate", side_effect=[borderline, ready]) as observe:
+        snapshots = iter((borderline, ready))
+        with mock.patch.object(probe, "revalidate", side_effect=lambda _: probe.capture_device(next(snapshots))) as observe:
             result = exe.temperature_ready(exe.device)
         self.assertIs(result, ready)
         self.assertEqual(observe.call_count, 2)
@@ -49,7 +50,7 @@ class CoolingBoundaryTests(unittest.TestCase):
         self.assertFalse(exe.outcome.thermal_fault)
         self.assertFalse(exe._cooling)
         self.assertEqual(exe.outcome.peak_temperature, 60)
-        self.assertEqual(runner.history, [])
+        self.assertEqual(runner.history, [dc.smart_command(exe.device)] * 2)
 
     def test_recovery_stop_disables_automatic_cooling(self):
         exe, runner, probe = self.make(recovery="stop")
@@ -125,7 +126,7 @@ class CoolingBoundaryTests(unittest.TestCase):
         clock = [100.0]
         def cooled(_):
             clock[0] += 12
-            return self.temperature(exe.device, 30)
+            return probe.capture_device(self.temperature(exe.device, 30))
         with mock.patch.object(dc.time, "monotonic", side_effect=lambda: clock[0]):
             with mock.patch.object(probe, "revalidate", side_effect=cooled):
                 exe.temperature_ready(exe.device)
@@ -139,7 +140,8 @@ class CoolingBoundaryTests(unittest.TestCase):
         exe, runner, probe = self.make(cooldown_seconds=30)
         middle = self.temperature(exe.device, 45, temperature_trip=46)
         ready = self.temperature(exe.device, 42, temperature_trip=46)
-        with mock.patch.object(probe, "revalidate", side_effect=[middle, ready]) as revalidate:
+        snapshots = iter((middle, ready))
+        with mock.patch.object(probe, "revalidate", side_effect=lambda _: probe.capture_device(next(snapshots))) as revalidate:
             self.assertIs(exe.temperature_ready(exe.device), ready)
         self.assertEqual(revalidate.call_count, 2)
 

@@ -142,6 +142,9 @@ class CompletionContractTests(unittest.TestCase):
         with self.assertRaisesRegex(dc.CheckError, "predates"):
             self.ledger.record_range("persist", 0, 8192, early, step="zero", scope=self.scope, dependencies=[accepted["id"]])
         barriers = [self.source(argv, stderr="") for argv in commands]
+        with self.assertRaisesRegex(dc.CheckError, "required sequence"):
+            self.ledger.record_range("persist", 0, 8192, [barriers[0], early[1]], step="zero",
+                                     scope=self.scope, dependencies=[accepted["id"]])
         for wrong in (barriers[:1], list(reversed(barriers))):
             with self.subTest(wrong=[item.argv for item in wrong]), self.assertRaises(dc.CheckError):
                 self.ledger.record_range("persist", 0, 8192, wrong, step="zero", scope=self.scope, dependencies=[accepted["id"]])
@@ -198,6 +201,30 @@ class CompletionContractTests(unittest.TestCase):
                 short = next(item for item in outcome.operation_states if item["operation"] == "short")
                 self.assertTrue(short["required"])
                 self.assertEqual(short["completion"]["state"], "completed")
+
+    def test_cooling_uses_verified_native_discovery_without_rewriting_capture_context(self):
+        from test_exceptions_084 import setup
+        phase = [False]
+        def temperature(obj):
+            obj["temperature"] = {"current": 35 if phase[0] else 65}
+            return obj
+        device, config, runner, probe, _ = setup("sata-hdd", telemetry=temperature, max_temperature=55)
+        engine = dc.Execution(device, config, runner, probe)
+        phase[0] = True
+        current = engine.temperature_ready(device)
+        self.assertEqual(current.health["temperature"], 35)
+        self.assertEqual(engine.outcome.findings[0]["state"], "resolved")
+        source = probe.last_smart_result
+        self.assertEqual(source.provenance.target_context.protocol, "unknown")
+        proof = runner.terminal_observation(source, engine.evidence.target)
+        self.assertEqual(proof["target_context"]["protocol"], "unknown")
+        events = [event for event in runner.observation_events if event["state"] == "target-attribution-verified"]
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0]["verified_target_context"]["protocol"], "ata")
+        self.assertEqual(engine.recovery.used, 1)
+        for change in ({"diskseq": "REPLACED"}, {"size": device.size - 512}, {"serial": "REPLACED"}):
+            with self.subTest(change=change), self.assertRaises(dc.CheckError):
+                runner.confirm_discovery_observation(source, dataclasses.replace(current, **change))
 
 
 class FindingLifecycleTests(unittest.TestCase):

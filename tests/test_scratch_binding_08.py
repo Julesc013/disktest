@@ -90,7 +90,7 @@ class ScratchEffectBoundaryTests(unittest.TestCase):
     def test_live_observer_receives_scratch_binding_except_narrow_cleanup_transition(self):
         exe, runner, probe = self.prepared()
         runner.simulated = False
-        runner.active_pgid = None
+        self.assertIsNone(runner.active_pgid)
         runner.local_io = lambda _label, callback, **_kwargs: callback()
         state = {"device_numbers": ["240:0", "240:1"], "namespaces_checked": 0,
                  "processes_observed": 0, "temperatures": []}

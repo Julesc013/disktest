@@ -44,19 +44,22 @@ class LateCoolingAdmissionTests(unittest.TestCase):
     def test_encrypted_layout_still_allows_an_already_admitted_read(self):
         exe, runner, probe, current = self.make(profile="read")
         current.storage_signatures = [{"type": "crypto_LUKS", "path": current.path}]
-        with mock.patch.object(probe, "revalidate", return_value=current):
+        with mock.patch.object(probe, "revalidate", side_effect=lambda _: probe.capture_device(current)):
             self.assertIs(exe.temperature_ready(exe.device), current)
         self.assertEqual(exe.outcome.findings[0]["state"], "resolved")
-        self.assertEqual(runner.history, [])
+        # Only the fresh synthetic thermal observation is admitted; no read
+        # workload or mutation starts while this boundary is being resolved.
+        self.assertEqual(runner.history, [dc.smart_command(exe.device)])
 
     def test_cooling_uses_original_approval_configuration_not_step_local_copy(self):
         exe, runner, probe, current = self.make()
         exe.config = dataclasses.replace(exe.base_config, timeout=999)
-        with mock.patch.object(probe, "revalidate", return_value=current):
+        with mock.patch.object(probe, "revalidate", side_effect=lambda _: probe.capture_device(current)):
             with mock.patch.object(dc, "operation_gate_reasons", return_value=[]) as admission:
                 self.assertIs(exe.temperature_ready(exe.device), current)
         admission.assert_called_once_with(current, exe.base_config, "zero")
         self.assertEqual(exe.base_config.timeout, 0)
+        self.assertEqual(runner.history, [dc.smart_command(exe.device)])
 
 
 class BoundedDiagnosticReadAdmissionTests(unittest.TestCase):

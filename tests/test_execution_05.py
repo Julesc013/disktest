@@ -18,6 +18,7 @@ from runner_fixtures import fixture_runner
 from unittest import mock
 from test_foundation import dc
 from test_display_05 import Terminal
+from test_workflow import ModelRunner
 
 
 class RunnerEvidencePipelineTests(unittest.TestCase):
@@ -253,15 +254,17 @@ class OptionalDiagnosticExecutionTests(unittest.TestCase):
                         protocol="nvme", media="ssd", logical=512, physical=512, size=4*dc.GIB,
                         controller="/dev/nvme999", nsid=1, selftest_supported=False)
         cfg = dc.Config(job_check="yes", allow_destructive=True, recovery="auto")
-        runner = mock.Mock()
-        runner.ui, runner.simulated, runner.pass_fds = ui, True, []
-        runner.available.return_value = True
+        runner = ModelRunner(dev)
+        runner.ui = ui
         pending = iter(responses)
         def run(argv, **kwargs):
             result = next(pending)
             result.argv = list(argv)
-            return result
-        runner.run.side_effect = run
+            runner.history.append(list(argv))
+            # Queue only invented output, but retain it at the same immutable
+            # command boundary used by the real runner before interpreting it.
+            return runner.command_finished(result, runner.command_started(argv))
+        runner.run = mock.Mock(side_effect=run)
         return dc.Execution(dev, cfg, runner, mock.Mock(), ui), runner, ui
 
     def result(self, code=0, text="", **flags):

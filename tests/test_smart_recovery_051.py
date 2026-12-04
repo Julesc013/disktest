@@ -13,6 +13,7 @@ from unittest import mock
 
 from test_foundation import dc
 from test_probe import LinuxFixture
+from test_workflow import ModelProbe, ModelRunner
 
 
 PATH = "/dev/sdz"
@@ -469,13 +470,13 @@ class OptionalSmartApprovalTests(unittest.TestCase):
         dev = synthetic_device(telemetry_limitations=[gap] if initial_gap else [])
         cfg = dc.Config(profile="read", job_check="yes", audited=True,
                         accept_optional_smart_gap=accepted, self_test="none")
-        runner = QueueRunner([])
-        probe = mock.Mock()
+        runner = ModelRunner(dev)
+        probe = ModelProbe(dev, runner)
+        probe.smart_object = evidence()
         probe.last_smart = evidence()
         probe.last_smart_limitations = [gap] if initial_gap else []
         probe.last_smart_recovered = []
-        probe.smart.return_value = (evidence(), [])
-        probe.revalidate.return_value = dev
+        probe.revalidate = mock.Mock(return_value=dev)
         ex = dc.Execution(dev, cfg, runner, probe)
         ex.target = mock.Mock(return_value="/SYNTHETIC-VERIFIED-TARGET")
         return ex, runner, probe, gap
@@ -493,7 +494,8 @@ class OptionalSmartApprovalTests(unittest.TestCase):
         self.assertFalse(any(step.mutation for step in ex.plan))
         self.assertIn(gap, ex.outcome.limitations)
         self.assertFalse(ex.config.accept_optional_smart_gap)
-        self.assertFalse(runner.history)
+        # Retain the baseline SMART command, without starting any workload.
+        self.assertEqual(runner.history, [dc.smart_command(ex.device)])
         self.assertTrue(ex.conclude().startswith("HOLD"))
 
     def test_explicit_acceptance_keeps_the_limitation_and_all_other_gates(self):
@@ -502,7 +504,7 @@ class OptionalSmartApprovalTests(unittest.TestCase):
         probe.revalidate.assert_called()
         ex.target.assert_called_once()
         self.assertIn(gap, ex.outcome.limitations)
-        self.assertFalse(runner.history)
+        self.assertEqual(runner.history, [dc.smart_command(ex.device)])
 
     def test_fresh_gap_on_read_only_step_is_recorded_without_suppressing_reads(self):
         ex, runner, probe, gap = self.make_execution(False, initial_gap=False)

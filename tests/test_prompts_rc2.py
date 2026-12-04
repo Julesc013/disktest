@@ -1,0 +1,117 @@
+"""RC2 prompt presentation and honest no-work summaries; no disk devices."""
+import io
+import os
+import re
+import unittest
+from unittest import mock
+
+from test_foundation import dc
+from test_ui_09 import QuestionPTY
+
+
+class ShortPromptTests(unittest.TestCase):
+    def fallback(self, label, default, choices=None, answer="", width=80, color="never", **kwargs):
+        stream = io.StringIO()
+        ui = dc.UI(color, stream, input_mode="line")
+        def entered(prompt):
+            stream.write(prompt)
+            return answer
+        with mock.patch("builtins.input", side_effect=entered), \
+                mock.patch.object(dc.sys, "stdin", io.StringIO()), \
+                mock.patch.object(dc.shutil, "get_terminal_size", return_value=os.terminal_size((width, 24))):
+            result = ui.question(label, default, choices, **kwargs)
+        return result, re.sub(r"\x1b\[[0-9;]*m", "", stream.getvalue())
+
+    def test_options_once_before_short_safe_default_for_plain_and_color(self):
+        choices = ("yes", "no", "options", "details", "change", "help", "quit")
+        for width in (32, 60, 80, 120):
+            for color in ("never", "always"):
+                with self.subTest(width=width, color=color):
+                    result, text = self.fallback("Start this procedure", "no", choices,
+                                                 width=width, color=color)
+                    self.assertEqual(result, "no")
+                    self.assertTrue(text.endswith("Start this procedure [No]: "), text)
+                    for option in ("Yes [y]", "No [n]", "Options [o]", "Details [d]", "Help [h]", "Quit [q]"):
+                        self.assertEqual(text.count(option), 1, text)
+                    self.assertNotIn("(Enter)", text)
+                    self.assertNotIn("More:", text)
+                    self.assertTrue(all(dc.display_cells(line) <= min(width, 100) for line in text.splitlines()))
+
+    def test_displayed_label_and_shortcut_work_in_line_mode(self):
+        for answer in ("c", "Change drive", "change"):
+            result, _ = self.fallback("Choose", "no", ("yes", "no", "change"), answer=answer)
+            self.assertEqual(result, "change")
+
+    def test_existing_menu_suppresses_duplicate_choice_strip(self):
+        actions = (dc.UIAction("0", "Back", "0"), dc.UIAction("1", "Test coverage", "1"))
+        result, text = self.fallback("Option group", "0", ("0", "1"), actions=actions, show_choices=False)
+        self.assertEqual(result, "0")
+        self.assertEqual(text, "Option group [Back]: ")
+
+    def test_narrow_text_default_wraps_without_repeating_question_or_losing_identifier(self):
+        default = "/dev/disk/by-id/" + "x" * 65
+        result, text = self.fallback("Device", default, width=24)
+        self.assertEqual(result, default)
+        self.assertEqual(text.count("Device"), 1)
+        self.assertIn("[" + default + "]:", text.replace("\n", ""))
+        self.assertTrue(all(dc.display_cells(line) <= 24 for line in text.splitlines()))
+
+    def test_pause_fallback_lists_skip_without_repeating_it_in_question(self):
+        stream = io.StringIO()
+        runner = object.__new__(dc.Runner)
+        runner.ui = dc.UI("never", stream)
+        runner._pause_controls()
+        text = stream.getvalue()
+        self.assertEqual(text.count("Skip step [s]"), 1)
+        self.assertIn("Yes [y] | No [n] | Skip step [s]\nResume this run [No]:", text)
+        self.assertNotIn("Other action:", text)
+
+
+class KeyboardPromptTests(unittest.TestCase):
+    def start(self, statements, **kwargs):
+        process = QuestionPTY(self, statements, **kwargs)
+        self.addCleanup(process.close)
+        return process
+
+    def test_actions_precede_prompt_and_typed_choice_stays_on_input_line(self):
+        process = self.start('value=ui.question("Start fixture", "no", ("yes","no"))\nprint("COMMITTED",value,flush=True)')
+        process.wait("Start fixture [No]: ")
+        initial = process.text
+        self.assertLess(initial.index("Arrows/Tab"), initial.index("Yes [y]"))
+        self.assertLess(initial.index("Yes [y]"), initial.index("Start fixture [No]: "))
+        self.assertEqual(initial.count("Yes [y]"), 1)
+        process.send("y")
+        process.wait("Start fixture [Yes]: y")
+        self.assertNotIn("Typed:", process.text)
+        self.assertNotIn("COMMITTED", process.text)
+        process.send("\r")
+        process.wait("COMMITTED yes")
+        process.wait("RESTORED True")
+
+    def test_menu_navigation_reports_focused_action_without_duplicate_menu(self):
+        process = self.start('ui.menu_item(1,"Test coverage")\nui.menu_item(0,"Back","Enter")\n'
+            'value=ui.question("Option group","0",("0","1"),show_choices=False,'
+            'actions=(d.UIAction("0","Back","0"),d.UIAction("1","Test coverage","1")))\n'
+            'print("COMMITTED",value,flush=True)')
+        process.wait("Option group [Back]: ")
+        self.assertNotIn("Back [0]", process.text)
+        self.assertEqual(process.text.count("Test coverage"), 1)
+        process.send("\t")
+        process.wait("Option group [Test coverage]: ")
+        self.assertNotIn("Test coverage [1]", process.text)
+        process.send("\r")
+        process.wait("COMMITTED 1")
+        process.wait("RESTORED True")
+
+    def test_real_line_terminal_has_the_same_choices_and_safe_default(self):
+        process = self.start('value=ui.question("Start fixture","no",("yes","no"))\n'
+                             'print("COMMITTED",value,flush=True)', mode="line")
+        process.wait("Start fixture [No]: ")
+        self.assertIn("Yes [y] | No [n]\r\nStart fixture [No]: ", process.text)
+        process.send("\n")
+        process.wait("COMMITTED no")
+        process.wait("RESTORED True")
+
+
+if __name__ == "__main__":
+    unittest.main()

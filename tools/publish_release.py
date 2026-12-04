@@ -128,8 +128,11 @@ def local_release(root, directory, commit, notes):
                                                     validation.name: validation.read_bytes()}),
             "SHA256SUMS must bind exactly the ZIP and validation attachment")
     clean_snapshot(root, commit)
+    candidate_title = re.fullmatch(r"([0-9]+\.[0-9]+\.[0-9]+)-rc\.([0-9]+)", version)
+    title = ("DiskTest %s RC %s" % candidate_title.groups()
+             if candidate_title else "DiskTest " + version)
     return {"version": version, "tag": "v" + version, "commit": commit,
-            "title": "DiskTest " + version, "notes": notes_info,
+            "title": title, "notes": notes_info,
             "body": notes_bytes.decode("utf-8"), "root": str(root),
             "files": {archive.name: archive_info, validation.name: validation_info,
                       checksums.name: checksums_info}}

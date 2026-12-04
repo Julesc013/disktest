@@ -1,11 +1,10 @@
-  Same drive: SIMULATED WORKSHOP HDD | SIM-SATA-HDD
-  Last saved: 0s ago | interrupted | One full zero write with persistence
   Earlier stop: Synthetic previous-process interruption
 Reuse its settings, then review and approve a fresh procedure. Completed stages
 are not carried over.
 Earlier changes may be partial. Starting again can overwrite the drive; no
 rollback or write-offset resume is available.
-Reuse these settings for a fresh run [Yes / No (Enter)]:no
+Yes [y] | No [n]
+Reuse these settings for a fresh run [No]: no
 
 Keeping the current settings for a new procedure.
 
@@ -40,11 +39,12 @@ Work-order check
   System:    This bench is allowed; SAN parts use their specified system.
   Coverage:  All QO tests included; unavailable/skipped checks remain
              outstanding.
-Are all these work-order checks complete [Yes / No (Enter)]:yes
+Yes [y] | No [n]
+Are all these work-order checks complete [No]: yes
 
 Work order confirmed for this procedure.
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
 Erases existing partitions and data on this drive.
-Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
-Start this procedure [Yes / No (Enter) / Options / Details / Change drive / Help
-/ Quit]:
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q]
+Start this procedure [No]: 

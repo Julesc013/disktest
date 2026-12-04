@@ -1,4 +1,3 @@
-  Overall health: unavailable → unavailable
   Temperature C: 32 → 32
 Other reported counters unchanged. Existing defects remain
 findings below.
@@ -7,15 +6,15 @@ Stage results
 -------------
 7 stages completed; --output native shows individual stage
 timings.
-[17:23:09] NOTE  Review: Current overall health was not
+[22:45:27] NOTE  Review: Current overall health was not
                  established
-[17:23:09] NOTE  Limitation: Required diagnostic evidence is
+[22:45:27] NOTE  Limitation: Required diagnostic evidence is
                  incomplete: current overall health is
                  unavailable
   Work order: checked by operator; technical result and
               company acceptance remain distinct
-  Evidence:  Logging off; save the terminal buffer if
-             required
+  Evidence:  File logging off; retained structured evidence
+             can be saved explicitly
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not
 certify future reliability, inaccessible media, sanitization
@@ -25,6 +24,7 @@ or end-to-end protection tags.
              passthrough on this bench, then rerun discovery
              to obtain the missing health evidence.
              Completed host coverage remains recorded.
-Completed run [Done (Enter) / Details / Save report]:done
+Done [e] | Details [d] | Save report [s]
+Completed run [Done]: done
 
 

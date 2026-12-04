@@ -1,5 +1,3 @@
-  Sectors:   512 logical / 4096 physical bytes
-  Firmware:  SIM1
   In use:    No mounts/holders; rechecked before work
   Self-tests: supported
   Health:    device reports passed
@@ -9,12 +7,14 @@ ATA security: supported=yes; enabled=yes; locked=yes; frozen=no
 ATA access-control state does not establish TCG encryption/key state; all
 security configuration is preserved
 Check model and serial against the physical drive.
-Does this model and serial match your drive [Yes / No (Enter)]:yes
+Yes [y] | No [n]
+Does this model and serial match your drive [No]: yes
 
 Use the carrier/label brand; Enter keeps the detected value.
-Brand/OEM on the physical label [SIMVENDOR]:
+Brand/OEM on the physical label [SIMVENDOR]: 
 
-Save a log file [Yes / No (Enter)]:no
+Yes [y] | No [n]
+Save a log file [No]: no
 
 File logging off; no saved recovery. Save the terminal buffer if needed.
 
@@ -37,14 +37,14 @@ Review: ATA security is enabled and locked; no automatic unlock or erasure
 optional steps do not replace missing requirements.
   Target:    /dev/sdz | SIMULATED WORKSHOP SSD | SIM-SED-LOCKED
 This plan does not write host payload or change the drive format.
-Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
-Collect the diagnostic information above [Yes / No (Enter) / Options / Details /
-Change drive / Help / Quit]:exceptions
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q]
+Collect these diagnostics [No]: exceptions
 
 No eligible exception changes this plan. Already-permitted reads need no
 override; identity, active-use, security and OEM restrictions still apply.
   Target:    /dev/sdz | SIMULATED WORKSHOP SSD | SIM-SED-LOCKED
 This plan does not write host payload or change the drive format.
-Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
-Collect the diagnostic information above [Yes / No (Enter) / Options / Details /
-Change drive / Help / Quit]:
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q]
+Collect these diagnostics [No]: 

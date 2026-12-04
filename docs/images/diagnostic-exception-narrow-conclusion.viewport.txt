@@ -1,12 +1,12 @@
-  health was not established
-[17:23:08] NOTE  Limitation: Required
+[22:45:26] NOTE  Limitation: Required
   diagnostic evidence is incomplete:
   current overall health is unavailable
   Work order: checked by operator;
   technical result and company
   acceptance remain distinct
-  Evidence:  Logging off; save the
-  terminal buffer if required
+  Evidence:  File logging off; retained
+  structured evidence can be saved
+  explicitly
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical
 addresses. It does not certify future
@@ -19,7 +19,7 @@ tags.
   then rerun discovery to obtain the
   missing health evidence. Completed
   host coverage remains recorded.
-Completed run [Done (Enter) / Details /
-Save report]:done
+Done [e] | Details [d] | Save report [s]
+Completed run [Done]: done
 
 

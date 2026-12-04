@@ -1,27 +1,25 @@
+  Still required: Temporary ext4 creation and read-only check; Front sample
+                  write and comparison; Temporary GPT and scratch partition;
+                  Short internal self-test; Required temporary metadata cleanup;
+                  One full zero write with persistence
+  Next:      Check smartctl access and controller passthrough on this bench,
+             then rerun discovery to obtain the missing health evidence.
+             Completed host coverage remains recorded.
 
 Completed work
 --------------
   Device:    /dev/sdz | SYNTHETIC SIMULATION
   Identity:  SIMULATED WORKSHOP HDD | SIM-DIAGNOSTIC-GAP
-  Procedure: HDD procedure - limited coverage
   Steps:     3 complete / 3 planned | elapsed 0.0s
   Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
                (including discovery). Firmware/device active time is not
                measured by this sum.
   Temperature guard: off — temperatures recorded; no thermal pauses/stops
   Temperature: peak observed 32.0C across 4 readings; 0.0s cooling wait
-  Still required: Temporary ext4 creation and read-only check; Front sample
-                  write and comparison; Temporary GPT and scratch partition;
-                  Short internal self-test; Required temporary metadata cleanup;
-                  One full zero write with persistence
 Verified coverage and condition
   Full zero write: not completed
   Logical reads: 2,147,484,160 / 2,147,484,160 unique bytes
-  Full readback: full logical read complete; original byte values were not
-                 compared
-  Payload:   0 unique bytes written; 0 compared; 0 persisted
   Internal tests: no fresh successful completion credited
-  Final state: unchanged / not established
 
 Health: before → after
 ----------------------
@@ -32,12 +30,13 @@ Other reported counters unchanged. Existing defects remain findings below.
 Stage results
 -------------
 3 stages completed; --output native shows individual stage timings.
-[17:23:06] NOTE  Review: Current overall health was not established
-[17:23:06] NOTE  Limitation: Required diagnostic evidence is incomplete: current
+[22:45:24] NOTE  Review: Current overall health was not established
+[22:45:24] NOTE  Limitation: Required diagnostic evidence is incomplete: current
                  overall health is unavailable
   Work order: checked by operator; technical result and company acceptance
               remain distinct
-  Evidence:  Logging off; save the terminal buffer if required
+  Evidence:  File logging off; retained structured evidence can be saved
+             explicitly
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
@@ -45,6 +44,7 @@ reliability, inaccessible media, sanitization or end-to-end protection tags.
   Next:      Check smartctl access and controller passthrough on this bench,
              then rerun discovery to obtain the missing health evidence.
              Completed host coverage remains recorded.
-Completed run [Done (Enter) / Details / Save report]:done
+Done [e] | Details [d] | Save report [s]
+Completed run [Done]: done
 
 

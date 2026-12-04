@@ -1,7 +1,7 @@
 
-DISKTEST 0.9.0-rc.1 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.2 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-04 17:23:13 AEDT
+2026-12-04 22:45:32 AEDT
 SYNTHETIC: ATA security enabled and locked; never unlock, erase or change keys
 
 Select the physical drive
@@ -10,9 +10,10 @@ This compact list is a snapshot. Match the physical label; the selected drive is
 checked again before approval.
    1  /dev/sdz | 2 GiB             SIMULATED WORKSHOP SSD | sata
       ID: SIM-SED-LOCKED | SYNTHETIC; no physical device access
-Device (path, number, or filter TEXT) [/dev/sdz]:1
+Path or row number | filter TEXT | list | refresh | Help [?] | Quit [q]
+Device [/dev/sdz]: 1
 
-[17:23:13] Checking identity, sector format, health and whether the drive is in
+[22:45:32] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -33,12 +34,14 @@ ATA security: supported=yes; enabled=yes; locked=yes; frozen=no
 ATA access-control state does not establish TCG encryption/key state; all
 security configuration is preserved
 Check model and serial against the physical drive.
-Does this model and serial match your drive [Yes / No (Enter)]:yes
+Yes [y] | No [n]
+Does this model and serial match your drive [No]: yes
 
 Use the carrier/label brand; Enter keeps the detected value.
-Brand/OEM on the physical label [SIMVENDOR]:
+Brand/OEM on the physical label [SIMVENDOR]: 
 
-Save a log file [Yes / No (Enter)]:no
+Yes [y] | No [n]
+Save a log file [No]: no
 
 File logging off; no saved recovery. Save the terminal buffer if needed.
 
@@ -61,20 +64,21 @@ Review: ATA security is enabled and locked; no automatic unlock or erasure
 optional steps do not replace missing requirements.
   Target:    /dev/sdz | SIMULATED WORKSHOP SSD | SIM-SED-LOCKED
 This plan does not write host payload or change the drive format.
-Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
-Collect the diagnostic information above [Yes / No (Enter) / Options / Details /
-Change drive / Help / Quit]:exceptions
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q]
+Collect these diagnostics [No]: exceptions
 
 No eligible exception changes this plan. Already-permitted reads need no
 override; identity, active-use, security and OEM restrictions still apply.
   Target:    /dev/sdz | SIMULATED WORKSHOP SSD | SIM-SED-LOCKED
 This plan does not write host payload or change the drive format.
-Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
-Collect the diagnostic information above [Yes / No (Enter) / Options / Details /
-Change drive / Help / Quit]:no
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q]
+Collect these diagnostics [No]: no
 
-No or Enter returns to the pending decision; no work starts.
-Quit this run? [Yes / No (Enter)]:yes
+No returns to the pending decision; no work starts.
+Yes [y] | No [n]
+Quit this run? [No]: yes
 
 
 Result

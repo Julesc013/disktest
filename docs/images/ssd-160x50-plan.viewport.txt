@@ -1,5 +1,3 @@
---------------
-  Device:    /dev/sdz
   Model:     SIMULATED WORKSHOP SSD
   Serial:    SIM-SATA-SSD
   Type:      SSD / ATA / SATA
@@ -13,12 +11,14 @@
   Interface CRC errors: 0
 Security/encryption configuration: unreported; no unlock, key change or erase is performed
 Check model and serial against the physical drive.
-Does this model and serial match your drive [Yes / No (Enter)]:yes
+Yes [y] | No [n]
+Does this model and serial match your drive [No]: yes
 
 Use the carrier/label brand; Enter keeps the detected value.
-Brand/OEM on the physical label [SIMVENDOR]:
+Brand/OEM on the physical label [SIMVENDOR]: 
 
-Save a log file [Yes / No (Enter)]:no
+Yes [y] | No [n]
+Save a log file [No]: no
 
 File logging off; no saved recovery. Save the terminal buffer if needed.
 

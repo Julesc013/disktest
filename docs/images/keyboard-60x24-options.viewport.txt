@@ -1,11 +1,12 @@
-drive [c] | Help [h] | Quit [q]
-Arrows/Tab: focus | Enter: select | Esc: stay here
-
-Review remains open. Choose an action; nothing was approved.
-Start this procedure
 Yes [y] | > No [n] < | Options [o] | Details [d] | Change
 drive [c] | Help [h] | Quit [q]
+Start this procedure [No]: 
+
+Review remains open. Choose an action; nothing was approved.
 Arrows/Tab: focus | Enter: select | Esc: stay here
+Yes [y] | > No [n] < | Options [o] | Details [d] | Change
+drive [c] | Help [h] | Quit [q]
+Start this procedure [No]: 
 
 
 Options
@@ -18,7 +19,6 @@ Options
                                    optional evidence file
    a  Advanced                     individual steps and
                                    parameters
-   0  Back to Review               Enter
-Option group
-> Back [0] < | 1 [1] | 2 [2] | 3 [3] | Advanced
+   0  Back to Review
 Arrows/Tab: focus | Enter: select | Esc: Back
+Option group [Back]: 

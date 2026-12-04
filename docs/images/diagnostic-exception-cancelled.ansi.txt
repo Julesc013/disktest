@@ -1,8 +1,8 @@
 
-[1;36mDISKTEST 0.9.0-rc.1 | SIMULATION - no
+[1;36mDISKTEST 0.9.0-rc.2 | SIMULATION - no
 real device access[0m
 [2m----------------------------------------[0m
-[2m2026-12-04 17:23:12 AEDT[0m
+[2m2026-12-04 22:45:30 AEDT[0m
 SYNTHETIC: Synthetic SCSI health
 assessment unavailable; independent
 identity, geometry and current idle
@@ -19,10 +19,11 @@ is checked again before approval.
       ID: SIM-DIAGNOSTIC-GAP |
       SYNTHETIC; no physical device
       access
-[1;36mDevice (path, number, or filter TEXT)
-[/dev/sdz]:[0m1
+[1mPath or row number | filter TEXT | list
+| refresh | Help [?] | Quit [q][0m
+[1;36mDevice [/dev/sdz]: [0m1
 
-[2m[17:23:12] [0mChecking identity, sector
+[2m[22:45:30] [0mChecking identity, sector
   format, health and whether the drive
   is in use...
 
@@ -50,15 +51,17 @@ unreported; no unlock, key change or
 erase is performed[0m
 Check model and serial against the
 physical drive.
+[1mYes [y] | No [n][0m
 [1;36mDoes this model and serial match your
-drive [Yes / No (Enter)]:[0myes
+drive [No]: [0myes
 
 Use the carrier/label brand; Enter keeps
 the detected value.
 [1;36mBrand/OEM on the physical label
-[SIMVENDOR]:[0m
+[SIMVENDOR]: [0m
 
-[1;36mSave a log file [Yes / No (Enter)]:[0mno
+[1mYes [y] | No [n][0m
+[1;36mSave a log file [No]: [0mno
 
 [2mFile logging off; no saved recovery.
 Save the terminal buffer if needed.[0m
@@ -110,8 +113,9 @@ Missing required evidence prevents PASS.[0m
 [1;36m  Coverage:  [0mAll QO tests included;
   unavailable/skipped checks remain
   outstanding.
+[1mYes [y] | No [n][0m
 [1;36mAre all these work-order checks complete
-[Yes / No (Enter)]:[0myes
+[No]: [0myes
 
 [2mWork order confirmed for this procedure.[0m
 
@@ -130,16 +134,15 @@ Missing required evidence prevents PASS.[0m
 [1m  SIM-DIAGNOSTIC-GAP[0m
 [1;36m  Data:      [0m[1;31mErases existing partitions[0m
 [1;31m  and data on this drive.[0m
-[2mlimited: keep original scope | ? help[0m
-[1mOptions [o] | Details [d] | Change drive
-[c] | Help [h] | Quit [q][0m
-[1;36mContinue with these changes [Yes / No
-(Enter) / Options / Details / Change
-drive / Help / Quit / Limited]:[0mq
+[1mYes [y] | No [n] | Options [o] | Details
+[d] | Change drive [c] | Help [h] | Quit
+[q] | Keep original scope [limited][0m
+[1;36mContinue with these changes [No]: [0mq
 
-No or Enter returns to the pending
-decision; no work starts.
-[1;36mQuit this run? [Yes / No (Enter)]:[0myes
+No returns to the pending decision; no
+work starts.
+[1mYes [y] | No [n][0m
+[1;36mQuit this run? [No]: [0myes
 
 
 [1;33mResult[0m

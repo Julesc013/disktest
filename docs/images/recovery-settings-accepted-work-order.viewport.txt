@@ -1,4 +1,3 @@
-File logging off; no saved recovery. Save the terminal buffer if needed.
 
 Previous run found
 ------------------
@@ -9,7 +8,8 @@ Reuse its settings, then review and approve a fresh procedure. Completed stages
 are not carried over.
 Earlier changes may be partial. Starting again can overwrite the drive; no
 rollback or write-offset resume is available.
-Reuse these settings for a fresh run [Yes / No (Enter)]:yes
+Yes [y] | No [n]
+Reuse these settings for a fresh run [No]: yes
 
 Settings restored. Review the newly derived plan and confirm the work order
 before Start.
@@ -45,6 +45,6 @@ Work-order check
   System:    This bench is allowed; SAN parts use their specified system.
   Coverage:  All QO tests included; unavailable/skipped checks remain
              outstanding.
-Are all these work-order checks complete
-Yes [y] | > No [n] <
 Arrows/Tab: focus | Enter: select | Esc: Back
+Yes [y] | > No [n] <
+Are all these work-order checks complete [No]: 

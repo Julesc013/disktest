@@ -1,12 +1,10 @@
-
-Step 1 of 9 - Record starting health and supported native diagnostics.
 ----------------------------------------------------------------------
 
 Initial SMART / health evidence
 -------------------------------
 Source: captured response from this earlier query:
 $ smartctl --json=o -x /dev/sdz
-Observation C829ad32ff9c5c647-000005 | captured 2026-12-04T06:23:14.935837+00:00
+Observation Cddd91f577ef666d4-000005 | captured 2026-12-04T11:45:33.423545+00:00
 | complete
 smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
 === START OF INFORMATION SECTION ===
@@ -24,27 +22,29 @@ Native detail omitted from this display; no complete file log is active. Use
   Pending sectors: 0
   Offline uncorrectable: 0
   Interface CRC errors: 0
-[17:23:14] Collecting additional native reports; missing optional reports are
+[22:45:33] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output native. Its full
 command responses are retained when debug logging is enabled.
-[17:23:14] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
-[17:23:14] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[17:23:14] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[17:23:14] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[17:23:14] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[17:23:14] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[17:23:14] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[17:23:14] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[17:23:14] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+[22:45:33] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+[22:45:33] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[22:45:33] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[22:45:33] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[22:45:33] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[22:45:33] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[22:45:33] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[22:45:33] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[22:45:33] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
 Last logical block address=4194304
 Logical block length=512 bytes
 Exposed capacity=2147484160 bytes
-[17:23:14] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[17:23:14] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[17:23:14] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[17:23:14] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[17:23:14] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[17:23:14] OK  Stage 1/9 complete.
-After baseline: press Enter to continue:
+[22:45:33] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[22:45:33] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[22:45:33] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[22:45:33] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[22:45:33] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[22:45:33] OK  Stage 1/9 complete.
+Stage complete: baseline
+Continue [Enter] | Back [b] | Quit [q]
+Next action [Continue]: 

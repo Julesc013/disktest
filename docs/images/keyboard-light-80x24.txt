@@ -1,7 +1,7 @@
 
-DISKTEST 0.9.0-rc.1 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.2 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-04 17:22:41 AEDT
+2026-12-04 22:44:57 AEDT
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 
 Select the physical drive
@@ -10,11 +10,11 @@ This compact list is a snapshot. Match the physical label; the selected drive is
 checked again before approval.
    1  /dev/sdz | 2 GiB             SIMULATED WORKSHOP HDD | sata
       ID: SIM-SATA-HDD | SYNTHETIC; no physical device access
-Device (path, number, or filter TEXT) [Enter keeps: /dev/sdz]
->
-Enter: accept | Esc: Back
+Path or row number | filter TEXT | list | refresh | Help [?] | Quit [q]
+Enter: accept | Esc: stay here
+Device [/dev/sdz]: 
 
-[17:22:41] Checking identity, sector format, health and whether the drive is in
+[22:44:57] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -34,18 +34,17 @@ Selected drive
 Security/encryption configuration: unreported; no unlock, key change or erase is
 performed
 Check model and serial against the physical drive.
-Does this model and serial match your drive
-Yes [y] | > No [n] <
 Arrows/Tab: focus | Enter: select | Esc: Back
+Yes [y] | > No [n] <
+Does this model and serial match your drive [No]: 
 
 Use the carrier/label brand; Enter keeps the detected value.
-Brand/OEM on the physical label [Enter keeps: SIMVENDOR]
->
 Enter: accept | Esc: Back
+Brand/OEM on the physical label [SIMVENDOR]: 
 
-Save a log file
-Yes [y] | > No [n] <
 Arrows/Tab: focus | Enter: select | Esc: Back
+Yes [y] | > No [n] <
+Save a log file [No]: 
 
 File logging off; no saved recovery. Save the terminal buffer if needed.
 
@@ -80,24 +79,23 @@ Work-order check
   System:    This bench is allowed; SAN parts use their specified system.
   Coverage:  All QO tests included; unavailable/skipped checks remain
              outstanding.
-Are all these work-order checks complete
-Yes [y] | > No [n] <
 Arrows/Tab: focus | Enter: select | Esc: Back
+Yes [y] | > No [n] <
+Are all these work-order checks complete [No]: 
 
 Work order confirmed for this procedure.
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
 Erases existing partitions and data on this drive.
-Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
-Start this procedure
+Arrows/Tab: focus | Enter: select | Esc: stay here
 Yes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] |
 Quit [q]
-Arrows/Tab: focus | Enter: select | Esc: stay here
+Start this procedure [No]: 
 
 Review remains open. Choose an action; nothing was approved.
-Start this procedure
+Arrows/Tab: focus | Enter: select | Esc: stay here
 Yes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] |
 Quit [q]
-Arrows/Tab: focus | Enter: select | Esc: stay here
+Start this procedure [No]: 
 
 
 Options
@@ -106,10 +104,9 @@ Options
    2  Run behaviour                pauses, timing and investigation
    3  Display and recording        screen, input and optional evidence file
    a  Advanced                     individual steps and parameters
-   0  Back to Review               Enter
-Option group
-> Back [0] < | 1 [1] | 2 [2] | 3 [3] | Advanced
+   0  Back to Review
 Arrows/Tab: focus | Enter: select | Esc: Back
+Option group [Back]: 
 
 
 Options > Test coverage
@@ -119,10 +116,9 @@ Options > Test coverage
    3  Temporary partition          1 GiB maximum
    4  Full reads / comparison      read off; compare off
    5  Individual steps             selections and parameters
-   0  Back to Options              Enter
-Setting
-> Back [0] < | 1 [1] | 2 [2] | 3 [3] | 4 [4] | 5 [5]
+   0  Back to Options
 Arrows/Tab: focus | Enter: select | Esc: Back
+Setting [Back]: 
 
 
 Options
@@ -131,19 +127,17 @@ Options
    2  Run behaviour                pauses, timing and investigation
    3  Display and recording        screen, input and optional evidence file
    a  Advanced                     individual steps and parameters
-   0  Back to Review               Enter
-Option group
-Back [0] | > 1 [1] < | 2 [2] | 3 [3] | Advanced
+   0  Back to Review
 Arrows/Tab: focus | Enter: select | Esc: Back
+Option group [Test coverage]: 
 
 Plan unchanged. Type plan to display it again.
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
 Erases existing partitions and data on this drive.
-Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
-Start this procedure
+Arrows/Tab: focus | Enter: select | Esc: stay here
 Yes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] |
 Quit [q]
-Arrows/Tab: focus | Enter: select | Esc: stay here
+Start this procedure [No]: 
 
 
 Details
@@ -153,23 +147,21 @@ Details
    3  Collected identity and health
    4  Request a read-only recheck
    5  Review available scoped exceptions
-   0  Back to Review               Enter
-Detail
-> Back [0] < | 1 [1] | 2 [2] | 3 [3] | 4 [4] | 5 [5]
+   0  Back to Review
 Arrows/Tab: focus | Enter: select | Esc: Back
+Detail [Back]: 
 
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
 Erases existing partitions and data on this drive.
-Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
-Start this procedure
+Arrows/Tab: focus | Enter: select | Esc: stay here
 Yes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] |
 Quit [q]
-Arrows/Tab: focus | Enter: select | Esc: stay here
+Start this procedure [No]: 
 
-No or Enter returns to the pending decision; no work starts.
-Quit this run?
-Yes [y] | > No [n] <
+No returns to the pending decision; no work starts.
 Arrows/Tab: focus | Enter: select | Esc: No
+Yes [y] | > No [n] <
+Quit this run? [No]: 
 
 
 Result

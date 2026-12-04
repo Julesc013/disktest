@@ -1,3 +1,9 @@
+  Target:    /dev/sdz | SIM-SATA-SSD
+  Why:       Every required check in this procedure completed successfully.
+  Procedure: SSD procedure - verified sample writes and full read
+  Activity:  synthetic commands only; no real device accessed
+  Changes:   unpartitioned; verified tail sample payload remains; no
+             sanitization claim
   Coverage:  2,147,484,160 unique bytes read; 2,146,435,584 written;
              2,146,435,584 compared; 2,146,435,584 persisted
   Full readback: full logical read complete; original byte values were not
@@ -10,7 +16,6 @@ Completed work
 --------------
   Device:    /dev/sdz | SYNTHETIC SIMULATION
   Identity:  SIMULATED WORKSHOP SSD | SIM-SATA-SSD
-  Procedure: SSD procedure - verified sample writes and full read
   Steps:     9 complete / 10 planned; 1 not needed | elapsed 0.2s
   Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
                (including discovery). Firmware/device active time is not
@@ -20,13 +25,7 @@ Completed work
 Verified coverage and condition
   Full zero write: not required by this procedure
   Logical reads: 2,147,484,160 / 2,147,484,160 unique bytes
-  Full readback: full logical read complete; original byte values were not
-                 compared
-  Payload:   2,146,435,584 unique bytes written; 2,146,435,584 compared;
-             2,146,435,584 persisted
   Internal tests: short fresh completion verified
-  Final state: unpartitioned; verified tail sample payload remains; no
-               sanitization claim
 
 Health: before → after
 ----------------------
@@ -40,7 +39,8 @@ NOT NEEDED long 0.0s Extended self-test if no full host pass completes
 9 stages completed; --output native shows individual stage timings.
   Work order: checked by operator; technical result and company acceptance
               remain distinct
-  Evidence:  Logging off; save the terminal buffer if required
+  Evidence:  File logging off; retained structured evidence can be saved
+             explicitly
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.

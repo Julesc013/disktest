@@ -1,7 +1,7 @@
 
-[1;36mDISKTEST 0.9.0-rc.1 | SIMULATION - no real device access[0m
+[1;36mDISKTEST 0.9.0-rc.2 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-04 17:22:34 AEDT[0m
+[2m2026-12-04 22:44:50 AEDT[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 
 [1;36mSelect the physical drive[0m
@@ -10,11 +10,11 @@ This compact list is a snapshot. Match the physical label; the selected drive is
 checked again before approval.
 [1;36m   1  [0m/dev/sdz | 2 GiB             [1mSIMULATED WORKSHOP HDD | sata[0m
       ID: SIM-SATA-HDD | SYNTHETIC; no physical device access
-[?2004h[2KDevice (path, number, or filter TEXT) [Enter keeps: /dev/sdz]
-[2K>
-[2KEnter: accept | Esc: Back
+[1mPath or row number | filter TEXT | list | refresh | Help [?] | Quit [q][0m
+[?2004h[2KEnter: accept | Esc: stay here
+[2KDevice [/dev/sdz]: 
 [?2004l
-[2m[17:22:34] [0mChecking identity, sector format, health and whether the drive is in
+[2m[22:44:50] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -34,18 +34,17 @@ checked again before approval.
 [1mSecurity/encryption configuration: unreported; no unlock, key change or erase is
 performed[0m
 Check model and serial against the physical drive.
-[?2004h[2KDoes this model and serial match your drive
+[?2004h[2KArrows/Tab: focus | Enter: select | Esc: Back
 [2KYes [y] | > No [n] <
-[2KArrows/Tab: focus | Enter: select | Esc: Back
+[2KDoes this model and serial match your drive [No]: 
 [?2004l
 Use the carrier/label brand; Enter keeps the detected value.
-[?2004h[2KBrand/OEM on the physical label [Enter keeps: SIMVENDOR]
-[2K>
-[2KEnter: accept | Esc: Back
+[?2004h[2KEnter: accept | Esc: Back
+[2KBrand/OEM on the physical label [SIMVENDOR]: 
 [?2004l
-[?2004h[2KSave a log file
+[?2004h[2KArrows/Tab: focus | Enter: select | Esc: Back
 [2KYes [y] | > No [n] <
-[2KArrows/Tab: focus | Enter: select | Esc: Back
+[2KSave a log file [No]: 
 [?2004l
 [2mFile logging off; no saved recovery. Save the terminal buffer if needed.[0m
 
@@ -80,24 +79,23 @@ optional steps do not replace missing requirements.[0m
 [1;36m  System:    [0mThis bench is allowed; SAN parts use their specified system.
 [1;36m  Coverage:  [0mAll QO tests included; unavailable/skipped checks remain
              outstanding.
-[?2004h[2KAre all these work-order checks complete
+[?2004h[2KArrows/Tab: focus | Enter: select | Esc: Back
 [2KYes [y] | > No [n] <
-[2KArrows/Tab: focus | Enter: select | Esc: Back
+[2KAre all these work-order checks complete [No]: 
 [?2004l
 [2mWork order confirmed for this procedure.[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD[0m
 [1;31mErases existing partitions and data on this drive.[0m
-[1mOptions [o] | Details [d] | Change drive [c] | Help [h] | Quit [q][0m
-[?2004h[2KStart this procedure
+[?2004h[2KArrows/Tab: focus | Enter: select | Esc: stay here
 [2KYes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] |
 [2KQuit [q]
-[2KArrows/Tab: focus | Enter: select | Esc: stay here
+[2KStart this procedure [No]: 
 [?2004l
 Review remains open. Choose an action; nothing was approved.
-[?2004h[2KStart this procedure
+[?2004h[2KArrows/Tab: focus | Enter: select | Esc: stay here
 [2KYes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] |
 [2KQuit [q]
-[2KArrows/Tab: focus | Enter: select | Esc: stay here
+[2KStart this procedure [No]: 
 [?2004l
 
 [1;36mOptions[0m
@@ -106,12 +104,10 @@ Review remains open. Choose an action; nothing was approved.
 [1;36m   2  [0mRun behaviour                [1mpauses, timing and investigation[0m
 [1;36m   3  [0mDisplay and recording        [1mscreen, input and optional evidence file[0m
 [1;36m   a  [0mAdvanced                     [1mindividual steps and parameters[0m
-[1;36m   0  [0mBack to Review               [1mEnter[0m
-[?2004h[2KOption group
-[2K> Back [0] < | 1 [1] | 2 [2] | 3 [3] | Advanced
-[2KArrows/Tab: focus | Enter: select | Esc: Back[1A[1A[2KOption group
-[2K> Back [0] < | 1 [1] | 2 [2] | 3 [3] | Advanced
-[2KArrows/Tab: focus | Enter: select | Esc: Back
+[1;36m   0  [0m[1mBack to Review[0m
+[?2004h[2KArrows/Tab: focus | Enter: select | Esc: Back
+[2KOption group [Back]: [1A[2KArrows/Tab: focus | Enter: select | Esc: Back
+[2KOption group [Back]: 
 [?2004l
 
 [1;36mOptions > Test coverage[0m
@@ -121,12 +117,10 @@ Review remains open. Choose an action; nothing was approved.
 [1;36m   3  [0mTemporary partition          [1m1 GiB maximum[0m
 [1;36m   4  [0mFull reads / comparison      [1mread off; compare off[0m
 [1;36m   5  [0mIndividual steps             [1mselections and parameters[0m
-[1;36m   0  [0mBack to Options              [1mEnter[0m
-[?2004h[2KSetting
-[2K> Back [0] < | 1 [1] | 2 [2] | 3 [3] | 4 [4] | 5 [5]
-[2KArrows/Tab: focus | Enter: select | Esc: Back[1A[1A[2KSetting
-[2K> Back [0] < | 1 [1] | 2 [2] | 3 [3] | 4 [4] | 5 [5]
-[2KArrows/Tab: focus | Enter: select | Esc: Back
+[1;36m   0  [0m[1mBack to Options[0m
+[?2004h[2KArrows/Tab: focus | Enter: select | Esc: Back
+[2KSetting [Back]: [1A[2KArrows/Tab: focus | Enter: select | Esc: Back
+[2KSetting [Back]: 
 [?2004l
 
 [1;36mOptions[0m
@@ -135,21 +129,18 @@ Review remains open. Choose an action; nothing was approved.
 [1;36m   2  [0mRun behaviour                [1mpauses, timing and investigation[0m
 [1;36m   3  [0mDisplay and recording        [1mscreen, input and optional evidence file[0m
 [1;36m   a  [0mAdvanced                     [1mindividual steps and parameters[0m
-[1;36m   0  [0mBack to Review               [1mEnter[0m
-[?2004h[2KOption group
-[2K> Back [0] < | 1 [1] | 2 [2] | 3 [3] | Advanced
-[2KArrows/Tab: focus | Enter: select | Esc: Back[1A[1A[2KOption group
-[2KBack [0] | > 1 [1] < | 2 [2] | 3 [3] | Advanced
-[2KArrows/Tab: focus | Enter: select | Esc: Back
+[1;36m   0  [0m[1mBack to Review[0m
+[?2004h[2KArrows/Tab: focus | Enter: select | Esc: Back
+[2KOption group [Back]: [1A[2KArrows/Tab: focus | Enter: select | Esc: Back
+[2KOption group [Test coverage]: 
 [?2004l
 [2mPlan unchanged. Type plan to display it again.[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD[0m
 [1;31mErases existing partitions and data on this drive.[0m
-[1mOptions [o] | Details [d] | Change drive [c] | Help [h] | Quit [q][0m
-[?2004h[2KStart this procedure
+[?2004h[2KArrows/Tab: focus | Enter: select | Esc: stay here
 [2KYes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] |
 [2KQuit [q]
-[2KArrows/Tab: focus | Enter: select | Esc: stay here
+[2KStart this procedure [No]: 
 [?2004l
 
 [1;36mDetails[0m
@@ -159,23 +150,21 @@ Review remains open. Choose an action; nothing was approved.
 [1;36m   3  [0m[1mCollected identity and health[0m
 [1;36m   4  [0m[1mRequest a read-only recheck[0m
 [1;36m   5  [0m[1mReview available scoped exceptions[0m
-[1;36m   0  [0mBack to Review               [1mEnter[0m
-[?2004h[2KDetail
-[2K> Back [0] < | 1 [1] | 2 [2] | 3 [3] | 4 [4] | 5 [5]
-[2KArrows/Tab: focus | Enter: select | Esc: Back
+[1;36m   0  [0m[1mBack to Review[0m
+[?2004h[2KArrows/Tab: focus | Enter: select | Esc: Back
+[2KDetail [Back]: 
 [?2004l
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD[0m
 [1;31mErases existing partitions and data on this drive.[0m
-[1mOptions [o] | Details [d] | Change drive [c] | Help [h] | Quit [q][0m
-[?2004h[2KStart this procedure
+[?2004h[2KArrows/Tab: focus | Enter: select | Esc: stay here
 [2KYes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] |
 [2KQuit [q]
-[2KArrows/Tab: focus | Enter: select | Esc: stay here
+[2KStart this procedure [No]: 
 [?2004l
-No or Enter returns to the pending decision; no work starts.
-[?2004h[2KQuit this run?
+No returns to the pending decision; no work starts.
+[?2004h[2KArrows/Tab: focus | Enter: select | Esc: No
 [2KYes [y] | > No [n] <
-[2KArrows/Tab: focus | Enter: select | Esc: No
+[2KQuit this run? [No]: 
 [?2004l
 
 [1;33mResult[0m

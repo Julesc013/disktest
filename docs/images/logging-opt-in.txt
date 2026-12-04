@@ -1,7 +1,7 @@
 
-DISKTEST 0.9.0-rc.1 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.2 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-04 17:23:16 AEDT
+2026-12-04 22:45:34 AEDT
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 
 Select the physical drive
@@ -10,9 +10,10 @@ This compact list is a snapshot. Match the physical label; the selected drive is
 checked again before approval.
    1  /dev/sdz | 2 GiB             SIMULATED WORKSHOP HDD | sata
       ID: SIM-SATA-HDD | SYNTHETIC; no physical device access
-Device (path, number, or filter TEXT) [/dev/sdz]:1
+Path or row number | filter TEXT | list | refresh | Help [?] | Quit [q]
+Device [/dev/sdz]: 1
 
-[17:23:16] Checking identity, sector format, health and whether the drive is in
+[22:45:34] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -32,20 +33,22 @@ Selected drive
 Security/encryption configuration: unreported; no unlock, key change or erase is
 performed
 Check model and serial against the physical drive.
-Does this model and serial match your drive [Yes / No (Enter)]:yes
+Yes [y] | No [n]
+Does this model and serial match your drive [No]: yes
 
 Use the carrier/label brand; Enter keeps the detected value.
-Brand/OEM on the physical label [SIMVENDOR]:
+Brand/OEM on the physical label [SIMVENDOR]: 
 
-Save a log file [Yes / No (Enter)]:yes
+Yes [y] | No [n]
+Save a log file [No]: yes
 
 A new private UTF-8 file is required; existing files are never overwritten.
 Choose storage outside the disk being tested.
 Log destination
-[/workspace/scratch/5a88f8bffca5/disktest-gallery-final/SIMVENDOR_SIMULATED_WORK
-SHOP_HDD_SIM-SATA-HDD.log.txt]:/tmp/disktest-captures-gboqtzyv/logging-opt-in/synthetic-session.log.txt
+[/workspace/scratch/c636b71a5387/disktest-rc2-final-captures/SIMVENDOR_SIMULATED
+_WORKSHOP_HDD_SIM-SATA-HDD.log.txt]: /tmp/disktest-captures-j7rlcnnd/logging-opt-in/synthetic-session.log.txt
 
-  Log:       /tmp/disktest-captures-gboqtzyv/logging-opt-in/synthetic-session.lo
+  Log:       /tmp/disktest-captures-j7rlcnnd/logging-opt-in/synthetic-session.lo
              g.txt
   Log detail: debug (independent of the display)
 
@@ -80,17 +83,19 @@ Work-order check
   System:    This bench is allowed; SAN parts use their specified system.
   Coverage:  All QO tests included; unavailable/skipped checks remain
              outstanding.
-Are all these work-order checks complete [Yes / No (Enter)]:yes
+Yes [y] | No [n]
+Are all these work-order checks complete [No]: yes
 
 Work order confirmed for this procedure.
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
 Erases existing partitions and data on this drive.
-Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
-Start this procedure [Yes / No (Enter) / Options / Details / Change drive / Help
-/ Quit]:no
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q]
+Start this procedure [No]: no
 
-No or Enter returns to the pending decision; no work starts.
-Quit this run? [Yes / No (Enter)]:yes
+No returns to the pending decision; no work starts.
+Yes [y] | No [n]
+Quit this run? [No]: yes
 
 
 Result
@@ -100,6 +105,6 @@ Not started — you chose to quit
              executed.
   Next:      Run DiskTest again when ready. Review the same drive and approve
              the intended procedure.
-[17:23:16] Log saved and synchronized:
-           /tmp/disktest-captures-gboqtzyv/logging-opt-in/synthetic-session.log.
+[22:45:35] Log saved and synchronized:
+           /tmp/disktest-captures-j7rlcnnd/logging-opt-in/synthetic-session.log.
            txt

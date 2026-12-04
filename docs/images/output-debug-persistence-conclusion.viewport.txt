@@ -1,0 +1,50 @@
+Verified coverage and condition
+  Full zero write: not completed
+  Logical reads: 1,073,741,824 / 2,147,484,160 unique bytes
+  Internal tests: short fresh completion verified
+
+Health: before → after
+----------------------
+  Overall health: PASS → PASS
+  Temperature C: 32 → 32
+  ATA 5 raw: 0 → 0
+  ATA 187 raw: 0 → 0
+  ATA 197 raw: 0 → 0
+  ATA 198 raw: 0 → 0
+  ATA 199 raw: 0 → 0
+
+Stage results
+-------------
+COMPLETE baseline 0.0s Initial identity and health evidence
+COMPLETE short 0.0s Short internal self-test
+COMPLETE prepare 0.0s Temporary GPT and scratch partition
+COMPLETE front 0.0s Front sample write and comparison
+COMPLETE filesystem 0.0s Temporary ext4 creation and read-only check
+COMPLETE teardown 0.0s Required temporary metadata cleanup
+STOPPED zero 0.0s One full zero write with persistence
+NOT RUN long 0.0s Extended self-test if no full host pass completes
+NOT RUN post 0.0s Final health, coverage and conclusion
+[22:45:48] NOTE  Failure: Command failed with status 1: sg_sync /dev/sg77
+[22:45:48] NOTE  Review: Supplementary diagnostic unresolved: hdparm -I /dev/sdz
+[22:45:48] NOTE  Review: Diagnostic indicates a possible path/access fault;
+                 further workload is held: hdparm -I /dev/sdz
+[22:45:48] NOTE  Limitation: Investigation incomplete: Optional recovery
+                 allowance is exhausted
+F001 UNRESOLVED [path-or-media]: Native command failed
+F002 UNRESOLVED [path-or-media]: Additional report failed; checking a compatible
+alternative — Compatible report did not close the original failure
+[22:45:48] NOTE  An incomplete operation may have transferred additional bytes.
+                 Those bytes are not credited; partial changes have no automatic
+                 rollback.
+  Work order: checked by operator; technical result and company acceptance
+              remain distinct
+  Evidence:  File logging off; retained structured evidence can be saved
+             explicitly
+  Recovery:  Off; no saved recovery
+Coverage refers to exposed logical addresses. It does not certify future
+reliability, inaccessible media, sanitization or end-to-end protection tags.
+  Result:    Testing incomplete: connection needs attention
+  Next:      Check this drive's cable, power and controller using a known-good
+             isolated connection. Repeat the affected checks; a path error alone
+             does not identify failed media.
+

@@ -1,11 +1,12 @@
+      required work
+   2  Run behaviour: pauses, timing and
       investigation
    3  Display and recording: screen,
       input and optional evidence file
    a  Advanced: individual steps and
       parameters
-   0  Back to Review: Enter
-Option group [Back (Enter) / 1 / 2 / 3 /
-Advanced]:1
+   0  Back to Review
+Option group [Back]: 1
 
 
 Options > Test coverage
@@ -20,6 +21,5 @@ Options > Test coverage
    5  Final SSD discard: off
    6  Individual steps: selections and
       parameters
-   0  Back to Options: Enter
-Setting [Back (Enter) / 1 / 2 / 3 / 4 /
-5 / 6]:
+   0  Back to Options
+Setting [Back]: 

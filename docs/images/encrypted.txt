@@ -1,10 +1,10 @@
 
-DISKTEST 0.9.0-rc.1 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.2 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-04 17:23:35 AEDT
+2026-12-04 22:46:01 AEDT
 SYNTHETIC: Inactive LUKS container preserved; no metadata/payload/discard,
 permitted full read
-[17:23:35] Checking identity, sector format, health and whether the drive is in
+[22:46:01] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -54,9 +54,9 @@ Work order confirmed for this procedure.
 Available alternative: Full reads use the verified Flexible I/O Tester;
 engine/depth are printed in the exact command. A compiled async engine can still
 be unavailable on this kernel.
-[17:23:35] STEP  CMD [SYNTHETIC] fio --version
+[22:46:01] STEP  CMD [SYNTHETIC] fio --version
 fio-3.38
-[17:23:35] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[22:46:01] EXIT [SYNTHETIC] status=0 elapsed=0.001s
 
 Step 1 of 5 - Record starting health and supported native diagnostics.
 ----------------------------------------------------------------------
@@ -65,7 +65,7 @@ Initial SMART / health evidence
 -------------------------------
 Source: captured response from this earlier query:
 $ smartctl --json=o -x /dev/sdz
-Observation C2e16c520f538c949-000005 | captured 2026-12-04T06:23:35.370042+00:00
+Observation C5961a0ab64666cee-000005 | captured 2026-12-04T11:46:01.570764+00:00
 | complete
 smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
 === START OF INFORMATION SECTION ===
@@ -83,66 +83,66 @@ Native detail omitted from this display; no complete file log is active. Use
   Pending sectors: 0
   Offline uncorrectable: 0
   Interface CRC errors: 0
-[17:23:35] Collecting additional native reports; missing optional reports are
+[22:46:01] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output native. Its full
 command responses are retained when debug logging is enabled.
-[17:23:35] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
-[17:23:35] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[17:23:35] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[17:23:35] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[17:23:35] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[17:23:35] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[17:23:35] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[17:23:35] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[17:23:35] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+[22:46:01] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+[22:46:01] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[22:46:01] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[22:46:01] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[22:46:01] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[22:46:01] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[22:46:01] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[22:46:01] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[22:46:01] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
 Last logical block address=4194304
 Logical block length=512 bytes
 Exposed capacity=2147484160 bytes
-[17:23:35] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[17:23:35] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[17:23:35] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[17:23:35] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[17:23:35] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[17:23:35] OK  Stage 1/5 complete.
+[22:46:01] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[22:46:01] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[22:46:01] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[22:46:01] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[22:46:01] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[22:46:01] OK  Stage 1/5 complete.
 
 Step 2 of 5 - Run a short internal drive self-test and wait for a fresh result.
 -------------------------------------------------------------------------------
 short self-test wait: auto, at most 14400 seconds (4.0 hours); no usable device
 estimate. This is a maximum wait deadline, not an expected completion time.
-[17:23:35] STEP  CMD [SYNTHETIC] smartctl -t short /dev/sdz
+[22:46:01] STEP  CMD [SYNTHETIC] smartctl -t short /dev/sdz
 [SYNTHETIC] Device self-test command accepted; completion requires a fresh
 result.
-[17:23:35] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[22:46:01] EXIT [SYNTHETIC] status=0 elapsed=0.001s
 short self-test RUNNING; elapsed 0s; 10% complete; ETA unknown
-[17:23:35] Self-test result: Completed without error
+[22:46:01] Self-test result: Completed without error
 Captured self-test entry (structured native response): {"lifetime_hours": 1011,
 "num": 1, "remaining_percent": 0, "status": {"string": [line shortened]
 Native detail omitted from this display; no complete file log is active. Use
 --output native to show full reports.
-[17:23:35] OK  Fresh short self-test completed successfully after observed
+[22:46:01] OK  Fresh short self-test completed successfully after observed
                running state
-[17:23:35] OK  Stage 2/5 complete.
+[22:46:01] OK  Stage 2/5 complete.
 
 Step 3 of 5 - Read the entire exposed disk: 2 GiB (2,147,484,160 bytes).
 ------------------------------------------------------------------------
-[17:23:35] STEP  CMD [SYNTHETIC] fio --name=disktest --filename=/dev/sdz --ioengine=libaio --iodepth=8 --numjobs=1 --thread=1 --direct=1 --offset=0 --size=2147483648 --bs=1048576 --rw=read --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --readonly --verify=0 --status-interval=10
-[17:23:35] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[22:46:01] STEP  CMD [SYNTHETIC] fio --name=disktest --filename=/dev/sdz --ioengine=libaio --iodepth=8 --numjobs=1 --thread=1 --direct=1 --offset=0 --size=2147483648 --bs=1048576 --rw=read --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --readonly --verify=0 --status-interval=10
+[22:46:01] EXIT [SYNTHETIC] status=0 elapsed=0.001s
 fio job: disktest; reported error code: 0
 read: 2,147,483,648 bytes; 2,048 completed I/Os
 write: 0 bytes
 Verification verdict uses the checked error code and exact planned read/write
 byte counts.
-[17:23:35] STEP  CMD [SYNTHETIC] fio --name=disktest --filename=/dev/sdz --ioengine=libaio --iodepth=8 --numjobs=1 --thread=1 --direct=1 --offset=2147483648 --size=512 --bs=512 --rw=read --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --readonly --verify=0 --status-interval=10
-[17:23:35] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[22:46:01] STEP  CMD [SYNTHETIC] fio --name=disktest --filename=/dev/sdz --ioengine=libaio --iodepth=8 --numjobs=1 --thread=1 --direct=1 --offset=2147483648 --size=512 --bs=512 --rw=read --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --readonly --verify=0 --status-interval=10
+[22:46:01] EXIT [SYNTHETIC] status=0 elapsed=0.001s
 fio job: disktest; reported error code: 0
 read: 512 bytes; 1 completed I/Os
 write: 0 bytes
 Verification verdict uses the checked error code and exact planned read/write
 byte counts.
-[17:23:35] OK  Exact direct-read coverage: 2147484160 bytes
-[17:23:35] OK  Stage 3/5 complete.
+[22:46:01] OK  Exact direct-read coverage: 2147484160 bytes
+[22:46:01] OK  Stage 3/5 complete.
 Extended self-test not needed: a full host pass completed.
 
 Step 5 of 5 - Check final health and errors; report completed coverage and
@@ -153,7 +153,7 @@ Final SMART / health evidence
 -----------------------------
 Source: captured response from this earlier query:
 $ smartctl --json=o -x /dev/sdz
-Observation C2e16c520f538c949-000023 | captured 2026-12-04T06:23:35.416103+00:00
+Observation C5961a0ab64666cee-000023 | captured 2026-12-04T11:46:01.611621+00:00
 | complete
 smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
 === START OF INFORMATION SECTION ===
@@ -171,30 +171,30 @@ Native detail omitted from this display; no complete file log is active. Use
   Pending sectors: 0
   Offline uncorrectable: 0
   Interface CRC errors: 0
-[17:23:35] Health comparison: no new issue found in the checked fields
-[17:23:35] Collecting additional native reports; missing optional reports are
+[22:46:01] Health comparison: no new issue found in the checked fields
+[22:46:01] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output native. Its full
 command responses are retained when debug logging is enabled.
-[17:23:35] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
-[17:23:35] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[17:23:35] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[17:23:35] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[17:23:35] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[17:23:35] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[17:23:35] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[17:23:35] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[17:23:35] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+[22:46:01] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+[22:46:01] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[22:46:01] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[22:46:01] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[22:46:01] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[22:46:01] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[22:46:01] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[22:46:01] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[22:46:01] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
 Last logical block address=4194304
 Logical block length=512 bytes
 Exposed capacity=2147484160 bytes
-[17:23:35] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[17:23:35] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[17:23:35] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[17:23:35] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[17:23:35] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[17:23:35] OK  Stage 5/5 complete.
+[22:46:01] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[22:46:01] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[22:46:01] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[22:46:01] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[22:46:01] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[22:46:01] OK  Stage 5/5 complete.
 
 Result
 ------------
@@ -220,25 +220,16 @@ Completed work
 --------------
   Device:    /dev/sdz | SYNTHETIC SIMULATION
   Identity:  SIMULATED WORKSHOP SSD | SIM-ENCRYPTED-LAYOUT
-  Procedure: SSD procedure - limited coverage
   Steps:     4 complete / 5 planned; 1 not needed | elapsed 0.1s
   Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
                (including discovery). Firmware/device active time is not
                measured by this sum.
   Temperature guard: off — temperatures recorded; no thermal pauses/stops
   Temperature: peak observed 32.0C across 6 readings; 0.0s cooling wait
-  Still required: Temporary ext4 creation and read-only check; Front sample
-                  write and comparison; Temporary GPT and scratch partition;
-                  Tail sample write and comparison; Required temporary metadata
-                  cleanup
 Verified coverage and condition
   Full zero write: not required by this procedure
   Logical reads: 2,147,484,160 / 2,147,484,160 unique bytes
-  Full readback: full logical read complete; original byte values were not
-                 compared
-  Payload:   0 unique bytes written; 0 compared; 0 persisted
   Internal tests: short fresh completion verified
-  Final state: unchanged / not established
 
 Health: before → after
 ----------------------
@@ -252,7 +243,8 @@ NOT NEEDED long 0.0s Extended self-test if no full host pass completes
 4 stages completed; --output native shows individual stage timings.
   Work order: checked by operator; technical result and company acceptance
               remain distinct
-  Evidence:  Logging off; save the terminal buffer if required
+  Evidence:  File logging off; retained structured evidence can be saved
+             explicitly
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.

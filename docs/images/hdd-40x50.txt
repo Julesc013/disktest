@@ -1,8 +1,8 @@
 
-DISKTEST 0.9.0-rc.1 | SIMULATION - no
+DISKTEST 0.9.0-rc.2 | SIMULATION - no
 real device access
 ----------------------------------------
-2026-12-04 17:22:21 AEDT
+2026-12-04 22:44:38 AEDT
 SYNTHETIC: 512e ATA/SATA HDD; metadata,
 sample, one full zero write
 
@@ -15,10 +15,11 @@ is checked again before approval.
       WORKSHOP HDD | sata
       ID: SIM-SATA-HDD | SYNTHETIC; no
       physical device access
-Device (path, number, or filter TEXT)
-[/dev/sdz]:1
+Path or row number | filter TEXT | list
+| refresh | Help [?] | Quit [q]
+Device [/dev/sdz]: 1
 
-[17:22:21] Checking identity, sector
+[22:44:38] Checking identity, sector
   format, health and whether the drive
   is in use...
 
@@ -45,15 +46,17 @@ unreported; no unlock, key change or
 erase is performed
 Check model and serial against the
 physical drive.
+Yes [y] | No [n]
 Does this model and serial match your
-drive [Yes / No (Enter)]:yes
+drive [No]: yes
 
 Use the carrier/label brand; Enter keeps
 the detected value.
 Brand/OEM on the physical label
-[SIMVENDOR]:
+[SIMVENDOR]: 
 
-Save a log file [Yes / No (Enter)]:no
+Yes [y] | No [n]
+Save a log file [No]: no
 
 File logging off; no saved recovery.
 Save the terminal buffer if needed.
@@ -113,19 +116,19 @@ Work-order check
   Coverage:  All QO tests included;
   unavailable/skipped checks remain
   outstanding.
+Yes [y] | No [n]
 Are all these work-order checks complete
-[Yes / No (Enter)]:yes
+[No]: yes
 
 Work order confirmed for this procedure.
   Target:    /dev/sdz | SIMULATED
   WORKSHOP HDD | SIM-SATA-HDD
 Erases existing partitions and data on
 this drive.
-Options [o] | Details [d] | Change drive
-[c] | Help [h] | Quit [q]
-Start this procedure [Yes / No (Enter) /
-Options / Details / Change drive / Help
-/ Quit]:options
+Yes [y] | No [n] | Options [o] | Details
+[d] | Change drive [c] | Help [h] | Quit
+[q]
+Start this procedure [No]: options
 
 
 Options
@@ -138,9 +141,8 @@ Options
       input and optional evidence file
    a  Advanced: individual steps and
       parameters
-   0  Back to Review: Enter
-Option group [Back (Enter) / 1 / 2 / 3 /
-Advanced]:1
+   0  Back to Review
+Option group [Back]: 1
 
 
 Options > Test coverage
@@ -154,9 +156,8 @@ Options > Test coverage
       compare off
    5  Individual steps: selections and
       parameters
-   0  Back to Options: Enter
-Setting [Back (Enter) / 1 / 2 / 3 / 4 /
-5]:0
+   0  Back to Options
+Setting [Back]: 0
 
 
 Options
@@ -169,9 +170,8 @@ Options
       input and optional evidence file
    a  Advanced: individual steps and
       parameters
-   0  Back to Review: Enter
-Option group [Back (Enter) / 1 / 2 / 3 /
-Advanced]:0
+   0  Back to Review
+Option group [Back]: 0
 
 Plan unchanged. Type plan to display it
 again.
@@ -179,15 +179,15 @@ again.
   WORKSHOP HDD | SIM-SATA-HDD
 Erases existing partitions and data on
 this drive.
-Options [o] | Details [d] | Change drive
-[c] | Help [h] | Quit [q]
-Start this procedure [Yes / No (Enter) /
-Options / Details / Change drive / Help
-/ Quit]:no
+Yes [y] | No [n] | Options [o] | Details
+[d] | Change drive [c] | Help [h] | Quit
+[q]
+Start this procedure [No]: no
 
-No or Enter returns to the pending
-decision; no work starts.
-Quit this run? [Yes / No (Enter)]:yes
+No returns to the pending decision; no
+work starts.
+Yes [y] | No [n]
+Quit this run? [No]: yes
 
 
 Result

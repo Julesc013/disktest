@@ -1,14 +1,15 @@
-# DiskTest 0.9 candidate terminal gallery
+# DiskTest 0.9.0 RC 2 terminal gallery
 
 These are screenshots of **actual DiskTest processes using synthetic hardware**.
 They are rendered from captured terminal bytes, not illustrative layouts. No
 physical drive was qualified by these sessions.
 
-The retained **0.9.0-rc.1** matrix contains **65 sessions, 157 images and 494 prompt
-frames**: 64 candidate sessions and one separately identified authentic 0.8.1
-comparison. It was captured on 4 December 2026 and is included in release source
-`257e718aa019cae839d88c14adf098da449c8e70`. The candidate runtime SHA-256 is
-`ce840803ca88d1757f99c7f19de1782fc64bf2d0396de3d81032a0d0a5d61d42`.
+The **0.9.0-rc.2** matrix contains **75 sessions, 181 images and 566 prompt
+frames**: 74 candidate sessions and one separately identified authentic 0.8.1
+comparison. Every current image and transcript was regenerated on 4 December
+2026 from the frozen [RC2 runtime](https://github.com/Julesc013/disktest/commit/0c11302e5b3f078a3a1f39de3083af4147153bbe).
+Its SHA-256 is
+`13d0681c807627d29d5c6b451ff1ba04b4b43f02c069164e7301db27922b4feb`.
 
 The [capture manifest](images/startup-manifest.json) binds each executable and
 generator, arguments, terminal dimensions, responses, complete transcripts,
@@ -18,17 +19,27 @@ for its recorded 0.8.5 source and image hashes; its 129-image inspection claim d
 not apply to these regenerated candidate images. The [original 0.8.5 guide](https://github.com/Julesc013/disktest/blob/v0.8.5/docs/TERMINAL_GALLERY.md)
 retains that earlier presentation and its measurements.
 
-A further review on 4 December 2026 inspected eight current images: the
+A further review on 4 December 2026 inspected 15 current images: the
 [60-column Review](images/keyboard-60x24-start.png) and
 [Details](images/keyboard-60x24-details.png),
 [light-theme](images/keyboard-light-80x24-settings.png) and
 [no-colour Options](images/keyboard-no-color-80x24-settings.png),
 [40-column settings](images/settings-40x24.png) and
 [scoped continuation](images/diagnostic-exception-narrow-exception.png),
-[completed HDD result](images/hdd-80x50-conclusion.png) and
-[persistence failure](images/persistence-error-conclusion.png). This review found
-the target, destructive warning, default No, navigation and result limitations
-readable in those views. It is a representative visual inspection, not a claim
+[completed HDD result](images/hdd-80x50-conclusion.png),
+[line-mode retry](images/prompt-retries-line-options-retry.png) and
+[keyboard retry](images/prompt-retries-keyboard-settings-retry.png),
+[stage pause](images/step-pauses-step-pause.png),
+[temperature input](images/settings-controls-temperature.png), and persistence
+failure at [readable](images/output-readable-persistence-conclusion.png),
+[normal](images/output-normal-persistence-conclusion.png),
+[native](images/output-native-persistence-conclusion.png) and
+[debug](images/output-debug-persistence-conclusion.png) output levels. This
+review found the target, destructive warning, default No, complete available
+actions, short questions, input guidance and result limitations readable in
+those views. Invalid-input retries retain the visible menu without repeating
+its rows, and keyboard brackets reflect the action Enter will select. It is a
+representative visual inspection, not a claim
 that every candidate image was freshly inspected or that an unfamiliar operator
 completed these tasks without help. The current
 [qualification status](0.9.0/QUALIFICATION-STATUS.md) keeps physical and operator
@@ -44,10 +55,16 @@ and recording**, plus **Advanced**. Each nested view names its parent. `0`, the
 default Back choice or Escape returns one level; Escape at root Review stays
 there. Choosing an entry changes that setting or opens its focused submenu.
 
-Keyboard mode uses arrows/Tab to focus and Enter to select, with letter/number
-shortcuts visible. Line mode shows the same actions with the Enter default
-spelled out. Binary questions retain **Yes / No**. Changing drive ends the old
-target session and requires fresh discovery and approval.
+Choices appear once, immediately above the short question or in the numbered
+menu already on screen. The question contains only its label and the Enter
+action in brackets, such as `Start this procedure [No]:` or
+`Option group [Back]:`. Binary questions retain separate **Yes [y]** and **No [n]** choices.
+
+Keyboard mode puts the arrows/Tab/Enter/Escape help before the choices. Moving
+focus changes the bracketed action to the one Enter will select; typing stays
+on the question line. Line mode shows the same short question and default.
+Changing drive ends the old target session and requires fresh discovery and
+approval.
 
 ![Review at 60 columns](images/keyboard-60x24-start.png)
 
@@ -78,9 +95,10 @@ the revised scope **Adds** or **Omits**, its retained **Result** limitation, the
 displayed scope. There is no second risk acknowledgement, typed target phrase or
 later Start prompt for the same accepted continuation.
 
-**No, `n` or Enter grants no approval and opens “Quit this run?”** Quit also defaults
-to No: No or Enter returns to the pending decision. Repeated Enter neither starts
-work nor quits the session. The explicit `limited` action keeps the original
+**No or `n` grants no approval and opens “Quit this run?”** Accepting the initial
+`[No]` default has the same effect. Quit also begins at `[No]`; accepting that
+default returns to the pending decision. Repeated Enter without moving focus
+neither starts work nor quits the session. The explicit `limited` action keeps the original
 permitted scope and asks its ordinary Start question; it is not the meaning of No.
 
 Missing required health evidence still prevents qualification after permitted
@@ -105,7 +123,9 @@ through this interface.
 Ctrl+C at a question opens the interruption controls without approving work.
 The captured Ctrl+C journey returns to Start after Enter declines quit, then
 quits only after an explicit Yes. Completed-stage pauses are **off by default**;
-when enabled, they ask for Enter to continue the approved plan, not another Yes.
+when enabled, they show the completed stage, **Continue [Enter] / Back [b] /
+Quit [q]**, then `Next action [Continue]:`. Accepting the initial Continue default
+resumes the already approved plan; Back returns to review and Quit retains its separate default-No decision.
 
 A validated prior-run record shows the matching drive, age, interrupted stage
 and earlier stop reason. Accepting it restores settings for a **fresh procedure**,
@@ -204,6 +224,29 @@ preserves already-emitted cells and does not reproduce terminal-specific history
 reflow; earlier lines can therefore be cropped in the resize viewport. Complete
 printable and ANSI transcripts remain available.
 
+## Invalid input and display detail
+
+A mistyped action leaves the same decision pending. A short warning precedes the
+visible choices or the next question for the existing numbered menu. The menu
+rows are retained once; invalid input does not approve work or redraw a second
+copy of every row.
+
+| Input mode | Actual retry views |
+| --- | --- |
+| Line | [Review](images/prompt-retries-line-start-retry.png), [Options](images/prompt-retries-line-options-retry.png), [test-coverage setting](images/prompt-retries-line-settings-retry.png) |
+| Keyboard | [Review](images/prompt-retries-keyboard-start-retry.png), [Options](images/prompt-retries-keyboard-options-retry.png), [test-coverage setting](images/prompt-retries-keyboard-settings-retry.png) |
+
+The same prompt choices and safe defaults appear at every display level. The
+failure captures retain the persistence fault and incomplete coverage; changing
+display detail cannot convert that failure into completed work.
+
+| Output level | Startup and settings | Persistence failure |
+| --- | --- | --- |
+| Readable | [Settings](images/output-readable-settings.png), [Review](images/output-readable-start.png) | [Result](images/output-readable-persistence-conclusion.png) |
+| Normal | [Settings](images/output-normal-settings.png), [Review](images/output-normal-start.png) | [Result](images/output-normal-persistence-conclusion.png) |
+| Native | [Settings](images/output-native-settings.png), [Review](images/output-native-start.png) | [Result](images/output-native-persistence-conclusion.png) |
+| Debug | [Settings](images/output-debug-settings.png), [Review](images/output-debug-start.png) | [Result](images/output-debug-persistence-conclusion.png) |
+
 ## Measured normal-output length
 
 These measurements come from the current manifest and retained printable
@@ -213,19 +256,19 @@ optional-logging question:
 | Session | Emitted lines | Prompts |
 | --- | ---: | ---: |
 | Authentic 0.8.1 HDD | 94 | 6 |
-| Candidate 0.9.0-rc.1 HDD | 82 | 6 |
-| Candidate 0.9.0-rc.1 SSD | 86 | 6 |
+| Candidate 0.9.0-rc.2 HDD | 86 | 6 |
+| Candidate 0.9.0-rc.2 SSD | 90 | 6 |
 
-The candidate HDD startup emits 12 fewer lines than the recorded 0.8.1 comparison
+The candidate HDD startup emits 8 fewer lines than the recorded 0.8.1 comparison
 while retaining six decisions. This is a comparison of those two fixed journeys;
 it is not a claim of reduced output against 0.8.5. Complete successful candidate
 synthetic runs in normal output measure:
 
 | Session | Full printable transcript lines |
 | --- | ---: |
-| HDD, 60-column terminal | 446 |
+| HDD, 60-column terminal | 441 |
 | HDD, 80-column terminal | 381 |
-| SSD, 80-column terminal | 408 |
+| SSD, 80-column terminal | 407 |
 | HDD, 100-column terminal | 360 |
 
 These are measurements of the retained journeys, not a universal scrollback
@@ -250,6 +293,7 @@ python3 -B tools/verify_release08.py --root . --output evidence/capture-verifica
 ```
 
 The verifier rejects stale source/generator hashes, altered transcripts or images,
-misbound viewports and missing gallery coverage. Historical screenshots are
+misbound viewports, unlisted stale images and missing gallery coverage, including
+validation retries and all four output levels. Historical screenshots are
 identified separately from current-source screenshots. Retain the full transcript
 when a viewport starts partway through a longer section.

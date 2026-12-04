@@ -1,19 +1,19 @@
-   0  Back to Review               Enter
-Detail
-> Back [0] < | 1 [1] | 2 [2] | 3 [3] | 4 [4] | 5 [5]
+   4  Request a read-only recheck
+   5  Review available scoped exceptions
+   0  Back to Review
 Arrows/Tab: focus | Enter: select | Esc: Back
+Detail [Back]: 
 
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
 Erases existing partitions and data on this drive.
-Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
-Start this procedure
-Yes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
 Arrows/Tab: focus | Enter: select | Esc: stay here
+Yes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
+Start this procedure [No]: 
 
-No or Enter returns to the pending decision; no work starts.
-Quit this run?
-Yes [y] | > No [n] <
+No returns to the pending decision; no work starts.
 Arrows/Tab: focus | Enter: select | Esc: No
+Yes [y] | > No [n] <
+Quit this run? [No]: 
 
 
 Result

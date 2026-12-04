@@ -1,20 +1,19 @@
+             repeated.
+
+Completed work
+--------------
+  Device:    /dev/sdz | SYNTHETIC SIMULATION
+  Identity:  SIMULATED WORKSHOP SSD | SIM-CANCEL
   Steps:     7 complete / 10 planned | elapsed 0.1s
   Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
                (including discovery). Firmware/device active time is not
                measured by this sum.
   Temperature guard: off — temperatures recorded; no thermal pauses/stops
   Temperature: peak observed 32.0C across 12 readings; 0.0s cooling wait
-  Still required: Final health, coverage and conclusion; One full logical read
 Verified coverage and condition
   Full zero write: not required by this procedure
   Logical reads: 2,146,435,584 / 2,147,484,160 unique bytes
-  Full readback: not established
-  Payload:   2,146,435,584 unique bytes written; 2,146,435,584 compared;
-             2,146,435,584 persisted
   Internal tests: short fresh completion verified
-  Final state: unpartitioned; verified tail sample payload remains; no
-               sanitization claim; interrupted operation: partial changes
-               possible; no rollback
 
 Health: before → after
 ----------------------
@@ -28,18 +27,19 @@ INTERRUPTED read 0.0s One full logical read
 NOT RUN long 0.0s Extended self-test if no full host pass completes
 NOT RUN post 0.0s Final health, coverage and conclusion
 7 stages completed; --output native shows individual stage timings.
-[17:23:41] NOTE  Failure: Command stopped or deadline reached; its stage is
+[22:46:07] NOTE  Failure: Command stopped or deadline reached; its stage is
                  incomplete
-[17:23:41] NOTE  Limitation: Investigation incomplete: Optional recovery
+[22:46:07] NOTE  Limitation: Investigation incomplete: Optional recovery
                  allowance is exhausted
 F001 UNRESOLVED [operator]: Command stopped or deadline reached; its stage is
 incomplete
-[17:23:41] NOTE  An incomplete operation may have transferred additional bytes.
+[22:46:07] NOTE  An incomplete operation may have transferred additional bytes.
                  Those bytes are not credited; partial changes have no automatic
                  rollback.
   Work order: checked by operator; technical result and company acceptance
               remain distinct
-  Evidence:  Logging off; save the terminal buffer if required
+  Evidence:  File logging off; retained structured evidence can be saved
+             explicitly
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.

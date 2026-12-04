@@ -45,6 +45,6 @@ Repeated identity/use/health discovery is additional read-only work. --output
 debug shows those commands and their machine responses too.
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
 Erases existing partitions and data on this drive.
-Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
-Start this procedure [Yes / No (Enter) / Options / Details / Change drive / Help
-/ Quit]:
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q]
+Start this procedure [No]: 

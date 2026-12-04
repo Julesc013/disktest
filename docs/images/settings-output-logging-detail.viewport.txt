@@ -1,50 +1,50 @@
-/ Quit]:options
-
-
 Options
 ------------
    1  Test coverage                tests, ranges and required work
    2  Run behaviour                pauses, timing and investigation
    3  Display and recording        screen, input and optional evidence file
    a  Advanced                     individual steps and parameters
-   0  Back to Review               Enter
-Option group [Back (Enter) / 1 / 2 / 3 / Advanced]:3
+   0  Back to Review
+Option group [Back]: 3
 
 
 Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Recording                    on:
-                                   /tmp/disktest-captures-gboqtzyv/settings-outp
+                                   /tmp/disktest-captures-j7rlcnnd/settings-outp
                                    ut/synthetic-session.log.txt
    3  Log detail                   debug
    4  Progress display             auto
    5  Terminal colour              auto
    6  Input mode                   line
    7  Qualification report         off; explicit retained-evidence export
-   0  Back to Options              Enter
-Setting [Back (Enter) / 1 / 2 / 3 / 4 / 5 / 6 / 7]:1
+   0  Back to Options
+Setting [Back]: 1
 
-Display detail [Readable / Normal (Enter) / Native / Debug]:?
+Readable | Normal | Native | Debug
+Display detail [Normal]: ?
 
 readable: summaries; normal: bounded native excerpts and test results, up to 100
 columns; native: full human reports; debug: raw JSON and repeated probes. Log
 detail is independent. back cancels this edit.
-Display detail [Readable / Normal (Enter) / Native / Debug]:normal
+Readable | Normal | Native | Debug
+Display detail [Normal]: normal
 
 
 Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Recording                    on:
-                                   /tmp/disktest-captures-gboqtzyv/settings-outp
+                                   /tmp/disktest-captures-j7rlcnnd/settings-outp
                                    ut/synthetic-session.log.txt
    3  Log detail                   debug
    4  Progress display             auto
    5  Terminal colour              auto
    6  Input mode                   line
    7  Qualification report         off; explicit retained-evidence export
-   0  Back to Options              Enter
-Setting [Back (Enter) / 1 / 2 / 3 / 4 / 5 / 6 / 7]:3
+   0  Back to Options
+Setting [Back]: 3
 
-Log detail [Readable / Normal / Native / Debug (Enter)]:
+Readable | Normal | Native | Debug
+Log detail [Debug]: 

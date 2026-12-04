@@ -1,7 +1,7 @@
 
-[1;36mDISKTEST 0.9.0-rc.1 | SIMULATION - no real device access[0m
+[1;36mDISKTEST 0.9.0-rc.2 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-04 17:22:53 AEDT[0m
+[2m2026-12-04 22:45:12 AEDT[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 
 [1;36mSelect the physical drive[0m
@@ -10,9 +10,10 @@ This compact list is a snapshot. Match the physical label; the selected drive is
 checked again before approval.
 [1;36m   1  [0m/dev/sdz | 2 GiB             [1mSIMULATED WORKSHOP HDD | sata[0m
       ID: SIM-SATA-HDD | SYNTHETIC; no physical device access
-[1;36mDevice (path, number, or filter TEXT) [/dev/sdz]:[0m1
+[1mPath or row number | filter TEXT | list | refresh | Help [?] | Quit [q][0m
+[1;36mDevice [/dev/sdz]: [0m1
 
-[2m[17:22:53] [0mChecking identity, sector format, health and whether the drive is in
+[2m[22:45:12] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -32,12 +33,14 @@ checked again before approval.
 [1mSecurity/encryption configuration: unreported; no unlock, key change or erase is
 performed[0m
 Check model and serial against the physical drive.
-[1;36mDoes this model and serial match your drive [Yes / No (Enter)]:[0myes
+[1mYes [y] | No [n][0m
+[1;36mDoes this model and serial match your drive [No]: [0myes
 
 Use the carrier/label brand; Enter keeps the detected value.
-[1;36mBrand/OEM on the physical label [SIMVENDOR]:[0m
+[1;36mBrand/OEM on the physical label [SIMVENDOR]: [0m
 
-[1;36mSave a log file [Yes / No (Enter)]:[0mno
+[1mYes [y] | No [n][0m
+[1;36mSave a log file [No]: [0mno
 
 [2mFile logging off; no saved recovery. Save the terminal buffer if needed.[0m
 
@@ -72,14 +75,15 @@ optional steps do not replace missing requirements.[0m
 [1;36m  System:    [0mThis bench is allowed; SAN parts use their specified system.
 [1;36m  Coverage:  [0mAll QO tests included; unavailable/skipped checks remain
              outstanding.
-[1;36mAre all these work-order checks complete [Yes / No (Enter)]:[0myes
+[1mYes [y] | No [n][0m
+[1;36mAre all these work-order checks complete [No]: [0myes
 
 [2mWork order confirmed for this procedure.[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD[0m
 [1;31mErases existing partitions and data on this drive.[0m
-[1mOptions [o] | Details [d] | Change drive [c] | Help [h] | Quit [q][0m
-[1;36mStart this procedure [Yes / No (Enter) / Options / Details / Change drive / Help
-/ Quit]:[0moptions
+[1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q][0m
+[1;36mStart this procedure [No]: [0moptions
 
 
 [1;36mOptions[0m
@@ -88,8 +92,8 @@ optional steps do not replace missing requirements.[0m
 [1;36m   2  [0mRun behaviour                [1mpauses, timing and investigation[0m
 [1;36m   3  [0mDisplay and recording        [1mscreen, input and optional evidence file[0m
 [1;36m   a  [0mAdvanced                     [1mindividual steps and parameters[0m
-[1;36m   0  [0mBack to Review               [1mEnter[0m
-[1;36mOption group [Back (Enter) / 1 / 2 / 3 / Advanced]:[0m2
+[1;36m   0  [0m[1mBack to Review[0m
+[1;36mOption group [Back]: [0m2
 
 
 [1;36mOptions > Run behaviour[0m
@@ -98,138 +102,11 @@ optional steps do not replace missing requirements.[0m
 [1;36m   2  [0mTiming / deadlines           [1mwaits, polling and diagnostic limits[0m
 [1;36m   3  [0mAutomatic investigation      [1mauto[0m
 [1;36m   4  [0mTemperature safeguards       [1moff[0m
-[1;36m   0  [0mBack to Options              [1mEnter[0m
-[1;36mSetting [Back (Enter) / 1 / 2 / 3 / 4]:[0m1
+[1;36m   0  [0m[1mBack to Options[0m
+[1;36mSetting [Back]: [0m1
 
-[1;36mPause after every completed stage [Yes / No (Enter)]:[0m
-
-
-[1;36mOptions > Run behaviour[0m
-[2m-----------------------[0m
-[1;36m   1  [0mPause after stages           [1moff[0m
-[1;36m   2  [0mTiming / deadlines           [1mwaits, polling and diagnostic limits[0m
-[1;36m   3  [0mAutomatic investigation      [1mauto[0m
-[1;36m   4  [0mTemperature safeguards       [1moff[0m
-[1;36m   0  [0mBack to Options              [1mEnter[0m
-[1;36mSetting [Back (Enter) / 1 / 2 / 3 / 4]:[0m2
-
-
-[1;36mOptions > Run behaviour > Timing[0m
-[2m--------------------------------[0m
-[1;36m   1  [0mWorkload deadline            [1mauto[0m
-[1;36m   2  [0mSelf-test wait               [1mauto[0m
-[1;36m   3  [0mSelf-test polling            [1m30 s[0m
-[1;36m   4  [0mStatus updates               [1m15 s[0m
-[1;36m   5  [0mTarget/use checks            [1m15 s[0m
-[1;36m   6  [0mNo-progress timeout          [1m300 s[0m
-[1;36m   7  [0mDiagnostic retries           [1m2[0m
-[1;36m   0  [0mBack to Options > Run behaviour  [1mEnter[0m
-[1;36mAdvanced setting [Back (Enter) / 1 / 2 / 3 / 4 / 5 / 6 / 7]:[0m1
-
-[1;36mWorkload deadline seconds (0 = automatic) [0.0]:[0m
-
-
-[1;36mOptions > Run behaviour > Timing[0m
-[2m--------------------------------[0m
-[1;36m   1  [0mWorkload deadline            [1mauto[0m
-[1;36m   2  [0mSelf-test wait               [1mauto[0m
-[1;36m   3  [0mSelf-test polling            [1m30 s[0m
-[1;36m   4  [0mStatus updates               [1m15 s[0m
-[1;36m   5  [0mTarget/use checks            [1m15 s[0m
-[1;36m   6  [0mNo-progress timeout          [1m300 s[0m
-[1;36m   7  [0mDiagnostic retries           [1m2[0m
-[1;36m   0  [0mBack to Options > Run behaviour  [1mEnter[0m
-[1;36mAdvanced setting [Back (Enter) / 1 / 2 / 3 / 4 / 5 / 6 / 7]:[0m2
-
-[1;36mSelf-test wait limit (auto or seconds) [auto]:[0m
-
-
-[1;36mOptions > Run behaviour > Timing[0m
-[2m--------------------------------[0m
-[1;36m   1  [0mWorkload deadline            [1mauto[0m
-[1;36m   2  [0mSelf-test wait               [1mauto[0m
-[1;36m   3  [0mSelf-test polling            [1m30 s[0m
-[1;36m   4  [0mStatus updates               [1m15 s[0m
-[1;36m   5  [0mTarget/use checks            [1m15 s[0m
-[1;36m   6  [0mNo-progress timeout          [1m300 s[0m
-[1;36m   7  [0mDiagnostic retries           [1m2[0m
-[1;36m   0  [0mBack to Options > Run behaviour  [1mEnter[0m
-[1;36mAdvanced setting [Back (Enter) / 1 / 2 / 3 / 4 / 5 / 6 / 7]:[0m3
-
-[1;36mSelf-test polling interval seconds [30.0]:[0m
-
-
-[1;36mOptions > Run behaviour > Timing[0m
-[2m--------------------------------[0m
-[1;36m   1  [0mWorkload deadline            [1mauto[0m
-[1;36m   2  [0mSelf-test wait               [1mauto[0m
-[1;36m   3  [0mSelf-test polling            [1m30 s[0m
-[1;36m   4  [0mStatus updates               [1m15 s[0m
-[1;36m   5  [0mTarget/use checks            [1m15 s[0m
-[1;36m   6  [0mNo-progress timeout          [1m300 s[0m
-[1;36m   7  [0mDiagnostic retries           [1m2[0m
-[1;36m   0  [0mBack to Options > Run behaviour  [1mEnter[0m
-[1;36mAdvanced setting [Back (Enter) / 1 / 2 / 3 / 4 / 5 / 6 / 7]:[0m4
-
-[1;36mProgress/status interval seconds [15.0]:[0m
-
-
-[1;36mOptions > Run behaviour > Timing[0m
-[2m--------------------------------[0m
-[1;36m   1  [0mWorkload deadline            [1mauto[0m
-[1;36m   2  [0mSelf-test wait               [1mauto[0m
-[1;36m   3  [0mSelf-test polling            [1m30 s[0m
-[1;36m   4  [0mStatus updates               [1m15 s[0m
-[1;36m   5  [0mTarget/use checks            [1m15 s[0m
-[1;36m   6  [0mNo-progress timeout          [1m300 s[0m
-[1;36m   7  [0mDiagnostic retries           [1m2[0m
-[1;36m   0  [0mBack to Options > Run behaviour  [1mEnter[0m
-[1;36mAdvanced setting [Back (Enter) / 1 / 2 / 3 / 4 / 5 / 6 / 7]:[0m5
-
-[1;36mTarget observation interval seconds (1..60) [15.0]:[0m
-
-
-[1;36mOptions > Run behaviour > Timing[0m
-[2m--------------------------------[0m
-[1;36m   1  [0mWorkload deadline            [1mauto[0m
-[1;36m   2  [0mSelf-test wait               [1mauto[0m
-[1;36m   3  [0mSelf-test polling            [1m30 s[0m
-[1;36m   4  [0mStatus updates               [1m15 s[0m
-[1;36m   5  [0mTarget/use checks            [1m15 s[0m
-[1;36m   6  [0mNo-progress timeout          [1m300 s[0m
-[1;36m   7  [0mDiagnostic retries           [1m2[0m
-[1;36m   0  [0mBack to Options > Run behaviour  [1mEnter[0m
-[1;36mAdvanced setting [Back (Enter) / 1 / 2 / 3 / 4 / 5 / 6 / 7]:[0m6
-
-[1;36mNo byte progress limit seconds (0 disables) [300.0]:[0m
-
-
-[1;36mOptions > Run behaviour > Timing[0m
-[2m--------------------------------[0m
-[1;36m   1  [0mWorkload deadline            [1mauto[0m
-[1;36m   2  [0mSelf-test wait               [1mauto[0m
-[1;36m   3  [0mSelf-test polling            [1m30 s[0m
-[1;36m   4  [0mStatus updates               [1m15 s[0m
-[1;36m   5  [0mTarget/use checks            [1m15 s[0m
-[1;36m   6  [0mNo-progress timeout          [1m300 s[0m
-[1;36m   7  [0mDiagnostic retries           [1m2[0m
-[1;36m   0  [0mBack to Options > Run behaviour  [1mEnter[0m
-[1;36mAdvanced setting [Back (Enter) / 1 / 2 / 3 / 4 / 5 / 6 / 7]:[0m7
-
-[1;36mAdditional read-only diagnostic attempts [2]:[0m
-
-
-[1;36mOptions > Run behaviour > Timing[0m
-[2m--------------------------------[0m
-[1;36m   1  [0mWorkload deadline            [1mauto[0m
-[1;36m   2  [0mSelf-test wait               [1mauto[0m
-[1;36m   3  [0mSelf-test polling            [1m30 s[0m
-[1;36m   4  [0mStatus updates               [1m15 s[0m
-[1;36m   5  [0mTarget/use checks            [1m15 s[0m
-[1;36m   6  [0mNo-progress timeout          [1m300 s[0m
-[1;36m   7  [0mDiagnostic retries           [1m2[0m
-[1;36m   0  [0mBack to Options > Run behaviour  [1mEnter[0m
-[1;36mAdvanced setting [Back (Enter) / 1 / 2 / 3 / 4 / 5 / 6 / 7]:[0m0
+[1mYes [y] | No [n][0m
+[1;36mPause after every completed stage [No]: [0m
 
 
 [1;36mOptions > Run behaviour[0m
@@ -238,10 +115,130 @@ optional steps do not replace missing requirements.[0m
 [1;36m   2  [0mTiming / deadlines           [1mwaits, polling and diagnostic limits[0m
 [1;36m   3  [0mAutomatic investigation      [1mauto[0m
 [1;36m   4  [0mTemperature safeguards       [1moff[0m
-[1;36m   0  [0mBack to Options              [1mEnter[0m
-[1;36mSetting [Back (Enter) / 1 / 2 / 3 / 4]:[0m3
+[1;36m   0  [0m[1mBack to Options[0m
+[1;36mSetting [Back]: [0m2
 
-[1;36mRead-only investigation after a failure [Auto (Enter) / Ask / Stop]:[0m
+
+[1;36mOptions > Run behaviour > Timing[0m
+[2m--------------------------------[0m
+[1;36m   1  [0mWorkload deadline            [1mauto[0m
+[1;36m   2  [0mSelf-test wait               [1mauto[0m
+[1;36m   3  [0mSelf-test polling            [1m30 s[0m
+[1;36m   4  [0mStatus updates               [1m15 s[0m
+[1;36m   5  [0mTarget/use checks            [1m15 s[0m
+[1;36m   6  [0mNo-progress timeout          [1m300 s[0m
+[1;36m   7  [0mDiagnostic retries           [1m2[0m
+[1;36m   0  [0m[1mBack to Options > Run behaviour[0m
+[1;36mAdvanced setting [Back]: [0m1
+
+[2mInput: 0 = automatic[0m
+[1;36mWorkload deadline seconds [0.0]: [0m
+
+
+[1;36mOptions > Run behaviour > Timing[0m
+[2m--------------------------------[0m
+[1;36m   1  [0mWorkload deadline            [1mauto[0m
+[1;36m   2  [0mSelf-test wait               [1mauto[0m
+[1;36m   3  [0mSelf-test polling            [1m30 s[0m
+[1;36m   4  [0mStatus updates               [1m15 s[0m
+[1;36m   5  [0mTarget/use checks            [1m15 s[0m
+[1;36m   6  [0mNo-progress timeout          [1m300 s[0m
+[1;36m   7  [0mDiagnostic retries           [1m2[0m
+[1;36m   0  [0m[1mBack to Options > Run behaviour[0m
+[1;36mAdvanced setting [Back]: [0m2
+
+[2mInput: auto or seconds[0m
+[1;36mSelf-test wait limit [auto]: [0m
+
+
+[1;36mOptions > Run behaviour > Timing[0m
+[2m--------------------------------[0m
+[1;36m   1  [0mWorkload deadline            [1mauto[0m
+[1;36m   2  [0mSelf-test wait               [1mauto[0m
+[1;36m   3  [0mSelf-test polling            [1m30 s[0m
+[1;36m   4  [0mStatus updates               [1m15 s[0m
+[1;36m   5  [0mTarget/use checks            [1m15 s[0m
+[1;36m   6  [0mNo-progress timeout          [1m300 s[0m
+[1;36m   7  [0mDiagnostic retries           [1m2[0m
+[1;36m   0  [0m[1mBack to Options > Run behaviour[0m
+[1;36mAdvanced setting [Back]: [0m3
+
+[1;36mSelf-test polling interval seconds [30.0]: [0m
+
+
+[1;36mOptions > Run behaviour > Timing[0m
+[2m--------------------------------[0m
+[1;36m   1  [0mWorkload deadline            [1mauto[0m
+[1;36m   2  [0mSelf-test wait               [1mauto[0m
+[1;36m   3  [0mSelf-test polling            [1m30 s[0m
+[1;36m   4  [0mStatus updates               [1m15 s[0m
+[1;36m   5  [0mTarget/use checks            [1m15 s[0m
+[1;36m   6  [0mNo-progress timeout          [1m300 s[0m
+[1;36m   7  [0mDiagnostic retries           [1m2[0m
+[1;36m   0  [0m[1mBack to Options > Run behaviour[0m
+[1;36mAdvanced setting [Back]: [0m4
+
+[1;36mProgress/status interval seconds [15.0]: [0m
+
+
+[1;36mOptions > Run behaviour > Timing[0m
+[2m--------------------------------[0m
+[1;36m   1  [0mWorkload deadline            [1mauto[0m
+[1;36m   2  [0mSelf-test wait               [1mauto[0m
+[1;36m   3  [0mSelf-test polling            [1m30 s[0m
+[1;36m   4  [0mStatus updates               [1m15 s[0m
+[1;36m   5  [0mTarget/use checks            [1m15 s[0m
+[1;36m   6  [0mNo-progress timeout          [1m300 s[0m
+[1;36m   7  [0mDiagnostic retries           [1m2[0m
+[1;36m   0  [0m[1mBack to Options > Run behaviour[0m
+[1;36mAdvanced setting [Back]: [0m5
+
+[2mInput: 1..60[0m
+[1;36mTarget observation interval seconds [15.0]: [0m
+
+
+[1;36mOptions > Run behaviour > Timing[0m
+[2m--------------------------------[0m
+[1;36m   1  [0mWorkload deadline            [1mauto[0m
+[1;36m   2  [0mSelf-test wait               [1mauto[0m
+[1;36m   3  [0mSelf-test polling            [1m30 s[0m
+[1;36m   4  [0mStatus updates               [1m15 s[0m
+[1;36m   5  [0mTarget/use checks            [1m15 s[0m
+[1;36m   6  [0mNo-progress timeout          [1m300 s[0m
+[1;36m   7  [0mDiagnostic retries           [1m2[0m
+[1;36m   0  [0m[1mBack to Options > Run behaviour[0m
+[1;36mAdvanced setting [Back]: [0m6
+
+[2mInput: 0 disables[0m
+[1;36mNo byte progress limit seconds [300.0]: [0m
+
+
+[1;36mOptions > Run behaviour > Timing[0m
+[2m--------------------------------[0m
+[1;36m   1  [0mWorkload deadline            [1mauto[0m
+[1;36m   2  [0mSelf-test wait               [1mauto[0m
+[1;36m   3  [0mSelf-test polling            [1m30 s[0m
+[1;36m   4  [0mStatus updates               [1m15 s[0m
+[1;36m   5  [0mTarget/use checks            [1m15 s[0m
+[1;36m   6  [0mNo-progress timeout          [1m300 s[0m
+[1;36m   7  [0mDiagnostic retries           [1m2[0m
+[1;36m   0  [0m[1mBack to Options > Run behaviour[0m
+[1;36mAdvanced setting [Back]: [0m7
+
+[1;36mAdditional read-only diagnostic attempts [2]: [0m
+
+
+[1;36mOptions > Run behaviour > Timing[0m
+[2m--------------------------------[0m
+[1;36m   1  [0mWorkload deadline            [1mauto[0m
+[1;36m   2  [0mSelf-test wait               [1mauto[0m
+[1;36m   3  [0mSelf-test polling            [1m30 s[0m
+[1;36m   4  [0mStatus updates               [1m15 s[0m
+[1;36m   5  [0mTarget/use checks            [1m15 s[0m
+[1;36m   6  [0mNo-progress timeout          [1m300 s[0m
+[1;36m   7  [0mDiagnostic retries           [1m2[0m
+[1;36m   0  [0m[1mBack to Options > Run behaviour[0m
+[1;36mAdvanced setting [Back]: [0m0
 
 
 [1;36mOptions > Run behaviour[0m
@@ -250,10 +247,11 @@ optional steps do not replace missing requirements.[0m
 [1;36m   2  [0mTiming / deadlines           [1mwaits, polling and diagnostic limits[0m
 [1;36m   3  [0mAutomatic investigation      [1mauto[0m
 [1;36m   4  [0mTemperature safeguards       [1moff[0m
-[1;36m   0  [0mBack to Options              [1mEnter[0m
-[1;36mSetting [Back (Enter) / 1 / 2 / 3 / 4]:[0m4
+[1;36m   0  [0m[1mBack to Options[0m
+[1;36mSetting [Back]: [0m3
 
-[1;36mTemperature safeguards (off, auto, or Celsius) [off]:[0m
+[1mAuto | Ask | Stop[0m
+[1;36mRead-only investigation after a failure [Auto]: [0m
 
 
 [1;36mOptions > Run behaviour[0m
@@ -262,8 +260,21 @@ optional steps do not replace missing requirements.[0m
 [1;36m   2  [0mTiming / deadlines           [1mwaits, polling and diagnostic limits[0m
 [1;36m   3  [0mAutomatic investigation      [1mauto[0m
 [1;36m   4  [0mTemperature safeguards       [1moff[0m
-[1;36m   0  [0mBack to Options              [1mEnter[0m
-[1;36mSetting [Back (Enter) / 1 / 2 / 3 / 4]:[0m0
+[1;36m   0  [0m[1mBack to Options[0m
+[1;36mSetting [Back]: [0m4
+
+[2mInput: off, auto, or Celsius[0m
+[1;36mTemperature safeguards [off]: [0m
+
+
+[1;36mOptions > Run behaviour[0m
+[2m-----------------------[0m
+[1;36m   1  [0mPause after stages           [1moff[0m
+[1;36m   2  [0mTiming / deadlines           [1mwaits, polling and diagnostic limits[0m
+[1;36m   3  [0mAutomatic investigation      [1mauto[0m
+[1;36m   4  [0mTemperature safeguards       [1moff[0m
+[1;36m   0  [0m[1mBack to Options[0m
+[1;36mSetting [Back]: [0m0
 
 
 [1;36mOptions[0m
@@ -272,18 +283,19 @@ optional steps do not replace missing requirements.[0m
 [1;36m   2  [0mRun behaviour                [1mpauses, timing and investigation[0m
 [1;36m   3  [0mDisplay and recording        [1mscreen, input and optional evidence file[0m
 [1;36m   a  [0mAdvanced                     [1mindividual steps and parameters[0m
-[1;36m   0  [0mBack to Review               [1mEnter[0m
-[1;36mOption group [Back (Enter) / 1 / 2 / 3 / Advanced]:[0m0
+[1;36m   0  [0m[1mBack to Review[0m
+[1;36mOption group [Back]: [0m0
 
 [2mPlan unchanged. Type plan to display it again.[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD[0m
 [1;31mErases existing partitions and data on this drive.[0m
-[1mOptions [o] | Details [d] | Change drive [c] | Help [h] | Quit [q][0m
-[1;36mStart this procedure [Yes / No (Enter) / Options / Details / Change drive / Help
-/ Quit]:[0mno
+[1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q][0m
+[1;36mStart this procedure [No]: [0mno
 
-No or Enter returns to the pending decision; no work starts.
-[1;36mQuit this run? [Yes / No (Enter)]:[0myes
+No returns to the pending decision; no work starts.
+[1mYes [y] | No [n][0m
+[1;36mQuit this run? [No]: [0myes
 
 
 [1;33mResult[0m

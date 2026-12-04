@@ -1,3 +1,16 @@
+   1  Workload deadline            auto
+   2  Self-test wait               auto
+   3  Self-test polling            30 s
+   4  Status updates               15 s
+   5  Target/use checks            15 s
+   6  No-progress timeout          300 s
+   7  Diagnostic retries           2
+   0  Back to Options > Run behaviour
+Advanced setting [Back]: 7
+
+Additional read-only diagnostic attempts [2]: 
+
+
 Options > Run behaviour > Timing
 --------------------------------
    1  Workload deadline            auto
@@ -7,23 +20,8 @@ Options > Run behaviour > Timing
    5  Target/use checks            15 s
    6  No-progress timeout          300 s
    7  Diagnostic retries           2
-   0  Back to Options > Run behaviour  Enter
-Advanced setting [Back (Enter) / 1 / 2 / 3 / 4 / 5 / 6 / 7]:7
-
-Additional read-only diagnostic attempts [2]:
-
-
-Options > Run behaviour > Timing
---------------------------------
-   1  Workload deadline            auto
-   2  Self-test wait               auto
-   3  Self-test polling            30 s
-   4  Status updates               15 s
-   5  Target/use checks            15 s
-   6  No-progress timeout          300 s
-   7  Diagnostic retries           2
-   0  Back to Options > Run behaviour  Enter
-Advanced setting [Back (Enter) / 1 / 2 / 3 / 4 / 5 / 6 / 7]:0
+   0  Back to Options > Run behaviour
+Advanced setting [Back]: 0
 
 
 Options > Run behaviour
@@ -32,10 +30,11 @@ Options > Run behaviour
    2  Timing / deadlines           waits, polling and diagnostic limits
    3  Automatic investigation      auto
    4  Temperature safeguards       off
-   0  Back to Options              Enter
-Setting [Back (Enter) / 1 / 2 / 3 / 4]:3
+   0  Back to Options
+Setting [Back]: 3
 
-Read-only investigation after a failure [Auto (Enter) / Ask / Stop]:
+Auto | Ask | Stop
+Read-only investigation after a failure [Auto]: 
 
 
 Options > Run behaviour
@@ -44,7 +43,8 @@ Options > Run behaviour
    2  Timing / deadlines           waits, polling and diagnostic limits
    3  Automatic investigation      auto
    4  Temperature safeguards       off
-   0  Back to Options              Enter
-Setting [Back (Enter) / 1 / 2 / 3 / 4]:4
+   0  Back to Options
+Setting [Back]: 4
 
-Temperature safeguards (off, auto, or Celsius) [off]:
+Input: off, auto, or Celsius
+Temperature safeguards [off]: 

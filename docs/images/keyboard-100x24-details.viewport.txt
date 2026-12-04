@@ -1,14 +1,15 @@
-Option group
-Back [0] | > 1 [1] < | 2 [2] | 3 [3] | Advanced
+   3  Display and recording        screen, input and optional evidence file
+   a  Advanced                     individual steps and parameters
+   0  Back to Review
 Arrows/Tab: focus | Enter: select | Esc: Back
+Option group [Test coverage]: 
 
 Plan unchanged. Type plan to display it again.
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
 Erases existing partitions and data on this drive.
-Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
-Start this procedure
-Yes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
 Arrows/Tab: focus | Enter: select | Esc: stay here
+Yes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
+Start this procedure [No]: 
 
 
 Details
@@ -18,7 +19,6 @@ Details
    3  Collected identity and health
    4  Request a read-only recheck
    5  Review available scoped exceptions
-   0  Back to Review               Enter
-Detail
-> Back [0] < | 1 [1] | 2 [2] | 3 [3] | 4 [4] | 5 [5]
+   0  Back to Review
 Arrows/Tab: focus | Enter: select | Esc: Back
+Detail [Back]: 

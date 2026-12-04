@@ -1,3 +1,6 @@
+  Still required: none in this assessed procedure
+  Next:      Use a test system with a validated native 8192-byte logical-sector
+             backend. Match the physical part and intended system before
              testing; preserve the current sector format and protection
              information.
 
@@ -5,7 +8,6 @@ Completed work
 --------------
   Device:    /dev/sg77 | SYNTHETIC SIMULATION
   Identity:  SIMULATED WORKSHOP HDD | SIM-SCSI-8K-NATIVE
-  Procedure: Diagnostic information only
   Steps:     2 complete / 2 planned | elapsed 0.0s
   Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
                (including discovery). Firmware/device active time is not
@@ -15,10 +17,7 @@ Completed work
 Verified coverage and condition
   Full zero write: not required by this procedure
   Logical reads: 0 / 2,147,491,840 unique bytes
-  Full readback: not selected; a zero write does not prove readback
-  Payload:   0 unique bytes written; 0 compared; 0 persisted
   Internal tests: no fresh successful completion credited
-  Final state: unchanged / not established
 
 Health: before → after
 ----------------------
@@ -29,16 +28,17 @@ Other reported counters unchanged. Existing defects remain findings below.
 Stage results
 -------------
 2 stages completed; --output native shows individual stage timings.
-[17:23:34] NOTE  Limitation: This logical block exceeds the host page size and
+[22:46:00] NOTE  Limitation: This logical block exceeds the host page size and
                  has no independently verified Linux block geometry; collect
                  native diagnostics for a specialist route
-[17:23:34] NOTE  Limitation: Endpoint is generic, not an established ordinary
+[22:46:00] NOTE  Limitation: Endpoint is generic, not an established ordinary
                  disk data endpoint
-[17:23:34] NOTE  Limitation: Native capacity is not exposed by this simulated
+[22:46:00] NOTE  Limitation: Native capacity is not exposed by this simulated
                  Linux SCSI block route
   Work order: checked by operator; technical result and company acceptance
               remain distinct
-  Evidence:  Logging off; save the terminal buffer if required
+  Evidence:  File logging off; retained structured evidence can be saved
+             explicitly
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.

@@ -1,7 +1,7 @@
 
-DISKTEST 0.9.0-rc.1 | SIMULATION - no re
+DISKTEST 0.9.0-rc.2 | SIMULATION - no re
 ----------------------------------------
-2026-12-04 17:23:20 AEDT
+2026-12-04 22:45:38 AEDT
 SYNTHETIC: 512e ATA/SATA HDD; metadata, 
 
 Select the physical drive
@@ -10,10 +10,10 @@ This compact list is a snapshot. Match t
 checked again before approval.
    1  /dev/sdz | 2 GiB             SIMUL
       ID: SIM-SATA-HDD | SYNTHETIC; no p
-Device (path, number, or filter TEXT) [/
-1
+Path or row number | filter TEXT | list 
+Device [/dev/sdz]: 1
 
-[17:23:20] Checking identity, sector
+[22:45:38] Checking identity, sector
   format, health and whether the drive
   is in use...
 
@@ -40,9 +40,9 @@ unreported; no unlock, key change or
 erase is performed
 Check model and serial against the
 physical drive.
+Yes [y] | No [n]
 Does this model and serial match your
-drive [Yes / No (Enter)]:
-
+drive [No]: 
 
 
 

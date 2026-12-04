@@ -1,4 +1,4 @@
-Save a log file [Yes / No (Enter)]:no
+Save a log file [No]: no
 
 File logging off; no saved recovery.
 Save the terminal buffer if needed.

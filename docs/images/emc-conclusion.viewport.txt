@@ -1,6 +1,8 @@
+
+Completed work
+--------------
   Device:    /dev/sg77 | SYNTHETIC SIMULATION
   Identity:  EMC VNX SIMULATION | SIM-EMC-520
-  Procedure: Diagnostic information only
   Continue on: Identify the exact array family and compatible fixture
 Match carrier TLA, marketing part, enclosure, platform and current OE
 compatibility before insertion.
@@ -15,10 +17,7 @@ independent protection.
 Verified coverage and condition
   Full zero write: not required by this procedure
   Logical reads: 0 / 2,147,484,040 unique bytes
-  Full readback: not selected; a zero write does not prove readback
-  Payload:   0 unique bytes written; 0 compared; 0 persisted
   Internal tests: no fresh successful completion credited
-  Final state: unchanged / not established
 
 Health: before → after
 ----------------------
@@ -29,17 +28,18 @@ Other reported counters unchanged. Existing defects remain findings below.
 Stage results
 -------------
 2 stages completed; --output native shows individual stage timings.
-[17:23:30] NOTE  Limitation: Workshop OEM restriction: emc
-[17:23:30] NOTE  Limitation: Logical data length 520 B is not supported by these
+[22:45:56] NOTE  Limitation: Workshop OEM restriction: emc
+[22:45:56] NOTE  Limitation: Logical data length 520 B is not supported by these
                  ordinary Linux I/O backends; collect native capacity/protection
                  evidence without converting format
-[17:23:30] NOTE  Limitation: Endpoint is generic, not an established ordinary
+[22:45:56] NOTE  Limitation: Endpoint is generic, not an established ordinary
                  disk data endpoint
-[17:23:30] NOTE  Limitation: Synthetic generic endpoint has no established
+[22:45:56] NOTE  Limitation: Synthetic generic endpoint has no established
                  ordinary block-data target
   Work order: checked by operator; technical result and company acceptance
               remain distinct
-  Evidence:  Logging off; save the terminal buffer if required
+  Evidence:  File logging off; retained structured evidence can be saved
+             explicitly
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.

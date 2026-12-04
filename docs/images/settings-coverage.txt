@@ -1,7 +1,7 @@
 
-DISKTEST 0.9.0-rc.1 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.2 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-04 17:22:50 AEDT
+2026-12-04 22:45:10 AEDT
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 
 Select the physical drive
@@ -10,9 +10,10 @@ This compact list is a snapshot. Match the physical label; the selected drive is
 checked again before approval.
    1  /dev/sdz | 2 GiB             SIMULATED WORKSHOP HDD | sata
       ID: SIM-SATA-HDD | SYNTHETIC; no physical device access
-Device (path, number, or filter TEXT) [/dev/sdz]:1
+Path or row number | filter TEXT | list | refresh | Help [?] | Quit [q]
+Device [/dev/sdz]: 1
 
-[17:22:51] Checking identity, sector format, health and whether the drive is in
+[22:45:10] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -32,12 +33,14 @@ Selected drive
 Security/encryption configuration: unreported; no unlock, key change or erase is
 performed
 Check model and serial against the physical drive.
-Does this model and serial match your drive [Yes / No (Enter)]:yes
+Yes [y] | No [n]
+Does this model and serial match your drive [No]: yes
 
 Use the carrier/label brand; Enter keeps the detected value.
-Brand/OEM on the physical label [SIMVENDOR]:
+Brand/OEM on the physical label [SIMVENDOR]: 
 
-Save a log file [Yes / No (Enter)]:no
+Yes [y] | No [n]
+Save a log file [No]: no
 
 File logging off; no saved recovery. Save the terminal buffer if needed.
 
@@ -72,14 +75,15 @@ Work-order check
   System:    This bench is allowed; SAN parts use their specified system.
   Coverage:  All QO tests included; unavailable/skipped checks remain
              outstanding.
-Are all these work-order checks complete [Yes / No (Enter)]:yes
+Yes [y] | No [n]
+Are all these work-order checks complete [No]: yes
 
 Work order confirmed for this procedure.
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
 Erases existing partitions and data on this drive.
-Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
-Start this procedure [Yes / No (Enter) / Options / Details / Change drive / Help
-/ Quit]:options
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q]
+Start this procedure [No]: options
 
 
 Options
@@ -88,8 +92,8 @@ Options
    2  Run behaviour                pauses, timing and investigation
    3  Display and recording        screen, input and optional evidence file
    a  Advanced                     individual steps and parameters
-   0  Back to Review               Enter
-Option group [Back (Enter) / 1 / 2 / 3 / Advanced]:1
+   0  Back to Review
+Option group [Back]: 1
 
 
 Options > Test coverage
@@ -99,10 +103,11 @@ Options > Test coverage
    3  Temporary partition          1 GiB maximum
    4  Full reads / comparison      read off; compare off
    5  Individual steps             selections and parameters
-   0  Back to Options              Enter
-Setting [Back (Enter) / 1 / 2 / 3 / 4 / 5]:1
+   0  Back to Options
+Setting [Back]: 1
 
-Drive self-tests [Short (Enter) / Long / Both / None]:
+Short | Long | Both | None
+Drive self-tests [Short]: 
 
 
 Options > Test coverage
@@ -112,11 +117,11 @@ Options > Test coverage
    3  Temporary partition          1 GiB maximum
    4  Full reads / comparison      read off; compare off
    5  Individual steps             selections and parameters
-   0  Back to Options              Enter
-Setting [Back (Enter) / 1 / 2 / 3 / 4 / 5]:2
+   0  Back to Options
+Setting [Back]: 2
 
 Actual ranges are bounded by the evaluated device geometry.
-Maximum bytes per verified sample [1073741824]:
+Maximum bytes per verified sample [1073741824]: 
 
 
 Options > Test coverage
@@ -126,11 +131,11 @@ Options > Test coverage
    3  Temporary partition          1 GiB maximum
    4  Full reads / comparison      read off; compare off
    5  Individual steps             selections and parameters
-   0  Back to Options              Enter
-Setting [Back (Enter) / 1 / 2 / 3 / 4 / 5]:3
+   0  Back to Options
+Setting [Back]: 3
 
 Existing partitions and data are still erased by metadata preparation.
-Maximum temporary partition size [1073741824]:
+Maximum temporary partition size [1073741824]: 
 
 
 Options > Test coverage
@@ -140,14 +145,16 @@ Options > Test coverage
    3  Temporary partition          1 GiB maximum
    4  Full reads / comparison      read off; compare off
    5  Individual steps             selections and parameters
-   0  Back to Options              Enter
-Setting [Back (Enter) / 1 / 2 / 3 / 4 / 5]:4
+   0  Back to Options
+Setting [Back]: 4
 
 The current procedure's required work stays required. This preference can add a
 complete read pass.
-Require an additional full logical read [Yes / No (Enter)]:
+Yes [y] | No [n]
+Require an additional full logical read [No]: 
 
-Add full zero readback/comparison [Yes / No (Enter)]:
+Yes [y] | No [n]
+Add full zero readback/comparison [No]: 
 
 
 Options > Test coverage
@@ -157,8 +164,8 @@ Options > Test coverage
    3  Temporary partition          1 GiB maximum
    4  Full reads / comparison      read off; compare off
    5  Individual steps             selections and parameters
-   0  Back to Options              Enter
-Setting [Back (Enter) / 1 / 2 / 3 / 4 / 5]:5
+   0  Back to Options
+Setting [Back]: 5
 
 Omitting required work never removes the evidence requirement.
 
@@ -180,17 +187,16 @@ Options > Test coverage > Individual steps
 13. ON Final health, coverage and conclusion *
 14. OFF Approved local SCSI detach
 * Required evidence. Turning a required test off leaves HOLD INCOMPLETE.
-   0  Back to Options > Test coverage  Enter
-Step number, or done [Back (Enter) / 1 / 2 / 3 / 4 / 5 / 6 / 7 / 8 / 9 / 10 / 11
-/ 12 / 13 / 14 / Done]:2
+   0  Back to Options > Test coverage
+Step [Back]: 2
 
 auto follows this drive's procedure. off omits the test but does not erase its
 required evidence. Dependencies are updated in the plan.
-short selection [Auto (Enter) / On / Off]:auto
+Auto | On | Off
+short selection [Auto]: auto
 
-Parameters: selftest_timeout, poll_seconds
-Parameter to adjust, or done [Selftest timeout / Poll seconds / Back (Enter) /
-Done]:0
+selftest_timeout | poll_seconds | Back [0]
+Parameter to adjust [Back]: 0
 
 
 Options > Test coverage > Individual steps
@@ -211,9 +217,8 @@ Options > Test coverage > Individual steps
 13. ON Final health, coverage and conclusion *
 14. OFF Approved local SCSI detach
 * Required evidence. Turning a required test off leaves HOLD INCOMPLETE.
-   0  Back to Options > Test coverage  Enter
-Step number, or done [Back (Enter) / 1 / 2 / 3 / 4 / 5 / 6 / 7 / 8 / 9 / 10 / 11
-/ 12 / 13 / 14 / Done]:0
+   0  Back to Options > Test coverage
+Step [Back]: 0
 
 Procedure changed. Review the updated plan and work-order checks before
 starting.
@@ -225,8 +230,8 @@ Options > Test coverage
    3  Temporary partition          1 GiB maximum
    4  Full reads / comparison      read off; compare off
    5  Individual steps             selections and parameters
-   0  Back to Options              Enter
-Setting [Back (Enter) / 1 / 2 / 3 / 4 / 5]:0
+   0  Back to Options
+Setting [Back]: 0
 
 
 Options
@@ -235,8 +240,8 @@ Options
    2  Run behaviour                pauses, timing and investigation
    3  Display and recording        screen, input and optional evidence file
    a  Advanced                     individual steps and parameters
-   0  Back to Review               Enter
-Option group [Back (Enter) / 1 / 2 / 3 / Advanced]:0
+   0  Back to Review
+Option group [Back]: 0
 
 
 Procedure for this drive
@@ -270,17 +275,19 @@ Work-order check
   System:    This bench is allowed; SAN parts use their specified system.
   Coverage:  All QO tests included; unavailable/skipped checks remain
              outstanding.
-Are all these work-order checks complete [Yes / No (Enter)]:yes
+Yes [y] | No [n]
+Are all these work-order checks complete [No]: yes
 
 Work order confirmed for this procedure.
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
 Erases existing partitions and data on this drive.
-Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
-Start this procedure [Yes / No (Enter) / Options / Details / Change drive / Help
-/ Quit]:no
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q]
+Start this procedure [No]: no
 
-No or Enter returns to the pending decision; no work starts.
-Quit this run? [Yes / No (Enter)]:yes
+No returns to the pending decision; no work starts.
+Yes [y] | No [n]
+Quit this run? [No]: yes
 
 
 Result

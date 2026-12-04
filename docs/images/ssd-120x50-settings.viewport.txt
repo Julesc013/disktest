@@ -1,4 +1,3 @@
-5. * Required: Temporary ext4 creation and read-only check
 6. * Required: Required temporary metadata cleanup
 7. * Required: Tail sample write and comparison
 8. * Required: One full logical read
@@ -19,13 +18,14 @@ Work-order check
   Part:      Drive/carrier and compatibility match the order.
   System:    This bench is allowed; SAN parts use their specified system.
   Coverage:  All QO tests included; unavailable/skipped checks remain outstanding.
-Are all these work-order checks complete [Yes / No (Enter)]:yes
+Yes [y] | No [n]
+Are all these work-order checks complete [No]: yes
 
 Work order confirmed for this procedure.
   Target:    /dev/sdz | SIMULATED WORKSHOP SSD | SIM-SATA-SSD
 Erases existing partitions and data on this drive.
-Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
-Start this procedure [Yes / No (Enter) / Options / Details / Change drive / Help / Quit]:options
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
+Start this procedure [No]: options
 
 
 Options
@@ -34,8 +34,8 @@ Options
    2  Run behaviour                pauses, timing and investigation
    3  Display and recording        screen, input and optional evidence file
    a  Advanced                     individual steps and parameters
-   0  Back to Review               Enter
-Option group [Back (Enter) / 1 / 2 / 3 / Advanced]:1
+   0  Back to Review
+Option group [Back]: 1
 
 
 Options > Test coverage
@@ -46,5 +46,5 @@ Options > Test coverage
    4  Full-read performance        required read; engine auto; depth auto
    5  Final SSD discard            off
    6  Individual steps             selections and parameters
-   0  Back to Options              Enter
-Setting [Back (Enter) / 1 / 2 / 3 / 4 / 5 / 6]:
+   0  Back to Options
+Setting [Back]: 

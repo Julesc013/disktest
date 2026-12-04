@@ -1,7 +1,7 @@
 
-DISKTEST 0.9.0-rc.1 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.2 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-04 17:22:55 AEDT
+2026-12-04 22:45:14 AEDT
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 
 Select the physical drive
@@ -10,9 +10,10 @@ This compact list is a snapshot. Match the physical label; the selected drive is
 checked again before approval.
    1  /dev/sdz | 2 GiB             SIMULATED WORKSHOP HDD | sata
       ID: SIM-SATA-HDD | SYNTHETIC; no physical device access
-Device (path, number, or filter TEXT) [/dev/sdz]:1
+Path or row number | filter TEXT | list | refresh | Help [?] | Quit [q]
+Device [/dev/sdz]: 1
 
-[17:22:55] Checking identity, sector format, health and whether the drive is in
+[22:45:14] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -32,20 +33,22 @@ Selected drive
 Security/encryption configuration: unreported; no unlock, key change or erase is
 performed
 Check model and serial against the physical drive.
-Does this model and serial match your drive [Yes / No (Enter)]:yes
+Yes [y] | No [n]
+Does this model and serial match your drive [No]: yes
 
 Use the carrier/label brand; Enter keeps the detected value.
-Brand/OEM on the physical label [SIMVENDOR]:
+Brand/OEM on the physical label [SIMVENDOR]: 
 
-Save a log file [Yes / No (Enter)]:yes
+Yes [y] | No [n]
+Save a log file [No]: yes
 
 A new private UTF-8 file is required; existing files are never overwritten.
 Choose storage outside the disk being tested.
 Log destination
-[/workspace/scratch/5a88f8bffca5/disktest-gallery-final/SIMVENDOR_SIMULATED_WORK
-SHOP_HDD_SIM-SATA-HDD.log.txt]:/tmp/disktest-captures-gboqtzyv/settings-output/synthetic-session.log.txt
+[/workspace/scratch/c636b71a5387/disktest-rc2-final-captures/SIMVENDOR_SIMULATED
+_WORKSHOP_HDD_SIM-SATA-HDD.log.txt]: /tmp/disktest-captures-j7rlcnnd/settings-output/synthetic-session.log.txt
 
-  Log:       /tmp/disktest-captures-gboqtzyv/settings-output/synthetic-session.l
+  Log:       /tmp/disktest-captures-j7rlcnnd/settings-output/synthetic-session.l
              og.txt
   Log detail: debug (independent of the display)
 
@@ -80,14 +83,15 @@ Work-order check
   System:    This bench is allowed; SAN parts use their specified system.
   Coverage:  All QO tests included; unavailable/skipped checks remain
              outstanding.
-Are all these work-order checks complete [Yes / No (Enter)]:yes
+Yes [y] | No [n]
+Are all these work-order checks complete [No]: yes
 
 Work order confirmed for this procedure.
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
 Erases existing partitions and data on this drive.
-Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
-Start this procedure [Yes / No (Enter) / Options / Details / Change drive / Help
-/ Quit]:options
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q]
+Start this procedure [No]: options
 
 
 Options
@@ -96,64 +100,68 @@ Options
    2  Run behaviour                pauses, timing and investigation
    3  Display and recording        screen, input and optional evidence file
    a  Advanced                     individual steps and parameters
-   0  Back to Review               Enter
-Option group [Back (Enter) / 1 / 2 / 3 / Advanced]:3
+   0  Back to Review
+Option group [Back]: 3
 
 
 Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Recording                    on:
-                                   /tmp/disktest-captures-gboqtzyv/settings-outp
+                                   /tmp/disktest-captures-j7rlcnnd/settings-outp
                                    ut/synthetic-session.log.txt
    3  Log detail                   debug
    4  Progress display             auto
    5  Terminal colour              auto
    6  Input mode                   line
    7  Qualification report         off; explicit retained-evidence export
-   0  Back to Options              Enter
-Setting [Back (Enter) / 1 / 2 / 3 / 4 / 5 / 6 / 7]:1
+   0  Back to Options
+Setting [Back]: 1
 
-Display detail [Readable / Normal (Enter) / Native / Debug]:?
+Readable | Normal | Native | Debug
+Display detail [Normal]: ?
 
 readable: summaries; normal: bounded native excerpts and test results, up to 100
 columns; native: full human reports; debug: raw JSON and repeated probes. Log
 detail is independent. back cancels this edit.
-Display detail [Readable / Normal (Enter) / Native / Debug]:normal
+Readable | Normal | Native | Debug
+Display detail [Normal]: normal
 
 
 Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Recording                    on:
-                                   /tmp/disktest-captures-gboqtzyv/settings-outp
+                                   /tmp/disktest-captures-j7rlcnnd/settings-outp
                                    ut/synthetic-session.log.txt
    3  Log detail                   debug
    4  Progress display             auto
    5  Terminal colour              auto
    6  Input mode                   line
    7  Qualification report         off; explicit retained-evidence export
-   0  Back to Options              Enter
-Setting [Back (Enter) / 1 / 2 / 3 / 4 / 5 / 6 / 7]:3
+   0  Back to Options
+Setting [Back]: 3
 
-Log detail [Readable / Normal / Native / Debug (Enter)]:debug
+Readable | Normal | Native | Debug
+Log detail [Debug]: debug
 
 
 Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Recording                    on:
-                                   /tmp/disktest-captures-gboqtzyv/settings-outp
+                                   /tmp/disktest-captures-j7rlcnnd/settings-outp
                                    ut/synthetic-session.log.txt
    3  Log detail                   debug
    4  Progress display             auto
    5  Terminal colour              auto
    6  Input mode                   line
    7  Qualification report         off; explicit retained-evidence export
-   0  Back to Options              Enter
-Setting [Back (Enter) / 1 / 2 / 3 / 4 / 5 / 6 / 7]:4
+   0  Back to Options
+Setting [Back]: 4
 
-Progress display [Auto (Enter) / Plain]:plain
+Auto | Plain
+Progress display [Auto]: plain
 
 Changed Progress display: auto → plain.
 
@@ -161,15 +169,15 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Recording                    on:
-                                   /tmp/disktest-captures-gboqtzyv/settings-outp
+                                   /tmp/disktest-captures-j7rlcnnd/settings-outp
                                    ut/synthetic-session.log.txt
    3  Log detail                   debug
    4  Progress display             plain
    5  Terminal colour              auto
    6  Input mode                   line
    7  Qualification report         off; explicit retained-evidence export
-   0  Back to Options              Enter
-Setting [Back (Enter) / 1 / 2 / 3 / 4 / 5 / 6 / 7]:0
+   0  Back to Options
+Setting [Back]: 0
 
 
 Options
@@ -178,18 +186,19 @@ Options
    2  Run behaviour                pauses, timing and investigation
    3  Display and recording        screen, input and optional evidence file
    a  Advanced                     individual steps and parameters
-   0  Back to Review               Enter
-Option group [Back (Enter) / 1 / 2 / 3 / Advanced]:0
+   0  Back to Review
+Option group [Back]: 0
 
 Plan unchanged. Type plan to display it again.
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
 Erases existing partitions and data on this drive.
-Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
-Start this procedure [Yes / No (Enter) / Options / Details / Change drive / Help
-/ Quit]:no
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q]
+Start this procedure [No]: no
 
-No or Enter returns to the pending decision; no work starts.
-Quit this run? [Yes / No (Enter)]:yes
+No returns to the pending decision; no work starts.
+Yes [y] | No [n]
+Quit this run? [No]: yes
 
 
 Result
@@ -199,6 +208,6 @@ Not started — you chose to quit
              executed.
   Next:      Run DiskTest again when ready. Review the same drive and approve
              the intended procedure.
-[17:22:55] Log saved and synchronized:
-           /tmp/disktest-captures-gboqtzyv/settings-output/synthetic-session.log
+[22:45:14] Log saved and synchronized:
+           /tmp/disktest-captures-j7rlcnnd/settings-output/synthetic-session.log
            .txt

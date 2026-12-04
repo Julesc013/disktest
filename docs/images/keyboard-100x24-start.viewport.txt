@@ -1,3 +1,4 @@
+9. * Required: Final health, coverage and conclusion
 * Required evidence. Listed steps are planned, not yet verified. Conditional and optional steps do
 not replace missing requirements.
   Coverage:  Full zero write: 2 GiB (2,147,484,160 bytes); full readback off
@@ -11,14 +12,13 @@ Work-order check
   Part:      Drive/carrier and compatibility match the order.
   System:    This bench is allowed; SAN parts use their specified system.
   Coverage:  All QO tests included; unavailable/skipped checks remain outstanding.
-Are all these work-order checks complete
-Yes [y] | > No [n] <
 Arrows/Tab: focus | Enter: select | Esc: Back
+Yes [y] | > No [n] <
+Are all these work-order checks complete [No]: 
 
 Work order confirmed for this procedure.
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
 Erases existing partitions and data on this drive.
-Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
-Start this procedure
-Yes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
 Arrows/Tab: focus | Enter: select | Esc: stay here
+Yes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
+Start this procedure [No]: 

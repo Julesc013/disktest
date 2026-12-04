@@ -1,0 +1,146 @@
+
+[1;36mDISKTEST 0.9.0-rc.2 | SIMULATION - no real device access[0m
+[2m--------------------------------------------------------[0m
+[2m2026-12-04 22:44:59 AEDT[0m
+SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
+
+[1;36mSelect the physical drive[0m
+[2m-------------------------[0m
+This compact list is a snapshot. Match the physical label; the selected drive is
+checked again before approval.
+[1;36m   1  [0m/dev/sdz | 2 GiB             [1mSIMULATED WORKSHOP HDD | sata[0m
+      ID: SIM-SATA-HDD | SYNTHETIC; no physical device access
+[1mPath or row number | filter TEXT | list | refresh | Help [?] | Quit [q][0m
+[1;36mDevice [/dev/sdz]: [0m1
+
+[2m[22:44:59] [0mChecking identity, sector format, health and whether the drive is in
+           use...
+
+[1;36mSelected drive[0m
+[2m--------------[0m
+[1;36m  Device:    [0m[1m/dev/sdz[0m
+[1;36m  Model:     [0m[1mSIMULATED WORKSHOP HDD[0m
+[1;36m  Serial:    [0m[1mSIM-SATA-HDD[0m
+[1;36m  Type:      [0mHDD / ATA / SATA | 7200 rpm
+[1;36m  Capacity:  [0m[1m2 GiB (2,147,484,160 bytes)[0m
+[1;36m  Sectors:   [0m512 logical / 4096 physical bytes
+[1;36m  Firmware:  [0m[2mSIM1[0m
+[1;36m  In use:    [0m[2mNo mounts/holders; rechecked before work[0m
+[1;36m  Self-tests: [0msupported
+[1;36m  Health:    [0mdevice reports passed
+[2m  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
+  uncorrectable: 0 | Interface CRC errors: 0[0m
+[1mSecurity/encryption configuration: unreported; no unlock, key change or erase is
+performed[0m
+Check model and serial against the physical drive.
+[1mYes [y] | No [n][0m
+[1;36mDoes this model and serial match your drive [No]: [0myes
+
+Use the carrier/label brand; Enter keeps the detected value.
+[1;36mBrand/OEM on the physical label [SIMVENDOR]: [0m
+
+[1mYes [y] | No [n][0m
+[1;36mSave a log file [No]: [0mno
+
+[2mFile logging off; no saved recovery. Save the terminal buffer if needed.[0m
+
+[1;36mProcedure for this drive[0m
+[2m------------------------[0m
+[1;36m  Procedure: [0m[1mHDD procedure - one full zero write with persistence[0m
+[1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD[0m
+[1;31mErases existing partitions and data on this drive.[0m
+[1;36m  Preserve:  [0m[2mSector format, PI and security/encryption configuration[0m
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+[1m3. * Required: Temporary GPT and scratch partition[0m
+[1m4. * Required: Front sample write and comparison[0m
+[1m5. * Required: Temporary ext4 creation and read-only check[0m
+[1m6. * Required: Required temporary metadata cleanup[0m
+[1m7. * Required: One full zero write with persistence[0m
+8. Conditional: Extended self-test if no full host pass completes
+[2m    Only if no complete host pass was recorded; missing host checks remain
+    required.[0m
+9. * Required: Final health, coverage and conclusion
+[2m* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.[0m
+[1;36m  Coverage:  [0m[1mFull zero write: 2 GiB (2,147,484,160 bytes); full readback off[0m
+[2mWritten bytes count after persistence; a write is not read verification.[0m
+[1;36m  Finish:    [0mNo recognized partition/filesystem signatures
+[1;36m  Temperature: [0m[2moff; reported values are still recorded[0m
+
+[1;36mWork-order check[0m
+[2m----------------[0m
+[1;36m  Order:     [0mQO specifications and additional instructions reviewed.
+[1;36m  Part:      [0mDrive/carrier and compatibility match the order.
+[1;36m  System:    [0mThis bench is allowed; SAN parts use their specified system.
+[1;36m  Coverage:  [0mAll QO tests included; unavailable/skipped checks remain
+             outstanding.
+[1mYes [y] | No [n][0m
+[1;36mAre all these work-order checks complete [No]: [0myes
+
+[2mWork order confirmed for this procedure.[0m
+[1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD[0m
+[1;31mErases existing partitions and data on this drive.[0m
+[1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q][0m
+[1;36mStart this procedure [No]: [0mbanana
+
+[1;33mChoose a displayed option; ? for help.[0m
+[1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q][0m
+[1;36mStart this procedure [No]: [0moptions
+
+
+[1;36mOptions[0m
+[2m------------[0m
+[1;36m   1  [0mTest coverage                [1mtests, ranges and required work[0m
+[1;36m   2  [0mRun behaviour                [1mpauses, timing and investigation[0m
+[1;36m   3  [0mDisplay and recording        [1mscreen, input and optional evidence file[0m
+[1;36m   a  [0mAdvanced                     [1mindividual steps and parameters[0m
+[1;36m   0  [0m[1mBack to Review[0m
+[1;36mOption group [Back]: [0m99
+
+[1;33mChoose a displayed option; ? for help.[0m
+[1;36mOption group [Back]: [0m1
+
+
+[1;36mOptions > Test coverage[0m
+[2m-----------------------[0m
+[1;36m   1  [0mSelf-tests                   [1mshort selected, long conditional[0m
+[1;36m   2  [0mVerified sample size         [1m1 GiB maximum per sample[0m
+[1;36m   3  [0mTemporary partition          [1m1 GiB maximum[0m
+[1;36m   4  [0mFull reads / comparison      [1mread off; compare off[0m
+[1;36m   5  [0mIndividual steps             [1mselections and parameters[0m
+[1;36m   0  [0m[1mBack to Options[0m
+[1;36mSetting [Back]: [0m99
+
+[1;33mChoose a displayed option; ? for help.[0m
+[1;36mSetting [Back]: [0m0
+
+
+[1;36mOptions[0m
+[2m------------[0m
+[1;36m   1  [0mTest coverage                [1mtests, ranges and required work[0m
+[1;36m   2  [0mRun behaviour                [1mpauses, timing and investigation[0m
+[1;36m   3  [0mDisplay and recording        [1mscreen, input and optional evidence file[0m
+[1;36m   a  [0mAdvanced                     [1mindividual steps and parameters[0m
+[1;36m   0  [0m[1mBack to Review[0m
+[1;36mOption group [Back]: [0m0
+
+[2mPlan unchanged. Type plan to display it again.[0m
+[1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD[0m
+[1;31mErases existing partitions and data on this drive.[0m
+[1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q][0m
+[1;36mStart this procedure [No]: [0mquit
+
+No returns to the pending decision; no work starts.
+[1mYes [y] | No [n][0m
+[1;36mQuit this run? [No]: [0myes
+
+
+[1;33mResult[0m
+[2m------------[0m
+[1;33mNot started — session closed[0m
+[1;36m  Why:       [0mOperator confirmed quit before qualification
+[1;36m  Next:      [0m[1mNo qualification stage started. Run DiskTest again when ready.[0m

@@ -1,7 +1,7 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>
-<title>DiskTest 0.9.0-rc.1 — actual terminal evidence</title><style>body{font:16px/1.5 system-ui,sans-serif;color:#172332;background:#f5f7fa;margin:2rem}main{max-width:110rem;margin:auto}h1,h2{line-height:1.2}p{max-width:90ch}nav{display:flex;flex-wrap:wrap;gap:.5rem 1rem}a{color:#145a9e}section{margin:3rem 0}figure{display:inline-block;vertical-align:top;margin:0 1rem 2rem 0;max-width:100%}img{max-width:100%;height:auto;border-radius:5px}figcaption{font-size:.9rem}code{overflow-wrap:anywhere}</style><main>
-<h1>DiskTest 0.9.0-rc.1 — actual terminal evidence</h1><p>Every screen comes from actual executable output. Hardware replies are synthetic; these sessions test decisions, navigation, display and failure handling, not controller or drive qualification. Resize views replay emitted cells without inventing historical terminal reflow.</p>
-<p>Runtime SHA-256: <code>ce840803ca88d1757f99c7f19de1782fc64bf2d0396de3d81032a0d0a5d61d42</code></p><nav>
+<title>DiskTest 0.9.0-rc.2 — actual terminal evidence</title><style>body{font:16px/1.5 system-ui,sans-serif;color:#172332;background:#f5f7fa;margin:2rem}main{max-width:110rem;margin:auto}h1,h2{line-height:1.2}p{max-width:90ch}nav{display:flex;flex-wrap:wrap;gap:.5rem 1rem}a{color:#145a9e}section{margin:3rem 0}figure{display:inline-block;vertical-align:top;margin:0 1rem 2rem 0;max-width:100%}img{max-width:100%;height:auto;border-radius:5px}figcaption{font-size:.9rem}code{overflow-wrap:anywhere}</style><main>
+<h1>DiskTest 0.9.0-rc.2 — actual terminal evidence</h1><p>Every screen comes from actual executable output. Hardware replies are synthetic; these sessions test decisions, navigation, display and failure handling, not controller or drive qualification. Resize views replay emitted cells without inventing historical terminal reflow.</p>
+<p>Runtime SHA-256: <code>13d0681c807627d29d5c6b451ff1ba04b4b43f02c069164e7301db27922b4feb</code></p><nav>
 <a href="#hdd-80x50">hdd-80x50</a>
 <a href="#ssd-80x50">ssd-80x50</a>
 <a href="#startup-80x24">startup-80x24</a>
@@ -18,6 +18,8 @@
 <a href="#keyboard-100x24">keyboard-100x24</a>
 <a href="#keyboard-no-color-80x24">keyboard-no-color-80x24</a>
 <a href="#keyboard-light-80x24">keyboard-light-80x24</a>
+<a href="#prompt-retries-line">prompt-retries-line</a>
+<a href="#prompt-retries-keyboard">prompt-retries-keyboard</a>
 <a href="#quit-enter-default">quit-enter-default</a>
 <a href="#quit-interrupt-return">quit-interrupt-return</a>
 <a href="#recovery-settings-accepted">recovery-settings-accepted</a>
@@ -44,6 +46,14 @@
 <a href="#no-color-80x50">no-color-80x50</a>
 <a href="#resize">resize</a>
 <a href="#redirected">redirected</a>
+<a href="#output-readable">output-readable</a>
+<a href="#output-readable-persistence">output-readable-persistence</a>
+<a href="#output-normal">output-normal</a>
+<a href="#output-normal-persistence">output-normal-persistence</a>
+<a href="#output-native">output-native</a>
+<a href="#output-native-persistence">output-native-persistence</a>
+<a href="#output-debug">output-debug</a>
+<a href="#output-debug-persistence">output-debug-persistence</a>
 <a href="#hpe">hpe</a>
 <a href="#hpe-required-full-write">hpe-required-full-write</a>
 <a href="#hpe-ssd">hpe-ssd</a>
@@ -158,6 +168,18 @@
 <figure><img loading="lazy" src="keyboard-light-80x24-settings.png" alt="keyboard-light-80x24 / settings"><figcaption>keyboard-light-80x24 / settings</figcaption></figure>
 <figure><img loading="lazy" src="keyboard-light-80x24-quit.png" alt="keyboard-light-80x24 / quit"><figcaption>keyboard-light-80x24 / quit</figcaption></figure>
 <figure><img loading="lazy" src="keyboard-light-80x24-conclusion.png" alt="keyboard-light-80x24 / conclusion"><figcaption>keyboard-light-80x24 / conclusion</figcaption></figure>
+</section>
+<section id="prompt-retries-line"><h2>prompt-retries-line</h2><p>80 × 24 cells · exit 130 · PTY · <a href="prompt-retries-line.txt">Printable transcript</a> · <a href="prompt-retries-line.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="prompt-retries-line-start-retry.png" alt="prompt-retries-line / start-retry"><figcaption>prompt-retries-line / start-retry</figcaption></figure>
+<figure><img loading="lazy" src="prompt-retries-line-options-retry.png" alt="prompt-retries-line / options-retry"><figcaption>prompt-retries-line / options-retry</figcaption></figure>
+<figure><img loading="lazy" src="prompt-retries-line-settings-retry.png" alt="prompt-retries-line / settings-retry"><figcaption>prompt-retries-line / settings-retry</figcaption></figure>
+<figure><img loading="lazy" src="prompt-retries-line-conclusion.png" alt="prompt-retries-line / conclusion"><figcaption>prompt-retries-line / conclusion</figcaption></figure>
+</section>
+<section id="prompt-retries-keyboard"><h2>prompt-retries-keyboard</h2><p>80 × 24 cells · exit 130 · PTY · <a href="prompt-retries-keyboard.txt">Printable transcript</a> · <a href="prompt-retries-keyboard.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="prompt-retries-keyboard-start-retry.png" alt="prompt-retries-keyboard / start-retry"><figcaption>prompt-retries-keyboard / start-retry</figcaption></figure>
+<figure><img loading="lazy" src="prompt-retries-keyboard-options-retry.png" alt="prompt-retries-keyboard / options-retry"><figcaption>prompt-retries-keyboard / options-retry</figcaption></figure>
+<figure><img loading="lazy" src="prompt-retries-keyboard-settings-retry.png" alt="prompt-retries-keyboard / settings-retry"><figcaption>prompt-retries-keyboard / settings-retry</figcaption></figure>
+<figure><img loading="lazy" src="prompt-retries-keyboard-conclusion.png" alt="prompt-retries-keyboard / conclusion"><figcaption>prompt-retries-keyboard / conclusion</figcaption></figure>
 </section>
 <section id="quit-enter-default"><h2>quit-enter-default</h2><p>80 × 50 cells · exit 130 · PTY · <a href="quit-enter-default.txt">Printable transcript</a> · <a href="quit-enter-default.ansi.txt">Exact bytes</a></p>
 <figure><img loading="lazy" src="quit-enter-default-quit.png" alt="quit-enter-default / quit"><figcaption>quit-enter-default / quit</figcaption></figure>
@@ -276,6 +298,38 @@
 </section>
 <section id="redirected"><h2>redirected</h2><p>80 × 50 cells · exit 0 · redirected stdout · <a href="redirected.txt">Printable transcript</a> · <a href="redirected.ansi.txt">Exact bytes</a></p>
 <figure><img loading="lazy" src="redirected-conclusion.png" alt="redirected / conclusion"><figcaption>redirected / conclusion</figcaption></figure>
+</section>
+<section id="output-readable"><h2>output-readable</h2><p>80 × 24 cells · exit 130 · PTY · <a href="output-readable.txt">Printable transcript</a> · <a href="output-readable.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="output-readable-settings.png" alt="output-readable / settings"><figcaption>output-readable / settings</figcaption></figure>
+<figure><img loading="lazy" src="output-readable-start.png" alt="output-readable / start"><figcaption>output-readable / start</figcaption></figure>
+<figure><img loading="lazy" src="output-readable-conclusion.png" alt="output-readable / conclusion"><figcaption>output-readable / conclusion</figcaption></figure>
+</section>
+<section id="output-readable-persistence"><h2>output-readable-persistence</h2><p>80 × 50 cells · exit 3 · PTY · <a href="output-readable-persistence.txt">Printable transcript</a> · <a href="output-readable-persistence.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="output-readable-persistence-conclusion.png" alt="output-readable-persistence / conclusion"><figcaption>output-readable-persistence / conclusion</figcaption></figure>
+</section>
+<section id="output-normal"><h2>output-normal</h2><p>80 × 24 cells · exit 130 · PTY · <a href="output-normal.txt">Printable transcript</a> · <a href="output-normal.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="output-normal-settings.png" alt="output-normal / settings"><figcaption>output-normal / settings</figcaption></figure>
+<figure><img loading="lazy" src="output-normal-start.png" alt="output-normal / start"><figcaption>output-normal / start</figcaption></figure>
+<figure><img loading="lazy" src="output-normal-conclusion.png" alt="output-normal / conclusion"><figcaption>output-normal / conclusion</figcaption></figure>
+</section>
+<section id="output-normal-persistence"><h2>output-normal-persistence</h2><p>80 × 50 cells · exit 3 · PTY · <a href="output-normal-persistence.txt">Printable transcript</a> · <a href="output-normal-persistence.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="output-normal-persistence-conclusion.png" alt="output-normal-persistence / conclusion"><figcaption>output-normal-persistence / conclusion</figcaption></figure>
+</section>
+<section id="output-native"><h2>output-native</h2><p>80 × 24 cells · exit 130 · PTY · <a href="output-native.txt">Printable transcript</a> · <a href="output-native.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="output-native-settings.png" alt="output-native / settings"><figcaption>output-native / settings</figcaption></figure>
+<figure><img loading="lazy" src="output-native-start.png" alt="output-native / start"><figcaption>output-native / start</figcaption></figure>
+<figure><img loading="lazy" src="output-native-conclusion.png" alt="output-native / conclusion"><figcaption>output-native / conclusion</figcaption></figure>
+</section>
+<section id="output-native-persistence"><h2>output-native-persistence</h2><p>80 × 50 cells · exit 3 · PTY · <a href="output-native-persistence.txt">Printable transcript</a> · <a href="output-native-persistence.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="output-native-persistence-conclusion.png" alt="output-native-persistence / conclusion"><figcaption>output-native-persistence / conclusion</figcaption></figure>
+</section>
+<section id="output-debug"><h2>output-debug</h2><p>80 × 24 cells · exit 130 · PTY · <a href="output-debug.txt">Printable transcript</a> · <a href="output-debug.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="output-debug-settings.png" alt="output-debug / settings"><figcaption>output-debug / settings</figcaption></figure>
+<figure><img loading="lazy" src="output-debug-start.png" alt="output-debug / start"><figcaption>output-debug / start</figcaption></figure>
+<figure><img loading="lazy" src="output-debug-conclusion.png" alt="output-debug / conclusion"><figcaption>output-debug / conclusion</figcaption></figure>
+</section>
+<section id="output-debug-persistence"><h2>output-debug-persistence</h2><p>80 × 50 cells · exit 3 · PTY · <a href="output-debug-persistence.txt">Printable transcript</a> · <a href="output-debug-persistence.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="output-debug-persistence-conclusion.png" alt="output-debug-persistence / conclusion"><figcaption>output-debug-persistence / conclusion</figcaption></figure>
 </section>
 <section id="hpe"><h2>hpe</h2><p>80 × 50 cells · exit 0 · PTY · <a href="hpe.txt">Printable transcript</a> · <a href="hpe.ansi.txt">Exact bytes</a></p>
 <figure><img loading="lazy" src="hpe-plan.png" alt="hpe / plan"><figcaption>hpe / plan</figcaption></figure>

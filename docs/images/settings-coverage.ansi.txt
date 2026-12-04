@@ -1,7 +1,7 @@
 
-[1;36mDISKTEST 0.9.0-rc.1 | SIMULATION - no real device access[0m
+[1;36mDISKTEST 0.9.0-rc.2 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-04 17:22:50 AEDT[0m
+[2m2026-12-04 22:45:10 AEDT[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 
 [1;36mSelect the physical drive[0m
@@ -10,9 +10,10 @@ This compact list is a snapshot. Match the physical label; the selected drive is
 checked again before approval.
 [1;36m   1  [0m/dev/sdz | 2 GiB             [1mSIMULATED WORKSHOP HDD | sata[0m
       ID: SIM-SATA-HDD | SYNTHETIC; no physical device access
-[1;36mDevice (path, number, or filter TEXT) [/dev/sdz]:[0m1
+[1mPath or row number | filter TEXT | list | refresh | Help [?] | Quit [q][0m
+[1;36mDevice [/dev/sdz]: [0m1
 
-[2m[17:22:51] [0mChecking identity, sector format, health and whether the drive is in
+[2m[22:45:10] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -32,12 +33,14 @@ checked again before approval.
 [1mSecurity/encryption configuration: unreported; no unlock, key change or erase is
 performed[0m
 Check model and serial against the physical drive.
-[1;36mDoes this model and serial match your drive [Yes / No (Enter)]:[0myes
+[1mYes [y] | No [n][0m
+[1;36mDoes this model and serial match your drive [No]: [0myes
 
 Use the carrier/label brand; Enter keeps the detected value.
-[1;36mBrand/OEM on the physical label [SIMVENDOR]:[0m
+[1;36mBrand/OEM on the physical label [SIMVENDOR]: [0m
 
-[1;36mSave a log file [Yes / No (Enter)]:[0mno
+[1mYes [y] | No [n][0m
+[1;36mSave a log file [No]: [0mno
 
 [2mFile logging off; no saved recovery. Save the terminal buffer if needed.[0m
 
@@ -72,14 +75,15 @@ optional steps do not replace missing requirements.[0m
 [1;36m  System:    [0mThis bench is allowed; SAN parts use their specified system.
 [1;36m  Coverage:  [0mAll QO tests included; unavailable/skipped checks remain
              outstanding.
-[1;36mAre all these work-order checks complete [Yes / No (Enter)]:[0myes
+[1mYes [y] | No [n][0m
+[1;36mAre all these work-order checks complete [No]: [0myes
 
 [2mWork order confirmed for this procedure.[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD[0m
 [1;31mErases existing partitions and data on this drive.[0m
-[1mOptions [o] | Details [d] | Change drive [c] | Help [h] | Quit [q][0m
-[1;36mStart this procedure [Yes / No (Enter) / Options / Details / Change drive / Help
-/ Quit]:[0moptions
+[1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q][0m
+[1;36mStart this procedure [No]: [0moptions
 
 
 [1;36mOptions[0m
@@ -88,8 +92,8 @@ optional steps do not replace missing requirements.[0m
 [1;36m   2  [0mRun behaviour                [1mpauses, timing and investigation[0m
 [1;36m   3  [0mDisplay and recording        [1mscreen, input and optional evidence file[0m
 [1;36m   a  [0mAdvanced                     [1mindividual steps and parameters[0m
-[1;36m   0  [0mBack to Review               [1mEnter[0m
-[1;36mOption group [Back (Enter) / 1 / 2 / 3 / Advanced]:[0m1
+[1;36m   0  [0m[1mBack to Review[0m
+[1;36mOption group [Back]: [0m1
 
 
 [1;36mOptions > Test coverage[0m
@@ -99,10 +103,11 @@ optional steps do not replace missing requirements.[0m
 [1;36m   3  [0mTemporary partition          [1m1 GiB maximum[0m
 [1;36m   4  [0mFull reads / comparison      [1mread off; compare off[0m
 [1;36m   5  [0mIndividual steps             [1mselections and parameters[0m
-[1;36m   0  [0mBack to Options              [1mEnter[0m
-[1;36mSetting [Back (Enter) / 1 / 2 / 3 / 4 / 5]:[0m1
+[1;36m   0  [0m[1mBack to Options[0m
+[1;36mSetting [Back]: [0m1
 
-[1;36mDrive self-tests [Short (Enter) / Long / Both / None]:[0m
+[1mShort | Long | Both | None[0m
+[1;36mDrive self-tests [Short]: [0m
 
 
 [1;36mOptions > Test coverage[0m
@@ -112,11 +117,11 @@ optional steps do not replace missing requirements.[0m
 [1;36m   3  [0mTemporary partition          [1m1 GiB maximum[0m
 [1;36m   4  [0mFull reads / comparison      [1mread off; compare off[0m
 [1;36m   5  [0mIndividual steps             [1mselections and parameters[0m
-[1;36m   0  [0mBack to Options              [1mEnter[0m
-[1;36mSetting [Back (Enter) / 1 / 2 / 3 / 4 / 5]:[0m2
+[1;36m   0  [0m[1mBack to Options[0m
+[1;36mSetting [Back]: [0m2
 
 Actual ranges are bounded by the evaluated device geometry.
-[1;36mMaximum bytes per verified sample [1073741824]:[0m
+[1;36mMaximum bytes per verified sample [1073741824]: [0m
 
 
 [1;36mOptions > Test coverage[0m
@@ -126,11 +131,11 @@ Actual ranges are bounded by the evaluated device geometry.
 [1;36m   3  [0mTemporary partition          [1m1 GiB maximum[0m
 [1;36m   4  [0mFull reads / comparison      [1mread off; compare off[0m
 [1;36m   5  [0mIndividual steps             [1mselections and parameters[0m
-[1;36m   0  [0mBack to Options              [1mEnter[0m
-[1;36mSetting [Back (Enter) / 1 / 2 / 3 / 4 / 5]:[0m3
+[1;36m   0  [0m[1mBack to Options[0m
+[1;36mSetting [Back]: [0m3
 
 Existing partitions and data are still erased by metadata preparation.
-[1;36mMaximum temporary partition size [1073741824]:[0m
+[1;36mMaximum temporary partition size [1073741824]: [0m
 
 
 [1;36mOptions > Test coverage[0m
@@ -140,14 +145,16 @@ Existing partitions and data are still erased by metadata preparation.
 [1;36m   3  [0mTemporary partition          [1m1 GiB maximum[0m
 [1;36m   4  [0mFull reads / comparison      [1mread off; compare off[0m
 [1;36m   5  [0mIndividual steps             [1mselections and parameters[0m
-[1;36m   0  [0mBack to Options              [1mEnter[0m
-[1;36mSetting [Back (Enter) / 1 / 2 / 3 / 4 / 5]:[0m4
+[1;36m   0  [0m[1mBack to Options[0m
+[1;36mSetting [Back]: [0m4
 
 The current procedure's required work stays required. This preference can add a
 complete read pass.
-[1;36mRequire an additional full logical read [Yes / No (Enter)]:[0m
+[1mYes [y] | No [n][0m
+[1;36mRequire an additional full logical read [No]: [0m
 
-[1;36mAdd full zero readback/comparison [Yes / No (Enter)]:[0m
+[1mYes [y] | No [n][0m
+[1;36mAdd full zero readback/comparison [No]: [0m
 
 
 [1;36mOptions > Test coverage[0m
@@ -157,8 +164,8 @@ complete read pass.
 [1;36m   3  [0mTemporary partition          [1m1 GiB maximum[0m
 [1;36m   4  [0mFull reads / comparison      [1mread off; compare off[0m
 [1;36m   5  [0mIndividual steps             [1mselections and parameters[0m
-[1;36m   0  [0mBack to Options              [1mEnter[0m
-[1;36mSetting [Back (Enter) / 1 / 2 / 3 / 4 / 5]:[0m5
+[1;36m   0  [0m[1mBack to Options[0m
+[1;36mSetting [Back]: [0m5
 
 Omitting required work never removes the evidence requirement.
 
@@ -180,17 +187,16 @@ Omitting required work never removes the evidence requirement.
 [1m13. ON Final health, coverage and conclusion *[0m
 [2m14. OFF Approved local SCSI detach[0m
 [1;33m* Required evidence. Turning a required test off leaves HOLD INCOMPLETE.[0m
-[1;36m   0  [0mBack to Options > Test coverage  [1mEnter[0m
-[1;36mStep number, or done [Back (Enter) / 1 / 2 / 3 / 4 / 5 / 6 / 7 / 8 / 9 / 10 / 11
-/ 12 / 13 / 14 / Done]:[0m2
+[1;36m   0  [0m[1mBack to Options > Test coverage[0m
+[1;36mStep [Back]: [0m2
 
 auto follows this drive's procedure. off omits the test but does not erase its
 required evidence. Dependencies are updated in the plan.
-[1;36mshort selection [Auto (Enter) / On / Off]:[0mauto
+[1mAuto | On | Off[0m
+[1;36mshort selection [Auto]: [0mauto
 
-Parameters: selftest_timeout, poll_seconds
-[1;36mParameter to adjust, or done [Selftest timeout / Poll seconds / Back (Enter) /
-Done]:[0m0
+[1mselftest_timeout | poll_seconds | Back [0][0m
+[1;36mParameter to adjust [Back]: [0m0
 
 
 [1;36mOptions > Test coverage > Individual steps[0m
@@ -211,9 +217,8 @@ Done]:[0m0
 [1m13. ON Final health, coverage and conclusion *[0m
 [2m14. OFF Approved local SCSI detach[0m
 [1;33m* Required evidence. Turning a required test off leaves HOLD INCOMPLETE.[0m
-[1;36m   0  [0mBack to Options > Test coverage  [1mEnter[0m
-[1;36mStep number, or done [Back (Enter) / 1 / 2 / 3 / 4 / 5 / 6 / 7 / 8 / 9 / 10 / 11
-/ 12 / 13 / 14 / Done]:[0m0
+[1;36m   0  [0m[1mBack to Options > Test coverage[0m
+[1;36mStep [Back]: [0m0
 
 [1;33mProcedure changed. Review the updated plan and work-order checks before
 starting.[0m
@@ -225,8 +230,8 @@ starting.[0m
 [1;36m   3  [0mTemporary partition          [1m1 GiB maximum[0m
 [1;36m   4  [0mFull reads / comparison      [1mread off; compare off[0m
 [1;36m   5  [0mIndividual steps             [1mselections and parameters[0m
-[1;36m   0  [0mBack to Options              [1mEnter[0m
-[1;36mSetting [Back (Enter) / 1 / 2 / 3 / 4 / 5]:[0m0
+[1;36m   0  [0m[1mBack to Options[0m
+[1;36mSetting [Back]: [0m0
 
 
 [1;36mOptions[0m
@@ -235,8 +240,8 @@ starting.[0m
 [1;36m   2  [0mRun behaviour                [1mpauses, timing and investigation[0m
 [1;36m   3  [0mDisplay and recording        [1mscreen, input and optional evidence file[0m
 [1;36m   a  [0mAdvanced                     [1mindividual steps and parameters[0m
-[1;36m   0  [0mBack to Review               [1mEnter[0m
-[1;36mOption group [Back (Enter) / 1 / 2 / 3 / Advanced]:[0m0
+[1;36m   0  [0m[1mBack to Review[0m
+[1;36mOption group [Back]: [0m0
 
 
 [1;36mProcedure for this drive[0m
@@ -270,17 +275,19 @@ optional steps do not replace missing requirements.[0m
 [1;36m  System:    [0mThis bench is allowed; SAN parts use their specified system.
 [1;36m  Coverage:  [0mAll QO tests included; unavailable/skipped checks remain
              outstanding.
-[1;36mAre all these work-order checks complete [Yes / No (Enter)]:[0myes
+[1mYes [y] | No [n][0m
+[1;36mAre all these work-order checks complete [No]: [0myes
 
 [2mWork order confirmed for this procedure.[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD[0m
 [1;31mErases existing partitions and data on this drive.[0m
-[1mOptions [o] | Details [d] | Change drive [c] | Help [h] | Quit [q][0m
-[1;36mStart this procedure [Yes / No (Enter) / Options / Details / Change drive / Help
-/ Quit]:[0mno
+[1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q][0m
+[1;36mStart this procedure [No]: [0mno
 
-No or Enter returns to the pending decision; no work starts.
-[1;36mQuit this run? [Yes / No (Enter)]:[0myes
+No returns to the pending decision; no work starts.
+[1mYes [y] | No [n][0m
+[1;36mQuit this run? [No]: [0myes
 
 
 [1;33mResult[0m

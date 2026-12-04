@@ -1,8 +1,7 @@
-  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
 Erases existing partitions and data on this drive.
-Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
-Start this procedure [Yes / No (Enter) / Options / Details / Change drive / Help
-/ Quit]:options
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q]
+Start this procedure [No]: options
 
 
 Options
@@ -11,8 +10,8 @@ Options
    2  Run behaviour                pauses, timing and investigation
    3  Display and recording        screen, input and optional evidence file
    a  Advanced                     individual steps and parameters
-   0  Back to Review               Enter
-Option group [Back (Enter) / 1 / 2 / 3 / Advanced]:2
+   0  Back to Review
+Option group [Back]: 2
 
 
 Options > Run behaviour
@@ -21,10 +20,11 @@ Options > Run behaviour
    2  Timing / deadlines           waits, polling and diagnostic limits
    3  Automatic investigation      auto
    4  Temperature safeguards       off
-   0  Back to Options              Enter
-Setting [Back (Enter) / 1 / 2 / 3 / 4]:1
+   0  Back to Options
+Setting [Back]: 1
 
-Pause after every completed stage [Yes / No (Enter)]:
+Yes [y] | No [n]
+Pause after every completed stage [No]: 
 
 
 Options > Run behaviour
@@ -33,8 +33,8 @@ Options > Run behaviour
    2  Timing / deadlines           waits, polling and diagnostic limits
    3  Automatic investigation      auto
    4  Temperature safeguards       off
-   0  Back to Options              Enter
-Setting [Back (Enter) / 1 / 2 / 3 / 4]:2
+   0  Back to Options
+Setting [Back]: 2
 
 
 Options > Run behaviour > Timing
@@ -46,5 +46,5 @@ Options > Run behaviour > Timing
    5  Target/use checks            15 s
    6  No-progress timeout          300 s
    7  Diagnostic retries           2
-   0  Back to Options > Run behaviour  Enter
-Advanced setting [Back (Enter) / 1 / 2 / 3 / 4 / 5 / 6 / 7]:
+   0  Back to Options > Run behaviour
+Advanced setting [Back]: 

@@ -1,3 +1,11 @@
+  Procedure: HDD procedure - one full zero write with persistence
+  Activity:  synthetic commands only; no real device accessed
+  Changes:   unpartitioned; full exposed range zero-written and persistence
+             barriers completed; no full readback claimed
+  Coverage:  0 unique bytes read; 2,147,484,160 written; 0 compared;
+             2,147,484,160 persisted
+  Full readback: not selected; a zero write does not prove readback
+  Still required: Temporary ext4 creation and read-only check; Front sample
                   write and comparison; Temporary GPT and scratch partition;
                   Required temporary metadata cleanup
   Next:      Install the required missing utilities on this bench (parted), then
@@ -7,26 +15,17 @@ Completed work
 --------------
   Device:    /dev/sdz | SYNTHETIC SIMULATION
   Identity:  SIMULATED WORKSHOP HDD | SIM-MISSING-METADATA-TOOLS
-  Procedure: HDD procedure - one full zero write with persistence
   Steps:     4 complete / 5 planned; 1 not needed | elapsed 0.1s
   Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
                (including discovery). Firmware/device active time is not
                measured by this sum.
   Temperature guard: off — temperatures recorded; no thermal pauses/stops
   Temperature: peak observed 32.0C across 5 readings; 0.0s cooling wait
-  Still required: Temporary ext4 creation and read-only check; Front sample
-                  write and comparison; Temporary GPT and scratch partition;
-                  Required temporary metadata cleanup
 Verified coverage and condition
   Full zero write: COMPLETE — 2,147,484,160 bytes; persistence barriers
                    completed
   Logical reads: 0 / 2,147,484,160 unique bytes
-  Full readback: not selected; a zero write does not prove readback
-  Payload:   2,147,484,160 unique bytes written; 0 compared; 2,147,484,160
-             persisted
   Internal tests: short fresh completion verified
-  Final state: unpartitioned; full exposed range zero-written and persistence
-               barriers completed; no full readback claimed
 
 Health: before → after
 ----------------------
@@ -40,7 +39,8 @@ NOT NEEDED long 0.0s Extended self-test if no full host pass completes
 4 stages completed; --output native shows individual stage timings.
   Work order: checked by operator; technical result and company acceptance
               remain distinct
-  Evidence:  Logging off; save the terminal buffer if required
+  Evidence:  File logging off; retained structured evidence can be saved
+             explicitly
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.

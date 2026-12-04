@@ -1,28 +1,57 @@
-# Terminal output and visual verification
+# DiskTest 0.9 candidate terminal gallery
 
 These are screenshots of **actual DiskTest processes using synthetic hardware**.
 They are rendered from captured terminal bytes, not illustrative layouts. No
 physical drive was qualified by these sessions.
 
-The 0.8.5 matrix contains **60 sessions, 129 images and 378 actual prompt
-interactions**, including a separately identified authentic 0.8.1 comparison.
-The [capture manifest](images/startup-manifest.json) binds the runtime and generator
-hashes, arguments, terminal dimensions, responses, complete transcripts, viewport
-offsets and PNG files. The [visual review record](TERMINAL_REVIEW_0.8.5.json) records
-the inspected images, transcript measurements, review method and limitations.
-All 129 retained screenshots were visually inspected for this source revision.
+The retained **0.9.0-rc.1** matrix contains **65 sessions, 157 images and 494 prompt
+frames**: 64 candidate sessions and one separately identified authentic 0.8.1
+comparison. It was captured on 4 December 2026 and is included in release source
+`257e718aa019cae839d88c14adf098da449c8e70`. The candidate runtime SHA-256 is
+`ce840803ca88d1757f99c7f19de1782fc64bf2d0396de3d81032a0d0a5d61d42`.
+
+The [capture manifest](images/startup-manifest.json) binds each executable and
+generator, arguments, terminal dimensions, responses, complete transcripts,
+viewport offsets and PNG files. Its summary describes the current gallery.
+The [0.8.5 visual review record](TERMINAL_REVIEW_0.8.5.json) is historical evidence
+for its recorded 0.8.5 source and image hashes; its 129-image inspection claim does
+not apply to these regenerated candidate images. The [original 0.8.5 guide](https://github.com/Julesc013/disktest/blob/v0.8.5/docs/TERMINAL_GALLERY.md)
+retains that earlier presentation and its measurements.
+
+A further review on 4 December 2026 inspected eight current images: the
+[60-column Review](images/keyboard-60x24-start.png) and
+[Details](images/keyboard-60x24-details.png),
+[light-theme](images/keyboard-light-80x24-settings.png) and
+[no-colour Options](images/keyboard-no-color-80x24-settings.png),
+[40-column settings](images/settings-40x24.png) and
+[scoped continuation](images/diagnostic-exception-narrow-exception.png),
+[completed HDD result](images/hdd-80x50-conclusion.png) and
+[persistence failure](images/persistence-error-conclusion.png). This review found
+the target, destructive warning, default No, navigation and result limitations
+readable in those views. It is a representative visual inspection, not a claim
+that every candidate image was freshly inspected or that an unfamiliar operator
+completed these tasks without help. The current
+[qualification status](0.9.0/QUALIFICATION-STATUS.md) keeps physical and operator
+evidence separate.
 
 ## Main workflow
 
-### Optional settings — 80 × 24
+### Review and Options — 60–100 columns
 
-Settings are grouped by test coverage, run controls and output. `0` or Enter
-returns to the plan. Choosing an entry changes that setting or opens its focused
-submenu; binary questions use **Yes / No**, with the Enter default shown. The
-SSD discard entry is omitted for HDD and restricted procedures, while other
-setting numbers stay stable.
+Review exposes **Options, Details, Change drive, Help and Quit** beside the
+default-No Start decision. Options groups **Test coverage, Run behaviour, Display
+and recording**, plus **Advanced**. Each nested view names its parent. `0`, the
+default Back choice or Escape returns one level; Escape at root Review stays
+there. Choosing an entry changes that setting or opens its focused submenu.
 
-![Optional settings](images/settings-80x24.png)
+Keyboard mode uses arrows/Tab to focus and Enter to select, with letter/number
+shortcuts visible. Line mode shows the same actions with the Enter default
+spelled out. Binary questions retain **Yes / No**. Changing drive ends the old
+target session and requires fresh discovery and approval.
+
+![Review at 60 columns](images/keyboard-60x24-start.png)
+
+![Options and test coverage in a light theme](images/keyboard-light-80x24-settings.png)
 
 ### Procedure — 80 × 50
 
@@ -120,9 +149,17 @@ that internal test does not erase missing host requirements or produce PASS.
 
 ## Results that explain the next action
 
-The final **Result / Why / Next** card follows the detailed coverage and findings.
-It distinguishes a drive failure from missing evidence, a connection problem,
-an interrupted run or a procedure requiring a compatible system.
+Results begin with the assessed outcome, cause, target, activity/custody,
+possible changes and achieved or missing evidence. The compact **Result / Next**
+footer remains visible after coverage and findings. The result distinguishes a
+drive failure from missing evidence, a connection problem, an interrupted run or
+a procedure requiring a compatible system. A completed interactive run offers
+**Done, Details and Save report**; report export remains optional.
+
+Conclusion screenshots show retained terminal viewports, so a longer result's
+opening card can precede the pictured region. Use the complete transcript in the
+offline gallery to inspect the whole result rather than treating one viewport
+as the entire session.
 
 | Outcome | Actual capture |
 | --- | --- |
@@ -139,15 +176,21 @@ an interrupted run or a procedure requiring a compatible system.
 
 ## Width, navigation and display modes
 
-Program-composed output uses the available width up to **100 columns**. The design
-target is 60–100 columns; narrower captures verify a usable fallback. Every current
-fixed-size transcript in this matrix fits `min(terminal width, 100)` display
-columns. The 120- and 160-column sessions reach 99 columns of emitted text.
+Ordinary program-composed prose adapts to the available width up to **100 columns**.
+The design target is 60–100 columns; narrower captures exercise the fallback.
+Exact command records preserve argument and quoting semantics and can contain
+long logical lines, which the terminal wraps for display. The retained HDD and
+SSD transcripts include command lines of 404 and 412 display cells respectively.
+Echoed input can also extend a prompt line. The full printable transcript therefore
+does not have a universal 100-column line limit. The 120- and 160-column startup
+sessions reach 99 columns of emitted text.
 
 | View | Actual capture |
 | --- | --- |
 | 60-column plan and final result | [Plan](images/hdd-60x30-plan.png), [result](images/hdd-60x30-conclusion.png) |
 | 100-column plan | [Plan](images/hdd-100x50-plan.png) |
+| Keyboard Review and nested navigation | [60 × 24 Review](images/keyboard-60x24-start.png), [Options](images/keyboard-60x24-options.png), [Details](images/keyboard-60x24-details.png), [80 × 24 Review](images/keyboard-80x24-start.png), [100 × 24 Review](images/keyboard-100x24-start.png) |
+| Keyboard contrast and colour-independent choices | [Light-theme settings](images/keyboard-light-80x24-settings.png), [no-colour settings](images/keyboard-no-color-80x24-settings.png) |
 | Wider terminals retain the output cap | [120 columns](images/ssd-120x50-plan.png), [160 columns](images/ssd-160x50-plan.png) |
 | Narrow settings and attached required markers | [40 × 24 settings](images/settings-40x24.png), [40 × 50 plan](images/hdd-40x50-plan.png) |
 | Focused controls | [Timing](images/settings-controls-timing.png), [SSD read performance](images/settings-ssd-performance-performance.png) |
@@ -163,30 +206,33 @@ printable and ANSI transcripts remain available.
 
 ## Measured normal-output length
 
-Startup at 80 × 50, through the first Start prompt, includes the optional-logging
-question:
+These measurements come from the current manifest and retained printable
+transcripts. Startup at 80 × 50, through the first Start prompt, includes the
+optional-logging question:
 
 | Session | Emitted lines | Prompts |
 | --- | ---: | ---: |
 | Authentic 0.8.1 HDD | 94 | 6 |
-| Current 0.8.5 HDD | 66 | 6 |
-| Current 0.8.5 SSD | 70 | 6 |
+| Candidate 0.9.0-rc.1 HDD | 82 | 6 |
+| Candidate 0.9.0-rc.1 SSD | 86 | 6 |
 
-The current HDD startup emits 28 fewer lines than the historical comparison while
-retaining six decisions. Complete successful synthetic runs in normal output
-measure:
+The candidate HDD startup emits 12 fewer lines than the recorded 0.8.1 comparison
+while retaining six decisions. This is a comparison of those two fixed journeys;
+it is not a claim of reduced output against 0.8.5. Complete successful candidate
+synthetic runs in normal output measure:
 
-| Session | Full transcript lines | Maximum display columns |
-| --- | ---: | ---: |
-| HDD, 60-column terminal | 442 | 60 |
-| HDD, 80-column terminal | 358 | 80 |
-| SSD, 80-column terminal | 404 | 80 |
-| HDD, 100-column terminal | 336 | 100 |
+| Session | Full printable transcript lines |
+| --- | ---: |
+| HDD, 60-column terminal | 446 |
+| HDD, 80-column terminal | 381 |
+| SSD, 80-column terminal | 408 |
+| HDD, 100-column terminal | 360 |
 
 These are measurements of the retained journeys, not a universal scrollback
-bound. Device reports, duration, repeated status updates and operator navigation
-can add output. Normal mode bounds native excerpts and identifies omissions;
-native/debug detail and independently configured logs can retain more information.
+bound or a count of physical terminal rows after wrapping. Device reports,
+duration, repeated status updates and operator navigation can add output. Normal
+mode bounds native excerpts and identifies omissions; native/debug detail and
+independently configured logs can retain more information.
 
 ## Complete gallery and reproduction
 

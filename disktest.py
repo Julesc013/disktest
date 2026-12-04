@@ -400,6 +400,8 @@ class Outcome:
     temperature_samples: int = 0
     command_seconds: float = 0.0
     paused_seconds: float = 0.0
+    disposition: str = ""
+    assessment: Optional["OutcomeAssessment"] = None
 
 
 def merge_ranges(ranges, start, length, capacity):
@@ -429,6 +431,43 @@ class OutcomeAssessment:
     required_missing: Tuple[str, ...]
     unresolved_findings: Tuple[str, ...]
     open_notices: Tuple[str, ...]
+    disposition: str = "incomplete"
+    exit_code: int = 130
+
+
+DISPOSITION_EXITS = {
+    "pass": 0, "transfer-diagnostics": 4, "inventory": 4,
+    "interrupted": 130, "incomplete": 130,
+    "hold-incomplete": 3, "hold-diagnostics": 3, "hold-thermal": 3,
+    "hold-connection": 3, "limited": 3,
+    "stopped-unsafe": 2, "fail-drive": 2, "failure": 2,
+}
+
+
+def legacy_outcome_disposition(verdict):
+    """Compatibility adapter for callers constructing historical Outcome text.
+
+    Executed procedures set their canonical disposition at assessment. New
+    presentation text and optional reports do not go through this adapter.
+    """
+    if verdict.startswith("PASS"):
+        return "pass"
+    if verdict.startswith(("INVENTORY", "TRANSFER")):
+        return "inventory" if verdict.startswith("INVENTORY") else "transfer-diagnostics"
+    if "INTERRUPTED" in verdict or verdict.startswith("INCOMPLETE"):
+        return "interrupted" if "INTERRUPTED" in verdict else "incomplete"
+    if verdict.startswith(("LIMITED", "HOLD")):
+        return "limited" if verdict.startswith("LIMITED") else "hold-incomplete"
+    return "failure"
+
+
+def outcome_assessment(outcome):
+    """Return the immutable assessment shared by display, reports and exit code."""
+    if outcome.assessment is not None:
+        return outcome.assessment
+    disposition = outcome.disposition or legacy_outcome_disposition(outcome.verdict)
+    return OutcomeAssessment(outcome.verdict, tuple(outcome.required_missing), (), (),
+                             disposition, DISPOSITION_EXITS.get(disposition, 2))
 
 
 class EvidenceLedger:
@@ -529,21 +568,24 @@ class EvidenceLedger:
         findings = tuple(item["id"] for item in self.open_findings())
         out = self.outcome
         if out.stopped_unsafe:
-            verdict = "STOPPED UNSAFE"
+            verdict, disposition = "STOPPED UNSAFE", "stopped-unsafe"
         elif out.media_failed:
-            verdict = "FAIL DRIVE"
+            verdict, disposition = "FAIL DRIVE", "fail-drive"
         elif out.thermal_fault:
-            verdict = "HOLD INCOMPLETE — THERMAL"
+            verdict, disposition = "HOLD INCOMPLETE — THERMAL", "hold-thermal"
         elif out.path_fault:
-            verdict = "HOLD CONNECTION"
+            verdict, disposition = "HOLD CONNECTION", "hold-connection"
         elif profile == "inventory":
             verdict = ("TRANSFER — DIAGNOSTICS ONLY" if transfer_required is True
                        else "HOLD — DIAGNOSTICS ONLY")
+            disposition = "transfer-diagnostics" if transfer_required is True else "hold-diagnostics"
         elif missing or notices or findings:
-            verdict = "HOLD INCOMPLETE" + (" — INTERRUPTED" if "INTERRUPTED" in out.verdict else "")
+            interrupted = out.disposition == "interrupted" or not out.disposition and "INTERRUPTED" in out.verdict
+            verdict = "HOLD INCOMPLETE" + (" — INTERRUPTED" if interrupted else "")
+            disposition = "interrupted" if interrupted else "hold-incomplete"
         else:
-            verdict = "PASS — PROCEDURE COMPLETED"
-        return OutcomeAssessment(verdict, missing, findings, notices)
+            verdict, disposition = "PASS — PROCEDURE COMPLETED", "pass"
+        return OutcomeAssessment(verdict, missing, findings, notices, disposition, DISPOSITION_EXITS[disposition])
 
 
 def validate_command_contract(argv):
@@ -10902,6 +10944,8 @@ class Execution:
         assessment = self.evidence.assess(self.required_steps, self.policy.profile,
                                           transfer_required=self.policy.transfer_required)
         self.outcome.required_missing = list(assessment.required_missing)
+        self.outcome.disposition = assessment.disposition
+        self.outcome.assessment = assessment
         return assessment.verdict
 
     def continue_independent_after(self, step, error):
@@ -11055,6 +11099,7 @@ class Execution:
             if self.outcome.mutation_attempted and self.outcome.partial_io_unknown:
                 self.outcome.final_state += "; interrupted operation: partial changes possible; no rollback"
             self.outcome.verdict = "HOLD INCOMPLETE — INTERRUPTED"
+            self.outcome.disposition = "interrupted"
             self.outcome.failures.append(getattr(self.runner, "stop_reason", "") or str(exc) or "Operator interruption")
             if isinstance(exc, OperatorQuit) or getattr(self.runner, "quit_confirmed", False):
                 self.outcome.diagnostic_notes.append("Quit confirmed; no additional optional investigation was started. Completed evidence is retained.")
@@ -11106,6 +11151,8 @@ class Execution:
                 # the operator interrupted: preserve that as incomplete evidence.
                 self.outcome.failures.append("Final evidence checkpoint did not finish: " + str(exc))
                 self.outcome.verdict = "HOLD INCOMPLETE — INTERRUPTED" if isinstance(exc, (Cancelled, KeyboardInterrupt)) else self.outcome.verdict
+                if isinstance(exc, (Cancelled, KeyboardInterrupt)):
+                    self.outcome.disposition = "interrupted"
                 self.outcome.verdict = self.conclude()
             self.summary()
         return self.outcome
@@ -12147,15 +12194,7 @@ def offer_session_recovery(config, device, runner, ui, explicit_path=""):
 
 
 def outcome_exit(outcome):
-    if outcome.verdict.startswith("PASS"):
-        return 0
-    if outcome.verdict.startswith(("INVENTORY", "TRANSFER")):
-        return 4
-    if "INTERRUPTED" in outcome.verdict or outcome.verdict.startswith("INCOMPLETE"):
-        return 130
-    if outcome.verdict.startswith(("LIMITED", "HOLD")):
-        return 3
-    return 2
+    return outcome_assessment(outcome).exit_code
 
 
 def installation_trust(path=None):

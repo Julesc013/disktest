@@ -146,7 +146,7 @@ Read the details and relevant warnings before the choices. The available actions
 
 Keyboard and line modes use the same actions. In line mode, a blank Enter accepts the bracketed default. In keyboard mode, arrows/Tab change focus, the brackets identify that focused choice, and Enter selects it; typed mnemonics also require Enter. New approval questions start at No, and old queued input/paste cannot approve a later question. References to **No or Enter** in this guide mean the untouched No default, not a choice deliberately focused with the keyboard. `--input-mode line` selects the plain line interface. Only displayed enabled settings are selectable. Logging detail is inactive while logging is off, and test-setting changes invalidate affected approval. No material edit is hidden behind a stale menu number.
 
-Changes are confirmed with their before/after value. Returning restores the parent context. Ordinary prose adapts to 60–100 columns; exact copyable commands preserve bytes and quoting even when a token exceeds that width. The independent LSBLK display is not rewrapped. Optional pauses after completed stages use Enter to continue the already approved procedure.
+Changes are confirmed with their before/after value. Returning restores the parent context. Ordinary prose follows the terminal width up to 100 columns; exact copyable commands preserve bytes and quoting even when a token exceeds that width. The independent LSBLK display is not rewrapped. Optional pauses after completed stages use Enter to continue the already approved procedure.
 
 ### When a diagnostic cannot be recovered
 

@@ -318,7 +318,7 @@ class InterruptPTYTests(unittest.TestCase):
 
     def test_invalid_choice_reprompts_without_restarting(self):
         s=self.session(duration=.8);s.ready();s.interrupt();s.wait('Worker state: paused');s.answer('nonsense')
-        s.wait('Choose Yes or No');s.answer('r');self.assertEqual(s.result()['returncode'],0)
+        s.wait('Choose a displayed action.');s.answer('r');self.assertEqual(s.result()['returncode'],0)
         self.assertEqual(s.text.count('\r\nWORKER_READY '),1)
 
     def test_sigterm_outside_menu_cancels_no_prompt(self):

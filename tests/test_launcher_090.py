@@ -74,6 +74,37 @@ class LauncherTests(unittest.TestCase):
             with self.assertRaisesRegex(launcher.LaunchError, "administrator-owned"):
                 launcher.engine_argv(launcher.load_config(self.config), [])
 
+    def test_elevated_path_rejects_user_owned_lexical_links_even_to_trusted_files(self):
+        # Synthetic ownership lets this run under any test UID. The real
+        # temporary symlink/path resolution still occurs; no process launches.
+        original_stat, original_lstat = Path.stat, Path.lstat
+        leaf = self.root / 'replaceable-config'
+        leaf.symlink_to(self.config)
+        alias = self.root / 'replaceable-directory'
+        secure = self.root / 'secure'
+        secure.mkdir()
+        (secure / 'config.json').write_text(self.config.read_text())
+        alias.symlink_to(secure, target_is_directory=True)
+        self.root.chmod(0o1777)
+        def admin_stat(path, *args, **kwargs):
+            values = list(original_stat(path, *args, **kwargs))
+            values[4] = 0
+            return os.stat_result(values)
+        for path, mutable in ((leaf, leaf), (alias / 'config.json', alias)):
+            with self.subTest(path=path):
+                def lexical_stat(item, *args, **kwargs):
+                    values = list(original_lstat(item, *args, **kwargs))
+                    values[4] = 1001 if item == mutable else 0
+                    return os.stat_result(values)
+                with mock.patch.object(Path, 'stat', admin_stat), mock.patch.object(Path, 'lstat', lexical_stat):
+                    self.assertFalse(launcher.trusted_path(path), 'followed target ownership cannot authorize a replaceable lexical link')
+        def admin_lstat(path, *args, **kwargs):
+            values = list(original_lstat(path, *args, **kwargs))
+            values[4] = 0
+            return os.stat_result(values)
+        with mock.patch.object(Path, 'stat', admin_stat), mock.patch.object(Path, 'lstat', admin_lstat):
+            self.assertTrue(launcher.trusted_path(leaf), 'administrator-owned links under the checked sticky boundary remain valid')
+
     def test_elevated_inventory_never_executes_a_provider_or_native_route(self):
         data = launcher.load_config(self.config)
         data["provider"] = {"argv": ["untrusted"], "ownership": "external"}

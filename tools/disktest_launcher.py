@@ -45,9 +45,15 @@ def trusted_path(path, executable=False):
             return False
         for item in (path, resolved):
             for parent in (item,) + tuple(item.parents):
-                info = parent.stat()
+                # Following a link first would trust its target's owner while
+                # an unprivileged owner could still replace the lexical link
+                # under a sticky directory. Check each link itself as well as
+                # the fully resolved target and its ancestors.
+                info = parent.lstat()
                 if info.st_uid != 0:
                     return False
+                if stat.S_ISLNK(info.st_mode):
+                    continue  # Link mode bits do not grant replacement rights.
                 if info.st_mode & 0o022:
                     # Root-owned entries beneath a root-owned sticky directory
                     # cannot be renamed by an unrelated user (for example /tmp).

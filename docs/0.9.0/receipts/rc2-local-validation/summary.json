@@ -1,0 +1,93 @@
+{
+  "archive": {
+    "bytes": 225692,
+    "format": "USTAR sorted regular-file members; mode 0644; uid/gid/mtime 0; empty owner/group names; gzip level 9, empty filename, mtime 0",
+    "members": 53,
+    "path": "evidence.tar.gz",
+    "sha256": "635dbd0ec65b76781c43185eefaeaf6398038705ca18bbcd1abcc97021cd5f55",
+    "uncompressed_member_bytes": 2408246,
+    "zlib_runtime_version": "1.3.2",
+    "zlib_version": "1.3.2"
+  },
+  "canonical_cli": {
+    "cases": 43,
+    "scope": "Actual CLI processes; synthetic hardware only; no physical commands",
+    "status": "passed",
+    "utc": "2026-12-04T11:43:40+00:00"
+  },
+  "native_regular_files": {
+    "checks": 60,
+    "commands": 67,
+    "finished_utc": "2026-12-04T11:43:50+00:00",
+    "io_uring_transfer_coverage_claimed": false,
+    "scope": "Native command builders and byte-accounting only; disposable regular files, no physical device testing",
+    "started_utc": "2026-12-04T11:43:34+00:00",
+    "status": "passed",
+    "unavailable": [
+      {
+        "engine": "io_uring",
+        "reason": "Host rejected engine setup; no coverage counted",
+        "returncode": 1
+      }
+    ]
+  },
+  "physical_checks_executed": 0,
+  "physical_qualification_performed": false,
+  "physical_release_approved": false,
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "provisional_history": {
+    "counts_as_final_validation": false,
+    "error_entries": 0,
+    "failure_entries": 6,
+    "path": "provisional/",
+    "skips": 0,
+    "source_sha256": "f7c18cb85ec609cb0c393364f04cd10976aae6ff731a5e75a38e4eedeb695599",
+    "status": "failed",
+    "test_methods_run": 1774
+  },
+  "publication_authority": "Separate exact-commit CI qualification and verified release receipts; this local archive is supporting evidence only",
+  "python_implementation": "CPython",
+  "python_version": "3.12.16",
+  "schema_version": 1,
+  "scope": "Local CPython 3.12.16 software/PTY/disposable-regular-file validation only",
+  "snapshot_note": "Source files were verified against this documentation-packaging base; no tested-commit claim is inferred from source-bound local receipts",
+  "snapshot_used_for_hash_verification": "029189e036543339485c4653268e1b3cb41a962d",
+  "software_traceability": {
+    "company_acceptance": "pending",
+    "mapped_cases": 19,
+    "mapped_checks": 190,
+    "physical_qualification_status": "pending",
+    "status": "passed",
+    "unique_executed_test_methods": 56
+  },
+  "source_sha256": "13d0681c807627d29d5c6b451ff1ba04b4b43f02c069164e7301db27922b4feb",
+  "status": "local_validation_passed",
+  "suite": {
+    "error_entries": 0,
+    "failure_entries": 0,
+    "finished_utc": "2026-12-04T11:47:46+00:00",
+    "source_tests_and_fixtures_unchanged": true,
+    "started_utc": "2026-12-04T11:44:57+00:00",
+    "status": "passed",
+    "test_methods_run": 1778
+  },
+  "suite_passed_test_methods": 1778,
+  "suite_skip_count": 0,
+  "verification": {
+    "all_cli_buffer_hashes_verified": true,
+    "all_member_hashes_verified": true,
+    "all_original_bytes_preserved": true,
+    "deterministic_rebuild_identical": true,
+    "native_executable_bindings_verified": 7,
+    "original_file_count": 52,
+    "source_hash_group_counts_verified": {
+      "document_hashes": 1,
+      "fixture_and_config_hashes": 26,
+      "support_source_hashes": 1,
+      "test_source_hashes": 105,
+      "tool_source_hashes": 17
+    },
+    "suite_qualification_hash_binding_verified": true
+  },
+  "version": "0.9.0-rc.2"
+}

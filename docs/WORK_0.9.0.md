@@ -31,7 +31,7 @@ A checkpoint cannot truthfully contain its own eventual commit SHA. Record its p
 | R3-01 | in progress; intentionally red | Mixed-fault/closure corpus: seven methods, 2 pass / 5 fail, 11 failing assertions/subtests, no errors/skips; see EVIDENCE-WORK.md and committed receipt. |
 | R3-02 | implemented; focused validation passed | 102 passing methods in source-bound receipt, including 11 remedy methods; native process/accounting gate remains open. |
 | R3-03 | implemented; native/affected checks passed | Explicit fio thread jobs and finite process admission; 375 affected methods plus focused native controls pass. Typed-stop/accounting remains R3-04. |
-| R3-04 | pending | See work-package acceptance criteria |
+| R3-04 | implemented; integrated gate pending | Typed guard IPC, exactly-one terminal accounting, worker-task custody and retained leader identity; focused 20 + local-I/O 21 preparation checks pass. |
 | R3-05 | pending | See work-package acceptance criteria |
 | R3-06 | pending | See work-package acceptance criteria |
 | R3-07 | in progress | Immutable canonical assessment/disposition API integrated; 33 focused methods pass. Remaining provenance/completion validation follows R3-05/06. |
@@ -74,3 +74,5 @@ R3-03 integrated from c39f104e24cfdad0638385b22bf302a72d8df0b9. All code-owned f
 Launcher foundation: twelve focused methods pass under Python 3.12.16, including actual detached closed-pipe child timeout/natural-completion, literal argv/stdin/status and elevated-provider refusal. A failed initial experiment revealed the optional proc children interface was absent; the implementation now uses kernel waitpid state for completion with bounded PPID observations for signals. This is a local process guarantee, not service/remote activity containment. Shell hooks, adoption and real cancellation input remain the next integration boundary.
 
 Canonical assessment interface integrated from 1a9019b9092fd74f1190b1d58806ad00ec7f3c11: immutable disposition and exit_code, one saved final assessment, explicit legacy fixture adapter. Friendly heading changes cannot alter an executed result. The source-bound preparation ran 33 assessment/runtime tests without failures/skips. This is an integration interface extraction; remaining R3-07 evidence validation is still open.
+
+R3-04 integrated from fedaf19844d8d1cb8a62e16121b7ba37081f9cf0. Typed target/observer causes survive local-I/O workers; exceptional output/cleanup paths retain terminal status, timing and causes after supported tasks settle. Thread-aware process observation and retained waitable leader identity prevent premature completion and PID reuse. Preparation: final 20 focused and 21 local-I/O methods passed; an obsolete older PTY expectation was corrected to assert the typed failure and attached result. The combined G1 run is next and no whole-suite green claim is made.

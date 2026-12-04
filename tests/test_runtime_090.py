@@ -17,7 +17,7 @@ import unittest
 from unittest import mock
 
 from test_foundation import dc
-from test_enterprise_071 import TargetTree
+from test_enterprise_071 import TargetTree, synthetic_path_stats, block_record
 
 
 def fixture_runner():
@@ -141,6 +141,167 @@ class ProcessContract090Tests(unittest.TestCase):
             self.assertIsNone(runner.active)
             with self.assertRaises(ProcessLookupError):
                 os.kill(calls[0], 0)
+
+
+class TerminalEvidence090Tests(unittest.TestCase):
+    def test_target_causes_survive_local_worker_without_word_inference(self):
+        fixtures = (
+            ('identity-changed', lambda t: t.put(t.node / 'diskseq', 'replacement')),
+            ('geometry-changed', lambda t: t.put(t.node / 'size', '1')),
+            ('device-unavailable', lambda t: (t.node / 'dev').unlink()),
+            ('target-holder', lambda t: t.put(t.sys / 'dev/block/240:0/holders/fixture', '')),
+            ('observer-unavailable', lambda t: t.put(t.proc / 'swaps', 'incomplete')),
+            ('target-mounted', lambda t: t.process(mounts=t.mount('240:0'))),
+        )
+        for expected, setup in fixtures:
+            with self.subTest(expected=expected):
+                tree = TargetTree()
+                try:
+                    setup(tree)
+                    runner = dc.Runner(dc.UI('never', io.StringIO()))
+                    with self.assertRaises(dc.TargetStateStop) as caught:
+                        runner.local_io('Synthetic target observation', tree.observe, timeout=2)
+                    self.assertEqual(caught.exception.stop_kind, expected)
+                finally:
+                    tree.close()
+
+    def test_foreign_actor_details_keep_missing_identity_explicit(self):
+        tree = TargetTree()
+        self.addCleanup(tree.close)
+        process = tree.process()
+        descriptor = tree.put(process / 'fd/7', 'synthetic descriptor')
+        with synthetic_path_stats({str(descriptor): block_record()}):
+            with self.assertRaises(dc.TargetStateStop) as caught:
+                tree.observe()
+        evidence = caught.exception.stop_details
+        self.assertEqual(caught.exception.stop_kind, 'consumer-conflict')
+        self.assertEqual(evidence['pid'], 41001)
+        self.assertFalse(evidence['identity_stable'])
+        self.assertIn('process-stat', evidence['unreadable'])
+        self.assertIn('fd-flags', evidence['unreadable'])
+        self.assertNotIn('start_ticks', evidence)
+
+    def test_unexpected_local_callback_remains_an_internal_failure(self):
+        def callback():
+            raise RuntimeError('synthetic defect, not a target condition')
+        runner = dc.Runner(dc.UI('never', io.StringIO()))
+        with self.assertRaises(dc.SupervisionError) as caught:
+            runner.local_io('Synthetic callback', callback, timeout=2)
+        self.assertEqual(caught.exception.stop_kind, 'supervisor-error')
+        self.assertEqual(caught.exception.stop_details['exception_type'], 'RuntimeError')
+
+    def test_expected_stop_keeps_primary_cause_when_selector_cleanup_also_fails(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            marker = Path(temporary) / 'launched'
+            runner = fixture_runner()
+            calls = []
+            def guard():
+                if marker.exists():
+                    calls.append(runner.active_pid)
+                    raise dc.TargetStateStop('consumer-conflict', 'Synthetic actor conflict', {'pid': 41001})
+            runner.tick_check = guard
+            selector = dc.selectors.DefaultSelector()
+            close = selector.close
+            try:
+                with mock.patch.object(dc.selectors, 'DefaultSelector', return_value=selector), \
+                        mock.patch.object(selector, 'close', side_effect=OSError('synthetic close failure')), \
+                        contextlib.redirect_stderr(io.StringIO()):
+                    with self.assertRaises(dc.TargetStateStop) as caught:
+                        runner.run([sys.executable, '-c',
+                            'from pathlib import Path; import time; Path(%r).write_text("ready"); time.sleep(20)' % str(marker)])
+                self.assertEqual(len(calls), 1)
+                result = caught.exception.command_result
+                self.assertEqual(result.stop_kind, 'consumer-conflict')
+                self.assertEqual(result.stop_details['pid'], 41001)
+                self.assertEqual(result.cleanup_causes[0]['phase'], 'close-selector')
+                self.assertEqual(result.actor_state, 'terminated')
+                self.assertEqual(runner.command_seconds, result.elapsed - result.pause_seconds)
+                self.assertNotIn('supervision failed', str(caught.exception).lower())
+            finally:
+                close()
+
+    def test_output_failure_after_launch_retains_raw_bytes_and_actual_exit(self):
+        class Output(io.StringIO):
+            def write(self, text):
+                if 'NATIVE-FAILURE-TRIGGER' in text:
+                    raise BrokenPipeError('synthetic terminal closed')
+                return super().write(text)
+        runner = fixture_runner()
+        runner.ui = dc.UI('never', Output(), output='native')
+        runner.audit_output = 'native'
+        finished = []
+        original = runner.command_finished
+        def terminal(result, provenance):
+            finished.append(result)
+            return original(result, provenance)
+        runner.command_finished = terminal
+        with contextlib.redirect_stderr(io.StringIO()) as fallback:
+            with self.assertRaises(dc.CheckError) as caught:
+                runner.run([sys.executable, '-c',
+                            'import time; print("NATIVE-"+"FAILURE-TRIGGER",flush=True); time.sleep(20)'])
+        self.assertEqual(len(finished), 1)
+        result = caught.exception.command_result
+        self.assertEqual(result.stop_kind, 'output-failure')
+        self.assertIn('NATIVE-FAILURE-TRIGGER', result.stdout)
+        self.assertEqual(result.actor_state, 'terminated')
+        self.assertIsInstance(result.returncode, int)
+        self.assertTrue(result.provenance.finished_utc)
+        self.assertIsNone(runner.active)
+        self.assertIn('\nDISKTEST:', fallback.getvalue())
+
+    def test_final_display_failure_cannot_erase_a_successfully_reaped_result(self):
+        class Output(io.StringIO):
+            def write(self, text):
+                if 'Command ended:' in text:
+                    raise BrokenPipeError('synthetic late terminal failure')
+                return super().write(text)
+        runner = fixture_runner()
+        runner.ui = dc.UI('never', Output())
+        finished = []
+        original = runner.command_finished
+        def terminal(result, provenance):
+            finished.append(result)
+            return original(result, provenance)
+        runner.command_finished = terminal
+        with contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(dc.CheckError) as caught:
+                runner.run([sys.executable, '-c', 'print("completed-output")'])
+        self.assertEqual(len(finished), 1)
+        result = caught.exception.command_result
+        self.assertIs(result, finished[0])
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, 'completed-output\n')
+        self.assertEqual(result.stop_kind, 'output-failure')
+        self.assertTrue(result.interrupted)
+        self.assertEqual(result.actor_state, 'terminated')
+        self.assertGreater(result.elapsed, 0)
+
+    def test_zombie_leader_does_not_hide_live_thread_or_release_next_command(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            marker = Path(temporary) / 'thread-active'
+            runner = fixture_runner()
+            observed = []
+            def watch():
+                if not marker.exists():
+                    return
+                raw = Path('/proc/%s/stat' % runner.active_pid).read_text()
+                if raw[raw.rfind(')') + 2:].split()[0] == 'Z':
+                    states = dc.owned_group_states(runner.active_pid)
+                    observed.append(states)
+                    self.assertTrue(states, 'a living thread must prevent quiescent custody')
+                    self.assertTrue(any(state not in ('T', 't') for state in states))
+                    with self.assertRaisesRegex(dc.CheckError, 'Nested'):
+                        runner.run([sys.executable, '-c', 'pass'])
+                    os.kill(os.getpid(), signal.SIGTERM)
+            runner.tick_check = watch
+            code = ('import ctypes,threading,time,pathlib\n'
+                    'def work():\n pathlib.Path(%r).write_text("active");time.sleep(20)\n' % str(marker) +
+                    'threading.Thread(target=work).start()\nctypes.CDLL(None).pthread_exit(None)\n')
+            result = runner.run([sys.executable, '-c', code], timeout=3)
+            self.assertTrue(observed, 'the actual zombie leader/live task condition must occur')
+            self.assertTrue(result.interrupted)
+            self.assertEqual(result.actor_state, 'terminated')
+            self.assertIsNone(runner.active)
 
 
 class NativeProcessContract090Tests(unittest.TestCase):

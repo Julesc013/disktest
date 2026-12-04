@@ -52,6 +52,31 @@ class CheckError(Exception):
 
 class IdentityConflict(CheckError):
     """A reported identity contradicts the audited target; never a capability gap."""
+    stop_kind = "identity-changed"
+
+
+TARGET_STOP_KINDS = frozenset(("consumer-conflict", "target-mounted", "target-holder",
+    "target-swap", "identity-changed", "geometry-changed", "device-unavailable",
+    "observer-unavailable", "thermal-stop"))
+
+
+class TargetStateStop(CheckError):
+    """A typed, expected safety stop; diagnostic details grant no exemption."""
+    def __init__(self, stop_kind, message, details=None):
+        if stop_kind not in TARGET_STOP_KINDS:
+            raise ValueError("Unknown target safety stop kind")
+        super().__init__(message)
+        self.stop_kind = stop_kind
+        self.stop_details = dict(details or {})
+
+
+class SupervisionError(CheckError):
+    """An unexpected internal failure, distinct from observed target state."""
+    stop_kind = "supervisor-error"
+
+    def __init__(self, message, details=None):
+        super().__init__(message)
+        self.stop_details = dict(details or {})
 
 
 class Cancelled(CheckError):
@@ -305,6 +330,10 @@ class CommandResult:
     stalled: bool = False
     stall_reason: str = ""
     process_model: str = ""
+    stop_kind: str = ""
+    stop_details: Dict[str, object] = field(default_factory=dict)
+    cleanup_causes: List[Dict[str, object]] = field(default_factory=list)
+    actor_state: str = "unobserved"
 
 
 @dataclass
@@ -3464,8 +3493,27 @@ def owned_group_states(pgid):
                 fields = value[value.rfind(')') + 2:].split()
                 if len(fields) >= 4 and int(fields[2]) == pgid and int(fields[3]) == pgid:
                     seen_group = True
-                    if fields[0] not in ('Z', 'X'):
-                        states.append(fields[0])
+                    # Threaded fio has one process and multiple kernel tasks.
+                    # A stopped/zombie leader alone does not establish that
+                    # every submitting task is stopped/exited.
+                    try:
+                        tasks = list((entry / 'task').iterdir())
+                        for task in tasks:
+                            try:
+                                raw = (task / 'stat').read_text()
+                                state = raw[raw.rfind(')') + 2:].split()[0]
+                                if state not in ('Z', 'X'):
+                                    states.append(state)
+                            except (FileNotFoundError, ProcessLookupError):
+                                continue
+                            except (OSError, ValueError, IndexError):
+                                states.append('?')
+                        if not tasks and fields[0] not in ('Z', 'X'):
+                            states.append('?')
+                    except (FileNotFoundError, ProcessLookupError):
+                        continue
+                    except OSError:
+                        states.append('?')
             except (OSError, ValueError, IndexError):
                 continue
     except OSError:
@@ -3592,7 +3640,11 @@ def supervised_io(label, callback, timeout=30.0, heartbeat=5.0, pass_fds=(),
                     fds = ()
                     result = {'ok': False, 'error': safe_text(str(exc))[:4096],
                               'kind': type(exc).__name__, 'errno': getattr(exc, 'errno', None),
-                              'details': getattr(exc, 'local_io_details', None)}
+                              'details': getattr(exc, 'local_io_details', None),
+                              'category': 'guard' if isinstance(exc, CheckError) else
+                                          'os-error' if isinstance(exc, OSError) else 'internal',
+                              'stop_kind': getattr(exc, 'stop_kind', ''),
+                              'stop_details': getattr(exc, 'stop_details', {})}
                     payload = json.dumps(result, ensure_ascii=True, allow_nan=False).encode('ascii')
                 packet = struct.pack('!I', len(payload)) + payload
                 ancillary = [(socket.SOL_SOCKET, socket.SCM_RIGHTS,
@@ -3685,9 +3737,25 @@ def supervised_io(label, callback, timeout=30.0, heartbeat=5.0, pass_fds=(),
         if result['ok'] is not True:
             number = result.get('errno')
             message = result.get('error', 'Local-I/O failed')
-            error = (SessionStopped(message) if result.get('kind') == 'SessionStopped' else
-                     Cancelled(message) if result.get('kind') == 'Cancelled' else
-                     OSError(number, message) if type(number) is int else CheckError(message))
+            kind, stop_kind = result.get('kind'), result.get('stop_kind', '')
+            details = result.get('stop_details', {})
+            if (not isinstance(message, str) or not isinstance(details, dict) or
+                    not isinstance(kind, str) or not isinstance(stop_kind, str)):
+                raise SupervisionError('Malformed local-I/O error evidence')
+            known_errors = {'SessionStopped': SessionStopped, 'Cancelled': Cancelled,
+                            'OperatorQuit': OperatorQuit, 'SkipStep': SkipStep,
+                            'IdentityConflict': IdentityConflict, 'ReviewRequired': ReviewRequired}
+            if kind in known_errors:
+                error = known_errors[kind](message)
+                error.stop_details = details
+            elif stop_kind in TARGET_STOP_KINDS:
+                error = TargetStateStop(stop_kind, message, details)
+            elif result.get('category') == 'guard' and stop_kind != 'supervisor-error':
+                error = CheckError(message)
+            elif result.get('category') == 'os-error' and type(number) is int:
+                error = OSError(number, message)
+            else:
+                error = SupervisionError(message, dict(details, exception_type=kind))
             error.local_io_details = result.get('details')
             raise error
         if len(received_fds) != descriptor_count:
@@ -3770,6 +3838,7 @@ class Runner:
         self.history = []
         self.command_seconds = 0.0
         self.paused_seconds = 0.0
+        self.last_result = None
         self.capture_limit = 16 * MIB
         self.active = None
         self.audit_output = 'normal'
@@ -4182,6 +4251,9 @@ class Runner:
         if fio_stream:
             progress_total = fio_progress_total(argv)
         interrupted = timed_out = skipped = ever_paused = False
+        failure = original_failure = None
+        cleanup_causes = []
+        code = None
         stopping = None
         sent_term = sent_kill = False
         pause_pending = cancel_pending = False
@@ -4219,6 +4291,60 @@ class Runner:
                 except OSError:
                     pass
             return False
+
+        def worker_alive():
+            # Do not reap the leader until its whole group and output have
+            # settled. Holding the waitable PID prevents numeric PID/group
+            # reuse from transferring later signals to an unrelated process.
+            if proc.returncode is not None:
+                return False
+            result = os.waitid(os.P_PID, proc.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT)
+            return result is None or result.si_pid == 0
+
+        def secondary(exc, phase):
+            item = {'phase': phase, 'exception_type': type(exc).__name__,
+                    'message': safe_text(str(exc))[:4096]}
+            if item not in cleanup_causes:
+                if len(cleanup_causes) < 32:
+                    cleanup_causes.append(item)
+                else:
+                    cleanup_causes[-1]['later_causes_omitted'] = cleanup_causes[-1].get('later_causes_omitted', 0) + 1
+
+        def classify_stop(exc):
+            if getattr(self.ui, 'output_failed', False):
+                return 'output-failure'
+            if getattr(exc, 'stop_kind', ''):
+                return exc.stop_kind
+            if isinstance(exc, SkipStep):
+                return 'operator-skip'
+            if isinstance(exc, (Cancelled, KeyboardInterrupt, SystemExit)):
+                return 'operator-interruption'
+            return 'guard-stop' if isinstance(exc, CheckError) else 'supervisor-error'
+
+        def retain_failure(exc):
+            nonlocal failure, original_failure
+            kind = classify_stop(exc)
+            if failure is not None:
+                secondary(exc, 'additional-stop')
+                return
+            original_failure = exc
+            failure = exc if isinstance(exc, (CheckError, KeyboardInterrupt, SystemExit)) else SupervisionError(
+                'Command supervision failed: ' + str(exc), {'exception_type': type(exc).__name__})
+            failure.stop_kind = kind
+            failure.stop_details = dict(getattr(exc, 'stop_details', {}))
+            failure.stop_details.setdefault('exception_type', type(exc).__name__)
+            prefix = ('Target safety stop: ' if kind in TARGET_STOP_KINDS or kind == 'guard-stop' else
+                      'Command output failed: ' if kind == 'output-failure' else 'Command supervision failed: ')
+            self.blocked_reason = prefix + str(exc)
+
+        def emergency_notice(message):
+            # A renderer/logger may be the failed component. Terminate any
+            # open progress line before this independent bounded fallback.
+            try:
+                sys.stderr.write('\nDISKTEST: ' + safe_text(message)[:4096] + '\n')
+                sys.stderr.flush()
+            except (OSError, ValueError):
+                pass
 
         def request(signum, _frame):
             # Flags only: no UI, logging, locks, process inspection or signals.
@@ -4260,15 +4386,27 @@ class Runner:
             signal_child(signal.SIGINT)
             signal_child(signal.SIGCONT)
             pipes = []
-            for pipe in (proc.stdout, proc.stderr):
+            for stream, pipe in (('stdout', proc.stdout), ('stderr', proc.stderr)):
                 if pipe is not None and not pipe.closed:
                     try:
                         os.set_blocking(pipe.fileno(), False)
-                        pipes.append(pipe)
-                    except (OSError, ValueError):
-                        pipe.close()
+                        pipes.append((stream, pipe))
+                    except (OSError, ValueError) as exc:
+                        secondary(exc, 'prepare-output-drain')
+                        with contextlib.suppress(OSError, ValueError):
+                            pipe.close()
             term_sent = kill_sent = False
-            while proc.poll() is None or pipes or owned_group_states(proc.pid):
+            disabled_capture = set()
+            last_notice = stop_started
+            while True:
+                try:
+                    active = worker_alive() or bool(owned_group_states(proc.pid))
+                except Exception as exc:
+                    secondary(exc, 'observe-worker-exit')
+                    active = True
+                if not (active or pipes):
+                    return proc.wait()
+                self.state = 'stop pending'
                 duration = time.monotonic() - stop_started
                 if duration >= self.cancel_grace and not term_sent:
                     term_sent = True
@@ -4278,21 +4416,38 @@ class Runner:
                     kill_sent = True
                     signal_child(signal.SIGKILL)
                 had_data = False
-                for pipe in list(pipes):
+                for stream, pipe in list(pipes):
                     try:
                         data = os.read(pipe.fileno(), 65536)
                     except BlockingIOError:
                         continue
-                    except (OSError, ValueError):
+                    except (OSError, ValueError) as exc:
+                        secondary(exc, 'drain-' + stream)
                         data = b''
                     if data:
                         had_data = True
+                        if stream not in disabled_capture:
+                            try:
+                                capture.feed(stream, data)
+                            except Exception as exc:
+                                secondary(exc, 'capture-' + stream)
+                                disabled_capture.add(stream)
+                                capture.truncated = True
                     else:
-                        pipe.close()
-                        pipes.remove(pipe)
-                if not had_data and (proc.poll() is None or pipes or owned_group_states(proc.pid)):
+                        if stream not in capture.closed and stream not in disabled_capture:
+                            try:
+                                capture.close(stream)
+                            except Exception as exc:
+                                secondary(exc, 'capture-close-' + stream)
+                                capture.truncated = True
+                        with contextlib.suppress(OSError, ValueError):
+                            pipe.close()
+                        pipes.remove((stream, pipe))
+                if time.monotonic() - last_notice >= max(1.0, min(self.heartbeat, 5.0)):
+                    emergency_notice('stop pending; ownership retained until all supported worker tasks exit')
+                    last_notice = time.monotonic()
+                if not had_data:
                     time.sleep(0.05)
-            proc.wait()
 
         # A non-main-thread caller fails here before creating any worker.
         signal.signal(signal.SIGINT, request)
@@ -4333,7 +4488,7 @@ class Runner:
                 if self.tick_check and stopping is None and now - last_check >= self.tick_interval:
                     self.tick_check()
                     last_check = now
-                leader_running = proc.poll() is None
+                leader_running = worker_alive()
                 group_states = owned_group_states(proc.pid) if menu or not leader_running else ['?']
                 group_running = leader_running or bool(group_states)
                 output_open = any(key.data != 'input' for key in sel.get_map().values())
@@ -4409,10 +4564,10 @@ class Runner:
                             try:
                                 if self.resume_check:
                                     self.resume_check()
-                            except Exception as exc:
-                                self.ui.say('Resume safety check failed: ' + safe_text(exc), 'WARN')
-                                stop(time.monotonic())
-                                continue
+                            except Exception:
+                                # The typed guard failure must reach the same
+                                # terminal accounting path as an active check.
+                                raise
                             if pause_pending or cancel_pending or globals().get('LOCAL_IO_PAUSE_REQUESTED', False):
                                 continue
                             finish_pause(time.monotonic())
@@ -4421,7 +4576,7 @@ class Runner:
                             menu = False
                             sel.unregister(stdin_fd)
                             stdin_registered = False
-                            self.state = 'running' if proc.poll() is None else 'completed'
+                            self.state = 'running' if worker_alive() else 'completed'
                             self.ui.say('Resuming the same worker; completed progress is retained.')
                             if menu_quiet is not None:
                                 self.ui.quiet_depth = menu_quiet
@@ -4502,30 +4657,52 @@ class Runner:
         except BaseException as exc:
             if isinstance(exc, SkipStep) and proc is None:
                 raise  # No worker was launched; independent approved work remains eligible.
-            self.blocked_reason = 'Command supervision failed: ' + str(exc)
+            retain_failure(exc)
+            interrupted = True
+            finish_pause(time.monotonic())
             if proc is not None:
-                try:
-                    sys.stderr.write('DISKTEST: command supervision failed; requesting stop and retaining ownership until the child exits.\n')
-                    sys.stderr.flush()
-                except (OSError, ValueError):
-                    pass
-                finish_after_failure()
-            if isinstance(exc, (KeyboardInterrupt, SystemExit, Cancelled, SkipStep)):
-                raise
-            raise CheckError(self.blocked_reason) from exc
+                self.state = 'stop pending'
+                emergency_notice(self.blocked_reason + '; requesting stop and retaining ownership until the supported worker tasks exit')
+                while code is None:
+                    try:
+                        code = finish_after_failure()
+                    except BaseException as cleanup_error:
+                        # A second internal failure cannot unwind ownership
+                        # while the first worker's exit is still unestablished.
+                        secondary(cleanup_error, 'worker-settlement')
+                        self.state = 'stop pending'
+                        emergency_notice('worker settlement remains unconfirmed; retaining custody and retrying exit observation')
+                        time.sleep(0.1)
         finally:
             for signum, handler in old_handlers.items():
-                signal.signal(signum, handler)
+                try:
+                    signal.signal(signum, handler)
+                except (OSError, ValueError) as exc:
+                    secondary(exc, 'restore-signal-handler')
             if sel is not None:
-                sel.close()
+                try:
+                    sel.close()
+                except Exception as exc:
+                    secondary(exc, 'close-selector')
             if proc is not None:
                 for pipe in (proc.stdout, proc.stderr):
                     if pipe is not None and not pipe.closed:
-                        pipe.close()
+                        try:
+                            pipe.close()
+                        except (OSError, ValueError) as exc:
+                            secondary(exc, 'close-output-pipe')
+            # Both normal completion and failure cleanup reach this boundary
+            # only after actual wait/reap and complete supported-group exit.
             self.active = None
             if menu_quiet is not None:
                 self.ui.quiet_depth = menu_quiet
             self.state = 'quiescent'
+        if proc is None:
+            if failure is not None:
+                if failure is original_failure:
+                    raise failure
+                raise failure from original_failure
+            raise SupervisionError('Command launch ended without a worker or result')
         elapsed = time.monotonic() - started
         stdout, stderr, truncated, frames_omitted = capture.materialize()
         result = CommandResult(argv, code, stdout, stderr, elapsed,
@@ -4533,31 +4710,77 @@ class Runner:
         result.stalled = bool(stall_reason)
         result.stall_reason = stall_reason
         result.process_model = process_model
+        result.actor_state = 'terminated'
+        result.stop_kind = (getattr(failure, 'stop_kind', '') if failure is not None else
+                            'operator-skip' if skipped else 'timeout' if timed_out else
+                            'operator-interruption' if interrupted else '')
+        result.stop_details = dict(getattr(failure, 'stop_details', {}))
+        result.cleanup_causes = cleanup_causes
         self.command_seconds += max(0.0, elapsed - pause_seconds)
         self.paused_seconds += max(0.0, pause_seconds)
-        if frames_omitted:
-            self.ui.record('fio progress: %s intermediate native JSON snapshots were rendered as progress; the complete final object is retained for validation.\n' % frames_omitted, 'debug')
-        if progress_measurement is not None:
-            self.ui.transfer(progress_measurement[0], progress_total, progress_measurement[1], final=True)
-        else:
-            self.ui.finish_progress()
-        if native_progress and not display:
-            footer = dd_completion_text(result.stderr)
-            if footer:
-                self.ui.record(footer, 'native')
-                if self.ui.show_native:
-                    self.ui.native_report(footer, log=False)
-        presented = self.present_native_result(result, requested_display)
-        self.report_suppressed_error(result, display or presented)
-        suffix = ', skipped' if skipped else ', cancelled/deadline' if interrupted or timed_out else ''
-        if pause_seconds:
-            suffix += ', paused=%.2fs' % pause_seconds
-        if announce:
-            self.ui.say('Command ended: status=%s, elapsed=%.2fs%s' % (code, elapsed, suffix),
-                        'INFO' if code == 0 and not interrupted and not timed_out else 'WARN')
-        else:
-            self.ui.record(self.ui._stamp() + ' Command ended: status=%s, elapsed=%.2fs%s\n' % (code, elapsed, suffix), 'debug')
-        return self.command_finished(result, provenance)
+        self.last_result = result
+
+        def update_failure_result():
+            result.interrupted = True
+            result.stop_kind = failure.stop_kind
+            result.stop_details = dict(failure.stop_details)
+            failure.command_result = result
+            failure.cleanup_causes = result.cleanup_causes
+
+        if cleanup_causes and failure is None:
+            retain_failure(SupervisionError('Command cleanup did not finish cleanly',
+                                           {'cleanup_causes': list(cleanup_causes)}))
+        if failure is not None:
+            update_failure_result()
+        # Exactly one terminal callback follows every launched and settled
+        # command, before optional display. Provenance is attached in memory
+        # before this callback attempts its potentially failed output sink.
+        try:
+            self.command_finished(result, provenance)
+        except Exception as exc:
+            if failure is not None:
+                secondary(exc, 'terminal-evidence-output')
+            else:
+                retain_failure(exc)
+            if result.provenance is None:
+                result.provenance = dataclasses.replace(provenance,
+                    finished_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="microseconds"))
+            update_failure_result()
+        if failure is not None:
+            if failure is original_failure:
+                raise failure
+            raise failure from original_failure
+        try:
+            if frames_omitted:
+                self.ui.record('fio progress: %s intermediate native JSON snapshots were rendered as progress; the complete final object is retained for validation.\n' % frames_omitted, 'debug')
+            if progress_measurement is not None:
+                self.ui.transfer(progress_measurement[0], progress_total, progress_measurement[1], final=True)
+            else:
+                self.ui.finish_progress()
+            if native_progress and not display:
+                footer = dd_completion_text(result.stderr)
+                if footer:
+                    self.ui.record(footer, 'native')
+                    if self.ui.show_native:
+                        self.ui.native_report(footer, log=False)
+            presented = self.present_native_result(result, requested_display)
+            self.report_suppressed_error(result, display or presented)
+            suffix = ', skipped' if skipped else ', cancelled/deadline' if interrupted or timed_out else ''
+            if pause_seconds:
+                suffix += ', paused=%.2fs' % pause_seconds
+            if announce:
+                self.ui.say('Command ended: status=%s, elapsed=%.2fs%s' % (code, elapsed, suffix),
+                            'INFO' if code == 0 and not interrupted and not timed_out else 'WARN')
+            else:
+                self.ui.record(self.ui._stamp() + ' Command ended: status=%s, elapsed=%.2fs%s\n' % (code, elapsed, suffix), 'debug')
+        except Exception as exc:
+            retain_failure(exc)
+            update_failure_result()
+            emergency_notice(self.blocked_reason + '; terminal command evidence retained in memory')
+            if failure is original_failure:
+                raise failure
+            raise failure from original_failure
+        return result
 
 class Ownership:
     """Control files only. Never unlink a lock or explicitly unlock inherited FDs."""
@@ -6548,9 +6771,10 @@ def temperature_guard(device, config, current_health):
         limit = trip  # A newly reported lower threshold may tighten, never relax, the reviewed limit.
     value = current_health.get("temperature")
     if type(value) not in (int, float) or not math.isfinite(value):
-        raise CheckError("Temperature guard was active but current temperature is unavailable")
+        raise TargetStateStop("observer-unavailable", "Temperature guard was active but current temperature is unavailable")
     if value >= limit:
-        raise CheckError("Temperature %.1fC reached the %.1fC stop threshold" % (value, limit))
+        raise TargetStateStop("thermal-stop", "Temperature %.1fC reached the %.1fC stop threshold" % (value, limit),
+                              {"temperature_celsius": value, "limit_celsius": limit})
 
 
 def temperature_setting(config):
@@ -9509,6 +9733,62 @@ def validate_scratch_binding(expected, children):
         raise CheckError("Scratch partition binding changed: expected the reviewed path, device number, start and length with no additional children")
 
 
+def process_identity_evidence(process, descriptor=None):
+    """Bounded attribution of an observed foreign opener; never authority.
+
+    Vanished, reused or unreadable fields stay explicit. A name alone never
+    identifies an owned worker and cannot authorize signalling a foreign PID.
+    """
+    process = Path(process)
+    evidence = {"pid": int(process.name), "unreadable": [], "identity_stable": False}
+    def read_fields():
+        with open(process / 'stat', 'r', encoding='utf-8') as handle:
+            raw = handle.read(8193)
+        if len(raw) > 8192 or ')' not in raw:
+            raise ValueError('Invalid process identity')
+        fields = raw[raw.rfind(')') + 2:].split()
+        if len(fields) < 20:
+            raise ValueError('Incomplete process identity')
+        return {"ppid": int(fields[1]), "pgid": int(fields[2]),
+                "sid": int(fields[3]), "start_ticks": int(fields[19])}
+    try:
+        evidence.update(read_fields())
+    except (OSError, ValueError, UnicodeError):
+        evidence['unreadable'].append('process-stat')
+    try:
+        evidence['uid'] = process.stat().st_uid
+    except OSError:
+        evidence['unreadable'].append('uid')
+    try:
+        evidence['executable'] = safe_text(os.readlink(str(process / 'exe')))[:512]
+    except OSError:
+        evidence['unreadable'].append('executable')
+    if descriptor is not None:
+        evidence['fd'] = Path(descriptor).name
+        try:
+            evidence['endpoint'] = safe_text(os.readlink(str(descriptor)))[:512]
+        except OSError:
+            evidence['unreadable'].append('endpoint')
+        try:
+            with open(process / 'fdinfo' / evidence['fd'], 'r', encoding='ascii') as handle:
+                raw = handle.read(8193)
+            match = re.search(r'(?m)^flags:\s*([0-7]+)\s*$', raw)
+            if len(raw) > 8192 or match is None:
+                raise ValueError('Incomplete descriptor flags')
+            evidence['fd_flags_octal'] = match.group(1)
+        except (OSError, ValueError, UnicodeError):
+            evidence['unreadable'].append('fd-flags')
+    if 'start_ticks' in evidence:
+        try:
+            current = read_fields()
+            evidence['identity_stable'] = current['start_ticks'] == evidence['start_ticks']
+            if not evidence['identity_stable']:
+                evidence['unreadable'].append('identity-changed-during-observation')
+        except (OSError, ValueError, UnicodeError):
+            evidence['unreadable'].append('identity-recheck')
+    return evidence
+
+
 def collect_target_state(device, pins=None, owned_pids=(), owned_pgid=None,
                          proc_root="/proc", sys_root="/sys", sensor_paths=(), expected_child=None):
     """One bounded worker observation; unrelated process/device churn is benign.
@@ -9520,30 +9800,34 @@ def collect_target_state(device, pins=None, owned_pids=(), owned_pgid=None,
     """
     proc, sysfs = Path(proc_root), Path(sys_root)
     syspath = Path(device.sys_path)
-    def required_text(path):
+    def required_text(path, stop_kind="observer-unavailable"):
         try:
             with open(path, "r", encoding="utf-8", errors="strict") as handle:
                 value = handle.read(4 * MIB + 1)
             if len(value) > 4 * MIB:
-                raise CheckError("Target observation exceeds its bounded input: " + str(path))
+                raise TargetStateStop("observer-unavailable", "Target observation exceeds its bounded input: " + str(path))
             return value.strip()
         except (OSError, UnicodeError) as exc:
-            raise CheckError("Cannot establish current target state: %s: %s" % (path, exc)) from exc
-    if required_text(syspath / "dev") != device.major_minor:
-        raise CheckError("Target device number changed during the operation")
-    if device.diskseq and required_text(syspath / "diskseq") != device.diskseq:
-        raise CheckError("Device disappeared or instance changed during the operation")
+            cause = stop_kind if isinstance(exc, OSError) and exc.errno in (errno.ENOENT, errno.ENODEV) else "observer-unavailable"
+            raise TargetStateStop(cause, "Cannot establish current target state: %s: %s" % (path, exc), {"path": str(path), "errno": exc.errno if isinstance(exc, OSError) else None}) from exc
+    if required_text(syspath / "dev", "device-unavailable") != device.major_minor:
+        raise TargetStateStop("identity-changed", "Target device number changed during the operation")
+    if device.diskseq and required_text(syspath / "diskseq", "device-unavailable") != device.diskseq:
+        raise TargetStateStop("identity-changed", "Device disappeared or instance changed during the operation")
     for relative, expected, factor in (("size", device.size, 512),
                                        ("queue/logical_block_size", device.logical, 1),
                                        ("queue/physical_block_size", device.physical, 1)):
-        raw = required_text(syspath / relative)
+        raw = required_text(syspath / relative, "device-unavailable")
         if not raw.isdecimal() or int(raw) * factor != expected:
-            raise CheckError("Target geometry changed during the operation: " + relative)
+            raise TargetStateStop("geometry-changed", "Target geometry changed during the operation: " + relative, {"field": relative, "expected": expected, "observed": raw})
     for path, descriptor in (pins or {}).items():
         fd = int(str(descriptor).rsplit("/", 1)[-1])
-        opened, named = os.fstat(fd), os.stat(path)
+        try:
+            opened, named = os.fstat(fd), os.stat(path)
+        except OSError as exc:
+            raise TargetStateStop("device-unavailable", "Target descriptor or path became unavailable", {"path": path, "errno": exc.errno}) from exc
         if not stat.S_ISBLK(opened.st_mode) or not stat.S_ISBLK(named.st_mode) or named.st_rdev != opened.st_rdev:
-            raise CheckError("Target descriptor binding changed during the operation")
+            raise TargetStateStop("identity-changed", "Target descriptor binding changed during the operation")
     ids = {device.major_minor}
     observed_children = []
     # Observe current children: our own approved metadata operations can replace
@@ -9553,13 +9837,13 @@ def collect_target_state(device, pins=None, owned_pids=(), owned_pgid=None,
             if (child / "partition").is_file():
                 ident = required_text(child / "dev")
                 if not re.fullmatch(r"\d+:\d+", ident):
-                    raise CheckError("Current child device identity is malformed")
+                    raise TargetStateStop("observer-unavailable", "Current child device identity is malformed")
                 ids.add(ident)
                 if expected_child is not None:
                     start = required_text(child / "start")
                     size = required_text(child / "size")
                     if not re.fullmatch(r"[0-9]+", start) or not re.fullmatch(r"[0-9]+", size) or int(size) <= 0:
-                        raise CheckError("Scratch partition geometry is unavailable or malformed")
+                        raise TargetStateStop("observer-unavailable", "Scratch partition geometry is unavailable or malformed")
                     # sysfs start/size are always in 512-byte units, independent
                     # of the drive's logical-sector length.
                     observed_children.append(Child(str(Path(expected_child.path).parent / child.name),
@@ -9567,29 +9851,33 @@ def collect_target_state(device, pins=None, owned_pids=(), owned_pgid=None,
         except FileNotFoundError:
             continue
     if expected_child is not None:
-        validate_scratch_binding(expected_child, observed_children)
+        try:
+            validate_scratch_binding(expected_child, observed_children)
+        except CheckError as exc:
+            raise TargetStateStop("identity-changed", str(exc)) from exc
         try:
             named = os.stat(expected_child.path)
         except OSError as exc:
-            raise CheckError("Scratch partition device node became unavailable") from exc
+            raise TargetStateStop("device-unavailable", "Scratch partition device node became unavailable") from exc
         number = "%s:%s" % (os.major(named.st_rdev), os.minor(named.st_rdev))
         if not stat.S_ISBLK(named.st_mode) or number != expected_child.major_minor:
-            raise CheckError("Scratch partition device-node binding changed")
+            raise TargetStateStop("identity-changed", "Scratch partition device-node binding changed")
     for ident in ids:
         directory = sysfs / "dev/block" / ident / "holders"
         try:
-            if any(directory.iterdir()):
-                raise CheckError("A storage holder is using the target during the operation")
+            names = sorted(item.name for item in directory.iterdir())
+            if names:
+                raise TargetStateStop("target-holder", "A storage holder is using the target during the operation", {"device_number": ident, "holders": names[:64]})
         except OSError as exc:
-            raise CheckError("Target holder state is unavailable: " + str(exc)) from exc
+            raise TargetStateStop("observer-unavailable", "Target holder state is unavailable: " + str(exc)) from exc
     management_ids = set()
     for endpoint in dict.fromkeys(path for path in (device.sg, device.controller) if path and path != device.path):
         try:
             info = os.stat(endpoint)
         except OSError as exc:
-            raise CheckError("Target management endpoint became unavailable: %s: %s" % (endpoint, exc)) from exc
+            raise TargetStateStop("device-unavailable", "Target management endpoint became unavailable: %s: %s" % (endpoint, exc)) from exc
         if not stat.S_ISCHR(info.st_mode):
-            raise CheckError("Target management endpoint is no longer a character device: " + endpoint)
+            raise TargetStateStop("identity-changed", "Target management endpoint is no longer a character device: " + endpoint)
         management_ids.add("%s:%s" % (os.major(info.st_rdev), os.minor(info.st_rdev)))
     skipped_pids = set(owned_pids) | {os.getpid()}
     seen_namespaces = set()
@@ -9599,7 +9887,7 @@ def collect_target_state(device, pins=None, owned_pids=(), owned_pgid=None,
             continue
         processes += 1
         if processes > 65536:
-            raise CheckError("Consumer inventory exceeds the bounded process limit")
+            raise TargetStateStop("observer-unavailable", "Consumer inventory exceeds the bounded process limit")
         try:
             namespace = (process / "ns/mnt").stat()
             nsid = (namespace.st_dev, namespace.st_ino)
@@ -9608,7 +9896,7 @@ def collect_target_state(device, pins=None, owned_pids=(), owned_pgid=None,
                 with open(process / "mountinfo", "r", encoding="utf-8") as handle:
                     mounts = handle.read(4 * MIB + 1)
                 if len(mounts) > 4 * MIB:
-                    raise CheckError("Mount namespace inventory exceeds its bounded input")
+                    raise TargetStateStop("observer-unavailable", "Mount namespace inventory exceeds its bounded input")
                 for line in mounts.splitlines():
                     fields = line.split()
                     separator = fields.index("-") if "-" in fields else -1
@@ -9616,16 +9904,16 @@ def collect_target_state(device, pins=None, owned_pids=(), owned_pgid=None,
                             or not fields[0].isdecimal() or not fields[1].isdecimal()
                             or not re.fullmatch(r"\d+:\d+", fields[2])
                             or not fields[3].startswith("/") or not fields[4].startswith("/")):
-                        raise CheckError("Mount namespace evidence is malformed")
+                        raise TargetStateStop("observer-unavailable", "Mount namespace evidence is malformed")
                     if fields[2] in ids:
-                        raise CheckError("Target or child was mounted during the operation")
+                        raise TargetStateStop("target-mounted", "Target or child was mounted during the operation", {"device_number": fields[2], "mountpoint": safe_text(fields[4])[:512], "namespace_observer_pid": int(process.name)})
                 seen_namespaces.add(nsid)
             pid = int(process.name)
             if pid in skipped_pids or owned_pgid is not None and os.getpgid(pid) == owned_pgid:
                 continue
             for count, entry in enumerate((process / "fd").iterdir(), 1):
                 if count > 65536:
-                    raise CheckError("Consumer descriptor inventory exceeds its bounded input")
+                    raise TargetStateStop("observer-unavailable", "Consumer descriptor inventory exceeds its bounded input")
                 try:
                     info = entry.stat()
                 except (FileNotFoundError, ProcessLookupError):
@@ -9634,14 +9922,14 @@ def collect_target_state(device, pins=None, owned_pids=(), owned_pgid=None,
                     ident = "%s:%s" % (os.major(info.st_rdev), os.minor(info.st_rdev))
                     if (stat.S_ISBLK(info.st_mode) and ident in ids or
                             stat.S_ISCHR(info.st_mode) and ident in management_ids):
-                        raise CheckError("Another process opened the target during the operation: PID %s" % pid)
+                        raise TargetStateStop("consumer-conflict", "Another process opened the target during the operation: PID %s" % pid, process_identity_evidence(process, entry))
         except (FileNotFoundError, ProcessLookupError):
             continue
         except (OSError, UnicodeError) as exc:
-            raise CheckError("Cannot establish current consumer ownership: " + str(exc)) from exc
+            raise TargetStateStop("observer-unavailable", "Cannot establish current consumer ownership: " + str(exc)) from exc
     swaps = required_text(proc / "swaps")
     if not swaps or swaps.splitlines()[0].split() != ["Filename", "Type", "Size", "Used", "Priority"]:
-        raise CheckError("Current swap evidence is malformed")
+        raise TargetStateStop("observer-unavailable", "Current swap evidence is malformed")
     for line in swaps.splitlines()[1:]:
         fields = line.split()
         if not fields:
@@ -9649,23 +9937,23 @@ def collect_target_state(device, pins=None, owned_pids=(), owned_pgid=None,
         if (len(fields) != 5 or fields[1] not in ("file", "partition")
                 or not fields[2].isdecimal() or not fields[3].isdecimal()
                 or not re.fullmatch(r"-?\d+", fields[4]) or not fields[0].startswith("/")):
-            raise CheckError("Current swap record is malformed")
+            raise TargetStateStop("observer-unavailable", "Current swap record is malformed")
         name = re.sub(r"\\([0-7]{3})", lambda match: chr(int(match.group(1), 8)), fields[0])
         try:
             info = os.stat(name)
         except OSError as exc:
-            raise CheckError("Cannot resolve active swap during target observation: " + str(exc)) from exc
+            raise TargetStateStop("observer-unavailable", "Cannot resolve active swap during target observation: " + str(exc)) from exc
         ident = info.st_rdev if stat.S_ISBLK(info.st_mode) else info.st_dev
         if "%s:%s" % (os.major(ident), os.minor(ident)) in ids:
-            raise CheckError("Target or child now backs active swap")
+            raise TargetStateStop("target-swap", "Target or child now backs active swap", {"endpoint": safe_text(name)[:512]})
     temperatures = []
     for path in sensor_paths:
         raw = required_text(path)
         if not re.fullmatch(r"-?\d+", raw):
-            raise CheckError("Selected live temperature sensor is malformed")
+            raise TargetStateStop("observer-unavailable", "Selected live temperature sensor is malformed")
         value = int(raw) / 1000.0
         if not -80 <= value <= 200:
-            raise CheckError("Selected live temperature sensor is outside an auditable range")
+            raise TargetStateStop("observer-unavailable", "Selected live temperature sensor is outside an auditable range")
         temperatures.append(value)
     return {"device_numbers": sorted(ids), "namespaces_checked": len(seen_namespaces),
             "processes_observed": processes, "temperatures": temperatures}
@@ -9915,8 +10203,14 @@ class Execution:
             if self.partition is not None and not self._topology_pending:
                 options["expected_child"] = self.partition
             return collect_target_state(self.device, self.pinned, (owner_pid,), owned_pgid, **options)
-        state = self.runner.local_io("Rechecking target identity and consumers", observe,
-                                     timeout=30.0, allow_active=True)
+        try:
+            state = self.runner.local_io("Rechecking target identity and consumers", observe,
+                                         timeout=30.0, allow_active=True)
+        except (TargetStateStop, SupervisionError, Cancelled):
+            raise
+        except (CheckError, OSError, UnicodeError) as exc:
+            raise TargetStateStop("observer-unavailable", str(exc),
+                                  {"exception_type": type(exc).__name__}) from exc
         self._last_watch = time.monotonic()
         self._live_temperatures = state["temperatures"]
         self.observe_temperatures(state["temperatures"])
@@ -9926,8 +10220,9 @@ class Execution:
         if not self._cooling and limit is not None and any(value >= limit for value in state["temperatures"]):
             self.outcome.thermal_fault = True
             self._temperature_stopped = True
-            raise CheckError("Live temperature %.1fC reached the %.1fC workshop stop threshold" %
-                             (max(state["temperatures"]), limit))
+            raise TargetStateStop("thermal-stop", "Live temperature %.1fC reached the %.1fC workshop stop threshold" %
+                             (max(state["temperatures"]), limit),
+                             {"temperature_celsius": max(state["temperatures"]), "limit_celsius": limit})
         self.ui.record("Target observation: " + json.dumps(state, sort_keys=True) + "\n", "debug")
 
     def resume_guard(self):
@@ -10203,7 +10498,16 @@ class Execution:
         self.runner.operation_label = self.active_step.title if self.active_step else "Preflight / diagnostic command"
         if timeout is None:
             timeout = self.config.timeout or (max(600.0, min(604800.0, self.device.size / float(MIB) + 600.0)) if workload else 120.0)
-        result = self.runner.run(argv, timeout=timeout, display=display)
+        try:
+            result = self.runner.run(argv, timeout=timeout, display=display)
+        except BaseException as exc:
+            # A callback/observer/output stop still has an actual terminal
+            # result. Never leave an earlier successful command as the latest
+            # evidence for the interrupted operation.
+            terminal = getattr(exc, 'command_result', None)
+            if terminal is not None:
+                self.last_result = terminal
+            raise
         self.last_result = result
         if getattr(result, "skipped", False):
             self.outcome.partial_io_unknown = True
@@ -11114,8 +11418,14 @@ class Execution:
         except (CheckError, OSError, ValueError) as exc:
             self.outcome.partial_io_unknown |= active_step is not None
             message = str(exc)
-            if re.search(r"identity.*changed|instance changed|binding.*changed|mounted|another.*owns|holder|ownership|approved procedure changed|effects exceed", message, re.I):
+            terminal = getattr(exc, 'command_result', None)
+            if terminal is not None:
+                self.last_result = terminal
+            stop_kind = getattr(exc, 'stop_kind', '')
+            if stop_kind in TARGET_STOP_KINDS - {'thermal-stop'} or re.search(r"identity.*changed|instance changed|binding.*changed|mounted|another.*owns|holder|ownership|approved procedure changed|effects exceed", message, re.I):
                 self.outcome.stopped_unsafe = True
+            if stop_kind == 'thermal-stop':
+                self.outcome.thermal_fault = True
             if self.outcome.mutation_attempted and self.outcome.partial_io_unknown:
                 self.outcome.final_state += "; incomplete operation: partial changes possible; no rollback"
             self.outcome.failures.append(message)

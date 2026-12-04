@@ -101,7 +101,7 @@ class PtySession:
             'with lock:',
             ' if %r: r.pass_fds=[lock.fd]' % lock,
             (' result=r.pause_point("Autonomous firmware wait",autonomous=True)\n print("POINT_RESULT",result,flush=True)' if point else
-             ' result=r.run(%r,timeout=%r)\n print("FINAL_RESULT "+json.dumps(dataclasses.asdict(result)),flush=True)' % (runner_argv, timeout)),
+             ' try:\n  result=r.run(%r,timeout=%r)\n except d.CheckError as exc:\n  result=getattr(exc,"command_result",None)\n  if result is None: raise\n  print("CONTROL_STOP "+str(exc),flush=True)\n print("FINAL_RESULT "+json.dumps(dataclasses.asdict(result)),flush=True)' % (runner_argv, timeout)),
         ])
         if cli_yes:
             # Exercise actual argument parsing/main setup/Execution configuration
@@ -292,9 +292,10 @@ class InterruptPTYTests(unittest.TestCase):
         s.answer('r');result=s.result();self.assertFalse(result['timed_out']);self.assertGreater(result['pause_seconds'],.8)
 
     def test_resume_identity_failure_cancels_instead_of_resume(self):
-        setup='def reject(): raise d.CheckError("target instance changed")\nr.resume_check=reject'
+        setup='def reject(): raise d.TargetStateStop("identity-changed","target instance changed")\nr.resume_check=reject'
         s=self.session(duration=15,setup=setup);s.ready();s.interrupt();s.wait('Worker state: paused');s.answer('r')
         result=s.result();self.assertTrue(result['interrupted']);self.assertIn('target instance changed',s.text)
+        self.assertEqual(result['stop_kind'],'identity-changed')
         self.assertNotIn('Resuming the same worker',s.text)
 
     def test_sigterm_in_menu_cancels_without_an_answer(self):

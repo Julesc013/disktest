@@ -1,0 +1,124 @@
+DISKTEST EVIDENCE LOG
+Created: 2026-12-04 11:03:30 AEDT
+Detail: debug
+Plain UTF-8; terminal controls are escaped. Native transfer progress uses separate lines instead of carriage-return rewrites. Buffered setup records follow in their original order.
+
+[11:03:30] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+
+--- stdout [SYNTHETIC] ---
+{
+  "smartctl": {
+    "output": [
+      "smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]",
+      "=== START OF INFORMATION SECTION ===",
+      "Device Model: SIMULATED WORKSHOP HDD",
+      "Serial Number: SIM-SATA-HDD",
+      "Firmware Version: SIM1",
+      "User Capacity: 2,147,484,160 bytes",
+      "Sector Sizes: 512 bytes logical, 4096 bytes physical",
+      "Rotation Rate: 7200 rpm",
+      "SMART overall-health self-assessment test result: PASSED",
+      "ID# ATTRIBUTE_NAME          RAW_VALUE",
+      "  5 Reallocated_Sector_Ct   0",
+      "187 Reported_Uncorrect      0",
+      "197 Current_Pending_Sector  0",
+      "198 Offline_Uncorrectable   0",
+      "199 UDMA_CRC_Error_Count    0",
+      "Self-test idle; newest completed result sequence 10"
+    ],
+    "exit_status": 0
+  },
+  "device": {
+    "protocol": "ATA"
+  },
+  "model_name": "SIMULATED WORKSHOP HDD",
+  "serial_number": "SIM-SATA-HDD",
+  "firmware_version": "SIM1",
+  "smart_status": {
+    "passed": true
+  },
+  "user_capacity": {
+    "bytes": 2147484160
+  },
+  "logical_block_size": 512,
+  "physical_block_size": 4096,
+  "rotation_rate": 7200,
+  "temperature": {
+    "current": 32
+  },
+  "ata_smart_attributes": {
+    "table": [
+      {
+        "id": 5,
+        "name": "Reallocated_Sector_Ct",
+        "raw": {
+          "value": 0
+        }
+      },
+      {
+        "id": 187,
+        "name": "Reported_Uncorrect",
+        "raw": {
+          "value": 0
+        }
+      },
+      {
+        "id": 197,
+        "name": "Current_Pending_Sector",
+        "raw": {
+          "value": 0
+        }
+      },
+      {
+        "id": 198,
+        "name": "Offline_Uncorrectable",
+        "raw": {
+          "value": 0
+        }
+      },
+      {
+        "id": 199,
+        "name": "UDMA_CRC_Error_Count",
+        "raw": {
+          "value": 0
+        }
+      }
+    ]
+  },
+  "ata_smart_data": {
+    "capabilities": {
+      "self_tests_supported": true
+    },
+    "self_test": {
+      "status": {
+        "value": 0,
+        "remaining_percent": 0
+      }
+    }
+  },
+  "ata_smart_self_test_log": {
+    "standard": {
+      "table": [
+        {
+          "num": 1,
+          "type": {
+            "value": 1,
+            "string": "Short offline"
+          },
+          "status": {
+            "value": 0,
+            "string": "Completed without error"
+          },
+          "lifetime_hours": 1010,
+          "remaining_percent": 0
+        }
+      ]
+    }
+  }
+}
+[11:03:30] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+Command provenance: {"executable_identity": [], "finished_utc": "2026-12-04T00:03:30.524543+00:00", "reported_version": "", "requested_argv": ["smartctl", "--json=o", "-x", "/dev/sdz"], "resolved_executable": "", "simulated": true, "started_utc": "2026-12-04T00:03:30.523608+00:00", "version_state": "synthetic"}
+
+[2026-12-04 11:03:30 AEDT] LOG OPENED: /tmp/disktest-captures-ywjhw7e_/recovery-settings-declined/prior-session/previous.log.txt
+
+[2026-12-04 11:03:30 AEDT] LOG CLOSED. Qualification outcome and limitations are reported above.

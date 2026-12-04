@@ -97,7 +97,7 @@ class PolicyMonotonicityAudit(unittest.TestCase):
 
     def test_full_write_requirement_never_promotes_incompatible_profiles(self):
         for scenario, profile, expected in (('sata-hdd', 'read', 'read'), ('sata-hdd', 'metadata', 'metadata'),
-                                  ('sata-ssd', 'ssd', 'ssd'), ('hpe-hdd', 'hdd', 'metadata'),
+                                  ('sata-ssd', 'ssd', 'ssd'), ('hpe-hdd', 'read', 'read'),
                                   ('sun-disk', 'hdd', 'inventory'), ('emc-520', 'hdd', 'inventory')):
             with self.subTest(scenario=scenario, profile=profile):
                 config = configuration(profile, [{'require_full_write': True}])
@@ -289,7 +289,11 @@ class PolicyFileAudit(unittest.TestCase):
         with contextlib.redirect_stdout(output), mock.patch.object(dc.Runner, 'run', side_effect=AssertionError('Device command forbidden')):
             status = dc.main(['--device', '/SYNTHETIC-NOT-A-DEVICE', '--policy-file', str(self.path), '--yes'])
         self.assertEqual(status, 2)
-        self.assertIn('before any device command', output.getvalue())
+        rendered = ' '.join(output.getvalue().split())
+        self.assertIn('Not started — configuration needs attention', rendered)
+        self.assertIn('Why: Missing/malformed JSON from policy-file', rendered)
+        self.assertIn('Next: Correct the reported setting or file', rendered)
+        self.assertIn('No device command was issued', rendered)
 
     def test_check_policy_never_discovers_or_runs_a_device(self):
         with contextlib.redirect_stdout(io.StringIO()), \
@@ -312,7 +316,10 @@ class WholeProgramSignalAudit(unittest.TestCase):
             result = dc.main(['--device', '/SYNTHETIC-NOT-A-DEVICE', '--yes'])
         self.assertEqual(result, 130)
         self.assertIn('SIGTERM', output.getvalue())
-        self.assertIn('INTERRUPTED', output.getvalue())
+        self.assertIn('Session interrupted', output.getvalue())
+        self.assertIn('Why:', output.getvalue())
+        self.assertIn('Next:', output.getvalue())
+        self.assertNotIn('configuration needs attention', output.getvalue())
         self.assertEqual(signal.getsignal(signal.SIGTERM), previous)
 
     def test_sigterm_is_not_swallowed_by_smart_json_recovery_handler(self):

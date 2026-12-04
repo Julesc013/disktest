@@ -80,7 +80,7 @@ class CommandPlans(unittest.TestCase):
 
     def test_preview_workload_order_and_actual_execution_are_identical(self):
         cases = [('sata-hdd', 'hdd'), ('sas-hdd', 'hdd'), ('sata-ssd', 'ssd'),
-                 ('nvme-4kn', 'ssd'), ('hpe-hdd', 'metadata'), ('sata-hdd', 'read')]
+                 ('nvme-4kn', 'ssd'), ('hpe-hdd', 'hdd'), ('sata-hdd', 'read')]
         for scenario, profile in cases:
             with self.subTest(scenario=scenario, profile=profile):
                 ui = dc.UI('never', io.StringIO())

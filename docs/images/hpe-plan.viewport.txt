@@ -1,0 +1,50 @@
+
+Selected drive
+--------------
+  Device:    /dev/sdz
+  Model:     MM2000JEFRC
+  Serial:    SIM-HPE-HDD
+  Type:      HDD / ATA / SATA | 7200 rpm
+  Capacity:  2 GiB (2,147,484,160 bytes)
+  Sectors:   512 logical / 4096 physical bytes
+  Firmware:  SIM1
+  In use:    No mounts/holders; rechecked before work
+  Self-tests: supported
+  Health:    device reports passed
+  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
+  uncorrectable: 0 | Interface CRC errors: 0
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+Check model and serial against the physical drive.
+Does this model and serial match your drive [Yes / No (Enter)]: yes
+Use the carrier/label brand; Enter keeps the detected value.
+Brand/OEM on the physical label [HP/HPE]: 
+Save a log file [Yes / No (Enter)]: no
+File logging off; no saved recovery. Save the terminal buffer if needed.
+
+Procedure for this drive
+------------------------
+  Procedure: HDD procedure - verified samples and full read
+  Target:    /dev/sdz | MM2000JEFRC | serial SIM-HPE-HDD
+Erases existing partitions and data on this drive.
+  Preserve:  Sector format, PI and security/encryption configuration
+Review: HP/HPE: full read is the default; verified samples and metadata still
+write data.
+1. Initial identity and health evidence *
+2. Short internal self-test *
+3. Temporary GPT and scratch partition *
+4. Front sample write and comparison *
+5. Temporary ext4 creation and read-only check *
+6. Required temporary metadata cleanup *
+7. Tail sample write and comparison *
+8. One full logical read *
+9. Extended self-test if no full host pass completes
+10. Final health, coverage and conclusion *
+* Required evidence. Listed steps are planned, not yet verified.
+  Coverage:  Full logical read: 2 GiB (2,147,484,160 bytes); no full write
+             selected
+  Finish:    No recognized partition/filesystem signatures; verified tail sample
+             remains
+  Temperature: off; reported values are still recorded
+
+

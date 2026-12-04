@@ -1,0 +1,50 @@
+  Health:    device reports passed
+  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
+  uncorrectable: 0 | Interface CRC errors: 0
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+Check model and serial against the physical drive.
+Does this model and serial match your drive [Yes / No (Enter)]: yes
+Use the carrier/label brand; Enter keeps the detected value.
+Brand/OEM on the physical label [SIMVENDOR]: 
+Save a log file [Yes / No (Enter)]: no
+File logging off; no saved recovery. Save the terminal buffer if needed.
+
+Procedure for this drive
+------------------------
+  Procedure: HDD procedure - one full zero write with persistence
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD
+Erases existing partitions and data on this drive.
+  Preserve:  Sector format, PI and security/encryption configuration
+1. Initial identity and health evidence *
+2. Short internal self-test *
+3. Temporary GPT and scratch partition *
+4. Front sample write and comparison *
+5. Temporary ext4 creation and read-only check *
+6. Required temporary metadata cleanup *
+7. One full zero write with persistence *
+8. Extended self-test if no full host pass completes
+9. Final health, coverage and conclusion *
+* Required evidence. Listed steps are planned, not yet verified.
+  Coverage:  Full zero write: 2 GiB (2,147,484,160 bytes); full readback off
+Written bytes count after persistence; a write is not read verification.
+  Finish:    No recognized partition/filesystem signatures
+  Temperature: off; reported values are still recorded
+
+Work-order check
+----------------
+  Order:     QO specifications and additional instructions reviewed.
+  Part:      Drive/carrier and compatibility match the order.
+  System:    This bench is allowed; SAN parts use their specified system.
+  Coverage:  All QO tests included; unavailable/skipped checks remain
+             outstanding.
+Are all these work-order checks complete [Yes / No (Enter)]: yes
+Work order confirmed for this procedure.
+Review: settings / edit / commands / plan / investigate / back
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
+Erases existing partitions and data on this drive.
+Start this procedure [Yes / No (Enter)]: ^C
+Paused at this question. No new work has been approved.
+No or Enter returns to the pending decision; no work starts.
+Quit this run? [Yes / No (Enter)]: 
+Start this procedure [Yes / No (Enter)]: 

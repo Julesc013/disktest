@@ -1,3 +1,6 @@
+
+Completed work
+--------------
   Device:    /dev/sdz | SYNTHETIC SIMULATION
   Identity:  SIMULATED WORKSHOP SSD | SIM-SED-LOCKED
   Procedure: Diagnostic information only
@@ -22,29 +25,26 @@ Health: before → after
 ----------------------
   Overall health: PASS → PASS
   Temperature C: 32 → 32
-Other reported counters unchanged; full native evidence above. Existing defects
-remain findings below.
+Other reported counters unchanged. Existing defects remain findings below.
 
 Stage results
 -------------
-COMPLETE inventory 0.0s Collect supported identity, capacity and diagnostics
-COMPLETE post 0.0s Report restrictions and observed health; no qualification
-[18:00:26] NOTE  Limitation: ATA security is enabled and locked; no automatic
+2 stages completed; --output native shows individual stage timings.
+[11:04:19] NOTE  Limitation: ATA security is enabled and locked; no automatic
                  unlock or erasure
-Procedure note: Full reads use the verified Flexible I/O Tester; engine/depth
-are printed in the exact command. A compiled async engine can still be
-unavailable on this kernel.
   Work order: checked by operator; technical result and company acceptance
               remain distinct
   Evidence:  Logging off; save the terminal buffer if required
+  Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
 
-Final disposition
------------------
+Result
+------------
   Target:    /dev/sdz | SIM-SED-LOCKED
-[18:00:26] FINAL CONCLUSION — HOLD — DIAGNOSTICS ONLY
-  Next:      Not qualified yet. Complete the missing required checks or resolve
-             the listed evidence before release; completed coverage is retained
-             in this record.
+Diagnostics collected; testing is still required
+  Why:       ATA security is enabled and locked; no automatic unlock or erasure
+  Next:      Use the owning system's approved unlock process for this drive.
+             Return to DiskTest only after fresh identity and security checks;
+             DiskTest does not unlock it.
 

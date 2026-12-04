@@ -1,0 +1,82 @@
+
+DISKTEST 0.8.5 | SIMULATION - no real device access
+---------------------------------------------------
+2026-12-04 11:03:55 AEDT
+SYNTHETIC: Synthetic SCSI health assessment unavailable; independent identity,
+geometry and current idle allow a full read, with scoped host-work exception
+available
+Device (for example sda or nvme0n1) [/dev/sdz]: 
+[11:03:55] Checking identity, sector format, health and whether the drive is in
+           use...
+
+Selected drive
+--------------
+  Device:    /dev/sdz
+  Model:     SIMULATED WORKSHOP HDD
+  Serial:    SIM-DIAGNOSTIC-GAP
+  Type:      HDD / SCSI / SAS | 7200 rpm
+  Capacity:  2 GiB (2,147,484,160 bytes)
+  Sectors:   512 logical / 512 physical bytes
+  Firmware:  SIM1
+  In use:    No mounts/holders; rechecked before work
+  Self-tests: supported
+  Health:    unavailable; this is not a healthy-drive result
+  Temperature: 32 C | Grown defects: 0 | Uncorrected read errors: 0 |
+  Uncorrected write errors: 0 | Uncorrected verify errors: 0
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+Check model and serial against the physical drive.
+Does this model and serial match your drive [Yes / No (Enter)]: yes
+Use the carrier/label brand; Enter keeps the detected value.
+Brand/OEM on the physical label [SIMVENDOR]: 
+Save a log file [Yes / No (Enter)]: no
+File logging off; no saved recovery. Save the terminal buffer if needed.
+
+Procedure for this drive
+------------------------
+  Procedure: HDD procedure - limited coverage
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-DIAGNOSTIC-GAP
+No host data writes are planned.
+  Preserve:  Sector format, PI and security/encryption configuration
+1. Initial identity and health evidence *
+2. One full logical read
+3. Final health, coverage and conclusion *
+* Required evidence. Listed steps are planned, not yet verified.
+Required steps not available: Short internal self-test; Temporary GPT and
+scratch partition; Front sample write and comparison; Temporary ext4 creation
+and read-only check; Required temporary metadata cleanup; One full zero write
+with persistence.
+BLOCKED: H-DIAGNOSTIC-EVIDENCE: Required diagnostic evidence is incomplete:
+current overall health is unavailable. Missing required evidence prevents PASS.
+  Coverage:  Full logical read: 2 GiB (2,147,484,160 bytes); no full write
+             selected
+  Temperature: off; reported values are still recorded
+
+Work-order check
+----------------
+  Order:     QO specifications and additional instructions reviewed.
+  Part:      Drive/carrier and compatibility match the order.
+  System:    This bench is allowed; SAN parts use their specified system.
+  Coverage:  All QO tests included; unavailable/skipped checks remain
+             outstanding.
+Are all these work-order checks complete [Yes / No (Enter)]: yes
+Work order confirmed for this procedure.
+Review: settings / edit / commands / plan / investigate / back
+
+Scoped continuation
+-------------------
+  Issue:     Required SMART evidence is missing; health cannot be verified.
+  Adds:      partition/filesystem test + cleanup; front sample write +
+             comparison; full zero write (2 GiB)
+  Omits:     full logical read
+  Result:    Missing health evidence still prevents PASS. Self-tests, discard
+             and removal stay blocked.
+  Target:    /dev/sdz | SIM-DIAGNOSTIC-GAP
+  Data:      Erases existing partitions and data on this drive.
+limited: keep original scope | ? help
+Continue with these changes [Yes / No (Enter)]: 
+Result
+------------
+Not started — session closed
+  Why:       Input ended; no further work was approved
+  Next:      No qualification stage started. Run DiskTest again when ready.

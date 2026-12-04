@@ -43,13 +43,13 @@ class StartupTests(unittest.TestCase):
         self.assertNotIn("8 Return", output)
 
     def test_group_headings_are_not_numbered_and_menu_fits_80_by_24(self):
-        for scenario in ("sata-hdd", "sata-ssd", "hpe-hdd", "hpe-unknown-defects"):
+        for scenario in ("sata-hdd", "sata-ssd", "hpe-hdd", "hpe-unknown-defects", "hpe-ssd"):
             with self.subTest(scenario=scenario):
                 _, output, prompts = self.menu(["0"], scenario=scenario)
                 expected = [str(n) for n in range(1, 14)
-                            if n != 5 or scenario == "sata-ssd"] + ["0"]
+                            if n != 5 or scenario in ("sata-ssd", "hpe-unknown-defects", "hpe-ssd")] + ["0"]
                 self.assertEqual(re.findall(r"^\s+(\d+)\s+", output, re.M), expected)
-                self.assertEqual("Final SSD discard" in output, scenario == "sata-ssd")
+                self.assertEqual("Final SSD discard" in output, scenario in ("sata-ssd", "hpe-unknown-defects", "hpe-ssd"))
                 for heading in ("TEST COVERAGE", "RUN CONTROLS", "OUTPUT"):
                     self.assertIn("\n" + heading + "\n", output)
                 self.assertLessEqual(len(output.splitlines()) + len(prompts), 24)
@@ -75,7 +75,7 @@ class StartupTests(unittest.TestCase):
     def test_hdd_cannot_enable_ssd_discard_from_the_menu(self):
         config, output, _ = self.menu(["5", "0"])
         self.assertFalse(config.discard)
-        self.assertIn("unavailable", output)
+        self.assertIn("requires an eligible SSD", output)
 
     def test_menu_wraps_to_terminal_cells_with_or_without_colour(self):
         for width in (20, 40, 80):
@@ -90,20 +90,21 @@ class StartupTests(unittest.TestCase):
                     else:
                         self.assertNotIn("\x1b", output)
 
-    def test_work_order_uses_labels_and_an_empty_response_stops(self):
+    def test_work_order_uses_labels_and_empty_answer_requires_confirmed_quit(self):
         config = dc.Config()
         device = dc.SimRunner("sata-hdd").device
         stream = io.StringIO()
-        with mock.patch("builtins.input", return_value=""):
+        with mock.patch("builtins.input", side_effect=["", "yes"]) as questions:
             accepted = dc.audit_job(config, device, dc.derive_policy(device, config),
                                     dc.UI("never", stream))
         output = stream.getvalue()
         self.assertFalse(accepted)
-        self.assertEqual(config.job_check, "unknown")
+        self.assertEqual(config.job_check, "no")
         for label in ("Order:", "Part:", "System:", "Coverage:"):
             self.assertIn(label, output)
         self.assertNotRegex(output, r"(?m)^\s*[1-4]\. ")
-        self.assertIn("NOT STARTED", output)
+        self.assertIn("Not started", output)
+        self.assertTrue(questions.call_args_list[-1].args[0].startswith("Quit this run? [Yes / No (Enter)]"))
 
     def test_compact_plan_keeps_erasure_scope_and_missing_evidence_visible(self):
         device = dc.SimRunner("sata-hdd").device
@@ -113,7 +114,7 @@ class StartupTests(unittest.TestCase):
         dc.print_plan(device, config, policy, dc.build_plan(device, config, policy),
                       dc.UI("never", stream))
         output = stream.getvalue()
-        self.assertIn("ERASES existing partitions and data", output)
+        self.assertIn("Erases existing partitions and data", output)
         self.assertIn("full readback off", output)
         self.assertIn("Required front: OFF", output)
         self.assertIn("cannot PASS without it", output)
@@ -123,12 +124,13 @@ class StartupTests(unittest.TestCase):
         run = subprocess.run(
             [sys.executable, str(ROOT / "disktest.py"), "--simulate", "sata-hdd",
              "--interactive", "--no-log", "--output", "readable", "--color", "never"],
-            input="\n\n\nyes\n\n", text=True, capture_output=True, timeout=20,
+            input="\nyes\n\nyes\n\nyes\n", text=True, capture_output=True, timeout=20,
             env=dict(os.environ, COLUMNS="80", LINES="24"))
         self.assertEqual(run.returncode, 130, run.stdout + run.stderr)
-        self.assertIn("Start this procedure [no]:", run.stdout)
-        self.assertIn("operator declined; no workload executed", " ".join(run.stdout.split()))
-        self.assertNotIn("FINAL CONCLUSION — PASS", run.stdout)
+        self.assertIn("Start this procedure [Yes / No (Enter)]:", run.stdout)
+        self.assertIn("Not started — you chose to quit", " ".join(run.stdout.split()))
+        self.assertIn("Quit this run? [Yes / No (Enter)]", run.stdout)
+        self.assertNotIn("CMD [SYNTHETIC]", run.stdout)
 
     def test_ssd_finish_summary_tracks_selected_tail_and_discard_operations(self):
         device = dc.SimRunner("sata-ssd").device
@@ -144,7 +146,7 @@ class StartupTests(unittest.TestCase):
                 stream = io.StringIO()
                 dc.print_plan(device, config, policy, dc.build_plan(device, config, policy),
                               dc.UI("never", stream))
-                self.assertEqual("SSD tail sample remains" in " ".join(stream.getvalue().split()),
+                self.assertEqual("verified tail sample remains" in " ".join(stream.getvalue().split()),
                                  residue_warning)
 
 

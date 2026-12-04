@@ -1,5 +1,3 @@
-  Result:    TRANSFER — DIAGNOSTICS ONLY
-  Device:    /dev/sg77 | SYNTHETIC SIMULATION
   Identity:  SIMULATED WORKSHOP HDD | SIM-SCSI-8K-NATIVE
   Procedure: Diagnostic information only
   Steps:     2 complete / 2 planned | elapsed 0.0s
@@ -18,33 +16,35 @@ Health: before → after
 ----------------------
   Overall health: PASS → PASS
   Temperature C: 32 → 32
-Other reported counters unchanged; full native evidence above. Existing defects
-remain findings below.
+Other reported counters unchanged. Existing defects remain findings below.
 
 Stage results
 -------------
-COMPLETE inventory 0.0s Collect supported identity, capacity and diagnostics
-COMPLETE post 0.0s Report restrictions and observed health; no qualification
-[18:00:25] NOTE  Limitation: This logical block exceeds the host page size and
+2 stages completed; --output native shows individual stage timings.
+[11:04:17] NOTE  Limitation: This logical block exceeds the host page size and
                  has no independently verified Linux block geometry; collect
                  native diagnostics for a specialist route
-[18:00:25] NOTE  Limitation: Endpoint is generic, not an established ordinary
+[11:04:17] NOTE  Limitation: Endpoint is generic, not an established ordinary
                  disk data endpoint
-[18:00:25] NOTE  Limitation: Native capacity is not exposed by this simulated
+[11:04:17] NOTE  Limitation: Native capacity is not exposed by this simulated
                  Linux SCSI block route
-Procedure note: Native capacity is not exposed by this simulated Linux SCSI
-block route
   Work order: checked by operator; technical result and company acceptance
               remain distinct
   Evidence:  Logging off; save the terminal buffer if required
+  Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
 
-Final disposition
------------------
+Result
+------------
   Target:    /dev/sg77 | SIM-SCSI-8K-NATIVE
-[18:00:25] FINAL CONCLUSION — TRANSFER — DIAGNOSTICS ONLY
-  Next:      Use the documented compatible specialist system. Preserve the
-             current format and protection information; local diagnostics are
-             not a qualification pass.
+Testing needs a compatible system
+  Why:       This logical block exceeds the host page size and has no
+             independently verified Linux block geometry; collect native
+             diagnostics for a specialist route; Endpoint is generic, not an
+             established ordinary disk data endpoint
+  Next:      Use a test system with a validated native 8192-byte logical-sector
+             backend. Match the physical part and intended system before
+             testing; preserve the current sector format and protection
+             information.
 

@@ -27,13 +27,17 @@ ROOT = Path(__file__).resolve().parents[1]
 CAPTURE_LIMIT = 2 * 1024 * 1024
 CASES = (
     {"id": "hdd-default", "scenario": "sata-hdd", "exit": 0,
-     "required": ("FINAL CONCLUSION — PASS", "Full zero write: COMPLETE"), "plan_only": False},
+     "required": ("Required tests completed", "Why:", "Next:", "Full zero write: COMPLETE"),
+     "baseline_required": ("FINAL CONCLUSION — PASS", "Full zero write: COMPLETE"), "plan_only": False},
     {"id": "ssd-default", "scenario": "sata-ssd", "exit": 0,
-     "required": ("FINAL CONCLUSION — PASS", "Full readback: full logical read complete"), "plan_only": False},
+     "required": ("Required tests completed", "Why:", "Next:", "Full readback: full logical read complete"),
+     "baseline_required": ("FINAL CONCLUSION — PASS", "Full readback: full logical read complete"), "plan_only": False},
     {"id": "restricted-oem", "scenario": "emc-520", "exit": 4,
-     "required": ("FINAL CONCLUSION — TRANSFER",), "plan_only": False},
+     "required": ("Testing needs a compatible system", "Why:", "Next:"),
+     "baseline_required": ("FINAL CONCLUSION — TRANSFER",), "plan_only": False},
     {"id": "encrypted-read", "scenario": "encrypted-layout", "exit": 3,
-     "required": ("FINAL CONCLUSION — HOLD INCOMPLETE", "Full readback: full logical read complete"), "plan_only": False},
+     "required": ("Not qualified for release", "Why:", "Next:", "Full readback: full logical read complete"),
+     "baseline_required": ("FINAL CONCLUSION — HOLD INCOMPLETE", "Full readback: full logical read complete"), "plan_only": False},
     {"id": "plan-only-startup", "scenario": "sata-hdd", "exit": 0,
      "required": ("Procedure for this drive", "PLAN ONLY: no test"), "plan_only": True},
 )
@@ -225,18 +229,21 @@ def _collector_main():
         return 2
 
 
-def validate_output(case, row, stdout, stderr):
+def validate_output(case, row, stdout, stderr, variant="current"):
     compact = re.sub(r"\s+", " ", stdout + "\n" + stderr)
+    required = case.get("baseline_required", case["required"]) if variant == "baseline" else case["required"]
     checks = {"expected_exit": row["actual_exit"] == case["exit"],
               "completed_without_timeout": not row["timed_out"],
               "bounded_complete_output": row["output_complete"],
               "synthetic_marker": "SYNTHETIC" in compact,
               "no_traceback": "Traceback" not in compact,
-              "expected_disposition_and_coverage": all(text in compact for text in case["required"])}
+              "expected_disposition_and_coverage": all(text in compact for text in required)}
     if case["plan_only"]:
-        checks["plan_did_not_execute"] = "CMD [SYNTHETIC]" not in stdout and "FINAL CONCLUSION" not in stdout
+        checks["plan_did_not_execute"] = ("CMD [SYNTHETIC]" not in stdout and
+                                          "FINAL CONCLUSION" not in stdout and "\nResult\n" not in stdout)
     if case["id"] in ("restricted-oem", "encrypted-read"):
-        emitted = [line for line in stdout.splitlines() if "CMD [SYNTHETIC]" in line]
+        emitted = [re.sub(r"\s+", " ", match.group()) for match in re.finditer(
+            r"CMD \[SYNTHETIC\][^\n]*(?:\n[ ]{2,}[^\n]*)*", stdout)]
         checks["no_displayed_writer"] = not any(token in line for line in emitted
             for token in ("parted ", "wipefs --all", "--rw=write", "dd if=/dev/zero", "blkdiscard "))
     return checks
@@ -351,7 +358,7 @@ def profile(root, reference="v0.8.2", repeats=5, timeout=30):
             warmups = {}
             for label in ("baseline", "current"):
                 row, stdout, stderr = measure(command_for(paths[label], case), timeout, root)
-                checks = validate_output(case, row, stdout, stderr)
+                checks = validate_output(case, row, stdout, stderr, variant=label)
                 warmups[label] = {"status": "passed" if all(checks.values()) else "failed", "checks": checks}
                 if not all(checks.values()):
                     raise ProfileError("Warm-up failed for %s %s: %s" % (label, case["id"], checks))
@@ -359,7 +366,7 @@ def profile(root, reference="v0.8.2", repeats=5, timeout=30):
                 order = ("baseline", "current") if iteration % 2 == 0 else ("current", "baseline")
                 for label in order:
                     row, stdout, stderr = measure(command_for(paths[label], case), timeout, root)
-                    checks = validate_output(case, row, stdout, stderr)
+                    checks = validate_output(case, row, stdout, stderr, variant=label)
                     row.update(iteration=iteration + 1, checks=checks,
                                status="passed" if all(checks.values()) else "failed")
                     samples[label].append(row)

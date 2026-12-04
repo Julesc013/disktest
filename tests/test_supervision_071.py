@@ -92,10 +92,12 @@ class LocalIOSupervision071(unittest.TestCase):
             self.run_io(fail)
 
     def test_operation_cancellation_keeps_its_control_flow_type(self):
-        def cancel():
-            raise dc.Cancelled('fixture operation was cancelled')
-        with self.assertRaisesRegex(dc.Cancelled, 'operation was cancelled'):
-            self.run_io(cancel)
+        for error_type in (dc.Cancelled, dc.SessionStopped):
+            def cancel():
+                raise error_type('fixture operation was cancelled')
+            with self.subTest(error=error_type), self.assertRaisesRegex(error_type, 'operation was cancelled') as caught:
+                self.run_io(cancel)
+            self.assertIs(type(caught.exception), error_type)
 
     def test_descriptor_pass_preserves_opened_identity_and_cloexec(self):
         source = self.root / 'original'
@@ -178,7 +180,7 @@ class LocalIOSupervision071(unittest.TestCase):
                 time.sleep(3)
                 return 'must not be accepted'
             with self.subTest(signum=signum), mock.patch.object(dc.sys.stdin, 'isatty', return_value=False):
-                with self.assertRaises(dc.Cancelled):
+                with self.assertRaisesRegex(dc.SessionStopped, signal.Signals(signum).name):
                     self.run_io(signal_parent)
             self.assert_gone(int(marker.read_text()))
 
@@ -360,7 +362,7 @@ class SecureLogOpen071(unittest.TestCase):
             return pid
         handlers = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
         with mock.patch.object(dc.os, 'fork', interrupt_after_fork):
-            with self.assertRaises(dc.Cancelled):
+            with self.assertRaisesRegex(dc.SessionStopped, 'SIGTERM'):
                 self.log._start_worker()
         self.assertEqual(handlers, {sig: signal.getsignal(sig) for sig in handlers})
         self.assertEqual(len(children), 1)

@@ -1,6 +1,6 @@
-yes Start | no Exit (Enter) | settings | edit | commands
-More: investigate / exceptions / back | ? help
-Start this procedure [no]: settings
+  Target:    /dev/sdz | SIMULATED WORKSHOP SSD | SIM-SATA-SSD
+Erases existing partitions and data on this drive.
+Start this procedure [Yes / No (Enter)]: settings
 
 Optional test settings
 ----------------------

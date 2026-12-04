@@ -141,7 +141,7 @@ class DiagnosticContextTests(unittest.TestCase):
         self.assertIn("Read background scan results log failed", text)
         self.assertNotIn("SAS port 79", text)
         self.assertNotIn("last 12", text)
-        self.assertIn("Selected diagnostic context", text)
+        self.assertIn("Native detail omitted", text)
         self.assertLess(len(output.getvalue().splitlines()), 25)
 
     def test_many_errors_remain_bounded_and_line_shortening_is_disclosed(self):

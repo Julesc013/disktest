@@ -1,0 +1,50 @@
+  uncorrectable: 0 | Interface CRC errors: 0
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+Check model and serial against the physical drive.
+Does this model and serial match your drive [Yes / No (Enter)]: yes
+Use the carrier/label brand; Enter keeps the detected value.
+Brand/OEM on the physical label [SIMVENDOR]: 
+File logging off; no saved recovery. Save the terminal buffer if needed.
+
+Previous run found
+------------------
+  Same drive: SIMULATED WORKSHOP HDD | SIM-SATA-HDD
+  Last saved: 0s ago | interrupted | One full zero write with persistence
+  Earlier stop: Synthetic previous-process interruption
+Reuse its settings, then review and approve a fresh procedure. Completed stages
+are not carried over.
+Earlier changes may be partial. Starting again can overwrite the drive; no
+rollback or write-offset resume is available.
+Reuse these settings for a fresh run [Yes / No (Enter)]: no
+Keeping the current settings for a new procedure.
+
+Procedure for this drive
+------------------------
+  Procedure: HDD procedure - one full zero write with persistence
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD
+Erases existing partitions and data on this drive.
+  Preserve:  Sector format, PI and security/encryption configuration
+1. Initial identity and health evidence *
+2. Short internal self-test *
+3. Temporary GPT and scratch partition *
+4. Front sample write and comparison *
+5. Temporary ext4 creation and read-only check *
+6. Required temporary metadata cleanup *
+7. One full zero write with persistence *
+8. Extended self-test if no full host pass completes
+9. Final health, coverage and conclusion *
+* Required evidence. Listed steps are planned, not yet verified.
+  Coverage:  Full zero write: 2 GiB (2,147,484,160 bytes); full readback off
+Written bytes count after persistence; a write is not read verification.
+  Finish:    No recognized partition/filesystem signatures
+  Temperature: off; reported values are still recorded
+
+Work-order check
+----------------
+  Order:     QO specifications and additional instructions reviewed.
+  Part:      Drive/carrier and compatibility match the order.
+  System:    This bench is allowed; SAN parts use their specified system.
+  Coverage:  All QO tests included; unavailable/skipped checks remain
+             outstanding.
+Are all these work-order checks complete [Yes / No (Enter)]: 

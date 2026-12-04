@@ -1,0 +1,340 @@
+"""Recorded settings recovery, using synthetic targets and disposable host files."""
+import copy
+import errno
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import stat
+import tempfile
+import unittest
+from unittest import mock
+
+from test_foundation import dc
+
+
+def encode_record(record):
+    canonical = json.dumps(record, sort_keys=True, separators=(",", ":"),
+                           ensure_ascii=True, allow_nan=False).encode("ascii")
+    return json.dumps({"record": record, "sha256": hashlib.sha256(canonical).hexdigest()},
+                      sort_keys=True, ensure_ascii=True).encode("ascii")
+
+
+class Recovery085(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="disktest-recovery-")
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.log = dc.EvidenceLog(isolated=False)
+        self.ui = dc.UI("never", io.StringIO(), log=self.log)
+        self.runner = dc.SimRunner("sata-hdd", self.ui)
+        self.probe = dc.SimProbe(self.runner, self.ui)
+        self.device = self.probe.discover(self.runner.device.path, verbose=False)
+        self.config = dc.Config(simulate="sata-hdd", device=self.device.path,
+                                audited=True, job_check="yes", allow_destructive=True)
+        self.log.open(self.root / "evidence.log.txt", lambda fd, info: stat.S_ISDIR(info.st_mode))
+        self.addCleanup(self.close_log)
+        self.journal = dc.RecoveryJournal(self.log, self.runner, self.device, self.config, now=100)
+        self.assertTrue(self.journal.checkpoint(stage="baseline", now=110))
+        self.path = Path(self.journal.path)
+        self.record = dc.parse_recovery_record(self.path.read_bytes(), self.device, now=110)
+
+    def close_log(self):
+        try:
+            self.log.close()
+        except (dc.CheckError, OSError):
+            pass
+
+    def save_record(self, record, name="other.recovery.json"):
+        path = self.root / name
+        path.write_bytes(encode_record(record))
+        path.chmod(0o600)
+        return path
+
+    def test_snapshot_records_context_but_no_old_authority_or_coverage(self):
+        outcome = dc.Outcome(verdict="HOLD INCOMPLETE — INTERRUPTED",
+            completed=["baseline"], full_written_bytes=self.device.size,
+            mutation_attempted=True, partial_io_unknown=True,
+            stage_results=[{"key": "baseline", "title": "ignored display title",
+                            "status": "COMPLETE", "elapsed": 2.5}])
+        self.assertTrue(self.journal.checkpoint("interrupted", "zero", outcome, "Stopped by operator", now=120))
+        record = dc.parse_recovery_record(self.path.read_bytes(), self.device, now=121)
+        self.assertEqual(record["stages"], [{"key": "baseline", "status": "COMPLETE", "elapsed": 2.5}])
+        self.assertTrue(record["summary"]["partial_io_unknown"])
+        self.assertEqual(record["stage"], "zero")
+        self.assertEqual(record["log"]["name"], "evidence.log.txt")
+        self.assertNotIn("completed", record)
+        self.assertNotIn("coverage", record)
+        self.assertNotIn("allow_destructive", record["settings"]["values"])
+        self.assertEqual(stat.S_IMODE(self.path.stat().st_mode), 0o600)
+        self.assertEqual(self.path.stat().st_nlink, 1)
+        self.assertTrue(Path(self.log.path).exists())
+
+    def test_restore_is_new_configuration_and_cannot_inherit_approval(self):
+        previous = copy.deepcopy(self.record)
+        previous["settings"]["values"].update(self_test="long", sample_bytes=512 * dc.MIB,
+                                               step=True, full_read_required=True)
+        previous["settings"]["step_overrides"] = {"long": "on"}
+        previous["settings"]["step_parameters"] = {"read": {"read_depth": 4}}
+        original = dc.dataclasses.replace(self.config, yes=True, hotplug_confirmed=True,
+            slot="old-slot", remove="scsi", approved_plan_digest="old",
+            exceptions=[{"confirmation": "old"}], _exception_activation={"pid": 1},
+            command_backends={"old": "route"}, tool_features={"old": True},
+            tool_snapshot={"old": True})
+        restored = dc.restore_recovery_settings(original, self.device, previous)
+        self.assertIsNot(restored, original)
+        self.assertEqual(restored.self_test, "long")
+        self.assertEqual(restored.sample_bytes, 512 * dc.MIB)
+        self.assertTrue(restored.step)
+        self.assertTrue(restored.full_read_required)
+        self.assertFalse(restored.yes or restored.audited or restored.allow_destructive)
+        self.assertEqual(restored.job_check, "unknown")
+        self.assertEqual(restored.approved_plan_digest, "")
+        self.assertEqual(restored.exceptions, [])
+        self.assertEqual(restored._exception_activation, {})
+        self.assertEqual(restored.command_backends, {})
+        self.assertEqual(restored.tool_features, {})
+        self.assertIsNone(restored.tool_snapshot)
+        self.assertEqual((restored.remove, restored.hotplug_confirmed, restored.slot), ("none", False, ""))
+        self.assertEqual(restored.device, original.device)
+        self.assertTrue(original.yes)
+        fresh = dc.Execution(self.device, restored, self.runner, self.probe, self.ui)
+        self.assertEqual(fresh.outcome.completed, [])
+        self.assertEqual(fresh.outcome.coverage, {})
+        self.assertEqual(fresh.outcome.full_written_bytes, 0)
+        self.assertIn("zero", [step.key for step in fresh.plan])
+
+    def test_current_policy_and_additional_requirements_are_preserved(self):
+        required = dc.dataclasses.replace(self.config, full_read_required=True, full_compare=True,
+                                         full_write_required="yes")
+        restored = dc.restore_recovery_settings(required, self.device, self.record)
+        self.assertTrue(restored.full_read_required and restored.full_compare)
+        self.assertEqual(restored.full_write_required, "yes")
+        mismatched = dc.dataclasses.replace(self.config, policy_digest="a" * 64)
+        with self.assertRaisesRegex(dc.CheckError, "policy differs"):
+            dc.restore_recovery_settings(mismatched, self.device, self.record)
+        self.assertTrue(self.config.audited)
+
+    def test_invalid_or_authority_settings_are_rejected_transactionally(self):
+        changes = (
+            lambda r: r["settings"]["values"].update(allow_destructive=True),
+            lambda r: r["settings"]["values"].update(sample_bytes=True),
+            lambda r: r["settings"]["values"].update(read_engine="psync", read_depth=4),
+            lambda r: r["settings"]["step_overrides"].update(baseline="off"),
+            lambda r: r["settings"]["step_overrides"].update(remove="on"),
+            lambda r: r["settings"]["step_parameters"].update(read={"argv": "arbitrary"}),
+        )
+        for change in changes:
+            record = copy.deepcopy(self.record)
+            change(record)
+            with self.subTest(change=change), self.assertRaises((dc.CheckError, dc.argparse.ArgumentTypeError)):
+                dc.restore_recovery_settings(self.config, self.device, record)
+        self.assertTrue(self.config.audited)
+        self.assertEqual(self.config.step_overrides, {})
+
+    def test_identity_rejects_drive_geometry_protection_and_security_changes(self):
+        for field, value in (("serial", "OTHER"), ("model", "OTHER"), ("wwn", "OTHER"),
+                             ("firmware", "OTHER"), ("nsid", 5), ("size", self.device.size + 512),
+                             ("logical", 4096), ("physical", 8192)):
+            changed = copy.deepcopy(self.device)
+            setattr(changed, field, value)
+            with self.subTest(field=field), self.assertRaises(dc.IdentityConflict):
+                dc.parse_recovery_record(self.path.read_bytes(), changed, now=120)
+        for field, value in (("protection", {"type": 1}), ("security", {"locked": True})):
+            changed = copy.deepcopy(self.device)
+            setattr(changed, field, value)
+            with self.subTest(field=field), self.assertRaises(dc.IdentityConflict):
+                dc.parse_recovery_record(self.path.read_bytes(), changed, now=120)
+        changed = copy.deepcopy(self.device)
+        changed.path, changed.major_minor, changed.diskseq = "/dev/sdy", "8:224", "new-instance"
+        self.assertEqual(dc.parse_recovery_record(self.path.read_bytes(), changed, now=120)["identity"],
+                         self.record["identity"])
+
+    def test_strict_json_checksum_bounds_types_and_future_times(self):
+        raw = self.path.read_bytes()
+        variants = [b'{"record":{},"record":{},"sha256":""}', raw[:-2],
+                    b"x" * (dc.RECOVERY_MAX_BYTES + 1)]
+        for raw_input in variants:
+            with self.subTest(raw=raw_input[:50]), self.assertRaises(dc.CheckError):
+                dc.parse_recovery_record(raw_input, self.device, now=120)
+        changes = (
+            lambda r: r.update(updated_unix=121),
+            lambda r: r.update(started_unix=True),
+            lambda r: r.update(schema_version=True),
+            lambda r: r.update(coverage={"write": [[0, self.device.size]]}),
+            lambda r: r.update(stage=["zero"]),
+            lambda r: r["identity"].update(nsid=False),
+            lambda r: r["log"].update(name="../other.log"),
+        )
+        for change in changes:
+            record = copy.deepcopy(self.record)
+            change(record)
+            with self.subTest(change=change), self.assertRaises(dc.CheckError):
+                dc.parse_recovery_record(encode_record(record), self.device, now=120)
+
+    def test_auto_discovery_is_recent_matching_unfinished_and_explicit_can_be_old(self):
+        other = copy.deepcopy(self.record)
+        other["identity"]["serial"] = "DIFFERENT"
+        self.save_record(other, "different.recovery.json")
+        finished = copy.deepcopy(self.record)
+        finished["status"], finished["stage"] = "finished", ""
+        self.save_record(finished, "finished.recovery.json")
+        result = dc.discover_recovery_records(self.root, self.device, self.runner, now=120)
+        self.assertEqual([item["path"] for item in result["records"]], [str(self.path)])
+        self.assertEqual(result["records"][0]["age_seconds"], 10)
+        result = dc.discover_recovery_records(self.root, self.device, self.runner,
+                                              now=110 + dc.RECOVERY_RECENT_SECONDS + 1)
+        self.assertEqual(result["records"], [])
+        result = dc.discover_recovery_records(self.root, self.device, self.runner,
+            explicit_path=str(self.path), now=110 + dc.RECOVERY_RECENT_SECONDS + 1)
+        self.assertEqual(result["records"][0]["record"]["run_id"], self.record["run_id"])
+        with self.assertRaises(dc.CheckError):
+            dc.discover_recovery_records(self.root, self.device, self.runner,
+                                        explicit_path=str(self.root / "different.recovery.json"), now=120)
+
+    def test_discovery_does_not_follow_directory_or_file_links(self):
+        linked_dir = self.root / "linked"
+        linked_dir.symlink_to(self.root, target_is_directory=True)
+        with self.assertRaises(dc.CheckError):
+            dc.discover_recovery_records(linked_dir, self.device, self.runner, now=120)
+        link = self.root / "linked.recovery.json"
+        link.symlink_to(self.path)
+        with self.assertRaises(dc.CheckError):
+            dc.discover_recovery_records(self.root, self.device, self.runner, explicit_path=str(link), now=120)
+        hard = self.root / "hard.recovery.json"
+        os.link(self.path, hard)
+        with self.assertRaises(dc.CheckError):
+            dc.discover_recovery_records(self.root, self.device, self.runner, explicit_path=str(hard), now=120)
+
+    def test_unsafe_permissions_and_changed_file_are_rejected(self):
+        self.path.chmod(0o644)
+        with self.assertRaises(dc.CheckError):
+            dc.discover_recovery_records(self.root, self.device, self.runner, explicit_path=str(self.path), now=120)
+        self.path.chmod(0o600)
+        read = dc.os.read
+        changed = [False]
+        def changing(fd, count):
+            value = read(fd, count)
+            if not changed[0]:
+                changed[0] = True
+                with self.path.open("ab") as stream:
+                    stream.write(b" ")
+            return value
+        with mock.patch.object(dc.os, "read", side_effect=changing), self.assertRaises(dc.CheckError):
+            dc.discover_recovery_records(self.root, self.device, self.runner, explicit_path=str(self.path), now=120)
+
+    def test_bounded_discovery_reports_truncation(self):
+        with mock.patch.object(dc, "RECOVERY_MAX_ENTRIES", 0):
+            result = dc.discover_recovery_records(self.root, self.device, self.runner, now=120)
+        self.assertTrue(result["truncated"])
+        self.assertEqual(result["records"], [])
+
+    def test_atomic_replacement_preserves_primary_log_and_removes_temp_files(self):
+        before = Path(self.log.path).read_bytes()
+        old_inode = self.path.stat().st_ino
+        self.assertTrue(self.journal.checkpoint("interrupted", "zero", message="operator stopped", now=120))
+        self.assertNotEqual(self.path.stat().st_ino, old_inode)
+        self.assertEqual(Path(self.log.path).read_bytes(), before)
+        self.assertEqual(list(self.root.glob("*.tmp")), [])
+        self.assertEqual(dc.parse_recovery_record(self.path.read_bytes(), self.device, now=120)["status"],
+                         "interrupted")
+
+    def test_auxiliary_write_failure_keeps_previous_snapshot_without_disk_failure(self):
+        before = self.path.read_bytes()
+        with mock.patch.object(dc.os, "replace", side_effect=OSError(errno.ENOSPC, "injected state filesystem full")):
+            self.assertFalse(self.journal.checkpoint(stage="zero", now=120))
+        self.assertEqual(self.path.read_bytes(), before)
+        self.assertFalse(self.journal.enabled)
+        self.assertIn("injected state filesystem full", self.journal.failure_reason)
+        self.assertFalse(self.log.failed or self.ui.log_failed or self.ui.output_failed)
+        self.log.write("Primary evidence remains writable.\n")
+        self.assertFalse(self.journal.checkpoint(stage="zero", now=130))
+        self.assertEqual(list(self.root.glob("*.tmp")), [])
+
+    def test_existing_symlink_hardlink_or_unrelated_first_name_is_never_overwritten(self):
+        victim = self.root / "unrelated.txt"
+        victim.write_text("preserve this file")
+        victim.chmod(0o600)
+        self.path.unlink()
+        self.path.symlink_to(victim)
+        self.assertFalse(self.journal.checkpoint(now=120))
+        self.assertEqual(victim.read_text(), "preserve this file")
+        self.assertTrue(self.path.is_symlink())
+        self.path.unlink()
+        next_journal = dc.RecoveryJournal(self.log, self.runner, self.device, self.config, now=100)
+        os.link(victim, next_journal.path)
+        self.assertFalse(next_journal.checkpoint(now=120))
+        self.assertEqual(victim.read_text(), "preserve this file")
+        self.assertEqual(Path(next_journal.path).stat().st_ino, victim.stat().st_ino)
+
+    def test_existing_primary_log_and_supervisor_failures_propagate(self):
+        with mock.patch.object(self.runner, "local_io", side_effect=dc.CheckError("supervisor failure")):
+            with self.assertRaisesRegex(dc.CheckError, "supervisor failure"):
+                self.journal.checkpoint(now=120)
+        self.assertTrue(self.journal.enabled)
+        self.runner.blocked_reason = "unconfirmed owned worker"
+        with self.assertRaisesRegex(dc.CheckError, "supervision"):
+            self.journal.checkpoint(now=120)
+        with self.assertRaisesRegex(dc.CheckError, "supervision"):
+            dc.discover_recovery_records(self.root, self.device, self.runner, now=120)
+        self.runner.blocked_reason = ""
+        with open(self.log.path, "a") as stream:
+            stream.write("external change")
+        with self.assertRaises(dc.CheckError):
+            self.journal.checkpoint(now=120)
+        self.assertTrue(self.ui.log_failed)
+
+    def test_no_log_creates_no_sidecar_and_unknown_geometry_disables_only_recovery(self):
+        inactive = dc.EvidenceLog(isolated=False)
+        inactive.discard()
+        before = set(self.root.iterdir())
+        journal = dc.RecoveryJournal(inactive, self.runner, self.device, self.config, now=100)
+        self.assertFalse(journal.checkpoint(now=110))
+        self.assertFalse(journal.enabled)
+        self.assertIn("logging is off", journal.failure_reason)
+        self.assertEqual(set(self.root.iterdir()), before)
+        unknown = copy.deepcopy(self.device)
+        unknown.size = 0
+        journal = dc.RecoveryJournal(self.log, self.runner, unknown, self.config, now=100)
+        self.assertFalse(journal.enabled)
+        self.assertFalse(journal.checkpoint(now=110))
+        self.assertFalse(self.ui.output_failed)
+
+    def test_native_supervised_sidecar_uses_only_disposable_regular_files(self):
+        runner = dc.Runner(self.ui)
+        journal = dc.RecoveryJournal(self.log, runner, self.device, self.config, now=100)
+        with mock.patch.object(dc, "log_directory_guard", return_value={"fstype": "test-host", "volatile": False}):
+            self.assertTrue(journal.checkpoint(stage="baseline", now=110))
+            result = dc.discover_recovery_records(self.root, self.device, runner,
+                                                   explicit_path=journal.path, now=120)
+        self.assertEqual(result["records"][0]["record"]["stage"], "baseline")
+        self.assertEqual(Path(journal.path).stat().st_nlink, 1)
+
+    def test_isolated_log_writer_and_sidecar_worker_keep_independent_descriptors(self):
+        log = dc.EvidenceLog()
+        ui = dc.UI("never", io.StringIO(), log=log)
+        runner = dc.Runner(ui)
+        try:
+            log.open(self.root / "isolated.log.txt", lambda fd, info: stat.S_ISDIR(info.st_mode))
+            writer = log._worker_pid
+            self.assertIsNotNone(writer)
+            journal = dc.RecoveryJournal(log, runner, self.device, self.config, now=100)
+            with mock.patch.object(dc, "log_directory_guard", return_value={"fstype": "test-host", "volatile": False}):
+                self.assertTrue(journal.checkpoint(stage="baseline", now=110))
+                log.write("Evidence after recovery snapshot.\n")
+                self.assertTrue(journal.checkpoint("interrupted", "zero", now=120))
+                record = dc.discover_recovery_records(self.root, self.device, runner,
+                    explicit_path=journal.path, now=121)["records"][0]["record"]
+            self.assertEqual(log._worker_pid, writer)
+            self.assertEqual(record["stage"], "zero")
+            self.assertIn(b"Evidence after recovery snapshot.", Path(log.path).read_bytes())
+            self.assertTrue(log.close())
+            with self.assertRaises(ProcessLookupError):
+                os.kill(writer, 0)
+        finally:
+            log.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

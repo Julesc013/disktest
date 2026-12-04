@@ -55,7 +55,7 @@ be enabled.
 | Unusual-format surface I/O — D08 | Supported diagnostics and destination-system handoff | A backend for the actual exposed endpoint and format, with verified data/protection geometry and completion evidence |
 | Full end-to-end protection information — D09 | Preserve and revalidate reported PI configuration | Tag generation, transport and validation through the named host/controller/device path |
 | Broader enterprise encryption/security observations | Preserve available ATA/security evidence; no unlock or key change | Authoritative protocol observations and physical fixtures for the supported TCG/Opal or other security states |
-| Remote ownership and crash recovery | Cooperative local leases; logs cannot authorize destructive resume | Independently reviewed reservation/recovery design and evidence that stale state cannot authorize a replacement target or ambiguous repeated write |
+| Remote ownership and crash continuation | Cooperative local leases; matching saved settings can prepare a fresh approved run, but no old coverage or authority is imported | Independently reviewed reservation/continuation design and evidence that stale state cannot authorize a replacement target or ambiguous repeated write |
 
 ## Owner decisions and source recovery
 

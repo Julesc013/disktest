@@ -9,11 +9,13 @@ import argparse
 import datetime
 import hashlib
 import html
+import io
 import json
 import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -47,7 +49,11 @@ class JourneyAnswers(ORIGINAL_ANSWERS):
             self.steps += 1
         if self.script and prompt.startswith(self.script[0][0]):
             return self.script.pop(0)[1]
-        if prompt.startswith(("Device (", "Does this model", "Brand/OEM")):
+        if prompt.startswith("Quit this run"):
+            return "yes"
+        if prompt.startswith("Does this model"):
+            return "yes"
+        if prompt.startswith(("Device (", "Brand/OEM")):
             return ""
         if prompt.startswith(("Save a log", "Save diagnostic")):
             return "yes" if self.log_path else "no"
@@ -55,14 +61,16 @@ class JourneyAnswers(ORIGINAL_ANSWERS):
             return str(self.log_path)
         if prompt.startswith("Are all these work-order"):
             return "yes"
-        if prompt.startswith("Review a scoped exception"):
-            return "0"
+        if prompt.startswith("Continue with these changes"):
+            if self.script:
+                raise RuntimeError("Journey missed question: " + repr(self.script[0]))
+            return ""
         if prompt.startswith(("Start this procedure", "Collect the diagnostic")):
             if self.script:
                 raise RuntimeError("Journey missed question: " + repr(self.script[0]))
             return self.start
         if prompt.startswith("After "):
-            return "continue"
+            return ""
         raise RuntimeError("Unexpected actual question: " + prompt)
 
 
@@ -72,10 +80,13 @@ def prompt_reader(buffer):
     # Completed captures still pass through that renderer without this guard.
     if not capture.old_gallery.ANSI.sub("", buffer[-256:]).endswith((": ", "> ")):
         return None
-    last = capture.old_gallery.printable_terminal(buffer).rsplit("\n", 1)[-1]
-    for label in ("Authorized job/exception reference", "Reason for this exception", "Target serial and reference"):
-        if last == label + ": ":
-            return last
+    plain = capture.old_gallery.printable_terminal(buffer)
+    flat = capture.old_gallery.normalize(plain)
+    for match in reversed(list(re.finditer(
+            r"Continue with these changes|After [a-z0-9_-]+: press Enter to continue", flat))):
+        suffix = flat[match.end():]
+        if suffix == ":" or suffix.startswith(" [") and "[" not in suffix[2:]:
+            return flat[match.start():]
     return ORIGINAL_PROMPT_READER(buffer)
 
 
@@ -98,6 +109,21 @@ def cases():
     add("ssd-80x25", "sata-ssd", rows=25, script=settings, images=("plan", "settings", "start"))
     add("ssd-120x50", "sata-ssd", columns=120, script=settings, images=("plan", "settings"))
     add("ssd-160x50", "sata-ssd", columns=160, script=settings, images=("plan", "settings"))
+    add("hdd-60x30", columns=60, rows=30, start="yes", expected=0,
+        images=("plan", "start", "conclusion"))
+    add("hdd-100x50", columns=100, start="yes", expected=0,
+        images=("plan", "start", "conclusion"))
+    add("quit-enter-default", script=(("Start this procedure", ""), ("Quit this run", ""),
+        ("Start this procedure", ""), ("Quit this run", ""),
+        ("Start this procedure", "no"), ("Quit this run", "yes")),
+        images=("quit", "returned-start", "conclusion"))
+    add("quit-interrupt-return", script=(("Start this procedure", "\x03"), ("Quit this run", ""),
+        ("Start this procedure", "q"), ("Quit this run", "yes")),
+        images=("quit", "returned-start", "conclusion"))
+    for choice, answer in (("accepted", "yes"), ("declined", "no")):
+        add("recovery-settings-" + choice, start="yes", expected=0, recovery=True,
+            script=(("Reuse these settings for a fresh run", answer),),
+            images=("recovery", "work-order", "start", "conclusion"))
     add("settings-coverage", script=(
         ("Start this procedure", "settings"), ("Setting", "1"), ("Drive self-tests", ""),
         ("Setting", "2"), ("Maximum bytes per verified sample", ""),
@@ -127,46 +153,60 @@ def cases():
         ("Start this procedure", "commands"), ("Start this procedure", "investigate"),
         ("Start this procedure", "edit"), ("Step number", "0"),
         ("Start this procedure", "settings"), ("Setting", "back")), images=("help", "commands", "edit"))
-    add("scoped-exception", "inactive-member", start="yes", expected=0, script=(
-        ("Review a scoped exception", "1"), ("Exception number", "1"),
-        ("Authorize this specific risk and scope", "yes"),
-        ("Authorized job/exception reference", "QO-SYNTHETIC-083"),
-        ("Reason for this exception", "Synthetic inactive member; explicit data erasure authority"),
-        ("Target serial and reference", "SIM-INACTIVE-MEMBER QO-SYNTHETIC-083")),
-        images=("exception-offer", "exception", "exception-confirmation", "conclusion"))
-    diagnostic_authority = (("Review a scoped exception", "1"), ("Exception number", "1"),
-        ("Authorize this specific risk and scope", "yes"),
-        ("Authorized job/exception reference", "QO-SYNTHETIC-084"),
-        ("Reason for this exception", "Run the approved host tests with the recorded health evidence gap"))
-    diagnostic_confirmation = (("Target serial and reference", "SIM-DIAGNOSTIC-GAP QO-SYNTHETIC-084"),)
-    add("diagnostic-gap-default", "diagnostic-gap", start="yes", expected=3,
-        images=("exception-offer", "start", "conclusion"))
-    add("diagnostic-exception", "diagnostic-gap", start="yes", expected=3,
-        script=diagnostic_authority + diagnostic_confirmation,
-        images=("exception-offer", "exception", "exception-risk", "exception-confirmation", "start", "conclusion"))
+    consent = (("Continue with these changes", "y"),)
+    add("scoped-exception", "inactive-member", expected=0, script=consent,
+        images=("work-order", "exception", "conclusion"))
+    add("diagnostic-gap-default", "diagnostic-gap", expected=130,
+        images=("work-order", "exception", "conclusion"))
+    add("diagnostic-exception", "diagnostic-gap", expected=3, script=consent,
+        images=("work-order", "exception", "conclusion"))
+    add("diagnostic-safe-limited", "diagnostic-gap", start="yes", expected=3,
+        script=(("Continue with these changes", "limited"),),
+        images=("exception", "start", "conclusion"))
     add("diagnostic-exception-narrow", "diagnostic-gap", columns=40, rows=25,
-        start="yes", expected=3, script=diagnostic_authority + diagnostic_confirmation,
-        images=("exception", "exception-risk", "exception-confirmation", "start", "conclusion"))
-    add("diagnostic-command-exception", "diagnostic-command-gap", start="yes", expected=3,
-        script=diagnostic_authority + (("Target serial and reference", "SIM-DIAGNOSTIC-COMMAND-GAP QO-SYNTHETIC-084"),),
-        images=("exception-offer", "exception-risk", "exception-confirmation", "start", "conclusion"))
-    add("diagnostic-exception-declined", "diagnostic-gap", start="yes", expected=3,
-        script=(("Review a scoped exception", "1"), ("Exception number", "1"),
-                ("Authorize this specific risk and scope", "no")),
-        images=("exception", "exception-risk", "start", "conclusion"))
+        expected=3, script=consent, images=("exception", "conclusion"))
+    add("diagnostic-exception-60x30", "diagnostic-gap", columns=60, rows=30,
+        expected=3, script=consent, images=("exception", "conclusion"))
+    add("diagnostic-command-exception", "diagnostic-command-gap", expected=3,
+        script=consent, images=("exception", "conclusion"))
+    add("diagnostic-exception-declined", "diagnostic-gap", expected=130,
+        script=(("Continue with these changes", "n"),), images=("exception", "conclusion"))
     add("diagnostic-exception-cancelled", "diagnostic-gap", columns=40, rows=25,
-        start="yes", expected=3, script=diagnostic_authority + (("Target serial and reference", ""),),
-        images=("exception-risk", "exception-confirmation", "start", "conclusion"))
+        expected=130, script=(("Continue with these changes", "q"),),
+        images=("exception", "conclusion"))
+    add("diagnostic-exception-eof", "diagnostic-gap", expected=130,
+        script=(("Continue with these changes", "\x04"),), images=("exception", "conclusion"))
     add("locked-exception-unavailable", "sed-locked", start="no", expected=130,
         script=(("Collect the diagnostic", "exceptions"),),
         images=("exceptions-unavailable", "conclusion"))
+    add("step-pauses", start="yes", expected=0, extra=("--step",),
+        images=("step-pause", "conclusion"))
     add("logging-opt-in", log=True, images=("log-destination", "start", "conclusion"))
     add("dumb-40x25", "sata-ssd", columns=40, rows=25, term="dumb", script=settings, images=("settings", "start"))
     add("no-color-80x50", extra=("--color", "never", "--progress", "plain"), script=settings, images=("plan", "settings"))
     add("resize", script=settings, images=("identity", "settings", "start"))
     add("redirected", "sata-ssd", interactive=False, expected=0, redirected=True, images=("conclusion",))
+    full_read_evidence = ("Front sample write and comparison", "Tail sample write and comparison",
+        "Full readback: full logical read complete", "Internal tests: short fresh completion verified",
+        "Extended self-test not needed: a full host pass completed.")
+    add("hpe", "hpe-hdd", start="yes", expected=0, images=("plan", "conclusion"),
+        required=full_read_evidence + ("Full zero write: not required by this procedure",))
+    add("hpe-required-full-write", "hpe-hdd", start="yes", expected=0,
+        extra=("--full-write-required", "yes"), images=("plan", "conclusion"),
+        required=("Full zero write: COMPLETE", "Full readback: COMPLETE — independent zero comparison",
+            "Extended self-test not needed: a full host pass completed."))
+    add("hpe-ssd", "hpe-ssd", start="yes", expected=0, images=("plan", "conclusion"),
+        required=full_read_evidence + ("SSD procedure",))
+    fallback_evidence = ("Extended self-test if no full host pass completes",
+        "No full host pass completed. Running the reviewed extended self-test fallback",
+        "Internal tests: short, long fresh completion verified", "Not qualified for release")
+    add("missing-host-tools", "missing-host-tools", start="yes", expected=3,
+        images=("plan", "conclusion"), required=fallback_evidence + ("missing tools:",))
+    add("read-backend-unavailable", "read-backend-unavailable", start="yes", expected=3,
+        images=("plan", "conclusion"), required=fallback_evidence +
+            ("This read-only command is unavailable on this host. The step remains incomplete",))
     for name, scenario, expected in (
-        ("hpe", "hpe-hdd", 0), ("emc", "emc-520", 4), ("sun", "sun-disk", 4),
+        ("emc", "emc-520", 4), ("sun", "sun-disk", 4),
         ("sas-pi2", "sas-4kn-pi2", 0), ("physical-8k", "sata-8k-physical", 0),
         ("logical-8k", "nvme-8k", 3),
         ("native-format", "scsi-8k-native", 4), ("unsupported-selftest", "unsupported-selftest", 0),
@@ -187,10 +227,10 @@ def frame_offsets(raw, prompts):
         mapping = (("Does this model", "identity"), ("Are all these work-order", "work-order"),
             ("Setting", "settings"), ("Step number", "edit"), ("short selection", "step-options"),
             ("Temperature safeguards", "temperature"), ("Log detail", "logging-detail"),
-            ("Log destination", "log-destination"), ("Exception number", "exception"),
-            ("Review a scoped exception", "exception-offer"),
-            ("Authorize this specific risk and scope", "exception-risk"),
-            ("Target serial and reference", "exception-confirmation"))
+            ("Log destination", "log-destination"),
+            ("Quit this run", "quit"),
+            ("Reuse these settings for a fresh run", "recovery"),
+            ("Continue with these changes", "exception"), ("After ", "step-pause"))
         for prefix, name in mapping:
             if prompt.startswith(prefix):
                 frames.setdefault(name, offset)
@@ -204,6 +244,8 @@ def frame_offsets(raw, prompts):
                 frames.setdefault("display-help", offset)
         if prompt.startswith(("Start this procedure", "Collect the diagnostic")):
             frames.setdefault("start", offset)
+            if previous_starts:
+                frames.setdefault("returned-start", offset)
             if previous_starts and previous_starts[-1]["answer"] in ("?", "commands"):
                 frames.setdefault("help" if previous_starts[-1]["answer"] == "?" else "commands", offset)
             if previous_starts and previous_starts[-1]["answer"] == "exceptions":
@@ -216,6 +258,41 @@ def frame_offsets(raw, prompts):
     return frames
 
 
+def require_decision_viewport(text):
+    """Keep the complete consequence summary visible at narrow-screen consent."""
+    for label in ("Issue", "Adds", "Data", "Result", "Target"):
+        if not re.search(r"(?m)^\s*" + label + r":", text):
+            raise RuntimeError("Scoped decision scrolled out of view: " + label)
+    compact = capture.old_gallery.normalize(text)
+    if "Continue with these changes [Yes / No (Enter)]:" not in compact:
+        raise RuntimeError("Scoped decision must show Yes/No and the Enter default")
+
+
+def recovery_fixture(runtime, directory):
+    """Create a declared synthetic prior session with no reusable completion credit."""
+    directory.mkdir(mode=0o700)
+    log = runtime.EvidenceLog(isolated=False)
+    ui = runtime.UI("never", io.StringIO(), log=log)
+    runner = runtime.SimRunner("sata-hdd", ui)
+    device = runtime.SimProbe(runner, ui).discover(runner.device.path, verbose=False)
+    config = runtime.Config(simulate="sata-hdd", device=device.path, audited=True,
+        job_check="yes", allow_destructive=True, self_test="both", full_read_required=True,
+        audit_output="normal")
+    source_log = directory / "previous.log.txt"
+    log.open(source_log, lambda fd, info: stat.S_ISDIR(info.st_mode))
+    try:
+        journal = runtime.RecoveryJournal(log, runner, device, config)
+        outcome = runtime.Outcome(verdict="HOLD INCOMPLETE — INTERRUPTED", completed=["baseline"],
+            mutation_attempted=True, partial_io_unknown=True,
+            stage_results=[{"key": "baseline", "title": "Synthetic prior baseline", "status": "COMPLETE", "elapsed": 1.0}])
+        if not journal.checkpoint("interrupted", "zero", outcome, "Synthetic previous-process interruption"):
+            raise RuntimeError("Could not prepare the synthetic recovery input: " + journal.failure_reason)
+        path = Path(journal.path)
+    finally:
+        log.close()
+    return path, source_log
+
+
 def capture_one(case, runtime, temporary, destination):
     capture.ROWS = case["rows"]
     capture.DEST = temporary / case["name"]
@@ -226,6 +303,10 @@ def capture_one(case, runtime, temporary, destination):
     # Interactive runs exercise the real optional log question (default no),
     # rather than suppressing a normal first-run decision with --no-log.
     extra = ["--output", "normal"] + ([] if case["interactive"] else ["--no-log"]) + case["extra"]
+    recovery_inputs = recovery_fixture(runtime, capture.DEST / "prior-session") if case.get("recovery") else ()
+    recovery_digest = digest(recovery_inputs[0]) if recovery_inputs else ""
+    if recovery_inputs:
+        extra += ["--recover", str(recovery_inputs[0]), "--no-log"]
     if case.get("redirected"):
         command = [sys.executable, str(ROOT / "disktest.py"), "--simulate", case["scenario"],
                    "--yes", "--allow-destructive", "--job-checked", "--no-log"] + extra
@@ -248,8 +329,13 @@ def capture_one(case, runtime, temporary, destination):
     if case["name"].startswith("no-color") and b"\x1b" in raw:
         raise RuntimeError("Explicit plain/no-colour output contains terminal controls")
     plain = capture.old_gallery.printable_terminal(raw.decode("utf-8", "strict"))
-    if "Traceback" in plain or "FINAL CONCLUSION" not in plain:
+    complete_result = ("FINAL CONCLUSION" in plain if case.get("baseline") else
+                       bool(re.search(r"\nResult\n-+\n", plain)) and "Why:" in plain and "Next:" in plain)
+    if "Traceback" in plain or not complete_result:
         raise RuntimeError("Incomplete captured result: " + case["name"])
+    for evidence in case.get("required", ()):
+        if capture.old_gallery.normalize(evidence) not in capture.old_gallery.normalize(plain):
+            raise RuntimeError("Missing branch evidence in " + case["name"] + ": " + evidence)
     record = {"name": case["name"], "scenario": case["scenario"], "columns": case["columns"],
         "rows": case["rows"], "term": case["term"], "capture": "redirected stdout" if case.get("redirected") else "PTY",
         "command": result["command"], "exit_status": result["exit_status"], "prompts": result["prompts"],
@@ -272,6 +358,19 @@ def capture_one(case, runtime, temporary, destination):
     plain_path.write_text(plain, encoding="utf-8")
     retain(raw_path, case["name"] + ".ansi.txt")
     retain(plain_path, case["name"] + ".txt")
+    if recovery_inputs:
+        if digest(recovery_inputs[0]) != recovery_digest:
+            raise RuntimeError("Reviewing saved settings changed the previous recovery record")
+        retain(recovery_inputs[0], case["name"] + "-input.recovery.json")
+        retain(recovery_inputs[1], case["name"] + "-input.log.txt")
+        prompts = result["prompts"]
+        reuse = next(i for i, p in enumerate(prompts) if p["prompt"].startswith("Reuse these settings"))
+        order = next(i for i, p in enumerate(prompts) if p["prompt"].startswith("Are all these work-order"))
+        start = next(i for i, p in enumerate(prompts) if p["prompt"].startswith("Start this procedure"))
+        if not reuse < order < start or "Completed stages are not carried over" not in capture.old_gallery.normalize(plain):
+            raise RuntimeError("Recovery must precede fresh work-order and Start decisions without carrying completion credit")
+        record["recovery_fixture"] = {"synthetic": True, "previous_status": "interrupted", "previous_stage": "zero",
+            "previous_record_unchanged": True, "fresh_approval_order_verified": True}
     frames = frame_offsets(raw, result["prompts"])
     for frame in case["images"]:
         if frame not in frames:
@@ -279,6 +378,8 @@ def capture_one(case, runtime, temporary, destination):
         name = case["name"] + "-" + frame
         details = capture.save_frame(name, raw, frames[frame], case["columns"],
                                      result["resize_events"], case["name"] + " / " + frame)
+        if case["name"] in ("diagnostic-exception-narrow", "diagnostic-exception-60x30") and frame == "exception":
+            require_decision_viewport((capture.DEST / (name + ".viewport.txt")).read_text(encoding="utf-8"))
         published = {("startup-80x24", "settings"): "settings-80x24", ("startup-40x24", "settings"): "settings-40x24",
             ("startup-80x24", "plan"): "plan-80x24", ("startup-80x24", "work-order"): "work-order-80x24"}.get((case["name"], frame), name)
         retain(capture.DEST / (name + ".png"), published + ".png")
@@ -335,8 +436,8 @@ def main():
     labels = [capture.BASE_PROMPT_PATTERN] + [re.escape(spec.label) for spec in runtime.SETTING_SPECS]
     labels += [r"Advanced setting", r"Require a full logical read", r"Add full zero readback/comparison",
         r"Drive self-tests", r"Pause after every completed stage", r"Discard after testing",
-        r"Exception number, or (?:done|0 to return)", r"Authorize this specific risk and scope",
-        r"Review a scoped exception"]
+        r"Continue with these changes", r"After [a-z0-9_-]+: press Enter to continue",
+        r"Run one read-only recheck", r"Select the device again"]
     capture.BASE_PROMPT_PATTERN = "|".join(labels)
     capture.old_gallery.displayed_prompt = prompt_reader
     available = cases()

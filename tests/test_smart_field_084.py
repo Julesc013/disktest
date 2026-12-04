@@ -308,10 +308,12 @@ class FieldSmartRecovery084(unittest.TestCase):
         restricted.telemetry_limitations = list(probe.last_smart_limitations)
         config = dc.Config(platform="generic-linux", brand="HPE", discard=True)
         policy = dc.derive_policy(restricted, config)
-        self.assertEqual(policy.profile, "metadata")
+        self.assertEqual(policy.profile, "hdd")
         operations = {row.key: row.state for row in dc.operation_states(restricted, config, policy)}
-        for key in ("zero", "front", "tail", "discard"):
+        for key in ("zero", "discard"):
             self.assertNotEqual(operations.get(key), "ON", key)
+        for key in ("front", "tail", "read"):
+            self.assertEqual(operations.get(key), "ON", key)
 
 
 if __name__ == "__main__":

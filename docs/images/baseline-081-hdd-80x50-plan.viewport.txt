@@ -1,5 +1,5 @@
 different device.
-Does this model and serial match your drive [yes] (yes/no): 
+Does this model and serial match your drive [yes] (yes/no): yes
 Enter the carrier/label brand, e.g. Dell, HP/HPE, EMC or Sun. An Intel model
 sold by Dell can correctly have Dell here. This does not alter measured hardware
 identity.

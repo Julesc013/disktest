@@ -78,7 +78,7 @@ class TranslatedModelIdentityTests(unittest.TestCase):
                                 for item in dc.derive_policy(device, dc.Config()).reasons))
 
     def test_full_model_still_enforces_restricted_oem_suffixes(self):
-        for suffix, expected in ((" EMC", "inventory"), (" SUN", "inventory"), (" HPE", "metadata")):
+        for suffix, expected in ((" EMC", "inventory"), (" SUN", "inventory"), (" HPE", "hdd")):
             with self.subTest(suffix=suffix), LinuxFixture() as fixture:
                 ata_translation(fixture, "ABCDEFGHIJKLMNOP" + suffix)
                 device = fixture.probe.discover("sdz")

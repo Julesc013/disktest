@@ -1,0 +1,82 @@
+
+[1;36mDISKTEST 0.8.5 | SIMULATION - no real device access[0m
+[2m---------------------------------------------------[0m
+[2m2026-12-04 11:03:25 AEDT[0m
+SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
+[1;36mDevice (for example sda or nvme0n1) [/dev/sdz]: [0m
+[2m[11:03:25] [0mChecking identity, sector format, health and whether the drive is in
+           use...
+
+[1;36mSelected drive[0m
+[2m--------------[0m
+[1;36m  Device:    [0m[1m/dev/sdz[0m
+[1;36m  Model:     [0m[1mSIMULATED WORKSHOP HDD[0m
+[1;36m  Serial:    [0m[1mSIM-SATA-HDD[0m
+[1;36m  Type:      [0mHDD / ATA / SATA | 7200 rpm
+[1;36m  Capacity:  [0m[1m2 GiB (2,147,484,160 bytes)[0m
+[1;36m  Sectors:   [0m512 logical / 4096 physical bytes
+[1;36m  Firmware:  [0m[2mSIM1[0m
+[1;36m  In use:    [0m[2mNo mounts/holders; rechecked before work[0m
+[1;36m  Self-tests: [0msupported
+[1;36m  Health:    [0mdevice reports passed
+[2m  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
+  uncorrectable: 0 | Interface CRC errors: 0[0m
+[1mSecurity/encryption configuration: unreported; no unlock, key change or erase is
+performed[0m
+Check model and serial against the physical drive.
+[1mDoes this model and serial match your drive[0m[1;36m [Yes / No (Enter)]: [0myes
+Use the carrier/label brand; Enter keeps the detected value.
+[1;36mBrand/OEM on the physical label [SIMVENDOR]: [0m
+[1mSave a log file[0m[1;36m [Yes / No (Enter)]: [0mno
+[2mFile logging off; no saved recovery. Save the terminal buffer if needed.[0m
+
+[1;36mProcedure for this drive[0m
+[2m------------------------[0m
+[1;36m  Procedure: [0m[1mHDD procedure - one full zero write with persistence[0m
+[1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD[0m
+[1;31mErases existing partitions and data on this drive.[0m
+[1;36m  Preserve:  [0m[2mSector format, PI and security/encryption configuration[0m
+1. Initial identity and health evidence *
+2. Short internal self-test *
+[1m3. Temporary GPT and scratch partition *[0m
+[1m4. Front sample write and comparison *[0m
+[1m5. Temporary ext4 creation and read-only check *[0m
+[1m6. Required temporary metadata cleanup *[0m
+[1m7. One full zero write with persistence *[0m
+8. Extended self-test if no full host pass completes
+9. Final health, coverage and conclusion *
+[2m* Required evidence. Listed steps are planned, not yet verified.[0m
+[1;36m  Coverage:  [0m[1mFull zero write: 2 GiB (2,147,484,160 bytes); full readback off[0m
+[2mWritten bytes count after persistence; a write is not read verification.[0m
+[1;36m  Finish:    [0mNo recognized partition/filesystem signatures
+[1;36m  Temperature: [0m[2moff; reported values are still recorded[0m
+
+[1;36mWork-order check[0m
+[2m----------------[0m
+[1;36m  Order:     [0mQO specifications and additional instructions reviewed.
+[1;36m  Part:      [0mDrive/carrier and compatibility match the order.
+[1;36m  System:    [0mThis bench is allowed; SAN parts use their specified system.
+[1;36m  Coverage:  [0mAll QO tests included; unavailable/skipped checks remain
+             outstanding.
+[1mAre all these work-order checks complete[0m[1;36m [Yes / No (Enter)]: [0myes
+[2mWork order confirmed for this procedure.[0m
+[2mReview: settings / edit / commands / plan / investigate / back[0m
+[1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD[0m
+[1;31mErases existing partitions and data on this drive.[0m
+[1mStart this procedure[0m[1;36m [Yes / No (Enter)]: [0m
+No or Enter returns to the pending decision; no work starts.
+[1mQuit this run?[0m[1;36m [Yes / No (Enter)]: [0m
+[1mStart this procedure[0m[1;36m [Yes / No (Enter)]: [0m
+No or Enter returns to the pending decision; no work starts.
+[1mQuit this run?[0m[1;36m [Yes / No (Enter)]: [0m
+[1mStart this procedure[0m[1;36m [Yes / No (Enter)]: [0mno
+No or Enter returns to the pending decision; no work starts.
+[1mQuit this run?[0m[1;36m [Yes / No (Enter)]: [0myes
+
+[1;33mResult[0m
+[2m------------[0m
+[1;33mNot started — you chose to quit[0m
+[1;36m  Why:       [0mThe proposed work was not approved; no qualification stage
+             executed.
+[1;36m  Next:      [0m[1mRun DiskTest again when ready. Review the same drive and approve[0m
+[1m             the intended procedure.[0m

@@ -1,4 +1,4 @@
-# Settings, policy and authorization — 0.8.3
+# Settings, policy and authorization — 0.8.5
 
 There is one public workflow. The internal `inventory`, `read`, `metadata`, `hdd` and `ssd` scopes are implementation details, not a menu of competing procedures.
 
@@ -14,6 +14,8 @@ Settings are grouped under unnumbered **Test coverage**, **Run controls** and **
 
 The root numbers remain stable across device classes. Entry 4 is **Additional full reads** for an HDD and **Full-read performance** for an SSD. Entry 5 appears only for the SSD procedure; HDD and restricted procedures omit the inapplicable discard control without renumbering the other settings. Entry 8 opens a timing and diagnostic limits submenu: select one field rather than answering a sequence of unrelated questions. SSD read-engine/depth settings also use a submenu. Submenus use **0 / Enter / back** to return one level; the individual-step editor also accepts the retained `done` alias.
 
+Binary decisions consistently show **Yes / No**, identify the Enter default and accept `y` / `n`. The scoped continuation question is **Continue with these changes**; its No default is shown as **No (Enter)**. Work-order confirmation uses No when any check is unresolved; it does not offer a separate Unsure action with the same outcome. Approval questions default to No. Declining work-order, Start or continuation approval asks **Quit this run?**, also default No: declining to quit returns to the pending decision without approving work. Preference editors retain their current value as the default. Optional stage pauses are acknowledgements: press Enter when ready to resume; q or Ctrl+C opens quit controls.
+
 After one edit, the menu echoes the changed setting instead of flooding the screen with every setting again. Type `menu` to show the full list. Leaving settings unchanged does not repeat the complete plan; the Start prompt accepts `plan` when it is useful to see it again. Each parameter has contextual help and is validated before applying the change, including cross-field and step-local combinations.
 
 A test-setting change refreshes the plan and invalidates applicable approval; a display-only change does not grant authority or enable logging. Required checks and cleanup remain enforced by the planner and executor. The frozen `SettingSpec` registry shares non-authority setting defaults, parsing, choices, preference eligibility and help across CLI and simple interactive editors. Authorization and conditional procedure selection remain explicit controls.
@@ -22,17 +24,21 @@ A test-setting change refreshes the plan and invalidates applicable approval; a 
 
 | Setting | Default | Meaning |
 |---|---|---|
-| Final Start | `no` | Enter never starts testing. |
-| File logging | Off / ask in wizard | No log file without selection. |
-| Display detail | `normal` | Key native SMART evidence and final command results, compact decisions and progress. |
+| Start / scoped continuation | `no` | Yes approves the displayed procedure; No or Enter opens the quit question without starting work. |
+| Quit this run? | `no` | Yes quits safely; No or Enter returns to the pending decision or Resume controls. |
+| Reuse saved settings | `no` | Yes restores validated selections for a fresh procedure; No or Enter keeps current selections. Neither answer starts a test. |
+| Pause after stages | Off | When enabled, Enter resumes the already approved plan after a completed stage; no additional Yes is needed. |
+| File logging | Off / ask in wizard | No log or saved recovery without selection. Enabled logging also permits a private settings-recovery record beside the log. |
+| Display detail | `normal` | Bounded native evidence, compact decisions and progress; program-composed output fits within 100 columns. |
 | File detail when logging | `debug` | Structured evidence and repeated probes retained independently of display. |
 | Color / progress | `auto` | Semantic ANSI foreground emphasis and one live progress row on supported terminals; readable plain fallback. |
-| Self-test | `short` | Fresh supported short test. Long tests require selection or policy/job need. |
-| HDD full coverage | One zero write plus persistence | No default second whole-device read. |
+| Self-test | `short` with conditional long fallback | Include a supported extended fallback in the reviewed scope; run it only if no full host pass completes and continued testing is permitted. Successful host coverage makes it Not needed. |
+| Ordinary HDD full coverage | One zero write plus persistence | No default second whole-device read. |
 | SSD full coverage | One complete logical read plus applicable samples | No default whole-device overwrite. |
+| HP/HPE full coverage | One complete logical read plus common applicable metadata/sample checks | Supplied workshop preference to save time; an explicit HDD full zero write is permitted when ordinary requirements pass. SSDs retain the common sample-and-read procedure. |
 | Maximum sample / scratch | 1 GiB each | Clamped/aligned to the actual verified target/partition range. |
 | Final discard / detach | Off | Must be explicitly selected and independently eligible. |
-| Recovery | `auto` | Known alternatives and finite safe investigation; no reset, unlock, repair or ambiguous write retry. |
+| Diagnostic recovery | `auto` | Known alternatives and finite safe investigation; no reset, unlock, repair or ambiguous write retry. Distinct from saved-run `--recover PATH`. |
 | Diagnostic additional retries | 2, allowed 0–5 | Applies only where the code has a safe retry contract. |
 | SSD read engine | `auto` | Available validated `libaio`, otherwise synchronous `psync`; `io_uring` is explicit. |
 | Read queue depth | 0 = derive conservatively | Bounded to 1–64; synchronous path uses 1. Not an arbitrary multi-worker splitter. |
@@ -43,6 +49,8 @@ A test-setting change refreshes the plan and invalidates applicable approval; a 
 | Firmware self-test wait | Automatic | Reported estimate +50% +30 minutes, bounded from 4 hours to 7 days; no estimate uses 4 hours. An explicit timeout is never silently extended. |
 
 A deadline, heartbeat and ETA serve different purposes. A flush or firmware wait without useful progress shows elapsed state and remaining wait budget instead of an invented percentage or completion time. The exact values above are code defaults; physical tuning remains subject to the qualified bench and model.
+
+The conditional long fallback is part of the plan approved at Start, so a safely classified host-backend rejection can use it without inventing new approval. Explicit self-test `none` or `--set-step long=off` disables this fallback. Explicit long/both tests and policy-required long tests retain their ordinary behavior. The fallback still needs supported firmware capability, known activity and fresh completion evidence, and it never fills a missing required host read/write/compare result.
 
 ## Temperature configuration
 
@@ -63,12 +71,26 @@ Only the exact decoded NVMe temperature-only critical flag follows this setting;
 | Green, bold | `1;32` | Verified success/completion and explicitly resolved findings. |
 | Amber, bold | `1;33` | Unresolved restrictions, missing evidence and incomplete work. |
 | Red, bold | `1;31` | Erasure notices, prohibited effects, hazards and failures. |
-| Magenta, bold | `1;35` | Recovery and a explained change of path. |
+| Magenta, bold | `1;35` | Recovery and an explained change of path. |
 | Dim | `2` | Secondary timestamps/context and disabled optional choices. |
 
 These are native ANSI foreground roles, not hard-coded RGB backgrounds; the terminal chooses its palette. Every state also has text. Program emphasis does not rewrite the native SMART values. Native control bytes are escaped before display/logging, so a device string cannot inject terminal commands. The preview gallery supplies a dark terminal palette for illustration and records actual emitted colors.
 
-`readable` is the shortest display; `normal` is the default; `native` adds complete human-oriented diagnostic reports; `debug` adds structured replies and repeated probes. File levels are independent. `normal` and `native` file levels have the same human-output scope because files are not filtered by the terminal's compact diagnostic presentation.
+Program-composed output adapts to the terminal and is capped at 100 columns, including on wider terminals. `readable` is the shortest display; `normal` is the default and uses bounded native excerpts, retaining diagnostic context and stating when detail is omitted. `native` adds complete human-oriented diagnostic reports; `debug` adds structured replies and repeated probes. File levels are independent. `normal` and `native` file levels have the same human-output scope because files are not filtered by the terminal's compact diagnostic presentation.
+
+Final screens end with **Result / Why / Next**, after the detailed evidence, so the actionable conclusion remains visible. The cause and next action depend on the actual missing evidence, fault or specialist requirement. This presentation does not alter coverage, canonical audit dispositions or exit codes. When a settings-recovery record was saved, the conclusion names its path and states that fresh procedure approval is required; otherwise it states that recovery is off or unavailable.
+
+## Interruption and saved-run settings
+
+Ctrl+C opens or retains interruption controls. A paused operation asks **Resume this run**, default No. No or Enter opens **Quit this run?**; No or Enter there returns to Resume and does not restart work. Repeated Ctrl+C retains the controls. A confirmed quit must preserve worker containment and truthful incomplete coverage. Optional completed-stage pauses remain off by default; when enabled, Enter resumes the already approved procedure after current execution checks.
+
+When file logging is enabled, a private `.recovery.json` sidecar records selected settings and progress context at run start, before stages, after synchronized stage evidence and at finalization. The text log is preserved separately. An auxiliary recovery-file failure is reported without turning it into a drive failure; an existing primary-log or command-supervisor failure still blocks affected progression.
+
+Automatic discovery runs only for an interactive invocation without `--yes`, in the selected enabled log directory. It offers the newest valid matching unfinished record updated within 24 hours. The display includes its age and recorded stage. **Reuse these settings for a fresh run** defaults to No, keeping the current selections. Yes restores validated test/display selections and permitted step settings. No prior approvals, exceptions, command-backend observations, stage completion or byte coverage enter the new run.
+
+Use `--recover PATH` to select a specific record, including an older record; an interactive terminal is required. Stable identity, complete geometry, protection/security observations and the current independently loaded policy digest must match. The old policy path is never loaded from the record, and current full-write/full-read/full-compare requirements are not weakened. Fresh discovery, ownership, health, work-order checks and procedure approval still apply. A physical-label check already performed against the fresh target in this invocation can be retained; the record cannot supply it.
+
+With logging off, no recovery record is created and there is no automatic saved-run search. Same-process pause/resume can continue an owned operation; saved-run recovery starts a new procedure from its first selected stage. It never resumes a write offset or treats partial writes as completed. See [the run recovery guide](RUN_RECOVERY.md) for examples and file-validation boundaries. The existing `--recovery auto/ask/stop` controls bounded diagnostic investigation, not saved-session discovery.
 
 ## Individual steps
 
@@ -86,7 +108,7 @@ Use `--list-steps` for the registry and the interactive **edit** screen for appl
 | `discard` | Optional deallocation | `timeout` |
 | `remove` | Explicit local SCSI detach | Global exact slot/hotplug approval still required |
 
-`--set-step zero=off` leaves the original full-write requirement unmet. A useful read can be selected automatically, but it cannot earn write coverage. Turning a prohibited step on does not make it legal. Selecting preparation also obligates cleanup. Operation dependency and applicability checks run again when the plan is built and at execution boundaries.
+`--set-step zero=off` leaves an existing full-write requirement unmet. A useful read can be selected automatically, but it cannot earn write coverage. HP/HPE's default full-read procedure does not create a full-write requirement merely from its brand; an explicit work-order or policy write requirement remains binding. A supported automatically selected long firmware test likewise cannot supply missing host read/write/compare coverage. Turning a prohibited step on does not make it legal. Selecting preparation also obligates cleanup. Operation dependency and applicability checks run again when the plan is built and at execution boundaries.
 
 For a safe synthetic example of a per-step parameter:
 
@@ -105,6 +127,8 @@ Unknown fields, invalid ranges, duplicate JSON keys, non-finite values and unsup
 `policy.example.json` is a demonstration, not company approval. Its schema 1 stores policy ID, explanatory text, named sources, specialist platform routes and matching restrictions. A rule can match observed vendor/model/serial/firmware/protocol/transport/media, the audited OEM, intended platform or physical part number; supported prefix matching is explicit.
 
 Rules can narrow the permitted scope, forbid discard/removal, add requirements or direct the operator to a reviewed specialist environment. They cannot inject argv, call shell code, replace built-in routes, weaken mandatory identity/security/format protections, supply fake measurements or authorize an arbitrary brand bypass. New platform IDs use the reserved `site-` prefix.
+
+The HP/HPE full-read default implements the operator's clarified workshop preference. It does not impose a brand-only ban on payload writes or deallocation. Applicable metadata/sample stages remain in the common procedure; an explicit HDD full zero write and eligible SSD opt-in discard use the normal effect and approval checks. SSDs retain their common sample-and-read procedure without a full zero stage. A loaded policy that actually caps the profile or forbids an effect is still enforced. The example policy rules are unchanged by this correction.
 
 Validate without opening a target:
 
@@ -125,7 +149,9 @@ Recovery, execution permission and qualification are separate decisions. Support
 | **`H-INACTIVE-LAYOUT`** | Inactive, non-encrypted storage-member metadata, with current ownership and all hard restrictions established | Permits the specifically reviewed metadata/payload effects. It does not waive OEM/preservation rules or acceptance requirements. |
 | **`H-DIAGNOSTIC-EVIDENCE`** | An unchanged missing-health observation after supported recovery, with independent target identity, usable geometry, ownership, required security observations and current activity established | Permits only the host workload listed by the exception and resulting plan. Required missing health remains a qualification gap and produces HOLD. Firmware self-test, discard and removal are not authorized by this exception. |
 
-An eligible case is offered explicitly before the work-order check: **1 — Review scoped exception** opens review, and **0 — Keep safe limited plan (Enter)** retains the existing scope. `exceptions` also opens the review later. Within the exception list, **0/Enter** returns; `back` and `done` are accepted return aliases. The sequence is: choose the eligible finding; read its cause, effects and qualification limit; acknowledge that case's printed risk with default no; enter a nonempty authority/job reference and reason; type the exact verified serial/WWN followed by that reference; review the changed procedure; confirm its work order and deliberately Start. Empty acknowledgement or second confirmation cancels the exception. The reference is an operator attestation, not authentication of company authority.
+Interactive continuation is one decision after the work-order checks. The review shows the condition, why it restricts the normal procedure, the changes to selected operations and the remaining consequences. The target and any erasure effect remain visible. **Yes** grants the displayed scope and starts its reviewed plan; **No or Enter grants nothing and opens the quit question.** Declining to quit returns to the same continuation decision. A single eligible case does not need a numeric menu, a separate risk question, an authority/reference entry or a typed serial. The approved choice is recorded as an interactive Yes/No decision, not as a typed confirmation or an authenticated company approval.
+
+The secondary `limited` action explicitly keeps the original permitted scope and returns to its ordinary Start question. For example, a safe full read can remain available without granting the proposed write exception. No or Enter at continuation does not select that different procedure. `plan`, `commands`, `settings`, `edit` and `investigate` remain review actions; reviewing or editing does not approve execution.
 
 The diagnostic contract can permit `prepare`, `front`, `filesystem`, `teardown`, `zero`, `compare`, `tail` and `read` only where each operation also passes ordinary OEM/site, geometry and dependency restrictions. It never makes all eight operations applicable to every drive. `short`, `long`, `discard` and `remove` do not inherit its permission. Complete `smartctl` absence remains a dependency hold: this continuation requires a bounded diagnostic response with independently matching target facts and verified current activity. Transport alone does not establish the native command set, and operator confidence cannot replace a required identity, security or activity observation. Existing security checks and continuity requirements remain in force; this release does not add complete SCSI/TCG security-state discovery.
 
@@ -133,12 +159,12 @@ Actual media/path faults, contradictory or unreliable evidence, active use, unce
 
 Argument mode accepts a bounded structured `--exception` JSON object with exactly `code`, `reference`, `reason`, `acknowledge:true` and `confirmation`. It additionally requires an exact `--expect-serial` or `--expect-id`. `--yes`, preferences and a copied log are not exception authority. Use the interactive workflow unless unattended authorization has been explicitly reviewed for that target.
 
-A record binds its affected operations, local actor, attested authority reference, target, material settings, policy and backend observations; a diagnostic-evidence exception also binds the observed cause and missing-evidence state. It expires for a new Start after four hours. Once an unchanged reviewed run begins, in-memory activation remains valid for that same PID/UID/target/plan until the run ends, so a multi-hour full write can finish its exact tail and persistence. It is not saved, transferable or a crash-resume permission. Target, material plan or bound evidence changes require review again.
+A record binds its affected operations, local actor, confirmation method, target, material settings, policy and backend observations; argument-mode records also retain their explicit authority reference and reason; a diagnostic-evidence exception also binds the observed cause and missing-evidence state. It expires for a new Start after four hours. Once an unchanged reviewed run begins, in-memory activation remains valid for that same PID/UID/target/plan until the run ends, so a multi-hour full write can finish its exact tail and persistence. It is not saved, transferable or a crash-resume permission. Target, material plan or bound evidence changes require review again.
 
-There is no general policy/acceptance waiver engine and no `--force`. The old 0.8.3 double-confirmation path covered only inactive-layout erasure; a SMART evidence hold did not become eligible merely by opening that menu. Version 0.8.4 adds the specific missing-health contract above and shows eligible choices directly. A broader exception still needs its own reviewed execution and evidence contract.
+There is no general policy/acceptance waiver engine and no `--force`. Version 0.8.4 introduced the missing-health contract; 0.8.5 simplifies its interactive approval and the inactive-layout approval to one scoped decision. The set of eligible conditions and the evidence needed for PASS remain separate from that presentation. A broader exception still needs its own reviewed execution and evidence contract.
 
 ## Dependency and version handling
 
 `--doctor` reports the host/tool environment without target I/O. The ordinary families are smartmontools, util-linux/lsblk/blockdev/wipefs, GNU dd, fio, sg3_utils, nvme-cli, hdparm, parted/partprobe, e2fsprogs and udev utilities; only operations needing an available validated tool are enabled. Missing `partprobe` may use the validated `blockdev` refresh path; `mkfs.ext4` may use `mke2fs` with the same restricted semantics. Known read-only diagnostic option incompatibilities may use supported alternatives. No tool is downloaded or installed by the runtime.
 
-Record actual command versions and results during qualification. Current release validation is described in [the release notes](RELEASE_0.8.4.md); historical receipts do not qualify later source or utility versions. Availability is not proof that every legacy/newer version has the same options. Runtime capability probes and closed argv contracts do not replace physical validation or a published supported-host matrix.
+Record actual command versions and results during qualification. Current release validation is described in [the release notes](RELEASE_0.8.5.md); historical receipts do not qualify later source or utility versions. Availability is not proof that every legacy/newer version has the same options. Runtime capability probes and closed argv contracts do not replace physical validation or a published supported-host matrix.

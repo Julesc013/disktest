@@ -1,6 +1,8 @@
 # DiskTest 0.8.3 inherited requirements crosswalk
 
-All **129 original requirement IDs** appear exactly once. The first four columns preserve the inherited requirement/status/evidence/work-package assignment; those historical shorthand entries are not new test claims. The last two columns retain the reviewed 0.8.3 implementation disposition and its concrete evidence or remaining boundary. The additional diagnostic recovery and continuation corrections in 0.8.4 are documented in the [0.8.4 work record](WORK_0.8.4.md); they do not convert this inherited audit into a new hardware-qualification result.
+All **129 original requirement IDs** appear exactly once. The first four columns preserve the inherited requirement/status/evidence/work-package assignment; those historical shorthand entries are not new test claims. The last two columns retain the reviewed 0.8.3 implementation disposition and its concrete evidence or remaining boundary. The additional diagnostic recovery and continuation corrections in 0.8.4 are documented in the [0.8.4 work record](WORK_0.8.4.md); the [0.8.5 work record](WORK_0.8.5.md) describes the simplified prompts, interruption controls, presentation, settings recovery and corrected HP/HPE workshop default. Neither changes this inherited audit into a new hardware-qualification result.
+
+**Superseded HP/HPE restriction:** D11 records the rule implemented in 0.8.3. The operator corrected that interpretation before 0.8.5 publication: HP/HPE defaults to a full read within the common procedure, with applicable metadata/sample writes, an approved explicit HDD full zero option and eligible SSD opt-in discard. The historical D11 status and original requirement remain visible for provenance; they are not a current brand-wide write/discard prohibition. Current behavior and its evidence are defined by the [0.8.5 work record](WORK_0.8.5.md) and [support matrix](SUPPORT_MATRIX.md).
 
 ## Status and evidence rules
 
@@ -17,7 +19,7 @@ The reconciliation is explicit: X03 already advanced from P to I with the closed
 
 ## Requirement disposition
 
-| ID | Previous status | Previous evidence / boundary | 0.8 assigned work | 0.8.3 status | Current implemented scope, evidence and remaining work |
+| ID | Previous status | Previous evidence / boundary | 0.8 assigned work | 0.8.3 status | Reviewed 0.8.3 scope, evidence and remaining work |
 |---|---|---|---|---|---|
 | R01 | I | One stdlib Python3.8+ Linux file. B, T. | W8/W9 | I | One Linux standard-library runtime; `main` and the CLI do not require a daemon, network or config. Python syntax compatibility is tested; actual interpreter support is established by the matching release receipt, not syntax alone. Evidence: [test_foundation.py](../tests/test_foundation.py) (`test_python38_syntax`). |
 | R02 | I | One public procedure; internal profiles retained. PLAN. | W2/W8 | I | `hardware_policy` and `operation_states` derive one public procedure. Internal families remain for defaults; scoped operation permission determines runnable work. Evidence: [test_ux_audit.py](../tests/test_ux_audit.py) (`test_audit_automatically_derives_workload_without_a_scope_or_work_choice`). |

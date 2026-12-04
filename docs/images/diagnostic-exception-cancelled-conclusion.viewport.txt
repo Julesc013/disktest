@@ -1,25 +1,25 @@
-  diagnostic evidence is incomplete:
-  current overall health is unavailable
-  Work order: checked by operator;
-  technical result and company
-  acceptance remain distinct
-  Evidence:  Logging off; save the
-  terminal buffer if required
-Coverage refers to exposed logical
-addresses. It does not certify future
-reliability, inaccessible media,
-sanitization or end-to-end protection
-tags.
-
-Final disposition
------------------
+  cleanup; front sample write +
+  comparison; full zero write (2 GiB)
+  Omits:     full logical read
+  Result:    Missing health evidence
+  still prevents PASS. Self-tests,
+  discard and removal stay blocked.
   Target:    /dev/sdz |
   SIM-DIAGNOSTIC-GAP
-[18:00:18] FINAL CONCLUSION — HOLD
-  INCOMPLETE
-  Next:      Not qualified yet. Complete
-  the missing required checks or resolve
-  the listed evidence before release;
-  completed coverage is retained in this
-  record.
+  Data:      Erases existing partitions
+  and data on this drive.
+limited: keep original scope | ? help
+Continue with these changes
+[Yes / No (Enter)]: q
+No or Enter returns to the pending
+decision; no work starts.
+Quit this run? [Yes / No (Enter)]: yes
+
+Result
+------------
+Not started — session closed
+  Why:       Operator confirmed quit
+  Next:      No qualification stage
+  started. Run DiskTest again when
+  ready.
 

@@ -122,14 +122,17 @@ class DisplayEvidenceTests(unittest.TestCase):
         self.assertIn("AUDIT LOG FAILED", fallback.getvalue())
         self.assertIn("INCOMPLETE", fallback.getvalue())
 
-    def test_command_argv_is_one_exact_logical_line_at_narrow_width(self):
+    def test_command_argv_wraps_on_screen_but_remains_exact_in_log(self):
         command = "$ fio --filename=/SYNTHETIC --size=1073741824 --verify=crc32c"
-        output = io.StringIO()
+        output, log = io.StringIO(), MemoryLog()
         with mock.patch.object(dc.shutil, "get_terminal_size", return_value=os.terminal_size((40, 24))):
-            ui = dc.UI("never", output)
+            ui = dc.UI("never", output, log=log)
             ui.say(command)
-        self.assertEqual(len(output.getvalue().splitlines()), 1)
-        self.assertIn(command, output.getvalue())
+        self.assertGreater(len(output.getvalue().splitlines()), 1)
+        self.assertTrue(all(dc.display_cells(line) <= 40 for line in output.getvalue().splitlines()))
+        self.assertIn(command, " ".join(output.getvalue().split()))
+        self.assertEqual(len(log.rows), 1)
+        self.assertIn(command + "\n", log.rows[0][1])
 
     def test_narrow_fields_and_wide_character_prose_keep_all_evidence(self):
         output = io.StringIO()

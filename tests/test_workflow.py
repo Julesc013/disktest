@@ -165,27 +165,34 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(dc.derive_policy(disk(vendor="DELL"), dc.Config(platform="generic-linux", profile="hdd")).profile, "hdd")
         self.assertEqual(dc.derive_policy(disk(vendor="SAMSUNG"), dc.Config(platform="generic-linux", profile="hdd")).profile, "hdd")
 
-    def test_hp_hpe_known_oem_models_force_metadata_only(self):
+    def test_hp_hpe_known_oem_models_default_to_samples_and_full_read(self):
         devices = [disk(vendor=brand) for brand in ("HP", "HPE", "Hewlett Packard")]
         devices += [disk(vendor="SEAGATE", model=model) for model in dc.KNOWN_HP_MODELS]
         for device in devices:
             with self.subTest(device=device):
-                policy = dc.derive_policy(device, dc.Config(platform="generic-linux", profile="hdd"))
-                self.assertEqual(policy.profile, "metadata")
-                keys = [s.key for s in dc.build_plan(device, dc.Config(platform="generic-linux", profile="hdd"), policy)]
-                self.assertFalse(set(keys) & {"front", "tail", "zero", "compare", "discard"})
+                config = dc.Config(platform="generic-linux", profile="hdd")
+                policy = dc.derive_policy(device, config)
+                self.assertEqual(policy.profile, "hdd")
+                keys = {s.key for s in dc.build_plan(device, config, policy)}
+                self.assertTrue({"front", "tail", "read"} <= keys)
+                self.assertFalse(keys & {"zero", "compare", "discard"})
 
-    def test_hp_cannot_be_unrestricted_by_declaring_another_brand(self):
-        self.assertEqual(dc.derive_policy(disk(vendor="HP"), dc.Config(platform="generic-linux", profile="hdd", brand="SEAGATE")).profile, "metadata")
+    def test_hp_default_uses_observed_brand_even_with_different_declared_brand(self):
+        device = disk(vendor="HP")
+        config = dc.Config(platform="generic-linux", profile="hdd", brand="SEAGATE")
+        policy = dc.derive_policy(device, config)
+        self.assertEqual(policy.profile, "hdd")
+        keys = {s.key for s in dc.build_plan(device, config, policy)}
+        self.assertIn("read", keys)
+        self.assertNotIn("zero", keys)
 
-    def test_hp_discard_is_prohibited_without_blocking_independent_read(self):
+    def test_hp_ssd_discard_is_available_with_ordinary_explicit_selection(self):
         device = disk(vendor="HP", media="ssd")
         config = dc.Config(platform="generic-linux", profile="ssd", discard=True)
         policy = dc.derive_policy(device, config)
         plan = dc.build_plan(device, config, policy)
-        self.assertNotIn("discard", {step.key for step in plan})
-        self.assertIn("read", {step.key for step in plan})
-        self.assertFalse({"front", "tail", "zero"} & {step.key for step in plan})
+        self.assertTrue({"front", "tail", "read", "discard"} <= {step.key for step in plan})
+        self.assertNotIn("zero", {step.key for step in plan})
         self.assertIn("discard", dc.plan_requirements(device, config, policy))
 
     def test_sun_oem_model_identifiers_are_protected(self):
@@ -292,12 +299,15 @@ class EndToEndModelTests(unittest.TestCase):
                 self.assertEqual(result.verdict, "TRANSFER — DIAGNOSTICS ONLY")
                 self.assertFalse(set(row[0] for row in runner.history) & {"dd", "fio", "wipefs", "parted", "mkfs.ext4", "blkdiscard"})
 
-    def test_hp_path_has_only_metadata_writes(self):
+    def test_hp_path_completes_samples_metadata_and_full_read_without_zero(self):
         ex, runner, probe = execution("hdd", device=disk(vendor="HP"))
         result = ex.execute()
-        self.assertEqual(ex.policy.profile, "metadata")
-        self.assertFalse(any(row[0] in ("fio", "blkdiscard") or row[0] == "dd" and "if=/dev/zero" in row for row in runner.history))
-        self.assertEqual(result.written_bytes, 0)
+        self.assertEqual(ex.policy.profile, "hdd")
+        self.assertFalse(any(row[0] == "blkdiscard" or row[0] == "dd" and "if=/dev/zero" in row for row in runner.history))
+        self.assertTrue({"front", "tail", "read"} <= set(result.completed))
+        self.assertGreater(result.written_bytes, 0)
+        self.assertEqual(result.full_written_bytes, 0)
+        self.assertEqual(result.read_bytes, ex.device.size)
 
     def test_required_fault_stops_later_mutations_and_has_final_conclusion(self):
         for fault in ("wrong-partition-range", "filesystem-fault", "lingering-partition", "lingering-signature", "identity-change", "short-fio"):
@@ -307,7 +317,9 @@ class EndToEndModelTests(unittest.TestCase):
                 self.assertFalse(result.verdict.startswith("PASS"))
                 self.assertTrue(result.failures)
                 self.assertFalse(any(row[0] == "dd" and "if=/dev/zero" in row for row in runner.history))
-                self.assertIn("FINAL CONCLUSION", runner.ui.stream.getvalue())
+                self.assertIn("\nResult\n", runner.ui.stream.getvalue())
+                self.assertIn("Why:", runner.ui.stream.getvalue())
+                self.assertIn("Next:", runner.ui.stream.getvalue())
 
     def test_discard_failure_is_not_hidden_as_a_successful_qualification(self):
         ex, runner, probe = execution("ssd", "discard-fault", disk(media="ssd"), discard=True)
@@ -414,12 +426,12 @@ class BoundaryTests(unittest.TestCase):
         self.assertEqual(ex.plan, original)
         self.assertEqual(probe.checks, 1)
 
-    def test_stop_while_waiting_cancels_immediately(self):
+    def test_stop_while_waiting_requires_explicit_quit(self):
         ex, runner, probe = execution()
-        with mock.patch("builtins.input", side_effect=["wait", "stop"]) as reader:
-            with self.assertRaises(dc.Cancelled):
+        with mock.patch("builtins.input", side_effect=["wait", "stop", "yes"]) as reader:
+            with self.assertRaises(dc.OperatorQuit):
                 ex.boundary("baseline")
-            self.assertEqual(reader.call_count, 2)
+            self.assertEqual(reader.call_count, 3)
 
     def test_back_reviews_existing_plan_and_does_not_rewrite_settings(self):
         ex, runner, probe = execution()
@@ -432,7 +444,7 @@ class BoundaryTests(unittest.TestCase):
         ex, runner, probe = execution("hdd")
         ex.config.step = True
         ex.config.recovery = "stop"
-        with mock.patch.object(dc.sys.stdin, "isatty", return_value=True), mock.patch("builtins.input", return_value="stop"):
+        with mock.patch.object(dc.sys.stdin, "isatty", return_value=True), mock.patch("builtins.input", side_effect=["stop", "yes"]):
             result = ex.execute()
         self.assertIn("INTERRUPTED", result.verdict)
         self.assertFalse(any(row[0] in ("dd", "parted", "mkfs.ext4", "wipefs") for row in runner.history))

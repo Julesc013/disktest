@@ -48,21 +48,10 @@ HEIGHTS = {'wizard_40x25': 25, 'wizard_80x25': 25,
 
 
 class ExceptionAnswers(capture.WizardAnswers):
-    """Drive the actual two-confirmation UI; never synthesize its output."""
+    """Drive the actual single scoped decision; never synthesize its output."""
     def __call__(self, prompt):
-        if prompt.startswith('Start this procedure'):
-            self.approvals += 1
-            return 'exceptions' if self.approvals == 1 else 'yes'
-        answers = {
-            'Exception number, or done': '1',
-            'Authorize this specific risk and scope': 'yes',
-            'Authorized job/exception reference': 'QO-SYNTHETIC-08',
-            'Reason for this exception': 'Disposable synthetic inactive member; explicit data-erasure authorization',
-            'Target serial and reference': 'SIM-INACTIVE-MEMBER QO-SYNTHETIC-08',
-        }
-        for label, response in answers.items():
-            if prompt.startswith(label):
-                return response
+        if prompt.startswith('Continue with these changes'):
+            return 'yes'
         return super().__call__(prompt)
 
 
@@ -86,14 +75,9 @@ ORIGINAL_PROMPT_READER = capture.old_gallery.displayed_prompt
 
 
 def exception_prompt(buffer):
-    # Blank defaults deliberately have no brackets. Recognize their actual last
-    # line, rather than accidentally answering an earlier bracketed question.
-    plain = capture.old_gallery.printable_terminal(buffer)
-    last = plain.rsplit('\n', 1)[-1]
-    for label in ('Authorized job/exception reference', 'Reason for this exception',
-                  'Target serial and reference'):
-        if last == label + ': ':
-            return last
+    # Wait for complete SGR-framed prompts before strict terminal rendering.
+    if not capture.old_gallery.ANSI.sub('', buffer[-256:]).endswith((': ', '> ')):
+        return None
     return ORIGINAL_PROMPT_READER(buffer)
 
 
@@ -191,9 +175,7 @@ def main():
                 capture.WizardAnswers = ExceptionAnswers
                 capture.old_gallery.displayed_prompt = exception_prompt
                 capture.BASE_PROMPT_PATTERN += '|' + '|'.join(re.escape(label) for label in (
-                    'Exception number, or done', 'Authorize this specific risk and scope',
-                    'Authorized job/exception reference', 'Reason for this exception',
-                    'Target serial and reference'))
+                    'Continue with these changes',))
             elif name == 'temperature_settings':
                 capture.WizardAnswers = TemperatureAnswers
                 capture.BASE_PROMPT_PATTERN += '|' + '|'.join(re.escape(label) for label in (
@@ -205,16 +187,15 @@ def main():
             capture.old_gallery.displayed_prompt = ORIGINAL_PROMPT_READER
         if name == 'scoped_exception':
             raw = (capture.DEST / (name + '.ansi.txt')).read_bytes()
-            if receipt['exit_status'] != 0 or b'Recorded scoped exception H-INACTIVE-LAYOUT' not in raw:
+            if receipt['exit_status'] != 0 or b'Scoped continuation' not in raw:
                 raise RuntimeError('The actual exception workflow did not complete the authorized synthetic procedure')
-            for suffix, label, title in (
-                    ('risk', 'Authorize this specific risk and scope', 'Specific risk / first confirmation defaults to no'),
-                    ('identity', 'Target serial and reference', 'Exact target and authority / second confirmation'),
-                    ('review', 'Start this procedure', 'Rebuilt procedure / separate final Start')):
-                matches = [item for item in receipt['prompts'] if item['prompt'].startswith(label)]
-                at = matches[-1]['byte_offset']
-                receipt['images'].append(capture.save_frame(name + '_' + suffix, raw, at,
-                    receipt['columns'], receipt['resize_events'], title))
+            matches = [item for item in receipt['prompts']
+                       if item['prompt'].startswith('Continue with these changes')]
+            if len(matches) != 1:
+                raise RuntimeError('The exception must have one explicit approval')
+            receipt['images'].append(capture.save_frame(name + '_decision', raw,
+                matches[0]['byte_offset'], receipt['columns'], receipt['resize_events'],
+                'Scoped continuation / Yes or No, default No'))
             receipt['images'].append(capture.save_frame(name + '_conclusion', raw, len(raw),
                 receipt['columns'], receipt['resize_events'], 'Authorized inactive-layout erasure / actual synthetic result'))
         if not receipt['images']:
@@ -227,8 +208,8 @@ def main():
             plain = capture.old_gallery.printable_terminal(raw.decode('utf-8', 'backslashreplace'))
             compact = re.sub(r'\s+', ' ', plain)
             expected = 0 if name in ('hot_hdd_default', 'hot_ssd_default') else 3
-            conclusion = 'PASS — PROCEDURE COMPLETED' if expected == 0 else 'HOLD INCOMPLETE — THERMAL'
-            if receipt['exit_status'] != expected or 'FINAL CONCLUSION — ' + conclusion not in compact:
+            conclusion = 'Required tests completed' if expected == 0 else 'Testing incomplete: temperature needs attention'
+            if receipt['exit_status'] != expected or conclusion not in compact or 'Why:' not in compact or 'Next:' not in compact:
                 raise RuntimeError('Unexpected temperature preview result: ' + name)
             if name in ('hot_hdd_default', 'hot_ssd_default', 'nvme_temperature'):
                 stages = re.search(r'Steps: (\d+) complete / (\d+) planned', compact)

@@ -48,7 +48,9 @@ class RegistryPlanTests(unittest.TestCase):
         chosen = keys(fixture(), dc.Config())
         self.assertIn("zero", chosen)
         self.assertIn("short", chosen)
-        self.assertTrue({"read", "compare", "long"}.isdisjoint(chosen))
+        self.assertTrue({"read", "compare"}.isdisjoint(chosen))
+        fallback = next(row for row in dc.build_plan(fixture(), dc.Config()) if row.key == "long")
+        self.assertEqual(fallback.condition, "host-coverage-incomplete")
 
     def test_existing_selftest_is_a_wait_obligation_not_permission_to_overlap(self):
         device = fixture()
@@ -61,7 +63,9 @@ class RegistryPlanTests(unittest.TestCase):
     def test_ssd_one_full_read_and_bounded_samples(self):
         chosen = keys(fixture("ssd"), dc.Config())
         self.assertTrue({"front", "tail", "read"} <= chosen)
-        self.assertTrue({"zero", "compare", "long", "discard"}.isdisjoint(chosen))
+        self.assertTrue({"zero", "compare", "discard"}.isdisjoint(chosen))
+        fallback = next(row for row in dc.build_plan(fixture("ssd"), dc.Config()) if row.key == "long")
+        self.assertEqual(fallback.condition, "host-coverage-incomplete")
 
     def test_unsupported_internal_test_has_no_fake_required_evidence(self):
         device = fixture()
@@ -120,12 +124,12 @@ class RegistryPlanTests(unittest.TestCase):
             with self.subTest(step=step), self.assertRaises(argparse.ArgumentTypeError):
                 dc.parse_step_selection(step + "=off")
 
-    def test_hpe_cannot_enable_payload_or_deallocation(self):
+    def test_hpe_ssd_samples_and_discard_use_ordinary_media_scope(self):
         device = fixture("ssd")
-        config = dc.Config(brand="HP", step_overrides={"front": "on", "zero": "on", "tail": "on"})
+        config = dc.Config(brand="HP", discard=True, step_overrides={"front": "on", "zero": "on", "tail": "on"})
         chosen = keys(device, config)
-        self.assertTrue({"front", "zero", "compare", "tail", "discard"}.isdisjoint(chosen))
-        self.assertIn("read", chosen)
+        self.assertTrue({"front", "tail", "read", "discard"} <= chosen)
+        self.assertTrue({"zero", "compare"}.isdisjoint(chosen))
 
     def test_sun_emc_collect_only_even_with_overrides(self):
         for brand in ("Sun", "EMC"):

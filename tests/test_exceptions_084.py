@@ -55,6 +55,27 @@ class DiagnosticException084(unittest.TestCase):
         self.native.start()
         self.addCleanup(self.native.stop)
 
+    def test_wrapped_native_diagnostic_does_not_block_the_single_choice_record(self):
+        for separator in ("\n", "\t"):
+            message = "Read SMART page failed" + separator + "Command unsupported"
+            def wrapped(argv, obj, runner):
+                obj["smartctl"]["messages"] = [{"string": message, "severity": "error"}]
+                return obj
+            device, config, runner, probe, ui = setup("diagnostic-command-gap", query_transform=wrapped)
+            with self.subTest(separator=repr(separator)):
+                self.assertIn(message, device.diagnostic_gap["diagnostics"])
+                preview = dc.exception_preview(device, config)
+                self.assertIsNotNone(preview)
+                approved = dc.accept_exception_preview(device, config, preview, ui, answer="yes")
+                self.assertFalse(config.exceptions)
+                record = approved.exceptions[0]
+                self.assertTrue(record["reason"].isprintable())
+                self.assertIn(dc.safe_text(message), record["reason"])
+                self.assertEqual(record["confirmation_method"], "yes-no")
+                result = dc.Execution(device, approved, runner, probe, ui).execute()
+                self.assertEqual(result.full_written_bytes, device.size)
+                self.assertEqual(result.verdict, "HOLD INCOMPLETE")
+
     def test_first_discovery_recovers_current_activity_independently_of_missing_health(self):
         for scenario, smart_queries in (("diagnostic-gap", 1), ("diagnostic-command-gap", 2)):
             with self.subTest(scenario=scenario):
@@ -130,15 +151,16 @@ class DiagnosticException084(unittest.TestCase):
                                    acknowledged, confirmation)
         self.assertEqual(config.exceptions, [])
 
-    def test_exception_does_not_remove_oem_prohibitions_or_detach_discard_checks(self):
+    def test_hpe_exception_keeps_missing_health_selftest_detach_and_discard_checks(self):
         device, config, runner, probe, ui = setup(brand="HPE", allow_destructive=True, discard=True, remove="scsi")
         grant(device, config)
         keys = {step.key for step in dc.build_plan(device, config)}
-        self.assertTrue({"prepare", "read", "teardown"} <= keys)
-        self.assertTrue(keys.isdisjoint({"front", "tail", "zero", "short", "long", "discard", "remove"}))
+        self.assertTrue({"prepare", "front", "tail", "read", "teardown"} <= keys)
+        self.assertTrue(keys.isdisjoint({"zero", "short", "long", "discard", "remove"}))
         result = dc.Execution(device, config, runner, probe, ui).execute()
         self.assertEqual(result.read_bytes, device.size, ui.stream.getvalue())
-        self.assertEqual(result.written_bytes, 0)
+        self.assertGreater(result.written_bytes, 0)
+        self.assertEqual(result.full_written_bytes, 0)
         self.assertEqual(result.verdict, "HOLD INCOMPLETE")
 
     def test_unknown_or_active_sense_never_becomes_an_override(self):

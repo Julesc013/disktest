@@ -28,6 +28,13 @@ class CLITests(unittest.TestCase):
                 self.assertTrue(result.stdout)
 
     def test_all_synthetic_fixtures_have_expected_dispositions_in_parallel(self):
+        labels = {"PASS": "Required tests completed", "TRANSFER": "Testing needs a compatible system",
+                  "HOLD — DIAGNOSTICS ONLY": "Diagnostics collected; testing is still required",
+                  "FAIL DRIVE": "Drive failed required checks",
+                  "HOLD CONNECTION": "Testing incomplete: connection needs attention",
+                  "STOPPED UNSAFE": "Testing stopped: target safety needs attention",
+                  "HOLD INCOMPLETE": "Not qualified for release",
+                  "HOLD INCOMPLETE — INTERRUPTED": "Testing interrupted; coverage is incomplete"}
         cases = (("sata-hdd", 0, "PASS"), ("sas-hdd", 0, "PASS"), ("sata-ssd", 0, "PASS"),
                  ("nvme-ssd", 0, "PASS"), ("nvme-4kn", 0, "PASS"), ("hpe-hdd", 0, "PASS"),
                  ("emc-520", 4, "TRANSFER"), ("sun-disk", 4, "TRANSFER"), ("usb-limited", 3, "HOLD — DIAGNOSTICS ONLY"),
@@ -45,11 +52,13 @@ class CLITests(unittest.TestCase):
             for case, result in pool.map(run_case, cases):
                 with self.subTest(scenario=case[0]):
                     self.assertEqual(result.returncode, case[1], result.stdout[-6000:] + result.stderr)
-                    self.assertIn("FINAL CONCLUSION — " + case[2], result.stdout)
+                    self.assertIn(labels[case[2]], " ".join(result.stdout.split()))
+                    self.assertIn("Why:", result.stdout)
+                    self.assertIn("Next:", result.stdout)
                     self.assertIn("SYNTHETIC", result.stdout)
                     self.assertNotIn("Traceback", result.stdout + result.stderr)
                     if case[0] == "crc-error":
-                        self.assertIn("HOLD CONNECTION", result.stdout)
+                        self.assertIn("connection needs attention", result.stdout)
                         self.assertIn("ATA attribute 199 increased", result.stdout)
 
     def test_bash_zsh_and_sh_launch_the_same_single_file(self):
@@ -62,7 +71,7 @@ class CLITests(unittest.TestCase):
                 result = subprocess.run([executable, "-c", command, "disktest-shell-test", sys.executable,
                                          str(ROOT / "disktest.py")], capture_output=True, text=True, timeout=15)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                self.assertIn("FINAL CONCLUSION", result.stdout)
+                self.assertIn("Required tests completed", result.stdout)
 
     def test_simulation_creates_no_log_or_checkpoint_files(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -81,7 +90,7 @@ class CLITests(unittest.TestCase):
     def test_yes_never_bypasses_mutation_authorization(self):
         result = cli("--simulate", "sata-hdd", "--job-checked", "--yes", "--color", "never")
         self.assertEqual(result.returncode, 3)
-        self.assertIn("HOLD INCOMPLETE", result.stdout)
+        self.assertIn("Not qualified for release", result.stdout)
         self.assertNotIn("CMD [SYNTHETIC] parted", result.stdout)
         self.assertIn("allow-destructive", result.stdout)
 
@@ -134,7 +143,7 @@ class WizardTests(unittest.TestCase):
 
     @staticmethod
     def approve(prompt, seen):
-        return "yes" if prompt.startswith("Start this procedure") or "(yes/no/unsure)" in prompt else ""
+        return "yes" if prompt.startswith(("Does this model", "Start this procedure", "Are all these work-order")) else ""
 
     def test_device_then_one_identity_review_then_consequential_choices(self):
         code, prompts, output = self.run_wizard(self.approve)
@@ -144,14 +153,14 @@ class WizardTests(unittest.TestCase):
         for prompt, prefix in zip(prompts[:3], expected):
             self.assertTrue(prompt.startswith(prefix), (prefix, prompts))
             self.assertIn("[", prompt)
-        self.assertEqual(sum("(yes/no/unsure)" in prompt for prompt in prompts), 1, prompts)
+        self.assertEqual(sum(prompt.startswith("Are all these work-order") for prompt in prompts), 1, prompts)
         self.assertTrue(prompts[-1].startswith("Start this procedure"), prompts)
         self.assertFalse(any("workshop/read/info" in prompt or "technical/company" in prompt for prompt in prompts))
         self.assertIn("SIM-SATA-HDD", output)
         self.assertIn("SIMULATED WORKSHOP HDD", output)
         self.assertFalse(any(prompt.startswith(("Serial number", "Model [", "Vendor [", "Firmware [",
                          "Command protocol", "Logical sector", "Rotation RPM")) for prompt in prompts))
-        self.assertIn("FINAL CONCLUSION", output)
+        self.assertIn("\nResult\n", output)
 
     def test_serial_or_model_no_returns_to_selection_before_any_workload(self):
         checkpoints = []
@@ -190,11 +199,12 @@ class WizardTests(unittest.TestCase):
 
     def test_declined_default_confirmation_does_not_execute(self):
         with mock.patch.object(dc, "execute", side_effect=AssertionError("Decline executed a workflow")):
-            code, prompts, output = self.run_wizard(lambda prompt, seen: "yes" if "(yes/no/unsure)" in prompt else "")
+            code, prompts, output = self.run_wizard(lambda prompt, seen: "yes" if prompt.startswith(("Does this model", "Are all these work-order", "Quit this run")) else "")
         self.assertEqual(code, 130)
-        self.assertTrue(prompts[-1].startswith("Start this procedure [no]"), prompts)
+        self.assertTrue(prompts[-2].startswith("Start this procedure [Yes / No (Enter)]"), prompts)
+        self.assertTrue(prompts[-1].startswith("Quit this run? [Yes / No (Enter)]"), prompts)
         self.assertNotIn("CMD [SYNTHETIC] dd", output)
-        self.assertIn("Declined", output)
+        self.assertIn("Not started — you chose to quit", output)
 
     def test_rejected_identity_then_eof_never_executes(self):
         def response(prompt, seen):
@@ -208,7 +218,7 @@ class WizardTests(unittest.TestCase):
         self.assertEqual(code, 130)
         self.assertEqual(sum(p.startswith("Device (") for p in prompts), 2)
         self.assertNotIn("CMD [SYNTHETIC] dd", output)
-        self.assertIn("FINAL CONCLUSION", output)
+        self.assertIn("\nResult\n", output)
 
     def test_eof_at_first_question_gives_incomplete_conclusion(self):
         def response(prompt, seen):
@@ -216,7 +226,7 @@ class WizardTests(unittest.TestCase):
         code, prompts, output = self.run_wizard(response)
         self.assertEqual(code, 130)
         self.assertEqual(len(prompts), 1)
-        self.assertIn("FINAL CONCLUSION", output)
+        self.assertIn("\nResult\n", output)
 
 
 if __name__ == "__main__":

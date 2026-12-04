@@ -1,3 +1,10 @@
+Selected drive
+--------------
+  Device:    /dev/sdz
+  Model:     SIMULATED WORKSHOP SSD
+  Serial:    SIM-SED-LOCKED
+  Type:      SSD / ATA / SATA
+  Capacity:  2 GiB (2,147,484,160 bytes)
   Sectors:   512 logical / 4096 physical bytes
   Firmware:  SIM1
   In use:    No mounts/holders; rechecked before work
@@ -9,11 +16,11 @@ ATA security: supported=yes; enabled=yes; locked=yes; frozen=no
 ATA access-control state does not establish TCG encryption/key state; all
 security configuration is preserved
 Check model and serial against the physical drive.
-Does this model and serial match your drive [yes] (yes/no): 
+Does this model and serial match your drive [Yes / No (Enter)]: yes
 Use the carrier/label brand; Enter keeps the detected value.
 Brand/OEM on the physical label [SIMVENDOR]: 
-Save a log file [no] (yes/no): no
-File logging off; save the terminal buffer if needed.
+Save a log file [Yes / No (Enter)]: no
+File logging off; no saved recovery. Save the terminal buffer if needed.
 
 Available diagnostics and testing restrictions
 ----------------------------------------------
@@ -31,20 +38,13 @@ Review: ATA security is enabled and locked; no automatic unlock or erasure
 1. Collect supported identity, capacity and diagnostics *
 2. Report restrictions and observed health; no qualification *
 * Required evidence. Listed steps are planned, not yet verified.
+Review: settings / edit / commands / plan / investigate / back
   Target:    /dev/sdz | SIMULATED WORKSHOP SSD | SIM-SED-LOCKED
 This plan does not write host payload or change the drive format.
-yes Start | no Exit (Enter) | settings | edit | commands
-More: investigate / exceptions / back | ? help
-Collect the diagnostic information above [no]: exceptions
-
-Scoped exceptions
------------------
-No eligible exception. Already-permitted diagnostics and reads need no override.
-Identity, active use, ownership, encryption preservation and OEM prohibitions
-cannot be bypassed here.
-Plan unchanged. Type plan to display it again.
+Collect the diagnostic information above [Yes / No (Enter)]: exceptions
+No eligible exception changes this plan. Already-permitted reads need no
+override; identity, active-use, security and OEM restrictions still apply.
+Review: settings / edit / commands / plan / investigate / back
   Target:    /dev/sdz | SIMULATED WORKSHOP SSD | SIM-SED-LOCKED
 This plan does not write host payload or change the drive format.
-yes Start | no Exit (Enter) | settings | edit | commands
-More: investigate / exceptions / back | ? help
-Collect the diagnostic information above [no]: 
+Collect the diagnostic information above [Yes / No (Enter)]: 

@@ -38,26 +38,28 @@ class AutomaticProcedureAcceptance(unittest.TestCase):
         }
         for scenario, expected in (('sata-hdd', 'hdd'), ('sas-hdd', 'hdd'),
                                    ('sata-ssd', 'ssd'), ('nvme-ssd', 'ssd'),
-                                   ('nvme-4kn', 'ssd'), ('hpe-hdd', 'metadata')):
+                                   ('nvme-4kn', 'ssd'), ('hpe-hdd', 'hdd')):
             with self.subTest(scenario=scenario):
                 config = dc.Config(self_test='both')
                 device = dc.simulated_device(scenario)
                 policy = dc.derive_policy(device, config)
                 self.assertEqual(policy.profile, expected)
-                self.assertEqual([step.key for step in dc.build_plan(device, config, policy)], sequences[expected])
+                expected_sequence = sequences['ssd'] if scenario == 'hpe-hdd' else sequences[expected]
+                self.assertEqual([step.key for step in dc.build_plan(device, config, policy)], expected_sequence)
                 self.assertEqual(config.job_check, 'unknown')
                 self.assertFalse(config.allow_destructive)
 
-    def test_hpe_restriction_removes_payload_and_discard_but_preserves_metadata_test(self):
+    def test_hpe_defaults_to_samples_metadata_and_read_without_full_zero(self):
         device = dc.simulated_device('hpe-hdd')
         config = dc.Config(job_check='yes', allow_destructive=True)
         policy = dc.derive_policy(device, config)
         plan = dc.build_plan(device, config, policy)
         keys = {step.key for step in plan}
-        self.assertEqual(policy.profile, 'metadata')
-        self.assertTrue({'prepare', 'filesystem', 'teardown', 'read'} <= keys)
-        self.assertFalse(keys & {'front', 'tail', 'zero', 'discard'})
-        self.assertTrue(any(step.mutation for step in plan), 'Metadata changes must remain explicitly destructive')
+        self.assertEqual(policy.profile, 'hdd')
+        self.assertTrue({'prepare', 'front', 'filesystem', 'teardown', 'tail', 'read'} <= keys)
+        self.assertFalse(keys & {'zero', 'compare', 'discard'})
+        self.assertTrue(any(step.mutation for step in plan), 'Samples and temporary layout changes need ordinary destructive approval')
+        self.assertNotIn('zero', dc.plan_requirements(device, config, policy))
 
     def test_supported_sector_sizes_and_unsupported_formats_are_not_user_choices(self):
         for size in (512, 4096, 520, 528, 0):
@@ -108,8 +110,8 @@ class AutomaticProcedureAcceptance(unittest.TestCase):
                 self.assertEqual(policy.profile, 'inventory')
                 self.assertFalse(any(step.mutation for step in dc.build_plan(device, config, policy)))
 
-    def test_full_write_requirement_never_promotes_ssd_or_hpe_to_hdd_writes(self):
-        for scenario in ('sata-ssd', 'hpe-hdd'):
+    def test_full_write_requirement_never_promotes_ssd_to_hdd_writes(self):
+        for scenario in ('sata-ssd',):
             with self.subTest(scenario=scenario):
                 config = dc.Config(job_check='yes', allow_destructive=True, full_write_required='yes')
                 device = dc.simulated_device(scenario)
@@ -119,8 +121,6 @@ class AutomaticProcedureAcceptance(unittest.TestCase):
                 self.assertIn('read', {step.key for step in plan})
                 self.assertTrue({'zero', 'compare'} <= dc.plan_requirements(device, config, policy))
                 self.assertTrue(policy.acceptance_gaps)
-                if scenario == 'hpe-hdd':
-                    self.assertFalse({'front', 'tail', 'discard'} & {step.key for step in plan})
         self.assertEqual(dc.derive_policy(dc.simulated_device('sata-hdd'),
             dc.Config(job_check='yes', full_write_required='yes')).profile, 'hdd')
 
@@ -266,20 +266,20 @@ class JobAndExecutionApprovalAcceptance(unittest.TestCase):
                 ['--simulate', 'sata-ssd', '--interactive', '--plan-only', '--color', 'never'])
         self.assertEqual(code, 0, output)
         self.assertIn('SSD procedure - verified sample writes and full read', output)
-        self.assertIn('ERASES existing partitions', output)
-        self.assertFalse(any('(yes/no/unsure)' in prompt for prompt in prompts))
+        self.assertIn('Erases existing partitions', output)
+        self.assertFalse(any(prompt.startswith('Are all these work-order') for prompt in prompts))
         self.assertFalse(runners[0].payload_mutations)
 
-    def test_default_no_and_unsure_job_answers_stop_without_any_alternative_run(self):
-        for answer in ('', 'no', 'unsure'):
+    def test_default_and_no_job_answers_stop_without_any_alternative_run(self):
+        for answer in ('', 'no'):
             with self.subTest(answer=answer):
                 def response(prompt, seen):
-                    return answer if '(yes/no/unsure)' in prompt else ''
+                    return answer if prompt.startswith('Are all these work-order') else ''
                 with mock.patch.object(dc, 'execute', side_effect=AssertionError('An unconfirmed job must stop')):
                     code, output, prompts, runners = invoke(
                         ['--simulate', 'sata-ssd', '--interactive', '--color', 'never'], response)
                 self.assertIn(code, (2, 130), output)
-                self.assertEqual(sum('(yes/no/unsure)' in prompt for prompt in prompts), 1)
+                self.assertEqual(sum(prompt.startswith('Are all these work-order') for prompt in prompts), 1)
                 self.assertFalse(any(prompt.startswith('Start this procedure') for prompt in prompts))
                 self.assertFalse(runners[0].payload_mutations)
                 self.assertEqual(runners[0].history, [['smartctl', '--json=o', '-x', runners[0].device.path], ['fio', '--version']],
@@ -296,7 +296,7 @@ class JobAndExecutionApprovalAcceptance(unittest.TestCase):
         jobs, final_questions = [], []
 
         def response(prompt, seen):
-            if '(yes/no/unsure)' in prompt:
+            if prompt.startswith('Are all these work-order'):
                 jobs.append(prompt)
                 return 'yes' if len(jobs) == 1 else 'no'
             if prompt.startswith('Start this procedure'):
@@ -313,7 +313,7 @@ class JobAndExecutionApprovalAcceptance(unittest.TestCase):
                 ['--simulate', 'sata-ssd', '--interactive', '--color', 'never'], response)
         self.assertIn(code, (2, 130), output)
         self.assertEqual(len(jobs), 2, prompts)
-        self.assertTrue(all('[unsure]' in prompt for prompt in jobs), prompts)
+        self.assertTrue(all('[Yes / No (Enter)]' in prompt for prompt in jobs), prompts)
         self.assertEqual(len(final_questions), 1, prompts)
         self.assertIn('64 MiB', output)
         self.assertFalse(runners[0].payload_mutations)

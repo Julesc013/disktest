@@ -1,10 +1,10 @@
 
-DISKTEST 0.8.4 | SIMULATION - no real device access
+DISKTEST 0.8.5 | SIMULATION - no real device access
 ---------------------------------------------------
-2026-12-03 18:00:19 AEDT
+2026-12-04 11:03:56 AEDT
 SYNTHETIC: ATA security enabled and locked; never unlock, erase or change keys
 Device (for example sda or nvme0n1) [/dev/sdz]: 
-[18:00:19] Checking identity, sector format, health and whether the drive is in
+[11:03:56] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -25,11 +25,11 @@ ATA security: supported=yes; enabled=yes; locked=yes; frozen=no
 ATA access-control state does not establish TCG encryption/key state; all
 security configuration is preserved
 Check model and serial against the physical drive.
-Does this model and serial match your drive [yes] (yes/no): 
+Does this model and serial match your drive [Yes / No (Enter)]: yes
 Use the carrier/label brand; Enter keeps the detected value.
 Brand/OEM on the physical label [SIMVENDOR]: 
-Save a log file [no] (yes/no): no
-File logging off; save the terminal buffer if needed.
+Save a log file [Yes / No (Enter)]: no
+File logging off; no saved recovery. Save the terminal buffer if needed.
 
 Available diagnostics and testing restrictions
 ----------------------------------------------
@@ -47,23 +47,23 @@ Review: ATA security is enabled and locked; no automatic unlock or erasure
 1. Collect supported identity, capacity and diagnostics *
 2. Report restrictions and observed health; no qualification *
 * Required evidence. Listed steps are planned, not yet verified.
+Review: settings / edit / commands / plan / investigate / back
   Target:    /dev/sdz | SIMULATED WORKSHOP SSD | SIM-SED-LOCKED
 This plan does not write host payload or change the drive format.
-yes Start | no Exit (Enter) | settings | edit | commands
-More: investigate / exceptions / back | ? help
-Collect the diagnostic information above [no]: exceptions
+Collect the diagnostic information above [Yes / No (Enter)]: exceptions
+No eligible exception changes this plan. Already-permitted reads need no
+override; identity, active-use, security and OEM restrictions still apply.
+Review: settings / edit / commands / plan / investigate / back
+  Target:    /dev/sdz | SIMULATED WORKSHOP SSD | SIM-SED-LOCKED
+This plan does not write host payload or change the drive format.
+Collect the diagnostic information above [Yes / No (Enter)]: no
+No or Enter returns to the pending decision; no work starts.
+Quit this run? [Yes / No (Enter)]: yes
 
-Scoped exceptions
------------------
-No eligible exception. Already-permitted diagnostics and reads need no override.
-Identity, active use, ownership, encryption preservation and OEM prohibitions
-cannot be bypassed here.
-Plan unchanged. Type plan to display it again.
-  Target:    /dev/sdz | SIMULATED WORKSHOP SSD | SIM-SED-LOCKED
-This plan does not write host payload or change the drive format.
-yes Start | no Exit (Enter) | settings | edit | commands
-More: investigate / exceptions / back | ? help
-Collect the diagnostic information above [no]: no
-Declined. No qualification stage executed.
-[18:00:19] FINAL CONCLUSION — NOT STARTED — operator declined; no workload
-           executed
+Result
+------------
+Not started — you chose to quit
+  Why:       The proposed work was not approved; no qualification stage
+             executed.
+  Next:      Run DiskTest again when ready. Review the same drive and approve
+             the intended procedure.

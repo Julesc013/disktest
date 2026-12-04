@@ -28,6 +28,8 @@ class LoggingCLITests(unittest.TestCase):
             prompts.append(prompt)
             if len(prompts) > 30:
                 raise AssertionError("unbounded setup questions")
+            if prompt.startswith(("Does this model", "Quit this run")):
+                return "yes"
             return answer(prompt) if answer else ""
         old = os.getcwd()
         try:
@@ -69,8 +71,9 @@ class LoggingCLITests(unittest.TestCase):
             ["--simulate", "nvme-permission-denied", "--interactive"],
             lambda prompt: "yes" if prompt.startswith("Save a log file") else "")
         self.assertEqual(code, 130, screen + errors)
-        self.assertTrue(any(prompt.startswith("Save a log file [no]") for prompt in prompts))
-        self.assertTrue(prompts[-1].startswith("Collect the diagnostic information"))
+        self.assertTrue(any(prompt.startswith("Save a log file [Yes / No (Enter)]") for prompt in prompts))
+        self.assertTrue(prompts[-2].startswith("Collect the diagnostic information"))
+        self.assertTrue(prompts[-1].startswith("Quit this run"))
         files = list(self.base.iterdir())
         self.assertEqual(len(files), 1)
         self.assertTrue(files[0].name.endswith(".log.txt"))
@@ -86,7 +89,8 @@ class LoggingCLITests(unittest.TestCase):
             ["--simulate", "nvme-permission-denied", "--interactive", "--no-log"])
         self.assertEqual(code, 130, screen + errors)
         self.assertTrue(prompts[0].startswith("Device"))
-        self.assertTrue(prompts[-1].startswith("Collect the diagnostic information"))
+        self.assertTrue(prompts[-2].startswith("Collect the diagnostic information"))
+        self.assertTrue(prompts[-1].startswith("Quit this run"))
         self.assertFalse(any("Save a log" in prompt or "Log destination" in prompt for prompt in prompts))
         self.assertFalse(list(self.base.iterdir()))
         self.assertFalse(runners[0].payload_mutations)
@@ -107,7 +111,7 @@ class LoggingCLITests(unittest.TestCase):
         self.assertIn("Detail: debug", evidence)
         self.assertIn('"nvme_smart_health_information_log":', evidence)
         self.assertNotIn('"nvme_smart_health_information_log":', screen)
-        self.assertIn("Save a log file [no] (yes/no): yes", evidence)
+        self.assertIn("Save a log file [Yes / No (Enter)]: yes", evidence)
         self.assertIn("LOG CLOSED", evidence)
         self.assertLess(evidence.index("Checking identity"), evidence.index("Save a log file"))
         self.assertIn(expected.name, " ".join(prompts))
@@ -187,7 +191,7 @@ class LoggingCLITests(unittest.TestCase):
                 ["--simulate", "sata-ssd", "--yes", "--job-checked", "--allow-destructive", "--log", str(path)])
         self.assertEqual(code, 2, screen + errors)
         self.assertFalse(path.exists())
-        self.assertIn("shares physical backing", screen)
+        self.assertIn("shares physical backing", " ".join(screen.split()))
         self.assertFalse(runners[0].payload_mutations)
 
     def test_cancelled_guard_does_not_reprompt_or_start_work(self):
@@ -214,7 +218,7 @@ class LoggingCLITests(unittest.TestCase):
                 ["--simulate", "sata-ssd", "--yes", "--job-checked", "--allow-destructive", "--log", str(path)])
         self.assertEqual(code, 2, screen + errors)
         self.assertFalse(runners[0].payload_mutations)
-        self.assertIn("HOLD / AUDIT FAILURE", errors)
+        self.assertIn("Result: Evidence incomplete", errors)
         self.assertNotIn("Log saved and synchronized", screen)
 
     def test_close_failure_overrides_success_exit_and_saved_claim(self):
@@ -228,8 +232,10 @@ class LoggingCLITests(unittest.TestCase):
                 ["--simulate", "sata-ssd", "--yes", "--job-checked", "--allow-destructive", "--log", str(path)])
         self.assertEqual(code, 2, screen + errors)
         self.assertTrue(runners[0].full_read)
-        self.assertIn("PASS — PROCEDURE COMPLETED", screen)
-        self.assertIn("FINAL CONCLUSION — HOLD / AUDIT FAILURE", errors)
+        self.assertIn("Required tests completed", screen)
+        self.assertIn("Result: Evidence incomplete", errors)
+        self.assertIn("Why:", errors)
+        self.assertIn("Next:", errors)
         self.assertNotIn("Log saved and synchronized", screen)
 
     def test_back_with_active_log_ends_before_any_new_target_question_or_probe(self):
@@ -238,7 +244,7 @@ class LoggingCLITests(unittest.TestCase):
         approvals = []
         guard_calls = self.base / "guard-calls.txt"
         def answer(prompt):
-            if "(yes/no/unsure)" in prompt:
+            if prompt.startswith("Are all these work-order"):
                 return "yes"
             if "Start this procedure" in prompt:
                 approvals.append(True)
@@ -259,9 +265,10 @@ class LoggingCLITests(unittest.TestCase):
                 ["--simulate", "sata-ssd", "--interactive", "--log", str(path)], answer)
         self.assertEqual(code, 130, screen + errors)
         self.assertEqual(len(approvals), 1)
-        self.assertEqual(guard_calls.read_text().splitlines(), ["ssd"])
+        self.assertEqual(guard_calls.read_text().splitlines(), ["ssd", "ssd"])
         self.assertEqual(sum(prompt.startswith("Device") for prompt in prompts), 1)
-        self.assertIn("DEVICE RESELECTION", screen)
+        self.assertIn("select the other drive in a new run", screen)
+        self.assertIn("DEVICE RESELECTION", path.read_text())
         self.assertNotIn(devices[1].model, path.read_text())
         self.assertIn("LOG CLOSED", path.read_text())
 

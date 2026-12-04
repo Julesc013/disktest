@@ -1,3 +1,12 @@
+  Native time: 0.0s active; 0.0s paused (including discovery commands)
+  Temperature guard: off — temperatures recorded; no thermal pauses/stops
+  Temperature: peak observed 32.0C across 13 readings; 0.0s cooling wait
+  Still required: Final health, coverage and conclusion; One full logical read
+Verified coverage and condition
+  Full zero write: not required by this procedure
+  Logical reads: 2,146,435,584 / 2,147,484,160 unique bytes
+  Full readback: not established
+  Payload:   2,146,435,584 unique bytes written; 2,146,435,584 compared;
              2,146,435,584 persisted
   Internal tests: short fresh completion verified
   Final state: unpartitioned; verified tail sample payload remains; no
@@ -8,43 +17,34 @@ Health: before → after
 ----------------------
   Overall health: PASS → PASS
   Temperature C: 32 → 32
-Other reported counters unchanged; full native evidence above. Existing defects
-remain findings below.
+Other reported counters unchanged. Existing defects remain findings below.
 
 Stage results
 -------------
-COMPLETE baseline 0.0s Initial identity and health evidence
-COMPLETE short 0.0s Short internal self-test
-COMPLETE prepare 0.0s Temporary GPT and scratch partition
-COMPLETE front 0.0s Front sample write and comparison
-COMPLETE filesystem 0.0s Temporary ext4 creation and read-only check
-COMPLETE teardown 0.0s Required temporary metadata cleanup
-COMPLETE tail 0.0s Tail sample write and comparison
 INTERRUPTED read 0.0s One full logical read
+NOT RUN long 0.0s Extended self-test if no full host pass completes
 NOT RUN post 0.0s Final health, coverage and conclusion
-[18:00:28] NOTE  Failure: Command stopped or deadline reached; its stage is
+7 stages completed; --output native shows individual stage timings.
+[11:04:23] NOTE  Failure: Command stopped or deadline reached; its stage is
                  incomplete
 F001 UNRESOLVED [operator]: Command stopped or deadline reached; its stage is
 incomplete
-Procedure note: Full reads use the verified Flexible I/O Tester; engine/depth
-are printed in the exact command. A compiled async engine can still be
-unavailable on this kernel.
-Procedure note: One bounded read-only investigation completed; its findings do
-not erase the original stopped stage
-[18:00:28] NOTE  An incomplete operation may have transferred additional bytes.
+[11:04:23] NOTE  An incomplete operation may have transferred additional bytes.
                  Those bytes are not credited; partial changes have no automatic
                  rollback.
   Work order: checked by operator; technical result and company acceptance
               remain distinct
   Evidence:  Logging off; save the terminal buffer if required
+  Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
 
-Final disposition
------------------
+Result
+------------
   Target:    /dev/sdz | SIM-CANCEL
-[18:00:28] FINAL CONCLUSION — HOLD INCOMPLETE — INTERRUPTED
-  Next:      Not qualified yet. Complete the missing required checks or resolve
-             the listed evidence before release; completed coverage is retained
-             in this record.
+Testing interrupted; coverage is incomplete
+  Why:       Command stopped or deadline reached; its stage is incomplete
+  Next:      Review the completed stages and current drive state before starting
+             another run. Incomplete writes are not rolled back or automatically
+             repeated.
 

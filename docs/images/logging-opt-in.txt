@@ -1,10 +1,10 @@
 
-DISKTEST 0.8.4 | SIMULATION - no real device access
+DISKTEST 0.8.5 | SIMULATION - no real device access
 ---------------------------------------------------
-2026-12-03 18:00:20 AEDT
+2026-12-04 11:03:59 AEDT
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Device (for example sda or nvme0n1) [/dev/sdz]: 
-[18:00:20] Checking identity, sector format, health and whether the drive is in
+[11:03:59] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -24,17 +24,17 @@ Selected drive
 Security/encryption configuration: unreported; no unlock, key change or erase is
 performed
 Check model and serial against the physical drive.
-Does this model and serial match your drive [yes] (yes/no): 
+Does this model and serial match your drive [Yes / No (Enter)]: yes
 Use the carrier/label brand; Enter keeps the detected value.
 Brand/OEM on the physical label [SIMVENDOR]: 
-Save a log file [no] (yes/no): yes
+Save a log file [Yes / No (Enter)]: yes
 A new private UTF-8 file is required; existing files are never overwritten.
 Choose storage outside the disk being tested.
 Log destination
-[/workspace/scratch/f245be924ff1/disktest/SIMVENDOR_SIMULATED_WORKSHOP_HDD_SIM-S
+[/workspace/scratch/3957b7a68055/disktest/SIMVENDOR_SIMULATED_WORKSHOP_HDD_SIM-S
 ATA-HDD.log.txt]
-> /tmp/disktest-captures-_bp2ziyu/logging-opt-in/synthetic-session.log.txt
-  Log:       /tmp/disktest-captures-_bp2ziyu/logging-opt-in/synthetic-session.lo
+> /tmp/disktest-captures-ywjhw7e_/logging-opt-in/synthetic-session.log.txt
+  Log:       /tmp/disktest-captures-ywjhw7e_/logging-opt-in/synthetic-session.lo
              g.txt
   Log detail: debug (independent of the display)
 
@@ -42,7 +42,7 @@ Procedure for this drive
 ------------------------
   Procedure: HDD procedure - one full zero write with persistence
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD
-ERASES existing partitions and data on this drive.
+Erases existing partitions and data on this drive.
   Preserve:  Sector format, PI and security/encryption configuration
 1. Initial identity and health evidence *
 2. Short internal self-test *
@@ -51,7 +51,8 @@ ERASES existing partitions and data on this drive.
 5. Temporary ext4 creation and read-only check *
 6. Required temporary metadata cleanup *
 7. One full zero write with persistence *
-8. Final health, coverage and conclusion *
+8. Extended self-test if no full host pass completes
+9. Final health, coverage and conclusion *
 * Required evidence. Listed steps are planned, not yet verified.
   Coverage:  Full zero write: 2 GiB (2,147,484,160 bytes); full readback off
 Written bytes count after persistence; a write is not read verification.
@@ -65,16 +66,22 @@ Work-order check
   System:    This bench is allowed; SAN parts use their specified system.
   Coverage:  All QO tests included; unavailable/skipped checks remain
              outstanding.
-Are all these work-order checks complete [unsure] (yes/no/unsure): yes
+Are all these work-order checks complete [Yes / No (Enter)]: yes
 Work order confirmed for this procedure.
+Review: settings / edit / commands / plan / investigate / back
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
-ERASES existing partitions and data on this drive.
-yes Start | no Exit (Enter) | settings | edit | commands
-More: investigate / exceptions / back | ? help
-Start this procedure [no]: no
-Declined. No qualification stage executed.
-[18:00:20] FINAL CONCLUSION — NOT STARTED — operator declined; no workload
-           executed
-[18:00:20] Log saved and synchronized:
-           /tmp/disktest-captures-_bp2ziyu/logging-opt-in/synthetic-session.log.
+Erases existing partitions and data on this drive.
+Start this procedure [Yes / No (Enter)]: no
+No or Enter returns to the pending decision; no work starts.
+Quit this run? [Yes / No (Enter)]: yes
+
+Result
+------------
+Not started — you chose to quit
+  Why:       The proposed work was not approved; no qualification stage
+             executed.
+  Next:      Run DiskTest again when ready. Review the same drive and approve
+             the intended procedure.
+[11:03:59] Log saved and synchronized:
+           /tmp/disktest-captures-ywjhw7e_/logging-opt-in/synthetic-session.log.
            txt

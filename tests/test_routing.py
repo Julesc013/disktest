@@ -86,7 +86,7 @@ class RoutingTests(unittest.TestCase):
 
     def test_full_write_requirement_never_promotes_insufficient_profiles(self):
         for scenario, requested, expected in (("sata-hdd", "read", "read"), ("sata-ssd", "ssd", "ssd"),
-                                               ("hpe-hdd", "hdd", "metadata"), ("emc-520", "hdd", "inventory")):
+                                               ("hpe-hdd", "read", "read"), ("emc-520", "hdd", "inventory")):
             with self.subTest(scenario=scenario):
                 config = dc.Config(platform="generic-linux", profile=requested, full_write_required="yes")
                 device = dc.simulated_device(scenario)
@@ -111,15 +111,17 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(dc.build_plan(self.device, config, confirmed), pending_steps)
         self.assertFalse(config.allow_destructive)
 
-    def test_hpe_payload_cap_survives_server_acceptance_gap(self):
+    def test_hpe_read_default_does_not_erase_server_acceptance_gap(self):
         device = dc.simulated_device("hpe-hdd")
         config = dc.Config(job_check="yes")
-        self.assertEqual(dc.derive_policy(device, config).profile, "metadata")
+        self.assertEqual(dc.derive_policy(device, config).profile, "hdd")
         config.platform = "hp-proliant"
         result = dc.derive_policy(device, config)
-        self.assertEqual(result.profile, "metadata")
+        self.assertEqual(result.profile, "hdd")
         self.assertTrue(result.acceptance_gaps)
-        self.assertFalse({"front", "zero", "tail", "discard"} & {step.key for step in dc.build_plan(device, config, result)})
+        keys = {step.key for step in dc.build_plan(device, config, result)}
+        self.assertTrue({"front", "tail", "read"} <= keys)
+        self.assertFalse({"zero", "discard"} & keys)
 
     def test_known_mismatch_holds_despite_combined_positive_job_confirmation(self):
         for field in ("order_reviewed", "part_match", "system_match"):
@@ -254,7 +256,7 @@ class PolicyValidationTests(unittest.TestCase):
             with contextlib.redirect_stdout(out), mock.patch.object(dc.Probe, "discover", side_effect=AssertionError("device touched")):
                 code = dc.main(["--device", "/dev/not-opened", "--policy-file", str(path), "--yes", "--color", "never"])
             self.assertEqual(code, 2)
-            self.assertIn("before any device command", out.getvalue())
+            self.assertIn("No device command was issued", " ".join(out.getvalue().split()))
 
 
 class RoutingCLITests(unittest.TestCase):
@@ -302,7 +304,9 @@ class RoutingCLITests(unittest.TestCase):
             code = dc.main(["--simulate", "sata-hdd", "--interactive", "--color", "never"])
         self.assertEqual(code, 130)
         self.assertIn("SIGTERM", output.getvalue())
-        self.assertIn("FINAL CONCLUSION", output.getvalue())
+        self.assertIn("\nResult\n", output.getvalue())
+        self.assertIn("Why:", output.getvalue())
+        self.assertIn("Next:", output.getvalue())
         self.assertEqual(signal.getsignal(signal.SIGTERM), before)
 
 

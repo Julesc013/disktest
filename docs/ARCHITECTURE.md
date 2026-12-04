@@ -1,4 +1,4 @@
-# DiskTest 0.8.4 architecture and maintenance guide
+# DiskTest 0.8.5 architecture and maintenance guide
 
 This guide describes the implementation in [disktest.py](../disktest.py). It uses searchable class and function names rather than line numbers, so ordinary edits do not invalidate navigation. The [diagnostics guide](DIAGNOSTICS_AND_LIMITS.md) explains what the evidence can establish; this document explains where those decisions happen and how to change them safely.
 
@@ -6,13 +6,14 @@ This guide describes the implementation in [disktest.py](../disktest.py). It use
 
 The deployed runtime is one Python 3.8+ file using the Python standard library and Linux interfaces. It invokes installed native utilities through argument vectors. It does not require the test corpus, a Python package installation, a database, a daemon, an external service, or network access for normal execution.
 
-Optional JSON preferences and policy files are inputs, not executable extensions. The supplied examples are starting points to review, not implicit permission or company approval. Test fixtures, replay tools, preview generators, rendered terminal images, and release reports remain outside the runtime. Built-in synthetic scenarios are the exception: `SimRunner`, `SimProbe`, and their scenario data are embedded so the same file can demonstrate its planner, executor, and presentation without device I/O.
+Optional JSON preferences, policy and settings-recovery files are data inputs, not executable extensions. The supplied examples and prior selections are starting points to review, not implicit permission or company approval. Test fixtures, replay tools, preview generators, rendered terminal images, and release reports remain outside the runtime. Built-in synthetic scenarios are the exception: `SimRunner`, `SimProbe`, and their scenario data are embedded so the same file can demonstrate its planner, executor, and presentation without device I/O.
 
 | File area | Purpose | Loaded during an ordinary live run? |
 | --- | --- | --- |
 | `disktest.py` | Runtime, built-in restrictions/routes, command builders, simulation backend | Yes |
 | An explicitly selected preferences file | Display, recovery, timing, temperature safeguards, and read-performance defaults | Only when requested |
 | An explicitly selected policy file | Source-labelled restrictions, obligations, and specialist routes | Only when requested |
+| A matching `.recovery.json` beside enabled logs, or selected with `--recover` | Validated settings and historical stage context for a new run | Only through bounded discovery and an interactive restoration decision; no imported coverage or authority |
 | `tests/` and `tests/fixtures/` | Unit, process, integration, recorded-response, and synthetic tests | No |
 | `tools/replay_field08.py` | Produce the field-replay validation report | No |
 | `tests/generate_previews_08.py` and `previews/` | Execute synthetic sessions and show actual captured terminal output | No |
@@ -55,6 +56,7 @@ Interactive and argument-based invocations enter the same planner and executor. 
 | `CommandProvenance` | Frozen argument vector, resolved executable identity, observed/unknown/synthetic version and UTC boundaries | Cryptographic executable attestation or a guessed version |
 | `Outcome` | Completed stages, coverage, findings, health deltas, disposition flags, limitations, and final state | A warranty about future reliability or unobserved media |
 | `EvidenceLedger`, `OutcomeAssessment` | Finding/coverage transitions and a frozen assessment snapshot | Permission to mutate a different invocation's finding or credit incomplete evidence |
+| `RecoveryJournal` | Validated settings, stable identity/policy binding and historical stage context beside an enabled log | Prior approval, imported coverage, a resumable write offset or an old PASS |
 
 `Device.identity()` binds more than a serial: it includes observed capacity, logical/physical geometry, device number, Linux instance number, controller/namespace, known PI configuration, and known security fields. Fresh validation additionally checks protocol, transport, firmware, and relevant endpoint continuity. A short `/dev/sdX` name is never the lasting identity by itself.
 
@@ -68,7 +70,7 @@ A missing write tool may leave a useful read in the selected plan. It does not c
 
 ### Session exceptions are a separate, narrow permission record
 
-`exception_candidates()` exposes eligible inactive, non-encrypted layout (`H-INACTIVE-LAYOUT`) and bounded missing-health evidence (`H-DIAGNOSTIC-EVIDENCE`). The latter requires independent identity, geometry, ownership, required security observations and current activity, and authorizes only the listed host operations while preserving missing qualification evidence. It cannot authorize a firmware self-test, discard or removal without their required observations. Active use, actual media/path faults, unreliable/contradictory observations, OEM restrictions and preservation conflicts remain outside this exception. `grant_exception()` requires a reason/reference, case-specific risk acknowledgement, and a second confirmation naming the verified target and reference. The record is an operator attestation; the tool does not authenticate a company approval service.
+`exception_candidates()` exposes eligible inactive, non-encrypted layout (`H-INACTIVE-LAYOUT`) and bounded missing-health evidence (`H-DIAGNOSTIC-EVIDENCE`). The latter requires independent identity, geometry, ownership, required security observations and current activity, and authorizes only the listed host operations while preserving missing qualification evidence. It cannot authorize a firmware self-test, discard or removal without their required observations. Active use, actual media/path faults, unreliable/contradictory observations, OEM restrictions and preservation conflicts remain outside this exception. Interactive approval records one explicit Yes decision for the displayed target, scope and consequences, and starts only that reviewed plan. It does not manufacture a typed confirmation. Argument-mode `grant_exception()` inputs retain the explicit reference/reason, acknowledgement and exact target/reference contract. Both routes use the same binding and eligibility checks. The record is an operator attestation; the tool does not authenticate a company approval service.
 
 The attestation must still be valid when a new plan starts. `approve_plan()` activates it only for the same process/user, target, material settings, record, and approved plan. A diagnostic record also binds its underlying cause and missing-evidence state, so an old acknowledgement cannot cover a later changed fault. This allows an already authorized long write to finish without its start-time expiry interrupting the tail or flush. `Execution.execute()` clears activation on exit. Plan/evidence changes and new invocations need valid fresh review; no acceptance requirement is waived by the exception.
 
@@ -77,8 +79,9 @@ The attestation must still be valid when a new plan starts. `approve_plan()` act
 | Work area | Start with these symbols | Responsibility |
 | --- | --- | --- |
 | Invocation and review | `SettingSpec`, `SETTING_SPECS`, `argument_parser`, `validate_config`, `audit_settings`, `_run_main`, `main` | Shared typed settings, validated input, work-order review, plan loop, entry/exit |
-| Presentation | `UI`, `display_cells`, `wrap_cells`, `print_device_card`, `print_plan`, `print_command_detail` | Semantic emphasis, responsive width, prompts, progress, native evidence |
+| Presentation | `UI`, `display_cells`, `wrap_cells`, `result_guidance`, `print_device_card`, `print_plan`, `print_command_detail` | Semantic emphasis, 100-column cap, prompts, progress, bounded normal excerpts, Result / Why / Next |
 | Optional log | `EvidenceLog`, `log_directory_guard`, `checkpoint_log`, `configure_logging` | Safe file creation, backing-storage checks, bounded writer supervision, record finalization |
+| Saved settings | `RecoveryJournal`, `discover_recovery_records`, `parse_recovery_record`, `restore_recovery_settings`, `offer_session_recovery` | Bounded private sidecars, atomic snapshots, matching target/policy, fresh procedure without inherited authority or coverage |
 | Native process control | `Runner`, `CommandOutputCapture`, `supervised_io`, `owned_group_states`, `FioJSONStream` | Launch, bounded output decoding, progress, deadlines, pause/cancel, worker exit, local blocking I/O |
 | Local coordination | `Ownership`, `OwnershipSet`, `collect_target_state` | Cooperative leases and fresh target/consumer observations |
 | Discovery | `Probe.discover`, `Probe._discover`, `Probe._enrich`, `Probe.revalidate`, `reconcile_native_identity`, `reconcile_native_geometry` | Kernel/native/current-use observations; pure identity and geometry reconciliation separated from I/O |
@@ -119,9 +122,11 @@ Leases are local cooperative controls. They cannot stop an unrelated privileged 
 
 `Runner` supervises commands and `supervised_io()` isolates potentially blocking local operations in child processes. Ownership descriptors are inherited deliberately, and the supervisor checks owned process-group state rather than trusting closed output pipes as proof of exit. An uninterruptible kernel task may remain alive after signals; the tool must preserve containment and ownership rather than claim it stopped.
 
-Interactive Ctrl-C requests a status/pause decision. A stoppable transfer worker can be suspended and resumed as the same worker, preserving progress; a boundary-only metadata operation may finish its current command before presenting the decision. Firmware self-tests are autonomous and cannot be truthfully described as paused merely because host polling pauses. Skip/cancel wait for the required worker state, retain missing coverage, and do not roll back partially applied changes. Noninteractive interruption cancels without waiting for an impossible prompt.
+Interactive Ctrl+C opens or retains a status/pause decision; repeated Ctrl+C must retain the controls. Resume defaults to No, which opens a separate quit question. No/Enter at that quit question returns to Resume without restarting work. Approval questions use the same confirmed-quit path without turning refusal into permission. A stoppable transfer worker can be suspended and resumed as the same worker, preserving progress; a boundary-only metadata operation may finish its current command before presenting the decision. Firmware self-tests are autonomous and cannot be truthfully described as paused merely because host polling pauses. Skip/quit wait for the required worker state, retain missing coverage, and do not roll back partially applied changes. Noninteractive interruption cancels without waiting for an impossible prompt.
 
 `UI` owns terminal rendering. `EvidenceLog` owns a separate optional record with independent verbosity and supervised file I/O. Evidence location is checked against target and backing storage; a failed requested audit sink blocks later native work. `_main()` only reports successful log synchronization after close completes. Truncated or malformed machine responses cannot establish the facts that require their complete contents.
+
+`RecoveryJournal` adds optional private snapshots only beside an enabled log. Its bounded schema contains selected settings and historical stage context, tied to stable observed identity/geometry/protection/security and the current policy digest. Supervised reads reject malformed, linked, changed or unsafe files. Supervised atomic publication uses the held off-target parent and follows primary-log synchronization. Auxiliary snapshot errors disable saved recovery without inventing a disk fault; existing log/supervisor failures retain their restrictions. Automatic discovery is limited to the selected directory and recent unfinished records; explicit `--recover PATH` still requires an interactive review. Restoration validates selections into a new `Config`, clears authority and backend observations, preserves current required coverage, and creates no completed-stage ledger. See [run recovery](RUN_RECOVERY.md).
 
 `EvidenceLedger` owns finding, coverage and assessment transitions behind the existing `Execution` entry points. It copies original and closure evidence, rejects closure of another invocation's finding, and rejects unknown coverage categories or nonintegral/invalid bounds. `OutcomeAssessment` captures a frozen decision snapshot. `Execution.finding()`, `resolve_finding()`, `open_findings()`, and `open_notices()` retain their tested call interfaces. `record_thermal_health()` separates a recorded firmware thermal event from an enabled guard interruption; only complete explicit final health can close the former. `runtime_smart_issues_allowed()` recognizes only the exact thermal-only status allowed by the chosen setting. `conclude()` applies safety/media/thermal/path dispositions and then checks requirements and remaining unresolved evidence. `summary()` explains coverage, stages, health changes, final state, disposition, and next action. A normal policy restriction is context, not a repaired fault.
 
@@ -135,7 +140,7 @@ Extend `SETTING_SPECS` for reusable non-authority preferences so CLI defaults/pa
 
 Use the policy schema when the change is a fact or restriction: source and revision, match criteria, required checks, a more restrictive scope, deallocation/removal prohibition, or a manual destination. `validate_policy_document()` rejects unknown fields, executable expressions, and permissive route changes. Policy files can restrict or require evidence; they cannot introduce new native commands, override hard preservation rules, or turn a manual route into generic Linux permission.
 
-Changing a built-in HP/HPE, EMC, Sun, protection, or security rule needs an explicit source review and code/tests where the current implementation owns that rule. A source-labelled business restriction should not be presented as a universal physical property of every product carrying that brand.
+Changing a built-in procedure default, EMC/Sun route, protection or security rule needs an explicit source review and code/tests where the current implementation owns that rule. The HP/HPE full-read choice is an operator-supplied workshop default within the common procedure, not a brand-level payload/discard admission ban. Metadata and sample effects, an explicit HDD full zero write and eligible SSD opt-in discard pass the same ordinary gates. SSDs retain the common sample-and-read procedure without a full zero stage. Explicit restrictive policies remain binding. A source-labelled business preference or restriction should not be presented as a universal physical property of every product carrying that brand.
 
 ### A newly understood response or diagnostic alternative
 
@@ -165,12 +170,12 @@ The single-file deployment is convenient, but it is not a claim that all interna
 | Runtime findings and several observations remain dictionaries | Ledger transitions and copied evidence are checked, but every nested source/time/unit field is not a frozen typed record | Extend validated records without discarding the original audit trail or conflating observations with decisions |
 | Conditional procedure editors and per-operation parameters remain separate from the shared `SettingSpec` schema | Some multi-field or operation-specific changes still need explicit editor logic | Extend the shared schema only where semantics match; retain validation of effective step settings and keep authorization out of defaults |
 | Protocol parsing and recovery remain inside a large file | Native version quirks are easy to scatter | Keep exact parser fixtures and source references; extract protocol adapters when their interfaces are stable |
-| In-memory outcomes and text logs are not a restart ledger | A saved log cannot authorize automatic continuation after a crash | Add a separately reviewed, identity-bound resumable state design only with explicit recovery semantics |
+| Saved settings and historical stage context are not a restart ledger | Recovery can simplify a fresh approved run but cannot reuse old coverage or resume a write offset | Any future continuation across process exit needs a separately reviewed effect/persistence proof and current-state design |
 | Built-in rule data and synthetic scenarios live beside runtime code | The file is larger and some source updates require a release | A reproducible development-module-to-single-file build could improve maintenance while retaining one-file deployment |
 
 These are maintainability improvements, not reasons to weaken existing gates or rewrite tested supervision in one large change. The imported dataclasses and standard-library functions do not themselves enforce correctness; the contracts and positive/negative tests carry that responsibility.
 
-## 9. Features deliberately not claimed in 0.8.3
+## 9. Features deliberately not claimed in 0.8.5
 
 - **Native unusual-format surface I/O:** native identity/capacity diagnostics can be useful where the ordinary block path is unavailable. A validated `sg` surface reader for unusual formats is not provided. A numeric sector-size match alone does not prove a usable Linux path.
 - **Native deallocation alternatives:** no automatic SCSI UNMAP or NVMe DSM fallback after a failed `blkdiscard`; no speculative second mutation after ambiguous effects.
@@ -178,7 +183,7 @@ These are maintainability improvements, not reasons to weaken existing gates or 
 - **Segmented multi-worker reads:** fio queue depth and supported asynchronous read engines are implemented. Splitting one disk into concurrently managed worker sections is deferred; the fio contract uses one job.
 - **Unlimited parallel throughput:** independent jobs coordinate local ownership, but there is no global HBA bandwidth, power, thermal, queue, or admission scheduler. Queue-depth limits do not prove arbitrary numbers of disks are safe for a particular host.
 - **External ownership and remote orchestration:** no cross-host persistent reservation manager, automated array lifecycle, SSH execution, or controller reset. Handoff routes are instructions.
-- **Automatic crash resume or rollback:** session approvals and exceptions are not reusable across a restart. Interrupted mutations require fresh observation and review.
+- **Automatic crash resume or rollback:** session approvals and exceptions are not reusable across a restart. The settings-recovery sidecar supports a fresh reviewed procedure only; interrupted mutations require new observations and approval, with no imported byte coverage.
 - **Universal vintage/media coverage:** optical, tape, SD/MMC, opaque RAID volumes, and all historic transport/tool combinations are not certified by the ordinary local disk procedure.
 
 The release reports distinguish software validation from the remaining physical/company acceptance work. This distinction is part of the architecture: unsupported facts remain unknown, and useful safe diagnostics do not become an invented qualification pass.

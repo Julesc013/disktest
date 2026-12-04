@@ -4,6 +4,59 @@ Published release assets and validation receipts identify the exact delivered
 source. Historical entries describe their own revisions, not a validation of
 later changes.
 
+## 0.8.5
+
+- Correct the earlier HP/HPE workshop-policy interpretation: use a default
+  full read within the common procedure while permitting applicable metadata,
+  filesystem and front/tail sample checks. An explicitly selected HDD full zero
+  write uses the ordinary approval and execution requirements. Eligible
+  HP/HPE SSDs use the same opt-in discard rules as other SSDs. Retain actual
+  site, preservation, capability and ownership restrictions.
+- Include a supported conditional extended firmware self-test in the default
+  reviewed plan. Run it only if no full host pass completes and continued
+  testing is permitted; successful host coverage makes it Not needed. Respect
+  explicit self-test/step selections and retain unmet host coverage requirements.
+- Replace the interactive exception sequence with one concise continuation
+  decision: show the condition, changed operations and consequences, then ask
+  Yes/No. Yes approves and starts that exact scope; No or Enter grants nothing
+  and opens a separate quit question.
+- Remove the numeric offer for a single eligible condition, separate risk
+  acknowledgement, reference/reason entry, typed target confirmation and repeated
+  Start from the interactive continuation path.
+- Record the actual Yes/No approval method and bind it to the verified target,
+  plan and original diagnostic observations. Keep the explicit structured
+  `--exception` contract for existing argument-mode callers.
+- Escape line breaks and tabs in automatically recorded exception reasons,
+  so wrapped native diagnostics do not cause a false continuation refusal.
+  Preserve the complete original diagnostic evidence and its approval binding.
+- Use consistent binary questions with a visible Enter default and `y`/`n`
+  aliases. Work-order and physical-target confirmation default to No; an
+  unresolved work-order check no longer needs a separate Unsure choice.
+- Make optional completed-stage pauses wait for Enter to resume the approved
+  plan. Keep Ctrl+C controls open through repeated interruptions, and default
+  **Quit this run?** to No so declining to quit returns to the pending decision.
+  Retain worker containment, current-state rechecks and incomplete coverage.
+- Use compact labels, spacing and semantic emphasis for decisions, retaining
+  clear erasure and missing-coverage consequences on narrow and plain terminals.
+  Cap program-composed output at 100 columns and show bounded native excerpts
+  in normal display mode while retaining independently selected log detail.
+- End final screens with **Result / Why / Next**, including a concrete cause
+  and case-specific next action. Keep canonical audit dispositions and exit
+  codes unchanged.
+- Save bounded private settings-recovery records beside enabled logs, with
+  atomic supervised writes and exact observed target/policy matching. Offer
+  recent matching records from the selected directory, or review a specific
+  record through interactive `--recover PATH`. Restore selections into a new
+  approved procedure; never import old coverage, exceptions or write offsets.
+  With logging off, explicitly report that saved recovery is unavailable.
+- Regenerate actual terminal interactions and their source-bound capture
+  evidence for the revised flow; retain the complete regression/release gates.
+
+See the [patch work record](docs/WORK_0.8.5.md) and
+[release notes](docs/RELEASE_0.8.5.md). The release's `VALIDATION.json` identifies
+which checks executed against the delivered source; physical qualification is
+not inferred from software or terminal tests.
+
 ## 0.8.4
 
 - Review newly supplied workshop logs separately from historical source,

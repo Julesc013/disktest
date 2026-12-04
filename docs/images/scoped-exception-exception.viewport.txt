@@ -1,11 +1,5 @@
-Security/encryption configuration: unreported; no unlock, key change or erase is
-performed
-Check model and serial against the physical drive.
-Does this model and serial match your drive [yes] (yes/no): 
-Use the carrier/label brand; Enter keeps the detected value.
-Brand/OEM on the physical label [SIMVENDOR]: 
-Save a log file [no] (yes/no): no
-File logging off; save the terminal buffer if needed.
+Save a log file [Yes / No (Enter)]: no
+File logging off; no saved recovery. Save the terminal buffer if needed.
 
 Procedure for this drive
 ------------------------
@@ -18,7 +12,8 @@ offline array; preserve it unless its destruction is explicitly authorized
 1. Initial identity and health evidence *
 2. Short internal self-test *
 3. One full logical read
-4. Final health, coverage and conclusion *
+4. Extended self-test if no full host pass completes
+5. Final health, coverage and conclusion *
 * Required evidence. Listed steps are planned, not yet verified.
 Required steps not available: Temporary GPT and scratch partition; Front sample
 write and comparison; Temporary ext4 creation and read-only check; Required
@@ -29,22 +24,27 @@ explicitly authorized. Missing required evidence prevents PASS.
   Coverage:  Full logical read: 2 GiB (2,147,484,160 bytes); no full write
              selected
   Temperature: off; reported values are still recorded
-A scoped exception is available for the displayed restriction. Required evidence
-and final acceptance remain unchanged.
-1 Review scoped exception | 0 Keep safe limited plan (Enter)
-Review a scoped exception [0]: 1
 
-Scoped exceptions
------------------
-An exception permits only the stated work. It does not change disk facts, clear
-a defect or turn missing evidence into a PASS.
-1. BLOCKED H-INACTIVE-LAYOUT
-    Existing storage-member metadata may belong to retained data or an offline
-    array; preserve it unless its destruction is explicitly authorized
-  Permits:   Temporary GPT and scratch partition; Front sample write and
-             comparison; Temporary ext4 creation and read-only check; Required
-             temporary metadata cleanup; One full zero write with persistence;
-             Tail sample write and comparison; Optional final deallocation;
-             Approved local SCSI detach
-   0  Return to plan               Enter
-Exception number, or 0 to return [0] (1/0/done/back): 
+Work-order check
+----------------
+  Order:     QO specifications and additional instructions reviewed.
+  Part:      Drive/carrier and compatibility match the order.
+  System:    This bench is allowed; SAN parts use their specified system.
+  Coverage:  All QO tests included; unavailable/skipped checks remain
+             outstanding.
+Are all these work-order checks complete [Yes / No (Enter)]: yes
+Work order confirmed for this procedure.
+Review: settings / edit / commands / plan / investigate / back
+
+Scoped continuation
+-------------------
+  Issue:     Inactive storage-member metadata may contain retained data; changes
+             need permission.
+  Adds:      partition/filesystem test + cleanup; front sample write +
+             comparison; full zero write (2 GiB)
+  Omits:     full logical read
+  Result:    Required tests and all other safety checks still apply.
+  Target:    /dev/sdz | SIM-INACTIVE-MEMBER
+  Data:      Erases existing partitions and data on this drive.
+limited: keep original scope | ? help
+Continue with these changes [Yes / No (Enter)]: 

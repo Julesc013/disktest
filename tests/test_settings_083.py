@@ -230,19 +230,19 @@ class ReviewJourneyTests(unittest.TestCase):
         return result.stdout
 
     def test_unchanged_settings_do_not_repeat_the_whole_plan_or_order_check(self):
-        output = self.journey(["", "", "", "yes", "settings", "0", "no"])
+        output = self.journey(["", "yes", "", "yes", "settings", "0", "no"])
         self.assertEqual(output.count("Procedure for this drive"), 1)
         self.assertEqual(output.count("Are all these work-order checks complete"), 1)
         self.assertIn("Plan unchanged", output)
-        self.assertEqual(output.count("Start this procedure [no]"), 2)
+        self.assertEqual(output.count("Start this procedure [Yes / No (Enter)]"), 2)
 
     def test_changed_coverage_prints_new_plan_and_requires_new_order_check(self):
-        output = self.journey(["", "", "", "yes", "settings", "2", "32MiB", "0", "yes", "no"])
+        output = self.journey(["", "yes", "", "yes", "settings", "2", "32MiB", "0", "yes", "no"])
         self.assertEqual(output.count("Procedure for this drive"), 2)
         self.assertEqual(output.count("Are all these work-order checks complete"), 2)
 
     def test_plan_action_redisplays_without_starting(self):
-        output = self.journey(["", "", "", "yes", "plan", "no"])
+        output = self.journey(["", "yes", "", "yes", "plan", "no"])
         self.assertEqual(output.count("Procedure for this drive"), 2)
         self.assertEqual(output.count("Are all these work-order checks complete"), 1)
 

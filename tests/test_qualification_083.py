@@ -96,8 +96,6 @@ class WorkshopSafetyMatrix(unittest.TestCase):
 
     def test_restricted_families_cannot_select_forbidden_effects(self):
         cases = {
-            "hpe-hdd": {"payload", "deallocate"},
-            "hpe-unknown-defects": {"payload", "deallocate"},
             "encrypted-layout": {"metadata", "payload", "deallocate"},
             "inactive-member": {"metadata", "payload", "deallocate"},
             "unknown-media": {"metadata", "payload", "deallocate"},

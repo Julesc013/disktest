@@ -1,0 +1,50 @@
+Check model and serial against the physical drive.
+Does this model and serial match your drive [Yes / No (Enter)]: yes
+Use the carrier/label brand; Enter keeps the detected value.
+Brand/OEM on the physical label [SIMVENDOR]: 
+Save a log file [Yes / No (Enter)]: no
+File logging off; no saved recovery. Save the terminal buffer if needed.
+
+Procedure for this drive
+------------------------
+  Procedure: Diagnostic information only
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial
+             SIM-DIAGNOSTIC-COMMAND-GAP
+Information collection only. This will not qualify the disk.
+  Preserve:  Sector format, PI and security/encryption configuration
+1. Initial identity and health evidence *
+2. Final health, coverage and conclusion *
+* Required evidence. Listed steps are planned, not yet verified.
+Required steps not available: Short internal self-test; Temporary GPT and
+scratch partition; Front sample write and comparison; Temporary ext4 creation
+and read-only check; Required temporary metadata cleanup; One full zero write
+with persistence.
+BLOCKED: H-DIAGNOSTIC-EVIDENCE: Required diagnostic evidence is incomplete: a
+command failed; core SMART fallback did not establish complete required
+evidence: Core SMART query reported an error or unresolved diagnostic. Missing
+required evidence prevents PASS.
+  Coverage:  No full-capacity pass selected
+  Temperature: off; reported values are still recorded
+
+Work-order check
+----------------
+  Order:     QO specifications and additional instructions reviewed.
+  Part:      Drive/carrier and compatibility match the order.
+  System:    This bench is allowed; SAN parts use their specified system.
+  Coverage:  All QO tests included; unavailable/skipped checks remain
+             outstanding.
+Are all these work-order checks complete [Yes / No (Enter)]: yes
+Work order confirmed for this procedure.
+Review: settings / edit / commands / plan / investigate / back
+
+Scoped continuation
+-------------------
+  Issue:     Required SMART evidence is missing; health cannot be verified.
+  Adds:      partition/filesystem test + cleanup; front sample write +
+             comparison; full zero write (2 GiB)
+  Result:    Missing health evidence still prevents PASS. Self-tests, discard
+             and removal stay blocked.
+  Target:    /dev/sdz | SIM-DIAGNOSTIC-COMMAND-GAP
+  Data:      Erases existing partitions and data on this drive.
+limited: keep original scope | ? help
+Continue with these changes [Yes / No (Enter)]: 

@@ -120,7 +120,11 @@ class WizardAnswers:
         self.edit = edit
 
     def __call__(self, prompt):
-        if prompt.startswith(('Device (', 'Does this model', 'Brand/OEM')):
+        if prompt.startswith('Quit this run'):
+            return 'yes'
+        if prompt.startswith('Does this model'):
+            return 'yes'
+        if prompt.startswith(('Device (', 'Brand/OEM')):
             return ''
         if prompt.startswith(('Save a log', 'Save diagnostic')):
             return 'no'
@@ -146,8 +150,17 @@ class WizardAnswers:
         if prompt.startswith('Display detail'):
             return 'normal'
         if prompt.startswith('After '):
-            return 'continue'
+            return ''
         raise RuntimeError('Unexpected actual wizard question: '+prompt)
+
+
+def launch_pty(args, slave, env):
+    # The slave was opened before the child session existed. Explicitly acquire
+    # it as the controlling terminal so the line discipline delivers real
+    # Ctrl+C/SIGINT instead of merely echoing ^C into an unowned PTY.
+    return subprocess.Popen(args, stdin=slave, stdout=slave, stderr=slave,
+        cwd=str(ROOT), env=env, close_fds=True, start_new_session=True,
+        preexec_fn=lambda: fcntl.ioctl(slave, termios.TIOCSCTTY, 0))
 
 
 def capture_case(name, case, runtime):
@@ -166,7 +179,7 @@ def capture_case(name, case, runtime):
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', ROWS, columns, 0, 0))
     env = dict(os.environ,TERM=term,COLUMNS=str(columns),LINES=str(ROWS),PYTHONIOENCODING='utf-8')
     env.pop('NO_COLOR',None)
-    process = subprocess.Popen(args,stdin=slave,stdout=slave,stderr=slave,cwd=str(ROOT),env=env,close_fds=True,start_new_session=True)
+    process = launch_pty(args, slave, env)
     os.close(slave)
     raw = bytearray()
     prompts, frames, events = [], [], []
@@ -203,7 +216,7 @@ def capture_case(name, case, runtime):
                         fcntl.ioctl(master,termios.TIOCSWINSZ,struct.pack('HHHH',ROWS,width,0,0))
                         events.append({'kind':'resize','byte_offset':len(raw),'columns':width,'rows':ROWS,'trigger':prompt})
                     last_handled=len(raw)
-                    os.write(master,(response+'\n').encode())
+                    os.write(master, (response if response in ('\x03', '\x04') else response + '\n').encode())
         code=process.wait(timeout=5)
     finally:
         os.close(master)
@@ -211,7 +224,8 @@ def capture_case(name, case, runtime):
             process.kill();process.wait(timeout=5)
     raw=bytes(raw)
     plain=old_gallery.printable_terminal(raw.decode('utf-8','backslashreplace'))
-    if 'Traceback' in plain or 'FINAL CONCLUSION' not in plain:
+    if 'Traceback' in plain or not ('FINAL CONCLUSION' in plain or
+            '\nResult\n' in plain and 'Why:' in plain and 'Next:' in plain):
         raise RuntimeError('Actual case did not produce a conclusion: %s exit%s\n%s' % (name,code,plain[-10000:]))
     if term=='dumb' and b'\x1b' in raw:raise RuntimeError('Dumb terminal received escape sequences')
     (DEST/(name+'.ansi.txt')).write_bytes(raw)

@@ -117,10 +117,12 @@ CASES = {
         "tests": ("test_qualification_083.WorkshopSafetyMatrix.test_diagnostic_routes_never_dispatch_active_commands",),
         "boundary": "The built-in USB fixture deliberately lacks passthrough. It proves safe restriction, not working telemetry on every bridge.",
     },
-    "hpe_restricted": {
+    "hpe_workshop_default": {
         "tests": ("test_evidence_07.EvidenceEndToEnd.test_hpe_qualifies_with_its_own_permitted_coverage",
-                  "test_admission_08.BoundedExceptionTests.test_hpe_payload_is_still_prohibited_after_layout_exception"),
-        "boundary": "The no-payload/no-discard rule is tested; actual approved metadata/read completion and intended-system acceptance require the bench.",
+                  "test_admission_08.BoundedExceptionTests.test_hpe_layout_exception_permits_samples_without_requiring_full_zero",
+                  "test_unified_085.UnifiedWorkshop085.test_hpe_full_zero_selection_is_optional_and_has_ordinary_comparison_rules",
+                  "test_unified_085.UnifiedWorkshop085.test_hpe_ssd_has_common_samples_read_and_explicit_discard"),
+        "boundary": "HPE defaults to verified samples, temporary metadata and full read; explicit HDD full-write and eligible SSD discard use ordinary approval. Physical completion and intended-system acceptance require the bench.",
     },
     "specialist": {
         "tests": ("test_evidence_07.EvidenceEndToEnd.test_native_8k_and_520_receive_diagnostics_without_any_mutating_commands",

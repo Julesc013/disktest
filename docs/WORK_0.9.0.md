@@ -4,15 +4,15 @@ Updated 4 December 2026 (AEDT). This file is the live recovery entry point. Read
 
 ## Current checkpoint
 
-- Stage: G1 correctness/control gate passed at the named core checkpoint; UI/recovery integration and launcher/installer qualification are in progress. Complete-suite output-density failure remains explicit.
-- Branch: dev. Baseline main/dev: bb5dda89f516231fb27edff3dd56f7c3e63a52c2.
+- Stage: interrupted-session recovery complete; final evidence/completion integration and candidate qualification in progress. Earlier failing receipts remain historical failures, not current-source passes.
+- Branch: dev. Recovered source before this checkpoint: 7f9641a (installer permission/path conflict correction). Remote dev was freshly inspected at 36a5e2dbfc8b2ce83bfd8880b9635af77c365214; main remains bb5dda89f516231fb27edff3dd56f7c3e63a52c2.
 - Candidate runtime: 0.9.0-rc.1; semantic prerelease identifies development/qualification source and does not imply an existing publication.
 - Baseline runtime: 0.8.5, SHA-256 61a7d7aa81a37c7b22acb08caec9528f7530038594e5dc3457b4ea46d7151109.
 - Authority: the repository owner requested the initial plan commit on dev, full 0.9 implementation with frequent detailed commits, testing, polish, merge and release when the applicable specification gates pass. Routine implementation and release steps within that scope do not need repeated confirmation. No physical target has been identified for this session.
 - Plan: [R3 master specification](0.9.0/planning/DiskTest-0.9.0-Master-Specification.md), [work packages](0.9.0/planning/R3-WORK-PACKAGES.md), [129 requirements](0.9.0/planning/requirements.csv).
-- Verification baseline: [fresh review](0.9.0/planning/FRESH-VERIFICATION.md). The existing full suite is 1,533 passed / 1 failed / 2 skipped; two native methods passed separately. Mixed-fault and process counterexamples are still unfixed.
+- Verification baseline: [fresh review](0.9.0/planning/FRESH-VERIFICATION.md) records the original defects. Those core counterexamples have subsequent named passing checks below. The last published development CI remains red at its own source; a final complete candidate run is still required.
 - Release route: a runtime change reaching main currently triggers automatic publication. Keep incomplete development on dev.
-- Next action: integrate the prepared UI and remaining recovery routes; resolve output-density failure, strict completion/provenance and settings migration. Finish report export, launcher trust/process fixes, interactive shell adoption, product-specific publication and exact-candidate qualification.
+- Next action: finish and integrate the preserved strict-completion/provenance patch and explicit saved-settings migration; complete actual capture generation and current requirement dispositions, then freeze and run the full candidate qualification and publication routes.
 
 ## Recovery procedure
 
@@ -29,26 +29,26 @@ A checkpoint cannot truthfully contain its own eventual commit SHA. Record its p
 
 | Increment | Status | Evidence / next boundary |
 | --- | --- | --- |
-| R3-01 | in progress; intentionally red | Mixed-fault/closure corpus: seven methods, 2 pass / 5 fail, 11 failing assertions/subtests, no errors/skips; see EVIDENCE-WORK.md and committed receipt. |
-| R3-02 | implemented; focused validation passed | 102 passing methods in source-bound receipt, including 11 remedy methods; native process/accounting gate remains open. |
-| R3-03 | implemented; native/affected checks passed | Explicit fio thread jobs and finite process admission; 375 affected methods plus focused native controls pass. Typed-stop/accounting remains R3-04. |
-| R3-04 | implemented; integrated gate pending | Typed guard IPC, exactly-one terminal accounting, worker-task custody and retained leader identity; focused 20 + local-I/O 21 preparation checks pass. |
+| R3-01 | completed regression corpus | Historical red receipts remain preserved; the named corrected corpus passed at G1. Rerun on the final integrated source. |
+| R3-02 | implemented; named G1 checks passed | Mixed-cause/closure corpus passed; final-source regression pending. |
+| R3-03 | implemented; named G1 checks passed | Explicit fio thread jobs, finite process admission, measured submission pause and native custody passed; final-source regression pending. |
+| R3-04 | implemented; named G1 checks passed | Typed guard IPC, exactly-one terminal accounting, worker-task custody and retained leader identity; final-source regression pending. |
 | R3-05 | implemented; integrated checks passed | Captured command/target/time identity, truthful cache replay and recovery links; pending full candidate rerun. |
 | R3-06 | implemented; integrated validation in progress | All optional routes use shared Auto/Ask/Stop admission and bounded allowance; 355 preparation methods pass, including the retained SCSI historical-counter negative control. |
-| R3-07 | in progress | Immutable canonical assessment/disposition API integrated; 33 focused methods pass. Remaining provenance/completion validation follows R3-05/06. |
-| R3-08 | pending | See work-package acceptance criteria |
-| R3-09 | pending | See work-package acceptance criteria |
-| R3-10 | pending | See work-package acceptance criteria |
-| R3-11 | pending | See work-package acceptance criteria |
-| R3-12 | pending | See work-package acceptance criteria |
+| R3-07 | integration in progress | Canonical assessment is integrated; preserved strict-completion patch has a red 508-method preparation receipt and must be repaired before integration. |
+| R3-08 | implementation present; requirement audit in progress | Common-procedure/policy/acceptance controls and effective settings need explicit final-source evidence mapping. |
+| R3-09 | implementation present; requirement audit in progress | Exact command/adapter/tool contracts preserved; conditional new adapters need explicit supported or disabled disposition. |
+| R3-10 | implemented; final-source checks pending | Shared bounded remedies/recovery routes integrated; retain execution witnesses and disqualifying controls. |
+| R3-11 | integration in progress | Identity/custody/session controls preserved; known-version saved-settings migration and unsupported-version rejection remain active. |
+| R3-12 | implemented; final-source checks pending | Optional canonical report export passed 16 real Python 3.8 preparation methods; exact candidate rerun pending. |
 | R3-13 | implemented; integration/qualification in progress | Six prepared UI increments integrated; 40 UI plus five active-observer methods pass after the merge. Final real captures and matrix remain pending. |
 | R3-14 | in progress | Exact commands, settings dependencies, target-session lifecycle and canonical result-first output integrated; readable-density correction and final captures remain pending. |
-| R3-15 | in progress | Advisory launcher and subreaper custody implemented; 12 focused checks pass. Shell hooks/adoption/PTY qualification remain pending. |
-| R3-16 | implemented; qualification in progress | Staged independent product installer, explicit hooks, preview/recovery/rollback; 22 installer plus seven companion methods pass. Interactive shell-provider qualification remains open. |
-| R3-17 | in progress | Original companion ZIP and 30 member bytes frozen; four integrity/negative-boundary tests pass. Product publication routing still pending. |
-| R3-18 | pending | See work-package acceptance criteria |
-| R3-19 | pending | See work-package acceptance criteria |
-| R3-20 | pending | See work-package acceptance criteria |
+| R3-15 | implemented; final-source checks pending | Trust/pidfd fixes and interactive adoption integrated; nine Bash/Zsh interaction methods passed after recovery. |
+| R3-16 | implemented; final-source checks pending | Independent transactions and permission/path edit conflicts integrated; all 30 installer methods passed after recovery. |
+| R3-17 | implemented; publication pending | Frozen ZIP and 30 original members, independent manifests and product publication routes implemented. |
+| R3-18 | qualification in progress | Native fio and real Python 3.8 recovered; final full interpreter/CLI/native/PTY/installer/profile/package matrix pending. |
+| R3-19 | in progress | Current guides, separate live requirement map, exact-source captures and final software receipt active; G5 remains external and unperformed. |
+| R3-20 | pending | Publish and verify exact candidate after G1–G4; no stable/latest promotion without required external qualification. |
 
 ## Gates
 
@@ -95,3 +95,11 @@ Candidate identity is now 0.9.0-rc.1, with release notes and explicit qualificat
 Integrated report export, explicit candidate/product publication, exact 0.8.5 profiling, compact readable output and launcher lexical-link/pidfd fixes. Actual Python 3.8.20 path in this workspace is review/runtime-python38/install/bin/python3.8; recorded interpreter hash ba84d383e752bbdd0bf6021e7f654a60d82730d84fd6b7d1209b6d7cf675d173. Runtime preparation reports 27 launcher +22 installer +9 actual PTY methods (each shell method uses Bash and Zsh) passed on both 3.8.20 and 3.12.16. Hook/adoption commit b86e32c01e62d13fd04cb17a949de1c4757ea726 is integrated. Permission-only rollback conflict handling is the next installer correction; strict completion/provenance and known-settings migration remain active core work.
 
 UI integration repair260258c is integrated: 198 focused methods passed in preparation, retaining exact default-No consent/signal boundaries and truthful read versus comparison facts. The earlier failed 1,689-method source-bound integration summary is preserved with all ten nonpassing methods; it is not a current candidate pass. Final source-bound captures, full matrix, CLI/native/profile/package receipts and publication remain pending.
+
+## Interrupted-session recovery, 4 December 2026
+
+The new integration checkout is `/workspace/scratch/5a88f8bffca5/disktest`. The previous worktrees remain intact under `/workspace/scratch/1bb0f35b12b0/`. Fresh remote inspection found dev at 36a5e2dbfc8b2ce83bfd8880b9635af77c365214. Its complete Git tree equals the previous local candidate-identity commit 0f4df38; the three subsequent unpublished commits were replayed onto that actual remote ancestry, preserving their changes. The outstanding installer correction 1567015 was integrated as 7f9641a. Root reran all 30 installer methods and nine interactive shell methods (each exercises Bash and Zsh) successfully under Python 3.12.16, with no skips.
+
+The evidence worktree's uncommitted strict-completion patch and red receipt were recovered rather than recreated. Its 508-method receipt reports 491 passed, nine failed and eight error methods with no skips. It is being repaired in that isolated worktree, including explicit supported-version migration. The four surviving capture-generator edits are being completed separately. Documentation audit is producing a live requirement-to-implementation/evidence map while preserving the original planning inventory.
+
+Git reads work directly; direct push lacks a configured Git credential in this environment. The authorized GitHub connector remains available for exact-tree commits with expected-head updates. Never treat a local commit as remotely durable until the remote ref and tree are verified. Existing helper receipts remain outside the repository, and the old worktrees are not reset or deleted.

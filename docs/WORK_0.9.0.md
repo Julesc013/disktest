@@ -33,17 +33,17 @@ A checkpoint cannot truthfully contain its own eventual commit SHA. Record its p
 | R3-03 | implemented; native/affected checks passed | Explicit fio thread jobs and finite process admission; 375 affected methods plus focused native controls pass. Typed-stop/accounting remains R3-04. |
 | R3-04 | implemented; integrated gate pending | Typed guard IPC, exactly-one terminal accounting, worker-task custody and retained leader identity; focused 20 + local-I/O 21 preparation checks pass. |
 | R3-05 | implemented; integrated checks passed | Captured command/target/time identity, truthful cache replay and recovery links; pending full candidate rerun. |
-| R3-06 | in progress | Shared reservation/controller implemented for optional NVMe and async read; 31 focused methods pass. Discovery/SMART/kernel/waits/investigation wiring remains pending. |
+| R3-06 | implemented; integrated validation in progress | All optional routes use shared Auto/Ask/Stop admission and bounded allowance; 355 preparation methods pass, including the retained SCSI historical-counter negative control. |
 | R3-07 | in progress | Immutable canonical assessment/disposition API integrated; 33 focused methods pass. Remaining provenance/completion validation follows R3-05/06. |
 | R3-08 | pending | See work-package acceptance criteria |
 | R3-09 | pending | See work-package acceptance criteria |
 | R3-10 | pending | See work-package acceptance criteria |
 | R3-11 | pending | See work-package acceptance criteria |
 | R3-12 | pending | See work-package acceptance criteria |
-| R3-13 | pending | See work-package acceptance criteria |
-| R3-14 | pending | See work-package acceptance criteria |
+| R3-13 | implemented; integration/qualification in progress | Six prepared UI increments integrated; 40 UI plus five active-observer methods pass after the merge. Final real captures and matrix remain pending. |
+| R3-14 | in progress | Exact commands, settings dependencies, target-session lifecycle and canonical result-first output integrated; readable-density correction and final captures remain pending. |
 | R3-15 | in progress | Advisory launcher and subreaper custody implemented; 12 focused checks pass. Shell hooks/adoption/PTY qualification remain pending. |
-| R3-16 | pending | See work-package acceptance criteria |
+| R3-16 | implemented; qualification in progress | Staged independent product installer, explicit hooks, preview/recovery/rollback; 22 installer plus seven companion methods pass. Interactive shell-provider qualification remains open. |
 | R3-17 | in progress | Original companion ZIP and 30 member bytes frozen; four integrity/negative-boundary tests pass. Product publication routing still pending. |
 | R3-18 | pending | See work-package acceptance criteria |
 | R3-19 | pending | See work-package acceptance criteria |
@@ -86,3 +86,5 @@ First complete combined run at remote 0a8ab9d6a70782a44150c9038ddf9b0e849f4777: 
 G1 checkpoint at remote 46c221091dc1e89c891c93ffa68a98cf641ab37f: all named mixed-cause, closure, process custody, observer-control, typed-stop and terminal-accounting methods passed with actual libaio native controls. The complete source-bound run executed 1,619 methods: 1,618 passed / one failed, zero errors/skips, unchanged inputs, 129.041 seconds recorded end-to-end. The only failure is readable transcript density (301 lines versus the inherited less-than-300 limit); this remains a G3 issue, not a whole-suite green claim. Source SHA-256 98f06d4a17e7e2e068c8956b81b62863fb0d476c08a7f5c7e3868a7d00f9aded. See receipts/core-g1-summary.json. New core changes still require regression checks.
 
 Installer transaction/product commits are published. Twenty-two installer and seven optional companion tests pass, including exact frozen installed members/archive, independent uninstall/rollback and real Bash/Zsh literal noninteractive forwarding. Launcher review found lexical-symlink elevated trust and numeric PID signal races; fixes and actual interactive adoption/cancellation are assigned to the runtime stream. No hardware or operator qualification was performed.
+
+UI integration from 386b4d9/f82fea7/0b9a905/eeb15c9/70fd1e9/a58d8dd and all-route recovery from 6f321acc4a61bfb3ff408862f2f9384b8297091a is complete. The one overlapping Runner insertion was resolved by retaining both observation_control and choose_pause_action; neither control path was discarded. Root validation: all five actual native active-observer methods pass (5.769 seconds), all 40 UI methods pass (9.377 seconds), no errors/skips. Optional report export and strict completion provenance remain active separate increments. The complete final suite/CI/capture/package gates have not yet been rerun on this source.

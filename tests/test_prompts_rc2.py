@@ -7,6 +7,7 @@ from unittest import mock
 
 from test_foundation import dc
 from test_ui_09 import QuestionPTY
+from test_workflow import execution
 
 
 class ShortPromptTests(unittest.TestCase):
@@ -66,6 +67,22 @@ class ShortPromptTests(unittest.TestCase):
         self.assertIn("Yes [y] | No [n] | Skip step [s]\nResume this run [No]:", text)
         self.assertNotIn("Other action:", text)
 
+    def test_invalid_retry_warns_without_repeating_the_menu_or_hidden_aliases(self):
+        stream = io.StringIO()
+        ui = dc.UI("never", stream, input_mode="line")
+        answers = iter(("banana", "no"))
+        prompts = []
+        with mock.patch.object(dc.sys, "stdin", io.StringIO()), \
+                mock.patch("builtins.input", side_effect=lambda prompt: prompts.append(prompt) or next(answers)):
+            answer = ui.question("Start this procedure", "no", ("yes", "no", "commands", "edit"),
+                                 actions=dc.UI.panel("", ("yes", "no")).actions)
+        self.assertEqual(answer, "no")
+        self.assertEqual(len(prompts), 2)
+        self.assertEqual(stream.getvalue().count("Yes [y] | No [n]"), 2)
+        self.assertIn("Choose a displayed option; ? for help.", stream.getvalue())
+        self.assertNotIn("commands", stream.getvalue())
+        self.assertNotIn("Choose yes", stream.getvalue())
+
 
 class KeyboardPromptTests(unittest.TestCase):
     def start(self, statements, **kwargs):
@@ -111,6 +128,57 @@ class KeyboardPromptTests(unittest.TestCase):
         process.send("\n")
         process.wait("COMMITTED no")
         process.wait("RESTORED True")
+
+
+class SummaryPresentationTests(unittest.TestCase):
+    def test_no_host_work_does_not_imply_a_zero_write_or_retained_host_coverage(self):
+        exe, _, _ = execution(profile="hdd")
+        exe.device.diagnostic_gap = True
+        for level in ("readable", "normal", "native", "debug"):
+            with self.subTest(level=level):
+                exe.ui.output = level
+                exe.ui.stream.seek(0)
+                exe.ui.stream.truncate()
+                exe.summary()
+                text = " ".join(exe.ui.stream.getvalue().split())
+                self.assertIn("not established; no host coverage credited", text)
+                self.assertIn("No host coverage was credited.", text)
+                self.assertNotIn("a zero write", text)
+                self.assertNotIn("Completed host coverage remains", text)
+                self.assertEqual(text.count("Full readback"), 1)
+                self.assertEqual(text.count("Procedure:"), 1)
+        self.assertEqual(exe.outcome.read_bytes, 0)
+        self.assertEqual(exe.outcome.written_bytes, 0)
+
+    def test_real_write_caveat_and_partial_change_warning_remain_without_duplication(self):
+        exe, _, _ = execution(profile="hdd")
+        exe.outcome.mutation_attempted = True
+        exe.outcome.partial_io_unknown = True
+        exe.outcome.written_bytes = 4096
+        exe.outcome.final_state = "incomplete operation: partial changes possible; no rollback"
+        exe.ui.output = "normal"
+        captured = []
+        original = exe.ui.result
+        def result(*args, **kwargs):
+            captured.extend(kwargs["facts"])
+            return original(*args, **kwargs)
+        with mock.patch.object(exe.ui, "result", side_effect=result):
+            exe.summary()
+        changes = dict(captured)["Changes"]
+        self.assertEqual(changes.count("partial changes possible"), 1)
+        self.assertEqual(changes.count("no rollback"), 1)
+        self.assertIn("unconfirmed bytes receive no coverage credit", changes)
+        self.assertIn("a zero write does not prove readback", dict(captured)["Full readback"])
+        self.assertEqual(exe.outcome.written_bytes, 4096)
+
+    def test_concise_summary_does_not_repeat_result_but_expanded_details_end_with_it(self):
+        exe, _, _ = execution(profile="hdd")
+        exe.ui.output = "readable"
+        with mock.patch.object(exe.ui, "result_footer") as footer:
+            exe.summary()
+            footer.assert_not_called()
+            exe.summary(details=True)
+            footer.assert_called_once()
 
 
 if __name__ == "__main__":

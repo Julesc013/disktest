@@ -4223,9 +4223,7 @@ class UI:
                 if alias in choices:
                     answer = alias
             if choices and answer.lower() not in choices:
-                self.text((("Use y or n; Enter means %s. ? for help." % default.title()) if len(choices) == 2 else
-                           "Choose %s; Enter means %s. ? for help." % (", ".join(choices), default.title())) if binary
-                          else "Choose %s; ? for help." % ", ".join(choices), role="warning")
+                self.text("Choose a displayed option; ? for help.", role="warning")
                 continue
             if choices:
                 answer = answer.lower()
@@ -12064,7 +12062,9 @@ def result_guidance(device, config, policy, outcome, command_result=None):
     elif device.transport == "usb" and policy.profile == "inventory":
         action = "Connect this physical drive through a supported direct SATA/SAS/NVMe bench path that exposes its identity, capacity and SMART, then repeat discovery. Preserve its contents until the new plan is reviewed."
     elif device.diagnostic_gap or DIAGNOSTIC_EXCEPTION in codes or "H-HEALTH-EVIDENCE" in codes:
-        action = "Check smartctl access and controller passthrough on this bench, then rerun discovery to obtain the missing health evidence. Completed host coverage remains recorded."
+        action = "Check smartctl access and controller passthrough on this bench, then rerun discovery to obtain the missing health evidence. "
+        action += ("Completed host coverage remains recorded." if any((outcome.read_bytes, outcome.written_bytes,
+                    outcome.compared_bytes, outcome.persisted_bytes)) else "No host coverage was credited.")
     elif "H-ENCRYPTED-LAYOUT" in codes:
         action = "Ask the data/work-order owner how this encrypted layout must be handled. Preserve it until that decision; the recorded read coverage does not qualify the omitted write tests."
     elif "H-INACTIVE-LAYOUT" in codes:
@@ -12092,7 +12092,9 @@ def readback_description(outcome, device, required_steps):
         return "COMPLETE — independent zero comparison"
     if outcome.read_bytes == device.size and device.size > 0:
         return "full logical read complete; original byte values were not compared"
-    if device.media == "hdd" and "compare" not in required_steps:
+    if not any((outcome.read_bytes, outcome.written_bytes, outcome.compared_bytes, outcome.persisted_bytes)):
+        return "not established; no host coverage credited"
+    if device.media == "hdd" and "compare" not in required_steps and outcome.written_bytes:
         return "not selected; a zero write does not prove readback"
     return "not established"
 
@@ -14092,7 +14094,9 @@ class Execution:
                             for key in assessment.required_missing) or "none in this assessed procedure"
         changes = out.final_state if out.mutation_attempted else "No host mutation attempted. " + out.final_state
         if out.partial_io_unknown:
-            changes += "; additional partial changes possible; no rollback or credit for unconfirmed bytes"
+            if "partial changes possible; no rollback" not in changes:
+                changes += "; additional partial changes possible; no rollback"
+            changes += "; unconfirmed bytes receive no coverage credit"
         facts = (("Procedure", plan_name(self.policy.profile, self.device, self.plan, self.required_steps)),
                  ("Activity", activity["native"]), ("Changes", changes),
                  ("Coverage", "%s unique bytes read; %s written; %s compared; %s persisted" %
@@ -14118,7 +14122,9 @@ class Execution:
             self.ui.text("Logical-address coverage does not certify future reliability, inaccessible media or sanitization.", role="secondary")
         else:
             self._summary_details(assessment)
-        self.ui.result_footer(result, next_action, role=role)
+            # Expanded evidence may scroll the initial decision away. The
+            # concise view already keeps Result and Next with its short facts.
+            self.ui.result_footer(result, next_action, role=role)
 
     def _summary_details(self, assessment):
         """Render retained facts without creating observations or changing credit."""
@@ -14126,7 +14132,6 @@ class Execution:
         self.ui.section("Completed work")
         self.ui.field("Device", self.device.path + (" | SYNTHETIC SIMULATION" if self.runner.simulated else ""))
         self.ui.field("Identity", "%s | %s" % (self.device.model, self.device.serial or self.device.wwn or "unverified"), role="strong")
-        self.ui.field("Procedure", plan_name(self.policy.profile, self.device, self.plan, self.required_steps))
         if assessment.disposition == "transfer-diagnostics":
             route = routing_decision(self.device, self.base_config)
             catalog = platform_catalog(self.base_config)
@@ -14145,18 +14150,12 @@ class Execution:
         if out.peak_temperature is not None:
             self.ui.field("Temperature", "peak observed %.1fC across %s readings; %.1fs cooling wait" %
                           (out.peak_temperature, out.temperature_samples, self._cooldown_used))
-        if out.required_missing:
-            self.ui.field("Still required", "; ".join(OPERATION_BY_KEY[key].title if key in OPERATION_BY_KEY else key for key in out.required_missing), role="warning")
         self.ui.text("Verified coverage and condition", role="strong")
         self.ui.field("Full zero write", "COMPLETE — %s bytes; persistence barriers completed" % format(out.full_written_bytes, ",")
                       if out.full_written_bytes == self.device.size and self.device.size > 0 else "not completed" if "zero" in self.required_steps else "not required by this procedure")
         self.ui.field("Logical reads", "%s / %s unique bytes" % (format(out.read_bytes, ","), format(self.device.size, ",")))
-        self.ui.field("Full readback", readback_description(out, self.device, self.required_steps))
-        self.ui.field("Payload", "%s unique bytes written; %s compared; %s persisted" %
-                      (format(out.written_bytes, ","), format(out.compared_bytes, ","), format(out.persisted_bytes, ",")))
         tests = [key for key in ("short", "long") if key in out.completed]
         self.ui.field("Internal tests", ", ".join(tests) + " fresh completion verified" if tests else "no fresh successful completion credited")
-        self.ui.field("Final state", out.final_state)
         if out.final_health:
             self.ui.section("Health: before → after")
             health_rows = health_comparison_rows(self.baseline, out.final_health, self.ui.detailed)
@@ -14201,7 +14200,7 @@ class Execution:
         self.ui.field("Work order", "checked by operator; technical result and company acceptance remain distinct" if self.config.job_check == "yes" else "unconfirmed; no qualification authorization")
         log = getattr(self.ui, "log", None)
         self.ui.field("Evidence", ("%s | %s | %s" % (log.path, log.level, "FAILED / incomplete" if self.ui.log_failed or log.failed else "final synchronization pending"))
-                      if log is not None and log.active else "Logging off; save the terminal buffer if required")
+                      if log is not None and log.active else "File logging off; retained structured evidence can be saved explicitly")
         journal = getattr(self, "recovery_journal", None)
         if journal is not None and journal.enabled:
             self.ui.field("Recovery", "%s | settings only; fresh procedure approval required" % journal.path)

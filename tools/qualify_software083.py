@@ -83,6 +83,9 @@ def build_report(root, receipt, receipt_sha256):
             "Suite inputs changed during execution")
     require(receipt.get("source_sha256") == sha(root / "disktest.py"),
             "Runtime changed since suite execution")
+    support = {"install.py": sha(root / "install.py")} if (root / "install.py").is_file() else {}
+    require(receipt.get("support_source_hashes", {}) == support,
+            "Installer support changed or is not bound to suite execution")
     for field in ("failure_entries", "error_entries"):
         require(type(receipt.get(field)) is int and receipt[field] == 0,
                 "Suite has errors or failures: " + field)

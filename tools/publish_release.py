@@ -143,11 +143,15 @@ def unchanged_local(local):
                 digest(path.read_bytes()) == info["sha256"], "Publication file changed after preflight: " + name)
 
 
-def current_main(client, repository, commit):
-    value = client.api("repos/%s/git/ref/heads/main" % repository)
-    require(isinstance(value, dict) and value.get("ref") == "refs/heads/main" and
+def current_branch(client, repository, commit, branch):
+    value = client.api("repos/%s/git/ref/heads/%s" % (repository, branch))
+    require(isinstance(value, dict) and value.get("ref") == "refs/heads/" + branch and
             isinstance(value.get("object"), dict) and value["object"].get("type") == "commit" and
-            value["object"].get("sha") == commit, "Remote main no longer equals the validated commit")
+            value["object"].get("sha") == commit, "Remote " + branch + " no longer equals the validated commit")
+
+
+def current_main(client, repository, commit):
+    current_branch(client, repository, commit, "main")
 
 
 def latest_release(client, repository):
@@ -171,7 +175,7 @@ def remote_release(client, repository, local):
     require(isinstance(release, dict) and type(release.get("id")) is int and release["id"] > 0 and
             release.get("tag_name") == local["tag"] and release.get("name") == local["title"] and
             release.get("body") == local["body"] and release.get("target_commitish") == local["commit"] and
-            type(release.get("draft")) is bool and release.get("prerelease") is False,
+            type(release.get("draft")) is bool and release.get("prerelease") is local.get("prerelease", False),
             "Existing release metadata differs from the reviewed release")
     assets = release.get("assets")
     require(isinstance(assets, list) and all(isinstance(row, dict) for row in assets),
@@ -197,21 +201,48 @@ def remote_release(client, repository, local):
             "missing_assets": missing, "release_id": release["id"], "url": release.get("html_url")}
 
 
-def publish_current(repository, directory, commit, notes, publish=False, client=None, root=ROOT):
+def publish_current(repository, directory, commit, notes, publish=False, client=None, root=ROOT,
+                    source_branch="main", prerelease=False):
+    local = local_release(root, directory, commit, notes)
+    version = local["version"]
+    is_candidate = "-" in version.split("+", 1)[0]
+    require(type(prerelease) is bool and prerelease == is_candidate,
+            "Prerelease publication must agree with the runtime semantic version")
+    require(source_branch == ("release/disktest-" + version if prerelease else "main"),
+            "Stable releases require main; candidates require their exact product release branch")
+    local = dict(local, prerelease=prerelease, make_latest=not prerelease, product="disktest")
+    return publish_preflighted(repository, local, source_branch, publish, client)
+
+
+def publish_preflighted(repository, local, source_branch, publish=False, client=None):
+    """Shared immutable draft/asset transaction for already validated products."""
     require(isinstance(repository, str) and re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository),
             "Repository must use owner/name form")
-    local = local_release(root, directory, commit, notes)
+    if local.get("product", "disktest") == "disktest":
+        candidate = "-" in local["version"].split("+", 1)[0]
+        require(local["tag"] == "v" + local["version"] and
+                local.get("prerelease", False) is candidate and
+                local.get("make_latest", True) is (not candidate) and
+                source_branch == ("release/disktest-" + local["version"] if candidate else "main"),
+                "DiskTest product/version/source/latest route is inconsistent")
+    else:
+        require(local.get("product") == "lsblk-auto" and local["version"] == "2.0.0" and
+                local["tag"] == "adaptive-lsblk-v2.0.0" and
+                local.get("prerelease") is False and local.get("make_latest") is False and
+                source_branch == "release/adaptive-lsblk-2.0.0",
+                "Companion product/version/source/latest route is inconsistent")
+    commit = local["commit"]
     client = client or GitHubCLI()
     repo = client.api("repos/" + repository)
     access = verify_release_access(client, repository, repo, local["tag"], commit)
-    current_main(client, repository, commit)
+    current_branch(client, repository, commit, source_branch)
     latest = latest_release(client, repository)
     state = remote_release(client, repository, local)
     original_state = state["state"]
 
     def ready():
         unchanged_local(local)
-        current_main(client, repository, commit)
+        current_branch(client, repository, commit, source_branch)
         require(latest_release(client, repository) == latest,
                 "Latest release changed after preflight; stop and review")
 
@@ -228,9 +259,12 @@ def publish_current(repository, directory, commit, notes, publish=False, client=
                     "Created tag does not resolve to the validated commit")
         if state["state"] == "absent":
             ready()
-            client.command(["release", "create", local["tag"], "--repo", repository,
+            command = ["release", "create", local["tag"], "--repo", repository,
                             "--target", commit, "--verify-tag", "--draft", "--latest=false",
-                            "--title", local["title"], "--notes-file", local["notes"]["path"]])
+                            "--title", local["title"], "--notes-file", local["notes"]["path"]]
+            if local.get("prerelease", False):
+                command.append("--prerelease")
+            client.command(command)
             state = remote_release(client, repository, local)
             require(state["state"] == "draft", "New release was not created as a verified draft")
         require(state["state"] == "draft", "Release state changed during staging; rerun to verify it")
@@ -250,21 +284,24 @@ def publish_current(repository, directory, commit, notes, publish=False, client=
         require(state["state"] == "draft" and not state["missing_assets"],
                 "Only a complete verified draft can be published")
         client.command(["release", "edit", local["tag"], "--repo", repository,
-                        "--draft=false", "--latest=true"])
+                        "--draft=false", "--latest=" + ("true" if local.get("make_latest", True) else "false")])
         state = remote_release(client, repository, local)
         require(state["state"] == "published" and not state["missing_assets"],
                 "Published release did not verify")
-        require(latest_release(client, repository) == {"id": state["release_id"], "tag": local["tag"]},
-                "Published release is not the verified latest release")
+        expected_latest = {"id": state["release_id"], "tag": local["tag"]} if local.get("make_latest", True) else latest
+        require(latest_release(client, repository) == expected_latest,
+                "Published release changed the expected product/latest routing")
         action = "published_verified" if original_state == "absent" else "resumed_published_verified"
     elif state["state"] == "published":
         unchanged_local(local)
-        current_main(client, repository, commit)
+        current_branch(client, repository, commit, source_branch)
         state = remote_release(client, repository, local)
         require(state["state"] == "published", "Published release changed during verification")
     return {"schema_version": 1, "repository": repository, "version": local["version"],
             "tag": local["tag"], "commit": commit, "mode": "publish" if publish else "dry_run",
             "status": "passed" if publish else "dry_run", "action": action,
+            "source_branch": source_branch, "product": local.get("product", "disktest"),
+            "prerelease": local.get("prerelease", False), "make_latest": local.get("make_latest", True),
             "authorization": access,
             "release_id": state.get("release_id"), "url": state.get("url"),
             "previous_latest": latest, "missing_assets": state["missing_assets"],
@@ -278,13 +315,18 @@ def main(argv=None):
     parser.add_argument("--directory", type=Path, default=Path("dist"))
     parser.add_argument("--commit", required=True)
     parser.add_argument("--notes", required=True, type=Path)
+    parser.add_argument("--source-branch", default="main")
+    parser.add_argument("--prerelease", action="store_true", help="Publish an explicitly versioned candidate without changing latest")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--publish", action="store_true")
     mode.add_argument("--dry-run", action="store_true")
     parser.add_argument("--report-json", type=Path)
     args = parser.parse_args(argv)
     try:
-        report = publish_current(args.repo, args.directory, args.commit, args.notes, args.publish)
+        options = {"source_branch": args.source_branch, "prerelease": True} if args.prerelease else {}
+        if not args.prerelease and args.source_branch != "main":
+            options["source_branch"] = args.source_branch
+        report = publish_current(args.repo, args.directory, args.commit, args.notes, args.publish, **options)
         if args.report_json:
             args.report_json.parent.mkdir(parents=True, exist_ok=True)
             atomic_write(args.report_json, (json.dumps(report, indent=2) + "\n").encode("utf-8"))

@@ -220,6 +220,10 @@ def verify(root, suite_report=None):
         inputs = dict(report['test_source_hashes'])
         inputs.update(report['fixture_and_config_hashes'])
         inputs.update(report.get('tool_source_hashes', {}))
+        expected_support = {'install.py': digest(root / 'install.py')} if (root / 'install.py').is_file() else {}
+        require(report.get('support_source_hashes', {}) == expected_support,
+                'Supplied suite receipt binds the exact installed support source')
+        inputs.update(report.get('support_source_hashes', {}))
         inputs.update(report.get('document_hashes', {}))
         require(all((root / name).is_file() and digest(root / name) == expected
                     for name, expected in inputs.items()),

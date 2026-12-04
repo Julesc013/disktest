@@ -64,6 +64,7 @@ def expected_inputs(root):
     def hashes(paths):
         return {p.relative_to(root).as_posix(): digest(p) for p in sorted(paths)}
     return {"test_source_hashes": hashes(test_paths), "tool_source_hashes": hashes(tool_paths),
+            "support_source_hashes": hashes({root / "install.py"} if (root / "install.py").is_file() else set()),
             "fixture_and_config_hashes": hashes(fixture_paths),
             "document_hashes": hashes(document_paths)}
 

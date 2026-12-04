@@ -93,6 +93,7 @@ class TestMethodReceipts(unittest.TestCase):
     def test_revision_binds_release_tools_and_physical_template(self):
         inputs = receipts.revision()
         self.assertIn("tools/build_release.py", inputs)
+        self.assertIn("install.py", inputs)
         self.assertIn("tools/verify_release08.py", inputs)
         self.assertIn("docs/PHYSICAL_QUALIFICATION_TEMPLATE.json", inputs)
         self.assertTrue(all(len(value) == 64 for value in inputs.values()))
@@ -105,7 +106,7 @@ class ReleaseEvidenceGateTests(unittest.TestCase):
         self.root = Path(self.temporary.name)
         for name in ("tests/test_one.py", "tests/fixtures/record.json", "tools/tool.py",
                      "docs/PHYSICAL_QUALIFICATION_TEMPLATE.json", "policy.example.json",
-                     "preferences.example.json"):
+                     "preferences.example.json", "install.py"):
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("{}\n")
@@ -138,7 +139,7 @@ class ReleaseEvidenceGateTests(unittest.TestCase):
             self.validate(report)
 
     def test_removed_input_new_test_or_changed_tool_invalidates_receipt(self):
-        for field in ("test_source_hashes", "tool_source_hashes", "document_hashes", "fixture_and_config_hashes"):
+        for field in ("test_source_hashes", "tool_source_hashes", "support_source_hashes", "document_hashes", "fixture_and_config_hashes"):
             with self.subTest(field=field):
                 report = copy.deepcopy(self.report)
                 report[field] = {}

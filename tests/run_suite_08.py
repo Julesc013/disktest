@@ -94,6 +94,7 @@ class EvidenceTestResult(unittest.TextTestResult):
 
 def revision():
     paths = {ROOT / "disktest.py"}
+    paths.update(path for path in (ROOT / "install.py",) if path.is_file())
     paths.update((ROOT / "tests").rglob("*.py"))
     paths.update((ROOT / "tools").rglob("*.py"))
     paths.update(path for path in (ROOT / "tests" / "fixtures").rglob("*")
@@ -145,6 +146,8 @@ def main():
         "suite_successful": result.wasSuccessful(),
         "source_tests_and_fixtures_unchanged": unchanged,
         "source_sha256": before["disktest.py"],
+        "support_source_hashes": {name: digest for name, digest in before.items()
+                                  if name == "install.py"},
         "test_source_hashes": {name: digest for name, digest in before.items()
                                if name.startswith("tests/") and name.endswith(".py")},
         "tool_source_hashes": {name: digest for name, digest in before.items()

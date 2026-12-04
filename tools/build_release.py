@@ -15,7 +15,7 @@ import tempfile
 import zipfile
 
 
-ROOT_FILES = frozenset(("disktest.py", "README.md", "CONTRIBUTING.md", "CHANGELOG.md",
+ROOT_FILES = frozenset(("disktest.py", "install.py", "README.md", "CONTRIBUTING.md", "CHANGELOG.md",
                         "policy.example.json", "preferences.example.json"))
 PUBLIC_DIRS = frozenset(("docs", "tests", "tools"))
 EXCLUDED_PARTS = frozenset(("__pycache__", "evidence", "private", "raw_private",

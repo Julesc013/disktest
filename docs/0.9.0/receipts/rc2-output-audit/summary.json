@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "status": "passed",
+  "version": "0.9.0-rc.2",
+  "scope": "Supplementary local output audit: actual noninteractive CLI processes; all built-in synthetic scenarios at all four display modes; no native hardware or physical qualification",
+  "started_utc": "2026-12-04T11:43:44+00:00",
+  "finished_utc": "2026-12-04T11:44:07+00:00",
+  "source_tree_git_commit": "0c11302e5b3f078a3a1f39de3083af4147153bbe",
+  "source_sha256": "13d0681c807627d29d5c6b451ff1ba04b4b43f02c069164e7301db27922b4feb",
+  "canonical_harness_sha256": "457d305ec6f4e61a768a20f23370cab081782da6c7a2ec2041024deecfa225bb",
+  "audit_harness_sha256": "7403bc7a65bc6588a9f186922d2d42b2a24d6e93a0907a8ba2f0e785cf97975d",
+  "python_version": "3.12.16",
+  "scenario_count": 43,
+  "display_modes": [
+    "readable",
+    "normal",
+    "native",
+    "debug"
+  ],
+  "case_count": 172,
+  "canonical_exit_and_title_passed": 172,
+  "unchanged_detailed_canonical_checks_passed": 129,
+  "cross_mode_fact_comparisons_passed": 43,
+  "source_and_harnesses_unchanged": true,
+  "stderr_cases": 0,
+  "failed_final_checks": 0,
+  "final_receipt": {
+    "archive_path": "final/output-summary.json",
+    "bytes": 450512,
+    "sha256": "17623190c9d5def99a4fa2d827cf97b53fdb99da0580b7a83a8b098638d86583"
+  },
+  "archive": {
+    "file": "evidence.tar.gz",
+    "bytes": 1124837,
+    "sha256": "b5ba204c48a8ed779b79e7508d45fe56be913e406ed655f665693d889b19df9c",
+    "members": 354,
+    "uncompressed_member_bytes": 11454340
+  },
+  "provisional_run": {
+    "status": "failed",
+    "source_sha256": "f7c18cb85ec609cb0c393364f04cd10976aae6ff731a5e75a38e4eedeb695599",
+    "audit_harness_sha256": "9fd7abfe7448bf112b5a3ca7a9378e55e3c98b8fda34922c714f3f17b20ac5e9",
+    "cases": 172,
+    "canonical_exit_and_title_passed": 172,
+    "supplemental_assertion_failures": 8,
+    "reason": "Initial harness incorrectly required missing active work in completed diagnostics-only TRANSFER scopes; replaced with explicit diagnostic-only, zero-host, no-active-command and preservation-handoff assertions without changing canonical outcomes.",
+    "receipt_archive_path": "provisional/output-summary.json"
+  },
+  "qualification_limits": [
+    "No native hardware commands",
+    "No physical-device qualification",
+    "No unassisted operator qualification",
+    "All executions are noninteractive; separate PTY and gallery evidence cover interaction"
+  ]
+}

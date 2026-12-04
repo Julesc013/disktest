@@ -144,6 +144,28 @@ class ProcessContract090Tests(unittest.TestCase):
 
 
 class TerminalEvidence090Tests(unittest.TestCase):
+    def test_capture_finalization_failure_still_accounts_for_actual_terminal_status(self):
+        runner = fixture_runner()
+        finished = []
+        original = runner.command_finished
+        def terminal(result, provenance):
+            finished.append(result)
+            return original(result, provenance)
+        runner.command_finished = terminal
+        with mock.patch.object(dc.CommandOutputCapture, 'materialize', side_effect=ValueError('synthetic parser defect')):
+            with self.assertRaises(dc.SupervisionError) as caught:
+                runner.run([sys.executable, '-c', 'import sys; print("bounded-body"); sys.exit(7)'])
+        self.assertEqual(len(finished), 1)
+        result = caught.exception.command_result
+        self.assertIs(result, runner.last_result)
+        self.assertEqual(result.returncode, 7)
+        self.assertEqual(result.stdout, 'bounded-body\n')
+        self.assertTrue(result.truncated)
+        self.assertEqual(result.stop_kind, 'supervisor-error')
+        self.assertEqual(result.actor_state, 'terminated')
+        self.assertTrue(result.provenance.finished_utc)
+        self.assertEqual(runner.command_seconds, result.elapsed - result.pause_seconds)
+
     def test_target_causes_survive_local_worker_without_word_inference(self):
         fixtures = (
             ('identity-changed', lambda t: t.put(t.node / 'diskseq', 'replacement')),

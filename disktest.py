@@ -4897,7 +4897,24 @@ class Runner:
                 raise failure from original_failure
             raise SupervisionError('Command launch ended without a worker or result')
         elapsed = time.monotonic() - started
-        stdout, stderr, truncated, frames_omitted = capture.materialize()
+        try:
+            stdout, stderr, truncated, frames_omitted = capture.materialize()
+        except BaseException as exc:
+            if failure is not None:
+                secondary(exc, 'finalize-capture')
+            else:
+                retain_failure(exc if isinstance(exc, (KeyboardInterrupt, SystemExit)) else
+                    SupervisionError('Command capture finalization failed: ' + str(exc),
+                                     {'exception_type': type(exc).__name__}))
+            # Recover only already-bounded bytes; no final JSON frame or
+            # completed coverage is inferred after failed materialization.
+            try:
+                stdout = bytes(capture.buffers['stdout']).decode('utf-8', 'backslashreplace')
+                stderr = bytes(capture.buffers['stderr']).decode('utf-8', 'backslashreplace')
+            except Exception as recovery_error:
+                secondary(recovery_error, 'recover-capture')
+                stdout = stderr = ''
+            truncated, frames_omitted = True, 0
         result = CommandResult(argv, code, stdout, stderr, elapsed,
                                interrupted, timed_out, truncated, pause_seconds, skipped, ever_paused, frames_omitted)
         result.stalled = bool(stall_reason)
@@ -4930,7 +4947,7 @@ class Runner:
         # before this callback attempts its potentially failed output sink.
         try:
             self.command_finished(result, provenance)
-        except Exception as exc:
+        except BaseException as exc:
             if failure is not None:
                 secondary(exc, 'terminal-evidence-output')
             else:
@@ -4966,7 +4983,7 @@ class Runner:
                             'INFO' if code == 0 and not interrupted and not timed_out else 'WARN')
             else:
                 self.ui.record(self.ui._stamp() + ' Command ended: status=%s, elapsed=%.2fs%s\n' % (code, elapsed, suffix), 'debug')
-        except Exception as exc:
+        except BaseException as exc:
             retain_failure(exc)
             update_failure_result()
             emergency_notice(self.blocked_reason + '; terminal command evidence retained in memory')

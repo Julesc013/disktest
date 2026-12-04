@@ -277,11 +277,11 @@ class LoggingCLITests(unittest.TestCase):
         log = dc.EvidenceLog()
         log.discard()
         ui = dc.UI("never", io.StringIO(), log=log)
-        with mock.patch("builtins.input", side_effect=["11", "native", "12", "normal", "13", "plain", "0"]):
+        with mock.patch("builtins.input", side_effect=["3", "1", "native", "3", "4", "plain", "0", "0"]):
             dc.settings_menu(config, dc.simulated_device("sata-ssd"), ui)
         self.assertEqual(config.job_check, "yes")
         self.assertTrue(config.allow_destructive)
-        self.assertEqual((ui.output, log.level, ui.progress_mode), ("native", "normal", "plain"))
+        self.assertEqual((ui.output, log.level, ui.progress_mode), ("native", "debug", "plain"))
         self.assertFalse(log.active)
         self.assertEqual(list(self.base.iterdir()), [])
 

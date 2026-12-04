@@ -295,5 +295,70 @@ class ExactCommands(unittest.TestCase):
         self.assertEqual(shlex.split(command), ['sudo', 'python3', str(dc.Path(dc.__file__).resolve())] + args)
 
 
+class EffectiveSettings(unittest.TestCase):
+    def test_hpe_required_read_is_effective_and_cannot_be_disabled_by_ineffective_preference(self):
+        config = dc.Config(job_check='yes', allow_destructive=True, approved_plan_digest='kept')
+        device = dc.simulated_device('hpe-hdd')
+        out = io.StringIO()
+        ui = dc.UI('never', out)
+        row = next(row for row in dc.settings_rows(config, device, ui)['coverage'] if row.key == 'read')
+        self.assertFalse(row.editable)
+        self.assertEqual(row.preference, 'additional read off')
+        self.assertEqual(row.effective, 'Required by this procedure')
+        with mock.patch('builtins.input', side_effect=['1', '4', '0', '0']) as questions:
+            dc.settings_menu(config, device, ui)
+        self.assertFalse(any('Require an additional' in call.args[0] for call in questions.call_args_list))
+        self.assertEqual(config.approved_plan_digest, 'kept')
+        self.assertIn('No setting changed', out.getvalue())
+        self.assertTrue(next(step for step in dc.operation_states(device, config) if step.key == 'read').required)
+
+    def test_disabled_log_detail_does_not_edit_or_enable_recording(self):
+        config = dc.Config(log_level='debug')
+        log = dc.EvidenceLog()
+        log.discard()
+        ui = dc.UI('never', io.StringIO(), log=log)
+        with mock.patch.object(log, 'open') as open_log, mock.patch('builtins.input', side_effect=['3', '3', '0', '0']) as questions:
+            dc.settings_menu(config, dc.simulated_device('sata-ssd'), ui)
+        open_log.assert_not_called()
+        self.assertEqual(config.log_level, 'debug')
+        self.assertFalse(any(call.args[0].startswith('Log detail') for call in questions.call_args_list))
+        self.assertIn('inactive (recording off)', ui.stream.getvalue())
+
+    def test_rows_are_consecutive_snapshot_choices_without_an_hdd_discard_alias(self):
+        device, config = dc.simulated_device('sata-hdd'), dc.Config()
+        ui = dc.UI('never', io.StringIO())
+        rows = dc.settings_rows(config, device, ui)['coverage']
+        self.assertEqual([row.key for row in rows], ['self_test', 'sample_bytes', 'scratch_bytes', 'read', 'steps'])
+        with mock.patch('builtins.input', side_effect=['1', '6', '0', '0']) as questions, \
+                mock.patch.object(dc, 'edit_boolean_setting') as edit:
+            dc.settings_menu(config, device, ui)
+        edit.assert_not_called()
+        self.assertFalse(config.discard)
+        self.assertEqual(len(questions.call_args_list), 4)
+
+    def test_parent_context_and_changed_history_return_after_a_field_edit(self):
+        config, device = dc.Config(job_check='yes', approved_plan_digest='old'), dc.simulated_device('sata-hdd')
+        ui = dc.UI('never', io.StringIO())
+        with mock.patch('builtins.input', side_effect=['1', '2', '32MiB', '0', '0']):
+            dc.settings_menu(config, device, ui)
+        output = ui.stream.getvalue()
+        change = output.index('Changed Maximum bytes per verified sample')
+        self.assertIn('Options > Test coverage', output[change:])
+        self.assertIn('Back to Options', output[change:])
+        self.assertEqual(config.job_check, 'unknown')
+        self.assertEqual(config.approved_plan_digest, '')
+
+    def test_presentation_choices_preserve_approval_and_never_call_a_probe(self):
+        config = dc.Config(job_check='yes', allow_destructive=True, approved_plan_digest='kept')
+        ui = dc.UI('never', io.StringIO())
+        with mock.patch.object(dc.Probe, 'discover') as discover, \
+                mock.patch('builtins.input', side_effect=['3', '6', 'line', '5', 'never', '0', '0']):
+            dc.settings_menu(config, dc.simulated_device('sata-ssd'), ui)
+        discover.assert_not_called()
+        self.assertEqual((config.input_mode, ui.input_mode), ('line', 'line'))
+        self.assertEqual(config.approved_plan_digest, 'kept')
+        self.assertTrue(config.allow_destructive)
+
+
 if __name__ == '__main__':
     unittest.main()

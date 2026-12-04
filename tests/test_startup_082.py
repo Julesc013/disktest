@@ -38,26 +38,24 @@ class StartupTests(unittest.TestCase):
         original = copy.deepcopy(config)
         config, output, prompts = self.menu([""], config)
         self.assertEqual(config, original)
-        self.assertEqual(prompts, ["Setting [0]: "])
-        self.assertRegex(output, r"0\s+Return to plan\s+Enter")
+        self.assertEqual(prompts, ["Option group [0]: "])
+        self.assertRegex(output, r"0\s+Back to Review\s+Enter")
         self.assertNotIn("8 Return", output)
 
-    def test_group_headings_are_not_numbered_and_menu_fits_80_by_24(self):
+    def test_three_group_actions_are_visible_and_menu_fits_80_by_24(self):
         for scenario in ("sata-hdd", "sata-ssd", "hpe-hdd", "hpe-unknown-defects", "hpe-ssd"):
             with self.subTest(scenario=scenario):
                 _, output, prompts = self.menu(["0"], scenario=scenario)
-                expected = [str(n) for n in range(1, 14)
-                            if n != 5 or scenario in ("sata-ssd", "hpe-unknown-defects", "hpe-ssd")] + ["0"]
+                expected = ["1", "2", "3", "0"]
                 self.assertEqual(re.findall(r"^\s+(\d+)\s+", output, re.M), expected)
-                self.assertEqual("Final SSD discard" in output, scenario in ("sata-ssd", "hpe-unknown-defects", "hpe-ssd"))
-                for heading in ("TEST COVERAGE", "RUN CONTROLS", "OUTPUT"):
-                    self.assertIn("\n" + heading + "\n", output)
+                for heading in ("Test coverage", "Run behaviour", "Display and recording", "Advanced"):
+                    self.assertIn(heading, output)
                 self.assertLessEqual(len(output.splitlines()) + len(prompts), 24)
 
     def test_coverage_change_requires_a_fresh_order_check_and_start_approval(self):
         config = dc.Config(job_check="yes", allow_destructive=True,
                            approved_plan_digest="existing-approval")
-        config, output, _ = self.menu(["2", "32MiB", "0"], config)
+        config, output, _ = self.menu(["1", "2", "32MiB", "0", "0"], config)
         self.assertEqual(config.sample_bytes, 32 * dc.MIB)
         self.assertEqual(config.job_check, "unknown")
         self.assertFalse(config.allow_destructive)
@@ -67,15 +65,16 @@ class StartupTests(unittest.TestCase):
     def test_presentation_change_preserves_the_same_confirmed_procedure(self):
         config = dc.Config(job_check="yes", allow_destructive=True,
                            approved_plan_digest="existing-approval")
-        config, _, _ = self.menu(["11", "readable", "0"], config)
+        config, _, _ = self.menu(["3", "1", "readable", "0", "0"], config)
         self.assertEqual(config.audit_output, "readable")
         self.assertEqual(config.job_check, "yes")
         self.assertTrue(config.allow_destructive)
 
     def test_hdd_cannot_enable_ssd_discard_from_the_menu(self):
-        config, output, _ = self.menu(["5", "0"])
+        config, output, _ = self.menu(["1", "6", "0", "0"])
         self.assertFalse(config.discard)
-        self.assertIn("requires an eligible SSD", output)
+        self.assertIn("Choose 0, 1, 2, 3, 4, 5", output)
+        self.assertNotIn("Final SSD discard", output)
 
     def test_menu_wraps_to_terminal_cells_with_or_without_colour(self):
         for width in (20, 40, 80):

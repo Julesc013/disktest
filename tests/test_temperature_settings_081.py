@@ -123,32 +123,32 @@ class TemperatureEditorTests(unittest.TestCase):
         return returned, stream.getvalue(), [call.args[0] for call in question.call_args_list]
 
     def test_menu_14_turns_off_without_asking_for_a_cooling_budget(self):
-        config, output, prompts = self.edit(["10", "off", "0"], max_temperature=65)
+        config, output, prompts = self.edit(["2", "4", "off", "0", "0"], max_temperature=65)
         self.assertEqual(config.max_temperature, 0)
-        self.assertRegex(output, r"10\s+Temperature safeguards")
+        self.assertRegex(output, r"4\s+Temperature safeguards")
         self.assertTrue(any(prompt.startswith("Temperature safeguards") for prompt in prompts))
         self.assertFalse(any("cooling budget" in prompt.lower() for prompt in prompts))
         self.assertFalse(any("Self-test polling" in prompt for prompt in prompts))
 
     def test_enter_accepts_default_off_without_extra_questions(self):
-        config, output, prompts = self.edit(["10", "", "0"])
+        config, output, prompts = self.edit(["2", "4", "", "0", "0"])
         self.assertEqual(config.max_temperature, 0)
         temperature = [prompt for prompt in prompts if prompt.startswith("Temperature safeguards")]
         self.assertEqual(len(temperature), 1)
         self.assertIn("[off]", temperature[0])
-        self.assertEqual(len(prompts), 3)
+        self.assertEqual(len(prompts), 5)
 
     def test_auto_and_celsius_ask_for_a_configurable_cooling_budget(self):
         for text, expected in (("auto", None), ("65", 65.0)):
             with self.subTest(text=text):
-                config, output, prompts = self.edit(["10", text, "120", "0"])
+                config, output, prompts = self.edit(["2", "4", text, "120", "0", "0"])
                 self.assertEqual(config.max_temperature, expected)
                 self.assertEqual(config.cooldown_seconds, 120)
                 self.assertEqual(sum("cooling budget" in prompt.lower() for prompt in prompts), 1)
 
     def test_negative_nonfinite_and_invalid_settings_reprompt_locally(self):
-        config, output, prompts = self.edit(["10", "-1", "garbage", "nan", "65",
-                                             "-1", "nan", "45", "0"])
+        config, output, prompts = self.edit(["2", "4", "-1", "garbage", "nan", "65",
+                                             "-1", "nan", "45", "0", "0"])
         self.assertEqual(config.max_temperature, 65)
         self.assertEqual(config.cooldown_seconds, 45)
         self.assertEqual(sum(prompt.startswith("Temperature safeguards") for prompt in prompts), 4)

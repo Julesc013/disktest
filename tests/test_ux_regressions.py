@@ -185,7 +185,7 @@ class TranscriptUX(unittest.TestCase):
         ui = dc.UI('never', out)
         config = dc.Config()
         dev = dc.simulated_device('sata-ssd')
-        with mock.patch('builtins.input', side_effect=['5', 'what does this do???', '', '0']):
+        with mock.patch('builtins.input', side_effect=['1', '5', 'what does this do???', '', '0', '0']):
             dc.settings_menu(config, dev, ui)
         self.assertFalse(config.discard)
         self.assertIn('not a verification test or secure erase', ' '.join(out.getvalue().split()))
@@ -194,7 +194,7 @@ class TranscriptUX(unittest.TestCase):
         out = io.StringIO()
         ui = dc.UI('never', out)
         config = dc.Config()
-        with mock.patch('builtins.input', side_effect=['3', '1MiB', '64MiB', '0']):
+        with mock.patch('builtins.input', side_effect=['1', '3', '1MiB', '64MiB', '0', '0']):
             dc.settings_menu(config, dc.simulated_device('sata-ssd'), ui)
         self.assertEqual(config.scratch_bytes, 64 * dc.MIB)
         self.assertFalse(config.discard)
@@ -204,10 +204,10 @@ class TranscriptUX(unittest.TestCase):
         out = io.StringIO()
         ui = dc.UI('never', out)
         config = dc.Config()
-        with mock.patch('builtins.input', side_effect=['5', '0']):
+        with mock.patch('builtins.input', side_effect=['1', '6', '0', '0']):
             dc.settings_menu(config, dc.simulated_device('hpe-hdd'), ui)
         self.assertFalse(config.discard)
-        self.assertIn('No setting changed', ' '.join(out.getvalue().split()))
+        self.assertIn('Choose 0, 1, 2, 3, 4, 5', ' '.join(out.getvalue().split()))
 
     def test_explicitly_unsupported_optional_selftest_never_runs_or_fails_the_drive(self):
         code, output, prompts, runners = invoke(['--simulate', 'nvme-legacy-dell', '--job-checked', '--brand', 'Dell', '--self-test', 'both', '--allow-destructive', '--yes', '--color', 'never'])

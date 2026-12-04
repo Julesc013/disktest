@@ -3640,7 +3640,7 @@ class UI:
         return ControlInput(self, self.panel(label, choices, default, escape), fd, self.keyboard_available)
 
     def question(self, label, default="", choices=None, hint="", validator=None, help_text="", show_choices=True, back_value=None,
-                 quit_on_no=False, _quit_confirmation=False, escape_value=None, aliases=None, actions=None):
+                 quit_on_no=False, _quit_confirmation=False, escape_value=None, aliases=None, actions=None, focus=None):
         self._begin_output()
         if hint:
             self.text(hint)
@@ -3704,6 +3704,10 @@ class UI:
                         answer = input(rendered_prompt).strip()
                     else:
                         with control:
+                            keys = [item.key for item in control.panel.actions]
+                            if focus in keys and control.keyboard and not binary:
+                                control.focus = keys.index(focus)
+                                control.render()
                             answer = control.read().strip()
                 finally:
                     if previous_interrupt is not None:
@@ -10064,6 +10068,9 @@ def edit_setting(config, name, device, ui):
     """Validate a candidate before publishing it to the active configuration."""
     spec = SETTING_BY_NAME[name]
     default = setting_display(config, name)
+    previous_scope = job_scope(config)
+    previous_plan = plan_fingerprint(device, config)
+    previous_value = getattr(config, name)
     if name not in ("max_temperature", "selftest_timeout"):
         default = str(getattr(config, name))
     elif name == "selftest_timeout" and config.selftest_timeout:
@@ -10092,22 +10099,37 @@ def edit_setting(config, name, device, ui):
         ui.color_mode = config.color
     elif name == "input_mode":
         ui.input_mode = config.input_mode
+    if previous_value != value:
+        ui.text("Changed %s: %s → %s." % (spec.menu_label or spec.label, default, setting_display(config, name)), role="strong")
+        invalidate_edited_approval(config, device, previous_scope, previous_plan, ui)
     return True
 
 
-def settings_submenu(config, device, ui, title, names):
+def invalidate_edited_approval(config, device, previous_scope, previous_plan, ui):
+    """A setting edit may invalidate authority; it can never grant authority."""
+    if plan_fingerprint(device, config) != previous_plan:
+        config.allow_destructive = False
+        config.approved_plan_digest = ""
+    if job_scope(config) != previous_scope:
+        config.job_check = "unknown"
+        ui.text("Procedure changed. Review the updated plan and work-order checks before starting.", role="warning")
+
+
+def settings_submenu(config, device, ui, title, names, parent_label="Options"):
     """Edit one advanced field at a time; Enter always returns one level."""
+    focused = "0"
     while True:
         ui.section(title)
         for index, name in enumerate(names, 1):
             spec = SETTING_BY_NAME[name]
             ui.menu_item(index, spec.menu_label or spec.label, setting_display(config, name))
-        ui.menu_item(0, "Return to settings", "Enter")
+        ui.menu_item(0, "Back to " + parent_label, "Enter")
         choice = ui.question("Advanced setting", "0", tuple(str(n) for n in range(len(names) + 1)),
-            show_choices=False, back_value="0", help_text="Choose one field; ? at its question explains it. 0, Enter or back returns to optional settings. No workload starts here.")
+            show_choices=False, back_value="0", focus=focused, help_text="Choose one field; ? at its question explains it. 0, Enter or Back returns one level to " + parent_label + ". No workload starts here.")
         if choice == "0":
             return
         edit_setting(config, names[int(choice) - 1], device, ui)
+        focused = choice
 
 
 def edit_boolean_setting(config, name, label, ui, hint="", help_text=""):
@@ -10118,7 +10140,10 @@ def edit_boolean_setting(config, name, label, ui, hint="", help_text=""):
     except Back:
         ui.text("Setting unchanged.", role="secondary")
         return False
+    old = getattr(config, name)
     setattr(config, name, answer == "yes")
+    if old != getattr(config, name):
+        ui.text("Changed %s: %s → %s." % (label, "on" if old else "off", "on" if answer == "yes" else "off"), role="strong")
     return True
 
 
@@ -10219,11 +10244,12 @@ def parse_step_parameter(value):
         raise argparse.ArgumentTypeError(str(exc))
 
 
-def edit_steps(config, device, ui):
+def edit_steps(config, device, ui, parent_label="Review"):
     before = job_scope(config)
+    focused = "0"
     while True:
         policy = derive_policy(device, config)
-        ui.section("Edit procedure steps")
+        ui.section(parent_label + " > Individual steps")
         rows = operation_states(device, config, policy)
         if policy.profile == "inventory":
             ui.text("The target currently permits diagnostic collection only. Resolve the displayed restriction; step settings cannot override it.")
@@ -10232,14 +10258,15 @@ def edit_steps(config, device, ui):
             reason = row.reason if row.state in ("UNSUPPORTED", "PROHIBITED") or row.reason.startswith("requires") else ""
             ui.operation(index, row.state, row.title, row.required, reason)
         ui.text("* Required evidence. Turning a required test off leaves HOLD INCOMPLETE.", role="warning")
-        ui.menu_item(0, "Return to plan", "Enter")
+        ui.menu_item(0, "Back to " + parent_label, "Enter")
         choice = ui.question("Step number, or done", "0", tuple(str(n) for n in range(len(rows) + 1)) + ("done",),
-            show_choices=False, back_value="0", help_text="Choose a numbered operation to edit its selection and parameters. 0, Enter, back or done returns to the plan. Required evidence stays required when a stage is omitted.")
+            show_choices=False, back_value="0", focus=focused, help_text="Choose a numbered operation to edit its selection and parameters. 0, Enter, Back or done returns to " + parent_label + ". Required evidence stays required when a stage is omitted.")
         if choice in ("0", "done"):
             if before != job_scope(config):
                 config.job_check, config.allow_destructive, config.approved_plan_digest = "unknown", False, ""
             return config
         row = rows[int(choice) - 1]
+        focused = choice
         spec = OPERATION_BY_KEY[row.key]
         if row.key == "remove":
             ui.text("Removal requires --remove scsi, --slot and --hotplug-confirmed before plan review. It cannot be enabled as an unbound step.")
@@ -10257,7 +10284,10 @@ def edit_steps(config, device, ui):
             except Back:
                 ui.text("Step selection unchanged.", role="secondary")
                 continue
+            old_state = config.step_overrides.get(row.key, "auto")
             config.step_overrides[row.key] = state
+            if old_state != state:
+                ui.text("Changed %s selection: %s → %s; required evidence is retained." % (row.key, old_state, state), role="strong")
             if row.key == "discard":
                 config.discard = state == "on" if state != "auto" else config.discard
         if spec.parameters:
@@ -10280,107 +10310,180 @@ def edit_steps(config, device, ui):
                     ui.text("Step parameter unchanged.", role="secondary")
                     continue
                 config.step_parameters.setdefault(row.key, {})[name] = value
+                if value != current:
+                    ui.text("Changed %s.%s: %s → %s." % (row.key, name, current, value), role="strong")
         validate_config(config, device)
 
 
+@dataclass(frozen=True)
+class UISetting:
+    """A preference beside its evaluated effect and dependency, not authority."""
+    key: str
+    label: str
+    preference: str
+    effective: str
+    reason: str = ""
+    editable: bool = True
+
+
 def settings_rows(config, device, ui):
-    """Current display values; permission still comes from the evaluated plan."""
-    profile = derive_policy(device, config).profile
-    selected = {row.key for row in operation_states(device, config) if row.state == "ON"}
+    """Project the existing policy/operation states into three visible groups."""
+    policy = derive_policy(device, config)
+    states = {row.key: row for row in operation_states(device, config, policy)}
+    selected = {key for key, row in states.items() if row.state == "ON"}
     read_settings = step_config(config, "read")
-    coverage = ("read %s; compare %s" % ("on" if "read" in selected else "off",
-                "on" if "compare" in selected else "off") if device.media != "ssd" else
-                "engine %s; depth %s" % (read_settings.read_engine, read_settings.read_depth or "auto"))
-    return (
-        ("TEST COVERAGE", (
-            (1, "Self-tests", config.self_test),
-            (2, "Verified sample size", readable_bytes(config.sample_bytes)),
-            (3, "Temporary partition", readable_bytes(config.scratch_bytes)),
-            (4, "Full-read performance" if device.media == "ssd" else "Additional full reads", coverage)) +
-            (((5, "Final SSD discard", "on" if "discard" in selected else "off"),)
-             if profile == "ssd" else ()) +
-            ((6, "Individual steps", "edit selections and parameters"),)),
-        ("RUN CONTROLS", (
-            (7, "Pause after stages", "on" if config.step else "off"),
-            (8, "Timing / deadlines", "adjust waits and intervals"),
-            (9, "Automatic investigation", config.recovery),
-            (10, "Temperature safeguards", temperature_setting(config)))),
-        ("OUTPUT", (
-            (11, "Display detail", config.audit_output),
-            (12, "Log detail", config.log_level + ("; logging off" if not ui.log or not ui.log.active else "")),
-            (13, "Progress display", config.progress))))
+    without_read_preference = dataclasses.replace(config, full_read_required=False)
+    base_required = set(derive_policy(device, without_read_preference).required_keys)
+    fixed_read = device.media != "ssd" and "read" in base_required
+    read_effective = ("Required by this procedure" if fixed_read else
+        "read %s; compare %s" % ("on" if "read" in selected else "off", "on" if "compare" in selected else "off"))
+    if device.media == "ssd":
+        read_effective = "required read; engine %s; depth %s" % (read_settings.read_engine, read_settings.read_depth or "auto")
+    tests = ", ".join(key + (" conditional" if states[key].condition else " selected")
+                       for key in ("short", "long") if states[key].state == "ON") or "none currently available/selected"
+    coverage = [
+        UISetting("self_test", "Self-tests", config.self_test, tests),
+        UISetting("sample_bytes", "Verified sample size", readable_bytes(config.sample_bytes),
+                  readable_bytes(config.sample_bytes) + " maximum per sample", "Actual ranges are bounded by the evaluated device geometry."),
+        UISetting("scratch_bytes", "Temporary partition", readable_bytes(config.scratch_bytes),
+                  readable_bytes(config.scratch_bytes) + " maximum", "Existing partitions and data are still erased by metadata preparation."),
+        UISetting("read", "Full-read performance" if device.media == "ssd" else "Full reads / comparison",
+                  "additional read " + ("on" if config.full_read_required else "off"), read_effective,
+                  "The effective procedure requires this read. It is not an optional No toggle." if fixed_read else "", not fixed_read),
+    ]
+    if policy.profile == "ssd":
+        row = states["discard"]
+        coverage.append(UISetting("discard", "Final SSD discard", "on" if config.discard else "off",
+            "on" if row.state == "ON" else row.state.lower(), row.reason if row.state not in ("ON", "OFF") else "",
+            row.state not in ("PROHIBITED", "BLOCKED", "UNSUPPORTED")))
+    coverage.append(UISetting("steps", "Individual steps", "", "selections and parameters", "Omitting required work never removes the evidence requirement."))
+    active = bool(ui.log and ui.log.active)
+    return {
+        "coverage": tuple(coverage),
+        "behaviour": (
+            UISetting("step", "Pause after stages", "on" if config.step else "off", "on" if config.step else "off"),
+            UISetting("timing", "Timing / deadlines", "", "waits, polling and diagnostic limits"),
+            UISetting("recovery", "Automatic investigation", config.recovery, config.recovery),
+            UISetting("temperature", "Temperature safeguards", temperature_setting(config), temperature_setting(config))),
+        "display": (
+            UISetting("audit_output", "Display detail", config.audit_output, config.audit_output),
+            UISetting("recording", "Recording", "on" if active else "off", "on: " + ui.log.path if active else "off; no file is created by browsing"),
+            UISetting("log_level", "Log detail", config.log_level, config.log_level if active else "inactive (recording off)",
+                      "Enable recording before editing its detail. Current preference: " + config.log_level if not active else "", active),
+            UISetting("progress", "Progress display", config.progress, config.progress),
+            UISetting("color", "Terminal colour", config.color, config.color),
+            UISetting("input_mode", "Input mode", config.input_mode, config.input_mode)),
+    }
 
 
-def settings_menu(config, device, ui):
-    previous_scope = job_scope(config)
-    previous_plan = plan_fingerprint(device, config)
-    show_menu = True
+def enable_recording(config, device, ui, runner):
+    """Explicit late log creation, with the existing destination/target guards."""
+    if ui.log is not None and ui.log.active:
+        ui.field("Recording", ui.log.path)
+        ui.text("This target-bound file stays open until the session is finalized. Log detail can be changed separately.")
+        return
+    if runner is None:
+        ui.text("Recording can be enabled after this target's setup review; no file was created.")
+        return
+    ui.field("Target", "%s | %s | %s" % (device.path, device.model, device.serial or device.wwn or "unverified"), role="strong")
+    ui.text("Enable recording from this point. Earlier discarded native output is unavailable; the new file will say so.")
+    old_log = ui.log
+    old_fields = (config.log_path, config.no_log, config.log_setup_done)
+    log = EvidenceLog(level=config.log_level)
+    ui.log = log
+    config.log_path, config.no_log, config.log_setup_done = "", False, False
+    try:
+        ui.record("Recording began after setup. Earlier discarded native output is unavailable.\n")
+        configure_logging(config, device, ui, runner)
+    except Back:
+        log.close()
+        ui.log = old_log
+        config.log_path, config.no_log, config.log_setup_done = old_fields
+        ui.text("Recording remains off; destination selection was cancelled.")
+        return
+    if old_log is not None:
+        old_log.close()
+    print_device_card(device, ui)
+
+
+def settings_group(config, device, ui, group, title, runner=None):
+    """Snapshot indices resolve only to the rows actually displayed here."""
+    parent = "Options > " + title
+    focused_key = ""
     while True:
-        if show_menu:
-            ui.section("Optional test settings")
-            for heading, rows in settings_rows(config, device, ui):
-                ui.subheading(heading)
-                for row in rows:
-                    ui.menu_item(*row)
-            ui.text()
-            ui.menu_item(0, "Return to plan", "Enter")
-        choice = ui.question("Setting", "0", tuple(str(n) for n in range(14)) + ("menu",), show_choices=False,
-            back_value="0", help_text="Choose a numbered setting to edit it; group headings are not choices. 0, Enter or back returns to the plan. Type menu to display all settings again. Changes do not start a test; quit asks to stop.")
-        if choice == "menu":
-            show_menu = True
-            continue
+        rows = settings_rows(config, device, ui)[group]
+        ui.section(parent)
+        for index, row in enumerate(rows, 1):
+            ui.menu_item(index, row.label, row.effective + (" [not editable]" if not row.editable else ""))
+        ui.menu_item(0, "Back to Options", "Enter")
+        focus = next((str(index) for index, row in enumerate(rows, 1) if row.key == focused_key), "0")
+        choice = ui.question("Setting", "0", tuple(str(index) for index in range(len(rows) + 1)),
+            show_choices=False, back_value="0", focus=focus, help_text="Choose a visible row. 0, Enter or Back returns to Options. A disabled row explains its dependency; it cannot change required work.")
         if choice == "0":
-            if plan_fingerprint(device, config) != previous_plan:
-                config.allow_destructive = False
-                config.approved_plan_digest = ""
-            if job_scope(config) != previous_scope:
-                config.job_check = "unknown"
-                ui.text("Procedure changed. Review the updated plan and work-order checks before starting.", role="warning")
-            return config
-        simple = {"1": "self_test", "2": "sample_bytes", "3": "scratch_bytes",
-                  "9": "recovery", "11": "audit_output", "12": "log_level", "13": "progress"}
-        if choice in simple:
-            edit_setting(config, simple[choice], device, ui)
-        elif choice == "5":
-            if derive_policy(device, config).profile != "ssd":
-                ui.text("Final discard requires an eligible SSD procedure. No setting changed.")
-                show_menu = False
-                continue
+            return
+        row = rows[int(choice) - 1]
+        focused_key = row.key
+        if row.reason:
+            ui.text(row.reason, role="strong" if not row.editable else None)
+        if not row.editable:
+            ui.text("No setting changed.")
+            continue
+        previous_scope, previous_plan = job_scope(config), plan_fingerprint(device, config)
+        key = row.key
+        if key in SETTING_BY_NAME:
+            edit_setting(config, key, device, ui)
+        elif key == "recording":
+            enable_recording(config, device, ui, runner)
+        elif key == "discard":
             ui.text("Discard/TRIM tells an SSD that blocks are no longer needed. It is not a verification test or secure erase. Default off; if selected, it runs after verification under the current device and site requirements.")
             edit_boolean_setting(config, "discard", "Discard after testing", ui,
-                help_text="yes sends discard/TRIM after verification and releases the SSD blocks; previous contents are not retained. It is not another verification test or secure erase. Choose no to leave discard off.")
-        elif choice == "7":
+                help_text="yes sends discard/TRIM after verification and releases SSD blocks. It is not another verification test or secure erase. No leaves discard off.")
+        elif key == "step":
             edit_boolean_setting(config, "step", "Pause after every completed stage", ui)
-        elif choice == "8":
-            settings_submenu(config, device, ui, "Timing and diagnostic limits", (
-                "timeout", "selftest_timeout", "poll_seconds", "heartbeat",
-                "watch_seconds", "stall_seconds", "retries"))
-        elif choice == "6":
-            edit_steps(config, device, ui)
-        elif choice == "4":
+        elif key == "timing":
+            settings_submenu(config, device, ui, parent + " > Timing", (
+                "timeout", "selftest_timeout", "poll_seconds", "heartbeat", "watch_seconds", "stall_seconds", "retries"), parent)
+        elif key == "steps":
+            edit_steps(config, device, ui, parent)
+        elif key == "read":
             if device.media == "ssd":
-                settings_submenu(config, device, ui, "Full-read performance", ("read_engine", "read_depth"))
+                settings_submenu(config, device, ui, parent + " > Full-read performance", ("read_engine", "read_depth"), parent)
             else:
-                changed = edit_boolean_setting(config, "full_read_required", "Require a full logical read", ui,
-                    hint="HDD defaults to one full zero write. A full read adds another complete pass.")
-                if not changed:
-                    show_menu = False
-                    continue
-                if derive_policy(device, config).profile == "hdd":
+                changed = edit_boolean_setting(config, "full_read_required", "Require an additional full logical read", ui,
+                    hint="The current procedure's required work stays required. This preference can add a complete read pass.")
+                if changed and derive_policy(device, config).profile == "hdd":
                     edit_boolean_setting(config, "full_compare", "Add full zero readback/comparison", ui)
-        elif choice == "10":
+        elif key == "temperature":
             changed = edit_setting(config, "max_temperature", device, ui)
             if changed and config.max_temperature != 0:
                 edit_setting(config, "cooldown_seconds", device, ui)
         validate_config(config, device)
-        # Keep related advanced controls together, but do not append the entire
-        # unchanged root menu after every single scalar answer.
-        show_menu = choice in ("4", "6", "8")
-        if not show_menu:
-            row = next(row for _, rows in settings_rows(config, device, ui)
-                       for row in rows if str(row[0]) == choice)
-            ui.menu_item(*row)
-            ui.text("0 / Enter Return to plan  |  menu Show settings", role="secondary")
+        if key not in SETTING_BY_NAME:
+            invalidate_edited_approval(config, device, previous_scope, previous_plan, ui)
+
+
+def settings_menu(config, device, ui, runner=None):
+    """Three short groups and a visible Advanced view; no invisible indices."""
+    focused = "0"
+    while True:
+        ui.section("Options")
+        ui.menu_item(1, "Test coverage", "tests, ranges and required work")
+        ui.menu_item(2, "Run behaviour", "pauses, timing and investigation")
+        ui.menu_item(3, "Display and recording", "screen, input and optional evidence file")
+        ui.menu_item("a", "Advanced", "individual steps and parameters")
+        ui.menu_item(0, "Back to Review", "Enter")
+        choice = ui.question("Option group", "0", ("0", "1", "2", "3", "advanced"),
+            show_choices=False, back_value="0", focus=focused, aliases={"a": "advanced", "coverage": "1", "behaviour": "2", "display": "3"},
+            help_text="Open Test coverage, Run behaviour, or Display and recording. Advanced exposes per-step selections and parameters. 0, Enter or Back returns to the pending Review without approving it.")
+        if choice == "0":
+            return config
+        focused = choice
+        if choice == "advanced":
+            edit_steps(config, device, ui, "Options > Advanced")
+        else:
+            group, title = {"1": ("coverage", "Test coverage"), "2": ("behaviour", "Run behaviour"),
+                            "3": ("display", "Display and recording")}[choice]
+            settings_group(config, device, ui, group, title, runner)
 
 
 

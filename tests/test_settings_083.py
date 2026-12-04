@@ -92,17 +92,17 @@ class TransactionalEditorTests(unittest.TestCase):
         original = dc.Config(job_check="yes", allow_destructive=True,
                              approved_plan_digest="same-approval")
         expected = copy.deepcopy(original)
-        config, output, prompts = self.menu(["8", "", ""], original)
+        config, output, prompts = self.menu(["2", "2", "", "0", "0"], original)
         self.assertEqual(config, expected)
-        self.assertEqual(len(prompts), 3)
-        self.assertIn("Return to settings", output)
+        self.assertEqual(len(prompts), 5)
+        self.assertIn("Back to Options", output)
         self.assertFalse(any(prompt.startswith("Workload deadline") for prompt in prompts))
 
     def test_ssd_performance_opens_directly_without_toggling_required_read_coverage(self):
         original = dc.Config(job_check="yes")
         result, output, prompts = self.menu(
-            ["4", "1", "libaio", "2", "8", "0", "0"], original, "sata-ssd")
-        self.assertEqual(prompts[1], "Advanced setting [0]: ")
+            ["1", "4", "1", "libaio", "2", "8", "0", "0", "0"], original, "sata-ssd")
+        self.assertEqual(prompts[2], "Advanced setting [0]: ")
         self.assertFalse(any("Require a full logical read" in prompt for prompt in prompts))
         self.assertNotIn("HDD defaults", output)
         self.assertEqual((result.read_engine, result.read_depth), ("libaio", 8))
@@ -116,7 +116,7 @@ class TransactionalEditorTests(unittest.TestCase):
     def test_one_timing_edit_invalidates_start_but_preserves_work_order_scope(self):
         config = dc.Config(job_check="yes", allow_destructive=True,
                            approved_plan_digest="old-approval")
-        result, output, prompts = self.menu(["8", "5", "61", "2", "0", "0"], config)
+        result, output, prompts = self.menu(["2", "2", "5", "61", "2", "0", "0", "0"], config)
         self.assertEqual(result.watch_seconds, 2)
         self.assertEqual(result.job_check, "yes")
         self.assertFalse(result.allow_destructive)
@@ -141,30 +141,30 @@ class TransactionalEditorTests(unittest.TestCase):
         self.assertIn("Setting unchanged", stream.getvalue())
 
     def test_back_at_root_and_submenu_returns_one_level_without_selecting_a_device(self):
-        config, output, prompts = self.menu(["8", "back", "back"])
+        config, output, prompts = self.menu(["2", "2", "back", "back", "back"])
         self.assertEqual(config, dc.Config())
-        self.assertEqual(len(prompts), 3)
+        self.assertEqual(len(prompts), 5)
 
     def test_back_from_temperature_edit_does_not_ask_cooling_question(self):
-        config, _, prompts = self.menu(["10", "back", "0"], dc.Config(max_temperature=60))
+        config, _, prompts = self.menu(["2", "4", "back", "0", "0"], dc.Config(max_temperature=60))
         self.assertEqual(config.max_temperature, 60)
         self.assertFalse(any("cooling budget" in prompt.lower() for prompt in prompts))
 
     def test_interactive_choices_accept_case_without_weakening_cli_choices(self):
-        config, _, _ = self.menu(["11", "NATIVE", "0"])
+        config, _, _ = self.menu(["3", "1", "NATIVE", "0", "0"])
         self.assertEqual(config.audit_output, "native")
         with self.assertRaises(dc.CheckError):
             dc.setting_value("audit_output", "NATIVE")
 
     def test_back_from_binary_settings_cancels_only_the_current_field(self):
         for key, scenario, config in (("5", "sata-ssd", dc.Config(discard=True)),
-                ("7", "sata-hdd", dc.Config(step=True)),
+                ("1", "sata-hdd", dc.Config(step=True)),
                 ("4", "sata-hdd", dc.Config(full_read_required=True))):
             with self.subTest(key=key):
                 original = copy.deepcopy(config)
-                actual, _, prompts = self.menu([key, "back", "0"], config, scenario)
+                actual, _, prompts = self.menu(["2" if key == "1" else "1", key, "back", "0", "0"], config, scenario)
                 self.assertEqual(actual, original)
-                self.assertEqual(len(prompts), 3)
+                self.assertEqual(len(prompts), 5)
 
     def test_invalid_step_engine_depth_pair_is_reprompted_without_mutation(self):
         config = dc.Config(read_engine="psync", read_depth=1)
@@ -237,7 +237,7 @@ class ReviewJourneyTests(unittest.TestCase):
         self.assertEqual(output.count("Start this procedure [Yes / No (Enter)]"), 2)
 
     def test_changed_coverage_prints_new_plan_and_requires_new_order_check(self):
-        output = self.journey(["", "yes", "", "yes", "settings", "2", "32MiB", "0", "yes", "no"])
+        output = self.journey(["", "yes", "", "yes", "settings", "1", "2", "32MiB", "0", "0", "yes", "no"])
         self.assertEqual(output.count("Procedure for this drive"), 2)
         self.assertEqual(output.count("Are all these work-order checks complete"), 2)
 

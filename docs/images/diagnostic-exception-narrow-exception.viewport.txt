@@ -1,25 +1,25 @@
-and final acceptance remain unchanged.
-1 Review scoped exception | 0 Keep safe
-limited plan (Enter)
-Review a scoped exception [0]: 1
+  outstanding.
+Are all these work-order checks complete
+[Yes / No (Enter)]: yes
+Work order confirmed for this procedure.
+Review: settings / edit / commands /
+plan / investigate / back
 
-Scoped exceptions
------------------
-An exception permits only the stated
-work. It does not change disk facts,
-clear a defect or turn missing evidence
-into a PASS.
-1. BLOCKED H-DIAGNOSTIC-EVIDENCE
-    Required diagnostic evidence is
-    incomplete: current overall health
-    is unavailable
-  Permits:   Temporary GPT and scratch
-  partition; Front sample write and
-  comparison; Temporary ext4 creation
-  and read-only check; Required
-  temporary metadata cleanup; One full
-  zero write with persistence; Tail
-  sample write and comparison
-   0  Return to plan: Enter
-Choices: 1 / 0 / done / back
-Exception number, or 0 to return [0]: 
+Scoped continuation
+-------------------
+  Issue:     Required SMART evidence is
+  missing; health cannot be verified.
+  Adds:      partition/filesystem test +
+  cleanup; front sample write +
+  comparison; full zero write (2 GiB)
+  Omits:     full logical read
+  Result:    Missing health evidence
+  still prevents PASS. Self-tests,
+  discard and removal stay blocked.
+  Target:    /dev/sdz |
+  SIM-DIAGNOSTIC-GAP
+  Data:      Erases existing partitions
+  and data on this drive.
+limited: keep original scope | ? help
+Continue with these changes
+[Yes / No (Enter)]: 

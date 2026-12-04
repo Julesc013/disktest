@@ -1,6 +1,3 @@
-  Steps:     2 complete / 8 planned | elapsed 0.0s
-  Native time: 0.0s active; 0.0s paused (including discovery commands)
-  Temperature guard: off — temperatures recorded; no thermal pauses/stops
   Temperature: peak observed 32.0C across 5 readings; 0.0s cooling wait
   Still required: Temporary ext4 creation and read-only check; Front sample
                   write and comparison; Final health, coverage and conclusion;
@@ -19,32 +16,35 @@ Verified coverage and condition
 
 Stage results
 -------------
-COMPLETE baseline 0.0s Initial identity and health evidence
-COMPLETE short 0.0s Short internal self-test
 STOPPED prepare 0.0s Temporary GPT and scratch partition
 NOT RUN front 0.0s Front sample write and comparison
 NOT RUN filesystem 0.0s Temporary ext4 creation and read-only check
 NOT RUN teardown 0.0s Required temporary metadata cleanup
 NOT RUN zero 0.0s One full zero write with persistence
+NOT RUN long 0.0s Extended self-test if no full host pass completes
 NOT RUN post 0.0s Final health, coverage and conclusion
-[18:00:27] NOTE  Failure: Synthetic target identity/instance changed; binding
+2 stages completed; --output native shows individual stage timings.
+[11:04:22] NOTE  Failure: Synthetic target identity/instance changed; binding
                  invalidated before next operation
-[18:00:27] NOTE  Limitation: Investigation incomplete: Original target binding
+[11:04:22] NOTE  Limitation: Investigation incomplete: Original target binding
                  changed; replacement-device evidence is not attributed to this
                  test
-[18:00:27] NOTE  An incomplete operation may have transferred additional bytes.
+[11:04:22] NOTE  An incomplete operation may have transferred additional bytes.
                  Those bytes are not credited; partial changes have no automatic
                  rollback.
   Work order: checked by operator; technical result and company acceptance
               remain distinct
   Evidence:  Logging off; save the terminal buffer if required
+  Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
 
-Final disposition
------------------
+Result
+------------
   Target:    /dev/sdz | SIM-IDENTITY-CHANGE
-[18:00:27] FINAL CONCLUSION — STOPPED UNSAFE
-  Next:      Resolve the target identity, ownership or safety conflict, then
-             review a fresh procedure before starting further work.
+Testing stopped: target safety needs attention
+  Why:       Synthetic target identity/instance changed; binding invalidated
+             before next operation
+  Next:      Check the selected drive's model, serial, device path and current
+             users, then review a fresh plan.
 

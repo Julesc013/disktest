@@ -1,4 +1,4 @@
-Start this procedure [no]: settings
+[Yes / No (Enter)]: settings
 
 Optional test settings
 ----------------------

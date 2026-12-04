@@ -22,4 +22,4 @@ Check model and serial against the
 physical drive.
 Does this model and serial match your
 drive
-[yes] (yes/no): 
+[Yes / No (Enter)]: 

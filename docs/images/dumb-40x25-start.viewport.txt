@@ -1,3 +1,4 @@
+command. A compiled async engine can
 still be unavailable on this kernel.
 
 Work-order check
@@ -12,14 +13,13 @@ Work-order check
   unavailable/skipped checks remain
   outstanding.
 Are all these work-order checks complete
-[unsure] (yes/no/unsure): yes
+[Yes / No (Enter)]: yes
 Work order confirmed for this procedure.
+Review: settings / edit / commands /
+plan / investigate / back
   Target:    /dev/sdz | SIMULATED
   WORKSHOP SSD | SIM-SATA-SSD
-ERASES existing partitions and data on
+Erases existing partitions and data on
 this drive.
-yes Start | no Exit (Enter) | settings |
-edit | commands
-More: investigate / exceptions / back |
-? help
-Start this procedure [no]: 
+Start this procedure
+[Yes / No (Enter)]: 

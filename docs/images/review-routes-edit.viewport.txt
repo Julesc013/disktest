@@ -6,7 +6,7 @@ Procedure for this drive
 ------------------------
   Procedure: HDD procedure - one full zero write with persistence
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD
-ERASES existing partitions and data on this drive.
+Erases existing partitions and data on this drive.
   Preserve:  Sector format, PI and security/encryption configuration
 1. Initial identity and health evidence *
 2. Short internal self-test *
@@ -15,18 +15,18 @@ ERASES existing partitions and data on this drive.
 5. Temporary ext4 creation and read-only check *
 6. Required temporary metadata cleanup *
 7. One full zero write with persistence *
-8. Final health, coverage and conclusion *
+8. Extended self-test if no full host pass completes
+9. Final health, coverage and conclusion *
 * Required evidence. Listed steps are planned, not yet verified.
   Coverage:  Full zero write: 2 GiB (2,147,484,160 bytes); full readback off
 Written bytes count after persistence; a write is not read verification.
   Finish:    No recognized partition/filesystem signatures
   Temperature: off; reported values are still recorded
 Work order confirmed for this procedure.
+Review: settings / edit / commands / plan / investigate / back
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
-ERASES existing partitions and data on this drive.
-yes Start | no Exit (Enter) | settings | edit | commands
-More: investigate / exceptions / back | ? help
-Start this procedure [no]: edit
+Erases existing partitions and data on this drive.
+Start this procedure [Yes / No (Enter)]: edit
 
 Edit procedure steps
 --------------------
@@ -40,7 +40,7 @@ Edit procedure steps
 8. OFF Full zero readback and comparison
 9. OFF Tail sample write and comparison
 10. OFF One full logical read
-11. OFF Extended internal self-test
+11. ON Extended self-test if no full host pass completes
 12. PROHIBITED Optional final deallocation
     discard is only available for an eligible SSD
 13. ON Final health, coverage and conclusion *

@@ -1,12 +1,12 @@
 
 DISKTEST 0.8.1 | SIMULATION - no real device access
 ---------------------------------------------------
-2026-12-03 18:00:29 AEDT
+2026-12-04 11:04:25 AEDT
 Display: normal. Progress: auto. File logging is optional and selected
 separately.
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Device (for example sda or nvme0n1) [/dev/sdz]: 
-[18:00:29] Checking identity, sector format, health and whether the drive is in
+[11:04:25] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -27,7 +27,7 @@ Security/encryption configuration: unreported; no unlock, key change or erase is
 performed
 Check the serial against the physical drive. Choose no/back to select a
 different device.
-Does this model and serial match your drive [yes] (yes/no): 
+Does this model and serial match your drive [yes] (yes/no): yes
 Enter the carrier/label brand, e.g. Dell, HP/HPE, EMC or Sun. An Intel model
 sold by Dell can correctly have Dell here. This does not alter measured hardware
 identity.
@@ -153,5 +153,5 @@ ERASES existing partitions and data on this drive.
 Choices: yes / no / investigate / exceptions / commands / edit / settings / back
 Start this procedure [no]: no
 Declined. No qualification stage executed.
-[18:00:29] FINAL CONCLUSION — NOT STARTED — operator declined; no workload
+[11:04:25] FINAL CONCLUSION — NOT STARTED — operator declined; no workload
            executed

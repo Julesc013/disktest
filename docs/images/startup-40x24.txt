@@ -1,13 +1,13 @@
 
-DISKTEST 0.8.4 | SIMULATION - no real
+DISKTEST 0.8.5 | SIMULATION - no real
 device access
 ----------------------------------------
-2026-12-03 18:00:03 AEDT
+2026-12-04 11:03:15 AEDT
 SYNTHETIC: 512e ATA/SATA HDD; metadata,
 sample, one full zero write
 Device (for example sda or nvme0n1)
 [/dev/sdz]: 
-[18:00:03] Checking identity, sector
+[11:03:15] Checking identity, sector
   format, health and whether the drive
   is in use...
 
@@ -36,14 +36,14 @@ Check model and serial against the
 physical drive.
 Does this model and serial match your
 drive
-[yes] (yes/no): 
+[Yes / No (Enter)]: yes
 Use the carrier/label brand; Enter keeps
 the detected value.
 Brand/OEM on the physical label
 [SIMVENDOR]: 
-Save a log file [no] (yes/no): no
-File logging off; save the terminal
-buffer if needed.
+Save a log file [Yes / No (Enter)]: no
+File logging off; no saved recovery.
+Save the terminal buffer if needed.
 
 Procedure for this drive
 ------------------------
@@ -51,7 +51,7 @@ Procedure for this drive
   zero write with persistence
   Target:    /dev/sdz | SIMULATED
   WORKSHOP HDD | serial SIM-SATA-HDD
-ERASES existing partitions and data on
+Erases existing partitions and data on
 this drive.
   Preserve:  Sector format, PI and
   security/encryption configuration
@@ -65,7 +65,9 @@ this drive.
 6. * Required temporary metadata cleanup
 7. * One full zero write with
     persistence
-8. * Final health, coverage and
+8. Extended self-test if no full host
+    pass completes
+9. * Final health, coverage and
     conclusion
 * Required evidence. Listed steps are
 planned, not yet verified.
@@ -91,17 +93,16 @@ Work-order check
   unavailable/skipped checks remain
   outstanding.
 Are all these work-order checks complete
-[unsure] (yes/no/unsure): yes
+[Yes / No (Enter)]: yes
 Work order confirmed for this procedure.
+Review: settings / edit / commands /
+plan / investigate / back
   Target:    /dev/sdz | SIMULATED
   WORKSHOP HDD | SIM-SATA-HDD
-ERASES existing partitions and data on
+Erases existing partitions and data on
 this drive.
-yes Start | no Exit (Enter) | settings |
-edit | commands
-More: investigate / exceptions / back |
-? help
-Start this procedure [no]: settings
+Start this procedure
+[Yes / No (Enter)]: settings
 
 Optional test settings
 ----------------------
@@ -128,17 +129,24 @@ OUTPUT
 Setting [0]: 
 Plan unchanged. Type plan to display it
 again.
+Review: settings / edit / commands /
+plan / investigate / back
   Target:    /dev/sdz | SIMULATED
   WORKSHOP HDD | SIM-SATA-HDD
-ERASES existing partitions and data on
+Erases existing partitions and data on
 this drive.
-yes Start | no Exit (Enter) | settings |
-edit | commands
-More: investigate / exceptions / back |
-? help
-Start this procedure [no]: no
-Declined. No qualification stage
-executed.
-[18:00:03] FINAL CONCLUSION — NOT
-  STARTED — operator declined; no
-  workload executed
+Start this procedure
+[Yes / No (Enter)]: no
+No or Enter returns to the pending
+decision; no work starts.
+Quit this run? [Yes / No (Enter)]: yes
+
+Result
+------------
+Not started — you chose to quit
+  Why:       The proposed work was not
+  approved; no qualification stage
+  executed.
+  Next:      Run DiskTest again when
+  ready. Review the same drive and
+  approve the intended procedure.

@@ -1,50 +1,50 @@
+               sanitization claim; incomplete operation: partial changes
+               possible; no rollback
+
+Health: before → after
+----------------------
+  Overall health: PASS → PASS
+  Temperature C: 32 → 32
+  ATA 187 raw: 0 → 1
   ATA 197 raw: 0 → 1
-Other reported counters unchanged; full native evidence above. Existing defects
-remain findings below.
+Other reported counters unchanged. Existing defects remain findings below.
 
 Stage results
 -------------
-COMPLETE baseline 0.0s Initial identity and health evidence
-COMPLETE short 0.0s Short internal self-test
-COMPLETE prepare 0.0s Temporary GPT and scratch partition
-COMPLETE front 0.0s Front sample write and comparison
-COMPLETE filesystem 0.0s Temporary ext4 creation and read-only check
-COMPLETE teardown 0.0s Required temporary metadata cleanup
-COMPLETE tail 0.0s Tail sample write and comparison
 STOPPED read 0.0s One full logical read
+NOT RUN long 0.0s Extended self-test if no full host pass completes
 NOT RUN post 0.0s Final health, coverage and conclusion
-[18:00:27] NOTE  Failure: Command failed with status 1: fio --name=disktest
+7 stages completed; --output native shows individual stage timings.
+[11:04:20] NOTE  Failure: Command failed with status 1: fio --name=disktest
                  --filename=/dev/sdz --ioengine=libaio --iodepth=8 --numjobs=1
                  --direct=1 --offset=0 --size=2147483648 --bs=1048576 --rw=read
                  --allow_file_create=0 --verify_state_save=0 --verify_dump=0
                  --verify_fatal=1 --exitall_on_error=1 --eta=never
                  --output-format=json --readonly --verify=0 --status-interval=10
-[18:00:27] NOTE  Failure: Unacceptable current media condition: pending
+[11:04:20] NOTE  Failure: Unacceptable current media condition: pending
                  sectors=1 (present before or after testing)
-[18:00:27] NOTE  Failure: ATA attribute 187 increased: 0 -> 1
-[18:00:27] NOTE  Failure: ATA attribute 197 increased: 0 -> 1
-[18:00:27] NOTE  Review: Existing ATA reported uncorrectable history=1; site
+[11:04:20] NOTE  Failure: ATA attribute 187 increased: 0 -> 1
+[11:04:20] NOTE  Failure: ATA attribute 197 increased: 0 -> 1
+[11:04:20] NOTE  Review: Existing ATA reported uncorrectable history=1; site
                  acceptance/history must be resolved, an unchanged value is not
                  a clean bill of health
 F001 UNRESOLVED [path-or-media]: Native command failed
-Procedure note: Full reads use the verified Flexible I/O Tester; engine/depth
-are printed in the exact command. A compiled async engine can still be
-unavailable on this kernel.
-Procedure note: One bounded read-only investigation completed; its findings do
-not erase the original stopped stage
-[18:00:27] NOTE  An incomplete operation may have transferred additional bytes.
+[11:04:20] NOTE  An incomplete operation may have transferred additional bytes.
                  Those bytes are not credited; partial changes have no automatic
                  rollback.
   Work order: checked by operator; technical result and company acceptance
               remain distinct
   Evidence:  Logging off; save the terminal buffer if required
+  Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
 
-Final disposition
------------------
+Result
+------------
   Target:    /dev/sdz | SIM-MEDIUM-ERROR
-[18:00:27] FINAL CONCLUSION — FAIL DRIVE
-  Next:      Do not release this drive. Current unacceptable media/health
-             evidence is recorded below; follow the company failure disposition.
+FAIL — Drive failed required checks
+  Why:       Unacceptable current media condition: pending sectors=1 (present
+             before or after testing)
+  Next:      Keep this drive out of service. Give the recorded media/health
+             failures to the workshop owner for the failure disposition.
 

@@ -1,7 +1,11 @@
+[11:04:20] OK  Stage 5/5 complete.
+
+Completed work
+--------------
   Device:    /dev/sdz | SYNTHETIC SIMULATION
   Identity:  SIMULATED WORKSHOP HDD | SIM-MISSING-METADATA-TOOLS
   Procedure: HDD procedure - one full zero write with persistence
-  Steps:     4 complete / 4 planned | elapsed 0.0s
+  Steps:     4 complete / 5 planned; 1 not needed | elapsed 0.0s
   Native time: 0.0s active; 0.0s paused (including discovery commands)
   Temperature guard: off — temperatures recorded; no thermal pauses/stops
   Temperature: peak observed 32.0C across 5 readings; 0.0s cooling wait
@@ -23,28 +27,24 @@ Health: before → after
 ----------------------
   Overall health: PASS → PASS
   Temperature C: 32 → 32
-Other reported counters unchanged; full native evidence above. Existing defects
-remain findings below.
+Other reported counters unchanged. Existing defects remain findings below.
 
 Stage results
 -------------
-COMPLETE baseline 0.0s Initial identity and health evidence
-COMPLETE short 0.0s Short internal self-test
-COMPLETE zero 0.0s One full zero write with persistence
-COMPLETE post 0.0s Final health, coverage and conclusion
-Procedure note: Partition refresh uses blockdev --rereadpt followed by udev
-settle; partprobe is unavailable.
+NOT NEEDED long 0.0s Extended self-test if no full host pass completes
+4 stages completed; --output native shows individual stage timings.
   Work order: checked by operator; technical result and company acceptance
               remain distinct
   Evidence:  Logging off; save the terminal buffer if required
+  Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
 
-Final disposition
------------------
+Result
+------------
   Target:    /dev/sdz | SIM-MISSING-METADATA-TOOLS
-[18:00:26] FINAL CONCLUSION — HOLD INCOMPLETE
-  Next:      Not qualified yet. Complete the missing required checks or resolve
-             the listed evidence before release; completed coverage is retained
-             in this record.
+Not qualified for release
+  Why:       Temporary GPT and scratch partition: missing tools: parted
+  Next:      Install the required missing utilities on this bench (parted), then
+             review the missing checks again.
 

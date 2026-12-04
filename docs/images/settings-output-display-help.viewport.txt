@@ -1,7 +1,8 @@
 5. Temporary ext4 creation and read-only check *
 6. Required temporary metadata cleanup *
 7. One full zero write with persistence *
-8. Final health, coverage and conclusion *
+8. Extended self-test if no full host pass completes
+9. Final health, coverage and conclusion *
 * Required evidence. Listed steps are planned, not yet verified.
   Coverage:  Full zero write: 2 GiB (2,147,484,160 bytes); full readback off
 Written bytes count after persistence; a write is not read verification.
@@ -15,13 +16,12 @@ Work-order check
   System:    This bench is allowed; SAN parts use their specified system.
   Coverage:  All QO tests included; unavailable/skipped checks remain
              outstanding.
-Are all these work-order checks complete [unsure] (yes/no/unsure): yes
+Are all these work-order checks complete [Yes / No (Enter)]: yes
 Work order confirmed for this procedure.
+Review: settings / edit / commands / plan / investigate / back
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
-ERASES existing partitions and data on this drive.
-yes Start | no Exit (Enter) | settings | edit | commands
-More: investigate / exceptions / back | ? help
-Start this procedure [no]: settings
+Erases existing partitions and data on this drive.
+Start this procedure [Yes / No (Enter)]: settings
 
 Optional test settings
 ----------------------
@@ -44,7 +44,7 @@ OUTPUT
    0  Return to plan               Enter
 Setting [0]: 11
 Display detail [normal] (readable/normal/native/debug): ?
-readable: summaries; normal: key native SMART reports and test results; native:
-all human diagnostics; debug: raw JSON and repeated probes. Log detail is
-independent. back cancels this edit.
+readable: summaries; normal: bounded native excerpts and test results, up to 100
+columns; native: full human reports; debug: raw JSON and repeated probes. Log
+detail is independent. back cancels this edit.
 Display detail [normal] (readable/normal/native/debug): 

@@ -1,3 +1,4 @@
+  partition/filesystem signatures
   Temperature: off; reported values are
   still recorded
 
@@ -13,17 +14,16 @@ Work-order check
   unavailable/skipped checks remain
   outstanding.
 Are all these work-order checks complete
-[unsure] (yes/no/unsure): yes
+[Yes / No (Enter)]: yes
 Work order confirmed for this procedure.
+Review: settings / edit / commands /
+plan / investigate / back
   Target:    /dev/sdz | SIMULATED
   WORKSHOP HDD | SIM-SATA-HDD
-ERASES existing partitions and data on
+Erases existing partitions and data on
 this drive.
-yes Start | no Exit (Enter) | settings |
-edit | commands
-More: investigate / exceptions / back |
-? help
-Start this procedure [no]: settings
+Start this procedure
+[Yes / No (Enter)]: settings
 
 Optional test settings
 ----------------------

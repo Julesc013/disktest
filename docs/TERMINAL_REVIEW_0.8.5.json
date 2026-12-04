@@ -1,0 +1,1984 @@
+{
+  "schema_version": 1,
+  "program_version": "0.8.5",
+  "reviewed_at_utc": "2026-12-04T00:09:59.808905+00:00",
+  "runtime_sha256": "61a7d7aa81a37c7b22acb08caec9528f7530038594e5dc3457b4ea46d7151109",
+  "capture_manifest": {
+    "file": "images/startup-manifest.json",
+    "sha256": "b57b05f0080e175704a600e61a7d4f3df82883b517dcd9873e156870f2d44469"
+  },
+  "summary": {
+    "sessions": 60,
+    "images": 129,
+    "prompts": 378,
+    "physical_hardware_qualified": false,
+    "images_visually_inspected": 129,
+    "current_runtime_sessions": 59,
+    "historical_comparison_sessions": 1
+  },
+  "method": {
+    "visual": "AI-assisted visual inspection of every retained PNG using 33 contact sheets preserving original image pixels; focused plan/result/prompt inspection. This is not a human hardware qualification sign-off.",
+    "transcripts": "All complete printable transcripts checked programmatically for recorded expected exit status, complete current Result/Why/Next cards, unexpected controls, tracebacks and maximum display width. Prompt sequences and distinct final outcomes were also inspected, including scoped consent, quit, Ctrl+C, Enter-only stage pauses, saved settings, HPE coverage and conditional extended tests.",
+    "width": "After retained SGR/CR/EL replay: combining characters count zero columns, Unicode East Asian W/F characters count two, other printable characters count one. Current stable-size sessions must fit min(terminal columns, 100). Resize is reported separately because existing text is not retrospectively reflowed.",
+    "line_count": "Complete retained printable transcript splitlines(), including prompts, input echo and blank lines; startup counts end at the first Start prompt."
+  },
+  "checks": {
+    "all_current_fixed_size_transcripts_fit_width": true,
+    "all_complete_transcripts_have_expected_result": true,
+    "unexpected_printable_transcript_controls": [],
+    "tracebacks_found": false,
+    "accepted_scoped_continuations_have_no_second_start_prompt": true,
+    "enter_only_stage_pauses": 7,
+    "recovery_records_unchanged_and_fresh_approval_order_verified": true,
+    "hpe_and_extended_test_branch_assertions": "Passed during capture for hpe, hpe-required-full-write, hpe-ssd, missing-host-tools and read-backend-unavailable."
+  },
+  "observations": [
+    "No actionable clipping, alignment, color-only meaning or prompt/default presentation defect found in the reviewed matrix.",
+    "Issue, Adds, Result, Target and Data remain visible with the scoped decision at 40x25 and 60x30.",
+    "The required-full-write HPE plan explicitly says the selected full zero write replaces its usual full-read default.",
+    "Completed full host coverage marks the conditional extended self-test NOT NEEDED; missing tools and safe read rejection complete short and long tests while retaining missing host coverage.",
+    "The resize identity viewport crops previously emitted wide lines. This is the documented retained-renderer limitation, not evidence of historical reflow by a particular terminal emulator."
+  ],
+  "limitations": [
+    "All device responses are synthetic. No physical drive, controller, firmware or actual hardware pause behavior was qualified.",
+    "A finite representative matrix does not cover every device report, terminal/font combination, error or interaction sequence.",
+    "Measured transcript lengths do not establish a universal scrollback bound; repeated status output, device reports, long runs and navigation may add output.",
+    "The separately identified 0.8.1 comparison is historical source and is not evidence for current prompt behavior."
+  ],
+  "session_metrics": [
+    {
+      "name": "hdd-80x50",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 358,
+      "max_display_columns": 80,
+      "prompt_count": 6,
+      "startup_lines": 66,
+      "startup_prompts": 6,
+      "exit_status": 0,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "hdd-80x50-identity.png",
+        "hdd-80x50-plan.png",
+        "hdd-80x50-work-order.png",
+        "hdd-80x50-start.png",
+        "hdd-80x50-conclusion.png"
+      ]
+    },
+    {
+      "name": "ssd-80x50",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 404,
+      "max_display_columns": 80,
+      "prompt_count": 6,
+      "startup_lines": 70,
+      "startup_prompts": 6,
+      "exit_status": 0,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "ssd-80x50-identity.png",
+        "ssd-80x50-plan.png",
+        "ssd-80x50-work-order.png",
+        "ssd-80x50-start.png",
+        "ssd-80x50-conclusion.png"
+      ]
+    },
+    {
+      "name": "startup-80x24",
+      "columns": 80,
+      "rows": 24,
+      "line_count": 102,
+      "max_display_columns": 80,
+      "prompt_count": 9,
+      "startup_lines": 66,
+      "startup_prompts": 6,
+      "exit_status": 130,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "settings-80x24.png",
+        "plan-80x24.png",
+        "work-order-80x24.png"
+      ]
+    },
+    {
+      "name": "startup-40x24",
+      "columns": 40,
+      "rows": 24,
+      "line_count": 152,
+      "max_display_columns": 40,
+      "prompt_count": 9,
+      "startup_lines": 105,
+      "startup_prompts": 6,
+      "exit_status": 130,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "settings-40x24.png"
+      ]
+    },
+    {
+      "name": "hdd-40x25",
+      "columns": 40,
+      "rows": 25,
+      "line_count": 152,
+      "max_display_columns": 40,
+      "prompt_count": 9,
+      "startup_lines": 105,
+      "startup_prompts": 6,
+      "exit_status": 130,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "hdd-40x25-identity.png",
+        "hdd-40x25-settings.png",
+        "hdd-40x25-start.png"
+      ]
+    },
+    {
+      "name": "hdd-40x50",
+      "columns": 40,
+      "rows": 50,
+      "line_count": 152,
+      "max_display_columns": 40,
+      "prompt_count": 9,
+      "startup_lines": 105,
+      "startup_prompts": 6,
+      "exit_status": 130,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "hdd-40x50-plan.png",
+        "hdd-40x50-settings.png",
+        "hdd-40x50-work-order.png"
+      ]
+    },
+    {
+      "name": "ssd-80x25",
+      "columns": 80,
+      "rows": 25,
+      "line_count": 107,
+      "max_display_columns": 80,
+      "prompt_count": 9,
+      "startup_lines": 70,
+      "startup_prompts": 6,
+      "exit_status": 130,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "ssd-80x25-plan.png",
+        "ssd-80x25-settings.png",
+        "ssd-80x25-start.png"
+      ]
+    },
+    {
+      "name": "ssd-120x50",
+      "columns": 120,
+      "rows": 50,
+      "line_count": 101,
+      "max_display_columns": 99,
+      "prompt_count": 9,
+      "startup_lines": 65,
+      "startup_prompts": 6,
+      "exit_status": 130,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "ssd-120x50-plan.png",
+        "ssd-120x50-settings.png"
+      ]
+    },
+    {
+      "name": "ssd-160x50",
+      "columns": 160,
+      "rows": 50,
+      "line_count": 101,
+      "max_display_columns": 99,
+      "prompt_count": 9,
+      "startup_lines": 65,
+      "startup_prompts": 6,
+      "exit_status": 130,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "ssd-160x50-plan.png",
+        "ssd-160x50-settings.png"
+      ]
+    },
+    {
+      "name": "hdd-60x30",
+      "columns": 60,
+      "rows": 30,
+      "line_count": 442,
+      "max_display_columns": 60,
+      "prompt_count": 6,
+      "startup_lines": 82,
+      "startup_prompts": 6,
+      "exit_status": 0,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "hdd-60x30-plan.png",
+        "hdd-60x30-start.png",
+        "hdd-60x30-conclusion.png"
+      ]
+    },
+    {
+      "name": "hdd-100x50",
+      "columns": 100,
+      "rows": 50,
+      "line_count": 336,
+      "max_display_columns": 100,
+      "prompt_count": 6,
+      "startup_lines": 63,
+      "startup_prompts": 6,
+      "exit_status": 0,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "hdd-100x50-plan.png",
+        "hdd-100x50-start.png",
+        "hdd-100x50-conclusion.png"
+      ]
+    },
+    {
+      "name": "quit-enter-default",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 82,
+      "max_display_columns": 80,
+      "prompt_count": 11,
+      "startup_lines": 66,
+      "startup_prompts": 6,
+      "exit_status": 130,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "quit-enter-default-quit.png",
+        "quit-enter-default-returned-start.png",
+        "quit-enter-default-conclusion.png"
+      ]
+    },
+    {
+      "name": "quit-interrupt-return",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 78,
+      "max_display_columns": 80,
+      "prompt_count": 9,
+      "startup_lines": 66,
+      "startup_prompts": 6,
+      "exit_status": 130,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "quit-interrupt-return-quit.png",
+        "quit-interrupt-return-returned-start.png",
+        "quit-interrupt-return-conclusion.png"
+      ]
+    },
+    {
+      "name": "recovery-settings-accepted",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 403,
+      "max_display_columns": 80,
+      "prompt_count": 6,
+      "startup_lines": 80,
+      "startup_prompts": 6,
+      "exit_status": 0,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "recovery-settings-accepted-recovery.png",
+        "recovery-settings-accepted-work-order.png",
+        "recovery-settings-accepted-start.png",
+        "recovery-settings-accepted-conclusion.png"
+      ]
+    },
+    {
+      "name": "recovery-settings-declined",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 369,
+      "max_display_columns": 80,
+      "prompt_count": 6,
+      "startup_lines": 77,
+      "startup_prompts": 6,
+      "exit_status": 0,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "recovery-settings-declined-recovery.png",
+        "recovery-settings-declined-work-order.png",
+        "recovery-settings-declined-start.png",
+        "recovery-settings-declined-conclusion.png"
+      ]
+    },
+    {
+      "name": "settings-coverage",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 240,
+      "max_display_columns": 80,
+      "prompt_count": 25,
+      "startup_lines": 66,
+      "startup_prompts": 6,
+      "exit_status": 130,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "settings-coverage-settings.png",
+        "settings-coverage-edit.png",
+        "settings-coverage-step-options.png"
+      ]
+    },
+    {
+      "name": "settings-controls",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 238,
+      "max_display_columns": 80,
+      "prompt_count": 31,
+      "startup_lines": 66,
+      "startup_prompts": 6,
+      "exit_status": 130,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "settings-controls-timing.png",
+        "settings-controls-temperature.png"
+      ]
+    },
+    {
+      "name": "settings-output",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 118,
+      "max_display_columns": 80,
+      "prompt_count": 16,
+      "startup_lines": 66,
+      "startup_prompts": 6,
+      "exit_status": 130,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "settings-output-display-help.png",
+        "settings-output-logging-detail.png"
+      ]
+    },
+    {
+      "name": "settings-ssd-performance",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 152,
+      "max_display_columns": 80,
+      "prompt_count": 15,
+      "startup_lines": 70,
+      "startup_prompts": 6,
+      "exit_status": 130,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "settings-ssd-performance-performance.png"
+      ]
+    },
+    {
+      "name": "review-routes",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 409,
+      "max_display_columns": 80,
+      "prompt_count": 15,
+      "startup_lines": 66,
+      "startup_prompts": 6,
+      "exit_status": 130,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "review-routes-help.png",
+        "review-routes-commands.png",
+        "review-routes-edit.png"
+      ]
+    },
+    {
+      "name": "scoped-exception",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 372,
+      "max_display_columns": 80,
+      "prompt_count": 6,
+      "startup_lines": null,
+      "startup_prompts": null,
+      "exit_status": 0,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "scoped-exception-work-order.png",
+        "scoped-exception-exception.png",
+        "scoped-exception-conclusion.png"
+      ]
+    },
+    {
+      "name": "diagnostic-gap-default",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 87,
+      "max_display_columns": 80,
+      "prompt_count": 7,
+      "startup_lines": null,
+      "startup_prompts": null,
+      "exit_status": 130,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "diagnostic-gap-default-work-order.png",
+        "diagnostic-gap-default-exception.png",
+        "diagnostic-gap-default-conclusion.png"
+      ]
+    },
+    {
+      "name": "diagnostic-exception",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 339,
+      "max_display_columns": 80,
+      "prompt_count": 6,
+      "startup_lines": null,
+      "startup_prompts": null,
+      "exit_status": 3,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "diagnostic-exception-work-order.png",
+        "diagnostic-exception-exception.png",
+        "diagnostic-exception-conclusion.png"
+      ]
+    },
+    {
+      "name": "diagnostic-safe-limited",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 225,
+      "max_display_columns": 80,
+      "prompt_count": 7,
+      "startup_lines": 83,
+      "startup_prompts": 7,
+      "exit_status": 3,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "diagnostic-safe-limited-exception.png",
+        "diagnostic-safe-limited-start.png",
+        "diagnostic-safe-limited-conclusion.png"
+      ]
+    },
+    {
+      "name": "diagnostic-exception-narrow",
+      "columns": 40,
+      "rows": 25,
+      "line_count": 599,
+      "max_display_columns": 40,
+      "prompt_count": 6,
+      "startup_lines": null,
+      "startup_prompts": null,
+      "exit_status": 3,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "diagnostic-exception-narrow-exception.png",
+        "diagnostic-exception-narrow-conclusion.png"
+      ]
+    },
+    {
+      "name": "diagnostic-exception-60x30",
+      "columns": 60,
+      "rows": 30,
+      "line_count": 427,
+      "max_display_columns": 60,
+      "prompt_count": 6,
+      "startup_lines": null,
+      "startup_prompts": null,
+      "exit_status": 3,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "diagnostic-exception-60x30-exception.png",
+        "diagnostic-exception-60x30-conclusion.png"
+      ]
+    },
+    {
+      "name": "diagnostic-command-exception",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 387,
+      "max_display_columns": 80,
+      "prompt_count": 6,
+      "startup_lines": null,
+      "startup_prompts": null,
+      "exit_status": 3,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "diagnostic-command-exception-exception.png",
+        "diagnostic-command-exception-conclusion.png"
+      ]
+    },
+    {
+      "name": "diagnostic-exception-declined",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 87,
+      "max_display_columns": 80,
+      "prompt_count": 7,
+      "startup_lines": null,
+      "startup_prompts": null,
+      "exit_status": 130,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "diagnostic-exception-declined-exception.png",
+        "diagnostic-exception-declined-conclusion.png"
+      ]
+    },
+    {
+      "name": "diagnostic-exception-cancelled",
+      "columns": 40,
+      "rows": 25,
+      "line_count": 131,
+      "max_display_columns": 40,
+      "prompt_count": 7,
+      "startup_lines": null,
+      "startup_prompts": null,
+      "exit_status": 130,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "diagnostic-exception-cancelled-exception.png",
+        "diagnostic-exception-cancelled-conclusion.png"
+      ]
+    },
+    {
+      "name": "diagnostic-exception-eof",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 82,
+      "max_display_columns": 80,
+      "prompt_count": 6,
+      "startup_lines": null,
+      "startup_prompts": null,
+      "exit_status": 130,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "diagnostic-exception-eof-exception.png",
+        "diagnostic-exception-eof-conclusion.png"
+      ]
+    },
+    {
+      "name": "locked-exception-unavailable",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 69,
+      "max_display_columns": 79,
+      "prompt_count": 7,
+      "startup_lines": null,
+      "startup_prompts": null,
+      "exit_status": 130,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "locked-exception-unavailable-exceptions-unavailable.png",
+        "locked-exception-unavailable-conclusion.png"
+      ]
+    },
+    {
+      "name": "step-pauses",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 365,
+      "max_display_columns": 80,
+      "prompt_count": 13,
+      "startup_lines": 66,
+      "startup_prompts": 6,
+      "exit_status": 0,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "step-pauses-step-pause.png",
+        "step-pauses-conclusion.png"
+      ]
+    },
+    {
+      "name": "logging-opt-in",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 87,
+      "max_display_columns": 80,
+      "prompt_count": 8,
+      "startup_lines": 74,
+      "startup_prompts": 7,
+      "exit_status": 130,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "logging-opt-in-log-destination.png",
+        "logging-opt-in-start.png",
+        "logging-opt-in-conclusion.png"
+      ]
+    },
+    {
+      "name": "dumb-40x25",
+      "columns": 40,
+      "rows": 25,
+      "line_count": 156,
+      "max_display_columns": 40,
+      "prompt_count": 9,
+      "startup_lines": 108,
+      "startup_prompts": 6,
+      "exit_status": 130,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "dumb-40x25-settings.png",
+        "dumb-40x25-start.png"
+      ]
+    },
+    {
+      "name": "no-color-80x50",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 102,
+      "max_display_columns": 80,
+      "prompt_count": 9,
+      "startup_lines": 66,
+      "startup_prompts": 6,
+      "exit_status": 130,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "no-color-80x50-plan.png",
+        "no-color-80x50-settings.png"
+      ]
+    },
+    {
+      "name": "resize",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 109,
+      "max_display_columns": 90,
+      "prompt_count": 9,
+      "startup_lines": 74,
+      "startup_prompts": 6,
+      "exit_status": 130,
+      "current_runtime": true,
+      "stable_terminal_size": false,
+      "images": [
+        "resize-identity.png",
+        "resize-settings.png",
+        "resize-start.png"
+      ]
+    },
+    {
+      "name": "redirected",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 385,
+      "max_display_columns": 80,
+      "prompt_count": 0,
+      "startup_lines": null,
+      "startup_prompts": null,
+      "exit_status": 0,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "redirected-conclusion.png"
+      ]
+    },
+    {
+      "name": "hpe",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 385,
+      "max_display_columns": 80,
+      "prompt_count": 6,
+      "startup_lines": 71,
+      "startup_prompts": 6,
+      "exit_status": 0,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "hpe-plan.png",
+        "hpe-conclusion.png"
+      ]
+    },
+    {
+      "name": "hpe-required-full-write",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 398,
+      "max_display_columns": 80,
+      "prompt_count": 6,
+      "startup_lines": 70,
+      "startup_prompts": 6,
+      "exit_status": 0,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "hpe-required-full-write-plan.png",
+        "hpe-required-full-write-conclusion.png"
+      ]
+    },
+    {
+      "name": "hpe-ssd",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 401,
+      "max_display_columns": 80,
+      "prompt_count": 6,
+      "startup_lines": 71,
+      "startup_prompts": 6,
+      "exit_status": 0,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "hpe-ssd-plan.png",
+        "hpe-ssd-conclusion.png"
+      ]
+    },
+    {
+      "name": "missing-host-tools",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 328,
+      "max_display_columns": 80,
+      "prompt_count": 6,
+      "startup_lines": 68,
+      "startup_prompts": 6,
+      "exit_status": 3,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "missing-host-tools-plan.png",
+        "missing-host-tools-conclusion.png"
+      ]
+    },
+    {
+      "name": "read-backend-unavailable",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 412,
+      "max_display_columns": 80,
+      "prompt_count": 6,
+      "startup_lines": 72,
+      "startup_prompts": 6,
+      "exit_status": 3,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "read-backend-unavailable-plan.png",
+        "read-backend-unavailable-conclusion.png"
+      ]
+    },
+    {
+      "name": "emc",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 229,
+      "max_display_columns": 80,
+      "prompt_count": 0,
+      "startup_lines": null,
+      "startup_prompts": null,
+      "exit_status": 4,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "emc-conclusion.png"
+      ]
+    },
+    {
+      "name": "sun",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 212,
+      "max_display_columns": 80,
+      "prompt_count": 0,
+      "startup_lines": null,
+      "startup_prompts": null,
+      "exit_status": 4,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "sun-conclusion.png"
+      ]
+    },
+    {
+      "name": "sas-pi2",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 341,
+      "max_display_columns": 80,
+      "prompt_count": 0,
+      "startup_lines": null,
+      "startup_prompts": null,
+      "exit_status": 0,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "sas-pi2-conclusion.png"
+      ]
+    },
+    {
+      "name": "physical-8k",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 340,
+      "max_display_columns": 80,
+      "prompt_count": 0,
+      "startup_lines": null,
+      "startup_prompts": null,
+      "exit_status": 0,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "physical-8k-conclusion.png"
+      ]
+    },
+    {
+      "name": "logical-8k",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 259,
+      "max_display_columns": 80,
+      "prompt_count": 0,
+      "startup_lines": null,
+      "startup_prompts": null,
+      "exit_status": 3,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "logical-8k-conclusion.png"
+      ]
+    },
+    {
+      "name": "native-format",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 191,
+      "max_display_columns": 80,
+      "prompt_count": 0,
+      "startup_lines": null,
+      "startup_prompts": null,
+      "exit_status": 4,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "native-format-conclusion.png"
+      ]
+    },
+    {
+      "name": "unsupported-selftest",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 310,
+      "max_display_columns": 80,
+      "prompt_count": 0,
+      "startup_lines": null,
+      "startup_prompts": null,
+      "exit_status": 0,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "unsupported-selftest-conclusion.png"
+      ]
+    },
+    {
+      "name": "encrypted",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 251,
+      "max_display_columns": 80,
+      "prompt_count": 0,
+      "startup_lines": null,
+      "startup_prompts": null,
+      "exit_status": 3,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "encrypted-conclusion.png"
+      ]
+    },
+    {
+      "name": "locked",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 186,
+      "max_display_columns": 80,
+      "prompt_count": 0,
+      "startup_lines": null,
+      "startup_prompts": null,
+      "exit_status": 3,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "locked-conclusion.png"
+      ]
+    },
+    {
+      "name": "missing-tools",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 231,
+      "max_display_columns": 80,
+      "prompt_count": 0,
+      "startup_lines": null,
+      "startup_prompts": null,
+      "exit_status": 3,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "missing-tools-conclusion.png"
+      ]
+    },
+    {
+      "name": "media-error",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 396,
+      "max_display_columns": 80,
+      "prompt_count": 0,
+      "startup_lines": null,
+      "startup_prompts": null,
+      "exit_status": 2,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "media-error-conclusion.png"
+      ]
+    },
+    {
+      "name": "path-error",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 342,
+      "max_display_columns": 80,
+      "prompt_count": 0,
+      "startup_lines": null,
+      "startup_prompts": null,
+      "exit_status": 3,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "path-error-conclusion.png"
+      ]
+    },
+    {
+      "name": "identity-change",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 188,
+      "max_display_columns": 80,
+      "prompt_count": 0,
+      "startup_lines": null,
+      "startup_prompts": null,
+      "exit_status": 2,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "identity-change-conclusion.png"
+      ]
+    },
+    {
+      "name": "persistence-error",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 357,
+      "max_display_columns": 80,
+      "prompt_count": 0,
+      "startup_lines": null,
+      "startup_prompts": null,
+      "exit_status": 3,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "persistence-error-conclusion.png"
+      ]
+    },
+    {
+      "name": "cancelled",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 381,
+      "max_display_columns": 80,
+      "prompt_count": 0,
+      "startup_lines": null,
+      "startup_prompts": null,
+      "exit_status": 130,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "cancelled-conclusion.png"
+      ]
+    },
+    {
+      "name": "hot-default",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 340,
+      "max_display_columns": 80,
+      "prompt_count": 0,
+      "startup_lines": null,
+      "startup_prompts": null,
+      "exit_status": 0,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "hot-default-conclusion.png"
+      ]
+    },
+    {
+      "name": "hot-guard",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 153,
+      "max_display_columns": 80,
+      "prompt_count": 0,
+      "startup_lines": null,
+      "startup_prompts": null,
+      "exit_status": 3,
+      "current_runtime": true,
+      "stable_terminal_size": true,
+      "images": [
+        "hot-guard-conclusion.png"
+      ]
+    },
+    {
+      "name": "baseline-081-hdd-80x50",
+      "columns": 80,
+      "rows": 50,
+      "line_count": 157,
+      "max_display_columns": 80,
+      "prompt_count": 8,
+      "startup_lines": 94,
+      "startup_prompts": 6,
+      "exit_status": 130,
+      "current_runtime": false,
+      "stable_terminal_size": true,
+      "images": [
+        "baseline-081-hdd-80x50-identity.png",
+        "baseline-081-hdd-80x50-plan.png",
+        "baseline-081-hdd-80x50-work-order.png",
+        "baseline-081-hdd-80x50-start.png",
+        "baseline-081-hdd-80x50-settings.png"
+      ]
+    }
+  ],
+  "image_review": [
+    {
+      "file": "images/hdd-80x50-identity.png",
+      "sha256": "e3ddc68e1d2713b20e79e5b800f720b271cdfe7ded9776df046ea26cd5aa689c",
+      "session": "hdd-80x50",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/hdd-80x50-plan.png",
+      "sha256": "29189f6c1b026e59d13ad39c36393243e0fa90d3c616e310d3a67cecd6b039b4",
+      "session": "hdd-80x50",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/hdd-80x50-work-order.png",
+      "sha256": "42123ab7e4053f0134bcc4c30bfd85e86ec0278467ef3921d28927fbfdcc4350",
+      "session": "hdd-80x50",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/hdd-80x50-start.png",
+      "sha256": "b437c7a64ece32f2c4841d0f7b6fdedbc84b54f8cca0ba4000b21aebc5a67d73",
+      "session": "hdd-80x50",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/hdd-80x50-conclusion.png",
+      "sha256": "18c7915301ffb7dd6864190b1e0e320c50f7e2e096baff6760ff22d356df932c",
+      "session": "hdd-80x50",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/ssd-80x50-identity.png",
+      "sha256": "1348f7970129d014b473940ddaf826118659e25bf7849c5efb17b38fc1f8a489",
+      "session": "ssd-80x50",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/ssd-80x50-plan.png",
+      "sha256": "f74ef7f5c7b3e29f1ee58f55f32e37f5a800f6c82fb40b76d3295153bd33b454",
+      "session": "ssd-80x50",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/ssd-80x50-work-order.png",
+      "sha256": "d32c090d500137a41eb3d8e25db242c4bb25e309d886b23bccc75ef07a34e5c1",
+      "session": "ssd-80x50",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/ssd-80x50-start.png",
+      "sha256": "02795c913dc75d4b4925f853fda94d71142ffd9dcee4c5568146f4503b5e5fbb",
+      "session": "ssd-80x50",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/ssd-80x50-conclusion.png",
+      "sha256": "d24373ca0765134da52347facd8170c241138e93cb062f5e0109c80578cccf28",
+      "session": "ssd-80x50",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/settings-80x24.png",
+      "sha256": "e08cc93dbe8acab194777506fbae7549b51e735a9428ede73912a630787d50dd",
+      "session": "startup-80x24",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/plan-80x24.png",
+      "sha256": "00acfd8f8a2072e8aa47fbb40971321544c24c9a3ceda80e1d38677423e48251",
+      "session": "startup-80x24",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/work-order-80x24.png",
+      "sha256": "7927e639d6191a9bb4bb00ef9f59ad760cc8cef8e4b53128df5843fbf9f8f383",
+      "session": "startup-80x24",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/settings-40x24.png",
+      "sha256": "5a0f4b5b8a3479a134135bb413baef378a34e6dea1f80c3f07de42ccfc16d040",
+      "session": "startup-40x24",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/hdd-40x25-identity.png",
+      "sha256": "2266c2f4e6d0dc7943c03c4126744a8e5696598ce0ee854bf4c84eb44417f914",
+      "session": "hdd-40x25",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/hdd-40x25-settings.png",
+      "sha256": "c54af54c4d3cc2d1d1696d26629d364dc283bea6433392ef4961d0507a8fd5ea",
+      "session": "hdd-40x25",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/hdd-40x25-start.png",
+      "sha256": "4b22208c23ee1d6259c90763e3844841170c255fddff12d60645bf12af97def7",
+      "session": "hdd-40x25",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/hdd-40x50-plan.png",
+      "sha256": "e7395fcaeddab328218114138b18d682d9eca3b47a55394e94efab0abf3fc368",
+      "session": "hdd-40x50",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/hdd-40x50-settings.png",
+      "sha256": "fd2d333ad2bb8b1253d3e641688eeb5382afe5c20dae21657f47c8e497510489",
+      "session": "hdd-40x50",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/hdd-40x50-work-order.png",
+      "sha256": "1905ae37af89743718e48ea196da958b03368020120cb6b0d9b2d92f7796c55f",
+      "session": "hdd-40x50",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/ssd-80x25-plan.png",
+      "sha256": "a3d343e997443c7ef0afcb843b6959ff2681f2e17ad9c75082bf66595a959151",
+      "session": "ssd-80x25",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/ssd-80x25-settings.png",
+      "sha256": "823a7d7ea586d6bd35275744a21b5c708102390bf0b537de1716fa6313814b81",
+      "session": "ssd-80x25",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/ssd-80x25-start.png",
+      "sha256": "db797d244b1fea5740aaebe0e9a5c6e4c662bf889cd842dabbdaf70e31832e18",
+      "session": "ssd-80x25",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/ssd-120x50-plan.png",
+      "sha256": "5928d1f4759f444d2490fa36e1a4f2dfabb2e1322593adb247734515319a1b64",
+      "session": "ssd-120x50",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/ssd-120x50-settings.png",
+      "sha256": "639610cfadf6636a07ebce85f0a7ce3a10bbea566ad944e7d98a6f396b7ef88c",
+      "session": "ssd-120x50",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/ssd-160x50-plan.png",
+      "sha256": "a8ddc84a41106d7c3fe9410c126f74a5c5aaa1915257eabcccfd7f8bd1b537b7",
+      "session": "ssd-160x50",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/ssd-160x50-settings.png",
+      "sha256": "3e824999712085c1249c6ba97bde07d8c3f6ca92eb64f32c4a9917f87006319a",
+      "session": "ssd-160x50",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/hdd-60x30-plan.png",
+      "sha256": "10fe776ca0bda4e16262a72460c28758fea3903433c61468ba5124f40202f5b8",
+      "session": "hdd-60x30",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/hdd-60x30-start.png",
+      "sha256": "6964d0eb14f3c9f44565b13f68c476d086ffa6faf69825ae674f23a81441e34a",
+      "session": "hdd-60x30",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/hdd-60x30-conclusion.png",
+      "sha256": "7873673fe84917dbd39fe532326a662cad3f73cb96a16ac44551c32960b5739f",
+      "session": "hdd-60x30",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/hdd-100x50-plan.png",
+      "sha256": "6ae702577d8089215c84585d33531bd5ef8b359cf473d714d4c99c782b363a7b",
+      "session": "hdd-100x50",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/hdd-100x50-start.png",
+      "sha256": "a2f4fd73ff7216ccfae4ded8092bf3081ad8f885c4fac3a04d64e81a55470923",
+      "session": "hdd-100x50",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/hdd-100x50-conclusion.png",
+      "sha256": "d32db9a4b1f8969fd104b6bce68aa5cbfe8544a88d01aea4320dfa55c8f15662",
+      "session": "hdd-100x50",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/quit-enter-default-quit.png",
+      "sha256": "510f3240482c7796bdb4689784c203e5df67295344d8f76e8f7e8147842d5e96",
+      "session": "quit-enter-default",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/quit-enter-default-returned-start.png",
+      "sha256": "f1a42b0b7b712be9f4508f3490f57becd978ab68e82293496da540f34f0aece8",
+      "session": "quit-enter-default",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/quit-enter-default-conclusion.png",
+      "sha256": "bd0ab19ae3a5f5228bf477189beddf0d9bd1802cde59053d9ec7b3b11dc2c2ad",
+      "session": "quit-enter-default",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/quit-interrupt-return-quit.png",
+      "sha256": "c4245a9258a37a9fba2384963067d00fc2a8f79b29533547fbb7c82f387e325d",
+      "session": "quit-interrupt-return",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/quit-interrupt-return-returned-start.png",
+      "sha256": "a9daf92d73f1743e526a7efc95787d3335e4db13a54e091eaf62c65c7c346c76",
+      "session": "quit-interrupt-return",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/quit-interrupt-return-conclusion.png",
+      "sha256": "682ab9f26dc35e2f106a3f4c31f8581d8c28a1c86c291534cd0ac429b9c5b48b",
+      "session": "quit-interrupt-return",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/recovery-settings-accepted-recovery.png",
+      "sha256": "5f88bb0a2d99986de36a7ca15c037338ed79f01902645e93cfafb9d10903f5ef",
+      "session": "recovery-settings-accepted",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/recovery-settings-accepted-work-order.png",
+      "sha256": "99053f89c26b3f6f9634d9818169a72a361c628f97ff8ed4ab50913e3e579290",
+      "session": "recovery-settings-accepted",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/recovery-settings-accepted-start.png",
+      "sha256": "ddeb3927f35d7663b0f82e0bfbf0b8634c884de93c8b718559a62d6f3d83e27b",
+      "session": "recovery-settings-accepted",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/recovery-settings-accepted-conclusion.png",
+      "sha256": "19b47da11b5768971da2551d12ce646f9500051496b32f06e21f5a2f3141aead",
+      "session": "recovery-settings-accepted",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/recovery-settings-declined-recovery.png",
+      "sha256": "4b09a6ee6039d0bbc8daa21cf02c8ed77ae824ef77bc3573a39394b6b3563a2c",
+      "session": "recovery-settings-declined",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/recovery-settings-declined-work-order.png",
+      "sha256": "63666c0b045474d415901d2c1623eb253e5cd09a10fbc95e5f361918ccf2d5f7",
+      "session": "recovery-settings-declined",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/recovery-settings-declined-start.png",
+      "sha256": "28ef09933fd70e0ed1004148371a1ed1e894b1789217fdd382e0c6ac5a1c4546",
+      "session": "recovery-settings-declined",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/recovery-settings-declined-conclusion.png",
+      "sha256": "d719676a88a65e8724586fec0dad9b920cf5df28f2bee273f060733a400cda88",
+      "session": "recovery-settings-declined",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/settings-coverage-settings.png",
+      "sha256": "43762fed9c29035a7c8300a78140dadfbdc4ced4f102687c9bcad530641b948e",
+      "session": "settings-coverage",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/settings-coverage-edit.png",
+      "sha256": "6e2f8c6b1e2334fac17d7a5d3d7882a949be890868c20349ff7f9cc4425515fd",
+      "session": "settings-coverage",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/settings-coverage-step-options.png",
+      "sha256": "c219c7b117ac13a7bc898ffe7e917019bb4dcea874d76f1128bd18d09e564ab4",
+      "session": "settings-coverage",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/settings-controls-timing.png",
+      "sha256": "ec92ba9fe0b48d36d0b9470d71f839c4b3155d69f42afceecc838211b81b541d",
+      "session": "settings-controls",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/settings-controls-temperature.png",
+      "sha256": "58ea373f090434ba7ec72a83244bf75bf61db7b93fb1e417eb0eae961120dd22",
+      "session": "settings-controls",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/settings-output-display-help.png",
+      "sha256": "bfd04a954f72a1b6ec1890b7dae7a1be4a68941104da8f14b9ccc907628e9003",
+      "session": "settings-output",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/settings-output-logging-detail.png",
+      "sha256": "995c6759af4a73421a1775f2a3d6c41100356e5d18dd51483043ecca94dbff0a",
+      "session": "settings-output",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/settings-ssd-performance-performance.png",
+      "sha256": "0c435eec875c896752704ff467aa28bbc96a5777c8835786674b579407c6e7a5",
+      "session": "settings-ssd-performance",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/review-routes-help.png",
+      "sha256": "0d7296e41a8b903bcfee3cc3592db0b3c86946491b904b1487dd4232d4fced33",
+      "session": "review-routes",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/review-routes-commands.png",
+      "sha256": "da313c596e80038b5d260f9ec70bf147a8eb7325e3da164ea2611bf14ca8c9e2",
+      "session": "review-routes",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/review-routes-edit.png",
+      "sha256": "4081666a060b994e705d475c2e43c7f0994254909a2f25a06fd856c23860a883",
+      "session": "review-routes",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/scoped-exception-work-order.png",
+      "sha256": "d8cc3a19567b24258e87d394fd69dc5979f0ee3cba3f7301b928e9d9acff6fdb",
+      "session": "scoped-exception",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/scoped-exception-exception.png",
+      "sha256": "b20007640c165b2a890bbb7978161b62bca383d21f1f84c748a930cc95a0ef15",
+      "session": "scoped-exception",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/scoped-exception-conclusion.png",
+      "sha256": "408e4a3d589233f5e960a19e1171b09444ec7a24ba43dac565f4bcb159bb4f63",
+      "session": "scoped-exception",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/diagnostic-gap-default-work-order.png",
+      "sha256": "f6cbaa5ba163ae9c9b07bcccb426a7b017e7f54ed52306b906544031f5f9ad02",
+      "session": "diagnostic-gap-default",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/diagnostic-gap-default-exception.png",
+      "sha256": "4f99fdc4ec10484814d8aceb565167ff6ef79f9ba898c9424aa8587b09f126ec",
+      "session": "diagnostic-gap-default",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/diagnostic-gap-default-conclusion.png",
+      "sha256": "917a37aff871ee3e864e0e6ebeeb717591ead2f1308662de3cadaaeedc26473c",
+      "session": "diagnostic-gap-default",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/diagnostic-exception-work-order.png",
+      "sha256": "177c4376e31d0b92e920991969884385fdcaa1159dd35f4d0f16ebca02f65884",
+      "session": "diagnostic-exception",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/diagnostic-exception-exception.png",
+      "sha256": "2373941b497fdf0d5ba81d727287db9f34112a16dc76cb8eb9a255178142a5e8",
+      "session": "diagnostic-exception",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/diagnostic-exception-conclusion.png",
+      "sha256": "15a8b3b67591f35622a9a255b44e22dbcc2fa3d8df33c525a6d4d7a8b862d352",
+      "session": "diagnostic-exception",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/diagnostic-safe-limited-exception.png",
+      "sha256": "55e4f90d8981674b0366c22e6f3511f5b5b48f7f7a04e0298a508fb4e215d087",
+      "session": "diagnostic-safe-limited",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/diagnostic-safe-limited-start.png",
+      "sha256": "f87d99cdbc247c34c4a50c33ec8d53be006ee382c658d1c7688771ec7d233596",
+      "session": "diagnostic-safe-limited",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/diagnostic-safe-limited-conclusion.png",
+      "sha256": "3e7f6b91cb436f1772ead1bba631fda1788a79d4f7f146bc688a6c374ab20798",
+      "session": "diagnostic-safe-limited",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/diagnostic-exception-narrow-exception.png",
+      "sha256": "53972a0124b49cbd5505332d5a7d7b56228fd48d6e525a5fe9f94e8e67e62cfc",
+      "session": "diagnostic-exception-narrow",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/diagnostic-exception-narrow-conclusion.png",
+      "sha256": "c1cf525781c1b4f2eb0e0830bd24da5018df1bd8636d4a5cd92caaee54006cd6",
+      "session": "diagnostic-exception-narrow",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/diagnostic-exception-60x30-exception.png",
+      "sha256": "bec1121b79f8fe39e2de86ac651312331a0d60760809059908df53c9575c0b22",
+      "session": "diagnostic-exception-60x30",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/diagnostic-exception-60x30-conclusion.png",
+      "sha256": "d0bb1e217c24f96086c5ecbc466c9567d920c3f2e7eb85ace22ee291bdecbf2a",
+      "session": "diagnostic-exception-60x30",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/diagnostic-command-exception-exception.png",
+      "sha256": "8a51d5cee856d4c2fe3ebd36d74fec038f4cbed86aa8ed6df2eebb1d70a93808",
+      "session": "diagnostic-command-exception",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/diagnostic-command-exception-conclusion.png",
+      "sha256": "5c0e9e7a455d390ae0278254a7e3042600da1a677c14b6452a62ecc07918c57b",
+      "session": "diagnostic-command-exception",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/diagnostic-exception-declined-exception.png",
+      "sha256": "815b11e44d97a3da5d53572e262f3df6bb9b12e49f84df83188364192a29ab62",
+      "session": "diagnostic-exception-declined",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/diagnostic-exception-declined-conclusion.png",
+      "sha256": "0e7c65cf39b3336d3ddc88c9e185ceff36a785c84eb6310611f873687dcc3a12",
+      "session": "diagnostic-exception-declined",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/diagnostic-exception-cancelled-exception.png",
+      "sha256": "4d9d37ebd766caeee26934186959161b3850c6f8f1e2721ac91c362813026eaf",
+      "session": "diagnostic-exception-cancelled",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/diagnostic-exception-cancelled-conclusion.png",
+      "sha256": "7e5a91dced682f7c8bd3d36689df964d789c99cc4cafe4ff12f2f63e63e580e5",
+      "session": "diagnostic-exception-cancelled",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/diagnostic-exception-eof-exception.png",
+      "sha256": "e6b0291ab8c7870f4f11d93cd6a02bb07b77cd6db281bceb195d91fcbb165ff0",
+      "session": "diagnostic-exception-eof",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/diagnostic-exception-eof-conclusion.png",
+      "sha256": "6c1b95ebb95ede508c60861904f8440fed221561532e36e5c405445c8369a13c",
+      "session": "diagnostic-exception-eof",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/locked-exception-unavailable-exceptions-unavailable.png",
+      "sha256": "5264f8b5157c2b093102db2c5dd21832f8f77cc45bd2b0ab519e2d7a4f830096",
+      "session": "locked-exception-unavailable",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/locked-exception-unavailable-conclusion.png",
+      "sha256": "69bf88f4e4ce3a8b6bc50ce3144f98db243d9e99f70e14c87f3147073f071ce6",
+      "session": "locked-exception-unavailable",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/step-pauses-step-pause.png",
+      "sha256": "e711f50697902ab73dd19edc42b9cadb2053cab70133ba223f1d675b9c16e201",
+      "session": "step-pauses",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/step-pauses-conclusion.png",
+      "sha256": "42c1616054cd194b81fcdd5799567fa6af66e7b8a59e61e0345ad3f558c40f3e",
+      "session": "step-pauses",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/logging-opt-in-log-destination.png",
+      "sha256": "503f34d768c80341183a7e8c705b6364fdeacb0a3ba5a135841d6e2d3216177a",
+      "session": "logging-opt-in",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/logging-opt-in-start.png",
+      "sha256": "dabbb268c918029bb53dbb3499727c9db59d0b5ee0f12ffba88851417df96a19",
+      "session": "logging-opt-in",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/logging-opt-in-conclusion.png",
+      "sha256": "549166177c6182d1afc18a22f5aadfd5d7085055023d3f60e31dc3308d7c099b",
+      "session": "logging-opt-in",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/dumb-40x25-settings.png",
+      "sha256": "628133cbba13c70a3964860a59e68a8d735632ef1ac4cb5631f47b5d4737ee61",
+      "session": "dumb-40x25",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/dumb-40x25-start.png",
+      "sha256": "535f468ebcaaf907e540d4fef768ccd70b7ff4f6d6e1b9788215a66e2d8077af",
+      "session": "dumb-40x25",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/no-color-80x50-plan.png",
+      "sha256": "4ad3b45ce76f86b6be4c564ddc1a0ec8f45e7fb16bfbcb062496819382ccaa71",
+      "session": "no-color-80x50",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/no-color-80x50-settings.png",
+      "sha256": "d79fee6b6dba489aac57ea2c409b4acd4821feb7d6f38a39fe2ef3ad06976797",
+      "session": "no-color-80x50",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/resize-identity.png",
+      "sha256": "40c6d00eeac6855296a7e914b7703d2e045f5514843f389ad68a24e7bb870307",
+      "session": "resize",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/resize-settings.png",
+      "sha256": "8fcb7478b10fb3c3db87a147b3d3c18c59724284757c881a3c3fc7679624a6a1",
+      "session": "resize",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/resize-start.png",
+      "sha256": "0cd0178713b1c1873e2c89b51729fd70e207fca69d190479763a119019e038be",
+      "session": "resize",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/redirected-conclusion.png",
+      "sha256": "bf7b8b0b5dd33fdc42c3229c78c91ed54d5399cc1468a7abbefa4494fffc9e12",
+      "session": "redirected",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/hpe-plan.png",
+      "sha256": "e83fb902674051a8e218589acdf3497a066b3179dc8b661d4d5a3e442b338e3b",
+      "session": "hpe",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/hpe-conclusion.png",
+      "sha256": "63edf661fb13d686db0ef77e4dd9d237dfc0b60ef4638a8ab0dcb93e144a87a7",
+      "session": "hpe",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/hpe-required-full-write-plan.png",
+      "sha256": "af49709f814b219fdaf7ed50e56894128b1d4a823ea1143b6a2d5cc3abe8f806",
+      "session": "hpe-required-full-write",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/hpe-required-full-write-conclusion.png",
+      "sha256": "cfe57caf022466e27d67f19ab11f90bb0046d1aa120cf195318ce8945e103eec",
+      "session": "hpe-required-full-write",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/hpe-ssd-plan.png",
+      "sha256": "feb47f56241c3173815c5507790de50f800a4b7d3e65f0fa01ca3db5517ef83e",
+      "session": "hpe-ssd",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/hpe-ssd-conclusion.png",
+      "sha256": "d4f6934a8aff275b820ab07519afc9017bf6a72f991a0500fe6fefd46fa4a4de",
+      "session": "hpe-ssd",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/missing-host-tools-plan.png",
+      "sha256": "e25cd95a7bfb643c924cdaafecbf189db269bff78deae48c2fc0c42d0a886437",
+      "session": "missing-host-tools",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/missing-host-tools-conclusion.png",
+      "sha256": "a53383f1e47c630930cc9111bfd9d1d82feb817f440a039ad02ffb9e6c671b8b",
+      "session": "missing-host-tools",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/read-backend-unavailable-plan.png",
+      "sha256": "2661fc0415fcef57d6bd1fb7ee7abee0a63f02be02b7e9d4866f9805af501eb1",
+      "session": "read-backend-unavailable",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/read-backend-unavailable-conclusion.png",
+      "sha256": "8a7866eb1077cdf2049a6e18eff40520d945fd7d587ded86ecbde5a3b79e7ce3",
+      "session": "read-backend-unavailable",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/emc-conclusion.png",
+      "sha256": "2a9e00a8745e2f201801b2de569b55212cbc2a639f0f12a7bf28b7cb188bba00",
+      "session": "emc",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/sun-conclusion.png",
+      "sha256": "e1780adba67308562d5fe88fc14441f089884f37b7731d0fc25c8b1003748d49",
+      "session": "sun",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/sas-pi2-conclusion.png",
+      "sha256": "d21ae988f89e578dec77c4daecc49e63f89d73af42dafcc3db53143c6596c100",
+      "session": "sas-pi2",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/physical-8k-conclusion.png",
+      "sha256": "c3183d1cf665919593f83bb55aa2b5b15530d89f946c402e2a326967485a3548",
+      "session": "physical-8k",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/logical-8k-conclusion.png",
+      "sha256": "283808f5d7a4f91cc1d145f522d3ab473aea2bf37942216cacf7190698397e14",
+      "session": "logical-8k",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/native-format-conclusion.png",
+      "sha256": "a4608ba5c649eee751ae00dc0f352eafb45e4c22a5e3b5a071bc21623de4a024",
+      "session": "native-format",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/unsupported-selftest-conclusion.png",
+      "sha256": "afa029e1ad894696d917ba331f8a59332573b5a9a3f8f4203e43a70347f2fc4c",
+      "session": "unsupported-selftest",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/encrypted-conclusion.png",
+      "sha256": "15f31771c69812bcbac30647eff3cacc464b28a8fdbb952f1dae783dcaeb6576",
+      "session": "encrypted",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/locked-conclusion.png",
+      "sha256": "d5c2a8b948e43ddcd33624eec75b6aab29566a1d21440a2a610fcd695915d300",
+      "session": "locked",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/missing-tools-conclusion.png",
+      "sha256": "daf0719300c44e431cb5c5c63c6f7bb2e73a1931a576abcce08b10a2f566f239",
+      "session": "missing-tools",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/media-error-conclusion.png",
+      "sha256": "1aa9fa019d1ba94850a5fc1bf0d4c31f136134fdf06fcb4760916030d47dd68a",
+      "session": "media-error",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/path-error-conclusion.png",
+      "sha256": "0c964f1f6b6d5a851473af062fb9c3e48fd69b23451e56cf54129245bd35b392",
+      "session": "path-error",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/identity-change-conclusion.png",
+      "sha256": "02be0e3c29a447d226f60cd00bc723cf04f8421f0dd08ba925c5288a39b04cfc",
+      "session": "identity-change",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/persistence-error-conclusion.png",
+      "sha256": "1c7339ee8c7f8006e423472c96a8e5f7be0fe4b42d352a54c8d9d3d3beb4a40e",
+      "session": "persistence-error",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/cancelled-conclusion.png",
+      "sha256": "123dfbc3cc446670927ac96f070b5b836a7c35104eb38c6b4ebaefc4448a0867",
+      "session": "cancelled",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/hot-default-conclusion.png",
+      "sha256": "8ee2d19598c2a7ba9ffb4bf305621bdf6c000d946c56b43b30afeb90155aff25",
+      "session": "hot-default",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/hot-guard-conclusion.png",
+      "sha256": "3ee69f56be2f98da38b065506ca5ef1871769f0e724921feda52ae628b86073b",
+      "session": "hot-guard",
+      "program_version": "0.8.5",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/baseline-081-hdd-80x50-identity.png",
+      "sha256": "4558c88ffaee95e547bebef76573e46c1d060c034b0a10feafa9de3cb43f85e2",
+      "session": "baseline-081-hdd-80x50",
+      "program_version": "0.8.1",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/baseline-081-hdd-80x50-plan.png",
+      "sha256": "b74fd0275b6bb89f5e32592374774eabcbc49c8165feeb429bed2d940a7d9289",
+      "session": "baseline-081-hdd-80x50",
+      "program_version": "0.8.1",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/baseline-081-hdd-80x50-work-order.png",
+      "sha256": "f2252939c673c7d29aa43ea3acad39bb593621b88cd78ad200a365467b513ed4",
+      "session": "baseline-081-hdd-80x50",
+      "program_version": "0.8.1",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/baseline-081-hdd-80x50-start.png",
+      "sha256": "27325a30653b87fd78c73397abe93ca5b79bb55311471be3db8b5effeec186dc",
+      "session": "baseline-081-hdd-80x50",
+      "program_version": "0.8.1",
+      "visually_inspected": true
+    },
+    {
+      "file": "images/baseline-081-hdd-80x50-settings.png",
+      "sha256": "cdcdd0caed25e301637377b7d5679129ac0165c0ae22ae9fe90f25a6fe14a647",
+      "session": "baseline-081-hdd-80x50",
+      "program_version": "0.8.1",
+      "visually_inspected": true
+    }
+  ]
+}

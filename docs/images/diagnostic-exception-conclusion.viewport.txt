@@ -1,3 +1,10 @@
+
+Completed work
+--------------
+  Device:    /dev/sdz | SYNTHETIC SIMULATION
+  Identity:  SIMULATED WORKSHOP HDD | SIM-DIAGNOSTIC-GAP
+  Procedure: HDD procedure - one full zero write with persistence
+  Steps:     7 complete / 7 planned | elapsed 0.1s
   Native time: 0.0s active; 0.0s paused (including discovery commands)
   Temperature guard: off — temperatures recorded; no thermal pauses/stops
   Temperature: peak observed 32.0C across 11 readings; 0.0s cooling wait
@@ -17,34 +24,27 @@ Health: before → after
 ----------------------
   Overall health: unavailable → unavailable
   Temperature C: 32 → 32
-Other reported counters unchanged; full native evidence above. Existing defects
-remain findings below.
+Other reported counters unchanged. Existing defects remain findings below.
 
 Stage results
 -------------
-COMPLETE baseline 0.0s Initial identity and health evidence
-COMPLETE prepare 0.0s Temporary GPT and scratch partition
-COMPLETE front 0.0s Front sample write and comparison
-COMPLETE filesystem 0.0s Temporary ext4 creation and read-only check
-COMPLETE teardown 0.0s Required temporary metadata cleanup
-COMPLETE zero 0.0s One full zero write with persistence
-COMPLETE post 0.0s Final health, coverage and conclusion
-[18:00:14] NOTE  Review: Current overall health was not established
-[18:00:14] NOTE  Limitation: Required diagnostic evidence is incomplete: current
+7 stages completed; --output native shows individual stage timings.
+[11:03:47] NOTE  Review: Current overall health was not established
+[11:03:47] NOTE  Limitation: Required diagnostic evidence is incomplete: current
                  overall health is unavailable
-Procedure note: Authorized diagnostic exception: approved host tests may
-proceed; missing health evidence still prevents a full PASS
   Work order: checked by operator; technical result and company acceptance
               remain distinct
   Evidence:  Logging off; save the terminal buffer if required
+  Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
 
-Final disposition
------------------
+Result
+------------
   Target:    /dev/sdz | SIM-DIAGNOSTIC-GAP
-[18:00:14] FINAL CONCLUSION — HOLD INCOMPLETE
-  Next:      Not qualified yet. Complete the missing required checks or resolve
-             the listed evidence before release; completed coverage is retained
-             in this record.
+Not qualified for release
+  Why:       Current overall health was not established
+  Next:      Check smartctl access and controller passthrough on this bench,
+             then rerun discovery to obtain the missing health evidence.
+             Completed host coverage remains recorded.
 

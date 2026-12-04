@@ -1,16 +1,16 @@
+Work-order check
 ----------------
   Order:     QO specifications and additional instructions reviewed.
   Part:      Drive/carrier and compatibility match the order.
   System:    This bench is allowed; SAN parts use their specified system.
   Coverage:  All QO tests included; unavailable/skipped checks remain
              outstanding.
-Are all these work-order checks complete [unsure] (yes/no/unsure): yes
+Are all these work-order checks complete [Yes / No (Enter)]: yes
 Work order confirmed for this procedure.
+Review: settings / edit / commands / plan / investigate / back
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
-ERASES existing partitions and data on this drive.
-yes Start | no Exit (Enter) | settings | edit | commands
-More: investigate / exceptions / back | ? help
-Start this procedure [no]: settings
+Erases existing partitions and data on this drive.
+Start this procedure [Yes / No (Enter)]: settings
 
 Optional test settings
 ----------------------
@@ -32,7 +32,7 @@ OUTPUT
 
    0  Return to plan               Enter
 Setting [0]: 7
-Pause after every completed stage [no] (yes/no): 
+Pause after every completed stage [Yes / No (Enter)]: 
    7  Pause after stages           off
 0 / Enter Return to plan | menu Show settings
 Setting [0]: 8

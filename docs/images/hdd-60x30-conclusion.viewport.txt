@@ -1,0 +1,30 @@
+----------------------
+  Overall health: PASS → PASS
+  Temperature C: 32 → 32
+Other reported counters unchanged. Existing defects remain
+findings below.
+
+Stage results
+-------------
+NOT NEEDED long 0.0s Extended self-test if no full host pass
+completes
+8 stages completed; --output native shows individual stage
+timings.
+  Work order: checked by operator; technical result and
+              company acceptance remain distinct
+  Evidence:  Logging off; save the terminal buffer if
+             required
+  Recovery:  Off; no saved recovery
+Coverage refers to exposed logical addresses. It does not
+certify future reliability, inaccessible media, sanitization
+or end-to-end protection tags.
+
+Result
+------------
+  Target:    /dev/sdz | SIM-SATA-HDD
+PASS — Required tests completed
+  Why:       Every required check in this procedure
+             completed successfully.
+  Next:      Use the recorded work order to complete any
+             deployment or company acceptance checks.
+

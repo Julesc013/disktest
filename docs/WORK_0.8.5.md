@@ -284,3 +284,43 @@ read/write/compare byte ledger is an implementation and qualification decision:
 the firmware result is not a completed DiskTest host transfer. These sources
 do not establish an HP/HPE-wide write restriction or certify a particular
 workshop drive; the HP/HPE default above comes from the operator's clarification.
+
+## Final local qualification checkpoint — 4 December 2026
+
+The corrected runtime was checkpointed in `94253bd`; the corresponding tests,
+capture generators and qualification mapping were checkpointed in `964d900`.
+The final local receipts below bind runtime SHA-256
+`61a7d7aa81a37c7b22acb08caec9528f7530038594e5dc3457b4ea46d7151109`.
+They supersede the earlier local checkpoints for this source without changing
+the historical results recorded above.
+
+| Check | Final local result |
+| --- | --- |
+| Full suite, `evidence/suite-unified-final.json` | Python 3.12.16; 1,536 methods; zero failure/error entries; two native-fio dependency skips; 94.764 seconds total. The receipt confirms complete unique outcomes and unchanged source, tests, tools and fixture inputs. |
+| Software qualification, `evidence/qualification-unified-final.json` | All 190 checklist items across 19 cases mapped to 56 executed passing supporting methods. Physical checks executed: zero; physical qualification and company acceptance remain pending. |
+| Synthetic CLI journeys, `evidence/cli-unified-final/results.json` | 43 of 43 passed against unchanged runtime and harness. |
+| Software profiling, `evidence/performance-unified-final.json` | Five synthetic cases and 50 measured fresh processes completed successfully. This measures software overhead; no physical throughput or hardware qualification was measured, and no performance threshold gate was applied. |
+| Installed terminal evidence | 60 sessions, 129 images and 378 prompt interactions, including 59 current-runtime sessions and one identified historical comparison. All 129 images were visually reviewed. |
+| Capture/source verification, `evidence/capture-verification-unified.json` | 973 checks passed before binding the suite receipt. |
+| Source verification with the final suite, `evidence/source-verification-unified-final.json` | 976 checks passed with the final suite receipt bound to the checked source tree. This is source verification, not extracted-package verification. |
+
+The two local skips are the same native Flexible I/O Tester dependency cases
+identified above. They remain explicit and do not become passes. Release CI
+must supply the native dependencies and complete its required interpreter
+matrix without skips.
+
+The regenerated [terminal gallery](TERMINAL_GALLERY.md) and
+[visual review record](TERMINAL_REVIEW_0.8.5.json) retain the capture manifest,
+source binding, image hashes, review scope and limitations. The reviewed
+journeys include the single scoped continuation decision, default-No quit
+return, Enter-only stage pauses, interruption controls, fresh-run settings
+recovery, HP/HPE common sample/read procedures, explicitly required HDD
+write/comparison, and both unavailable-host paths to the approved conditional
+long test. Firmware completion never replaces missing required host coverage.
+
+Final CI, extracted-package/build checks, merge and publication were still
+pending at this checkpoint. These local results are not a published release
+receipt. The released `VALIDATION.json`, package checksums and publication
+receipt must identify the delivered merge commit and remain authoritative for
+the final release; simulations, terminal review and disposable-file checks do
+not establish physical-drive qualification.

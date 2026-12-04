@@ -1,0 +1,25 @@
+  outstanding.
+Are all these work-order checks complete
+[Yes / No (Enter)]: yes
+Work order confirmed for this procedure.
+Review: settings / edit / commands /
+plan / investigate / back
+
+Scoped continuation
+-------------------
+  Issue:     Required SMART evidence is
+  missing; health cannot be verified.
+  Adds:      partition/filesystem test +
+  cleanup; front sample write +
+  comparison; full zero write (2 GiB)
+  Omits:     full logical read
+  Result:    Missing health evidence
+  still prevents PASS. Self-tests,
+  discard and removal stay blocked.
+  Target:    /dev/sdz |
+  SIM-DIAGNOSTIC-GAP
+  Data:      Erases existing partitions
+  and data on this drive.
+limited: keep original scope | ? help
+Continue with these changes
+[Yes / No (Enter)]: 

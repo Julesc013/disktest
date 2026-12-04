@@ -1,12 +1,12 @@
 
 [1;36mDISKTEST 0.8.1 | SIMULATION - no real device access[0m
 [2m---------------------------------------------------[0m
-2026-12-03 18:00:29 AEDT
+2026-12-04 11:04:25 AEDT
 Display: normal. Progress: auto. File logging is optional and selected
 separately.
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 [1;36mDevice (for example sda or nvme0n1) [/dev/sdz]: [0m
-[2m[18:00:29] [0mChecking identity, sector format, health and whether the drive is in
+[2m[11:04:25] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -27,7 +27,7 @@ SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 performed[0m
 Check the serial against the physical drive. Choose no/back to select a
 different device.
-[1;36mDoes this model and serial match your drive [yes] (yes/no): [0m
+[1;36mDoes this model and serial match your drive [yes] (yes/no): [0myes
 Enter the carrier/label brand, e.g. Dell, HP/HPE, EMC or Sun. An Intel model
 sold by Dell can correctly have Dell here. This does not alter measured hardware
 identity.
@@ -153,5 +153,5 @@ warnings remain visible.
 [2mChoices: yes / no / investigate / exceptions / commands / edit / settings / back[0m
 [1;36mStart this procedure [no]: [0mno
 Declined. No qualification stage executed.
-[2m[18:00:29] [0m[1;33m[0m[1;33mFINAL CONCLUSION — NOT STARTED — operator declined; no workload[0m
+[2m[11:04:25] [0m[1;33m[0m[1;33mFINAL CONCLUSION — NOT STARTED — operator declined; no workload[0m
 [1;33m           executed[0m

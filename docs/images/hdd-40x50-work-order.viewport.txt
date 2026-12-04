@@ -1,5 +1,3 @@
-File logging off; save the terminal
-buffer if needed.
 
 Procedure for this drive
 ------------------------
@@ -7,7 +5,7 @@ Procedure for this drive
   zero write with persistence
   Target:    /dev/sdz | SIMULATED
   WORKSHOP HDD | serial SIM-SATA-HDD
-ERASES existing partitions and data on
+Erases existing partitions and data on
 this drive.
   Preserve:  Sector format, PI and
   security/encryption configuration
@@ -21,7 +19,9 @@ this drive.
 6. * Required temporary metadata cleanup
 7. * One full zero write with
     persistence
-8. * Final health, coverage and
+8. Extended self-test if no full host
+    pass completes
+9. * Final health, coverage and
     conclusion
 * Required evidence. Listed steps are
 planned, not yet verified.
@@ -47,4 +47,4 @@ Work-order check
   unavailable/skipped checks remain
   outstanding.
 Are all these work-order checks complete
-[unsure] (yes/no/unsure): 
+[Yes / No (Enter)]: 

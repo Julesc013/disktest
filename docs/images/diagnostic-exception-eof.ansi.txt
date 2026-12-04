@@ -1,0 +1,82 @@
+
+[1;36mDISKTEST 0.8.5 | SIMULATION - no real device access[0m
+[2m---------------------------------------------------[0m
+[2m2026-12-04 11:03:55 AEDT[0m
+SYNTHETIC: Synthetic SCSI health assessment unavailable; independent identity,
+geometry and current idle allow a full read, with scoped host-work exception
+available
+[1;36mDevice (for example sda or nvme0n1) [/dev/sdz]: [0m
+[2m[11:03:55] [0mChecking identity, sector format, health and whether the drive is in
+           use...
+
+[1;36mSelected drive[0m
+[2m--------------[0m
+[1;36m  Device:    [0m[1m/dev/sdz[0m
+[1;36m  Model:     [0m[1mSIMULATED WORKSHOP HDD[0m
+[1;36m  Serial:    [0m[1mSIM-DIAGNOSTIC-GAP[0m
+[1;36m  Type:      [0mHDD / SCSI / SAS | 7200 rpm
+[1;36m  Capacity:  [0m[1m2 GiB (2,147,484,160 bytes)[0m
+[1;36m  Sectors:   [0m512 logical / 512 physical bytes
+[1;36m  Firmware:  [0m[2mSIM1[0m
+[1;36m  In use:    [0m[2mNo mounts/holders; rechecked before work[0m
+[1;36m  Self-tests: [0msupported
+[1;36m  Health:    [0munavailable; this is not a healthy-drive result
+[2m  Temperature: 32 C | Grown defects: 0 | Uncorrected read errors: 0 |
+  Uncorrected write errors: 0 | Uncorrected verify errors: 0[0m
+[1mSecurity/encryption configuration: unreported; no unlock, key change or erase is
+performed[0m
+Check model and serial against the physical drive.
+[1mDoes this model and serial match your drive[0m[1;36m [Yes / No (Enter)]: [0myes
+Use the carrier/label brand; Enter keeps the detected value.
+[1;36mBrand/OEM on the physical label [SIMVENDOR]: [0m
+[1mSave a log file[0m[1;36m [Yes / No (Enter)]: [0mno
+[2mFile logging off; no saved recovery. Save the terminal buffer if needed.[0m
+
+[1;36mProcedure for this drive[0m
+[2m------------------------[0m
+[1;36m  Procedure: [0m[1mHDD procedure - limited coverage[0m
+[1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-DIAGNOSTIC-GAP[0m
+[1mNo host data writes are planned.[0m
+[1;36m  Preserve:  [0m[2mSector format, PI and security/encryption configuration[0m
+1. Initial identity and health evidence *
+2. One full logical read
+3. Final health, coverage and conclusion *
+[2m* Required evidence. Listed steps are planned, not yet verified.[0m
+[1;33mRequired steps not available: Short internal self-test; Temporary GPT and
+scratch partition; Front sample write and comparison; Temporary ext4 creation
+and read-only check; Required temporary metadata cleanup; One full zero write
+with persistence.[0m
+[1;33mBLOCKED: H-DIAGNOSTIC-EVIDENCE: Required diagnostic evidence is incomplete:
+current overall health is unavailable. Missing required evidence prevents PASS.[0m
+[1;36m  Coverage:  [0m[1mFull logical read: 2 GiB (2,147,484,160 bytes); no full write[0m
+[1m             selected[0m
+[1;36m  Temperature: [0m[2moff; reported values are still recorded[0m
+
+[1;36mWork-order check[0m
+[2m----------------[0m
+[1;36m  Order:     [0mQO specifications and additional instructions reviewed.
+[1;36m  Part:      [0mDrive/carrier and compatibility match the order.
+[1;36m  System:    [0mThis bench is allowed; SAN parts use their specified system.
+[1;36m  Coverage:  [0mAll QO tests included; unavailable/skipped checks remain
+             outstanding.
+[1mAre all these work-order checks complete[0m[1;36m [Yes / No (Enter)]: [0myes
+[2mWork order confirmed for this procedure.[0m
+[2mReview: settings / edit / commands / plan / investigate / back[0m
+
+[1;33mScoped continuation[0m
+[2m-------------------[0m
+[1;36m  Issue:     [0m[1;33mRequired SMART evidence is missing; health cannot be verified.[0m
+[1;36m  Adds:      [0m[1mpartition/filesystem test + cleanup; front sample write +[0m
+[1m             comparison; full zero write (2 GiB)[0m
+[1;36m  Omits:     [0m[1;33mfull logical read[0m
+[1;36m  Result:    [0m[1;33mMissing health evidence still prevents PASS. Self-tests, discard[0m
+[1;33m             and removal stay blocked.[0m
+[1;36m  Target:    [0m[1m/dev/sdz | SIM-DIAGNOSTIC-GAP[0m
+[1;36m  Data:      [0m[1;31mErases existing partitions and data on this drive.[0m
+[2mlimited: keep original scope | ? help[0m
+[1mContinue with these changes[0m[1;36m [Yes / No (Enter)]: [0m
+[1;33mResult[0m
+[2m------------[0m
+[1;33mNot started — session closed[0m
+[1;36m  Why:       [0mInput ended; no further work was approved
+[1;36m  Next:      [0m[1mNo qualification stage started. Run DiskTest again when ready.[0m

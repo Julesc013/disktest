@@ -18,8 +18,7 @@ Health: before → after
 ----------------------
   Overall health: PASS → PASS
   Temperature C: 65 → 65
-Other reported counters unchanged; full native evidence above. Existing defects
-remain findings below.
+Other reported counters unchanged. Existing defects remain findings below.
 
 Stage results
 -------------
@@ -30,21 +29,22 @@ NOT RUN front 0.0s Front sample write and comparison
 NOT RUN filesystem 0.0s Temporary ext4 creation and read-only check
 NOT RUN teardown 0.0s Required temporary metadata cleanup
 NOT RUN zero 0.0s One full zero write with persistence
+NOT RUN long 0.0s Extended self-test if no full host pass completes
 NOT RUN post 0.0s Final health, coverage and conclusion
-[18:00:29] NOTE  Failure: Temperature 65.0C reached the 55.0C stop threshold
-Procedure note: One bounded read-only investigation completed; its findings do
-not erase the original stopped stage
+[11:04:25] NOTE  Failure: Temperature 65.0C reached the 55.0C stop threshold
   Work order: checked by operator; technical result and company acceptance
               remain distinct
   Evidence:  Logging off; save the terminal buffer if required
+  Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
 
-Final disposition
------------------
+Result
+------------
   Target:    /dev/sdz | SIM-HOT-HDD
-[18:00:29] FINAL CONCLUSION — HOLD INCOMPLETE — THERMAL
-  Next:      Not qualified yet. Complete the missing required checks or resolve
-             the listed evidence before release; completed coverage is retained
-             in this record.
+Testing incomplete: temperature needs attention
+  Why:       Temperature 65.0C reached the 55.0C stop threshold
+  Next:      Check cooling and the drive's reported temperature on this bench.
+             Obtain a fresh clear health report before restarting the missing
+             checks.
 

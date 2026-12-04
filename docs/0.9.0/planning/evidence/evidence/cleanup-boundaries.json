@@ -1,0 +1,439 @@
+{
+  "runtime_sha256": "61a7d7aa81a37c7b22acb08caec9528f7530038594e5dc3457b4ea46d7151109",
+  "scope": "Synthetic stop-boundary controls; no physical disk commands; existing correct behavior",
+  "input_unchanged": true,
+  "cases": [
+    {
+      "case": "ownership_stop",
+      "injected": [
+        {
+          "next_argv": [
+            "fio",
+            "--name=disktest",
+            "--filename=/dev/sdz1",
+            "--ioengine=psync",
+            "--iodepth=1",
+            "--numjobs=1",
+            "--direct=1",
+            "--offset=0",
+            "--size=1073741824",
+            "--bs=1048576",
+            "--rw=write",
+            "--allow_file_create=0",
+            "--verify_state_save=0",
+            "--verify_dump=0",
+            "--verify_fatal=1",
+            "--exitall_on_error=1",
+            "--eta=never",
+            "--output-format=json",
+            "--verify=crc32c",
+            "--do_verify=1",
+            "--refill_buffers=1",
+            "--end_fsync=1",
+            "--status-interval=10"
+          ],
+          "history_index": 26,
+          "cause": "Another process owns the target; ownership is unknown"
+        }
+      ],
+      "subsequent_commands": [
+        {
+          "argv": [
+            "smartctl",
+            "--json=o",
+            "-x",
+            "/dev/sdz"
+          ],
+          "effect": "observe"
+        },
+        {
+          "argv": [
+            "smartctl",
+            "--json=o",
+            "-x",
+            "/dev/sdz"
+          ],
+          "effect": "observe"
+        },
+        {
+          "argv": [
+            "hdparm",
+            "-I",
+            "/dev/sdz"
+          ],
+          "effect": "observe"
+        },
+        {
+          "argv": [
+            "smartctl",
+            "--json=o",
+            "-x",
+            "/dev/sdz"
+          ],
+          "effect": "observe"
+        },
+        {
+          "argv": [
+            "sg_inq",
+            "/dev/sg77"
+          ],
+          "effect": "observe"
+        },
+        {
+          "argv": [
+            "smartctl",
+            "--json=o",
+            "-x",
+            "/dev/sdz"
+          ],
+          "effect": "observe"
+        },
+        {
+          "argv": [
+            "sg_inq",
+            "--page=0x80",
+            "/dev/sg77"
+          ],
+          "effect": "observe"
+        },
+        {
+          "argv": [
+            "smartctl",
+            "--json=o",
+            "-x",
+            "/dev/sdz"
+          ],
+          "effect": "observe"
+        },
+        {
+          "argv": [
+            "sg_inq",
+            "--page=0x83",
+            "/dev/sg77"
+          ],
+          "effect": "observe"
+        },
+        {
+          "argv": [
+            "smartctl",
+            "--json=o",
+            "-x",
+            "/dev/sdz"
+          ],
+          "effect": "observe"
+        },
+        {
+          "argv": [
+            "sg_readcap",
+            "--readonly",
+            "/dev/sg77"
+          ],
+          "effect": "observe"
+        },
+        {
+          "argv": [
+            "smartctl",
+            "--json=o",
+            "-x",
+            "/dev/sdz"
+          ],
+          "effect": "observe"
+        },
+        {
+          "argv": [
+            "sg_logs",
+            "--list",
+            "/dev/sg77"
+          ],
+          "effect": "observe"
+        },
+        {
+          "argv": [
+            "smartctl",
+            "--json=o",
+            "-x",
+            "/dev/sdz"
+          ],
+          "effect": "observe"
+        },
+        {
+          "argv": [
+            "sg_logs",
+            "--all",
+            "/dev/sg77"
+          ],
+          "effect": "observe"
+        }
+      ],
+      "verdict": "STOPPED UNSAFE",
+      "completed": [
+        "baseline",
+        "short",
+        "prepare"
+      ],
+      "required_missing": [
+        "filesystem",
+        "front",
+        "post",
+        "teardown",
+        "zero"
+      ],
+      "final_state": "mutation attempted; previous contents may have changed; completion/cleanup not yet established; incomplete operation: partial changes possible; no rollback",
+      "partial_io_unknown": true,
+      "mutation_attempted": true,
+      "explicit_no_automatic_cleanup": true,
+      "limitations": []
+    },
+    {
+      "case": "identity_stop",
+      "injected": [
+        {
+          "next_argv": [
+            "fio",
+            "--name=disktest",
+            "--filename=/dev/sdz1",
+            "--ioengine=psync",
+            "--iodepth=1",
+            "--numjobs=1",
+            "--direct=1",
+            "--offset=0",
+            "--size=1073741824",
+            "--bs=1048576",
+            "--rw=write",
+            "--allow_file_create=0",
+            "--verify_state_save=0",
+            "--verify_dump=0",
+            "--verify_fatal=1",
+            "--exitall_on_error=1",
+            "--eta=never",
+            "--output-format=json",
+            "--verify=crc32c",
+            "--do_verify=1",
+            "--refill_buffers=1",
+            "--end_fsync=1",
+            "--status-interval=10"
+          ],
+          "history_index": 26,
+          "cause": "Target identity changed after scratch preparation"
+        }
+      ],
+      "subsequent_commands": [
+        {
+          "argv": [
+            "smartctl",
+            "--json=o",
+            "-x",
+            "/dev/sdz"
+          ],
+          "effect": "observe"
+        },
+        {
+          "argv": [
+            "smartctl",
+            "--json=o",
+            "-x",
+            "/dev/sdz"
+          ],
+          "effect": "observe"
+        },
+        {
+          "argv": [
+            "hdparm",
+            "-I",
+            "/dev/sdz"
+          ],
+          "effect": "observe"
+        },
+        {
+          "argv": [
+            "smartctl",
+            "--json=o",
+            "-x",
+            "/dev/sdz"
+          ],
+          "effect": "observe"
+        },
+        {
+          "argv": [
+            "sg_inq",
+            "/dev/sg77"
+          ],
+          "effect": "observe"
+        },
+        {
+          "argv": [
+            "smartctl",
+            "--json=o",
+            "-x",
+            "/dev/sdz"
+          ],
+          "effect": "observe"
+        },
+        {
+          "argv": [
+            "sg_inq",
+            "--page=0x80",
+            "/dev/sg77"
+          ],
+          "effect": "observe"
+        },
+        {
+          "argv": [
+            "smartctl",
+            "--json=o",
+            "-x",
+            "/dev/sdz"
+          ],
+          "effect": "observe"
+        },
+        {
+          "argv": [
+            "sg_inq",
+            "--page=0x83",
+            "/dev/sg77"
+          ],
+          "effect": "observe"
+        },
+        {
+          "argv": [
+            "smartctl",
+            "--json=o",
+            "-x",
+            "/dev/sdz"
+          ],
+          "effect": "observe"
+        },
+        {
+          "argv": [
+            "sg_readcap",
+            "--readonly",
+            "/dev/sg77"
+          ],
+          "effect": "observe"
+        },
+        {
+          "argv": [
+            "smartctl",
+            "--json=o",
+            "-x",
+            "/dev/sdz"
+          ],
+          "effect": "observe"
+        },
+        {
+          "argv": [
+            "sg_logs",
+            "--list",
+            "/dev/sg77"
+          ],
+          "effect": "observe"
+        },
+        {
+          "argv": [
+            "smartctl",
+            "--json=o",
+            "-x",
+            "/dev/sdz"
+          ],
+          "effect": "observe"
+        },
+        {
+          "argv": [
+            "sg_logs",
+            "--all",
+            "/dev/sg77"
+          ],
+          "effect": "observe"
+        }
+      ],
+      "verdict": "STOPPED UNSAFE",
+      "completed": [
+        "baseline",
+        "short",
+        "prepare"
+      ],
+      "required_missing": [
+        "filesystem",
+        "front",
+        "post",
+        "teardown",
+        "zero"
+      ],
+      "final_state": "mutation attempted; previous contents may have changed; completion/cleanup not yet established; incomplete operation: partial changes possible; no rollback",
+      "partial_io_unknown": true,
+      "mutation_attempted": true,
+      "explicit_no_automatic_cleanup": true,
+      "limitations": []
+    },
+    {
+      "case": "supervision_stop",
+      "injected": [
+        {
+          "next_argv": [
+            "fio",
+            "--name=disktest",
+            "--filename=/dev/sdz1",
+            "--ioengine=psync",
+            "--iodepth=1",
+            "--numjobs=1",
+            "--direct=1",
+            "--offset=0",
+            "--size=1073741824",
+            "--bs=1048576",
+            "--rw=write",
+            "--allow_file_create=0",
+            "--verify_state_save=0",
+            "--verify_dump=0",
+            "--verify_fatal=1",
+            "--exitall_on_error=1",
+            "--eta=never",
+            "--output-format=json",
+            "--verify=crc32c",
+            "--do_verify=1",
+            "--refill_buffers=1",
+            "--end_fsync=1",
+            "--status-interval=10"
+          ],
+          "history_index": 26,
+          "cause": "Command supervision failed; owned worker completion remains unknown"
+        }
+      ],
+      "subsequent_commands": [],
+      "verdict": "HOLD INCOMPLETE",
+      "completed": [
+        "baseline",
+        "short",
+        "prepare"
+      ],
+      "required_missing": [
+        "filesystem",
+        "front",
+        "post",
+        "teardown",
+        "zero"
+      ],
+      "final_state": "mutation attempted; previous contents may have changed; completion/cleanup not yet established; incomplete operation: partial changes possible; no rollback",
+      "partial_io_unknown": true,
+      "mutation_attempted": true,
+      "explicit_no_automatic_cleanup": true,
+      "limitations": [
+        "Further diagnostics stopped because the output/log or command supervision failed; no unrecorded commands were issued"
+      ]
+    },
+    {
+      "case": "clean_control",
+      "verdict": "PASS \u2014 PROCEDURE COMPLETED",
+      "completed": [
+        "baseline",
+        "short",
+        "prepare",
+        "front",
+        "filesystem",
+        "teardown",
+        "zero",
+        "post"
+      ],
+      "final_state": "unpartitioned; full exposed range zero-written and persistence barriers completed; no full readback claimed"
+    }
+  ]
+}

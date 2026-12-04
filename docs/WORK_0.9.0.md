@@ -1,0 +1,58 @@
+# DiskTest 0.9.0 development and crash-recovery checkpoint
+
+Updated 4 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
+
+## Current checkpoint
+
+- Stage: documentation and development setup; no 0.9 runtime changes yet.
+- Branch: dev. Baseline main/dev: bb5dda89f516231fb27edff3dd56f7c3e63a52c2.
+- Baseline runtime: 0.8.5, SHA-256 61a7d7aa81a37c7b22acb08caec9528f7530038594e5dc3457b4ea46d7151109.
+- Authority: the repository owner requested the initial plan commit on dev, full 0.9 implementation with frequent detailed commits, testing, polish, merge and release when the applicable specification gates pass. Routine implementation and release steps within that scope do not need repeated confirmation. No physical target has been identified for this session.
+- Plan: [R3 master specification](0.9.0/planning/DiskTest-0.9.0-Master-Specification.md), [work packages](0.9.0/planning/R3-WORK-PACKAGES.md), [129 requirements](0.9.0/planning/requirements.csv).
+- Verification baseline: [fresh review](0.9.0/planning/FRESH-VERIFICATION.md). The existing full suite is 1,533 passed / 1 failed / 2 skipped; two native methods passed separately. Mixed-fault and process counterexamples are still unfixed.
+- Release route: a runtime change reaching main currently triggers automatic publication. Keep incomplete development on dev.
+- Next action: R3-01 corrected-behavior regressions and positive controls, followed by R3-02/03/04 and G1.
+
+## Recovery procedure
+
+1. Read AGENTS.md, CONTRIBUTING.md, this checkpoint and the applicable R3 work packages.
+2. Inspect git status, branch, HEAD, recent commits, remotes and current remote refs. Preserve uncommitted or intervening work. Never reset to this historical baseline merely because it is recorded here.
+3. Compare the requirement status and named acceptance receipts with actual source hashes. Historical passes do not validate changed code.
+4. Inspect outstanding worktrees and commits before duplicating work. Integrate reviewed commits in dependency order.
+5. Continue the next unfinished increment. Record its source, tests, failures/skips, exact gate state and next action in a new coherent commit.
+6. Before merge/publication, validate the exact committed candidate and resulting source, package contents and product routing. Missing physical/operator evidence remains explicit.
+
+A checkpoint cannot truthfully contain its own eventual commit SHA. Record its parent/current source identity and use Git history or an external receipt to bind the containing commit.
+
+## Work-package status
+
+| Increment | Status | Evidence / next boundary |
+| --- | --- | --- |
+| R3-01 | pending | See work-package acceptance criteria |
+| R3-02 | pending | See work-package acceptance criteria |
+| R3-03 | pending | See work-package acceptance criteria |
+| R3-04 | pending | See work-package acceptance criteria |
+| R3-05 | pending | See work-package acceptance criteria |
+| R3-06 | pending | See work-package acceptance criteria |
+| R3-07 | pending | See work-package acceptance criteria |
+| R3-08 | pending | See work-package acceptance criteria |
+| R3-09 | pending | See work-package acceptance criteria |
+| R3-10 | pending | See work-package acceptance criteria |
+| R3-11 | pending | See work-package acceptance criteria |
+| R3-12 | pending | See work-package acceptance criteria |
+| R3-13 | pending | See work-package acceptance criteria |
+| R3-14 | pending | See work-package acceptance criteria |
+| R3-15 | pending | See work-package acceptance criteria |
+| R3-16 | pending | See work-package acceptance criteria |
+| R3-17 | pending | See work-package acceptance criteria |
+| R3-18 | pending | See work-package acceptance criteria |
+| R3-19 | pending | See work-package acceptance criteria |
+| R3-20 | pending | See work-package acceptance criteria |
+
+## Gates
+
+G0 intake is complete for the recorded baseline: clean dev checkout, main/dev equality, instructions inspected, full planning handoff verified in the preceding review, automatic release route inspected. G1–G6 remain open. Documentation setup does not close a runtime or qualification gate.
+
+## Commit discipline
+
+Explain the concrete problem, behavior changed, relevant boundary, exact checks and known limitations. Keep ordinary prose in natural paragraphs. Preserve deliberate red regression checkpoints as explicitly unreleasable. Do not change test expectations to hide an uncorrected defect, remove a required gate or present mocks as physical evidence.

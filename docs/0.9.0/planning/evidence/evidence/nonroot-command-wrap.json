@@ -1,0 +1,30 @@
+{
+  "runtime_sha256": "61a7d7aa81a37c7b22acb08caec9528f7530038594e5dc3457b4ea46d7151109",
+  "source_unchanged": true,
+  "cases": [
+    {
+      "case": "actual_nested_path",
+      "path": "/workspace/scratch/1bb0f35b12b0/review/baseline/DiskTest-0.8.5-python/disktest.py",
+      "existing_test_passed": false,
+      "stdout": "\nDISKTEST 0.8.5 | Local Linux workshop\n-------------------------------------\n2026-12-04 13:46:09 AEDT\n\nResult\n------------\nNot started \u2014 administrator access required\n  Why:       Identity, health and in-use checks need privileged access. No disk\n             command was run.\n  Next:      sudo python3\n             /workspace/scratch/1bb0f35b12b0/review/baseline/DiskTest-0.8.5-pyth\n             on/disktest.py nvme0n1 --interactive --color never\n",
+      "test_log": "test_nonroot_stops_before_questions_or_probe_and_gives_quoted_invocation (test_ux_regressions.TranscriptUX.test_nonroot_stops_before_questions_or_probe_and_gives_quoted_invocation) ... FAIL\n\n======================================================================\nFAIL: test_nonroot_stops_before_questions_or_probe_and_gives_quoted_invocation (test_ux_regressions.TranscriptUX.test_nonroot_stops_before_questions_or_probe_and_gives_quoted_invocation)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/workspace/scratch/1bb0f35b12b0/review/baseline/DiskTest-0.8.5-python/tests/test_ux_regressions.py\", line 48, in test_nonroot_stops_before_questions_or_probe_and_gives_quoted_invocation\n    self.assertIn('sudo python3 ', out.getvalue())\nAssertionError: 'sudo python3 ' not found in '\\nDISKTEST 0.8.5 | Local Linux workshop\\n-------------------------------------\\n2026-12-04 13:46:09 AEDT\\n\\nResult\\n------------\\nNot started \u2014 administrator access required\\n  Why:       Identity, health and in-use checks need privileged access. No disk\\n             command was run.\\n  Next:      sudo python3\\n             /workspace/scratch/1bb0f35b12b0/review/baseline/DiskTest-0.8.5-pyth\\n             on/disktest.py nvme0n1 --interactive --color never\\n'\n\n----------------------------------------------------------------------\nRan 1 test in 0.004s\n\nFAILED (failures=1)\n",
+      "exit_status": 2,
+      "discover_calls": 0,
+      "native_run_calls": 0,
+      "question_calls": 0,
+      "path_present_unbroken": false
+    },
+    {
+      "case": "short_path_control",
+      "path": "/tmp/disktest.py",
+      "existing_test_passed": true,
+      "stdout": "\nDISKTEST 0.8.5 | Local Linux workshop\n-------------------------------------\n2026-12-04 13:46:09 AEDT\n\nResult\n------------\nNot started \u2014 administrator access required\n  Why:       Identity, health and in-use checks need privileged access. No disk\n             command was run.\n  Next:      sudo python3 /tmp/disktest.py nvme0n1 --interactive --color never\n",
+      "test_log": "test_nonroot_stops_before_questions_or_probe_and_gives_quoted_invocation (test_ux_regressions.TranscriptUX.test_nonroot_stops_before_questions_or_probe_and_gives_quoted_invocation) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.003s\n\nOK\n",
+      "exit_status": 2,
+      "discover_calls": 0,
+      "native_run_calls": 0,
+      "question_calls": 0,
+      "path_present_unbroken": true
+    }
+  ]
+}

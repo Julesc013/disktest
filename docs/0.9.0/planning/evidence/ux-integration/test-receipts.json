@@ -1,0 +1,50 @@
+[
+  {
+    "name": "focused",
+    "command": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "tests/test_lsblk_auto.py"
+    ],
+    "cwd": "/workspace/scratch/1bb0f35b12b0/review/lsblk",
+    "exit_code": 0,
+    "elapsed_seconds": 0.15821521999896504,
+    "stdout_bytes": 0,
+    "stderr_bytes": 5635
+  },
+  {
+    "name": "golden",
+    "command": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "tests/independent_golden.py",
+      "--output",
+      "/workspace/scratch/1bb0f35b12b0/review/fresh/ux-integration/golden-results.json"
+    ],
+    "cwd": "/workspace/scratch/1bb0f35b12b0/review/lsblk",
+    "exit_code": 0,
+    "elapsed_seconds": 2.811160179999206,
+    "stdout_bytes": 845,
+    "stderr_bytes": 0
+  },
+  {
+    "name": "unicode",
+    "command": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "tests/independent_unicode.py",
+      "--output",
+      "/workspace/scratch/1bb0f35b12b0/review/fresh/ux-integration/unicode-results.json"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 0.28350739300003625
+  },
+  {
+    "name": "process",
+    "command": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "tests/independent_process.py",
+      "--output",
+      "/workspace/scratch/1bb0f35b12b0/review/fresh/ux-integration/process-results.json"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 4.177476753999144
+  }
+]

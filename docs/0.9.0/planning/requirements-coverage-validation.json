@@ -1,0 +1,158 @@
+{
+  "review_date": "2026-12-04",
+  "artifact": "requirements.csv",
+  "artifact_sha256": "a2bcd8264a55c1649611991ef7a9f63354e902527dc1601c1c34a6f55c5af5da",
+  "artifact_bytes": 188316,
+  "row_count": 129,
+  "unique_id_count": 129,
+  "family_counts": {
+    "DT090": 50,
+    "AL090": 31,
+    "AM090": 36,
+    "SYN090": 12
+  },
+  "disposition_counts": {
+    "required": 121,
+    "conditional": 7,
+    "deferred": 1
+  },
+  "checks": {
+    "exactly_129_rows": true,
+    "exactly_129_unique_ids": true,
+    "expected_family_counts": true,
+    "all_117_inherited_rows_preserved": true,
+    "all_original_field_values_preserved": true,
+    "only_requested_conditional_rows": true,
+    "only_DT090_038_deferred": true,
+    "all_other_rows_required": true,
+    "all_r3_steps_valid": true,
+    "all_section_keys_valid": true,
+    "no_implementation_claim": true,
+    "synthesis_rows_added_or_tightened": true,
+    "nvme_original_wording_preserved": true,
+    "nvme_normalized_existing_initiation_preserved": true,
+    "ux_additions_copied_byte_exact": true
+  },
+  "all_checks_passed": true,
+  "original_field_differences": [],
+  "original_field_mapping": {
+    "id": "id",
+    "priority": "priority",
+    "status": "status",
+    "requirement": "requirement",
+    "acceptance": "acceptance",
+    "source": "source",
+    "sources": "sources",
+    "evidence": "evidence",
+    "planned_commit": "planned_commit",
+    "planned_tests": "planned_tests",
+    "rev2_commit": "rev2_commit",
+    "area": "source_area"
+  },
+  "normalization_rule": "Inherited source columns retain exact parsed CSV values. New normalized_* columns and semantic mappings state consolidation decisions. AL source area is retained as source_area; new area is normalized. CSV physical encoding/quoting is intentionally not claimed byte-identical to the input CSVs.",
+  "original_to_r3_crosswalk": {
+    "1": "R3-01",
+    "2": "R3-02",
+    "3": "R3-04;R3-05;R3-07",
+    "4": "R3-08",
+    "5": "R3-03;R3-09",
+    "6": "R3-06;R3-10",
+    "7": "R3-06;R3-10",
+    "8": "R3-03;R3-04;R3-11",
+    "9": "R3-12",
+    "10": "R3-13;R3-14",
+    "11": "R3-15",
+    "12": "R3-16",
+    "13": "R3-17",
+    "14": "R3-18",
+    "15": "R3-19",
+    "16": "R3-20"
+  },
+  "crosswalk_source": "DiskTest-0.9.0-Implementation-Handoff-Rev2.md §5; R3 retains each corresponding R2 function. Original increment 2 maps to R3-02; its first-green milestone also depends on R3-03/R3-04. DT090-038 R3-11/R3-19 record boundary enforcement only.",
+  "conditional_rows": [
+    "AM090-010",
+    "AM090-028",
+    "DT090-023",
+    "DT090-024",
+    "DT090-027",
+    "DT090-034",
+    "DT090-037"
+  ],
+  "deferred_rows": [
+    "DT090-038"
+  ],
+  "canonical_spec_file": "DiskTest-0.9.0-Master-Specification.md",
+  "section_key_map": {
+    "baseline": "Baseline and product boundaries",
+    "capability-and-policy": "Capabilities, policy and approvals",
+    "evidence-and-verdicts": "Evidence, causes and verdicts",
+    "command-and-process-control": "Native command and process control",
+    "remedies-and-recovery": "Bounded remedies and recovery",
+    "identity-and-ownership": "Identity, ownership and scope",
+    "operator-interface": "Operator interface and presentation",
+    "reports-and-provenance": "Reports and observation provenance",
+    "launcher": "Advisory inventory and launcher",
+    "installer": "Installation and component ownership",
+    "validation-and-qualification": "Validation and qualification",
+    "releases-and-checkpoints": "Releases, checkpoints and source identity",
+    "deferred-scope": "Explicitly deferred scope"
+  },
+  "input_sources": [
+    {
+      "family": "DT090",
+      "locator": "DiskTest-0.9.0-Handoff.zip!DiskTest-0.9.0-Handoff/core-requirements.csv",
+      "workspace_path": "/workspace/scratch/1bb0f35b12b0/review/handoff/DiskTest-0.9.0-Handoff/core-requirements.csv",
+      "sha256": "4a2b4792a6bf553812a6440937c3147adb7e31df45cf4401f22e56c713f16282",
+      "rows": 50,
+      "original_fields": [
+        "id",
+        "priority",
+        "status",
+        "requirement",
+        "acceptance",
+        "source",
+        "planned_commit"
+      ]
+    },
+    {
+      "family": "AL090",
+      "locator": "DiskTest-0.9.0-Handoff.zip!DiskTest-0.9.0-Handoff/audits/integration/integration-requirements.csv",
+      "workspace_path": "/workspace/scratch/1bb0f35b12b0/review/handoff/DiskTest-0.9.0-Handoff/audits/integration/integration-requirements.csv",
+      "sha256": "a3e78ec7345c102c4d5edb28f3383e342505608dbe175ebb8354a9c3b617428b",
+      "rows": 31,
+      "original_fields": [
+        "id",
+        "priority",
+        "area",
+        "requirement",
+        "acceptance",
+        "sources",
+        "planned_tests",
+        "status"
+      ]
+    },
+    {
+      "family": "AM090",
+      "locator": "DiskTest-0.9.0-Amendment-1-Handoff.zip!DiskTest-0.9.0-Amendment-1-Handoff/amendment-requirements.csv",
+      "workspace_path": "/workspace/scratch/1bb0f35b12b0/review/amendment/DiskTest-0.9.0-Amendment-1-Handoff/amendment-requirements.csv",
+      "sha256": "4ebcf0afd22e69a0ea370a61bad4bf1fb943d8212c85506fe8ef027dab83e0aa",
+      "rows": 36,
+      "original_fields": [
+        "id",
+        "priority",
+        "status",
+        "requirement",
+        "acceptance",
+        "evidence",
+        "rev2_commit"
+      ]
+    }
+  ],
+  "planned_ux_additions": {
+    "artifact": "planned-ux-additions.csv",
+    "rows": 18,
+    "status": "proposed; not executed integration acceptance",
+    "sha256": "74d8a90306e64196671e7dbb19c85ddd5fa220e8237027d3a4ca4a559b4d01be"
+  },
+  "evidence_boundary": "This validates matrix completeness, exact preservation of inherited field values and chosen normalization. It does not validate implementation or satisfy the 129 requirements."
+}

@@ -1,0 +1,80 @@
+{
+  "scope": "Planning report, fresh unchanged companion tests, and proposed integration acceptance additions. No hardware qualification or product implementation.",
+  "files": [
+    {
+      "file": "UX-INTEGRATION-REVIEW.md",
+      "bytes": 17142,
+      "sha256": "edc963c9704e932ac61e3b865328971c81a43ef4e3c2e06f9d9183f1e0a4f90b"
+    },
+    {
+      "file": "focused.stderr.txt",
+      "bytes": 5635,
+      "sha256": "51fdcc938aff0b8c4274268d734c8a75e3f0527277f9d750af9ef2b3ec3563bf"
+    },
+    {
+      "file": "focused.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "frozen-equality.json",
+      "bytes": 9738,
+      "sha256": "bb0f397bcad06aba00e10c884ceae2f439ef55f079d61df1187baaf09c7a88f0"
+    },
+    {
+      "file": "golden-results.json",
+      "bytes": 2921,
+      "sha256": "33f8dac665830b4128a9dd5f43299b805c53d325c2de2524ab720b637290e342"
+    },
+    {
+      "file": "golden.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "golden.stdout.txt",
+      "bytes": 845,
+      "sha256": "0a78121e4530671da556291ee7a698df47109b234671b238a611f842ef618be2"
+    },
+    {
+      "file": "process-results.json",
+      "bytes": 14811,
+      "sha256": "173318cd79c5202e87073ed3bfffc6f328b77540c17ed66a1e478d0eb4dedfa5"
+    },
+    {
+      "file": "process.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "process.stdout.txt",
+      "bytes": 1733,
+      "sha256": "8713c4c021724a396026342ba1af89f7aa410c3d1b62c9f15f27c500fbb64904"
+    },
+    {
+      "file": "test-receipts.json",
+      "bytes": 1487,
+      "sha256": "75991861f1763754d390cd4f292e6c7a6a1f0631c5ac0f83d9f934313d38265b"
+    },
+    {
+      "file": "unicode-results.json",
+      "bytes": 1175,
+      "sha256": "c5d5ab1be39e9ef55248841f563ce5783931ae17b34075d51d450a7b7653ee8f"
+    },
+    {
+      "file": "unicode.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "unicode.stdout.txt",
+      "bytes": 262,
+      "sha256": "8fbb1dc77c064e5b3742f615fdabe4a672a77d2723304ebee35c59012d31358a"
+    },
+    {
+      "file": "ux-integration-additions.csv",
+      "bytes": 4755,
+      "sha256": "74d8a90306e64196671e7dbb19c85ddd5fa220e8237027d3a4ca4a559b4d01be"
+    }
+  ]
+}

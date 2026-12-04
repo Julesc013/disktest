@@ -1,0 +1,24 @@
+{
+  "artifact": "/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/native-fio-worker-results.json",
+  "assertions_passed": true,
+  "cases": [
+    {
+      "thread": false,
+      "forced_leader_exit": false,
+      "observer_accepted": false,
+      "continued_reads": 90
+    },
+    {
+      "thread": true,
+      "forced_leader_exit": false,
+      "observer_accepted": true,
+      "continued_reads": 0
+    },
+    {
+      "thread": false,
+      "forced_leader_exit": true,
+      "observer_accepted": false,
+      "continued_reads": 90
+    }
+  ]
+}

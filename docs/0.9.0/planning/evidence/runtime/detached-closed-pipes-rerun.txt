@@ -1,0 +1,46 @@
+{
+  "artifact": "/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/detached-closed-pipes-results.json",
+  "assertions_passed": true,
+  "cases": [
+    {
+      "case": "same-group-control",
+      "result": {
+        "returncode": 0,
+        "elapsed": 1.2424184199990123,
+        "interrupted": false,
+        "timed_out": false
+      },
+      "runner_reported_state": "quiescent",
+      "child_after_runner_return": {
+        "pid": 7,
+        "state": "Z",
+        "ppid": 5,
+        "pgid": 6,
+        "sid": 6,
+        "start_ticks": 1185356
+      },
+      "read_calls_during_second_command": 0,
+      "second_command_status": 0
+    },
+    {
+      "case": "detached-closed-output-pipes",
+      "result": {
+        "returncode": 0,
+        "elapsed": 0.033617162000155076,
+        "interrupted": false,
+        "timed_out": false
+      },
+      "runner_reported_state": "quiescent",
+      "child_after_runner_return": {
+        "pid": 10,
+        "state": "S",
+        "ppid": 5,
+        "pgid": 10,
+        "sid": 10,
+        "start_ticks": 1185503
+      },
+      "read_calls_during_second_command": 11,
+      "second_command_status": 0
+    }
+  ]
+}

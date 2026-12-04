@@ -1,0 +1,391 @@
+{
+  "runtime_sha256": "61a7d7aa81a37c7b22acb08caec9528f7530038594e5dc3457b4ea46d7151109",
+  "cases": [
+    {
+      "case": "runner-native-fio-watcher",
+      "observed": {
+        "opener": {
+          "pid": 55,
+          "state": "R",
+          "ppid": 44,
+          "pgrp": 55,
+          "session": 55,
+          "start_ticks": 1178890,
+          "io": {
+            "rchar": 49152,
+            "wchar": 0,
+            "syscr": 12,
+            "syscw": 0,
+            "read_bytes": 0,
+            "write_bytes": 0,
+            "cancelled_write_bytes": 0
+          },
+          "fd": 6,
+          "target": "/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/disktest-target-state-_3wq3aq3/ordinary.bin"
+        },
+        "leader": {
+          "pid": 44,
+          "state": "S",
+          "ppid": 43,
+          "pgrp": 44,
+          "session": 44,
+          "start_ticks": 1178875,
+          "io": {
+            "rchar": 36091,
+            "wchar": 0,
+            "syscr": 48,
+            "syscw": 0,
+            "read_bytes": 0,
+            "write_bytes": 0,
+            "cancelled_write_bytes": 0
+          }
+        }
+      },
+      "observer_calls": [
+        {
+          "helper_pid": 56,
+          "owned_pgid": 44,
+          "owned_worker": {
+            "pid": 55,
+            "state": "R",
+            "ppid": 44,
+            "pgrp": 55,
+            "session": 55,
+            "start_ticks": 1178890,
+            "io": {
+              "rchar": 49152,
+              "wchar": 0,
+              "syscr": 12,
+              "syscw": 0,
+              "read_bytes": 0,
+              "write_bytes": 0,
+              "cancelled_write_bytes": 0
+            },
+            "fd": 6,
+            "target": "/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/disktest-target-state-_3wq3aq3/ordinary.bin"
+          }
+        }
+      ],
+      "error": "Command supervision failed: Another process opened the target during the operation: PID 55",
+      "history": [
+        [
+          "/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/fio-fio-3.39/fio",
+          "--name=runner-reader",
+          "--filename=/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/disktest-target-state-_3wq3aq3/ordinary.bin",
+          "--ioengine=psync",
+          "--iodepth=1",
+          "--numjobs=1",
+          "--direct=0",
+          "--offset=0",
+          "--size=6291456",
+          "--bs=4096",
+          "--rw=read",
+          "--readonly",
+          "--allow_file_create=0",
+          "--eta=never",
+          "--output-format=json",
+          "--rate=1048576"
+        ]
+      ],
+      "finished_records": [],
+      "command_seconds": 0.0,
+      "logs": {
+        "stdout": "",
+        "stderr": "DISKTEST: command supervision failed; requesting stop and retaining ownership until the child exits.\n",
+        "ui": "[13:44:33] $ /workspace/scratch/1bb0f35b12b0/review/fresh/runtime/fio-fio-3.39/f\n             io --name=runner-reader\n             --filename=/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/dis\n             ktest-target-state-_3wq3aq3/ordinary.bin --ioengine=psync\n             --iodepth=1 --numjobs=1 --direct=0 --offset=0 --size=6291456\n             --bs=4096 --rw=read --readonly --allow_file_create=0 --eta=never\n             --output-format=json --rate=1048576\n[13:44:33] fio still active; elapsed 0s; waiting for native result\n"
+      }
+    },
+    {
+      "case": "runner-pause-default",
+      "candidate_validation_seam": null,
+      "observed": {
+        "phase": "orderly-stop-requested",
+        "positive_signal_injections": 2,
+        "opener": {
+          "pid": 68,
+          "state": "S",
+          "ppid": 57,
+          "pgrp": 68,
+          "session": 68,
+          "start_ticks": 1178932,
+          "io": {
+            "rchar": 61440,
+            "wchar": 0,
+            "syscr": 15,
+            "syscw": 0,
+            "read_bytes": 0,
+            "write_bytes": 0,
+            "cancelled_write_bytes": 0
+          },
+          "fd": 6,
+          "target": "/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/runner-pause-dyr3r27a/ordinary.bin"
+        },
+        "leader_pid": 57,
+        "pause_started": 11789.682940839,
+        "pause_before": {
+          "pid": 68,
+          "state": "S",
+          "ppid": 57,
+          "pgrp": 68,
+          "session": 68,
+          "start_ticks": 1178932,
+          "io": {
+            "rchar": 274432,
+            "wchar": 0,
+            "syscr": 67,
+            "syscw": 0,
+            "read_bytes": 0,
+            "write_bytes": 0,
+            "cancelled_write_bytes": 0
+          }
+        },
+        "pause_after": {
+          "pid": 68,
+          "state": "S",
+          "ppid": 57,
+          "pgrp": 68,
+          "session": 68,
+          "start_ticks": 1178932,
+          "io": {
+            "rchar": 696320,
+            "wchar": 0,
+            "syscr": 170,
+            "syscw": 0,
+            "read_bytes": 0,
+            "write_bytes": 0,
+            "cancelled_write_bytes": 0
+          }
+        },
+        "reported_state": "paused",
+        "group_states": [
+          "T"
+        ],
+        "read_syscall_delta": 103
+      },
+      "result": {
+        "returncode": 128,
+        "elapsed": 1.1635816189991601,
+        "interrupted": true,
+        "timed_out": false,
+        "pause_requested": true,
+        "pause_seconds": 0.5056481950014131,
+        "stdout": "\nfio: terminating on signal 2\n{\n  \"fio version\" : \"fio-3.39\",\n  \"timestamp\" : 1796352274,\n  \"timestamp_ms\" : 1796352274829,\n  \"time\" : \"Fri Dec  4 13:44:34 2026\",\n  \"jobs\" : [\n    {\n      \"jobname\" : \"runner-reader\",\n      \"groupid\" : 0,\n      \"job_start\" : 1796352273914,\n      \"error\" : 0,\n      \"eta\" : 2147483647,\n      \"elapsed\" : 2,\n      \"job options\" : {\n        \"name\" : \"runner-reader\",\n        \"filename\" : \"/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/runner-pause-dyr3r27a/ordinary.bin\",\n        \"ioengine\" : \"psync\",\n        \"iodepth\" : \"1\",\n        \"numjobs\" : \"1\",\n        \"direct\" : \"0\",\n        \"offset\" : \"0\",\n        \"size\" : \"6291456\",\n        \"bs\" : \"4096\",\n        \"rw\" : \"read\",\n        \"allow_file_create\" : \"0\",\n        \"rate\" : \"1048576\"\n      },\n      \"read\" : {\n        \"io_bytes\" : 806912,\n        \"io_kbytes\" : 788,\n        \"bw_bytes\" : 1047937,\n        \"bw\" : 1023,\n        \"iops\" : 255.844156,\n        \"runtime\" : 770,\n        \"total_ios\" : 197,\n        \"short_ios\" : 0,\n        \"drop_ios\" : 0,\n        \"slat_ns\" : {\n          \"min\" : 0,\n          \"max\" : 0,\n          \"mean\" : 0.000000,\n          \"stddev\" : 0.000000,\n          \"N\" : 0\n        },\n        \"clat_ns\" : {\n          \"min\" : 1206,\n          \"max\" : 1065515,\n          \"mean\" : 11856.588832,\n          \"stddev\" : 81655.531023,\n          \"N\" : 197,\n          \"percentile\" : {\n            \"1.000000\" : 1256,\n            \"5.000000\" : 1576,\n            \"10.000000\" : 2256,\n            \"20.000000\" : 2736,\n            \"30.000000\" : 3280,\n            \"40.000000\" : 3760,\n            \"50.000000\" : 4080,\n            \"60.000000\" : 4320,\n            \"70.000000\" : 4640,\n            \"80.000000\" : 5024,\n            \"90.000000\" : 5344,\n            \"95.000000\" : 5856,\n            \"99.000000\" : 440320,\n            \"99.500000\" : 1073152,\n            \"99.900000\" : 1073152,\n            \"99.950000\" : 1073152,\n            \"99.990000\" : 1073152\n          }\n        },\n        \"lat_ns\" : {\n          \"min\" : 1392,\n          \"max\" : 1066356,\n          \"mean\" : 12388.614213,\n          \"stddev\" : 81686.117355,\n          \"N\" : 197\n        },\n        \"bw_min\" : 1030,\n        \"bw_max\" : 1030,\n        \"bw_agg\" : 100.000000,\n        \"bw_mean\" : 1030.000000,\n        \"bw_dev\" : 0.000000,\n        \"bw_samples\" : 1,\n        \"iops_min\" : 257,\n        \"iops_max\" : 257,\n        \"iops_mean\" : 257.000000,\n        \"iops_stddev\" : 0.000000,\n        \"iops_samples\" : 1\n      },\n      \"write\" : {\n        \"io_bytes\" : 0,\n        \"io_kbytes\" : 0,\n        \"bw_bytes\" : 0,\n        \"bw\" : 0,\n        \"iops\" : 0.000000,\n        \"runtime\" : 0,\n        \"total_ios\" : 0,\n        \"short_ios\" : 0,\n        \"drop_ios\" : 0,\n        \"slat_ns\" : {\n          \"min\" : 0,\n          \"max\" : 0,\n          \"mean\" : 0.000000,\n          \"stddev\" : 0.000000,\n          \"N\" : 0\n        },\n        \"clat_ns\" : {\n          \"min\" : 0,\n          \"max\" : 0,\n          \"mean\" : 0.000000,\n          \"stddev\" : 0.000000,\n          \"N\" : 0\n        },\n        \"lat_ns\" : {\n          \"min\" : 0,\n          \"max\" : 0,\n          \"mean\" : 0.000000,\n          \"stddev\" : 0.000000,\n          \"N\" : 0\n        },\n        \"bw_min\" : 0,\n        \"bw_max\" : 0,\n        \"bw_agg\" : 0.000000,\n        \"bw_mean\" : 0.000000,\n        \"bw_dev\" : 0.000000,\n        \"bw_samples\" : 0,\n        \"iops_min\" : 0,\n        \"iops_max\" : 0,\n        \"iops_mean\" : 0.000000,\n        \"iops_stddev\" : 0.000000,\n        \"iops_samples\" : 0\n      },\n      \"trim\" : {\n        \"io_bytes\" : 0,\n        \"io_kbytes\" : 0,\n        \"bw_bytes\" : 0,\n        \"bw\" : 0,\n        \"iops\" : 0.000000,\n        \"runtime\" : 0,\n        \"total_ios\" : 0,\n        \"short_ios\" : 0,\n        \"drop_ios\" : 0,\n        \"slat_ns\" : {\n          \"min\" : 0,\n          \"max\" : 0,\n          \"mean\" : 0.000000,\n          \"stddev\" : 0.000000,\n          \"N\" : 0\n        },\n        \"clat_ns\" : {\n          \"min\" : 0,\n          \"max\" : 0,\n          \"mean\" : 0.000000,\n          \"stddev\" : 0.000000,\n          \"N\" : 0\n        },\n        \"lat_ns\" : {\n          \"min\" : 0,\n          \"max\" : 0,\n          \"mean\" : 0.000000,\n          \"stddev\" : 0.000000,\n          \"N\" : 0\n        },\n        \"bw_min\" : 0,\n        \"bw_max\" : 0,\n        \"bw_agg\" : 0.000000,\n        \"bw_mean\" : 0.000000,\n        \"bw_dev\" : 0.000000,\n        \"bw_samples\" : 0,\n        \"iops_min\" : 0,\n        \"iops_max\" : 0,\n        \"iops_mean\" : 0.000000,\n        \"iops_stddev\" : 0.000000,\n        \"iops_samples\" : 0\n      },\n      \"sync\" : {\n        \"total_ios\" : 0,\n        \"lat_ns\" : {\n          \"min\" : 0,\n          \"max\" : 0,\n          \"mean\" : 0.000000,\n          \"stddev\" : 0.000000,\n          \"N\" : 0\n        }\n      },\n      \"job_runtime\" : 769,\n      \"usr_cpu\" : 2.210663,\n      \"sys_cpu\" : 0.650195,\n      \"ctx\" : 197,\n      \"majf\" : 0,\n      \"minf\" : 16,\n      \"iodepth_level\" : {\n        \"1\" : 100.000000,\n        \"2\" : 0.000000,\n        \"4\" : 0.000000,\n        \"8\" : 0.000000,\n        \"16\" : 0.000000,\n        \"32\" : 0.000000,\n        \">=64\" : 0.000000\n      },\n      \"iodepth_submit\" : {\n        \"0\" : 0.000000,\n        \"4\" : 100.000000,\n        \"8\" : 0.000000,\n        \"16\" : 0.000000,\n        \"32\" : 0.000000,\n        \"64\" : 0.000000,\n        \">=64\" : 0.000000\n      },\n      \"iodepth_complete\" : {\n        \"0\" : 0.000000,\n        \"4\" : 100.000000,\n        \"8\" : 0.000000,\n        \"16\" : 0.000000,\n        \"32\" : 0.000000,\n        \"64\" : 0.000000,\n        \">=64\" : 0.000000\n      },\n      \"latency_ns\" : {\n        \"2\" : 0.000000,\n        \"4\" : 0.000000,\n        \"10\" : 0.000000,\n        \"20\" : 0.000000,\n        \"50\" : 0.000000,\n        \"100\" : 0.000000,\n        \"250\" : 0.000000,\n        \"500\" : 0.000000,\n        \"750\" : 0.000000,\n        \"1000\" : 0.000000\n      },\n      \"latency_us\" : {\n        \"2\" : 7.106599,\n        \"4\" : 38.071066,\n        \"10\" : 51.776650,\n        \"20\" : 0.507614,\n        \"50\" : 1.522843,\n        \"100\" : 0.000000,\n        \"250\" : 0.000000,\n        \"500\" : 0.507614,\n        \"750\" : 0.000000,\n        \"1000\" : 0.000000\n      },\n      \"latency_ms\" : {\n        \"2\" : 0.507614,\n        \"4\" : 0.000000,\n        \"10\" : 0.000000,\n        \"20\" : 0.000000,\n        \"50\" : 0.000000,\n        \"100\" : 0.000000,\n        \"250\" : 0.000000,\n        \"500\" : 0.000000,\n        \"750\" : 0.000000,\n        \"1000\" : 0.000000,\n        \"2000\" : 0.000000,\n        \">=2000\" : 0.000000\n      },\n      \"latency_depth\" : 1,\n      \"latency_target\" : 0,\n      \"latency_percentile\" : 100.000000,\n      \"latency_window\" : 0\n    }\n  ]\n}\n",
+        "stderr": ""
+      },
+      "history": [
+        [
+          "/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/fio-fio-3.39/fio",
+          "--name=runner-reader",
+          "--filename=/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/runner-pause-dyr3r27a/ordinary.bin",
+          "--ioengine=psync",
+          "--iodepth=1",
+          "--numjobs=1",
+          "--direct=0",
+          "--offset=0",
+          "--size=6291456",
+          "--bs=4096",
+          "--rw=read",
+          "--readonly",
+          "--allow_file_create=0",
+          "--eta=never",
+          "--output-format=json",
+          "--rate=1048576"
+        ]
+      ],
+      "command_seconds": 0.657933423997747,
+      "logs": {
+        "stdout": "",
+        "stderr": "",
+        "ui": "[13:44:33] $ /workspace/scratch/1bb0f35b12b0/review/fresh/runtime/fio-fio-3.39/f\n             io --name=runner-reader\n             --filename=/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/run\n             ner-pause-dyr3r27a/ordinary.bin --ioengine=psync --iodepth=1\n             --numjobs=1 --direct=0 --offset=0 --size=6291456 --bs=4096\n             --rw=read --readonly --allow_file_create=0 --eta=never\n             --output-format=json --rate=1048576\n[13:44:33] fio still active; elapsed 0s; waiting for native result\n\nPause requested\n---------------\n  Activity:  Current command\n  State:     pause requested\n$ /workspace/scratch/1bb0f35b12b0/review/fresh/runtime/fio-fio-3.39/fio\n--name=runner-reader\n--filename=/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/runner-pause-dyr\n3r27a/ordinary.bin --ioengine=psync --iodepth=1 --numjobs=1 --direct=0\n--offset=0 --size=6291456 --bs=4096 --rw=read --readonly --allow_file_create=0\n--eta=never --output-format=json --rate=1048576\n  Elapsed:   0.3s wall time; ownership retained\nNo completed byte count reported; ETA unknown.\nSuspending userspace does not cancel queued I/O or prove persistence.\nOther action: skip step [s]. Ctrl+C keeps these controls open.\nResume this run [Yes / No (Enter)]:\n[13:44:34] fio still active; elapsed 0s; paused; ownership retained\n[13:44:34] Worker state: paused. Userspace suspended; queued I/O may still\n           complete.\n[13:44:34] fio still active; elapsed 1s; paused; ownership retained\n[13:44:34] Resuming the same worker; completed progress is retained.\n[13:44:34] fio still active; elapsed 1s; waiting for native result\n[13:44:34] NOTE  Cancel requested; waiting for actual worker exit. Ownership\n                 retained; partial work is not a pass.\n[13:44:34] fio still active; elapsed 1s; stop pending, lock retained\nDiagnostic status 128\n\nfio: terminating on signal 2\n{\n\"fio version\" : \"fio-3.39\",\n... middle of response omitted ...\n}\n]\n}\nNative detail omitted from this display; no complete file log is active. Use\n--output native to show full reports.\n[13:44:34] NOTE  Command ended: status=128, elapsed=1.16s, cancelled/deadline,\n                 paused=0.51s\n"
+      }
+    },
+    {
+      "case": "runner-pause-thread",
+      "candidate_validation_seam": "strip exactly --thread=1 before unchanged validator",
+      "observed": {
+        "phase": "orderly-stop-requested",
+        "positive_signal_injections": 2,
+        "opener": {
+          "pid": 69,
+          "state": "S",
+          "ppid": 43,
+          "pgrp": 69,
+          "session": 69,
+          "start_ticks": 1179034,
+          "io": {
+            "rchar": 101627,
+            "wchar": 0,
+            "syscr": 64,
+            "syscw": 0,
+            "read_bytes": 0,
+            "write_bytes": 0,
+            "cancelled_write_bytes": 0
+          },
+          "fd": 6,
+          "target": "/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/runner-pause-o9t3judh/ordinary.bin"
+        },
+        "leader_pid": 69,
+        "pause_started": 11790.853115851,
+        "pause_before": {
+          "pid": 69,
+          "state": "T",
+          "ppid": 43,
+          "pgrp": 69,
+          "session": 69,
+          "start_ticks": 1179034,
+          "io": {
+            "rchar": 101627,
+            "wchar": 0,
+            "syscr": 64,
+            "syscw": 0,
+            "read_bytes": 0,
+            "write_bytes": 0,
+            "cancelled_write_bytes": 0
+          }
+        },
+        "pause_after": {
+          "pid": 69,
+          "state": "T",
+          "ppid": 43,
+          "pgrp": 69,
+          "session": 69,
+          "start_ticks": 1179034,
+          "io": {
+            "rchar": 101627,
+            "wchar": 0,
+            "syscr": 64,
+            "syscw": 0,
+            "read_bytes": 0,
+            "write_bytes": 0,
+            "cancelled_write_bytes": 0
+          }
+        },
+        "reported_state": "paused",
+        "group_states": [
+          "T"
+        ],
+        "read_syscall_delta": 0
+      },
+      "result": {
+        "returncode": 128,
+        "elapsed": 1.1625108019998152,
+        "interrupted": true,
+        "timed_out": false,
+        "pause_requested": true,
+        "pause_seconds": 0.5045092039999872,
+        "stdout": "\nfio: terminating on signal 2\n{\n  \"fio version\" : \"fio-3.39\",\n  \"timestamp\" : 1796352275,\n  \"timestamp_ms\" : 1796352275998,\n  \"time\" : \"Fri Dec  4 13:44:35 2026\",\n  \"jobs\" : [\n    {\n      \"jobname\" : \"runner-reader\",\n      \"groupid\" : 0,\n      \"job_start\" : 1796352275082,\n      \"error\" : 0,\n      \"eta\" : 2147483647,\n      \"elapsed\" : 2,\n      \"job options\" : {\n        \"name\" : \"runner-reader\",\n        \"filename\" : \"/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/runner-pause-o9t3judh/ordinary.bin\",\n        \"ioengine\" : \"psync\",\n        \"iodepth\" : \"1\",\n        \"numjobs\" : \"1\",\n        \"direct\" : \"0\",\n        \"offset\" : \"0\",\n        \"size\" : \"6291456\",\n        \"bs\" : \"4096\",\n        \"rw\" : \"read\",\n        \"allow_file_create\" : \"0\",\n        \"rate\" : \"1048576\",\n        \"thread\" : \"1\"\n      },\n      \"read\" : {\n        \"io_bytes\" : 806912,\n        \"io_kbytes\" : 788,\n        \"bw_bytes\" : 1047937,\n        \"bw\" : 1023,\n        \"iops\" : 255.844156,\n        \"runtime\" : 770,\n        \"total_ios\" : 197,\n        \"short_ios\" : 0,\n        \"drop_ios\" : 0,\n        \"slat_ns\" : {\n          \"min\" : 0,\n          \"max\" : 0,\n          \"mean\" : 0.000000,\n          \"stddev\" : 0.000000,\n          \"N\" : 0\n        },\n        \"clat_ns\" : {\n          \"min\" : 537,\n          \"max\" : 79429,\n          \"mean\" : 2041.639594,\n          \"stddev\" : 7476.740008,\n          \"N\" : 197,\n          \"percentile\" : {\n            \"1.000000\" : 540,\n            \"5.000000\" : 556,\n            \"10.000000\" : 572,\n            \"20.000000\" : 588,\n            \"30.000000\" : 604,\n            \"40.000000\" : 620,\n            \"50.000000\" : 636,\n            \"60.000000\" : 668,\n            \"70.000000\" : 812,\n            \"80.000000\" : 1544,\n            \"90.000000\" : 3792,\n            \"95.000000\" : 4832,\n            \"99.000000\" : 66048,\n            \"99.500000\" : 79360,\n            \"99.900000\" : 79360,\n            \"99.950000\" : 79360,\n            \"99.990000\" : 79360\n          }\n        },\n        \"lat_ns\" : {\n          \"min\" : 560,\n          \"max\" : 146191,\n          \"mean\" : 2557.142132,\n          \"stddev\" : 11901.724660,\n          \"N\" : 197\n        },\n        \"bw_min\" : 96,\n        \"bw_max\" : 96,\n        \"bw_agg\" : 9.380717,\n        \"bw_mean\" : 96.000000,\n        \"bw_dev\" : 0.000000,\n        \"bw_samples\" : 1,\n        \"iops_min\" : 24,\n        \"iops_max\" : 24,\n        \"iops_mean\" : 24.000000,\n        \"iops_stddev\" : 0.000000,\n        \"iops_samples\" : 1\n      },\n      \"write\" : {\n        \"io_bytes\" : 0,\n        \"io_kbytes\" : 0,\n        \"bw_bytes\" : 0,\n        \"bw\" : 0,\n        \"iops\" : 0.000000,\n        \"runtime\" : 0,\n        \"total_ios\" : 0,\n        \"short_ios\" : 0,\n        \"drop_ios\" : 0,\n        \"slat_ns\" : {\n          \"min\" : 0,\n          \"max\" : 0,\n          \"mean\" : 0.000000,\n          \"stddev\" : 0.000000,\n          \"N\" : 0\n        },\n        \"clat_ns\" : {\n          \"min\" : 0,\n          \"max\" : 0,\n          \"mean\" : 0.000000,\n          \"stddev\" : 0.000000,\n          \"N\" : 0\n        },\n        \"lat_ns\" : {\n          \"min\" : 0,\n          \"max\" : 0,\n          \"mean\" : 0.000000,\n          \"stddev\" : 0.000000,\n          \"N\" : 0\n        },\n        \"bw_min\" : 0,\n        \"bw_max\" : 0,\n        \"bw_agg\" : 0.000000,\n        \"bw_mean\" : 0.000000,\n        \"bw_dev\" : 0.000000,\n        \"bw_samples\" : 0,\n        \"iops_min\" : 0,\n        \"iops_max\" : 0,\n        \"iops_mean\" : 0.000000,\n        \"iops_stddev\" : 0.000000,\n        \"iops_samples\" : 0\n      },\n      \"trim\" : {\n        \"io_bytes\" : 0,\n        \"io_kbytes\" : 0,\n        \"bw_bytes\" : 0,\n        \"bw\" : 0,\n        \"iops\" : 0.000000,\n        \"runtime\" : 0,\n        \"total_ios\" : 0,\n        \"short_ios\" : 0,\n        \"drop_ios\" : 0,\n        \"slat_ns\" : {\n          \"min\" : 0,\n          \"max\" : 0,\n          \"mean\" : 0.000000,\n          \"stddev\" : 0.000000,\n          \"N\" : 0\n        },\n        \"clat_ns\" : {\n          \"min\" : 0,\n          \"max\" : 0,\n          \"mean\" : 0.000000,\n          \"stddev\" : 0.000000,\n          \"N\" : 0\n        },\n        \"lat_ns\" : {\n          \"min\" : 0,\n          \"max\" : 0,\n          \"mean\" : 0.000000,\n          \"stddev\" : 0.000000,\n          \"N\" : 0\n        },\n        \"bw_min\" : 0,\n        \"bw_max\" : 0,\n        \"bw_agg\" : 0.000000,\n        \"bw_mean\" : 0.000000,\n        \"bw_dev\" : 0.000000,\n        \"bw_samples\" : 0,\n        \"iops_min\" : 0,\n        \"iops_max\" : 0,\n        \"iops_mean\" : 0.000000,\n        \"iops_stddev\" : 0.000000,\n        \"iops_samples\" : 0\n      },\n      \"sync\" : {\n        \"total_ios\" : 0,\n        \"lat_ns\" : {\n          \"min\" : 0,\n          \"max\" : 0,\n          \"mean\" : 0.000000,\n          \"stddev\" : 0.000000,\n          \"N\" : 0\n        }\n      },\n      \"job_runtime\" : 769,\n      \"usr_cpu\" : 0.260078,\n      \"sys_cpu\" : 0.000000,\n      \"ctx\" : 44,\n      \"majf\" : 0,\n      \"minf\" : 0,\n      \"iodepth_level\" : {\n        \"1\" : 100.000000,\n        \"2\" : 0.000000,\n        \"4\" : 0.000000,\n        \"8\" : 0.000000,\n        \"16\" : 0.000000,\n        \"32\" : 0.000000,\n        \">=64\" : 0.000000\n      },\n      \"iodepth_submit\" : {\n        \"0\" : 0.000000,\n        \"4\" : 100.000000,\n        \"8\" : 0.000000,\n        \"16\" : 0.000000,\n        \"32\" : 0.000000,\n        \"64\" : 0.000000,\n        \">=64\" : 0.000000\n      },\n      \"iodepth_complete\" : {\n        \"0\" : 0.000000,\n        \"4\" : 100.000000,\n        \"8\" : 0.000000,\n        \"16\" : 0.000000,\n        \"32\" : 0.000000,\n        \"64\" : 0.000000,\n        \">=64\" : 0.000000\n      },\n      \"latency_ns\" : {\n        \"2\" : 0.000000,\n        \"4\" : 0.000000,\n        \"10\" : 0.000000,\n        \"20\" : 0.000000,\n        \"50\" : 0.000000,\n        \"100\" : 0.000000,\n        \"250\" : 0.000000,\n        \"500\" : 0.000000,\n        \"750\" : 66.497462,\n        \"1000\" : 11.167513\n      },\n      \"latency_us\" : {\n        \"2\" : 6.091371,\n        \"4\" : 7.614213,\n        \"10\" : 7.106599,\n        \"20\" : 0.000000,\n        \"50\" : 0.507614,\n        \"100\" : 1.015228,\n        \"250\" : 0.000000,\n        \"500\" : 0.000000,\n        \"750\" : 0.000000,\n        \"1000\" : 0.000000\n      },\n      \"latency_ms\" : {\n        \"2\" : 0.000000,\n        \"4\" : 0.000000,\n        \"10\" : 0.000000,\n        \"20\" : 0.000000,\n        \"50\" : 0.000000,\n        \"100\" : 0.000000,\n        \"250\" : 0.000000,\n        \"500\" : 0.000000,\n        \"750\" : 0.000000,\n        \"1000\" : 0.000000,\n        \"2000\" : 0.000000,\n        \">=2000\" : 0.000000\n      },\n      \"latency_depth\" : 1,\n      \"latency_target\" : 0,\n      \"latency_percentile\" : 100.000000,\n      \"latency_window\" : 0\n    }\n  ]\n}\n",
+        "stderr": ""
+      },
+      "history": [
+        [
+          "/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/fio-fio-3.39/fio",
+          "--name=runner-reader",
+          "--filename=/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/runner-pause-o9t3judh/ordinary.bin",
+          "--ioengine=psync",
+          "--iodepth=1",
+          "--numjobs=1",
+          "--direct=0",
+          "--offset=0",
+          "--size=6291456",
+          "--bs=4096",
+          "--rw=read",
+          "--readonly",
+          "--allow_file_create=0",
+          "--eta=never",
+          "--output-format=json",
+          "--rate=1048576",
+          "--thread=1"
+        ]
+      ],
+      "command_seconds": 0.6580015979998279,
+      "logs": {
+        "stdout": "",
+        "stderr": "",
+        "ui": "[13:44:34] $ /workspace/scratch/1bb0f35b12b0/review/fresh/runtime/fio-fio-3.39/f\n             io --name=runner-reader\n             --filename=/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/run\n             ner-pause-o9t3judh/ordinary.bin --ioengine=psync --iodepth=1\n             --numjobs=1 --direct=0 --offset=0 --size=6291456 --bs=4096\n             --rw=read --readonly --allow_file_create=0 --eta=never\n             --output-format=json --rate=1048576 --thread=1\n[13:44:34] fio still active; elapsed 0s; waiting for native result\n\nPause requested\n---------------\n  Activity:  Current command\n  State:     pause requested\n$ /workspace/scratch/1bb0f35b12b0/review/fresh/runtime/fio-fio-3.39/fio\n--name=runner-reader\n--filename=/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/runner-pause-o9t\n3judh/ordinary.bin --ioengine=psync --iodepth=1 --numjobs=1 --direct=0\n--offset=0 --size=6291456 --bs=4096 --rw=read --readonly --allow_file_create=0\n--eta=never --output-format=json --rate=1048576 --thread=1\n  Elapsed:   0.3s wall time; ownership retained\nNo completed byte count reported; ETA unknown.\nSuspending userspace does not cancel queued I/O or prove persistence.\nOther action: skip step [s]. Ctrl+C keeps these controls open.\nResume this run [Yes / No (Enter)]:\n[13:44:35] fio still active; elapsed 0s; paused; ownership retained\n[13:44:35] Worker state: paused. Userspace suspended; queued I/O may still\n           complete.\n[13:44:35] fio still active; elapsed 1s; paused; ownership retained\n[13:44:35] Resuming the same worker; completed progress is retained.\n[13:44:35] fio still active; elapsed 1s; waiting for native result\n[13:44:35] NOTE  Cancel requested; waiting for actual worker exit. Ownership\n                 retained; partial work is not a pass.\n[13:44:35] fio still active; elapsed 1s; stop pending, lock retained\nDiagnostic status 128\n\nfio: terminating on signal 2\n{\n\"fio version\" : \"fio-3.39\",\n... middle of response omitted ...\n}\n]\n}\nNative detail omitted from this display; no complete file log is active. Use\n--output native to show full reports.\n[13:44:36] NOTE  Command ended: status=128, elapsed=1.16s, cancelled/deadline,\n                 paused=0.50s\n"
+      }
+    },
+    {
+      "case": "runner-killed-leader",
+      "observed": {
+        "positive_kill_injections": 1,
+        "opener": {
+          "pid": 92,
+          "state": "S",
+          "ppid": 81,
+          "pgrp": 92,
+          "session": 92,
+          "start_ticks": 1179168,
+          "io": {
+            "rchar": 40960,
+            "wchar": 0,
+            "syscr": 10,
+            "syscw": 0,
+            "read_bytes": 0,
+            "write_bytes": 0,
+            "cancelled_write_bytes": 0
+          },
+          "fd": 6,
+          "target": "/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/runner-leader-exit-qs9c70fu/ordinary.bin"
+        },
+        "leader_pid": 81,
+        "killed_at": 11791.822782295,
+        "after": {
+          "pid": 92,
+          "state": "R",
+          "ppid": 43,
+          "pgrp": 92,
+          "session": 92,
+          "start_ticks": 1179168,
+          "io": {
+            "rchar": 466944,
+            "wchar": 0,
+            "syscr": 114,
+            "syscw": 0,
+            "read_bytes": 0,
+            "write_bytes": 0,
+            "cancelled_write_bytes": 0
+          }
+        },
+        "group_states_after_leader_exit": [],
+        "read_syscall_delta_after_leader_exit": 104
+      },
+      "configured_timeout": 0.7,
+      "result": {
+        "returncode": -9,
+        "elapsed": 2.2683092199986277,
+        "interrupted": false,
+        "timed_out": false,
+        "pause_requested": false,
+        "pause_seconds": 0.0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "history": [
+        [
+          "/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/fio-fio-3.39/fio",
+          "--name=runner-reader",
+          "--filename=/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/runner-leader-exit-qs9c70fu/ordinary.bin",
+          "--ioengine=psync",
+          "--iodepth=1",
+          "--numjobs=1",
+          "--direct=0",
+          "--offset=0",
+          "--size=2097152",
+          "--bs=4096",
+          "--rw=read",
+          "--readonly",
+          "--allow_file_create=0",
+          "--eta=never",
+          "--output-format=json",
+          "--rate=1048576"
+        ]
+      ],
+      "logs": {
+        "stdout": "",
+        "stderr": "",
+        "ui": "[13:44:36] $ /workspace/scratch/1bb0f35b12b0/review/fresh/runtime/fio-fio-3.39/f\n             io --name=runner-reader\n             --filename=/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/run\n             ner-leader-exit-qs9c70fu/ordinary.bin --ioengine=psync --iodepth=1\n             --numjobs=1 --direct=0 --offset=0 --size=2097152 --bs=4096\n             --rw=read --readonly --allow_file_create=0 --eta=never\n             --output-format=json --rate=1048576\n[13:44:36] fio still active; elapsed 0s; waiting for native result\nDiagnostic status -9\n\n[13:44:38] NOTE  Command ended: status=-9, elapsed=2.27s\n"
+      }
+    }
+  ],
+  "assertions_passed": true
+}

@@ -1,0 +1,252 @@
+{
+  "scope": "Synthetic adversarial inputs only; no physical device commands or repository changes",
+  "scenario": "async-fallback",
+  "recovery_mode": "stop",
+  "runtime_sha256": "61a7d7aa81a37c7b22acb08caec9528f7530038594e5dc3457b4ea46d7151109",
+  "expected": "Mixed access/initialization and path/media errors block capability fallback; the original EIO evidence must prevent PASS.",
+  "actual": "With recovery=stop, the first rejected async read stops; no psync followup or PASS occurs in either synthetic case. Classification is still access and the underlying defect is not repaired.",
+  "cases": [
+    {
+      "case": "initialization_plus_access_plus_eio",
+      "injected_results": [
+        {
+          "argv": [
+            "fio",
+            "--name=disktest",
+            "--filename=/dev/nvme7n1",
+            "--ioengine=libaio",
+            "--iodepth=16",
+            "--numjobs=1",
+            "--direct=1",
+            "--offset=0",
+            "--size=2147483648",
+            "--bs=1048576",
+            "--rw=read",
+            "--allow_file_create=0",
+            "--verify_state_save=0",
+            "--verify_dump=0",
+            "--verify_fatal=1",
+            "--exitall_on_error=1",
+            "--eta=never",
+            "--output-format=json",
+            "--readonly",
+            "--verify=0",
+            "--status-interval=10"
+          ],
+          "returncode": 1,
+          "stdout": "",
+          "stderr_before": "fio: libaio: io_setup failed: Function not implemented [SYNTHETIC]\n",
+          "stderr_after": "fio: libaio: io_setup failed: Function not implemented [SYNTHETIC]\nOperation not permitted [SYNTHETIC REVIEW]\nInput/output error on verified target [SYNTHETIC REVIEW]\n",
+          "stdout_utf8_hex": "",
+          "stderr_after_utf8_hex": "66696f3a206c696261696f3a20696f5f7365747570206661696c65643a2046756e6374696f6e206e6f7420696d706c656d656e746564205b53594e5448455449435d0a4f7065726174696f6e206e6f74207065726d6974746564205b53594e544845544943205245564945575d0a496e7075742f6f7574707574206572726f72206f6e20766572696669656420746172676574205b53594e544845544943205245564945575d0a",
+          "interrupted": false,
+          "timed_out": false,
+          "truncated": false,
+          "failure_kind": "access"
+        }
+      ],
+      "read_commands": [
+        [
+          "fio",
+          "--name=disktest",
+          "--filename=/dev/nvme7n1",
+          "--ioengine=libaio",
+          "--iodepth=16",
+          "--numjobs=1",
+          "--direct=1",
+          "--offset=0",
+          "--size=2147483648",
+          "--bs=1048576",
+          "--rw=read",
+          "--allow_file_create=0",
+          "--verify_state_save=0",
+          "--verify_dump=0",
+          "--verify_fatal=1",
+          "--exitall_on_error=1",
+          "--eta=never",
+          "--output-format=json",
+          "--readonly",
+          "--verify=0",
+          "--status-interval=10"
+        ]
+      ],
+      "fallback_taken": false,
+      "path_fault": false,
+      "media_failed": false,
+      "verdict": "HOLD INCOMPLETE",
+      "exit_status": 3,
+      "required_missing": [
+        "post",
+        "read"
+      ],
+      "read_bytes": 2146435584,
+      "capacity_bytes": 2147484160,
+      "findings": [
+        {
+          "id": "F001",
+          "category": "access",
+          "step": "read",
+          "summary": "Native command failed",
+          "state": "unresolved",
+          "resolution": "",
+          "evidence": {
+            "argv": [
+              "fio",
+              "--name=disktest",
+              "--filename=/dev/nvme7n1",
+              "--ioengine=libaio",
+              "--iodepth=16",
+              "--numjobs=1",
+              "--direct=1",
+              "--offset=0",
+              "--size=2147483648",
+              "--bs=1048576",
+              "--rw=read",
+              "--allow_file_create=0",
+              "--verify_state_save=0",
+              "--verify_dump=0",
+              "--verify_fatal=1",
+              "--exitall_on_error=1",
+              "--eta=never",
+              "--output-format=json",
+              "--readonly",
+              "--verify=0",
+              "--status-interval=10"
+            ],
+            "status": 1
+          },
+          "requirement": "read",
+          "events": [
+            {
+              "state": "unresolved",
+              "resolution": "",
+              "time": "2026-12-04T02:43:38.513452+00:00"
+            }
+          ],
+          "time": "2026-12-04T02:43:38.513452+00:00"
+        }
+      ]
+    },
+    {
+      "case": "engine_operation_not_permitted_plus_eio",
+      "injected_results": [
+        {
+          "argv": [
+            "fio",
+            "--name=disktest",
+            "--filename=/dev/nvme7n1",
+            "--ioengine=libaio",
+            "--iodepth=16",
+            "--numjobs=1",
+            "--direct=1",
+            "--offset=0",
+            "--size=2147483648",
+            "--bs=1048576",
+            "--rw=read",
+            "--allow_file_create=0",
+            "--verify_state_save=0",
+            "--verify_dump=0",
+            "--verify_fatal=1",
+            "--exitall_on_error=1",
+            "--eta=never",
+            "--output-format=json",
+            "--readonly",
+            "--verify=0",
+            "--status-interval=10"
+          ],
+          "returncode": 1,
+          "stdout": "",
+          "stderr_before": "fio: libaio: io_setup failed: Function not implemented [SYNTHETIC]\n",
+          "stderr_after": "fio: libaio: Operation not permitted [SYNTHETIC REVIEW]\nInput/output error on verified target [SYNTHETIC REVIEW]\n",
+          "stdout_utf8_hex": "",
+          "stderr_after_utf8_hex": "66696f3a206c696261696f3a204f7065726174696f6e206e6f74207065726d6974746564205b53594e544845544943205245564945575d0a496e7075742f6f7574707574206572726f72206f6e20766572696669656420746172676574205b53594e544845544943205245564945575d0a",
+          "interrupted": false,
+          "timed_out": false,
+          "truncated": false,
+          "failure_kind": "access"
+        }
+      ],
+      "read_commands": [
+        [
+          "fio",
+          "--name=disktest",
+          "--filename=/dev/nvme7n1",
+          "--ioengine=libaio",
+          "--iodepth=16",
+          "--numjobs=1",
+          "--direct=1",
+          "--offset=0",
+          "--size=2147483648",
+          "--bs=1048576",
+          "--rw=read",
+          "--allow_file_create=0",
+          "--verify_state_save=0",
+          "--verify_dump=0",
+          "--verify_fatal=1",
+          "--exitall_on_error=1",
+          "--eta=never",
+          "--output-format=json",
+          "--readonly",
+          "--verify=0",
+          "--status-interval=10"
+        ]
+      ],
+      "fallback_taken": false,
+      "path_fault": false,
+      "media_failed": false,
+      "verdict": "HOLD INCOMPLETE",
+      "exit_status": 3,
+      "required_missing": [
+        "post",
+        "read"
+      ],
+      "read_bytes": 2146435584,
+      "capacity_bytes": 2147484160,
+      "findings": [
+        {
+          "id": "F001",
+          "category": "access",
+          "step": "read",
+          "summary": "Native command failed",
+          "state": "unresolved",
+          "resolution": "",
+          "evidence": {
+            "argv": [
+              "fio",
+              "--name=disktest",
+              "--filename=/dev/nvme7n1",
+              "--ioengine=libaio",
+              "--iodepth=16",
+              "--numjobs=1",
+              "--direct=1",
+              "--offset=0",
+              "--size=2147483648",
+              "--bs=1048576",
+              "--rw=read",
+              "--allow_file_create=0",
+              "--verify_state_save=0",
+              "--verify_dump=0",
+              "--verify_fatal=1",
+              "--exitall_on_error=1",
+              "--eta=never",
+              "--output-format=json",
+              "--readonly",
+              "--verify=0",
+              "--status-interval=10"
+            ],
+            "status": 1
+          },
+          "requirement": "read",
+          "events": [
+            {
+              "state": "unresolved",
+              "resolution": "",
+              "time": "2026-12-04T02:43:38.581650+00:00"
+            }
+          ],
+          "time": "2026-12-04T02:43:38.581650+00:00"
+        }
+      ]
+    }
+  ]
+}

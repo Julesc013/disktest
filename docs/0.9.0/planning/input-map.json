@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "inputs": [
+    {
+      "uploaded_name": "DiskTest-0.8.5-python.zip",
+      "path": "inputs/DiskTest-0.8.5-python.zip",
+      "bytes": 22600604,
+      "sha256": "abd83e351eb22591441e8c5c73692055c033d9882ebe8685e5d144bcb6d5c07b"
+    },
+    {
+      "uploaded_name": "DiskTest-0.9.0-Handoff.zip",
+      "path": "inputs/DiskTest-0.9.0-Handoff.zip",
+      "bytes": 700979,
+      "sha256": "1e55b03838af7a13815332f128839a56d706a862e6535f49bec0bd72e6b6a0dd"
+    },
+    {
+      "uploaded_name": "DiskTest-0.9.0-Amendment-1-Handoff.zip",
+      "path": "inputs/DiskTest-0.9.0-Amendment-1-Handoff.zip",
+      "bytes": 13341114,
+      "sha256": "977b5a880f025627ddc4613fbc9ec7e70e13221a3d882e6454cab1ed47133e6d"
+    },
+    {
+      "uploaded_name": "lsblk-auto-2.0(1).zip",
+      "path": "inputs/lsblk-auto-2.0.zip",
+      "bytes": 207518,
+      "sha256": "7f82119bb3205ba2aec1347e3e357f8c99d2eae5e7a885449b75d1fc0a32c367"
+    },
+    {
+      "uploaded_name": "Pasted text (2)(1).txt",
+      "path": "inputs/prior-amendment-summary.txt",
+      "bytes": 27709,
+      "sha256": "bac16577def162c38884944deedc44f0b09cd9b7b2865eba867cd9433e616cdd"
+    },
+    {
+      "uploaded_name": "Pasted text(20261204-023552).txt",
+      "path": "inputs/prior-plan-summary.txt",
+      "bytes": 28001,
+      "sha256": "645d80a59b233f17fee450cd68d0764e0290649008fbce843ee7ab206ea23248"
+    }
+  ]
+}

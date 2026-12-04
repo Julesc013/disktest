@@ -1,0 +1,42 @@
+{
+  "artifact": "/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/runner-fio-results.json",
+  "assertions_passed": true,
+  "cases": [
+    {
+      "case": "runner-native-fio-watcher",
+      "error": "Command supervision failed: Another process opened the target during the operation: PID 55",
+      "read_syscall_delta": null,
+      "read_syscalls_after_leader_exit": null,
+      "reported_state": null,
+      "elapsed": null,
+      "timed_out": null
+    },
+    {
+      "case": "runner-pause-default",
+      "error": null,
+      "read_syscall_delta": 103,
+      "read_syscalls_after_leader_exit": null,
+      "reported_state": "paused",
+      "elapsed": 1.1635816189991601,
+      "timed_out": false
+    },
+    {
+      "case": "runner-pause-thread",
+      "error": null,
+      "read_syscall_delta": 0,
+      "read_syscalls_after_leader_exit": null,
+      "reported_state": "paused",
+      "elapsed": 1.1625108019998152,
+      "timed_out": false
+    },
+    {
+      "case": "runner-killed-leader",
+      "error": null,
+      "read_syscall_delta": null,
+      "read_syscalls_after_leader_exit": 104,
+      "reported_state": null,
+      "elapsed": 2.2683092199986277,
+      "timed_out": false
+    }
+  ]
+}

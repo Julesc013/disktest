@@ -1,0 +1,28 @@
+{
+  "python": "3.12.16",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "runtime_sha256": "61a7d7aa81a37c7b22acb08caec9528f7530038594e5dc3457b4ea46d7151109",
+  "fio_source_sha256": "e2f4ff137061b44ceb83a55eb9ca8856fe188db6d9b00cb59f8629c9162afe0a",
+  "fio_binary_sha256": "7141eaea307b41285358660fa066accbc93d0dfde5129f385c9a6daaaf681306",
+  "fio_version": "fio-3.39",
+  "build_command": "./configure && make -j4 fio",
+  "workshop_log_read_ranges": [
+    [
+      1,
+      330
+    ],
+    [
+      331,
+      748
+    ],
+    [
+      749,
+      1030
+    ],
+    [
+      1031,
+      1299
+    ]
+  ],
+  "workshop_log_sha256": "f981b417e3970c34cc86a422feba3e17fcd4980124e4704e2bd584f541a84c2f"
+}

@@ -1,0 +1,2442 @@
+{
+  "schema_version": 1,
+  "target": "DiskTest 0.9.0 planning only",
+  "inventory_scope": "All distinct requirements and proposals across the complete 4770-line attachment; repeated progress events consolidated. Historical assistant statements are not automatically user instructions. Current root/user steering takes precedence.",
+  "classifications": {
+    "current_requirement": "Direct user request or repeated controlling workflow requirement",
+    "preserve_baseline": "Established behavior or exact companion presentation to retain",
+    "constraint": "Safety, independence, authenticity or evidence boundary",
+    "proposal": "Candidate future work, not implemented by this audit",
+    "superseded": "Later instruction or exact attached source supersedes it",
+    "conflict": "Contradictory claim requiring reconciliation",
+    "historical_claim": "Time-bound statement requiring current verification before reuse",
+    "defer": "Useful separate work excluded from frozen companion integration"
+  },
+  "requirement_count": 113,
+  "requirements": [
+    {
+      "id": "LSB-001",
+      "classification": "current_requirement",
+      "topic": "presentation",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 4762,
+            "end": 4762
+          },
+          {
+            "start": 4595,
+            "end": 4630
+          }
+        ]
+      },
+      "requirement_or_proposal": "Use natural Markdown wrapping outside the terminal; retain clear release-note structure.",
+      "recommended_disposition": "Write ordinary prose as continuous paragraphs; terminal width is a separate renderer concern."
+    },
+    {
+      "id": "LSB-002",
+      "classification": "current_requirement",
+      "topic": "workflow",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 4764,
+            "end": 4764
+          },
+          {
+            "start": 770,
+            "end": 809
+          }
+        ]
+      },
+      "requirement_or_proposal": "Run the active lsblk listing before bare disktest so the operator can identify a device reference.",
+      "recommended_disposition": "Interactive prelaunch inventory is advisory; no target selection or authorization is inferred."
+    },
+    {
+      "id": "LSB-003",
+      "classification": "current_requirement",
+      "topic": "workflow",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 4764,
+            "end": 4764
+          },
+          {
+            "start": 778,
+            "end": 792
+          },
+          {
+            "start": 4280,
+            "end": 4289
+          }
+        ]
+      },
+      "requirement_or_proposal": "Listing failure must not prevent DiskTest from launching.",
+      "recommended_disposition": "Catch ordinary inventory failures, try bounded fallback, then launch; deliberate cancellation is distinct."
+    },
+    {
+      "id": "LSB-004",
+      "classification": "current_requirement",
+      "topic": "arguments",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 788,
+            "end": 809
+          },
+          {
+            "start": 917,
+            "end": 921
+          },
+          {
+            "start": 4286,
+            "end": 4287
+          }
+        ]
+      },
+      "requirement_or_proposal": "Preserve DiskTest arguments and its exit status.",
+      "recommended_disposition": "Forward the original argument vector unchanged; return the engine status after launch."
+    },
+    {
+      "id": "LSB-005",
+      "classification": "current_requirement",
+      "topic": "independence",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 4766,
+            "end": 4768
+          },
+          {
+            "start": 922,
+            "end": 946
+          },
+          {
+            "start": 1739,
+            "end": 1747
+          }
+        ]
+      },
+      "requirement_or_proposal": "Adaptive lsblk and DiskTest must remain independently usable and installable.",
+      "recommended_disposition": "Separate runtimes, configuration ownership, artifacts and uninstall lifecycles."
+    },
+    {
+      "id": "LSB-006",
+      "classification": "superseded",
+      "topic": "architecture",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 4766,
+            "end": 4766
+          },
+          {
+            "start": 835,
+            "end": 867
+          },
+          {
+            "start": 1741,
+            "end": 1742
+          },
+          {
+            "start": 4161,
+            "end": 4163
+          }
+        ]
+      },
+      "requirement_or_proposal": "Consider merging Adaptive lsblk into disktest.py because both are Python.",
+      "recommended_disposition": "Reject: later explicit independence supersedes the exploratory merge suggestion."
+    },
+    {
+      "id": "LSB-007",
+      "classification": "current_requirement",
+      "topic": "installation",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 4766,
+            "end": 4768
+          },
+          {
+            "start": 1354,
+            "end": 1367
+          },
+          {
+            "start": 4248,
+            "end": 4258
+          }
+        ]
+      },
+      "requirement_or_proposal": "Support portable, custom, per-user, selected-shell and system installation choices.",
+      "recommended_disposition": "Implement one small installer with independent product actions and explicit shell activation."
+    },
+    {
+      "id": "LSB-008",
+      "classification": "current_requirement",
+      "topic": "shell_scope",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 4766,
+            "end": 4768
+          },
+          {
+            "start": 973,
+            "end": 973
+          },
+          {
+            "start": 1653,
+            "end": 1661
+          }
+        ]
+      },
+      "requirement_or_proposal": "Allow Zsh, Bash, both, neither and explicit terminal-profile activation.",
+      "recommended_disposition": "Do not infer terminal identity from TERM or force Bash-to-Zsh changes."
+    },
+    {
+      "id": "LSB-009",
+      "classification": "current_requirement",
+      "topic": "paths",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 977,
+            "end": 1010
+          },
+          {
+            "start": 1636,
+            "end": 1661
+          },
+          {
+            "start": 4291,
+            "end": 4306
+          },
+          {
+            "start": 4766,
+            "end": 4768
+          }
+        ]
+      },
+      "requirement_or_proposal": "Support configurable paths and optional environment overrides.",
+      "recommended_disposition": "Use structured path values; no eval of config; effective settings must be inspectable."
+    },
+    {
+      "id": "LSB-010",
+      "classification": "current_requirement",
+      "topic": "distribution",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 4768,
+            "end": 4768
+          },
+          {
+            "start": 1375,
+            "end": 1467
+          },
+          {
+            "start": 4206,
+            "end": 4230
+          }
+        ]
+      },
+      "requirement_or_proposal": "Publish separate product releases/downloads in Julesc013/disktest.",
+      "recommended_disposition": "Distinct tags and assets; exact product tags for retrieval; combined bundle optional."
+    },
+    {
+      "id": "LSB-011",
+      "classification": "current_requirement",
+      "topic": "companion_acquisition",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 4768,
+            "end": 4768
+          },
+          {
+            "start": 1527,
+            "end": 1572
+          },
+          {
+            "start": 4236,
+            "end": 4246
+          }
+        ]
+      },
+      "requirement_or_proposal": "DiskTest installation can reuse an installed or local companion and optionally acquire it from GitHub.",
+      "recommended_disposition": "Prefer the current provider and active settings; do not auto-upgrade or scan/execute arbitrary files."
+    },
+    {
+      "id": "LSB-012",
+      "classification": "current_requirement",
+      "topic": "product_goal",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 4770,
+            "end": 4770
+          },
+          {
+            "start": 4735,
+            "end": 4745
+          }
+        ]
+      },
+      "requirement_or_proposal": "Plan 0.9.0 as a coherent novice-friendly expert qualification workflow.",
+      "recommended_disposition": "Translate ambition into bounded capability, evidence, fallback and acceptance contracts."
+    },
+    {
+      "id": "LSB-013",
+      "classification": "constraint",
+      "topic": "uncertainty",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 4111,
+            "end": 4155
+          },
+          {
+            "start": 4770,
+            "end": 4770
+          }
+        ]
+      },
+      "requirement_or_proposal": "Minimize ambiguous outcomes without manufacturing PASS/FAIL certainty.",
+      "recommended_disposition": "Retain specific NOT QUALIFIED outcomes when mandatory evidence is absent."
+    },
+    {
+      "id": "LSB-014",
+      "classification": "preserve_baseline",
+      "topic": "presentation",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 62,
+            "end": 184
+          },
+          {
+            "start": 1763,
+            "end": 1815
+          },
+          {
+            "start": 2038,
+            "end": 2040
+          },
+          {
+            "start": 3692,
+            "end": 3696
+          }
+        ]
+      },
+      "requirement_or_proposal": "Preserve 38 field definitions, order, priorities, alignment, Unicode branches and WWN display abbreviation.",
+      "recommended_disposition": "Freeze supplied 2.0 bytes, embedded/example configuration and golden fixtures; no default profile changes."
+    },
+    {
+      "id": "LSB-015",
+      "classification": "preserve_baseline",
+      "topic": "width",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 66,
+            "end": 68
+          },
+          {
+            "start": 1817,
+            "end": 1838
+          }
+        ]
+      },
+      "requirement_or_proposal": "Detected width and a simulated width are distinct; measure actual values before final packing.",
+      "recommended_disposition": "Do not call earlier 828/184 observations a detection defect or preselect fields from width estimates."
+    },
+    {
+      "id": "LSB-016",
+      "classification": "superseded",
+      "topic": "installation",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 70,
+            "end": 89
+          },
+          {
+            "start": 186,
+            "end": 289
+          },
+          {
+            "start": 501,
+            "end": 645
+          },
+          {
+            "start": 752,
+            "end": 768
+          }
+        ]
+      },
+      "requirement_or_proposal": "Adaptive 1.3.0 includes a persistent POSIX configurator, managed startup blocks and backup/uninstall tools.",
+      "recommended_disposition": "Historical design, absent from exact 2.0 ZIP; do not claim those scripts already ship."
+    },
+    {
+      "id": "LSB-017",
+      "classification": "preserve_baseline",
+      "topic": "native_passthrough",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 301,
+            "end": 346
+          },
+          {
+            "start": 1769,
+            "end": 1769
+          },
+          {
+            "start": 1927,
+            "end": 1933
+          }
+        ]
+      },
+      "requirement_or_proposal": "Bare calls are adaptive; ordinary native arguments retain native semantics.",
+      "recommended_disposition": "Do not append wrapper flags to native calls; explicit -- remains a native invocation."
+    },
+    {
+      "id": "LSB-018",
+      "classification": "proposal",
+      "topic": "shell_scope",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 348,
+            "end": 428
+          },
+          {
+            "start": 948,
+            "end": 973
+          }
+        ]
+      },
+      "requirement_or_proposal": "Offer six user/system Zsh/Bash/both combinations plus manual activation.",
+      "recommended_disposition": "Represent application scope and shell selection independently, not a six-way mandatory menu."
+    },
+    {
+      "id": "LSB-019",
+      "classification": "constraint",
+      "topic": "shell_startup",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 369,
+            "end": 406
+          }
+        ]
+      },
+      "requirement_or_proposal": "Preserve existing Bash-to-Zsh launch conditions and avoid .zshenv for interactive integration.",
+      "recommended_disposition": "Guard startup integration for interactivity and respect ZDOTDIR; do not rewrite unrelated startup logic."
+    },
+    {
+      "id": "LSB-020",
+      "classification": "proposal",
+      "topic": "system_paths",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 408,
+            "end": 428
+          },
+          {
+            "start": 1324,
+            "end": 1367
+          }
+        ]
+      },
+      "requirement_or_proposal": "Use /usr/local application files, /etc configuration and persistent system state.",
+      "recommended_disposition": "Choose one documented layout after reviewing the existing DiskTest layout; do not mandate historical /var/lib state unnecessarily."
+    },
+    {
+      "id": "LSB-021",
+      "classification": "preserve_baseline",
+      "topic": "runtime_simplicity",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 430,
+            "end": 471
+          },
+          {
+            "start": 1958,
+            "end": 1964
+          },
+          {
+            "start": 3020,
+            "end": 3022
+          }
+        ]
+      },
+      "requirement_or_proposal": "No device-width cache, daemon, compiled config or C/Rust rewrite solely for small startup savings.",
+      "recommended_disposition": "Keep stdlib Python; native passthrough optimization is outside the renderer."
+    },
+    {
+      "id": "LSB-022",
+      "classification": "preserve_baseline",
+      "topic": "selection",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 473,
+            "end": 499
+          }
+        ]
+      },
+      "requirement_or_proposal": "Required NAME, priority-first greedy selection, narrow-first ties, backfill and configured output order.",
+      "recommended_disposition": "Keep the original presentation contract; no knapsack or early fixed-width replacement."
+    },
+    {
+      "id": "LSB-023",
+      "classification": "preserve_baseline",
+      "topic": "configuration",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 537,
+            "end": 555
+          },
+          {
+            "start": 1958,
+            "end": 1964
+          }
+        ]
+      },
+      "requirement_or_proposal": "Configuration has seven per-field values, explicit precedence and strict malformed/duplicate field errors.",
+      "recommended_disposition": "Reuse existing parser semantics and active config; example file is not auto-loaded beside runtime."
+    },
+    {
+      "id": "LSB-024",
+      "classification": "proposal",
+      "topic": "recovery_installation",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 557,
+            "end": 621
+          },
+          {
+            "start": 1651,
+            "end": 1651
+          },
+          {
+            "start": 4260,
+            "end": 4260
+          }
+        ]
+      },
+      "requirement_or_proposal": "Timestamped backups, managed blocks, safe restore and uninstall preserving user config.",
+      "recommended_disposition": "New installer must record ownership and refuse ambiguous managed markers; restore is explicit and reviewable."
+    },
+    {
+      "id": "LSB-025",
+      "classification": "constraint",
+      "topic": "native_integrity",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 623,
+            "end": 645
+          },
+          {
+            "start": 1743,
+            "end": 1747
+          }
+        ]
+      },
+      "requirement_or_proposal": "Never replace/remove the original native lsblk; keep a direct escape route.",
+      "recommended_disposition": "Validate and record an absolute native executable; command lsblk alone does not establish native identity."
+    },
+    {
+      "id": "LSB-026",
+      "classification": "historical_claim",
+      "topic": "validation",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 647,
+            "end": 686
+          },
+          {
+            "start": 679,
+            "end": 684
+          }
+        ]
+      },
+      "requirement_or_proposal": "1.3.0 installation tests and Python/util-linux coverage were reported.",
+      "recommended_disposition": "Not evidence for supplied 2.0 installer functionality; historical hardware/Zsh limits remain explicit."
+    },
+    {
+      "id": "LSB-027",
+      "classification": "superseded",
+      "topic": "migration",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 688,
+            "end": 744
+          }
+        ]
+      },
+      "requirement_or_proposal": "Import old ~/.local/share configuration byte-for-byte and run --auto-config/order/width/sweep/configure.",
+      "recommended_disposition": "Preserve migration intent, but those diagnostic commands are not implemented by supplied 2.0; do not instruct users to run them."
+    },
+    {
+      "id": "LSB-028",
+      "classification": "proposal",
+      "topic": "fallback",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 782,
+            "end": 792
+          },
+          {
+            "start": 902,
+            "end": 921
+          },
+          {
+            "start": 1592,
+            "end": 1622
+          },
+          {
+            "start": 4280,
+            "end": 4289
+          }
+        ]
+      },
+      "requirement_or_proposal": "Fallback chain includes native lsblk, fdisk -l and /sys/block.",
+      "recommended_disposition": "Prefer bounded native listing then basic kernel names; make fdisk optional due permissions, latency and duplicated output."
+    },
+    {
+      "id": "LSB-029",
+      "classification": "preserve_baseline",
+      "topic": "engine",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 800,
+            "end": 809
+          },
+          {
+            "start": 1067,
+            "end": 1067
+          },
+          {
+            "start": 1190,
+            "end": 1202
+          },
+          {
+            "start": 1241,
+            "end": 1243
+          }
+        ]
+      },
+      "requirement_or_proposal": "Keep DiskTest a single deployable Python runtime at its existing source location.",
+      "recommended_disposition": "The inventory launcher remains outside the engine and does not import renderer code."
+    },
+    {
+      "id": "LSB-030",
+      "classification": "superseded",
+      "topic": "release_target",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 831,
+            "end": 839
+          },
+          {
+            "start": 1107,
+            "end": 1119
+          },
+          {
+            "start": 1375,
+            "end": 1418
+          }
+        ]
+      },
+      "requirement_or_proposal": "Target DiskTest 0.8.6 with companion 1.0.0.",
+      "recommended_disposition": "Historical naming; current work is a plan for DiskTest 0.9.0 and exact supplied lsblk-auto 2.0."
+    },
+    {
+      "id": "LSB-031",
+      "classification": "proposal",
+      "topic": "architecture",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 843,
+            "end": 875
+          },
+          {
+            "start": 1247,
+            "end": 1322
+          },
+          {
+            "start": 4165,
+            "end": 4204
+          }
+        ]
+      },
+      "requirement_or_proposal": "Separate engine, companion, integration files and installer responsibilities in one repository.",
+      "recommended_disposition": "Retain logical separation but avoid three nested installer products or a generic framework."
+    },
+    {
+      "id": "LSB-032",
+      "classification": "proposal",
+      "topic": "preflight_modes",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 990,
+            "end": 1010
+          },
+          {
+            "start": 1513,
+            "end": 1519
+          },
+          {
+            "start": 4258,
+            "end": 4258
+          }
+        ]
+      },
+      "requirement_or_proposal": "Preflight auto, native-only or off, persistent with environment overrides.",
+      "recommended_disposition": "Keep three simple modes; auto runs only for bare interactive launch by default."
+    },
+    {
+      "id": "LSB-033",
+      "classification": "constraint",
+      "topic": "shell_resolution",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 1051,
+            "end": 1067
+          },
+          {
+            "start": 1618,
+            "end": 1622
+          }
+        ]
+      },
+      "requirement_or_proposal": "The launcher must run within the invoking shell to see unexported aliases/functions.",
+      "recommended_disposition": "Use a shell-specific sourced hook; an executable launcher cannot promise parent-shell alias visibility."
+    },
+    {
+      "id": "LSB-034",
+      "classification": "conflict",
+      "topic": "native_resolution",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 1063,
+            "end": 1065
+          }
+        ]
+      },
+      "requirement_or_proposal": "command lsblk bypasses the adaptive function and therefore means native lsblk.",
+      "recommended_disposition": "Only function bypass is assured; PATH may contain another wrapper, so use an independently validated absolute native route."
+    },
+    {
+      "id": "LSB-035",
+      "classification": "constraint",
+      "topic": "ownership",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 1103,
+            "end": 1105
+          },
+          {
+            "start": 4157,
+            "end": 4163
+          }
+        ]
+      },
+      "requirement_or_proposal": "DiskTest must not take ownership of the renderer or its configuration.",
+      "recommended_disposition": "Separate product installer may copy a verified standalone artifact when selected; DiskTest runtime cannot absorb or rewrite it."
+    },
+    {
+      "id": "LSB-036",
+      "classification": "historical_claim",
+      "topic": "repository_state",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 1128,
+            "end": 1186
+          },
+          {
+            "start": 2044,
+            "end": 2192
+          },
+          {
+            "start": 2976,
+            "end": 2983
+          }
+        ]
+      },
+      "requirement_or_proposal": "Repository latest versions, commit counts and prior release/test counts are described.",
+      "recommended_disposition": "Time-bound records; root audit must reconcile actual 0.8.5 release state instead of repeating them as current."
+    },
+    {
+      "id": "LSB-037",
+      "classification": "preserve_baseline",
+      "topic": "release_evidence",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 1204,
+            "end": 1225
+          },
+          {
+            "start": 1699,
+            "end": 1701
+          },
+          {
+            "start": 4632,
+            "end": 4655
+          }
+        ]
+      },
+      "requirement_or_proposal": "Keep source-bound tests, hashes, reproducible artifacts and immutable release receipts.",
+      "recommended_disposition": "Each product and integration gets its own coverage boundary; synthetic success is not hardware certification."
+    },
+    {
+      "id": "LSB-038",
+      "classification": "constraint",
+      "topic": "privilege",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 1367,
+            "end": 1367
+          },
+          {
+            "start": 4304,
+            "end": 4306
+          }
+        ]
+      },
+      "requirement_or_proposal": "Permanent elevated DiskTest engine and parent directories must be root-controlled.",
+      "recommended_disposition": "Preflight runs under the invoking user; never source user startup files as root or escalate merely to list devices."
+    },
+    {
+      "id": "LSB-039",
+      "classification": "proposal",
+      "topic": "version_tags",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 1409,
+            "end": 1428
+          },
+          {
+            "start": 4206,
+            "end": 4230
+          }
+        ]
+      },
+      "requirement_or_proposal": "Keep DiskTest v0.9.0 and namespaced companion tags in the same repository.",
+      "recommended_disposition": "Selected package tag adaptive-lsblk-v2.0.0, with explicit package_version=2.0.0 and runtime_version=2.0 mapping; preserve the exact original members and ZIP."
+    },
+    {
+      "id": "LSB-040",
+      "classification": "constraint",
+      "topic": "latest_endpoint",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 1428,
+            "end": 1428
+          },
+          {
+            "start": 4230,
+            "end": 4230
+          }
+        ]
+      },
+      "requirement_or_proposal": "Do not use repository-wide releases/latest for per-product downloads.",
+      "recommended_disposition": "Use an exact known tag and artifact digest; latest is not a product channel."
+    },
+    {
+      "id": "LSB-041",
+      "classification": "proposal",
+      "topic": "artifact_set",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 1436,
+            "end": 1467
+          },
+          {
+            "start": 4218,
+            "end": 4228
+          }
+        ]
+      },
+      "requirement_or_proposal": "Separate runtime archives, optional installer archive, optional combined portable archive, SHA256 and validation manifests.",
+      "recommended_disposition": "Minimize downloads; no combined runtime and no duplicated release claims for unchanged historical bytes."
+    },
+    {
+      "id": "LSB-042",
+      "classification": "proposal",
+      "topic": "installer_ui",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 1469,
+            "end": 1525
+          }
+        ]
+      },
+      "requirement_or_proposal": "Simple installer with component, location, shell and preflight choices.",
+      "recommended_disposition": "Show detected existing state first; defaults preserve it; use concise Yes/No confirmations for binary changes."
+    },
+    {
+      "id": "LSB-043",
+      "classification": "constraint",
+      "topic": "reuse",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 1531,
+            "end": 1572
+          },
+          {
+            "start": 4236,
+            "end": 4246
+          }
+        ]
+      },
+      "requirement_or_proposal": "Reuse an installed compatible companion before local/download choices.",
+      "recommended_disposition": "Capability and behavior determine usability, not a mandatory exact version; no automatic repair or replacement."
+    },
+    {
+      "id": "LSB-044",
+      "classification": "constraint",
+      "topic": "download",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 1566,
+            "end": 1572
+          },
+          {
+            "start": 1747,
+            "end": 1747
+          }
+        ]
+      },
+      "requirement_or_proposal": "Download pinned artifacts, verify before extraction/installation, never pipe network code to a shell.",
+      "recommended_disposition": "Offline failure leaves DiskTest usable; archive traversal/links and ownership require validation."
+    },
+    {
+      "id": "LSB-045",
+      "classification": "proposal",
+      "topic": "environment",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 1636,
+            "end": 1649
+          },
+          {
+            "start": 4291,
+            "end": 4304
+          }
+        ]
+      },
+      "requirement_or_proposal": "DISKTEST_HOME/SCRIPT/PYTHON/CONFIG/PREFLIGHT, ADAPTIVE_LSBLK_HOME/CONFIG and optional STORAGETOOLS_HOME.",
+      "recommended_disposition": "Do not proliferate aliases for existing LSBLK_AUTO_CONFIG/REAL; own only launcher configuration and immutable install provenance."
+    },
+    {
+      "id": "LSB-046",
+      "classification": "proposal",
+      "topic": "implementation_sequence",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 1663,
+            "end": 1699
+          },
+          {
+            "start": 4452,
+            "end": 4503
+          },
+          {
+            "start": 4701,
+            "end": 4727
+          }
+        ]
+      },
+      "requirement_or_proposal": "Use staged recoverable commits, independent installer tests and release gates.",
+      "recommended_disposition": "Planning only now; later implementation starts with contract/probes before shell-profile writes."
+    },
+    {
+      "id": "LSB-047",
+      "classification": "constraint",
+      "topic": "forbidden_integration",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 1739,
+            "end": 1747
+          }
+        ]
+      },
+      "requirement_or_proposal": "No mandatory companion, merged engine, native replacement, unbacked startup edits or failed-companion blocking.",
+      "recommended_disposition": "These are integration acceptance invariants."
+    },
+    {
+      "id": "LSB-048",
+      "classification": "preserve_baseline",
+      "topic": "package_identity",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 1753,
+            "end": 1761
+          },
+          {
+            "start": 2031,
+            "end": 2038
+          }
+        ]
+      },
+      "requirement_or_proposal": "lsblk-auto 2.0 has exactly three root files and optional subfolder tests/docs.",
+      "recommended_disposition": "Archive contains 30 total files; no bundled installer, manifest discovery protocol or standalone executable shim exists."
+    },
+    {
+      "id": "LSB-049",
+      "classification": "preserve_baseline",
+      "topic": "redirects",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 1769,
+            "end": 1769
+          },
+          {
+            "start": 1931,
+            "end": 1933
+          }
+        ]
+      },
+      "requirement_or_proposal": "Standalone bare lsblk stays adaptive when redirected.",
+      "recommended_disposition": "DiskTest prelaunch is a different interface: default skip in noninteractive or redirected contexts prevents output contamination."
+    },
+    {
+      "id": "LSB-050",
+      "classification": "preserve_baseline",
+      "topic": "presentation_oracle",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 1784,
+            "end": 1788
+          },
+          {
+            "start": 2040,
+            "end": 2040
+          }
+        ]
+      },
+      "requirement_or_proposal": "180,000 complete-output comparisons across 18 configurations at widths 1–10,000.",
+      "recommended_disposition": "Preserve oracle bytes; rerun without regenerating; do not claim universal terminal or inventory equivalence."
+    },
+    {
+      "id": "LSB-051",
+      "classification": "preserve_baseline",
+      "topic": "unicode",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 1790,
+            "end": 1815
+          },
+          {
+            "start": 1951,
+            "end": 1956
+          }
+        ]
+      },
+      "requirement_or_proposal": "Format-control escaping opt-in, original ASCII control handling retained, encoding fallback allowed.",
+      "recommended_disposition": "No invisible default changes; advisory output must not become authoritative identity evidence."
+    },
+    {
+      "id": "LSB-052",
+      "classification": "preserve_baseline",
+      "topic": "collection",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 1817,
+            "end": 1840
+          }
+        ]
+      },
+      "requirement_or_proposal": "One successful JSON query, measurement and rendering from the same snapshot, NAME hierarchy.",
+      "recommended_disposition": "Avoid redundant metadata queries in launcher; never parse the displayed table to build engine input."
+    },
+    {
+      "id": "LSB-053",
+      "classification": "preserve_baseline",
+      "topic": "live_mode",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 1842,
+            "end": 1891
+          }
+        ]
+      },
+      "requirement_or_proposal": "Live mode uses a 0.5-second interval, changed-row updates, no alternate screen or clearing, appended output on resize, and paused repaint for oversized snapshots.",
+      "recommended_disposition": "Do not use live mode for prelaunch; preserve this independent feature unchanged."
+    },
+    {
+      "id": "LSB-054",
+      "classification": "preserve_baseline",
+      "topic": "lifecycle",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 1871,
+            "end": 1891
+          },
+          {
+            "start": 2002,
+            "end": 2012
+          }
+        ]
+      },
+      "requirement_or_proposal": "Live queries never overlap; bounded cleanup and native SIGPIPE behavior.",
+      "recommended_disposition": "Distinguish ordinary failure, timeout, cancellation, terminal loss and unreaped kernel-blocked processes."
+    },
+    {
+      "id": "LSB-055",
+      "classification": "historical_claim",
+      "topic": "performance",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 1893,
+            "end": 1925
+          },
+          {
+            "start": 3001,
+            "end": 3020
+          }
+        ]
+      },
+      "requirement_or_proposal": "Synthetic renderer timings improve by 26–34 percent, but the full command remains roughly comparable.",
+      "recommended_disposition": "Do not claim hardware startup speed or promise a one-millisecond listing; avoid speculative runtime rewrite."
+    },
+    {
+      "id": "LSB-056",
+      "classification": "preserve_baseline",
+      "topic": "configuration",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 1935,
+            "end": 1971
+          },
+          {
+            "start": 3562,
+            "end": 3566
+          }
+        ]
+      },
+      "requirement_or_proposal": "Optional header/ellipsis/mount separator controls; config precedence CLI, LSBLK_AUTO_CONFIG, XDG, defaults.",
+      "recommended_disposition": "No preset framework or implicit adjacent-file loading; respect existing active file byte-for-byte."
+    },
+    {
+      "id": "LSB-057",
+      "classification": "preserve_baseline",
+      "topic": "compatibility",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 1973,
+            "end": 2000
+          },
+          {
+            "start": 3602,
+            "end": 3619
+          }
+        ]
+      },
+      "requirement_or_proposal": "Adaptive mode uses JSON-capable util-linux 2.27 or newer, permits supported optional omissions and fails on missing required fields.",
+      "recommended_disposition": "Check capabilities; do not replace MOUNTPOINTS with MOUNTPOINT or treat unknown data as health."
+    },
+    {
+      "id": "LSB-058",
+      "classification": "historical_claim",
+      "topic": "legacy_evidence",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 1994,
+            "end": 2000
+          },
+          {
+            "start": 2020,
+            "end": 2031
+          }
+        ]
+      },
+      "requirement_or_proposal": "Packaged receipts report 28 of 38 fields on util-linux 2.27, all 38 on 2.41.5, 43 focused tests, 23 process scenarios, 15 live scenarios and 8 shell smokes.",
+      "recommended_disposition": "Receipts bind the exact 2.0 hash; successful legacy hardware inventory and full Python 3.8 execution were not demonstrated."
+    },
+    {
+      "id": "LSB-059",
+      "classification": "preserve_baseline",
+      "topic": "diagnostic_recovery",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 2068,
+            "end": 2083
+          },
+          {
+            "start": 2102,
+            "end": 2128
+          }
+        ]
+      },
+      "requirement_or_proposal": "0.8.4 recovery of unsupported SMART pages, historical records, per-query health continuity and SAT equivalence.",
+      "recommended_disposition": "Existing qualification behavior; not new lsblk integration work."
+    },
+    {
+      "id": "LSB-060",
+      "classification": "superseded",
+      "topic": "prompts",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 2085,
+            "end": 2100
+          },
+          {
+            "start": 2218,
+            "end": 2249
+          },
+          {
+            "start": 2377,
+            "end": 2383
+          }
+        ]
+      },
+      "requirement_or_proposal": "Old numeric/authority/reference/typed target/double exception confirmations.",
+      "recommended_disposition": "Superseded by single scoped Yes plus separately protected quit; do not resurrect in installer/runtime planning."
+    },
+    {
+      "id": "LSB-061",
+      "classification": "preserve_baseline",
+      "topic": "prompts",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 2200,
+            "end": 2249
+          },
+          {
+            "start": 2377,
+            "end": 2383
+          },
+          {
+            "start": 2639,
+            "end": 2641
+          }
+        ]
+      },
+      "requirement_or_proposal": "Use consistent Yes/No choices, No as the work-order default, one scoped approval and Enter-only optional pauses.",
+      "recommended_disposition": "Retain the 0.8.5 interaction model; step pauses remain off by default."
+    },
+    {
+      "id": "LSB-062",
+      "classification": "preserve_baseline",
+      "topic": "interrupts",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 2428,
+            "end": 2474
+          },
+          {
+            "start": 2523,
+            "end": 2542
+          },
+          {
+            "start": 2630,
+            "end": 2639
+          }
+        ]
+      },
+      "requirement_or_proposal": "Ctrl+C opens controls, repeated Enter/Ctrl+C does not quit; SIGTERM/hangup orderly stop.",
+      "recommended_disposition": "Prelaunch requires an explicit analogous cancellation contract without silently starting the privileged engine."
+    },
+    {
+      "id": "LSB-063",
+      "classification": "preserve_baseline",
+      "topic": "recovery",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 2383,
+            "end": 2383
+          },
+          {
+            "start": 2430,
+            "end": 2432
+          },
+          {
+            "start": 2464,
+            "end": 2466
+          },
+          {
+            "start": 2483,
+            "end": 2512
+          },
+          {
+            "start": 2582,
+            "end": 2586
+          },
+          {
+            "start": 2655,
+            "end": 2659
+          }
+        ]
+      },
+      "requirement_or_proposal": "Recovery validates identity/geometry, shows age/stage/stop and partial-write warning, restores settings only.",
+      "recommended_disposition": "No old approval, write offsets or completion credit; fresh checks and approval remain."
+    },
+    {
+      "id": "LSB-064",
+      "classification": "preserve_baseline",
+      "topic": "terminal",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 2443,
+            "end": 2447
+          },
+          {
+            "start": 2540,
+            "end": 2542
+          },
+          {
+            "start": 2665,
+            "end": 2669
+          },
+          {
+            "start": 2880,
+            "end": 2888
+          }
+        ]
+      },
+      "requirement_or_proposal": "DiskTest caps normal composed output at 100 columns, bounds diagnostics and presents Result / Why / Next.",
+      "recommended_disposition": "Do not impose DiskTest width policy on an independently configured lsblk listing."
+    },
+    {
+      "id": "LSB-065",
+      "classification": "historical_claim",
+      "topic": "test_progress",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 2265,
+            "end": 2376
+          },
+          {
+            "start": 2470,
+            "end": 2788
+          },
+          {
+            "start": 2837,
+            "end": 2896
+          }
+        ]
+      },
+      "requirement_or_proposal": "Multiple intermediate capture/test/source counts appear in the recovered progress log.",
+      "recommended_disposition": "Use final released/source-bound receipts; never add intermediate counts or treat older captures as final evidence."
+    },
+    {
+      "id": "LSB-066",
+      "classification": "preserve_baseline",
+      "topic": "hp_policy",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 2793,
+            "end": 2869
+          },
+          {
+            "start": 3974,
+            "end": 3978
+          }
+        ]
+      },
+      "requirement_or_proposal": "HP/HPE has no brand-wide write prohibition; use a default full HDD read, common metadata/sample operations and explicitly required full writes.",
+      "recommended_disposition": "This is already 0.8.5 behavior; preserve material safety and site constraints."
+    },
+    {
+      "id": "LSB-067",
+      "classification": "preserve_baseline",
+      "topic": "conditional_long",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 2810,
+            "end": 2812
+          },
+          {
+            "start": 2851,
+            "end": 2869
+          },
+          {
+            "start": 4054,
+            "end": 4073
+          }
+        ]
+      },
+      "requirement_or_proposal": "Reviewed conditional long test runs only without completed host full coverage; explicit enable/disable respected.",
+      "recommended_disposition": "Firmware evidence does not replace host read, write or persistence requirements."
+    },
+    {
+      "id": "LSB-068",
+      "classification": "superseded",
+      "topic": "version_normalization",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 2902,
+            "end": 2910
+          },
+          {
+            "start": 2976,
+            "end": 2978
+          },
+          {
+            "start": 3556,
+            "end": 3560
+          },
+          {
+            "start": 3621,
+            "end": 3639
+          }
+        ]
+      },
+      "requirement_or_proposal": "Normalize Adaptive LSBLK to 2.0.0, including runtime version output.",
+      "recommended_disposition": "This conflicts with frozen 2.0 bytes. Retain runtime 2.0 and identify the selected 2.0.0 distribution label explicitly."
+    },
+    {
+      "id": "LSB-069",
+      "classification": "historical_claim",
+      "topic": "source_availability",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 2910,
+            "end": 2910
+          },
+          {
+            "start": 3698,
+            "end": 3698
+          }
+        ]
+      },
+      "requirement_or_proposal": "The actual 2.0 archive is unavailable for a source audit.",
+      "recommended_disposition": "Superseded: the exact 2.0 ZIP is now attached and exhaustively inspected."
+    },
+    {
+      "id": "LSB-070",
+      "classification": "defer",
+      "topic": "extra_columns",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 3028,
+            "end": 3097
+          },
+          {
+            "start": 3214,
+            "end": 3266
+          }
+        ]
+      },
+      "requirement_or_proposal": "Add identity fields ID, ID-LINK, PATH, KNAME, PKNAME, SUBSYSTEMS, VENDOR, REV and DISK-SEQ.",
+      "recommended_disposition": "Optional future profiles only; no changes to current renderer or default configuration in integration milestone."
+    },
+    {
+      "id": "LSB-071",
+      "classification": "defer",
+      "topic": "partition_profile",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 3099,
+            "end": 3125
+          },
+          {
+            "start": 3510,
+            "end": 3514
+          }
+        ]
+      },
+      "requirement_or_proposal": "Add a partition inspection profile using PARTN, PARTFLAGS and START.",
+      "recommended_disposition": "Separate optional configuration, subject to actual backend capability; no integration dependency."
+    },
+    {
+      "id": "LSB-072",
+      "classification": "defer",
+      "topic": "filesystem_profile",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 3127,
+            "end": 3140
+          }
+        ]
+      },
+      "requirement_or_proposal": "FSROOTS optional; singular MOUNTPOINT not replacement for MOUNTPOINTS.",
+      "recommended_disposition": "Keep distinction and baseline; future profile work only."
+    },
+    {
+      "id": "LSB-073",
+      "classification": "defer",
+      "topic": "queue_profile",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 3144,
+            "end": 3161
+          },
+          {
+            "start": 3522,
+            "end": 3526
+          }
+        ]
+      },
+      "requirement_or_proposal": "Add an I/O configuration profile using SCHED, RQ-SIZE, RA, MQ, DISC-ALN, DAX, WSAME and RAND.",
+      "recommended_disposition": "Do not confuse configuration/capability with measured performance."
+    },
+    {
+      "id": "LSB-074",
+      "classification": "defer",
+      "topic": "zoned_profile",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 3163,
+            "end": 3192
+          },
+          {
+            "start": 3528,
+            "end": 3532
+          }
+        ]
+      },
+      "requirement_or_proposal": "ZONED plus zone size, granularity, append/count/open/active limits.",
+      "recommended_disposition": "Specialist optional profile; native write support needs independent qualification."
+    },
+    {
+      "id": "LSB-075",
+      "classification": "defer",
+      "topic": "permission_columns",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 3196,
+            "end": 3212
+          }
+        ]
+      },
+      "requirement_or_proposal": "Add optional permission and identifier fields OWNER, GROUP, MODE, MAJ and MIN.",
+      "recommended_disposition": "Not default-table additions or evidence of safe destructive ownership."
+    },
+    {
+      "id": "LSB-076",
+      "classification": "constraint",
+      "topic": "inventory_boundary",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 3274,
+            "end": 3307
+          },
+          {
+            "start": 3344,
+            "end": 3344
+          },
+          {
+            "start": 3414,
+            "end": 3458
+          },
+          {
+            "start": 3668,
+            "end": 3696
+          }
+        ]
+      },
+      "requirement_or_proposal": "lsblk is inventory/topology, not health diagnosis or benchmark authority.",
+      "recommended_disposition": "Do not add SMART, NVMe, controller or performance collectors to a bare inventory listing."
+    },
+    {
+      "id": "LSB-077",
+      "classification": "defer",
+      "topic": "health_collector",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 3288,
+            "end": 3344
+          },
+          {
+            "start": 3534,
+            "end": 3538
+          }
+        ]
+      },
+      "requirement_or_proposal": "Optional --auto-health with smartmontools/nvme-cli.",
+      "recommended_disposition": "Future companion feature, not an integration requirement; prefer existing DiskTest diagnostics for qualification."
+    },
+    {
+      "id": "LSB-078",
+      "classification": "defer",
+      "topic": "sas_topology",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 3346,
+            "end": 3412
+          },
+          {
+            "start": 3554,
+            "end": 3556
+          }
+        ]
+      },
+      "requirement_or_proposal": "Optionally investigate lsscsi, sg3_utils and multipath.",
+      "recommended_disposition": "Keep outside frozen companion; read-only integrations belong to separately scoped DiskTest plan."
+    },
+    {
+      "id": "LSB-079",
+      "classification": "defer",
+      "topic": "io_monitor",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 3414,
+            "end": 3458
+          },
+          {
+            "start": 3534,
+            "end": 3538
+          }
+        ]
+      },
+      "requirement_or_proposal": "iostat or /proc/diskstats/sysfs deltas for live throughput/latency.",
+      "recommended_disposition": "Independent optional monitor requiring reset/unit handling, not prelaunch listing."
+    },
+    {
+      "id": "LSB-080",
+      "classification": "proposal",
+      "topic": "partition_validation",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 3460,
+            "end": 3484
+          }
+        ]
+      },
+      "requirement_or_proposal": "sfdisk, fdisk, blkid, wipefs -n and parted provide diagnostic evidence beyond the displayed inventory.",
+      "recommended_disposition": "Engine can collect qualified evidence; prelaunch must not treat an empty display as absence of signatures."
+    },
+    {
+      "id": "LSB-081",
+      "classification": "defer",
+      "topic": "profile_framework",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 3486,
+            "end": 3542
+          }
+        ]
+      },
+      "requirement_or_proposal": "Offer configurator-selectable default, identity, partition, topology, I/O, zoned and health profiles.",
+      "recommended_disposition": "Existing external configuration files already select presets; avoid a new profile-management framework for 0.9 integration."
+    },
+    {
+      "id": "LSB-082",
+      "classification": "constraint",
+      "topic": "full_identity",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 3572,
+            "end": 3590
+          }
+        ]
+      },
+      "requirement_or_proposal": "Cross-reference full identity; an abbreviated WWN must never become engine identity input.",
+      "recommended_disposition": "Human display is not a data interchange or approval artifact."
+    },
+    {
+      "id": "LSB-083",
+      "classification": "defer",
+      "topic": "event_refresh",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 3592,
+            "end": 3600
+          }
+        ]
+      },
+      "requirement_or_proposal": "Optional udev event-driven refresh with periodic data refresh and no daemon.",
+      "recommended_disposition": "Not needed for a one-shot prelaunch listing; preserve the 2.0 polling implementation."
+    },
+    {
+      "id": "LSB-084",
+      "classification": "proposal",
+      "topic": "compatibility_matrix",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 3610,
+            "end": 3619
+          }
+        ]
+      },
+      "requirement_or_proposal": "Cover Debian/Ubuntu, older util-linux, Python 3.8/current, Bash/Zsh, SSH/TTY/tmux/graphical terminals and named hardware paths.",
+      "recommended_disposition": "Separate software/environment coverage from named physical qualification; no universal support claim."
+    },
+    {
+      "id": "LSB-085",
+      "classification": "proposal",
+      "topic": "schema_versions",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 3637,
+            "end": 3639
+          },
+          {
+            "start": 4448,
+            "end": 4450
+          }
+        ]
+      },
+      "requirement_or_proposal": "Separate config/report schema versions from application version.",
+      "recommended_disposition": "Add only schemas actually needed; do not invent a companion schema upgrade for immutable 2.0."
+    },
+    {
+      "id": "LSB-086",
+      "classification": "conflict",
+      "topic": "release_history",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 3708,
+            "end": 3774
+          },
+          {
+            "start": 4056,
+            "end": 4060
+          },
+          {
+            "start": 4460,
+            "end": 4466
+          },
+          {
+            "start": 4707,
+            "end": 4708
+          },
+          {
+            "start": 4723,
+            "end": 4723
+          }
+        ]
+      },
+      "requirement_or_proposal": "The discussion labels HP commits 94253bd/964d900 as post-0.8.5 changes for 0.8.6 and treats failed verification as a current blocker.",
+      "recommended_disposition": "That chronology conflicts with this session's final 0.8.5 evidence. Root must anchor the actual released commit and receipt before planning remaining work."
+    },
+    {
+      "id": "LSB-087",
+      "classification": "historical_claim",
+      "topic": "docs_staleness",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 3804,
+            "end": 3831
+          }
+        ]
+      },
+      "requirement_or_proposal": "The discussion claims that README 0.8.5 links outdated workshop, support, HP and roadmap documentation.",
+      "recommended_disposition": "Audit current files; do not carry historical staleness allegations as verified current defects."
+    },
+    {
+      "id": "LSB-088",
+      "classification": "proposal",
+      "topic": "physical_qualification",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 3833,
+            "end": 3858
+          },
+          {
+            "start": 4497,
+            "end": 4540
+          }
+        ]
+      },
+      "requirement_or_proposal": "Qualify named HDD/SSD, SATA/SAS/NVMe, HBA/USB, geometry, hotplug and concurrency combinations on a bench.",
+      "recommended_disposition": "External physical work remains distinct; plan exact observations, not fabricate execution or universal guarantees."
+    },
+    {
+      "id": "LSB-089",
+      "classification": "proposal",
+      "topic": "runtime_refactoring",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 3860,
+            "end": 3874
+          },
+          {
+            "start": 4345,
+            "end": 4387
+          }
+        ]
+      },
+      "requirement_or_proposal": "Decompose broad discovery/execution logic, consolidate equivalent decision maps, and replace legacy strings or mutable observations.",
+      "recommended_disposition": "Evidence-led internal cleanup while retaining one-file deployment; separate from integration delivery."
+    },
+    {
+      "id": "LSB-090",
+      "classification": "proposal",
+      "topic": "expert_engine",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 3890,
+            "end": 3936
+          }
+        ]
+      },
+      "requirement_or_proposal": "Common discover-identify-safety-diagnose-plan-review-execute-verify-report process.",
+      "recommended_disposition": "This is a core 0.9 proposal for the engine audit, not renderer integration logic."
+    },
+    {
+      "id": "LSB-091",
+      "classification": "proposal",
+      "topic": "identity_model",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 3942,
+            "end": 3956
+          }
+        ]
+      },
+      "requirement_or_proposal": "Complete device identity includes firmware, transport, capacity, geometry, topology, namespace and confidence in labels.",
+      "recommended_disposition": "Kernel names remain transient references; qualify claims about exact controller identity."
+    },
+    {
+      "id": "LSB-092",
+      "classification": "proposal",
+      "topic": "capability_model",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 3958,
+            "end": 3964
+          }
+        ]
+      },
+      "requirement_or_proposal": "Use evidence-backed detected/supported/unsupported/inaccessible/unknown capability states.",
+      "recommended_disposition": "Do not infer hard capabilities solely from a brand or model."
+    },
+    {
+      "id": "LSB-093",
+      "classification": "proposal",
+      "topic": "policy_model",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 3966,
+            "end": 3978
+          }
+        ]
+      },
+      "requirement_or_proposal": "Separate capabilities, workshop authority/requirements and acceptance evidence.",
+      "recommended_disposition": "Preserve work-order and safety gates; do not introduce a broad automatic override."
+    },
+    {
+      "id": "LSB-094",
+      "classification": "proposal",
+      "topic": "coverage_model",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 3986,
+            "end": 4009
+          }
+        ]
+      },
+      "requirement_or_proposal": "Define independent read/write/verify/persistence/firmware coverage semantics.",
+      "recommended_disposition": "A full write is not a full read, and a firmware pass is not host coverage. State the scope of every claim."
+    },
+    {
+      "id": "LSB-095",
+      "classification": "proposal",
+      "topic": "finding_model",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 4011,
+            "end": 4017
+          }
+        ]
+      },
+      "requirement_or_proposal": "Use structured findings with source, target, time, units, baseline/current values, severity and permitted response.",
+      "recommended_disposition": "Use validated data and integrate incrementally with existing evidence."
+    },
+    {
+      "id": "LSB-096",
+      "classification": "proposal",
+      "topic": "fallback_engine",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 4025,
+            "end": 4085
+          }
+        ]
+      },
+      "requirement_or_proposal": "Use safe deterministic diagnostics and backend alternatives, exact partial progress, stops on real faults and identity rediscovery.",
+      "recommended_disposition": "Within-plan alternatives may be automatic only inside approved effects and ranges; material changes require fresh approval."
+    },
+    {
+      "id": "LSB-097",
+      "classification": "constraint",
+      "topic": "remediation_bounds",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 4093,
+            "end": 4109
+          }
+        ]
+      },
+      "requirement_or_proposal": "Do not autonomously flash firmware, change security or unlock drives, format protection information, reset controllers, sanitize or retry ambiguous destructive operations.",
+      "recommended_disposition": "Exclude from automatic remediation; unsupported evidence remains explicit."
+    },
+    {
+      "id": "LSB-098",
+      "classification": "proposal",
+      "topic": "verdicts",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 4111,
+            "end": 4155
+          }
+        ]
+      },
+      "requirement_or_proposal": "Use PASS / FAIL / NOT QUALIFIED with an exact cause and next action; reserve TRANSFER for a known specialist route.",
+      "recommended_disposition": "Preserve machine exit meanings until deliberately versioned; do not force a binary guess."
+    },
+    {
+      "id": "LSB-099",
+      "classification": "conflict",
+      "topic": "reused_coverage",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 4143,
+            "end": 4149
+          },
+          {
+            "start": 4644,
+            "end": 4644
+          }
+        ]
+      },
+      "requirement_or_proposal": "An example suggests retaining a prior completed read so that it does not need to repeat.",
+      "recommended_disposition": "Do not interpret this as crash-resume certification. Reuse requires an explicit freshness, ownership and cross-run coverage contract."
+    },
+    {
+      "id": "LSB-100",
+      "classification": "constraint",
+      "topic": "reliability_claim",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 4155,
+            "end": 4155
+          }
+        ]
+      },
+      "requirement_or_proposal": "Target zero false PASS results and discuss a 99 percent reliability ambition.",
+      "recommended_disposition": "Treat this as a testing objective, not measured field reliability without a labelled dataset and uncertainty analysis."
+    },
+    {
+      "id": "LSB-101",
+      "classification": "proposal",
+      "topic": "native_integrations",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 4308,
+            "end": 4343
+          }
+        ]
+      },
+      "requirement_or_proposal": "Define a native-tool contract for detection, version, capability, argv, status, timeouts, alternatives and evidence.",
+      "recommended_disposition": "Use small explicit adapters within the single-file standard-library runtime, not a dynamic plugin framework."
+    },
+    {
+      "id": "LSB-102",
+      "classification": "proposal",
+      "topic": "tool_priorities",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 4325,
+            "end": 4339
+          }
+        ]
+      },
+      "requirement_or_proposal": "Prioritize smartmontools, nvme-cli and fio as P0; hdparm, sg3_utils, udev and HBA work as P1; sanitize as P2.",
+      "recommended_disposition": "Root must reconcile actual existing tools, versions and scope. Controller adapters should begin with read-only operations."
+    },
+    {
+      "id": "LSB-103",
+      "classification": "proposal",
+      "topic": "controller_support",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 4333,
+            "end": 4341
+          },
+          {
+            "start": 4365,
+            "end": 4366
+          }
+        ]
+      },
+      "requirement_or_proposal": "Add read-only ssacli, storcli, perccli and arcconf discovery, with controller-aware concurrency.",
+      "recommended_disposition": "Do not make incidental configuration changes or resets; use named hardware acceptance gates."
+    },
+    {
+      "id": "LSB-104",
+      "classification": "defer",
+      "topic": "advanced_backends",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 4359,
+            "end": 4387
+          },
+          {
+            "start": 4575,
+            "end": 4593
+          },
+          {
+            "start": 4695,
+            "end": 4699
+          }
+        ]
+      },
+      "requirement_or_proposal": "Consider segmented reads, native UNMAP/DSM, protection information, Opal, 520/528-byte payloads, remote ownership, firmware, GUI and RAID management.",
+      "recommended_disposition": "These are separate capability projects. Do not force all into 0.9 or claim universal bridge coverage."
+    },
+    {
+      "id": "LSB-105",
+      "classification": "proposal",
+      "topic": "reporting",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 4389,
+            "end": 4450
+          }
+        ]
+      },
+      "requirement_or_proposal": "Produce a terminal summary, full audit report, machine JSON and policy traceability for each drive.",
+      "recommended_disposition": "Keep human and machine results consistent; record exact commands, versions, progress, health, timings and missing coverage, with an independently versioned schema."
+    },
+    {
+      "id": "LSB-106",
+      "classification": "proposal",
+      "topic": "milestones",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 4452,
+            "end": 4503
+          }
+        ]
+      },
+      "requirement_or_proposal": "Use six recoverable milestones: baseline, engine, autonomy, integration, evidence and physical release.",
+      "recommended_disposition": "Update the stale baseline premise; give each milestone an objective exit condition."
+    },
+    {
+      "id": "LSB-107",
+      "classification": "proposal",
+      "topic": "hardware_examples",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 4513,
+            "end": 4538
+          }
+        ]
+      },
+      "requirement_or_proposal": "Use named enterprise SATA, Samsung 870, HDD, native SAS, PM1735, USB, unusual-format and connection-path examples.",
+      "recommended_disposition": "These are candidate bench-matrix examples, not claims of successful physical testing."
+    },
+    {
+      "id": "LSB-108",
+      "classification": "constraint",
+      "topic": "hotplug",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 4534,
+            "end": 4540
+          }
+        ]
+      },
+      "requirement_or_proposal": "Device reassignment must not change the approved target; slot power and hotplug capability must be established independently.",
+      "recommended_disposition": "Do not infer safe PCIe slot removal from NVMe logical detach."
+    },
+    {
+      "id": "LSB-109",
+      "classification": "proposal",
+      "topic": "backlog",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 4548,
+            "end": 4573
+          }
+        ]
+      },
+      "requirement_or_proposal": "Retain outstanding issue areas: physical qualification (#3), runtime support (#4), historical source (#5) and licence (#6).",
+      "recommended_disposition": "Root must check current issue and release state. Licensing remains a maintainer decision; retain gaps where historical artifacts cannot be authenticated."
+    },
+    {
+      "id": "LSB-110",
+      "classification": "constraint",
+      "topic": "scope_control",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 4575,
+            "end": 4593
+          },
+          {
+            "start": 4731,
+            "end": 4745
+          }
+        ]
+      },
+      "requirement_or_proposal": "Avoid a wholesale rewrite, GUI, firmware, remote RAID or universal compatibility project.",
+      "recommended_disposition": "Keep integration deterministic and bounded, with an explicit qualification contract."
+    },
+    {
+      "id": "LSB-111",
+      "classification": "proposal",
+      "topic": "release_gates",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 4632,
+            "end": 4655
+          }
+        ]
+      },
+      "requirement_or_proposal": "Gate existing regressions, Python 3.8/3.12/3.15, planner, safety, coverage, recovery, hardware, installer, shell, reports, docs and source parity.",
+      "recommended_disposition": "Gate only the advertised scope; the full matrix needs evidence against the final exact source."
+    },
+    {
+      "id": "LSB-112",
+      "classification": "proposal",
+      "topic": "commit_discipline",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 4701,
+            "end": 4717
+          }
+        ]
+      },
+      "requirement_or_proposal": "Use small recoverable source, test, documentation and record commits; failed CI stops promotion.",
+      "recommended_disposition": "No implementation or publication belongs in this planning task."
+    },
+    {
+      "id": "LSB-113",
+      "classification": "proposal",
+      "topic": "immediate_plan",
+      "source": {
+        "file": "LSBLKnDISKTEST.txt",
+        "sha256": "cc99c0857b67fcb7b21655cbda20a2501d1fe689b824230aa8712801c7876bcf",
+        "line_ranges": [
+          {
+            "start": 4719,
+            "end": 4759
+          }
+        ]
+      },
+      "requirement_or_proposal": "Freeze the architecture and evidence contract, and establish the independent companion component before larger features or issue work.",
+      "recommended_disposition": "Audit first, then prioritize milestones. Do not assume that every assistant proposal is an approved requirement."
+    }
+  ],
+  "current_planning_decision": {
+    "package_version": "2.0.0",
+    "runtime_version": "2.0",
+    "companion_tag": "adaptive-lsblk-v2.0.0",
+    "original_zip_unchanged": true,
+    "decision_source": "Root planning instruction after audit; an exact 2.0 tag was considered but not selected."
+  }
+}

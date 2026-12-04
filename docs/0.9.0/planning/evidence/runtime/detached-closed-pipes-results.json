@@ -1,0 +1,80 @@
+{
+  "runtime_sha256": "61a7d7aa81a37c7b22acb08caec9528f7530038594e5dc3457b4ea46d7151109",
+  "assertions_passed": true,
+  "cases": [
+    {
+      "case": "same-group-control",
+      "native_target": "disposable regular file only",
+      "deliberate_topology_fixture": true,
+      "real_fio": false,
+      "result": {
+        "returncode": 0,
+        "elapsed": 1.2424184199990123,
+        "interrupted": false,
+        "timed_out": false
+      },
+      "child_start": {
+        "pid": 7,
+        "ppid": 6,
+        "pgid": 6,
+        "sid": 6,
+        "start_ticks": 1185356
+      },
+      "child_after_runner_return": {
+        "pid": 7,
+        "state": "Z",
+        "ppid": 5,
+        "pgid": 6,
+        "sid": 6,
+        "start_ticks": 1185356
+      },
+      "runner_reported_state": "quiescent",
+      "read_calls_before_second_command": 60,
+      "read_calls_after_second_command": 60,
+      "read_calls_during_second_command": 0,
+      "second_command_status": 0,
+      "transcript": {
+        "stdout": "",
+        "stderr": "",
+        "ui": "[13:45:38] $ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/p\n             ython3 -B -c 'import json, os, time\\x0afrom pathlib import\n             Path\\x0apid = os.fork()\\x0aif pid:\\x0a end = time.monotonic() +\n             2\\x0a while not\n             Path('\"'\"'/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/clos\n             ed-pipes-shaccobi/child.json'\"'\"').exists() and time.monotonic() <\n             end:\\x0a time.sleep(.005)\\x0a if not\n             Path('\"'\"'/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/clos\n             ed-pipes-shaccobi/child.json'\"'\"').exists():\\x0a os._exit(12)\\x0a\n             print('\"'\"'leader completed'\"'\"', flush=True)\\x0a os._exit(0)\\x0aif\n             False:\\x0a os.setsid()\\x0aos.close(1)\\x0aos.close(2)\\x0araw =\n             Path('\"'\"'/proc/self/stat'\"'\"').read_text()\\x0afields =\n             raw[raw.rfind('\"'\"')'\"'\"') +\n             2:].split()\\x0aPath('\"'\"'/workspace/scratch/1bb0f35b12b0/review/fre\n             sh/runtime/closed-pipes-shaccobi/child.json'\"'\"').write_text(json.d\n             umps({'\"'\"'pid'\"'\"':os.getpid(), '\"'\"'ppid'\"'\"':os.getppid(),\\x0a\n             '\"'\"'pgid'\"'\"':os.getpgrp(), '\"'\"'sid'\"'\"':os.getsid(0),\n             '\"'\"'start_ticks'\"'\"':int(fields[19])}))\\x0afd =\n             os.open('\"'\"'/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/c\n             losed-pipes-shaccobi/ordinary.bin'\"'\"', os.O_RDONLY)\\x0aout =\n             os.open('\"'\"'/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/c\n             losed-pipes-shaccobi/reads.txt'\"'\"',\n             os.O_CREAT|os.O_WRONLY|os.O_APPEND, 0o600)\\x0aend =\n             time.monotonic() + 1.2\\x0awhile time.monotonic() < end:\\x0a\n             os.pread(fd, 4096, 0)\\x0a os.write(out, b'\"'\"'x'\"'\"')\\x0a\n             time.sleep(.02)\\x0aos.close(out)\\x0aos.close(fd)\\x0aos._exit(0)\\x0a\n             '\n[13:45:38] python3 still active; elapsed 0s; waiting for native result\nleader completed\n[13:45:39] Command ended: status=0, elapsed=1.24s\n[13:45:39] $ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/p\n             ython3 -B -c 'import time; time.sleep(.2); print(\"second command\n             completed\")'\n[13:45:39] python3 still active; elapsed 0s; waiting for native result\nsecond command completed\n[13:45:39] Command ended: status=0, elapsed=0.22s\n"
+      }
+    },
+    {
+      "case": "detached-closed-output-pipes",
+      "native_target": "disposable regular file only",
+      "deliberate_topology_fixture": true,
+      "real_fio": false,
+      "result": {
+        "returncode": 0,
+        "elapsed": 0.033617162000155076,
+        "interrupted": false,
+        "timed_out": false
+      },
+      "child_start": {
+        "pid": 10,
+        "ppid": 9,
+        "pgid": 10,
+        "sid": 10,
+        "start_ticks": 1185503
+      },
+      "child_after_runner_return": {
+        "pid": 10,
+        "state": "S",
+        "ppid": 5,
+        "pgid": 10,
+        "sid": 10,
+        "start_ticks": 1185503
+      },
+      "runner_reported_state": "quiescent",
+      "read_calls_before_second_command": 1,
+      "read_calls_after_second_command": 12,
+      "read_calls_during_second_command": 11,
+      "second_command_status": 0,
+      "transcript": {
+        "stdout": "",
+        "stderr": "",
+        "ui": "[13:45:39] $ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/p\n             ython3 -B -c 'import json, os, time\\x0afrom pathlib import\n             Path\\x0apid = os.fork()\\x0aif pid:\\x0a end = time.monotonic() +\n             2\\x0a while not\n             Path('\"'\"'/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/clos\n             ed-pipes-9upz7ql9/child.json'\"'\"').exists() and time.monotonic() <\n             end:\\x0a time.sleep(.005)\\x0a if not\n             Path('\"'\"'/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/clos\n             ed-pipes-9upz7ql9/child.json'\"'\"').exists():\\x0a os._exit(12)\\x0a\n             print('\"'\"'leader completed'\"'\"', flush=True)\\x0a os._exit(0)\\x0aif\n             True:\\x0a os.setsid()\\x0aos.close(1)\\x0aos.close(2)\\x0araw =\n             Path('\"'\"'/proc/self/stat'\"'\"').read_text()\\x0afields =\n             raw[raw.rfind('\"'\"')'\"'\"') +\n             2:].split()\\x0aPath('\"'\"'/workspace/scratch/1bb0f35b12b0/review/fre\n             sh/runtime/closed-pipes-9upz7ql9/child.json'\"'\"').write_text(json.d\n             umps({'\"'\"'pid'\"'\"':os.getpid(), '\"'\"'ppid'\"'\"':os.getppid(),\\x0a\n             '\"'\"'pgid'\"'\"':os.getpgrp(), '\"'\"'sid'\"'\"':os.getsid(0),\n             '\"'\"'start_ticks'\"'\"':int(fields[19])}))\\x0afd =\n             os.open('\"'\"'/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/c\n             losed-pipes-9upz7ql9/ordinary.bin'\"'\"', os.O_RDONLY)\\x0aout =\n             os.open('\"'\"'/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/c\n             losed-pipes-9upz7ql9/reads.txt'\"'\"',\n             os.O_CREAT|os.O_WRONLY|os.O_APPEND, 0o600)\\x0aend =\n             time.monotonic() + 1.2\\x0awhile time.monotonic() < end:\\x0a\n             os.pread(fd, 4096, 0)\\x0a os.write(out, b'\"'\"'x'\"'\"')\\x0a\n             time.sleep(.02)\\x0aos.close(out)\\x0aos.close(fd)\\x0aos._exit(0)\\x0a\n             '\nleader completed\n[13:45:39] Command ended: status=0, elapsed=0.03s\n[13:45:39] $ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/p\n             ython3 -B -c 'import time; time.sleep(.2); print(\"second command\n             completed\")'\n[13:45:39] python3 still active; elapsed 0s; waiting for native result\nsecond command completed\n[13:45:39] Command ended: status=0, elapsed=0.22s\n"
+      }
+    }
+  ]
+}

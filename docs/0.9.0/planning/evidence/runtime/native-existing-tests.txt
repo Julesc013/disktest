@@ -1,0 +1,7 @@
+test_native_fio_read_pause_resume_exact_coverage (test_runner_07.InterruptPTYTests.test_native_fio_read_pause_resume_exact_coverage) ... ok
+test_native_fio_stream_live_progress_and_bounded_final_document (test_runner_07.InterruptPTYTests.test_native_fio_stream_live_progress_and_bounded_final_document) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 9.297s
+
+OK

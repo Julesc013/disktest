@@ -1,0 +1,75 @@
+{
+  "scope": "Fresh planning audit evidence; source runtime unchanged",
+  "files": [
+    {
+      "name": "EVIDENCE-AUDIT.md",
+      "bytes": 16542,
+      "sha256": "8685c552d42e87bf4150848b96f29859478761efb775856ca7f36a108768b019"
+    },
+    {
+      "name": "adjacent-contracts.json",
+      "bytes": 19573,
+      "sha256": "5c5a93951afe672d81e697f88923769549137814b0684149cfcd88e60f58a109"
+    },
+    {
+      "name": "cleanup-boundaries.json",
+      "bytes": 10297,
+      "sha256": "ab8bcfdd3538006dc65f1233079b9b4063b5446ff90e71eecfd0e65ab050ad25"
+    },
+    {
+      "name": "mixed-access-auto.json",
+      "bytes": 10763,
+      "sha256": "d93900c459e98165d9a5cdcb27676c67580e8635001e79cd404226071deebb70"
+    },
+    {
+      "name": "mixed-access-auto.txt",
+      "bytes": 10763,
+      "sha256": "d93900c459e98165d9a5cdcb27676c67580e8635001e79cd404226071deebb70"
+    },
+    {
+      "name": "mixed-access-stop.json",
+      "bytes": 8251,
+      "sha256": "738b89032eb95884425f497be72509f8b5a258a5e2cb37109b99fd2153c147f4"
+    },
+    {
+      "name": "mixed-access-stop.txt",
+      "bytes": 8251,
+      "sha256": "738b89032eb95884425f497be72509f8b5a258a5e2cb37109b99fd2153c147f4"
+    },
+    {
+      "name": "nonroot-command-wrap.json",
+      "bytes": 3397,
+      "sha256": "d720ade9ff4aa286cfa61ea6eaf54646d230d86fda69ce4e0834a27f912992b4"
+    },
+    {
+      "name": "offline-suite.json",
+      "bytes": 314482,
+      "sha256": "8bf679b37da0e1b3cbed4dd1a0c5e8797b514f5e4f0be627f98e572cf4d7b907"
+    },
+    {
+      "name": "offline-suite.txt",
+      "bytes": 3441,
+      "sha256": "a36c7a351b29c9092d0c259e5b317bb92930c319e52a1273256397efeb46d006"
+    },
+    {
+      "name": "optional-mixed-faults.json",
+      "bytes": 28145,
+      "sha256": "eefdf79ef04b808dfbb5a452a439c7b4fc908369c79c554eb29bd8efe9495fcd"
+    },
+    {
+      "name": "reproduce_cleanup_boundaries.py",
+      "bytes": 3273,
+      "sha256": "22b342633bfef6a84ab793f2436312fd26e21226fc4a7cc4070240d74ce3d209"
+    },
+    {
+      "name": "reproduce_nonroot_command_wrap.py",
+      "bytes": 2242,
+      "sha256": "a6b537473ab86a286a5338e4e907893bb4984ad77a4d914495440f90ae731f40"
+    },
+    {
+      "name": "reproduce_optional_mixed_faults.py",
+      "bytes": 3715,
+      "sha256": "7095ba424d36d5e0341363f130c041a91bb94ce24becc660f75b6efdbe1c3419"
+    }
+  ]
+}

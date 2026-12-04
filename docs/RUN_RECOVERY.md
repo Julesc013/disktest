@@ -36,8 +36,16 @@ there is no second approval after acceptance.
 
 Optional **Pause after stages** is off by default. When enabled, a completed
 stage waits for Enter to resume the already approved plan after current checks.
-That acknowledgement does not require typing Yes. Use q or Ctrl+C to open quit
-controls instead.
+That acknowledgement does not require typing Yes. The screen names the completed
+stage, then shows these choices and the short prompt:
+
+```text
+Continue [Enter] | Back [b] | Quit [q]
+Next action [Continue]:
+```
+
+Back redisplays the approved plan; completed work cannot be undone. Use q or
+Ctrl+C to open quit controls instead.
 
 Terminal loss, EOF or termination without an interactive answer cannot become
 permission to continue. A kernel task blocked in uninterruptible I/O may outlive

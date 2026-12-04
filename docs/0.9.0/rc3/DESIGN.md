@@ -198,6 +198,9 @@ Terminal stop requests latch and take precedence over pause/resume. Resume binds
 fresh input, target and approval generations; stale or queued input cannot grant
 it. SIGTERM, SIGHUP, noninteractive SIGINT and terminal EOF cannot be converted
 into a resumable pause.
+Late pause requests survive handoff between active supervision and idle
+boundaries. Requested pause, userspace suspension, drained I/O and firmware
+inactivity remain distinct observations.
 
 Use a pure transition function where it removes complex branching: it maps
 current state plus an observation/request to a next state and explicit required
@@ -214,8 +217,9 @@ ports fail construction; no silent `getattr`/`globals` fallback to a weaker mode
 ### Dispatch receipts and recovery accounting
 
 `dispatch()` returns an owned receipt/ticket with command identity and an
-explicit admission/launch/terminal state. If execution raises after launch, the
-same ticket is attached to the failure. Recovery consumes this receipt instead
+explicit admission/launch/terminal state. Attach the same ticket to every failure
+after reservation, including failures before successful launch. Recovery consumes
+this receipt instead
 of inferring whether launch occurred from a history-list length or arbitrary
 callback result.
 
@@ -322,6 +326,12 @@ future-work restriction without rewriting completed facts.
 The renderer owns ordering and width, including the RC2 choice-before-short-prompt
 rule. Commands retain exact
 copyable quoting/arguments even when an unbreakable token exceeds prose width.
+
+Terminal or selected-log failure blocks new workload under the existing output
+safety contract while necessary containment/finalization continues. Optional
+qualification-export failure remains a delivery result separate from the drive
+assessment. A diagnostic ring may retire with visible counts; none of these
+failures permits early worker release or recursive unbounded error reporting.
 
 Choose named limits for per-record payloads, raw excerpts and retained diagnostic
 history. Report first/last retained sequence, dropped/coalesced count and reason.

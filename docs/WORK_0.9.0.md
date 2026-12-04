@@ -14,9 +14,10 @@ evidence and the next concrete action. The review package now contains the full
 report, 22-item findings register, nine architecture decisions, fourteen work
 packages and explicit validation gates, with reproduced synthetic measurements.
 RC3 runtime changes are proposed, not implemented; the runtime remains RC2.
-Finish the package's integration checkpoint, then begin RC3-WP-01 regressions
-and bounded repairs. The RC2 publication record below remains the immutable
-delivered baseline.
+Independent final documentation/source/receipt validation passed after two
+specific citation/dispatch-contract corrections. The next implementation action
+is RC3-WP-01 regressions and bounded repairs. The RC2 publication record below
+remains the immutable delivered baseline.
 
 ## Current RC2 publication checkpoint — 4 December 2026
 

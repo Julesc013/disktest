@@ -1,8 +1,8 @@
 # RC3 review recovery checkpoint
 
-Updated 5 December 2026 (AEDT). Status: source review, report and design written;
-final documentation integration checks in progress. RC3 implementation has not
-started. The runtime remains the published RC2 bytes.
+Updated 5 December 2026 (AEDT). Status: **review, report, design, implementation
+plan and independent documentation validation complete**. RC3 implementation has
+not started. The runtime remains the published RC2 bytes.
 
 The owner requested scrutiny of hardcoded facts, duplicated functions and logic,
 reuse, exceptions and callbacks, compatibility, performance, complete debug
@@ -80,13 +80,20 @@ their exact commands, source hashes, interpreter/environment, outputs and limits
 
 ## Integrated source and durable checkpoints
 
-Before this report/design integration, local preparation HEAD was
-`aab349db0e3d67d434351317ebaca8be17d5c04d`. The exact same tree
-`44bbfc753192fbd5885379e7f4f76a2780f84172` was pushed as dev
-`4bdefe560a813686ece7ef729fc3d7305073c654`, following four earlier durable review
-commits. The Git-data transport preserves exact tree content while commit metadata
-can differ from local preparation; inspect actual refs and compare trees before
-alignment. Never reset away intervening work.
+The complete report/design integration was local preparation commit
+`7ddb61b7278fa59f85d194e07001b68636ae1dd6`. Its exact tree
+`bce0aaa07d91dc42a5442894bb002a4d17a2f29b` was pushed as dev
+`56929ca7f43b6966783a37398308e52af2ae24cc`, following five earlier durable review
+commits. This final checkpoint includes two independently reviewed corrections:
+the package-test source range ends at its actual line 156, and dispatch receipts
+cover every failure after reservation, including failures before successful
+launch. It also records the clarified pause/sink failure contracts.
+
+Remote review sequence: `9e8778e` charter, `7e3554f` static inventory, `a8d55c3`
+architecture, `858795b` control/debug, `4bdefe5` performance evidence, and `56929ca`
+consolidated report/design/plan. The containing final checkpoint follows them.
+Local preparation metadata may differ; inspect actual refs and compare trees
+before alignment. Never reset away intervening work.
 
 This checkpoint cannot contain its own eventual commit identity. Use containing
 Git history and actual remote state to identify later report/checkpoint commits.
@@ -95,17 +102,23 @@ asset or companion bytes were modified by the review.
 
 ## Gate state and next action
 
-The source review and its bounded probes are complete. Final package link/hash/
-cross-reference checks and dev synchronization are being closed. The complete
-software suite, real Python 3.8/3.15 matrix, native regular-file qualification,
-captures and publication preflight were not rerun for this documentation-only
-change. Historical RC2 evidence remains attached to RC2. Physical/operator G5
-remains unperformed; no software review can close it.
+Independent final review checked 159 local path/heading references, 194 immutable
+source references across 25 source files, all 22 finding IDs and gate/package
+references, all nine receipt generator hashes and 151 unique bound input-file
+hashes. It also checked source metrics, numerical rounding, 43 individual test
+outcomes, the checksum positive control and `git diff --check`. No remaining
+material inconsistency was found after the two corrections above. These are
+documentation/source/evidence checks, not RC3 release qualification.
 
-Before declaring this documentation handoff complete, finish the independent
-package review, fix concrete reference/claim issues, commit and verify the exact
-remote tree, and update this checkpoint. Thereafter the next implementation
-action is **RC3-WP-01**: focused scalar-validation, finalization and parser-scaling
+The complete software suite, real Python 3.8/3.15 matrix, native regular-file
+qualification, captures and publication preflight were not rerun locally or used
+as new release evidence for this documentation review. Historical RC2 evidence
+remains attached to RC2. Physical/operator G5 remains unperformed; no software
+review can close it. The final containing commit is synchronized and checked
+against the remote tree as part of handoff; use actual refs to recover its SHA.
+
+The next implementation action is **RC3-WP-01**: focused scalar-validation,
+finalization and parser-scaling
 regressions with valid controls, followed by bounded WP-02/03/04 fixes. Do not
 begin with an all-at-once module move or treat proposed performance limits as
 already measured candidate guarantees. A passing documentation check does not

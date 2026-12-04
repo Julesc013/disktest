@@ -459,6 +459,6 @@ qualification. This audit recommends **no** change to those claim boundaries.
 [parser-tests]: https://github.com/Julesc013/disktest/blob/510379f6a7bea72c06e3ef858600e8952b6e4f15/tests/test_runner_07.py#L404-L459
 [strict-tests]: https://github.com/Julesc013/disktest/blob/510379f6a7bea72c06e3ef858600e8952b6e4f15/tests/test_core_hardening.py#L17-L87
 [performance-tests]: https://github.com/Julesc013/disktest/blob/510379f6a7bea72c06e3ef858600e8952b6e4f15/tests/test_performance_tooling_083.py#L19-L123
-[package-tests]: https://github.com/Julesc013/disktest/blob/510379f6a7bea72c06e3ef858600e8952b6e4f15/tests/test_release_packaging_082.py#L21-L175
+[package-tests]: https://github.com/Julesc013/disktest/blob/510379f6a7bea72c06e3ef858600e8952b6e4f15/tests/test_release_packaging_082.py#L21-L156
 [foundation]: https://github.com/Julesc013/disktest/blob/510379f6a7bea72c06e3ef858600e8952b6e4f15/tests/test_foundation.py#L22-L26
 [ui-tests]: https://github.com/Julesc013/disktest/blob/510379f6a7bea72c06e3ef858600e8952b6e4f15/tests/test_ui_09.py#L21-L22

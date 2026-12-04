@@ -2,7 +2,11 @@
 
 Updated 4 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
-## Current checkpoint
+## Active RC2 patch — 4 December 2026
+
+The owner requested **DiskTest 0.9.0 RC 2**: show each available choice once after details/relevant warnings or in its existing menu, then use a short question with only the default in brackets. Audit related redundant, missing and irrelevant output across verbosity levels; refresh current images, samples and guides; commit on dev and publish a new candidate now. This supersedes the RC1-only next action below. Follow [RC2-WORK.md](0.9.0/RC2-WORK.md) for the active source, changes and verification. RC1's published evidence and G5 limits remain historical facts; they do not qualify a changed RC2 runtime.
+
+## RC1 publication checkpoint
 
 - Stage: **0.9.0-rc.1 is published and its public downloads are independently verified**. The candidate workflow completed successfully at 17:49:43 AEDT on 4 December 2026. The independent Adaptive LSBLK distribution was published at 17:43:57 AEDT. See the [publication verification report](0.9.0/PUBLICATION-VERIFICATION.md) and [machine-readable receipt](0.9.0/receipts/publication-verification.json).
 - Published source: both products use commit `257e718aa019cae839d88c14adf098da449c8e70`, tree `ca0db26deec018fd2236ea23132e4496171a7b1a`. The original documentation/plan commit is `dc0117619f7166b33929b17ec4bb6906f1b13c5a`; the published candidate contains 55 commits after 0.8.5. New documentation-only recovery commits continue on `dev`; inspect actual remote refs before treating a local commit as durable.

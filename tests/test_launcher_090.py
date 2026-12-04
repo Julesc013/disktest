@@ -143,6 +143,35 @@ class LauncherTests(unittest.TestCase):
         with mock.patch.object(launcher.os, "geteuid", return_value=1000), mock.patch.object(launcher, "native_inventory_argv", return_value=None), mock.patch.object(launcher, "kernel_inventory", return_value=False):
             self.assertIsNone(launcher.inventory(data))
 
+    def test_unavailable_custody_with_no_actor_can_use_kernel_inventory_and_engine(self):
+        with mock.patch.object(launcher.os, "geteuid", return_value=1000), mock.patch.object(launcher, "interactive", return_value=True), mock.patch.object(launcher, "pidfd_open", side_effect=OSError(errno.ENOSYS, "unsupported")), mock.patch.object(launcher, "kernel_inventory", return_value=True) as kernel, mock.patch.object(launcher.subprocess, "Popen") as spawn, mock.patch.object(launcher.os, "execv") as engine:
+            self.assertEqual(launcher.main(["--config", str(self.config), "--"]), 0)
+        kernel.assert_called_once_with()
+        spawn.assert_not_called()
+        engine.assert_called_once()
+
+    def test_unavailable_custody_with_an_existing_child_never_falls_back(self):
+        data = launcher.load_config(self.config)
+        child = subprocess.Popen([sys.executable, "-c", "import time;time.sleep(20)"])
+        try:
+            with mock.patch.object(launcher.os, "geteuid", return_value=1000), mock.patch.object(launcher, "pidfd_open", side_effect=OSError(errno.ENOSYS, "unsupported")), mock.patch.object(launcher, "kernel_inventory") as kernel:
+                with self.assertRaises(launcher.UnknownActivity):
+                    launcher.inventory(data)
+                with self.assertRaises(launcher.InventoryUnavailable):
+                    launcher.inventory(data, child.pid, str(self.root / 'unused'))
+            kernel.assert_not_called()
+        finally:
+            child.kill()
+            child.wait()
+
+    def test_unknown_started_activity_is_not_an_unavailable_capability_fallback(self):
+        data = launcher.load_config(self.config)
+        data["provider"] = {"argv": ["provider"], "ownership": "external"}
+        with mock.patch.object(launcher.os, "geteuid", return_value=1000), mock.patch.object(launcher.InventorySupervisor, "run", side_effect=launcher.UnknownActivity("owned activity unknown")), mock.patch.object(launcher, "kernel_inventory") as kernel:
+            with self.assertRaisesRegex(launcher.UnknownActivity, "owned activity unknown"):
+                launcher.inventory(data)
+        kernel.assert_not_called()
+
     def test_actual_detached_closed_pipe_child_is_stopped_before_return(self):
         heartbeat = self.root / "heartbeat"
         provider = self.root / "detach.py"
@@ -215,6 +244,13 @@ for i in range(1000):
                 with launcher.InventorySupervisor(1) as supervisor:
                     supervisor.run(["provider-must-not-start"], 1)
         spawn.assert_not_called()
+
+    def test_custody_preflight_never_launches_provider_or_engine(self):
+        with mock.patch.object(launcher.subprocess, "Popen") as spawn, mock.patch.object(launcher.os, "execv") as engine:
+            self.assertEqual(launcher.main(["--check-inventory-custody"]), 0)
+            self.assertEqual(launcher.main(["--check-inventory-custody", "--", "--version"]), 125)
+        spawn.assert_not_called()
+        engine.assert_not_called()
 
     def test_kernel_child_ownership_refuses_unrelated_process_even_with_matching_snapshot(self):
         record = launcher.process_record(os.getpid())

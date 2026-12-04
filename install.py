@@ -566,25 +566,41 @@ def shell_block(product, prefix, base, interpreter, inventory=True):
         if [ "$#" -ne 0 ] || [ ! -t 0 ] || [ ! -t 1 ] || [ "${EUID:-$(id -u)}" -eq 0 ]; then
           exec @ENTRY@ "$@"
         fi
+        trap 'exit 130' INT
+        trap 'exit 143' TERM
+        trap 'exit 129' HUP
+        # An unavailable capability is recoverable before creating a provider.
+        # Cancellation of the preflight cannot become permission to continue.
+        if @PYTHON@ -I -S @LAUNCH@ --check-inventory-custody >/dev/null 2>&1; then
+          :
+        else
+          disktools_preflight=$?
+          [ "$disktools_preflight" -eq 125 ] || exit "$disktools_preflight"
+          exec @ENTRY@ "$@"
+        fi
         # Isolated shell state preserves the deliberately selected current lsblk.
         # The child is gated until the executable owns its process ancestry.
         umask 077
         disktools_gate_dir=$(mktemp -d "${TMPDIR:-/tmp}/disktools-inventory.XXXXXXXX") || exit 125
         disktools_gate=$disktools_gate_dir/ready
         mkfifo "$disktools_gate" || { rmdir "$disktools_gate_dir"; exit 125; }
+        # A read/write descriptor avoids an unbounded FIFO-open wait if exec
+        # or supervisor initialization fails before opening the writer.
+        exec 9<> "$disktools_gate" || { rm -f -- "$disktools_gate"; rmdir "$disktools_gate_dir"; exit 125; }
         disktools_child=
-        trap 'if [ -n "$disktools_child" ]; then kill "$disktools_child" 2>/dev/null; wait "$disktools_child" 2>/dev/null; fi; rm -f -- "$disktools_gate"; rmdir -- "$disktools_gate_dir" 2>/dev/null' EXIT
-        trap 'exit 130' INT
-        trap 'exit 143' TERM
-        trap 'exit 129' HUP
+        trap 'if [ -n "$disktools_child" ]; then wait "$disktools_child" 2>/dev/null; fi; rm -f -- "$disktools_gate"; rmdir -- "$disktools_gate_dir" 2>/dev/null' EXIT
         (
-          IFS= read -r disktools_token < "$disktools_gate" || exit 125
+          trap 'rm -f -- "$disktools_gate"; rmdir -- "$disktools_gate_dir" 2>/dev/null' EXIT
+          IFS= read -r -t 5 disktools_token <&9 || exit 125
+          exec 9>&-
           [ "$disktools_token" = go ] || exit 125
           export DISKTEST_LAUNCH_DEPTH=1
+          if [ -n "${BASH_VERSION-}" ]; then shopt -s expand_aliases; fi
           # Fixed literal only: no pathname, argument or user data is evaluated.
           eval 'lsblk' < /dev/null
         ) &
         disktools_child=$!
+        exec 9>&-
         exec @PYTHON@ -I -S @LAUNCH@ --config @CONFIG@ --adopt-provider "$disktools_child" --gate "$disktools_gate" --
       )
 """

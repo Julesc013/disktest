@@ -36,6 +36,10 @@ class UnknownActivity(LaunchError):
     pass
 
 
+class InventoryUnavailable(LaunchError):
+    """A supervision capability failed before any provider was launched."""
+
+
 def trusted_path(path, executable=False):
     """Root may use only root-owned paths with no replaceable ancestor."""
     path = Path(path).absolute()
@@ -183,10 +187,10 @@ def require_pidfd_custody():
             child_status(descriptor)
         except ChildProcessError:
             return  # The launcher cannot be its own child.
-        raise LaunchError("Kernel pidfd child ownership check returned an invalid result")
+        raise InventoryUnavailable("Kernel pidfd child ownership check returned an invalid result")
     except (OSError, AttributeError) as error:
-        raise LaunchError("Supervised inventory requires usable pidfd open, signal and child-wait support; "
-                          "use a direct engine invocation: " + str(error)) from error
+        raise InventoryUnavailable("Supervised inventory requires usable pidfd open, signal and child-wait support; "
+                                   "use a direct engine invocation: " + str(error)) from error
     finally:
         if descriptor is not None:
             os.close(descriptor)
@@ -294,7 +298,10 @@ class InventorySupervisor:
 
     def __enter__(self):
         require_pidfd_custody()
-        set_subreaper(True)
+        try:
+            set_subreaper(True)
+        except LaunchError as error:
+            raise InventoryUnavailable(str(error)) from error
         for signum in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
             self.handlers[signum] = signal.signal(signum, self.on_signal)
         return self
@@ -461,6 +468,27 @@ def provider_is_recursive(argv, engine):
 
 
 def inventory(config, adopted_pid=None, gate=None):
+    try:
+        supervised_inventory(config, adopted_pid, gate)
+    except InventoryUnavailable as error:
+        # A shell handshake already has a child, so it cannot claim this
+        # no-actor route. The gated child's own deadline prevents a leak.
+        if adopted_pid is not None:
+            raise
+        try:
+            os.waitid(os.P_ALL, 0, os.WEXITED | os.WNOHANG | os.WNOWAIT)
+        except ChildProcessError:
+            pass
+        except (OSError, AttributeError) as wait_error:
+            raise UnknownActivity("Cannot establish an empty inventory child set") from wait_error
+        else:
+            raise UnknownActivity("Existing inventory activity prevents an unsupervised fallback") from error
+        print("Supervised inventory unavailable; using basic kernel inventory.", file=sys.stderr)
+        if not kernel_inventory():
+            print("Inventory unavailable. DiskTest will check targets independently.", file=sys.stderr)
+
+
+def supervised_inventory(config, adopted_pid=None, gate=None):
     """Return only after all provider activity has ended; no parsing of its table."""
     # Elevation never confers trust on a user's alias, function or config route.
     if os.geteuid() == 0:
@@ -576,12 +604,20 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config")
     parser.add_argument("--inventory", action="store_true", help="Explicitly list inventory for an interactive invocation")
+    parser.add_argument("--check-inventory-custody", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--adopt-provider", type=int, help=argparse.SUPPRESS)
     parser.add_argument("--gate", help=argparse.SUPPRESS)
     args = parser.parse_args(launch_args)
     try:
         if os.environ.get(REENTRY):
             raise LaunchError("Inventory launcher re-entry refused")
+        if args.check_inventory_custody:
+            if args.config or args.inventory or args.adopt_provider is not None or args.gate or arguments:
+                raise LaunchError("Inventory custody preflight cannot include a launch request")
+            require_pidfd_custody()
+            set_subreaper(True)
+            set_subreaper(False)
+            return 0
         config = load_config(args.config)
         command = engine_argv(config, arguments)
         listing = interactive() and (args.inventory or (not arguments and config["inventory"]))

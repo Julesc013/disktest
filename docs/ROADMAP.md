@@ -1,13 +1,15 @@
 # DiskTest maintenance and qualification roadmap
 
-This roadmap records the work remaining after the **0.8.3 software release**. It
-does not turn simulated coverage into physical qualification, promise a release
-date, or make optional future backends a condition of publishing 0.8.3.
+This roadmap records maintenance and qualification beyond the **0.9.0 software
+candidate**. Complete the current [0.9 requirement map](0.9.0/REQUIREMENT-STATUS.md)
+and [qualification gates](0.9.0/QUALIFICATION-STATUS.md) before treating its
+software or publication work as finished. Optional new backends keep their
+explicit [conditional dispositions](0.9.0/CONDITIONAL-SCOPE.md).
 
 The [support matrix](SUPPORT_MATRIX.md) defines the current product boundary.
-The [requirements crosswalk](REQUIREMENTS_CROSSWALK.md) preserves all 129 original
-IDs and their remaining scope. The [implementation record](WORK_0.8.3.md) and
-published validation receipt establish what 0.8.3 actually delivered.
+The inherited [requirements crosswalk](REQUIREMENTS_CROSSWALK.md) and
+[0.8.3 implementation record](WORK_0.8.3.md) preserve their historical IDs and
+source scope. They do not substitute for current candidate evidence.
 
 ## Next workshop session
 
@@ -43,7 +45,7 @@ they should change.
 
 ## Separate backend projects
 
-These effects or claims are outside the completed 0.8.3 scope. Each needs an
+These effects or claims remain outside the enabled 0.9 scope. Each needs an
 explicit command/completion contract, preservation and partial-effect handling,
 software evidence and an appropriate hardware qualification plan before it can
 be enabled.
@@ -62,17 +64,18 @@ be enabled.
 | Item | Closure |
 | --- | --- |
 | Company/work-order acceptance | The authorized owner records applicable criteria, reviewed evidence and approval. The software cannot supply that authority. |
-| Project license | The maintainer chooses and publishes the intended license; 0.8.3 does not invent a legal grant. |
+| Project license | The maintainer chooses and publishes the intended license; no release invents a legal grant. |
 | Original 0.6.0 and 0.7.0 releases | Recover and verify authentic original bytes. Preserve the explicit gap if unavailable; do not relabel later source. |
 | Historical archive publication | Verify the nine recoverable source archives against [the history inventory](HISTORY.md), preserve superseded status and the current latest release. |
 
 ## Release progression
 
-Develop and checkpoint changes on `dev`. Merge into `main` only after the
-applicable exact-source validation passes; publish packages and permanent
-receipts from that commit. A workshop defect should lead to a focused patch and
-requalification of the affected scope. Broader capability or architecture work
-can follow the measured workshop evidence. A stable software release identifies
-its implemented contract and exact-source validation. Hardware-support claims
-must additionally identify the named bench/device envelope and its completed
-qualification records; a stable version number does not supply that evidence.
+Develop and checkpoint changes on `dev`. The exact
+`release/disktest-0.9.0-rc.1` route publishes an explicitly non-latest prerelease
+after its required software validation. Main has an automatic stable publisher;
+do not use that route to bypass the named stable-promotion gates. Publish
+packages and permanent receipts from the actual validated source and verify
+public downloads. A workshop defect should lead to a focused patch and
+requalification of the affected scope. Hardware-support and operator-acceptance
+claims require their named observations; a version number or test total cannot
+supply that evidence.

@@ -43,6 +43,41 @@ and again at export. A changed hash is explicitly disclosed. A late save has no
 invented pre-execution source observation. These file observations do not claim
 resistance to a privileged actor changing an already running process.
 
+## Canonical dispositions and exit mapping
+
+The engine's `DISPOSITION_EXITS`, `OutcomeAssessment` and `outcome_exit` define
+the stable mapping below. Friendly Result / Why / Next text is a presentation
+of that assessment and may be more specific to the target or missing evidence.
+Editing a displayed heading cannot change an executed result. The ordinary
+assessor gives live safety stops precedence, then device failure, thermal and
+connection conditions, diagnostic-only scope, missing evidence and finally PASS.
+
+| Canonical disposition | Exit | Meaning and result guidance |
+| --- | --- | --- |
+| `pass` | 0 | Required tests completed; use the recorded work order for separate deployment/company acceptance. |
+| `fail-drive` | 2 | Attributable device/media evidence fails required checks; preserve the findings for the workshop's failure disposition. |
+| `stopped-unsafe` | 2 | A current safety/identity/use condition stopped work; establish current target and activity before reviewing a fresh plan. |
+| `hold-thermal` | 3 | Thermal qualification remains incomplete; obtain the required fresh clear evidence. |
+| `hold-connection` | 3 | Relevant path/transport evidence prevents qualification; inspect the named connection and repeat affected checks on an approved path. |
+| `hold-diagnostics` | 3 | Local observations/access permit diagnostic collection but not active qualification; resolve the stated condition or review an offered eligible scope. |
+| `hold-incomplete` | 3 | Required work or evidence is absent or unresolved; completed partial work stays recorded. |
+| `transfer-diagnostics` | 4 | An established specialist route or unsupported native format needs a compatible system; preserve the current format/protection configuration. |
+| `interrupted` | 130 | The procedure was interrupted with incomplete coverage; review effects and current activity before another approved run. |
+| `inventory` | 4 | Retained compatibility code for an inventory-only historical `Outcome`; it supplies no active-test qualification. |
+| `limited` | 3 | Retained compatibility code for a historical limited result; it does not imply complete required evidence. |
+| `incomplete` | 130 | Retained unassessed/historical incomplete result; it supplies no PASS or permission to continue. |
+| `failure` | 2 | Retained compatibility/default failure classification when no more specific assessment applies. |
+
+The last four compatibility codes support existing callers; executed procedures
+save their canonical assessment rather than parsing friendly text back into a
+decision. Initial argument/setup errors and informational invocations can return
+an exit status without an executed procedure report. In particular, help or
+plan-only exit 0 does not mean that a drive passed. Parse the explicit command
+purpose, report type, schema and assessment together. The mapping is exercised
+by [assessment tests](../tests/test_assessment_09.py) and
+[qualification-report tests](../tests/test_qualification_09.py); current-source
+pass evidence belongs to the candidate validation receipt.
+
 ## Retention and privacy
 
 The qualification file exports retained structured evidence. It does not embed

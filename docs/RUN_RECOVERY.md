@@ -1,4 +1,4 @@
-# Interruption and run recovery — 0.9
+# Interruption and run recovery — 0.9.0 candidate
 
 DiskTest supports continuing a paused live operation and reusing saved settings
 after a process has ended. These have different evidence and approval rules.
@@ -73,7 +73,7 @@ To review a specific record, including one older than 24 hours, use an interacti
 terminal and replace both paths below with the actual selected target and record:
 
 ```sh
-sudo python3 -I /usr/local/lib/disktest/disktest.py \
+sudo /usr/local/bin/disktest \
   --device /dev/disk/by-id/REPLACE_WITH_DRIVE_ID \
   --recover /off-target/logs/disktest-REPLACE_WITH_RUN_ID.recovery.json
 ```
@@ -95,6 +95,16 @@ The independently loaded current policy digest must match. Recovery cannot load
 an old policy path or weaken the current full-write, full-read or full-compare
 requirements. Restored settings and step selections pass the ordinary typed
 configuration validators. The selected current log path remains current.
+
+Recovery source versions need an explicit compatibility contract, as well as a
+known file schema. The 0.9 migration work supports the current runtime and the
+reviewed 0.8.5 settings shape; unknown older, future or custom source versions
+must be selected afresh. The 0.8.5 input-mode omission maps to Auto, while its
+retry preference keeps its value under the current uniform route/shared
+allowance. Migration restores choices only. See the [live requirement
+map](0.9.0/REQUIREMENT-STATUS.md) and [qualification
+status](0.9.0/QUALIFICATION-STATUS.md) for the integrated implementation and
+exact-source verification state.
 
 The new run obtains fresh observations and command-backend selections. It clears
 old work-order approval, destructive permission, plan approval, exceptions and

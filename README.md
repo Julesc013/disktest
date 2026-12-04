@@ -201,6 +201,8 @@ Separate instances can operate on independent eligible targets. Local leases pro
 | [Installation](docs/INSTALLATION.md) | Independent products, shell activation, preview, rollback and uninstall |
 | [Qualification reports](docs/QUALIFICATION_REPORT.md) | Opt-in versioned evidence export and delivery boundaries |
 | [0.9 development checkpoint](docs/WORK_0.9.0.md) | Recoverable progress, source-bound checks and remaining gates |
+| [0.9 live requirement map](docs/0.9.0/REQUIREMENT-STATUS.md) | All 129 R3 IDs, implementation/test references and remaining verification |
+| [0.9 conditional scope](docs/0.9.0/CONDITIONAL-SCOPE.md) | Explicit enabled/disabled choices for optional adapters and deferred backends |
 | [0.8.5 release notes](docs/RELEASE_0.8.5.md) | Historical stable release behavior and validation |
 | [0.8.5 patch work record](docs/WORK_0.8.5.md) | Interaction changes, preserved authority boundaries, and verification method |
 | [0.8.4 field findings](docs/WORK_0.8.4.md) | Demonstrated workshop refusals, corrected interpretations and remaining physical observations |

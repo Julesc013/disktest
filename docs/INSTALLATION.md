@@ -81,7 +81,7 @@ Uninstall removes only the selected product's unchanged owned files and unchange
 Offline/local input is the default. Explicit acquisition uses a product tag and exact asset, never the repository-wide latest endpoint:
 
 ```sh
-python3 -I -S install.py --download-tag v0.9.0 --expected-sha256 SELECTED-ARCHIVE-SHA256
+python3 -I -S install.py --download-tag v0.9.0-rc.1 --allow-prerelease --expected-sha256 SELECTED-ARCHIVE-SHA256
 python3 -I -S install.py --product lsblk-auto --download-tag adaptive-lsblk-v2.0.0
 ```
 

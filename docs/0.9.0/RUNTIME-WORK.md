@@ -47,3 +47,9 @@ Five new production-native methods pass with a separately built fio 3.39/libaio:
 The frozen 0.2 workload oracle remains byte-identical. Its explicit reviewed transformation now inserts exactly `--thread=1` after the frozen `--numjobs=1` for fio workloads, leaving version queries unchanged. It compares the actual complete argv to that transformed expectation; it does not remove or ignore the actual flag. All eight scenarios pass the focused frozen-audit method.
 
 Next concrete risk: active mandatory local observations currently settle their own worker before notifying the native workload of an observer timeout. Add a parent-side signal/escalation notification during that settlement so a blocked observation cannot leave a native workload submitting indefinitely. Controller custody remains held throughout; no physical uninterruptible-I/O experiment is authorised.
+
+### G1 active-observer regressions — intentionally red
+
+Three new native libaio tests first witness an O_DIRECT target open and actual reads, then run a mandatory observer which remains alive for a measured settlement interval. On timeout, termination, and interactive pause, the current native worker still has three sleeping/runnable tasks while that observer is settling. All three corrected-behaviour expectations fail, with native read counters retained in the witness; these are real owned-worker/control observations on a disposable file. They do not manufacture a physical D-state. This is a named G1 blocker: the invocation keeps ownership but delays the native control request until its observer returns.
+
+Next: notify/escalate the active native group from the parent side of supervised local observation, while continuing to retain and settle the observation helper independently.

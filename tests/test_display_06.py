@@ -53,7 +53,8 @@ class NativePipelineTests(unittest.TestCase):
         result = runner.run([script])
         log.close()
         self.assertEqual(result.stdout, "NO-FINAL-NEWLINE")
-        self.assertRegex(path.read_text(), r"NO-FINAL-NEWLINE\n\[\d\d:\d\d:\d\d\] Command ended")
+        self.assertIn("NO-FINAL-NEWLINE\nCommand provenance:", path.read_text())
+        self.assertRegex(path.read_text(), r"\n\[\d\d:\d\d:\d\d\] Command ended")
         self.assertIn("NO-FINAL-NEWLINE\n", screen.getvalue())
 
     def test_partial_json_keeps_exact_capture_and_ends_before_audit_record(self):
@@ -66,7 +67,7 @@ class NativePipelineTests(unittest.TestCase):
         self.assertEqual(result.stdout, original)
         self.assertEqual(dc.parse_json(result)["reported_bytes"], 9007199254740993)
         self.assertEqual(screen.getvalue(), "")
-        self.assertIn(original + "\n[", path.read_text())
+        self.assertIn(original + "\nCommand provenance:", path.read_text())
 
     def test_cr_progress_is_printable_and_capture_and_final_evidence_are_unchanged(self):
         pieces = [b"\r512 bytes copied, 1 s, 512 B/s\r",

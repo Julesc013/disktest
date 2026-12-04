@@ -295,6 +295,27 @@ class Config:
 
 
 @dataclass(frozen=True)
+class TargetContext:
+    """Immutable attribution snapshot; observing it does not grant authority."""
+    epoch: str
+    path: str
+    identity: Tuple[Any, ...] = ()
+    binding: str = "unverified-reference"
+    major_minor: str = ""
+    diskseq: str = ""
+    sys_path: str = ""
+    controller: str = ""
+    nsid: int = 0
+    sg: str = ""
+    size: int = 0
+    logical: int = 0
+    physical: int = 0
+    readonly: bool = False
+    mounts: Tuple[str, ...] = ()
+    holders: Tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class CommandProvenance:
     """Immutable execution facts; an unobserved tool version stays explicit.
 
@@ -310,6 +331,8 @@ class CommandProvenance:
     started_utc: str
     finished_utc: str = ""
     simulated: bool = False
+    command_id: str = ""
+    target_context: Optional[TargetContext] = None
 
 
 @dataclass
@@ -4052,6 +4075,88 @@ class Runner:
         self.stop_reason = ''
         self.tool_versions = {}
         self.tool_bindings = {}
+        self.invocation_id = os.urandom(8).hex()
+        self.command_sequence = 0
+        self.diagnostic_sequence = 0
+        self.target_context = None
+        self.observations = []
+        self.observation_events = []
+        self._observation_ids = set()
+        self._presented_diagnostics = set()
+
+    def set_target_context(self, device=None, reference=""):
+        """Attach the observed target scope without any extra probe or command."""
+        if device is None:
+            payload = {"reference": str(reference)}
+            fields = {"path": str(reference)}
+        else:
+            payload = {"path": device.path, "identity": device.identity(), "sys_path": device.sys_path}
+            fields = {"path": device.path, "identity": tuple(device.identity()),
+                      "binding": "observed-device", "major_minor": device.major_minor,
+                      "diskseq": device.diskseq, "sys_path": device.sys_path,
+                      "controller": device.controller, "nsid": device.nsid, "sg": device.sg,
+                      "size": device.size, "logical": device.logical, "physical": device.physical,
+                      "readonly": device.readonly, "mounts": tuple(device.mounts), "holders": tuple(device.holders)}
+        epoch = hashlib.sha256((self.invocation_id + json.dumps(payload, sort_keys=True)).encode("utf-8")).hexdigest()[:24]
+        self.target_context = TargetContext(epoch=epoch, **fields)
+        return self.target_context
+
+    def observation_record(self, result):
+        provenance = result.provenance
+        source = dataclasses.asdict(provenance) if provenance is not None else {}
+        command_id = source.get("command_id", "")
+        token = command_id or getattr(result, "_diagnostic_id", "")
+        if not token:
+            self.diagnostic_sequence += 1
+            token = "D%s-%06d" % (self.invocation_id, self.diagnostic_sequence)
+            result._diagnostic_id = token
+        raw = json.dumps({"stdout": result.stdout, "stderr": result.stderr}, sort_keys=True, ensure_ascii=False).encode("utf-8")
+        log = getattr(self.ui, "log", None)
+        logged = bool(log and log.active and not log.failed and log.level == "debug")
+        return {"id": token, "command_id": command_id, "kind": "synthetic" if source.get("simulated") else "captured",
+                "argv": list(result.argv), "status": result.returncode,
+                "captured_start_utc": source.get("started_utc", ""),
+                "captured_end_utc": source.get("finished_utc", ""),
+                "target_context": source.get("target_context"),
+                "complete": bool(source.get("finished_utc")) and not (result.truncated or result.interrupted or result.timed_out or result.skipped or result.stop_kind),
+                "capture_truncated": result.truncated, "stop_kind": result.stop_kind,
+                "stop_details": copy.deepcopy(result.stop_details), "cleanup_causes": copy.deepcopy(result.cleanup_causes),
+                "causes": list(command_failure_causes(result)) if result.returncode or result.stop_kind else [],
+                "actor_state": result.actor_state, "provenance": source or None,
+                "raw_reference": {"sha256": hashlib.sha256(raw).hexdigest(),
+                    "retention": "debug-log-and-result" if logged else "bounded-result-only",
+                    "log_path": str(log.path) if logged else ""}}
+
+    def record_observation(self, result):
+        record = self.observation_record(result)
+        if not record["command_id"] or record["command_id"] in self._observation_ids:
+            raise CheckError("A terminal observation needs one unique command identity")
+        self._observation_ids.add(record["command_id"])
+        self.observations.append(copy.deepcopy(record))
+        for entry in self.pending_diagnostics:
+            if entry.get("source_result") is result:
+                entry["observation"] = copy.deepcopy(record)
+
+    def annotate_observation(self, result):
+        """Retain a later output/cleanup failure without inventing a second command."""
+        record = self.observation_record(result)
+        prior = next((item for item in self.observations if item["id"] == record["id"]), None)
+        if prior is not None and prior != record:
+            self.observation_events.append({"observation_id": record["id"], "state": "terminal-annotation",
+                                            "stop_kind": result.stop_kind, "time": EvidenceLedger.timestamp()})
+            prior.update(copy.deepcopy(record))
+            for entry in self.pending_diagnostics:
+                if entry.get("source_result") is result:
+                    entry["observation"] = copy.deepcopy(record)
+
+    def mark_diagnostic_recovered(self, original, equivalent, reason):
+        before, after = self.observation_record(original), self.observation_record(equivalent)
+        event = {"observation_id": before["id"], "state": "recovered-optional",
+                 "equivalent_observation_id": after["id"], "reason": str(reason), "time": EvidenceLedger.timestamp()}
+        self.observation_events.append(event)
+        for entry in self.pending_diagnostics:
+            if entry.get("source_result") is original:
+                entry["recovery"] = copy.deepcopy(event)
 
     def process_model(self, argv):
         return command_process_model(argv)
@@ -4072,9 +4177,11 @@ class Runner:
             cached = self.tool_versions.get(executable)
             if identity and cached is not None and cached[0] == identity:
                 version, version_state = cached[1], "reported"
+        self.command_sequence += 1
         return CommandProvenance(tuple(argv), executable, identity, version, version_state,
             datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="microseconds"),
-            simulated=self.simulated)
+            simulated=self.simulated, command_id="C%s-%06d" % (self.invocation_id, self.command_sequence),
+            target_context=self.target_context)
 
     def command_finished(self, result, provenance):
         """Attach immutable provenance and retain version observations by file."""
@@ -4099,6 +4206,9 @@ class Runner:
         result.provenance = dataclasses.replace(provenance, reported_version=version,
             version_state=state,
             finished_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="microseconds"))
+        if self.simulated and result.actor_state == "unobserved":
+            result.actor_state = "terminated"
+        self.record_observation(result)
         self.ui.record("Command provenance: " + json.dumps(dataclasses.asdict(result.provenance),
                        sort_keys=True) + "\n", "debug")
         return result
@@ -4201,19 +4311,36 @@ class Runner:
             else:
                 lines += result.stdout.splitlines()
         selected, shortened = diagnostic_excerpt(lines)
-        entry = (tuple(result.argv), result.returncode, reason, selected, shortened)
-        if entry not in self.pending_diagnostics:
+        observation = self.observation_record(result)
+        if observation["id"] in self._presented_diagnostics:
+            return
+        entry = next((entry for entry in self.pending_diagnostics if entry.get("source_result") is result), None)
+        if entry is None:
+            entry = {"source_result": result}
             self.pending_diagnostics.append(entry)
-            self.pending_diagnostics = self.pending_diagnostics[-16:]
+        entry.update(observation=observation, reason=str(reason), lines=selected, shortened=shortened)
+        self.pending_diagnostics = self.pending_diagnostics[-16:]
 
     def show_diagnostics(self):
         pending, self.pending_diagnostics = self.pending_diagnostics, []
-        for argv, status, reason, lines, shortened in pending:
-            if argv != self.last_visible_argv:
-                self.ui.say('$ ' + shlex.join(argv))
-                if not self.ui.quiet_depth or self.ui.debug:
-                    self.last_visible_argv = argv
-            self.ui.text('Diagnostic status %s%s' % (status, ': ' + reason if reason else ''))
+        for entry in pending:
+            observation = entry["observation"]
+            argv, status = observation["argv"], observation["status"]
+            reason, lines, shortened = entry["reason"], entry["lines"], entry["shortened"]
+            self._presented_diagnostics.add(observation["id"])
+            capture = observation["captured_end_utc"] or observation["captured_start_utc"]
+            self.ui.text("Captured diagnostic %s | %s" % (observation["id"], capture or "capture time not recorded"), role="secondary")
+            context = observation.get("target_context") or {}
+            if context:
+                self.ui.text("Captured target: %s | epoch %s" % (context.get("path", "unknown"), context.get("epoch", "unknown")), role="secondary")
+            self.ui.text("Captured source: " + shlex.join(argv))
+            self.ui.text('Diagnostic status %s%s%s' % (status, ': ' + reason if reason else '',
+                         '; incomplete capture/operation' if not observation["complete"] else '; completed capture'))
+            recovery = entry.get("recovery")
+            if recovery and not self.ui.debug:
+                self.ui.text("Recovered optional query: %s. Equivalent observation %s; original status retained." %
+                             (recovery["reason"], recovery["equivalent_observation_id"]), role="recovery")
+                continue
             if argv and Path(argv[0]).name == 'smartctl' and status:
                 self.ui.text('SMART status: ' + '; '.join(smart_exit_bits(status)))
             if self.ui.output == 'normal':
@@ -4936,6 +5063,7 @@ class Runner:
             result.stop_details = dict(failure.stop_details)
             failure.command_result = result
             failure.cleanup_causes = result.cleanup_causes
+            self.annotate_observation(result)
 
         if cleanup_causes and failure is None:
             retain_failure(SupervisionError('Command cleanup did not finish cleanly',
@@ -6048,6 +6176,8 @@ class Probe:
         return self._smart(device, announce=announce)
 
     def _smart(self, device, announce=True):
+        if hasattr(self.runner, "set_target_context"):
+            self.runner.set_target_context(device)
         self.last_smart = {}
         self.last_smart_issues = []
         self.last_smart_limitations = []
@@ -6147,6 +6277,8 @@ class Probe:
                 issues.append("core SMART fallback did not establish complete required evidence: " + str(exc))
             else:
                 note = "Recovered SMART diagnostics: %s. Required identity, geometry, health and error/self-test evidence verified with %s; no required test coverage lost." % (cause, shlex.join(core_args))
+                if hasattr(self.runner, "mark_diagnostic_recovered"):
+                    self.runner.mark_diagnostic_recovered(result, alternative, cause)
                 self.last_smart_recovered = [note]
                 original_health = decode_health(obj)
                 if original_health.get("scsi_grown_defect_unknown"):
@@ -6154,6 +6286,7 @@ class Probe:
                     core["_disktest_grown_defect_unknown"] = original_health["scsi_grown_defect_bytes"]
                 obj = core
                 args = core_args
+                result = alternative
                 issues = []
                 if key:
                     if len(self._smart_routes) >= 4:
@@ -6162,6 +6295,8 @@ class Probe:
                                                "limitations": list(self.last_smart_limitations)}
         self._observe_scsi_activity(device, obj, issues)
         obj["_disktest_smart_argv"] = list(args)
+        if hasattr(self.runner, "observation_record"):
+            obj["_disktest_observation"] = self.runner.observation_record(result)
         self.last_smart = obj
         self.last_smart_issues = issues
         if issues and announce:
@@ -6212,6 +6347,8 @@ class Probe:
 
     def discover(self, reference, verbose=True):
         _raise_if_session_stopped(self.runner)
+        if hasattr(self.runner, "set_target_context"):
+            self.runner.set_target_context(reference=reference)
         try:
             with self.ui.inspection():
                 current = self._discover(reference, verbose=verbose)
@@ -6219,6 +6356,8 @@ class Probe:
             _raise_if_session_stopped(self.runner)
             raise
         _raise_if_session_stopped(self.runner)
+        if hasattr(self.runner, "set_target_context"):
+            self.runner.set_target_context(current)
         return current
 
     def _discover(self, reference, verbose=True):
@@ -10315,6 +10454,8 @@ class Execution:
         self.runner.tick_interval = min(30.0, config.watch_seconds)
         self.runner.stall_seconds = config.stall_seconds
         self.runner.target_label = "%s | %s | %s" % (device.path, device.model, device.serial)
+        if hasattr(self.runner, "set_target_context"):
+            self.runner.set_target_context(device)
         self._last_watch = 0.0
         self._owner_pid = os.getpid()
         self._cooling = False
@@ -10839,6 +10980,11 @@ class Execution:
             self.ui.text("Partial SMART response: target binding and health remain unverified.", role="warning")
         actual = obj.get("_disktest_smart_argv", smart_command(self.device)) if isinstance(obj, dict) else smart_command(self.device)
         self.ui.text("Source: " + shlex.join(actual) + " (captured response)")
+        observation = obj.get("_disktest_observation", {})
+        if isinstance(observation, dict) and observation:
+            self.ui.text("Observation %s | captured %s | %s" % (observation.get("id", "unknown"),
+                observation.get("captured_end_utc") or "time not recorded",
+                "complete" if observation.get("complete") else "incomplete"), role="secondary")
         if native is not None:
             self.ui.native_report(native)
         else:

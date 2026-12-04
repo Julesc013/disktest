@@ -1,9 +1,3 @@
-           use...
-
-Selected drive
---------------
-  Device:    /dev/sdz
-  Model:     MM2000JEFRC
   Serial:    SIM-HPE-HDD
   Type:      HDD / ATA / SATA | 7200 rpm
   Capacity:  2 GiB (2,147,484,160 bytes)
@@ -17,10 +11,13 @@ Selected drive
 Security/encryption configuration: unreported; no unlock, key change or erase is
 performed
 Check model and serial against the physical drive.
-Does this model and serial match your drive [Yes / No (Enter)]: yes
+Does this model and serial match your drive [Yes / No (Enter)]:yes
+
 Use the carrier/label brand; Enter keeps the detected value.
-Brand/OEM on the physical label [HP/HPE]: 
-Save a log file [Yes / No (Enter)]: no
+Brand/OEM on the physical label [HP/HPE]:
+
+Save a log file [Yes / No (Enter)]:no
+
 File logging off; no saved recovery. Save the terminal buffer if needed.
 
 Procedure for this drive
@@ -31,17 +28,20 @@ Erases existing partitions and data on this drive.
   Preserve:  Sector format, PI and security/encryption configuration
 Review: HP/HPE: the selected full zero write replaces its usual full-read
 default.
-1. Initial identity and health evidence *
-2. Short internal self-test *
-3. Temporary GPT and scratch partition *
-4. Front sample write and comparison *
-5. Temporary ext4 creation and read-only check *
-6. Required temporary metadata cleanup *
-7. One full zero write with persistence *
-8. Full zero readback and comparison *
-9. Extended self-test if no full host pass completes
-10. Final health, coverage and conclusion *
-* Required evidence. Listed steps are planned, not yet verified.
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+3. * Required: Temporary GPT and scratch partition
+4. * Required: Front sample write and comparison
+5. * Required: Temporary ext4 creation and read-only check
+6. * Required: Required temporary metadata cleanup
+7. * Required: One full zero write with persistence
+8. * Required: Full zero readback and comparison
+9. Conditional: Extended self-test if no full host pass completes
+    Only if no complete host pass was recorded; missing host checks remain
+    required.
+10. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
   Coverage:  Full zero write and readback comparison: 2 GiB (2,147,484,160
              bytes)
   Finish:    No recognized partition/filesystem signatures

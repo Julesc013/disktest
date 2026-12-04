@@ -1,44 +1,44 @@
-Work-order check
-----------------
-  Order:     QO specifications and additional instructions reviewed.
-  Part:      Drive/carrier and compatibility match the order.
-  System:    This bench is allowed; SAN parts use their specified system.
-  Coverage:  All QO tests included; unavailable/skipped checks remain
-             outstanding.
-Are all these work-order checks complete [Yes / No (Enter)]: yes
-Work order confirmed for this procedure.
-Review: settings / edit / commands / plan / investigate / back
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
 Erases existing partitions and data on this drive.
-Start this procedure [Yes / No (Enter)]: settings
+Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
+Start this procedure [Yes / No (Enter) / Options / Details / Change drive / Help
+/ Quit]:options
 
-Optional test settings
-----------------------
-TEST COVERAGE
-   1  Self-tests                   short
-   2  Verified sample size         1 GiB
-   3  Temporary partition          1 GiB
-   4  Additional full reads        read off; compare off
-   6  Individual steps             edit selections and parameters
-RUN CONTROLS
-   7  Pause after stages           off
-   8  Timing / deadlines           adjust waits and intervals
-   9  Automatic investigation      auto
-  10  Temperature safeguards       off
-OUTPUT
-  11  Display detail               normal
-  12  Log detail                   debug; logging off
-  13  Progress display             auto
 
-   0  Return to plan               Enter
-Setting [0]: 7
-Pause after every completed stage [Yes / No (Enter)]: 
-   7  Pause after stages           off
-0 / Enter Return to plan | menu Show settings
-Setting [0]: 8
+Options
+------------
+   1  Test coverage                tests, ranges and required work
+   2  Run behaviour                pauses, timing and investigation
+   3  Display and recording        screen, input and optional evidence file
+   a  Advanced                     individual steps and parameters
+   0  Back to Review               Enter
+Option group [Back (Enter) / 1 / 2 / 3 / Advanced]:2
 
-Timing and diagnostic limits
-----------------------------
+
+Options > Run behaviour
+-----------------------
+   1  Pause after stages           off
+   2  Timing / deadlines           waits, polling and diagnostic limits
+   3  Automatic investigation      auto
+   4  Temperature safeguards       off
+   0  Back to Options              Enter
+Setting [Back (Enter) / 1 / 2 / 3 / 4]:1
+
+Pause after every completed stage [Yes / No (Enter)]:
+
+
+Options > Run behaviour
+-----------------------
+   1  Pause after stages           off
+   2  Timing / deadlines           waits, polling and diagnostic limits
+   3  Automatic investigation      auto
+   4  Temperature safeguards       off
+   0  Back to Options              Enter
+Setting [Back (Enter) / 1 / 2 / 3 / 4]:2
+
+
+Options > Run behaviour > Timing
+--------------------------------
    1  Workload deadline            auto
    2  Self-test wait               auto
    3  Self-test polling            30 s
@@ -46,5 +46,5 @@ Timing and diagnostic limits
    5  Target/use checks            15 s
    6  No-progress timeout          300 s
    7  Diagnostic retries           2
-   0  Return to settings           Enter
-Advanced setting [0]: 
+   0  Back to Options > Run behaviour  Enter
+Advanced setting [Back (Enter) / 1 / 2 / 3 / 4 / 5 / 6 / 7]:

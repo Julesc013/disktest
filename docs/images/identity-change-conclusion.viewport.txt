@@ -1,3 +1,10 @@
+  Identity:  SIMULATED WORKSHOP HDD | SIM-IDENTITY-CHANGE
+  Procedure: HDD procedure - one full zero write with persistence
+  Steps:     2 complete / 9 planned | elapsed 0.0s
+  Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
+               (including discovery). Firmware/device active time is not
+               measured by this sum.
+  Temperature guard: off — temperatures recorded; no thermal pauses/stops
   Temperature: peak observed 32.0C across 5 readings; 0.0s cooling wait
   Still required: Temporary ext4 creation and read-only check; Front sample
                   write and comparison; Final health, coverage and conclusion;
@@ -24,12 +31,11 @@ NOT RUN zero 0.0s One full zero write with persistence
 NOT RUN long 0.0s Extended self-test if no full host pass completes
 NOT RUN post 0.0s Final health, coverage and conclusion
 2 stages completed; --output native shows individual stage timings.
-[11:04:22] NOTE  Failure: Synthetic target identity/instance changed; binding
+[17:23:39] NOTE  Failure: Synthetic target identity/instance changed; binding
                  invalidated before next operation
-[11:04:22] NOTE  Limitation: Investigation incomplete: Original target binding
-                 changed; replacement-device evidence is not attributed to this
-                 test
-[11:04:22] NOTE  An incomplete operation may have transferred additional bytes.
+[17:23:39] NOTE  Limitation: Current target/ownership is unresolved; prior
+                 evidence retained without optional investigation
+[17:23:39] NOTE  An incomplete operation may have transferred additional bytes.
                  Those bytes are not credited; partial changes have no automatic
                  rollback.
   Work order: checked by operator; technical result and company acceptance
@@ -38,13 +44,7 @@ NOT RUN post 0.0s Final health, coverage and conclusion
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
-
-Result
-------------
-  Target:    /dev/sdz | SIM-IDENTITY-CHANGE
-Testing stopped: target safety needs attention
-  Why:       Synthetic target identity/instance changed; binding invalidated
-             before next operation
+  Result:    Testing stopped: target safety needs attention
   Next:      Check the selected drive's model, serial, device path and current
              users, then review a fresh plan.
 

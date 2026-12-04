@@ -1,7 +1,15 @@
+             testing; preserve the current sector format and protection
+             information.
+
+Completed work
+--------------
+  Device:    /dev/sg77 | SYNTHETIC SIMULATION
   Identity:  SIMULATED WORKSHOP HDD | SIM-SCSI-8K-NATIVE
   Procedure: Diagnostic information only
   Steps:     2 complete / 2 planned | elapsed 0.0s
-  Native time: 0.0s active; 0.0s paused (including discovery commands)
+  Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
+               (including discovery). Firmware/device active time is not
+               measured by this sum.
   Temperature guard: off — temperatures recorded; no thermal pauses/stops
   Temperature: peak observed 32.0C across 2 readings; 0.0s cooling wait
 Verified coverage and condition
@@ -21,12 +29,12 @@ Other reported counters unchanged. Existing defects remain findings below.
 Stage results
 -------------
 2 stages completed; --output native shows individual stage timings.
-[11:04:17] NOTE  Limitation: This logical block exceeds the host page size and
+[17:23:34] NOTE  Limitation: This logical block exceeds the host page size and
                  has no independently verified Linux block geometry; collect
                  native diagnostics for a specialist route
-[11:04:17] NOTE  Limitation: Endpoint is generic, not an established ordinary
+[17:23:34] NOTE  Limitation: Endpoint is generic, not an established ordinary
                  disk data endpoint
-[11:04:17] NOTE  Limitation: Native capacity is not exposed by this simulated
+[17:23:34] NOTE  Limitation: Native capacity is not exposed by this simulated
                  Linux SCSI block route
   Work order: checked by operator; technical result and company acceptance
               remain distinct
@@ -34,15 +42,7 @@ Stage results
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
-
-Result
-------------
-  Target:    /dev/sg77 | SIM-SCSI-8K-NATIVE
-Testing needs a compatible system
-  Why:       This logical block exceeds the host page size and has no
-             independently verified Linux block geometry; collect native
-             diagnostics for a specialist route; Endpoint is generic, not an
-             established ordinary disk data endpoint
+  Result:    Testing needs a compatible system
   Next:      Use a test system with a validated native 8192-byte logical-sector
              backend. Match the physical part and intended system before
              testing; preserve the current sector format and protection

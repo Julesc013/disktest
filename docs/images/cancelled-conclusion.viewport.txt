@@ -1,6 +1,9 @@
-  Native time: 0.0s active; 0.0s paused (including discovery commands)
+  Steps:     7 complete / 10 planned | elapsed 0.1s
+  Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
+               (including discovery). Firmware/device active time is not
+               measured by this sum.
   Temperature guard: off — temperatures recorded; no thermal pauses/stops
-  Temperature: peak observed 32.0C across 13 readings; 0.0s cooling wait
+  Temperature: peak observed 32.0C across 12 readings; 0.0s cooling wait
   Still required: Final health, coverage and conclusion; One full logical read
 Verified coverage and condition
   Full zero write: not required by this procedure
@@ -25,11 +28,13 @@ INTERRUPTED read 0.0s One full logical read
 NOT RUN long 0.0s Extended self-test if no full host pass completes
 NOT RUN post 0.0s Final health, coverage and conclusion
 7 stages completed; --output native shows individual stage timings.
-[11:04:23] NOTE  Failure: Command stopped or deadline reached; its stage is
+[17:23:41] NOTE  Failure: Command stopped or deadline reached; its stage is
                  incomplete
+[17:23:41] NOTE  Limitation: Investigation incomplete: Optional recovery
+                 allowance is exhausted
 F001 UNRESOLVED [operator]: Command stopped or deadline reached; its stage is
 incomplete
-[11:04:23] NOTE  An incomplete operation may have transferred additional bytes.
+[17:23:41] NOTE  An incomplete operation may have transferred additional bytes.
                  Those bytes are not credited; partial changes have no automatic
                  rollback.
   Work order: checked by operator; technical result and company acceptance
@@ -38,12 +43,7 @@ incomplete
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
-
-Result
-------------
-  Target:    /dev/sdz | SIM-CANCEL
-Testing interrupted; coverage is incomplete
-  Why:       Command stopped or deadline reached; its stage is incomplete
+  Result:    Testing interrupted; coverage is incomplete
   Next:      Review the completed stages and current drive state before starting
              another run. Incomplete writes are not rolled back or automatically
              repeated.

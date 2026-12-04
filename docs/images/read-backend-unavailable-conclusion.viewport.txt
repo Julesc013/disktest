@@ -1,8 +1,12 @@
+Completed work
+--------------
   Device:    /dev/sdz | SYNTHETIC SIMULATION
   Identity:  SIMULATED WORKSHOP SSD | SIM-READ-BACKEND-UNAVAILABLE
   Procedure: SSD procedure - verified sample writes and full read
   Steps:     9 complete / 10 planned | elapsed 0.1s
-  Native time: 0.0s active; 0.0s paused (including discovery commands)
+  Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
+               (including discovery). Firmware/device active time is not
+               measured by this sum.
   Temperature guard: off — temperatures recorded; no thermal pauses/stops
   Temperature: peak observed 32.0C across 14 readings; 0.0s cooling wait
   Still required: One full logical read
@@ -38,13 +42,9 @@ permitted steps may continue
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
-
-Result
-------------
-  Target:    /dev/sdz | SIM-READ-BACKEND-UNAVAILABLE
-Not qualified for release
-  Why:       One full logical read could not start: fio: unrecognized option
-             '--direct=1' [SYNTHETIC; no transfer started]
+  Result:    Not qualified for release
   Next:      Review and complete these missing checks on the approved bench: One
              full logical read.
+Completed run [Done (Enter) / Details / Save report]:done
+
 

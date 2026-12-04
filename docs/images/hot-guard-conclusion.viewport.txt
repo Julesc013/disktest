@@ -1,6 +1,9 @@
-  Native time: 0.0s active; 0.0s paused (including discovery commands)
+  Steps:     0 complete / 9 planned | elapsed 0.0s
+  Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
+               (including discovery). Firmware/device active time is not
+               measured by this sum.
   Temperature guard: 55 — configured safeguards enabled
-  Temperature: peak observed 65.0C across 3 readings; 0.0s cooling wait
+  Temperature: peak observed 65.0C across 2 readings; 0.0s cooling wait
   Still required: Initial identity and health evidence; Temporary ext4 creation
                   and read-only check; Front sample write and comparison; Final
                   health, coverage and conclusion; Temporary GPT and scratch
@@ -31,19 +34,16 @@ NOT RUN teardown 0.0s Required temporary metadata cleanup
 NOT RUN zero 0.0s One full zero write with persistence
 NOT RUN long 0.0s Extended self-test if no full host pass completes
 NOT RUN post 0.0s Final health, coverage and conclusion
-[11:04:25] NOTE  Failure: Temperature 65.0C reached the 55.0C stop threshold
+[17:23:42] NOTE  Failure: Temperature 65.0C reached the 55.0C stop threshold
+[17:23:42] NOTE  Limitation: Investigation incomplete: Optional recovery
+                 allowance is exhausted
   Work order: checked by operator; technical result and company acceptance
               remain distinct
   Evidence:  Logging off; save the terminal buffer if required
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
-
-Result
-------------
-  Target:    /dev/sdz | SIM-HOT-HDD
-Testing incomplete: temperature needs attention
-  Why:       Temperature 65.0C reached the 55.0C stop threshold
+  Result:    Testing incomplete: temperature needs attention
   Next:      Check cooling and the drive's reported temperature on this bench.
              Obtain a fresh clear health report before restarting the missing
              checks.

@@ -1,10 +1,17 @@
-
-DISKTEST 0.8.5 | SIMULATION - no real device access
----------------------------------------------------
-2026-12-04 11:03:30 AEDT
+DISKTEST 0.9.0-rc.1 | SIMULATION - no real device access
+--------------------------------------------------------
+2026-12-04 17:22:48 AEDT
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
-Device (for example sda or nvme0n1) [/dev/sdz]: 
-[11:03:30] Checking identity, sector format, health and whether the drive is in
+
+Select the physical drive
+-------------------------
+This compact list is a snapshot. Match the physical label; the selected drive is
+checked again before approval.
+   1  /dev/sdz | 2 GiB             SIMULATED WORKSHOP HDD | sata
+      ID: SIM-SATA-HDD | SYNTHETIC; no physical device access
+Device (path, number, or filter TEXT) [/dev/sdz]:1
+
+[17:22:48] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -24,9 +31,11 @@ Selected drive
 Security/encryption configuration: unreported; no unlock, key change or erase is
 performed
 Check model and serial against the physical drive.
-Does this model and serial match your drive [Yes / No (Enter)]: yes
+Does this model and serial match your drive [Yes / No (Enter)]:yes
+
 Use the carrier/label brand; Enter keeps the detected value.
-Brand/OEM on the physical label [SIMVENDOR]: 
+Brand/OEM on the physical label [SIMVENDOR]:
+
 File logging off; no saved recovery. Save the terminal buffer if needed.
 
 Previous run found
@@ -38,13 +47,4 @@ Reuse its settings, then review and approve a fresh procedure. Completed stages
 are not carried over.
 Earlier changes may be partial. Starting again can overwrite the drive; no
 rollback or write-offset resume is available.
-Reuse these settings for a fresh run [Yes / No (Enter)]: 
-
-
-
-
-
-
-
-
-
+Reuse these settings for a fresh run [Yes / No (Enter)]:

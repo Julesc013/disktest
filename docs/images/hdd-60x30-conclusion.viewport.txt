@@ -1,3 +1,7 @@
+               zero-written and persistence barriers
+               completed; no full readback claimed
+
+Health: before → after
 ----------------------
   Overall health: PASS → PASS
   Temperature C: 32 → 32
@@ -18,13 +22,9 @@ timings.
 Coverage refers to exposed logical addresses. It does not
 certify future reliability, inaccessible media, sanitization
 or end-to-end protection tags.
-
-Result
-------------
-  Target:    /dev/sdz | SIM-SATA-HDD
-PASS — Required tests completed
-  Why:       Every required check in this procedure
-             completed successfully.
+  Result:    PASS — Required tests completed
   Next:      Use the recorded work order to complete any
              deployment or company acceptance checks.
+Completed run [Done (Enter) / Details / Save report]:done
+
 

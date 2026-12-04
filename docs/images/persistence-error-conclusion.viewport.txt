@@ -1,3 +1,6 @@
+  Temperature guard: off — temperatures recorded; no thermal pauses/stops
+  Temperature: peak observed 32.0C across 11 readings; 0.0s cooling wait
+  Still required: Final health, coverage and conclusion; One full zero write
                   with persistence
 Verified coverage and condition
   Full zero write: not completed
@@ -22,14 +25,16 @@ STOPPED zero 0.0s One full zero write with persistence
 NOT RUN long 0.0s Extended self-test if no full host pass completes
 NOT RUN post 0.0s Final health, coverage and conclusion
 6 stages completed; --output native shows individual stage timings.
-[11:04:22] NOTE  Failure: Command failed with status 1: sg_sync /dev/sg77
-[11:04:22] NOTE  Review: Supplementary diagnostic unresolved: hdparm -I /dev/sdz
-[11:04:22] NOTE  Review: Diagnostic indicates a possible path/access fault;
+[17:23:40] NOTE  Failure: Command failed with status 1: sg_sync /dev/sg77
+[17:23:40] NOTE  Review: Supplementary diagnostic unresolved: hdparm -I /dev/sdz
+[17:23:40] NOTE  Review: Diagnostic indicates a possible path/access fault;
                  further workload is held: hdparm -I /dev/sdz
+[17:23:40] NOTE  Limitation: Investigation incomplete: Optional recovery
+                 allowance is exhausted
 F001 UNRESOLVED [path-or-media]: Native command failed
 F002 UNRESOLVED [path-or-media]: Additional report failed; checking a compatible
-alternative
-[11:04:22] NOTE  An incomplete operation may have transferred additional bytes.
+alternative — Compatible report did not close the original failure
+[17:23:40] NOTE  An incomplete operation may have transferred additional bytes.
                  Those bytes are not credited; partial changes have no automatic
                  rollback.
   Work order: checked by operator; technical result and company acceptance
@@ -38,12 +43,7 @@ alternative
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
-
-Result
-------------
-  Target:    /dev/sdz | SIM-FLUSH-ERROR
-Testing incomplete: connection needs attention
-  Why:       Device cache synchronization failed: Input/output error [SYNTHETIC]
+  Result:    Testing incomplete: connection needs attention
   Next:      Check this drive's cable, power and controller using a known-good
              isolated connection. Repeat the affected checks; a path error alone
              does not identify failed media.

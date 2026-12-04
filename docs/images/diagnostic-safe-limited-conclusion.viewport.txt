@@ -1,10 +1,13 @@
+
 Completed work
 --------------
   Device:    /dev/sdz | SYNTHETIC SIMULATION
   Identity:  SIMULATED WORKSHOP HDD | SIM-DIAGNOSTIC-GAP
   Procedure: HDD procedure - limited coverage
   Steps:     3 complete / 3 planned | elapsed 0.0s
-  Native time: 0.0s active; 0.0s paused (including discovery commands)
+  Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
+               (including discovery). Firmware/device active time is not
+               measured by this sum.
   Temperature guard: off — temperatures recorded; no thermal pauses/stops
   Temperature: peak observed 32.0C across 4 readings; 0.0s cooling wait
   Still required: Temporary ext4 creation and read-only check; Front sample
@@ -29,8 +32,8 @@ Other reported counters unchanged. Existing defects remain findings below.
 Stage results
 -------------
 3 stages completed; --output native shows individual stage timings.
-[11:03:49] NOTE  Review: Current overall health was not established
-[11:03:49] NOTE  Limitation: Required diagnostic evidence is incomplete: current
+[17:23:06] NOTE  Review: Current overall health was not established
+[17:23:06] NOTE  Limitation: Required diagnostic evidence is incomplete: current
                  overall health is unavailable
   Work order: checked by operator; technical result and company acceptance
               remain distinct
@@ -38,13 +41,10 @@ Stage results
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
-
-Result
-------------
-  Target:    /dev/sdz | SIM-DIAGNOSTIC-GAP
-Not qualified for release
-  Why:       Current overall health was not established
+  Result:    Not qualified for release
   Next:      Check smartctl access and controller passthrough on this bench,
              then rerun discovery to obtain the missing health evidence.
              Completed host coverage remains recorded.
+Completed run [Done (Enter) / Details / Save report]:done
+
 

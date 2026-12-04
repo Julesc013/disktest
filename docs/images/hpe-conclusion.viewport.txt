@@ -1,7 +1,8 @@
-[11:04:06] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:06] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[11:04:06] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:06] OK  Stage 10/10 complete.
+  Full readback: full logical read complete; original byte values were not
+                 compared
+  Still required: none in this assessed procedure
+  Next:      Use the recorded work order to complete any deployment or company
+             acceptance checks.
 
 Completed work
 --------------
@@ -9,7 +10,9 @@ Completed work
   Identity:  MM2000JEFRC | SIM-HPE-HDD
   Procedure: HDD procedure - verified samples and full read
   Steps:     9 complete / 10 planned; 1 not needed | elapsed 0.1s
-  Native time: 0.0s active; 0.0s paused (including discovery commands)
+  Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
+               (including discovery). Firmware/device active time is not
+               measured by this sum.
   Temperature guard: off — temperatures recorded; no thermal pauses/stops
   Temperature: peak observed 32.0C across 13 readings; 0.0s cooling wait
 Verified coverage and condition
@@ -39,12 +42,9 @@ NOT NEEDED long 0.0s Extended self-test if no full host pass completes
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
-
-Result
-------------
-  Target:    /dev/sdz | SIM-HPE-HDD
-PASS — Required tests completed
-  Why:       Every required check in this procedure completed successfully.
+  Result:    PASS — Required tests completed
   Next:      Use the recorded work order to complete any deployment or company
              acceptance checks.
+Completed run [Done (Enter) / Details / Save report]:done
+
 

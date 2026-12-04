@@ -1,10 +1,18 @@
 
-DISKTEST 0.8.5 | SIMULATION - no real device access
----------------------------------------------------
-2026-12-04 11:03:59 AEDT
+DISKTEST 0.9.0-rc.1 | SIMULATION - no real device access
+--------------------------------------------------------
+2026-12-04 17:23:16 AEDT
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
-Device (for example sda or nvme0n1) [/dev/sdz]: 
-[11:03:59] Checking identity, sector format, health and whether the drive is in
+
+Select the physical drive
+-------------------------
+This compact list is a snapshot. Match the physical label; the selected drive is
+checked again before approval.
+   1  /dev/sdz | 2 GiB             SIMULATED WORKSHOP HDD | sata
+      ID: SIM-SATA-HDD | SYNTHETIC; no physical device access
+Device (path, number, or filter TEXT) [/dev/sdz]:1
+
+[17:23:16] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -24,26 +32,18 @@ Selected drive
 Security/encryption configuration: unreported; no unlock, key change or erase is
 performed
 Check model and serial against the physical drive.
-Does this model and serial match your drive [Yes / No (Enter)]: yes
+Does this model and serial match your drive [Yes / No (Enter)]:yes
+
 Use the carrier/label brand; Enter keeps the detected value.
-Brand/OEM on the physical label [SIMVENDOR]: 
-Save a log file [Yes / No (Enter)]: yes
+Brand/OEM on the physical label [SIMVENDOR]:
+
+Save a log file [Yes / No (Enter)]:yes
+
 A new private UTF-8 file is required; existing files are never overwritten.
 Choose storage outside the disk being tested.
 Log destination
-[/workspace/scratch/3957b7a68055/disktest/SIMVENDOR_SIMULATED_WORKSHOP_HDD_SIM-S
-ATA-HDD.log.txt]
-> 
-
-
-
-
-
-
-
-
-
-
+[/workspace/scratch/5a88f8bffca5/disktest-gallery-final/SIMVENDOR_SIMULATED_WORK
+SHOP_HDD_SIM-SATA-HDD.log.txt]:
 
 
 

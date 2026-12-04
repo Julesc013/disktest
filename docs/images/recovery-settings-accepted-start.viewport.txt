@@ -1,14 +1,7 @@
-
-Previous run found
-------------------
-  Same drive: SIMULATED WORKSHOP HDD | SIM-SATA-HDD
-  Last saved: 0s ago | interrupted | One full zero write with persistence
-  Earlier stop: Synthetic previous-process interruption
-Reuse its settings, then review and approve a fresh procedure. Completed stages
-are not carried over.
 Earlier changes may be partial. Starting again can overwrite the drive; no
 rollback or write-offset resume is available.
-Reuse these settings for a fresh run [Yes / No (Enter)]: yes
+Reuse these settings for a fresh run [Yes / No (Enter)]:yes
+
 Settings restored. Review the newly derived plan and confirm the work order
 before Start.
 
@@ -18,17 +11,18 @@ Procedure for this drive
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD
 Erases existing partitions and data on this drive.
   Preserve:  Sector format, PI and security/encryption configuration
-1. Initial identity and health evidence *
-2. Short internal self-test *
-3. Temporary GPT and scratch partition *
-4. Front sample write and comparison *
-5. Temporary ext4 creation and read-only check *
-6. Required temporary metadata cleanup *
-7. One full zero write with persistence *
-8. One full logical read *
-9. Extended internal self-test *
-10. Final health, coverage and conclusion *
-* Required evidence. Listed steps are planned, not yet verified.
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+3. * Required: Temporary GPT and scratch partition
+4. * Required: Front sample write and comparison
+5. * Required: Temporary ext4 creation and read-only check
+6. * Required: Required temporary metadata cleanup
+7. * Required: One full zero write with persistence
+8. * Required: One full logical read
+9. * Required: Extended internal self-test
+10. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
   Coverage:  Full zero write: 2 GiB (2,147,484,160 bytes); additional full read
              selected
 Written bytes count after persistence; a write is not read verification.
@@ -42,9 +36,15 @@ Work-order check
   System:    This bench is allowed; SAN parts use their specified system.
   Coverage:  All QO tests included; unavailable/skipped checks remain
              outstanding.
-Are all these work-order checks complete [Yes / No (Enter)]: yes
+Are all these work-order checks complete
+Yes [y] | > No [n] <
+Arrows/Tab: focus | Enter: select | Esc: Back
+
 Work order confirmed for this procedure.
-Review: settings / edit / commands / plan / investigate / back
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
 Erases existing partitions and data on this drive.
-Start this procedure [Yes / No (Enter)]: 
+Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
+Start this procedure
+Yes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q]
+Arrows/Tab: focus | Enter: select | Esc: stay here

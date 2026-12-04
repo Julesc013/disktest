@@ -1,3 +1,6 @@
+             physical part and intended system before testing; preserve the
+             current sector format and protection information.
+
 Completed work
 --------------
   Device:    /dev/sdz | SYNTHETIC SIMULATION
@@ -6,7 +9,9 @@ Completed work
   Continue on: Identify the applicable Solaris or storage fixture
 A Linux scan does not replace the documented Sun acceptance route.
   Steps:     2 complete / 2 planned | elapsed 0.0s
-  Native time: 0.0s active; 0.0s paused (including discovery commands)
+  Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
+               (including discovery). Firmware/device active time is not
+               measured by this sum.
   Temperature guard: off — temperatures recorded; no thermal pauses/stops
   Temperature: peak observed 32.0C across 2 readings; 0.0s cooling wait
   Still required: Initial identity and health evidence; Temporary ext4 creation
@@ -31,19 +36,14 @@ Other reported counters unchanged. Existing defects remain findings below.
 Stage results
 -------------
 2 stages completed; --output native shows individual stage timings.
-[11:04:15] NOTE  Limitation: Workshop OEM restriction: sun
+[17:23:31] NOTE  Limitation: Workshop OEM restriction: sun
   Work order: checked by operator; technical result and company acceptance
               remain distinct
   Evidence:  Logging off; save the terminal buffer if required
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
-
-Result
-------------
-  Target:    /dev/sdz | SIM-SUN-DISK
-Testing needs a compatible system
-  Why:       Workshop OEM restriction: sun
+  Result:    Testing needs a compatible system
   Next:      Identify the applicable Solaris or storage fixture. Match the
              physical part and intended system before testing; preserve the
              current sector format and protection information.

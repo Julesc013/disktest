@@ -1,0 +1,24 @@
+Erases existing partitions and data on this drive.
+Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
+Start this procedure
+Yes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q]
+Arrows/Tab: focus | Enter: select | Esc: stay here
+
+Review remains open. Choose an action; nothing was approved.
+Start this procedure
+Yes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q]
+Arrows/Tab: focus | Enter: select | Esc: stay here
+
+
+Options
+------------
+   1  Test coverage                tests, ranges and required work
+   2  Run behaviour                pauses, timing and investigation
+   3  Display and recording        screen, input and optional evidence file
+   a  Advanced                     individual steps and parameters
+   0  Back to Review               Enter
+Option group
+> Back [0] < | 1 [1] | 2 [2] | 3 [3] | Advanced
+Arrows/Tab: focus | Enter: select | Esc: Back

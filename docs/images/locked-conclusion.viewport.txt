@@ -1,3 +1,6 @@
+  Next:      Use the owning system's approved unlock process for this drive.
+             Return to DiskTest only after fresh identity and security checks;
+             DiskTest does not unlock it.
 
 Completed work
 --------------
@@ -5,7 +8,9 @@ Completed work
   Identity:  SIMULATED WORKSHOP SSD | SIM-SED-LOCKED
   Procedure: Diagnostic information only
   Steps:     2 complete / 2 planned | elapsed 0.0s
-  Native time: 0.0s active; 0.0s paused (including discovery commands)
+  Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
+               (including discovery). Firmware/device active time is not
+               measured by this sum.
   Temperature guard: off — temperatures recorded; no thermal pauses/stops
   Temperature: peak observed 32.0C across 2 readings; 0.0s cooling wait
   Still required: Initial identity and health evidence; Temporary ext4 creation
@@ -30,7 +35,7 @@ Other reported counters unchanged. Existing defects remain findings below.
 Stage results
 -------------
 2 stages completed; --output native shows individual stage timings.
-[11:04:19] NOTE  Limitation: ATA security is enabled and locked; no automatic
+[17:23:36] NOTE  Limitation: ATA security is enabled and locked; no automatic
                  unlock or erasure
   Work order: checked by operator; technical result and company acceptance
               remain distinct
@@ -38,12 +43,7 @@ Stage results
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
-
-Result
-------------
-  Target:    /dev/sdz | SIM-SED-LOCKED
-Diagnostics collected; testing is still required
-  Why:       ATA security is enabled and locked; no automatic unlock or erasure
+  Result:    Diagnostics collected; testing is still required
   Next:      Use the owning system's approved unlock process for this drive.
              Return to DiskTest only after fresh identity and security checks;
              DiskTest does not unlock it.

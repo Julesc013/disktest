@@ -1,3 +1,6 @@
+             2,146,435,584 persisted
+  Internal tests: short fresh completion verified
+  Final state: unpartitioned; verified tail sample payload remains; no
                sanitization claim; incomplete operation: partial changes
                possible; no rollback
 
@@ -15,21 +18,24 @@ STOPPED read 0.0s One full logical read
 NOT RUN long 0.0s Extended self-test if no full host pass completes
 NOT RUN post 0.0s Final health, coverage and conclusion
 7 stages completed; --output native shows individual stage timings.
-[11:04:20] NOTE  Failure: Command failed with status 1: fio --name=disktest
+[17:23:37] NOTE  Failure: Command failed with status 1: fio --name=disktest
                  --filename=/dev/sdz --ioengine=libaio --iodepth=8 --numjobs=1
-                 --direct=1 --offset=0 --size=2147483648 --bs=1048576 --rw=read
-                 --allow_file_create=0 --verify_state_save=0 --verify_dump=0
-                 --verify_fatal=1 --exitall_on_error=1 --eta=never
-                 --output-format=json --readonly --verify=0 --status-interval=10
-[11:04:20] NOTE  Failure: Unacceptable current media condition: pending
+                 --thread=1 --direct=1 --offset=0 --size=2147483648 --bs=1048576
+                 --rw=read --allow_file_create=0 --verify_state_save=0
+                 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1
+                 --eta=never --output-format=json --readonly --verify=0
+                 --status-interval=10
+[17:23:37] NOTE  Failure: Unacceptable current media condition: pending
                  sectors=1 (present before or after testing)
-[11:04:20] NOTE  Failure: ATA attribute 187 increased: 0 -> 1
-[11:04:20] NOTE  Failure: ATA attribute 197 increased: 0 -> 1
-[11:04:20] NOTE  Review: Existing ATA reported uncorrectable history=1; site
+[17:23:37] NOTE  Failure: ATA attribute 187 increased: 0 -> 1
+[17:23:37] NOTE  Failure: ATA attribute 197 increased: 0 -> 1
+[17:23:37] NOTE  Review: Existing ATA reported uncorrectable history=1; site
                  acceptance/history must be resolved, an unchanged value is not
                  a clean bill of health
+[17:23:37] NOTE  Limitation: Investigation incomplete: Optional recovery
+                 allowance is exhausted
 F001 UNRESOLVED [path-or-media]: Native command failed
-[11:04:20] NOTE  An incomplete operation may have transferred additional bytes.
+[17:23:37] NOTE  An incomplete operation may have transferred additional bytes.
                  Those bytes are not credited; partial changes have no automatic
                  rollback.
   Work order: checked by operator; technical result and company acceptance
@@ -38,13 +44,7 @@ F001 UNRESOLVED [path-or-media]: Native command failed
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
-
-Result
-------------
-  Target:    /dev/sdz | SIM-MEDIUM-ERROR
-FAIL — Drive failed required checks
-  Why:       Unacceptable current media condition: pending sectors=1 (present
-             before or after testing)
+  Result:    FAIL — Drive failed required checks
   Next:      Keep this drive out of service. Give the recorded media/health
              failures to the workshop owner for the failure disposition.
 

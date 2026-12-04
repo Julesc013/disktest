@@ -1,9 +1,9 @@
 
-DISKTEST 0.8.5 | SIMULATION - no real device access
----------------------------------------------------
-2026-12-04 11:04:19 AEDT
+DISKTEST 0.9.0-rc.1 | SIMULATION - no real device access
+--------------------------------------------------------
+2026-12-04 17:23:36 AEDT
 SYNTHETIC: ATA security enabled and locked; never unlock, erase or change keys
-[11:04:19] Checking identity, sector format, health and whether the drive is in
+[17:23:36] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -38,16 +38,20 @@ Procedure for this drive
 Information collection only. This will not qualify the disk.
   Preserve:  Sector format, PI and security/encryption configuration
 Review: ATA security is enabled and locked; no automatic unlock or erasure
-1. Collect supported identity, capacity and diagnostics *
-2. Report restrictions and observed health; no qualification *
-* Required evidence. Listed steps are planned, not yet verified.
+1. * Required: Collect supported identity, capacity and diagnostics
+2. * Required: Report restrictions and observed health; no qualification
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
 
 Step 1 of 2 - Collect supported identity, capacity and health information.
 --------------------------------------------------------------------------
 
 Initial SMART / health evidence
 -------------------------------
-Source: smartctl --json=o -x /dev/sdz (captured response)
+Source: captured response from this earlier query:
+$ smartctl --json=o -x /dev/sdz
+Observation C7e59fcc6d47532d3-000001 | captured 2026-12-04T06:23:36.026164+00:00
+| complete
 smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
 === START OF INFORMATION SECTION ===
 Device Model: SIMULATED WORKSHOP SSD
@@ -64,29 +68,29 @@ Native detail omitted from this display; no complete file log is active. Use
   Pending sectors: 0
   Offline uncorrectable: 0
   Interface CRC errors: 0
-[11:04:19] Collecting additional native reports; missing optional reports are
+[17:23:36] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output native. Its full
 command responses are retained when debug logging is enabled.
-[11:04:19] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
-[11:04:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:19] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[11:04:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:19] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[11:04:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:19] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[11:04:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:19] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+[17:23:36] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+[17:23:36] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[17:23:36] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[17:23:36] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[17:23:36] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[17:23:36] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[17:23:36] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[17:23:36] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[17:23:36] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
 Last logical block address=4194304
 Logical block length=512 bytes
 Exposed capacity=2147484160 bytes
-[11:04:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:19] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[11:04:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:19] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[11:04:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:19] OK  Stage 1/2 complete.
+[17:23:36] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[17:23:36] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[17:23:36] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[17:23:36] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[17:23:36] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[17:23:36] OK  Stage 1/2 complete.
 
 Step 2 of 2 - Check final health and errors; report completed coverage and
 result.
@@ -94,7 +98,10 @@ result.
 
 Final SMART / health evidence
 -----------------------------
-Source: smartctl --json=o -x /dev/sdz (captured response)
+Source: captured response from this earlier query:
+$ smartctl --json=o -x /dev/sdz
+Observation C7e59fcc6d47532d3-000010 | captured 2026-12-04T06:23:36.044488+00:00
+| complete
 smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
 === START OF INFORMATION SECTION ===
 Device Model: SIMULATED WORKSHOP SSD
@@ -111,30 +118,49 @@ Native detail omitted from this display; no complete file log is active. Use
   Pending sectors: 0
   Offline uncorrectable: 0
   Interface CRC errors: 0
-[11:04:19] Health comparison: no new issue found in the checked fields
-[11:04:19] Collecting additional native reports; missing optional reports are
+[17:23:36] Health comparison: no new issue found in the checked fields
+[17:23:36] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output native. Its full
 command responses are retained when debug logging is enabled.
-[11:04:19] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
-[11:04:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:19] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[11:04:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:19] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[11:04:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:19] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[11:04:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:19] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+[17:23:36] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+[17:23:36] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[17:23:36] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[17:23:36] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[17:23:36] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[17:23:36] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[17:23:36] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[17:23:36] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[17:23:36] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
 Last logical block address=4194304
 Logical block length=512 bytes
 Exposed capacity=2147484160 bytes
-[11:04:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:19] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[11:04:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:19] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[11:04:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:19] OK  Stage 2/2 complete.
+[17:23:36] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[17:23:36] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[17:23:36] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[17:23:36] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[17:23:36] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[17:23:36] OK  Stage 2/2 complete.
+
+Result
+------------
+Diagnostics collected; testing is still required
+  Target:    /dev/sdz | SIM-SED-LOCKED
+  Why:       ATA security is enabled and locked; no automatic unlock or erasure
+  Procedure: Diagnostic information only
+  Activity:  synthetic commands only; no real device accessed
+  Changes:   No host mutation attempted. unchanged / not established
+  Coverage:  0 unique bytes read; 0 written; 0 compared; 0 persisted
+  Full readback: not established
+  Still required: Initial identity and health evidence; Temporary ext4 creation
+                  and read-only check; Front sample write and comparison;
+                  Temporary GPT and scratch partition; One full logical read;
+                  Short internal self-test; Tail sample write and comparison;
+                  Required temporary metadata cleanup
+  Next:      Use the owning system's approved unlock process for this drive.
+             Return to DiskTest only after fresh identity and security checks;
+             DiskTest does not unlock it.
 
 Completed work
 --------------
@@ -142,7 +168,9 @@ Completed work
   Identity:  SIMULATED WORKSHOP SSD | SIM-SED-LOCKED
   Procedure: Diagnostic information only
   Steps:     2 complete / 2 planned | elapsed 0.0s
-  Native time: 0.0s active; 0.0s paused (including discovery commands)
+  Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
+               (including discovery). Firmware/device active time is not
+               measured by this sum.
   Temperature guard: off — temperatures recorded; no thermal pauses/stops
   Temperature: peak observed 32.0C across 2 readings; 0.0s cooling wait
   Still required: Initial identity and health evidence; Temporary ext4 creation
@@ -167,7 +195,7 @@ Other reported counters unchanged. Existing defects remain findings below.
 Stage results
 -------------
 2 stages completed; --output native shows individual stage timings.
-[11:04:19] NOTE  Limitation: ATA security is enabled and locked; no automatic
+[17:23:36] NOTE  Limitation: ATA security is enabled and locked; no automatic
                  unlock or erasure
   Work order: checked by operator; technical result and company acceptance
               remain distinct
@@ -175,12 +203,7 @@ Stage results
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
-
-Result
-------------
-  Target:    /dev/sdz | SIM-SED-LOCKED
-Diagnostics collected; testing is still required
-  Why:       ATA security is enabled and locked; no automatic unlock or erasure
+  Result:    Diagnostics collected; testing is still required
   Next:      Use the owning system's approved unlock process for this drive.
              Return to DiskTest only after fresh identity and security checks;
              DiskTest does not unlock it.

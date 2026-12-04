@@ -1,9 +1,9 @@
 DISKTEST EVIDENCE LOG
-Created: 2026-12-04 11:03:30 AEDT
+Created: 2026-12-04 17:22:48 AEDT
 Detail: debug
 Plain UTF-8; terminal controls are escaped. Native transfer progress uses separate lines instead of carriage-return rewrites. Buffered setup records follow in their original order.
 
-[11:03:30] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+[17:22:48] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
 
 --- stdout [SYNTHETIC] ---
 {
@@ -116,9 +116,9 @@ Plain UTF-8; terminal controls are escaped. Native transfer progress uses separa
     }
   }
 }
-[11:03:30] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-Command provenance: {"executable_identity": [], "finished_utc": "2026-12-04T00:03:30.524543+00:00", "reported_version": "", "requested_argv": ["smartctl", "--json=o", "-x", "/dev/sdz"], "resolved_executable": "", "simulated": true, "started_utc": "2026-12-04T00:03:30.523608+00:00", "version_state": "synthetic"}
+[17:22:48] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+Command provenance: {"command_id": "C3f3adb24b585bd15-000001", "executable_identity": [], "finished_monotonic": 24884.199941411, "finished_utc": "2026-12-04T06:22:48.691681+00:00", "reported_version": "", "requested_argv": ["smartctl", "--json=o", "-x", "/dev/sdz"], "resolved_executable": "", "simulated": true, "started_monotonic": 24884.199078387, "started_utc": "2026-12-04T06:22:48.690797+00:00", "target_context": {"binding": "observed-device", "controller": "", "diskseq": "7701", "epoch": "dd78cab24979e35452c7c2a7", "holders": [], "identity": ["SIM-SATA-HDD", "SIMULATED WORKSHOP HDD", "sim-wwn-sata-hdd", 2147484160, 512, 4096, "8:240", "7701", "", 0, null, null, [], []], "logical": 512, "major_minor": "8:240", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 4096, "protocol": "ata", "readonly": false, "sg": "/dev/sg77", "size": 2147484160, "sys_path": "/sys/devices/SYNTHETIC/0000:00:07.0/sdz"}, "version_state": "synthetic"}
 
-[2026-12-04 11:03:30 AEDT] LOG OPENED: /tmp/disktest-captures-ywjhw7e_/recovery-settings-declined/prior-session/previous.log.txt
+[2026-12-04 17:22:48 AEDT] LOG OPENED: /tmp/disktest-captures-gboqtzyv/recovery-settings-declined/prior-session/previous.log.txt
 
-[2026-12-04 11:03:30 AEDT] LOG CLOSED. Qualification outcome and limitations are reported above.
+[2026-12-04 17:22:48 AEDT] LOG CLOSED. Qualification outcome and limitations are reported above.

@@ -1,25 +1,25 @@
-  Target:    /dev/sdz | SIMULATED WORKSHOP SSD | SIM-SATA-SSD
-Erases existing partitions and data on this drive.
-Start this procedure [Yes / No (Enter)]: settings
+Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
+Start this procedure [Yes / No (Enter) / Options / Details / Change drive / Help
+/ Quit]:options
 
-Optional test settings
-----------------------
-TEST COVERAGE
-   1  Self-tests                   short
-   2  Verified sample size         1 GiB
-   3  Temporary partition          1 GiB
-   4  Full-read performance        engine auto; depth auto
+
+Options
+------------
+   1  Test coverage                tests, ranges and required work
+   2  Run behaviour                pauses, timing and investigation
+   3  Display and recording        screen, input and optional evidence file
+   a  Advanced                     individual steps and parameters
+   0  Back to Review               Enter
+Option group [Back (Enter) / 1 / 2 / 3 / Advanced]:1
+
+
+Options > Test coverage
+-----------------------
+   1  Self-tests                   short selected, long conditional
+   2  Verified sample size         1 GiB maximum per sample
+   3  Temporary partition          1 GiB maximum
+   4  Full-read performance        required read; engine auto; depth auto
    5  Final SSD discard            off
-   6  Individual steps             edit selections and parameters
-RUN CONTROLS
-   7  Pause after stages           off
-   8  Timing / deadlines           adjust waits and intervals
-   9  Automatic investigation      auto
-  10  Temperature safeguards       off
-OUTPUT
-  11  Display detail               normal
-  12  Log detail                   debug; logging off
-  13  Progress display             auto
-
-   0  Return to plan               Enter
-Setting [0]: 
+   6  Individual steps             selections and parameters
+   0  Back to Options              Enter
+Setting [Back (Enter) / 1 / 2 / 3 / 4 / 5 / 6]:

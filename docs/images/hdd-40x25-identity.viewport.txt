@@ -1,3 +1,4 @@
+Selected drive
 --------------
   Device:    /dev/sdz
   Model:     SIMULATED WORKSHOP HDD
@@ -21,5 +22,4 @@ erase is performed
 Check model and serial against the
 physical drive.
 Does this model and serial match your
-drive
-[Yes / No (Enter)]: 
+drive [Yes / No (Enter)]:

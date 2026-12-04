@@ -1,3 +1,7 @@
+                  cleanup
+  Next:      Ask the data/work-order owner how this encrypted layout must be
+             handled. Preserve it until that decision; the recorded read
+             coverage does not qualify the omitted write tests.
 
 Completed work
 --------------
@@ -5,7 +9,9 @@ Completed work
   Identity:  SIMULATED WORKSHOP SSD | SIM-ENCRYPTED-LAYOUT
   Procedure: SSD procedure - limited coverage
   Steps:     4 complete / 5 planned; 1 not needed | elapsed 0.1s
-  Native time: 0.0s active; 0.0s paused (including discovery commands)
+  Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
+               (including discovery). Firmware/device active time is not
+               measured by this sum.
   Temperature guard: off — temperatures recorded; no thermal pauses/stops
   Temperature: peak observed 32.0C across 6 readings; 0.0s cooling wait
   Still required: Temporary ext4 creation and read-only check; Front sample
@@ -37,13 +43,7 @@ NOT NEEDED long 0.0s Extended self-test if no full host pass completes
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
-
-Result
-------------
-  Target:    /dev/sdz | SIM-ENCRYPTED-LAYOUT
-Not qualified for release
-  Why:       Existing encryption-container metadata is preserved; only
-             nonmutating reads and diagnostics are permitted
+  Result:    Not qualified for release
   Next:      Ask the data/work-order owner how this encrypted layout must be
              handled. Preserve it until that decision; the recorded read
              coverage does not qualify the omitted write tests.

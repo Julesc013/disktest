@@ -1,28 +1,17 @@
-Security/encryption configuration: unreported; no unlock, key change or erase is
-performed
-Check model and serial against the physical drive.
-Does this model and serial match your drive [Yes / No (Enter)]: yes
-Use the carrier/label brand; Enter keeps the detected value.
-Brand/OEM on the physical label [SIMVENDOR]: 
-Save a log file [Yes / No (Enter)]: no
-File logging off; no saved recovery. Save the terminal buffer if needed.
-
-Procedure for this drive
-------------------------
-  Procedure: HDD procedure - one full zero write with persistence
-  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD
-Erases existing partitions and data on this drive.
   Preserve:  Sector format, PI and security/encryption configuration
-1. Initial identity and health evidence *
-2. Short internal self-test *
-3. Temporary GPT and scratch partition *
-4. Front sample write and comparison *
-5. Temporary ext4 creation and read-only check *
-6. Required temporary metadata cleanup *
-7. One full zero write with persistence *
-8. Extended self-test if no full host pass completes
-9. Final health, coverage and conclusion *
-* Required evidence. Listed steps are planned, not yet verified.
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+3. * Required: Temporary GPT and scratch partition
+4. * Required: Front sample write and comparison
+5. * Required: Temporary ext4 creation and read-only check
+6. * Required: Required temporary metadata cleanup
+7. * Required: One full zero write with persistence
+8. Conditional: Extended self-test if no full host pass completes
+    Only if no complete host pass was recorded; missing host checks remain
+    required.
+9. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
   Coverage:  Full zero write: 2 GiB (2,147,484,160 bytes); full readback off
 Written bytes count after persistence; a write is not read verification.
   Finish:    No recognized partition/filesystem signatures
@@ -35,16 +24,27 @@ Work-order check
   System:    This bench is allowed; SAN parts use their specified system.
   Coverage:  All QO tests included; unavailable/skipped checks remain
              outstanding.
-Are all these work-order checks complete [Yes / No (Enter)]: yes
+Are all these work-order checks complete [Yes / No (Enter)]:yes
+
 Work order confirmed for this procedure.
-Review: settings / edit / commands / plan / investigate / back
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
 Erases existing partitions and data on this drive.
-Start this procedure [Yes / No (Enter)]: ?
-Yes starts the displayed procedure, including any scoped changes above. No or
-Enter asks whether to quit, with No as the default. y/n are accepted. plan shows
-the full proposed procedure; commands shows exact commands; settings/edit
-changes the proposal; investigate rechecks supported evidence; exceptions
-reviews available scope; limited keeps the original scope when offered. back
-selects the device again. Missing required evidence still prevents PASS.
-Start this procedure [Yes / No (Enter)]: 
+Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
+Start this procedure [Yes / No (Enter) / Options / Details / Change drive / Help
+/ Quit]:?
+
+
+Review help
+------------
+Match the Target to the physical label and check the stated changes. Yes
+approves this exact displayed procedure once. No opens Quit, where No returns
+here. Options edits the proposal; Details explains its coverage and commands.
+Change drive closes this target's record before a new review.
+Type a displayed short label or full word, then Enter. Escape returns one level
+in a nested view and stays here at root Review. Missing required evidence never
+becomes PASS.
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
+Erases existing partitions and data on this drive.
+Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
+Start this procedure [Yes / No (Enter) / Options / Details / Change drive / Help
+/ Quit]:

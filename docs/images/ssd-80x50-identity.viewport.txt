@@ -1,10 +1,18 @@
 
-DISKTEST 0.8.5 | SIMULATION - no real device access
----------------------------------------------------
-2026-12-04 11:03:12 AEDT
+DISKTEST 0.9.0-rc.1 | SIMULATION - no real device access
+--------------------------------------------------------
+2026-12-04 17:22:16 AEDT
 SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
-Device (for example sda or nvme0n1) [/dev/sdz]: 
-[11:03:12] Checking identity, sector format, health and whether the drive is in
+
+Select the physical drive
+-------------------------
+This compact list is a snapshot. Match the physical label; the selected drive is
+checked again before approval.
+   1  /dev/sdz | 2 GiB             SIMULATED WORKSHOP SSD | sata
+      ID: SIM-SATA-SSD | SYNTHETIC; no physical device access
+Device (path, number, or filter TEXT) [/dev/sdz]:1
+
+[17:22:16] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -24,15 +32,7 @@ Selected drive
 Security/encryption configuration: unreported; no unlock, key change or erase is
 performed
 Check model and serial against the physical drive.
-Does this model and serial match your drive [Yes / No (Enter)]: 
-
-
-
-
-
-
-
-
+Does this model and serial match your drive [Yes / No (Enter)]:
 
 
 

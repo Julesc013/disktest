@@ -1,5 +1,5 @@
-Timing and diagnostic limits
-----------------------------
+Options > Run behaviour > Timing
+--------------------------------
    1  Workload deadline            auto
    2  Self-test wait               auto
    3  Self-test polling            30 s
@@ -7,12 +7,14 @@ Timing and diagnostic limits
    5  Target/use checks            15 s
    6  No-progress timeout          300 s
    7  Diagnostic retries           2
-   0  Return to settings           Enter
-Advanced setting [0]: 7
-Additional read-only diagnostic attempts [2]: 
+   0  Back to Options > Run behaviour  Enter
+Advanced setting [Back (Enter) / 1 / 2 / 3 / 4 / 5 / 6 / 7]:7
 
-Timing and diagnostic limits
-----------------------------
+Additional read-only diagnostic attempts [2]:
+
+
+Options > Run behaviour > Timing
+--------------------------------
    1  Workload deadline            auto
    2  Self-test wait               auto
    3  Self-test polling            30 s
@@ -20,31 +22,29 @@ Timing and diagnostic limits
    5  Target/use checks            15 s
    6  No-progress timeout          300 s
    7  Diagnostic retries           2
-   0  Return to settings           Enter
-Advanced setting [0]: 0
+   0  Back to Options > Run behaviour  Enter
+Advanced setting [Back (Enter) / 1 / 2 / 3 / 4 / 5 / 6 / 7]:0
 
-Optional test settings
-----------------------
-TEST COVERAGE
-   1  Self-tests                   short
-   2  Verified sample size         1 GiB
-   3  Temporary partition          1 GiB
-   4  Additional full reads        read off; compare off
-   6  Individual steps             edit selections and parameters
-RUN CONTROLS
-   7  Pause after stages           off
-   8  Timing / deadlines           adjust waits and intervals
-   9  Automatic investigation      auto
-  10  Temperature safeguards       off
-OUTPUT
-  11  Display detail               normal
-  12  Log detail                   debug; logging off
-  13  Progress display             auto
 
-   0  Return to plan               Enter
-Setting [0]: 9
-Read-only investigation after a failure [auto] (auto/ask/stop): 
-   9  Automatic investigation      auto
-0 / Enter Return to plan | menu Show settings
-Setting [0]: 10
-Temperature safeguards (off, auto, or Celsius) [off]: 
+Options > Run behaviour
+-----------------------
+   1  Pause after stages           off
+   2  Timing / deadlines           waits, polling and diagnostic limits
+   3  Automatic investigation      auto
+   4  Temperature safeguards       off
+   0  Back to Options              Enter
+Setting [Back (Enter) / 1 / 2 / 3 / 4]:3
+
+Read-only investigation after a failure [Auto (Enter) / Ask / Stop]:
+
+
+Options > Run behaviour
+-----------------------
+   1  Pause after stages           off
+   2  Timing / deadlines           waits, polling and diagnostic limits
+   3  Automatic investigation      auto
+   4  Temperature safeguards       off
+   0  Back to Options              Enter
+Setting [Back (Enter) / 1 / 2 / 3 / 4]:4
+
+Temperature safeguards (off, auto, or Celsius) [off]:

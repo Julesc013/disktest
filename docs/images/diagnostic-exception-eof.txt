@@ -1,12 +1,20 @@
 
-DISKTEST 0.8.5 | SIMULATION - no real device access
----------------------------------------------------
-2026-12-04 11:03:55 AEDT
+DISKTEST 0.9.0-rc.1 | SIMULATION - no real device access
+--------------------------------------------------------
+2026-12-04 17:23:12 AEDT
 SYNTHETIC: Synthetic SCSI health assessment unavailable; independent identity,
 geometry and current idle allow a full read, with scoped host-work exception
 available
-Device (for example sda or nvme0n1) [/dev/sdz]: 
-[11:03:55] Checking identity, sector format, health and whether the drive is in
+
+Select the physical drive
+-------------------------
+This compact list is a snapshot. Match the physical label; the selected drive is
+checked again before approval.
+   1  /dev/sdz | 2 GiB             SIMULATED WORKSHOP HDD | sas
+      ID: SIM-DIAGNOSTIC-GAP | SYNTHETIC; no physical device access
+Device (path, number, or filter TEXT) [/dev/sdz]:1
+
+[17:23:12] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -26,10 +34,13 @@ Selected drive
 Security/encryption configuration: unreported; no unlock, key change or erase is
 performed
 Check model and serial against the physical drive.
-Does this model and serial match your drive [Yes / No (Enter)]: yes
+Does this model and serial match your drive [Yes / No (Enter)]:yes
+
 Use the carrier/label brand; Enter keeps the detected value.
-Brand/OEM on the physical label [SIMVENDOR]: 
-Save a log file [Yes / No (Enter)]: no
+Brand/OEM on the physical label [SIMVENDOR]:
+
+Save a log file [Yes / No (Enter)]:no
+
 File logging off; no saved recovery. Save the terminal buffer if needed.
 
 Procedure for this drive
@@ -38,10 +49,11 @@ Procedure for this drive
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-DIAGNOSTIC-GAP
 No host data writes are planned.
   Preserve:  Sector format, PI and security/encryption configuration
-1. Initial identity and health evidence *
-2. One full logical read
-3. Final health, coverage and conclusion *
-* Required evidence. Listed steps are planned, not yet verified.
+1. * Required: Initial identity and health evidence
+2. Optional: One full logical read
+3. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
 Required steps not available: Short internal self-test; Temporary GPT and
 scratch partition; Front sample write and comparison; Temporary ext4 creation
 and read-only check; Required temporary metadata cleanup; One full zero write
@@ -59,9 +71,9 @@ Work-order check
   System:    This bench is allowed; SAN parts use their specified system.
   Coverage:  All QO tests included; unavailable/skipped checks remain
              outstanding.
-Are all these work-order checks complete [Yes / No (Enter)]: yes
+Are all these work-order checks complete [Yes / No (Enter)]:yes
+
 Work order confirmed for this procedure.
-Review: settings / edit / commands / plan / investigate / back
 
 Scoped continuation
 -------------------
@@ -74,7 +86,10 @@ Scoped continuation
   Target:    /dev/sdz | SIM-DIAGNOSTIC-GAP
   Data:      Erases existing partitions and data on this drive.
 limited: keep original scope | ? help
-Continue with these changes [Yes / No (Enter)]: 
+Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
+Continue with these changes [Yes / No (Enter) / Options / Details / Change drive
+/ Help / Quit / Limited]:
+
 Result
 ------------
 Not started — session closed

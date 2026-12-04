@@ -11,8 +11,12 @@ support as a target, desirable Windows 7, Intel macOS and BSD feasibility. Read
 [the follow-up entry point](0.9.0/rc3/followup/README.md),
 [decisions](0.9.0/rc3/followup/DECISIONS.md),
 [active plan](0.9.0/rc3/followup/PLAN.md) and
-[fresh-chat handoff](0.9.0/rc3/followup/HANDOFF.md). Report/design/plan integration
-is complete; final documentation/source checks are pending in this checkpoint.
+[fresh-chat handoff](0.9.0/rc3/followup/HANDOFF.md). Report/design/plan and independent
+documentation/source checks are complete; the
+[receipt](0.9.0/rc3/followup/VALIDATION.json) records their exact scope/hashes.
+The known report-integration remote commit is
+`e254676b0b76d236ef9315340a68b646c4cafe79`; this final checkpoint follows it.
+Inspect actual local/remote HEAD and status when resuming.
 No runtime port or refactor has begun. The follow-up supersedes old output names,
 retention/build assumptions and ordering, while original measured evidence stays
 unchanged. The next development action is **F00/F01**: new contract/proof decisions

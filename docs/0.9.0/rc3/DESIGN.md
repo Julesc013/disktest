@@ -259,8 +259,10 @@ clarifies the boundary. A `BaseException` cleanup guard may be necessary to
 contain a worker during `KeyboardInterrupt` or `SystemExit`; it must preserve the
 control signal and original failure rather than convert everything into success.
 
-Internal error records retain exception class, bounded message, explicit cause
-chain and bounded traceback/source location, plus command and phase context.
+Internal error records retain exception class, explicit cause chain, message and
+traceback/source location, plus command and phase context. Bounds apply to each
+record and final summary; preserve observed details through linked/chunked records
+or explicitly identify diagnostic incompleteness, never silently truncate history.
 Do not dump locals, environment variables or arbitrary object representations.
 Use an aggregate result compatible with the baseline selected under follow-up
 FD09. Do not raise the runtime requirement merely to retain secondary errors.

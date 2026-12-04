@@ -1,8 +1,8 @@
 # RC3 follow-up: breaking changes, output contracts and platform support
 
-Started 5 December 2026 AEDT. **Status: report/design/plan integrated; final
-document/source validation pending; no runtime implementation or new platform
-qualification.** This package extends
+Started 5 December 2026 AEDT. **Status: report/design/plan and independent
+documentation/source validation complete; no runtime implementation or new
+platform qualification.** This package extends
 the [first RC3 review](../README.md) at the owner's request.
 
 ## Latest user direction
@@ -46,6 +46,8 @@ target identity, ownership, process custody or persistence works on another OS.
    test/qualification and commit boundaries.
 4. [HANDOFF.md](HANDOFF.md): fresh-chat entry, immutable source, preserved owner
    direction, remaining gates and concrete next action.
+5. [VALIDATION.json](VALIDATION.json): documentation/source checks, scope limits
+   and hashes of the validated documents.
 
 ## Specialist evidence and design
 

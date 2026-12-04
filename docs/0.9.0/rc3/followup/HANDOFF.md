@@ -1,7 +1,7 @@
 # Fresh-chat handoff: RC3 breaking-change and platform programme
 
-**Updated:** 5 December 2026 AEDT. **Stage:** report/design/plan integrated;
-documentation/source validation is the remaining checkpoint task in this draft.
+**Updated:** 5 December 2026 AEDT. **Stage:** report/design/plan and independent
+documentation/source validation complete; committed dev handoff.
 RC3 runtime work has not started. The next development session starts F00/F01.
 
 ## 1. Read these first
@@ -29,12 +29,14 @@ Targeted old design/plan/gate sections point to the new contracts.
   `d5c17f4808f18046898ec85e9ff272b1c9ae4c04`.
 - Specialist-research remote commit:
   `3bd251187c1edf444b1966dbd579354d504b90f8`.
+- Consolidated report/design/plan remote commit:
+  `e254676b0b76d236ef9315340a68b646c4cafe79`.
 - Runtime remains published RC2 source:
   `78ca6ece36e40464babc7e9bd76958fb7a380866`, version `0.9.0-rc.2`.
 - Runtime SHA-256:
   `13d0681c807627d29d5c6b451ff1ba04b4b43f02c069164e7301db27922b4feb`.
 
-The integration/final-validation commits follow those known commits. A file
+The final-validation checkpoint follows those known commits. A file
 cannot record its own eventual commit hash: inspect actual local/remote HEAD,
 status and log before continuing. Preserve intervening work. Prior chat summaries
 and local preparation commits are not a substitute for the remote ref/tree.
@@ -118,9 +120,13 @@ records out of public fixtures and preserve Adaptive LSBLK independently.
 Three specialist source/primary-document reviews and independent cross-review
 were completed. Integration incorporated raw-capture/cleanup coverage, slow
 display sinks, positive log-backing separation, bootstrap overflow, conditional
-mode invariance, shared-code Win7 constraints, Windows dependency ordering and
-privilege-entry tests. Final automated document/source checks are pending in
-this draft and will be recorded before the checkpoint is closed.
+mode invariance, shared-code Win7 constraints, Windows dependency ordering,
+privilege-entry tests and complete failure history with bounded records.
+Final checks passed for local links/anchors, immutable source references/ranges,
+the allowed documentation-only change surface, unchanged runtime hash and
+whitespace. The [validation receipt](VALIDATION.json) records exact counts and
+document hashes. The containing commit is synchronized and its tree verified
+against dev before the handoff is reported; inspect live refs on resumption.
 
 No new runtime test run, physical disk operation, native Windows/macOS/BSD port
 execution, new benchmark, image regeneration or candidate publication occurred.

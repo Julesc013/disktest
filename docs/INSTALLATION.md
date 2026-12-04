@@ -1,0 +1,88 @@
+# Install DiskTest and Adaptive LSBLK
+
+The installer offers independent DiskTest and Adaptive LSBLK actions. Its default is a read-only preview. Review the selected prefix, interpreter, owned files, external provider and startup-file edits before adding `--apply`. Installation does not select a drive or approve a test.
+
+## Local installation
+
+From an extracted DiskTest release or source checkout:
+
+```sh
+python3 -I -S install.py --scope user
+python3 -I -S install.py --scope user --apply
+```
+
+The user prefix defaults to `~/.local`. Add its `bin` directory to your chosen shell's PATH if it is not already present. A custom Scripts directory is explicit:
+
+```sh
+python3 -I -S install.py --scope custom --prefix "$HOME/Scripts/disktools"
+```
+
+Portable installation uses `--scope portable --prefix /chosen/disktools`. Executable entry points derive their product files relative to `bin`, so the complete prefix can move on the same host. The selected absolute Python interpreter must remain available; choose a new interpreter by reinstalling on another host. Optional startup hooks use the selected absolute prefix, so explicitly reactivate them after relocation. Portable use with no shell hooks needs no startup-file edit.
+
+System installation uses an explicitly elevated invocation and defaults to `/usr/local`. The installer verifies administrator-controlled destination/interpreter paths. It adds no setuid helper, sudoers entry, package manager or startup updater. An already elevated DiskTest launcher skips user inventory providers. Use a trusted administrator-managed installation for elevated launch.
+
+Existing unrelated files at managed destinations are conflicts, even if their bytes happen to match. Choose another prefix or deliberately resolve the conflict yourself. A symlink destination is refused; select its explicit real path. Existing managed files with changed bytes or permissions are preserved and reported. Updating does not silently overwrite local edits.
+
+## Reuse an inventory provider
+
+```sh
+python3 -I -S install.py --provider /absolute/path/to/existing/lsblk-auto
+```
+
+This records an external reference. It does not replace the provider, change its config, require a particular version, take its shell alias or acquire ownership of its files. An omitted provider option retains a previously selected external provider. `--native-inventory` deliberately selects the native fallback instead. `--no-inventory` disables automatic listing in both the executable and generated DiskTest hook; `disktest-inventory` remains the separate explicit interactive action.
+
+Bare interactive `disktest` normally lists inventory once. Argument-bearing calls and redirected input/output skip automatic inventory. Engine arguments, stdin and exit status retain their original meanings. The table is advisory: the engine independently discovers and validates a target. Listing failure can use the bounded native/sysfs fallback; cancellation or unresolved provider activity does not become permission to begin testing.
+
+## Install the independent companion
+
+The standalone DiskTest ZIP does not embed the optional renderer. Select the authentic original companion archive separately:
+
+```sh
+python3 -I -S install.py --product lsblk-auto --lsblk-package /downloads/lsblk-auto-2.0.zip
+python3 -I -S install.py --product both --lsblk-package /downloads/lsblk-auto-2.0.zip
+```
+
+Add `--apply` only to perform the displayed installation. The companion distribution is **2.0.0**, containing unchanged runtime **2.0**. The original ZIP and its 30 members are preserved exactly in a dedicated original directory. Installer support and ownership metadata remain outside that directory. Native `--version` retains the original native lsblk behavior; `--auto-help` displays the adaptive wrapper's help.
+
+DiskTest installation, update, rollback or uninstall never updates or removes Adaptive LSBLK. Each product has its own manifest, entry point and support files. The shared lock/journal coordinates changes; it is not a dependency on an optional renderer. No selected companion action changes its original argument/config precedence, column layout, width behavior, native passthrough or live mode.
+
+## Select shell activation
+
+Each product can activate in Bash, Zsh, both or neither:
+
+```sh
+python3 -I -S install.py --disktest-shell both
+python3 -I -S install.py --product lsblk-auto --lsblk-package /downloads/lsblk-auto-2.0.zip --lsblk-auto-shell zsh
+```
+
+The options are independent. Omission preserves previously recorded activation; a new installation defaults to none. Explicit `none` removes that product's unchanged managed blocks. `--bashrc` and `--zshrc` select exact startup/profile files; the default Zsh path respects `ZDOTDIR`. For a terminal-specific profile, select that profile's file explicitly. The installer does not infer a terminal emulator or edit unrelated login files. Source the selected file in the current shell, or open a shell that reads it. A Bash login shell must explicitly source the chosen interactive file if that is your existing login convention.
+
+Existing unmanaged aliases/functions retain precedence. A managed function can reload without taking an unrelated function. DiskTest's optional bare-interactive hook uses the current shell's deliberately selected `lsblk` alias/function, including changes made after the hook was loaded. It runs in an isolated shell subprocess under the user's identity. The launcher establishes custody before releasing that subprocess to run. It does not serialize arbitrary functions, source another startup file, evaluate interpolated paths/arguments, or elevate the provider. The only evaluation is the fixed literal command name needed to resolve a current-shell alias at call time. Unknown local provider activity blocks the next route. Work sent to an unrelated service or another host is outside this local-child contract.
+
+The unchanged companion README retains its original standalone manual alias example. For this integrated workflow, the reuse-first and per-product activation rules above govern setup; no existing alias is overwritten automatically.
+
+## Recover, roll back or uninstall
+
+The installer stages and hashes a complete product version before activating its entry points. Replacements are individually atomic. A journal and saved prior bytes support recovery across the multi-file sequence; this is not a universal atomic transaction. The prefix lock rejects concurrent installers. Each destination is checked again before replacement.
+
+```sh
+python3 -I -S install.py recover --prefix /chosen/disktools
+python3 -I -S install.py recover --prefix /chosen/disktools --apply
+python3 -I -S install.py rollback --prefix /chosen/disktools --transaction RECORDED-ID --apply
+python3 -I -S install.py uninstall --product disktest --prefix /chosen/disktools
+```
+
+The apply result prints its transaction identifier. Recovery finalizes a completed journal or restores an interrupted change. Explicit rollback restores only files whose current bytes still match that transaction's installed result. Later edits become recorded conflicts and remain intact, with backups/journal retained for review. Resolve the named conflict before retrying recovery. An old rollback cannot clear a different pending transaction or undo the independently installed other product.
+
+Uninstall removes only the selected product's unchanged owned files and unchanged managed shell blocks. Other startup text, external providers/config and unrelated files remain. Empty directories and small transaction/lock records may remain; the installer performs no blanket directory deletion. An active recovery record must be resolved before another installation.
+
+## Exact optional download
+
+Offline/local input is the default. Explicit acquisition uses a product tag and exact asset, never the repository-wide latest endpoint:
+
+```sh
+python3 -I -S install.py --download-tag v0.9.0 --expected-sha256 SELECTED-ARCHIVE-SHA256
+python3 -I -S install.py --product lsblk-auto --download-tag adaptive-lsblk-v2.0.0
+```
+
+These examples select identities; they do not assert that a particular release has already been published. A prerelease tag also needs explicit `--allow-prerelease`. Drafts, missing/ambiguous assets, wrong versions and hash mismatches are refused. Network acquisition completes before destination changes. An unavailable release/network leaves the working installation intact. SHA-256 verifies bytes against the selected expected identity; an unsigned checksum is not signature authentication. Nothing is downloaded or updated at normal tool startup.

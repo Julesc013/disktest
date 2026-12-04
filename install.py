@@ -11,15 +11,20 @@ from dataclasses import dataclass
 import fcntl
 import hashlib
 import json
+import io
 import os
+import re
 from pathlib import Path, PurePosixPath
 import shlex
 import shutil
 import stat
+import subprocess
 import sys
 import tempfile
 import time
 import uuid
+import urllib.error
+import urllib.request
 import zipfile
 
 
@@ -281,3 +286,504 @@ class Transaction:
                 active.unlink()
             return {"status": "rolled-back", "transaction": transaction_id, "conflicts": []}
         return self.restore(directory, journal)
+
+
+def safe_members(raw):
+    """Inspect every member before returning bytes; never extract paths blindly."""
+    result = {}
+    seen = set()
+    total = 0
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        for item in archive.infolist():
+            name = item.filename
+            path = PurePosixPath(name)
+            mode = (item.external_attr >> 16) & 0xffff
+            if (not name or "\\" in name or "\0" in name or path.is_absolute() or
+                    ".." in path.parts or str(path) != name.rstrip("/") or
+                    stat.S_ISLNK(mode) or name in seen or item.flag_bits & 1):
+                raise InstallError("Unsafe or duplicate archive member: " + name)
+            seen.add(name)
+            if item.is_dir():
+                continue
+            total += item.file_size
+            if item.file_size > MAX_FILE or total > 128 * 1024 * 1024 or len(result) >= 4096:
+                raise InstallError("Archive exceeds supported bounds")
+            if stat.S_IFMT(mode) not in (0, stat.S_IFREG):
+                raise InstallError("Archive member is not a regular file: " + name)
+            result[name] = archive.read(item)
+    return result
+
+
+def companion_files(path):
+    raw = read_file(path)
+    if digest(raw) != COMPANION_SHA256:
+        raise InstallError("Companion archive differs from the frozen 2.0 distribution")
+    members = safe_members(raw)
+    if len(members) != 30 or digest(members.get("lsblk-auto.py", b"")) != COMPANION_RUNTIME_SHA256:
+        raise InstallError("Companion member identity is inconsistent")
+    return raw, members
+
+
+def runtime_version(data):
+    try:
+        tree = ast.parse(data.decode("utf-8"))
+        versions = [node.value.value for node in tree.body if isinstance(node, ast.Assign)
+                    and any(isinstance(target, ast.Name) and target.id == "VERSION" for target in node.targets)
+                    and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str)]
+    except (UnicodeError, SyntaxError) as error:
+        raise InstallError("Cannot inspect the selected DiskTest runtime") from error
+    if len(versions) != 1 or any(c not in "0123456789.abcr-" for c in versions[0]) or not versions[0]:
+        raise InstallError("Selected runtime has no unambiguous supported version")
+    return versions[0]
+
+
+def interpreter_path(value):
+    path = Path(shutil.which(value) or value).resolve(strict=True)
+    if not path.is_file() or not os.access(str(path), os.X_OK):
+        raise InstallError("Selected Python interpreter is unavailable")
+    checked_path(path)
+    try:
+        result = subprocess.run([str(path), "-I", "-S", "-c", "import json,sys; print(json.dumps(list(sys.version_info[:2])))"],
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=5, check=True)
+        version = json.loads(result.stdout)
+    except (subprocess.SubprocessError, ValueError, OSError) as error:
+        raise InstallError("Selected interpreter did not verify as isolated Python") from error
+    if not isinstance(version, list) or len(version) != 2 or version < [3, 8]:
+        raise InstallError("Python 3.8 or newer is required")
+    return str(path)
+
+
+def executable_wrapper(relative_script, interpreter, launch_config=None, inventory=False):
+    head = """#!/bin/sh
+# Managed entry point. Prefix-relative paths permit relocation on this host.
+case "$0" in /*) disktools_entry=$0 ;; *) disktools_entry=$PWD/$0 ;; esac
+disktools_bin=$(CDPATH= cd -- "${disktools_entry%/*}" && pwd -P) || exit 125
+"""
+    command = "exec " + shlex.quote(interpreter) + " -I -S \"$disktools_bin/../" + relative_script + "\""
+    if launch_config is not None:
+        command += " --config \"$disktools_bin/../" + launch_config + "\""
+        if inventory:
+            command += " --inventory"
+        command += " --"
+    return (head + command + ' "$@"\n').encode("utf-8")
+
+
+def managed_markers(product):
+    return ("# >>> disktools:" + product + ":v1 >>>\n",
+            "# <<< disktools:" + product + ":v1 <<<\n")
+
+
+def replace_block(data, product, content, expected=None):
+    start, end = (value.encode("utf-8") for value in managed_markers(product))
+    if data.count(start) > 1 or data.count(end) > 1 or data.count(start) != data.count(end):
+        raise InstallError("Ambiguous managed shell block for " + product)
+    if start in data:
+        left, right = data.index(start), data.index(end) + len(end)
+        if right < left:
+            raise InstallError("Invalid managed shell block order")
+        block = data[left:right]
+        if expected is None or digest(block) != expected:
+            raise InstallError("Shell block is unowned or locally changed: " + product)
+        return data[:left] + (content or b"") + data[right:]
+    if expected is not None:
+        raise InstallError("Previously managed shell block is missing: " + product)
+    if content is None:
+        return data
+    return data + (b"" if not data or data.endswith(b"\n") else b"\n") + content
+
+
+class Planner:
+    """Hash-owned independent products; planning itself writes no files."""
+    def __init__(self, prefix):
+        self.prefix = checked_path(prefix)
+        self.actions = []
+        self.manifests = {}
+        self.external = []
+        self._startup = {}
+
+    def manifest_path(self, product):
+        return self.prefix / "share/disktools" / (product + ".json")
+
+    def load(self, product):
+        if product in self.manifests:
+            return self.manifests[product]
+        raw = read_file(checked_path(self.manifest_path(product)), missing=True)
+        value = {"schema": SCHEMA, "product": product, "files": {}, "shell_blocks": []} if raw is None else json.loads(raw)
+        if (value.get("schema") != SCHEMA or value.get("product") != product or
+                not isinstance(value.get("files"), dict) or not isinstance(value.get("shell_blocks"), list)):
+            raise InstallError("Unsupported ownership manifest for " + product)
+        for name, record in value["files"].items():
+            path = PurePosixPath(name)
+            allowed = ("bin/disktest", "bin/disktest-inventory") if product == "disktest" else ("bin/lsblk-auto",)
+            if (path.is_absolute() or ".." in path.parts or str(path) != name or
+                    not (name in allowed or name.startswith("share/" + product + "/")) or
+                    not isinstance(record, dict) or not isinstance(record.get("sha256"), str)):
+                raise InstallError("Invalid product-owned path in manifest")
+        self.manifests[product] = value
+        return value
+
+    def verify_owned(self, product):
+        for name, record in self.load(product)["files"].items():
+            path = checked_path(self.prefix / name)
+            if file_hash(path) != record["sha256"]:
+                raise InstallError("Owned file is missing or locally modified; preserved: " + str(path))
+            if stat.S_IMODE(path.stat().st_mode) != record["mode"]:
+                raise InstallError("Owned file permissions changed; preserved: " + str(path))
+
+    def add(self, product, name, data, mode, purpose, files):
+        path = checked_path(self.prefix / name)
+        before = file_hash(path)
+        previous = self.load(product)["files"].get(name)
+        if before is not None and previous is None:
+            raise InstallError("Existing file is externally owned; choose another prefix: " + str(path))
+        if previous is not None and before != previous["sha256"]:
+            raise InstallError("Locally changed managed file is preserved: " + str(path))
+        self.actions.append(Action(path, data, mode, before, product, purpose))
+        files[name] = {"sha256": digest(data), "mode": mode, "purpose": purpose}
+
+    def finish_manifest(self, product, version, files, blocks, details):
+        value = dict(schema=SCHEMA, product=product, version=version, files=files,
+                     shell_blocks=blocks, **details)
+        path = checked_path(self.manifest_path(product))
+        self.actions.append(Action(path, json_bytes(value), 0o600, file_hash(path), product, "ownership manifest"))
+
+    def install_disktest(self, source, interpreter, provider=None, inventory=None, shell_files=()):
+        product = "disktest"
+        self.verify_owned(product)
+        source = Path(source)
+        runtime = read_file(source / "disktest.py")
+        launcher = read_file(source / "tools/disktest_launcher.py")
+        installer = read_file(Path(__file__))
+        version = runtime_version(runtime)
+        selected = None
+        previous = self.load(product)
+        if inventory is None:
+            inventory = previous.get("inventory", True)
+        if provider is None and (previous.get("provider") or {}).get("ownership") == "external":
+            provider = previous["provider"]["argv"][0]
+        if provider == "":
+            pass
+        elif provider is not None:
+            provider = Path(provider).expanduser().absolute()
+            if not provider.is_file() or not os.access(str(provider), os.X_OK):
+                raise InstallError("Explicit external inventory provider is unavailable")
+            selected = {"argv": [str(provider)], "ownership": "external"}
+            self.external.append({"product": product, "kind": "inventory provider", "path": str(provider),
+                                  "observed_sha256": file_hash(provider), "ownership": "external"})
+        elif self.manifest_path("lsblk-auto").is_file() or any(action.product == "lsblk-auto" for action in self.actions):
+            # Reference the independently managed entry point without altering it.
+            selected = {"argv": ["../../../../bin/lsblk-auto"], "ownership": "managed"}
+            self.external.append({"product": product, "kind": "independent managed provider", "path": "bin/lsblk-auto",
+                                  "ownership": "lsblk-auto product"})
+        config = json_bytes({"schema": 1, "engine": "disktest.py", "interpreter": interpreter,
+                             "inventory": bool(inventory), "inventory_seconds": 10.0, "provider": selected})
+        identity = digest(runtime + launcher + installer + config)[:16]
+        base = "share/disktest/versions/" + version + "-" + identity
+        files = dict(self.load(product)["files"])
+        for name, data, mode in (("disktest.py", runtime, 0o644), ("launcher.py", launcher, 0o644),
+                                 ("launcher.json", config, 0o644), ("install.py", installer, 0o644)):
+            self.add(product, base + "/" + name, data, mode, "staged complete version", files)
+        blocks = self.plan_shell(product, shell_files, base, interpreter, inventory=bool(inventory))
+        for entry, listing in (("disktest", False), ("disktest-inventory", True)):
+            self.add(product, "bin/" + entry, executable_wrapper(base + "/launcher.py", interpreter,
+                     base + "/launcher.json", listing), 0o755, "activate complete version", files)
+        self.finish_manifest(product, version, files, blocks,
+                             {"active_version_directory": base, "interpreter": interpreter,
+                              "provider": selected, "configuration_sources": [base + "/launcher.json"],
+                              "runtime_sha256": digest(runtime), "inventory": bool(inventory)})
+
+    def install_companion(self, package, interpreter, shell_files=()):
+        product = "lsblk-auto"
+        self.verify_owned(product)
+        archive, members = companion_files(package)
+        base = "share/lsblk-auto/versions/2.0.0-" + COMPANION_SHA256[:16]
+        files = dict(self.load(product)["files"])
+        for name, data in sorted(members.items()):
+            self.add(product, base + "/original/" + name, data, 0o644, "unchanged original member", files)
+        self.add(product, base + "/lsblk-auto-2.0.zip", archive, 0o644, "unchanged original archive", files)
+        # Installer support is outside the frozen original member directory.
+        support = "share/lsblk-auto/support/" + digest(read_file(Path(__file__)))[:16] + "/install.py"
+        self.add(product, support, read_file(Path(__file__)), 0o644, "independent installer support", files)
+        blocks = self.plan_shell(product, shell_files, base, interpreter)
+        self.add(product, "bin/lsblk-auto", executable_wrapper(base + "/original/lsblk-auto.py", interpreter),
+                 0o755, "activate unchanged renderer", files)
+        self.finish_manifest(product, "2.0.0", files, blocks,
+                             {"runtime_version": "2.0", "archive_sha256": COMPANION_SHA256,
+                              "active_version_directory": base, "interpreter": interpreter,
+                              "configuration_sources": ["explicit arguments", "LSBLK_AUTO_CONFIG", "original XDG/default rules"],
+                              "runtime_sha256": COMPANION_RUNTIME_SHA256})
+
+    def plan_shell(self, product, shell_files, base, interpreter, inventory=True):
+        old = {item["path"]: item for item in self.load(product)["shell_blocks"]}
+        blocks = []
+        selected = {str(checked_path(path)): shell for shell, path in shell_files}
+        for name in sorted(set(old) | set(selected)):
+            path = checked_path(name)
+            raw = self._startup.get(name, read_file(path, missing=True) or b"")
+            expected = old.get(name, {}).get("sha256")
+            content = shell_block(product, self.prefix, base, interpreter, inventory) if name in selected else None
+            updated = replace_block(raw, product, content, expected)
+            self._startup[name] = updated
+            # Coalesce edits when both selected products share one startup file.
+            prior = next((action for action in self.actions if action.path == path), None)
+            if prior is not None:
+                prior.data = updated
+                prior.product = "disktest,lsblk-auto"
+            else:
+                mode = stat.S_IMODE(path.stat().st_mode) if path.exists() else 0o600
+                self.actions.append(Action(path, updated, mode, file_hash(path), product, "explicit shell activation"))
+            if content is not None:
+                blocks.append({"path": name, "shell": selected[name], "sha256": digest(content)})
+        return blocks
+
+    def uninstall(self, product):
+        value = self.load(product)
+        if not self.manifest_path(product).exists():
+            raise InstallError("No managed installation for " + product)
+        self.verify_owned(product)
+        self.plan_shell(product, (), "", "")
+        # Deactivate first; then remove only exact files owned by this product.
+        for name in sorted(value["files"], key=lambda name: (not name.startswith("bin/"), name)):
+            record = value["files"][name]
+            self.actions.append(Action(checked_path(self.prefix / name), None, record["mode"],
+                                       record["sha256"], product, "remove unchanged owned file"))
+        path = self.manifest_path(product)
+        self.actions.append(Action(path, None, 0o600, file_hash(path), product, "remove ownership manifest"))
+
+
+def shell_block(product, prefix, base, interpreter, inventory=True):
+    """Emit literal reviewed shell syntax; no data becomes evaluated shell code."""
+    start, end = managed_markers(product)
+    command = "disktest" if product == "disktest" else "lsblk"
+    entry = shlex.quote(str(prefix / "bin" / ("disktest" if product == "disktest" else "lsblk-auto")))
+    if product == "lsblk-auto" or not inventory:
+        body = "      command " + entry + ' "$@"\n'
+    else:
+        launch = shlex.quote(str(prefix / base / "launcher.py"))
+        config = shlex.quote(str(prefix / base / "launcher.json"))
+        python = shlex.quote(interpreter)
+        body = """      (
+        if [ "$#" -ne 0 ] || [ ! -t 0 ] || [ ! -t 1 ] || [ "${EUID:-$(id -u)}" -eq 0 ]; then
+          exec @ENTRY@ "$@"
+        fi
+        # Isolated shell state preserves the deliberately selected current lsblk.
+        # The child is gated until the executable owns its process ancestry.
+        umask 077
+        disktools_gate_dir=$(mktemp -d "${TMPDIR:-/tmp}/disktools-inventory.XXXXXXXX") || exit 125
+        disktools_gate=$disktools_gate_dir/ready
+        mkfifo "$disktools_gate" || { rmdir "$disktools_gate_dir"; exit 125; }
+        disktools_child=
+        trap 'if [ -n "$disktools_child" ]; then kill "$disktools_child" 2>/dev/null; wait "$disktools_child" 2>/dev/null; fi; rm -f -- "$disktools_gate"; rmdir -- "$disktools_gate_dir" 2>/dev/null' EXIT
+        trap 'exit 130' INT
+        trap 'exit 143' TERM
+        trap 'exit 129' HUP
+        (
+          IFS= read -r disktools_token < "$disktools_gate" || exit 125
+          [ "$disktools_token" = go ] || exit 125
+          export DISKTEST_LAUNCH_DEPTH=1
+          # Fixed literal only: no pathname, argument or user data is evaluated.
+          eval 'lsblk' < /dev/null
+        ) &
+        disktools_child=$!
+        exec @PYTHON@ -I -S @LAUNCH@ --config @CONFIG@ --adopt-provider "$disktools_child" --gate "$disktools_gate" --
+      )
+"""
+        replacements = {"ENTRY": entry, "PYTHON": python, "LAUNCH": launch, "CONFIG": config}
+        body = re.sub(r"@(ENTRY|PYTHON|LAUNCH|CONFIG)@", lambda match: replacements[match.group(1)], body)
+    return (start + "# Existing unmanaged aliases/functions retain precedence. Reloads replace only this managed function.\n" +
+            "if ! alias " + command + " >/dev/null 2>&1; then\n" +
+            '  case "$(typeset -f ' + command + ' 2>/dev/null)" in\n' +
+            '    ""|*"local __disktools_managed_09="*)\n' +
+            "    function " + command + " {\n" +
+            "      local __disktools_managed_09=" + product + "\n" + body +
+            "    }\n    ;;\n  esac\nfi\n" + end).encode("utf-8")
+
+
+def release_asset(product, tag, expected_sha256, allow_prerelease=False, opener=None):
+    """Acquire one exact product asset; never consult repository-wide latest."""
+    opener = opener or urllib.request.urlopen
+    if product == "disktest":
+        if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?", tag):
+            raise InstallError("DiskTest download requires an exact vMAJOR.MINOR.PATCH tag")
+        asset_name = "DiskTest-" + tag[1:] + "-python.zip"
+    elif product == "lsblk-auto" and tag == "adaptive-lsblk-v2.0.0":
+        asset_name = "lsblk-auto-2.0.zip"
+        expected_sha256 = expected_sha256 or COMPANION_SHA256
+    else:
+        raise InstallError("Unsupported product tag")
+    if not isinstance(expected_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_sha256):
+        raise InstallError("Exact download requires a separately selected expected SHA-256")
+    def fetch(url, limit):
+        request = urllib.request.Request(url, headers={"User-Agent": "DiskTools-explicit-installer/1",
+                                                       "Accept": "application/vnd.github+json"})
+        with opener(request, timeout=30) as response:
+            data = response.read(limit + 1)
+        if len(data) > limit:
+            raise InstallError("Download exceeds supported bounds")
+        return data
+    base = "https://api.github.com/repos/Julesc013/disktest/releases/tags/"
+    release = json.loads(fetch(base + tag, 1024 * 1024))
+    if (release.get("tag_name") != tag or release.get("draft") or
+            release.get("prerelease") and not allow_prerelease):
+        raise InstallError("Selected release is mismatched, draft or unapproved prerelease")
+    assets = [asset for asset in release.get("assets", []) if asset.get("name") == asset_name]
+    expected_url = "https://github.com/Julesc013/disktest/releases/download/" + tag + "/" + asset_name
+    if len(assets) != 1 or assets[0].get("browser_download_url") != expected_url:
+        raise InstallError("Exact product asset is missing or ambiguous")
+    raw = fetch(expected_url, MAX_FILE)
+    if digest(raw) != expected_sha256 or len(raw) != assets[0].get("size"):
+        raise InstallError("Downloaded asset differs from the selected identity")
+    return raw
+
+
+def unpack_disktest(raw, destination, expected_version=None):
+    members = safe_members(raw)
+    roots = {PurePosixPath(name).parts[0] for name in members}
+    if len(roots) != 1:
+        raise InstallError("DiskTest package must contain one product root")
+    top = roots.pop()
+    prefix = top + "/"
+    files = {name[len(prefix):]: data for name, data in members.items() if name.startswith(prefix)}
+    if "RELEASE_MANIFEST.json" not in files or "SHA256SUMS" not in files:
+        raise InstallError("DiskTest package has no release identity manifest")
+    manifest = json.loads(files["RELEASE_MANIFEST.json"])
+    if manifest.get("schema") != 1 or not isinstance(manifest.get("files"), list):
+        raise InstallError("Unsupported DiskTest release manifest")
+    version = runtime_version(files.get("disktest.py", b""))
+    if (manifest.get("version") != version or top != "DiskTest-" + version + "-python" or
+            expected_version is not None and version != expected_version):
+        raise InstallError("Package and selected runtime versions disagree")
+    records = {item["path"]: item for item in manifest["files"]}
+    if len(records) != len(manifest["files"]) or set(files) != set(records) | {"RELEASE_MANIFEST.json", "SHA256SUMS"}:
+        raise InstallError("Package members do not exactly match its manifest")
+    for name, record in records.items():
+        if (record.get("sha256") != digest(files[name]) or record.get("bytes") != len(files[name]) or
+                record.get("mode") not in ("100644", "100755")):
+            raise InstallError("Package member identity differs: " + name)
+    if manifest.get("runtime_sha256") != digest(files["disktest.py"]):
+        raise InstallError("Runtime hash differs from release identity")
+    expected = "".join(digest(files[name]) + "  " + name + "\n" for name in sorted(files) if name != "SHA256SUMS").encode("utf-8")
+    if files["SHA256SUMS"] != expected:
+        raise InstallError("Package checksum manifest differs")
+    target = Path(destination) / top
+    for name, data in files.items():
+        atomic_write(target / name, data, int(records.get(name, {}).get("mode", "100644"), 8) & 0o777)
+    return target
+
+
+def requested_shells(value, product, planner, bashrc, zshrc):
+    if value is None:
+        return [(item["shell"], Path(item["path"])) for item in planner.load(product)["shell_blocks"]]
+    result = []
+    if value in ("bash", "both"):
+        result.append(("bash", Path(bashrc).expanduser()))
+    if value in ("zsh", "both"):
+        result.append(("zsh", Path(zshrc).expanduser()))
+    return result
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", nargs="?", default="install", choices=("install", "uninstall", "recover", "rollback"))
+    parser.add_argument("--product", choices=PRODUCTS + ("both",), default="disktest")
+    parser.add_argument("--scope", choices=("user", "system", "portable", "custom"), default="user")
+    parser.add_argument("--prefix", type=Path, help="Explicit destination; custom Scripts directories are supported")
+    parser.add_argument("--source", type=Path, default=Path(__file__).resolve().parent, help="Local DiskTest source directory or verified release ZIP")
+    parser.add_argument("--lsblk-package", type=Path, help="Original unchanged lsblk-auto-2.0.zip")
+    parser.add_argument("--interpreter", default=sys.executable, help="Explicit available Python 3.8+ interpreter")
+    providers = parser.add_mutually_exclusive_group()
+    providers.add_argument("--provider", help="Reference an externally owned executable; never replace it")
+    providers.add_argument("--native-inventory", action="store_true", help="Use native fallback instead of a configured provider")
+    parser.add_argument("--no-inventory", action="store_true", default=None, help="Disable automatic executable inventory; explicit action remains available")
+    for product in PRODUCTS:
+        parser.add_argument("--" + product + "-shell", choices=("none", "bash", "zsh", "both"), help="Explicit activation; omitted preserves prior product activation")
+    parser.add_argument("--bashrc", default=str(Path.home() / ".bashrc"), help="Explicit Bash profile/startup file to edit")
+    parser.add_argument("--zshrc", default=str(Path(os.environ.get("ZDOTDIR") or Path.home()) / ".zshrc"), help="Explicit Zsh profile/startup file; respects ZDOTDIR")
+    parser.add_argument("--download-tag", help="Optional exact product release tag; requires expected SHA-256 for DiskTest")
+    parser.add_argument("--expected-sha256", help="Selected archive identity; corruption check, not signature authentication")
+    parser.add_argument("--allow-prerelease", action="store_true", help="Permit an explicitly selected prerelease tag")
+    parser.add_argument("--transaction", help="Recorded identifier for explicit rollback")
+    parser.add_argument("--apply", action="store_true", help="Apply the displayed changes; default is a read-only preview")
+    parser.add_argument("--json", action="store_true", help="Emit the preview/result as JSON")
+    args = parser.parse_args(argv)
+    try:
+        if args.scope == "system" and os.geteuid() != 0:
+            raise InstallError("System installation requires an explicitly elevated invocation")
+        if args.scope == "custom" and args.prefix is None:
+            raise InstallError("Custom installation requires --prefix")
+        prefix = args.prefix or ({"user": Path.home() / ".local", "system": Path("/usr/local"),
+                                  "portable": Path.cwd() / "disktools"}.get(args.scope))
+        prefix = checked_path(prefix)
+        if args.action in ("recover", "rollback"):
+            if args.action == "rollback" and not args.transaction:
+                raise InstallError("Rollback requires an explicit --transaction identifier")
+            if not args.apply:
+                result = {"action": args.action, "prefix": str(prefix), "transaction": args.transaction,
+                          "status": "preview", "next": "Use --apply to perform this recovery operation"}
+            else:
+                with Transaction(prefix) as transaction:
+                    result = transaction.recover(args.transaction, rollback=args.action == "rollback")
+            print(json.dumps(result, indent=2))
+            return 0 if result.get("status") not in ("rollback-pending", "committed-with-edits") else 2
+        products = list(PRODUCTS) if args.product == "both" else [args.product]
+        if args.download_tag and len(products) != 1:
+            raise InstallError("Acquire each exact product release separately")
+        with tempfile.TemporaryDirectory(prefix="disktools-source-") as temporary:
+            source, package = args.source, args.lsblk_package
+            if args.download_tag:
+                raw = release_asset(args.product, args.download_tag, args.expected_sha256, args.allow_prerelease)
+                if args.product == "disktest":
+                    source = unpack_disktest(raw, Path(temporary), args.download_tag[1:])
+                else:
+                    package = Path(temporary) / "lsblk-auto-2.0.zip"
+                    package.write_bytes(raw)
+            elif source.is_file():
+                raw = read_file(source)
+                if args.expected_sha256 and digest(raw) != args.expected_sha256:
+                    raise InstallError("Local archive differs from expected SHA-256")
+                source = unpack_disktest(raw, Path(temporary))
+            planner = Planner(prefix)
+            interpreter = interpreter_path(args.interpreter)
+            # Installing both explicitly creates the independent companion first.
+            for product in reversed(products):
+                if args.action == "uninstall":
+                    planner.uninstall(product)
+                    continue
+                shells = requested_shells(getattr(args, product.replace("-", "_") + "_shell"), product,
+                                          planner, args.bashrc, args.zshrc)
+                if product == "lsblk-auto":
+                    planner.install_companion(package or source / "companions/lsblk-auto-2.0.zip", interpreter, shells)
+                else:
+                    planner.install_disktest(source, interpreter, "" if args.native_inventory else args.provider,
+                                             False if args.no_inventory else None, shells)
+            result = {"schema": SCHEMA, "status": "preview", "action": args.action, "prefix": str(prefix),
+                      "scope": args.scope, "products": products, "interpreter": interpreter,
+                      "external_references": planner.external,
+                      "actions": [action.preview() for action in planner.actions],
+                      "transaction_semantics": "Staged and recoverable; replacements are individually atomic"}
+            if not args.json:
+                print("DiskTools %s preview: %s" % (args.action, prefix))
+                print("Python: " + interpreter)
+                for reference in planner.external:
+                    print("Keep external reference: " + reference["path"])
+                for action in result["actions"]:
+                    print("  %-7s %-13s %s" % (action["action"], action["product"], action["path"]))
+            if args.apply:
+                with Transaction(prefix) as transaction:
+                    result.update(transaction.apply(planner.actions, products))
+            if args.json:
+                print(json.dumps(result, indent=2, sort_keys=True))
+            else:
+                print("Status: " + result["status"])
+                if result.get("transaction"):
+                    print("Recovery/rollback transaction: " + result["transaction"])
+                if not args.apply:
+                    print("No installation changes. Add --apply to perform these actions.")
+        return 0
+    except (InstallError, OSError, ValueError, KeyError, zipfile.BadZipFile, urllib.error.URLError) as error:
+        print("DiskTools installer: " + str(error), file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

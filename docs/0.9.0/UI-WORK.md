@@ -181,3 +181,38 @@ again cannot create another temperature sample.
 Validation: 41 UI and 19 transcript regression methods pass. The actual
 nvme-4kn readable/short CLI fixture emits 247 lines, below its existing 300-line
 budget, with exact fio argv and the expected PASS/coverage. No threshold changed.
+
+## Optional qualification export and late Save
+
+`--report PATH`, the corresponding Display and recording row, and the completed
+run's explicit Save action now export `disktest-qualification` schema 1. The
+immutable canonical assessment and existing exit mapping are shared with the
+terminal. Exact counts/ranges, target/plan/policy/runtime/tool identity, captured
+observation provenance, recovery events, causes, changes and activity are
+projected without another device query or verdict. Early source identity and
+export-time identity are distinguished; late saves do not invent an early hash.
+Full native bodies are not reconstructed, and missing earlier native recording
+is explicit. Doctor JSON and default no-file behavior are retained.
+
+The exporter reuses EvidenceLog's secure creation, ownership, target-backing,
+collision, inode/link/mode and synchronization checks via content hooks. Local
+report writing is supervised after native-worker settlement. Unknown activity
+blocks export. No existing file is overwritten, and a changed preflight parent
+is refused. Write/sync failures and raced collisions retain the drive assessment
+and have a separate optional delivery status. Change drive clears the destination
+and retained export context. Completed Details/Save/Done controls cannot restart
+work and restore the terminal on exit.
+
+Validation: 16 new qualification methods and 91 existing logging/storage methods
+pass under Python 3.12.16. These include real CLI PASS/FAIL/HOLD/interruption/
+transfer agreement, exact bytes and source hashes, doctor/default no-file paths,
+parent and symlink/hard-link/collision guards, target-storage rejection, simulated
+short writes and fsync failures, unknown actor custody, source-change disclosure,
+separate post-run delivery failure, target reset and an actual keyboard PTY late
+save with terminal restoration. Shared-file guards remain green.
+
+Strict completion-record and operation-state report fields are wired to retained
+Outcome data and will receive the evidence agent's finalized API at integration.
+The known inherited plan-marker/summary-order/Options fixtures and compact
+procedure/readback presentation are the next focused integration repair; this
+checkpoint does not claim the complete combined suite is green.

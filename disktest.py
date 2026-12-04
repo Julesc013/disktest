@@ -271,6 +271,7 @@ class Config:
     no_log: bool = False
     log_level: str = "debug"
     log_setup_done: bool = False
+    report_path: Optional[str] = None
     tool_snapshot: Optional[Dict[str, bool]] = field(default=None, repr=False)
     advanced: bool = False
     accept_optional_smart_gap: bool = False
@@ -1847,12 +1848,7 @@ class EvidenceLog:
         prelude = self._prelude
         self._prelude = []
         self.buffered_bytes = 0
-        self.write("DISKTEST EVIDENCE LOG\nCreated: %s\nDetail: %s\n" % (self._stamp(), self.level))
-        self.write("Plain UTF-8; terminal controls are escaped. Native transfer progress uses separate lines instead of carriage-return rewrites. Buffered setup records follow in their original order.\n\n")
-        for category, data in prelude:
-            if self._accept(category):
-                self._write_bytes(data)
-        self.write("\n[%s] LOG OPENED: %s\n" % (self._stamp(), self.path))
+        self._write_open_content(prelude)
         self.checkpoint()
         try:
             if self._worker_socket is not None:
@@ -1862,6 +1858,18 @@ class EvidenceLog:
         except (OSError, ValueError) as exc:
             self._fail("cannot synchronize the new log directory entry: " + str(exc), exc)
         return self.path
+
+    def _write_open_content(self, prelude):
+        """Content hook; secure creation, ownership and synchronization stay shared."""
+        self.write("DISKTEST EVIDENCE LOG\nCreated: %s\nDetail: %s\n" % (self._stamp(), self.level))
+        self.write("Plain UTF-8; terminal controls are escaped. Native transfer progress uses separate lines instead of carriage-return rewrites. Buffered setup records follow in their original order.\n\n")
+        for category, data in prelude:
+            if self._accept(category):
+                self._write_bytes(data)
+        self.write("\n[%s] LOG OPENED: %s\n" % (self._stamp(), self.path))
+
+    def _write_close_content(self):
+        self.write("\n[%s] LOG CLOSED. Qualification outcome and limitations are reported above.\n" % self._stamp())
 
     def validate_location(self, directory_guard):
         """Revalidate for the current target, especially after Back/reselection."""
@@ -1904,7 +1912,7 @@ class EvidenceLog:
             return self.closed_cleanly
         try:
             if self.active and not self.failed:
-                self.write("\n[%s] LOG CLOSED. Qualification outcome and limitations are reported above.\n" % self._stamp())
+                self._write_close_content()
                 self.checkpoint()
                 self.closed_cleanly = True
         finally:
@@ -1919,6 +1927,32 @@ class EvidenceLog:
             self.buffered_bytes = 0
             self.closed = True
         return self.closed_cleanly
+
+
+QUALIFICATION_SCHEMA_VERSION = 1
+QUALIFICATION_MAX_BYTES = 16 * MIB
+
+
+class QualificationFile(EvidenceLog):
+    """One JSON document using the existing exclusive private-file boundary.
+
+    This is created inside a supervised local worker. It shares no-follow path,
+    target-storage, owner, collision, inode and synchronization checks with the
+    evidence log; only the document's content and lack of a text footer differ.
+    """
+    def __init__(self, payload):
+        super().__init__(isolated=False)
+        if not isinstance(payload, bytes) or not 0 < len(payload) <= QUALIFICATION_MAX_BYTES:
+            raise CheckError("Qualification document exceeds its bounded size or is not encoded bytes")
+        self.payload = payload
+
+    def _write_open_content(self, prelude):
+        if prelude:
+            raise CheckError("A qualification document cannot contain unstructured prelude records")
+        self._write_bytes(self.payload)
+
+    def _write_close_content(self):
+        pass  # The complete JSON document is already written; close still fsyncs.
 
 
 # Optional recovery records restore selections for a new run, never completion
@@ -10643,7 +10677,9 @@ def settings_rows(config, device, ui):
                       "Enable recording before editing its detail. Current preference: " + config.log_level if not active else "", active),
             UISetting("progress", "Progress display", config.progress, config.progress),
             UISetting("color", "Terminal colour", config.color, config.color),
-            UISetting("input_mode", "Input mode", config.input_mode, config.input_mode)),
+            UISetting("input_mode", "Input mode", config.input_mode, config.input_mode),
+            UISetting("report", "Qualification report", config.report_path or "off", config.report_path or "off; explicit retained-evidence export",
+                      "An optional JSON file uses the same final assessment. It cannot recreate discarded native output or authorize a future run.")),
     }
 
 
@@ -10705,6 +10741,8 @@ def settings_group(config, device, ui, group, title, runner=None):
             edit_setting(config, key, device, ui)
         elif key == "recording":
             enable_recording(config, device, ui, runner)
+        elif key == "report":
+            choose_report_destination(config, device, ui, runner)
         elif key == "discard":
             ui.text("Discard/TRIM tells an SSD that blocks are no longer needed. It is not a verification test or secure erase. Default off; if selected, it runs after verification under the current device and site requirements.")
             edit_boolean_setting(config, "discard", "Discard after testing", ui,
@@ -11521,6 +11559,284 @@ def result_activity(outcome, runner, command_result=None):
             "blocked_reason": str(getattr(runner, "blocked_reason", ""))}
 
 
+def report_source_identity():
+    """Observe the runtime file bytes with bounded reads; no Git lookup or network."""
+    path = str(Path(__file__).absolute())
+    with open(path, "rb") as stream:
+        before = os.fstat(stream.fileno())
+        if not stat.S_ISREG(before.st_mode) or not 0 < before.st_size <= 4 * MIB:
+            raise CheckError("Runtime source identity requires a bounded regular file")
+        raw = stream.read(4 * MIB + 1)
+        after = os.fstat(stream.fileno())
+    identity = lambda item: (item.st_dev, item.st_ino, item.st_size, item.st_mtime_ns, item.st_ctime_ns)
+    if identity(before) != identity(after) or len(raw) != after.st_size:
+        raise CheckError("Runtime source file changed while its report identity was read")
+    return {"path": path, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw),
+            "observed_utc": EvidenceLedger.timestamp()}
+
+
+def inspect_report_destination(path, device, simulated=False):
+    """Read-only preflight; exclusive guarded creation remains the write authority."""
+    if not isinstance(path, str) or not path.strip() or len(path) > 8192 or any(not char.isprintable() for char in path):
+        raise CheckError("Report destination must be a bounded filename without control characters")
+    if path.endswith(os.sep):
+        raise CheckError("Report destination needs a filename")
+    absolute = os.path.abspath(os.path.expanduser(path))
+    parts = Path(absolute).parts
+    descriptor = os.open(os.sep, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+    try:
+        for component in parts[1:-1]:
+            child = os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=descriptor)
+            os.close(descriptor)
+            descriptor = child
+        parent = os.fstat(descriptor)
+        if log_directory_guard(descriptor, parent, device, simulated=simulated) is False:
+            raise CheckError("Report destination is not established separate from the target")
+        try:
+            os.stat(parts[-1], dir_fd=descriptor, follow_symlinks=False)
+        except FileNotFoundError:
+            pass
+        else:
+            raise CheckError("Report destination already exists; choose a new filename, never overwrite it")
+        owner = verified_log_owner(parent)
+        return {"path": absolute, "parent_identity": [parent.st_dev, parent.st_ino],
+                "owner": list(owner) if owner is not None else None}
+    finally:
+        os.close(descriptor)
+
+
+def prepare_report_destination(config, device, runner):
+    if not config.report_path:
+        config._report_preflight = None
+        return
+    if getattr(runner, "active", None) is not None:
+        raise CheckError("A report destination cannot be prepared while native worker custody is unresolved")
+    def inspect():
+        record = inspect_report_destination(config.report_path, device, runner.simulated)
+        record["source"] = report_source_identity()
+        record["target_session"] = getattr(config, "_target_session_id", "")
+        return record
+    config._report_preflight = supervised_io("Check qualification-report destination", inspect,
+        timeout=30.0, heartbeat=5.0, notice=EvidenceLog._io_notice)
+    config.report_path = config._report_preflight["path"]
+
+
+def choose_report_destination(config, device, ui, runner=None):
+    """Choose an optional future export without creating a file or changing scope."""
+    previous, preflight = config.report_path, getattr(config, "_report_preflight", None)
+    try:
+        if ui.question("Save a qualification report after this run", "yes" if previous else "no", ("yes", "no"),
+                hint="Optional JSON assessment and retained observations. It is separate from the full native log and does not grant future approval.") != "yes":
+            config.report_path, config._report_preflight = None, None
+            ui.text("Qualification report off; no report file created.")
+            return
+        suggested = previous or suggested_log_name(config.brand or suggested_brand(device), device.model, device.serial).replace(".log.txt", ".qualification.json")
+        while True:
+            destination = ui.question("Report destination", suggested,
+                hint="Choose a new private file outside this drive. Earlier unrecorded native output cannot be recreated. Back cancels this edit.")
+            try:
+                config.report_path = destination
+                validate_config(config)
+                if runner is not None:
+                    prepare_report_destination(config, device, runner)
+                else:
+                    config._report_preflight = None
+                ui.field("Report after run", config.report_path)
+                return
+            except (OSError, ValueError, CheckError) as exc:
+                if isinstance(exc, Cancelled):
+                    raise
+                config.report_path, config._report_preflight = previous, preflight
+                ui.text("Report destination not accepted: " + str(exc), role="warning")
+                suggested = destination
+    except Back:
+        config.report_path, config._report_preflight = previous, preflight
+        ui.text("Report setting unchanged; no file created.")
+
+
+def qualification_report(execution, exported_source, late=False):
+    """Versioned public projection of retained facts and the shared assessment.
+
+    This function never runs a device query, evaluates a new verdict, imports a
+    recovery record, or supplies authority. Native bodies are not reconstructed.
+    """
+    out, runner, config, device = execution.outcome, execution.runner, execution.base_config, execution.device
+    assessment = outcome_assessment(out)
+    names = ("read_bytes", "written_bytes", "compared_bytes", "persisted_bytes", "full_written_bytes", "full_compared_bytes")
+    counts = {name: getattr(out, name) for name in names}
+    if any(type(value) is not int or value < 0 for value in counts.values()):
+        raise CheckError("Qualification coverage must contain exact nonnegative integer bytes")
+    ranges = copy.deepcopy(out.coverage)
+    for intervals in ranges.values():
+        if any(not isinstance(interval, (tuple, list)) or len(interval) != 2 or
+               any(type(value) is not int for value in interval) or not 0 <= interval[0] < interval[1] <= device.size
+               for interval in intervals):
+            raise CheckError("Qualification coverage contains an invalid exact byte interval")
+    observations = copy.deepcopy(getattr(runner, "observations", []))
+    tools, seen = [], set()
+    for observation in observations:
+        provenance = observation.get("provenance")
+        if not isinstance(provenance, dict):
+            continue
+        tool = {name: copy.deepcopy(provenance.get(name)) for name in
+                ("resolved_executable", "executable_identity", "reported_version", "version_state", "simulated")}
+        key = json.dumps(tool, sort_keys=True, allow_nan=False)
+        if key not in seen:
+            tools.append(tool)
+            seen.add(key)
+    log = getattr(execution.ui, "log", None)
+    recorded = bool(log is not None and getattr(log, "path", ""))
+    native_unavailable = not recorded or any(item.get("raw_reference", {}).get("retention") != "debug-log-and-result" for item in observations)
+    preflight = getattr(config, "_report_preflight", None) or {}
+    initial_source = copy.deepcopy(preflight.get("source"))
+    continuous = (initial_source.get("sha256") == exported_source.get("sha256")) if initial_source else None
+    context = getattr(runner, "target_context", None)
+    target = {name: copy.deepcopy(getattr(device, name)) for name in
+              ("path", "model", "serial", "wwn", "firmware", "protocol", "transport", "media", "size",
+               "logical", "physical", "major_minor", "diskseq", "controller", "nsid", "sg", "protection", "security")}
+    target["context"] = dataclasses.asdict(context) if dataclasses.is_dataclass(context) else None
+    return {
+        "document_type": "disktest-qualification", "schema_version": QUALIFICATION_SCHEMA_VERSION,
+        "exported_utc": EvidenceLedger.timestamp(), "simulated": bool(runner.simulated),
+        "runtime": {"program": "DiskTest", "version": VERSION, "python": sys.version.split()[0],
+                    "platform": sys.platform, "kernel_release": os.uname().release,
+                    "source_before_execution": initial_source, "source_at_export": copy.deepcopy(exported_source),
+                    "source_sha256_unchanged_since_preflight": continuous},
+        "session": {"id": getattr(config, "_target_session_id", getattr(runner, "invocation_id", "")),
+                    "started_utc": getattr(execution, "started_utc", ""), "finished_utc": getattr(execution, "finished_utc", "")},
+        "target": target, "tools": tools,
+        "procedure": {"profile": execution.policy.profile, "policy_sha256": config.policy_digest,
+                      "approved_plan_sha256": config.approved_plan_digest,
+                      "requirements": sorted(execution.required_steps),
+                      "steps": [dataclasses.asdict(step) for step in execution.plan],
+                      "work_order_checked": config.job_check == "yes",
+                      "work_order_reference": config.order_ref,
+                      "operation_states": copy.deepcopy(getattr(out, "operation_states", []))},
+        "assessment": dataclasses.asdict(assessment),
+        "coverage": {"counts": counts, "intervals": ranges, "address_space": "exposed logical bytes"},
+        "stages": copy.deepcopy(out.stage_results),
+        "completion_records": copy.deepcopy(getattr(out, "completion_records", [])),
+        "causes": {"findings": copy.deepcopy(out.findings), "failures": list(out.failures),
+                   "warnings": list(out.warnings), "limitations": list(out.limitations), "optional_gaps": list(out.optional_gaps)},
+        "final_health": copy.deepcopy(out.final_health),
+        "changes": {"mutation_attempted": out.mutation_attempted, "partial_io_unknown": out.partial_io_unknown,
+                    "final_layout": out.final_state},
+        "activity": result_activity(out, runner, getattr(execution, "last_result", None)),
+        "timing": {"elapsed_seconds": max(0.0, getattr(execution, "finished_monotonic", time.monotonic()) - execution.started),
+                   "native_subprocess_seconds": out.command_seconds, "controlled_pause_seconds": out.paused_seconds,
+                   "firmware_active_seconds": None},
+        "observations": observations, "observation_events": copy.deepcopy(getattr(runner, "observation_events", [])),
+        "recovery_events": copy.deepcopy(out.recovery_events),
+        "retention": {"late_save": bool(late), "full_native_bodies_embedded": False,
+                      "earlier_native_detail_unavailable": native_unavailable,
+                      "native_log": {"path": log.path if recorded else None, "level": getattr(log, "level", None) if recorded else None,
+                                     "state": "failed-or-incomplete" if recorded and (getattr(log, "failed", False) or execution.ui.log_failed) else
+                                              "synchronized-and-closed" if recorded and getattr(log, "closed_cleanly", False) else
+                                              "final-synchronization-pending" if recorded else "not-recorded"},
+                      "note": "Only retained facts are exported. Raw references describe original captures; hashes do not recreate discarded native bodies."},
+        "delivery": {"required_by_tool": False, "assessment_exit_independent_of_optional_delivery": True},
+        "limitations": ["This document grants no permission or completion credit to a future run.",
+                        "Logical-address coverage does not certify future reliability, inaccessible media, sanitization or end-to-end protection tags.",
+                        "Software/synthetic evidence does not substitute for physical-media or human qualification."],
+    }
+
+
+def save_qualification_report(execution, destination, late=False):
+    """Export after known worker settlement; delivery failure is separate evidence."""
+    runner, ui, config = execution.runner, execution.ui, execution.base_config
+    delivery = {"status": "failed", "path": str(destination), "required": False}
+    if getattr(runner, "active", None) is not None:
+        delivery["reason"] = "Native worker custody remains unresolved; report export has not started"
+    else:
+        # The snapshot is immutable for this save. Filesystem work is separately
+        # supervised after device work has settled; no device query is allowed.
+        def write_document():
+            checked = inspect_report_destination(destination, execution.device, runner.simulated)
+            previous = getattr(config, "_report_preflight", None) or {}
+            if previous and (previous.get("path") != checked["path"] or
+                             previous.get("parent_identity") != checked["parent_identity"] or
+                             previous.get("target_session") != getattr(config, "_target_session_id", "")):
+                raise CheckError("Report destination or target session changed after preflight; select a fresh destination")
+            source = report_source_identity()
+            document = qualification_report(execution, source, late=late)
+            raw = (json.dumps(document, sort_keys=True, indent=2, ensure_ascii=True, allow_nan=False) + "\n").encode("ascii")
+            writer = QualificationFile(raw)
+            def guard(fd, parent):
+                if [parent.st_dev, parent.st_ino] != checked["parent_identity"]:
+                    raise CheckError("Report directory changed before exclusive creation")
+                return log_directory_guard(fd, parent, execution.device, simulated=runner.simulated)
+            try:
+                writer.open(checked["path"], directory_guard=guard,
+                            owner=tuple(checked["owner"]) if checked["owner"] is not None else None)
+                writer.close()
+                return {"status": "saved", "path": writer.path, "required": False, "bytes": len(raw),
+                        "sha256": hashlib.sha256(raw).hexdigest(), "storage": writer.directory_observation,
+                        "source_unchanged": document["runtime"]["source_sha256_unchanged_since_preflight"]}
+            except BaseException:
+                writer.failed = True
+                writer.close()
+                raise
+        try:
+            delivery = supervised_io("Save qualification report", write_document, timeout=30.0, heartbeat=5.0, notice=EvidenceLog._io_notice)
+        except (CheckError, OSError, ValueError, TypeError, KeyboardInterrupt) as exc:
+            delivery["reason"] = safe_text(str(exc) or "report save interrupted")
+    ui.report_delivery = copy.deepcopy(delivery)
+    if delivery["status"] == "saved":
+        ui.field("Report saved", delivery["path"] + " | SHA256 " + delivery["sha256"])
+        if delivery.get("storage", {}).get("volatile"):
+            ui.text("Report storage is volatile; copy the file to persistent storage before shutdown.", role="warning")
+        if delivery.get("source_unchanged") is False:
+            ui.text("Runtime file bytes changed after report preflight; source continuity is unverified in this record.", role="warning")
+    else:
+        ui.field("Report delivery", "FAILED: " + delivery.get("reason", "unconfirmed save"), role="warning")
+        ui.text("The assessed drive result is unchanged. Keep any partial file; choose a new destination to retry the optional export.", role="warning")
+    return delivery
+
+
+def finish_qualification_delivery(config, runner, ui):
+    execution = getattr(ui, "completed_execution", None)
+    if execution is None:
+        if config.report_path:
+            ui.field("Report delivery", "Not created: no executed procedure assessment is retained", role="warning")
+        return
+    if config.report_path:
+        save_qualification_report(execution, config.report_path)
+    try:
+        usable = sys.stdin.isatty() and os.isatty(sys.stdin.fileno()) and ui.stream.isatty()
+    except (AttributeError, OSError, ValueError):
+        usable = False
+    if (not config.interactive or not usable or getattr(runner, "active", None) is not None or
+            getattr(runner, "stop_reason", "") or getattr(runner, "quit_confirmed", False) or ui.output_failed or ui.log_failed):
+        return
+    actions = (UIAction("done", "Done", "e"), UIAction("details", "Details", "d"), UIAction("save", "Save report", "s"))
+    while True:
+        try:
+            action = ui.question("Completed run", "done", ("done", "details", "save"),
+                actions=actions, aliases={"e": "done", "d": "details", "s": "save"}, escape_value="done", back_value="done",
+                help_text="Done exits with the recorded assessment. Details replays retained facts. Save writes a new optional qualification file; it cannot recreate unrecorded native output.")
+            if action == "done":
+                return
+            if action == "details":
+                execution.summary(details=True)
+                continue
+            ui.field("Target", "%s | %s" % (execution.device.path, execution.device.serial or execution.device.wwn), role="strong")
+            ui.text("Save retained assessment and observations. Earlier unrecorded native detail cannot be recreated; the report will disclose it.")
+            suggested = suggested_log_name(config.brand or suggested_brand(execution.device), execution.device.model, execution.device.serial).replace(".log.txt", ".qualification.json")
+            destination = ui.question("Report destination", suggested, hint="A new private file outside this drive is required. Back returns to the completed result.")
+            previous = getattr(config, "_report_preflight", None)
+            config._report_preflight = None  # This explicit late destination receives a fresh guard.
+            try:
+                save_qualification_report(execution, destination, late=True)
+            finally:
+                config._report_preflight = previous
+        except Back:
+            continue
+        except (Cancelled, KeyboardInterrupt):
+            # Native work has ended; ending this optional view cannot change
+            # its existing assessment into a newly interrupted procedure.
+            return
+
+
 class Execution:
     def __init__(self, device, config, runner, probe, ui=None):
         self.device, self.config, self.runner, self.probe = device, config, runner, probe
@@ -11549,6 +11865,7 @@ class Execution:
         self._topology_pending = False
         self.lock = None
         self.started = time.monotonic()
+        self.started_utc = EvidenceLedger.timestamp()
         self.kernel_since = datetime.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S")
         self.kernel_context = {}
         self.kernel_epoch = self.device.identity()
@@ -12974,6 +13291,8 @@ class Execution:
                 if isinstance(exc, (Cancelled, KeyboardInterrupt)):
                     self.outcome.disposition = "interrupted"
                 self.outcome.verdict = self.conclude()
+            self.finished_monotonic = time.monotonic()
+            self.finished_utc = EvidenceLedger.timestamp()
             self.summary()
         return self.outcome
 
@@ -13150,7 +13469,7 @@ class Execution:
             with self.ui.inspection():
                 self._summary_details(assessment)
             self.ui.field("Stages", "%s completed / %s planned; elapsed %.1fs" %
-                          (len([key for key in out.completed if ":" not in key]), len(self.plan), time.monotonic() - self.started))
+                          (len([key for key in out.completed if ":" not in key]), len(self.plan), getattr(self, "finished_monotonic", time.monotonic()) - self.started))
             log = getattr(self.ui, "log", None)
             self.ui.field("Evidence", "Selected log; final synchronization pending: " + log.path
                           if log is not None and log.active else "File logging off; retained structured evidence can be saved explicitly")
@@ -13178,7 +13497,7 @@ class Execution:
         complete = len([key for key in out.completed if ":" not in key])
         not_needed = sum(row.get("status") == "NOT NEEDED" for row in out.stage_results)
         self.ui.field("Steps", "%s complete / %s planned%s | elapsed %.1fs" % (
-            complete, len(self.plan), "; %s not needed" % not_needed if not_needed else "", time.monotonic() - self.started))
+            complete, len(self.plan), "; %s not needed" % not_needed if not_needed else "", getattr(self, "finished_monotonic", time.monotonic()) - self.started))
         self.ui.field("Native time", "%.1fs summed subprocess wall time; %.1fs controlled pauses (including discovery). Firmware/device active time is not measured by this sum." % (out.command_seconds, out.paused_seconds))
         self.ui.field("Temperature guard", temperature_setting(self.base_config) +
                       (" — temperatures recorded; no thermal pauses/stops" if self.base_config.max_temperature == 0 else " — configured safeguards enabled"))
@@ -13258,7 +13577,9 @@ class Execution:
 
 
 def execute(device, config, runner, probe, ui=None):
-    return Execution(device, config, runner, probe, ui).execute()
+    execution = Execution(device, config, runner, probe, ui)
+    execution.ui.completed_execution = execution
+    return execution.execute()
 
 
 SCENARIOS = {
@@ -13798,6 +14119,8 @@ def argument_parser():
     log_group.add_argument("--log", dest="log_path", nargs="?", const="", default=None, metavar="PATH", help="Enable a new evidence log; optional path, otherwise BRAND_MODEL_SERIAL.log.txt")
     log_group.add_argument("--no-log", action="store_true", help="Disable file logging without asking in the wizard")
     add_setting_argument(parser, "log_level", help_text="Independent log detail, default debug (highest); normal and native are equivalent human-output log levels")
+    parser.add_argument("--report", dest="report_path", default=None, metavar="PATH",
+                        help="Opt-in final qualification JSON file after an executed procedure; new private path outside the target, never overwritten. Delivery status is separate from the drive result")
     parser.add_argument("--audit-output", dest="legacy_output", choices=("full", "compact"), default=None,
                         help="Compatibility alias: compact=readable, full=debug")
     parser.add_argument("--simulate", choices=tuple(SCENARIOS), default="", help="Use a synthetic in-memory backend; no real command or device access")
@@ -13824,6 +14147,10 @@ def validate_config(config, device=None):
         raise CheckError("Unknown progress, log or investigation setting")
     if config.no_log and config.log_path is not None:
         raise CheckError("Choose --log or --no-log, never both")
+    if config.report_path is not None and (not isinstance(config.report_path, str) or not config.report_path.strip()
+            or len(config.report_path) > 8192 or any(not char.isprintable() for char in config.report_path)
+            or config.report_path.endswith(os.sep)):
+        raise CheckError("Report destination must be a bounded nonempty filename without control characters")
     if config.job_check not in ("unknown", "yes", "no"):
         raise CheckError("Work-order confirmation must be unknown, yes or no")
     if config.profile not in ("auto",) + PROFILES:
@@ -14188,6 +14515,8 @@ def new_target_runtime(config, ui):
     probe = SimProbe(runner, ui) if config.simulate else Probe(runner, ui)
     probe.exclusive_discovery = not config.simulate
     ui.target_session_id = os.urandom(16).hex()
+    ui.completed_execution = None
+    ui.report_delivery = {"status": "not-requested", "path": None, "required": False}
     config._target_session_id = ui.target_session_id
     ui.record("Target session: " + ui.target_session_id + " | no qualification work approved\n", "debug")
     return runner, probe
@@ -14222,6 +14551,11 @@ def change_target_session(config, ui, runner, probe, execution_started=False):
         config._next_log_directory = str(Path(previous_log.path).parent)
     config.log_path = "" if recording else None
     config.log_setup_done = False
+    if config.report_path:
+        ui.text("The qualification-report destination is cleared for the new target; choose it again explicitly.")
+    config.report_path = None
+    config._report_preflight = None
+    ui.completed_execution = None
     defaults = Config()
     target_fields = ("device", "brand", "job_check", "order_ref", "part_number", "order_reviewed", "part_match",
                      "target_system", "system_match", "full_write_required", "allow_destructive", "yes", "audited",
@@ -14531,10 +14865,14 @@ def _run_main(argv=None, ui=None):
                 runner.heartbeat = config.heartbeat
                 runner.audit_output = config.audit_output
                 ui.output = config.audit_output
+                if config.report_path:
+                    prepare_report_destination(config, device, runner)
                 approve_plan(device, config, policy, plan)
                 ui.record("Approved plan SHA256: " + config.approved_plan_digest + "\n", "debug")
                 execution_started = True
-                return outcome_exit(execute(device, config, runner, probe, ui))
+                outcome = execute(device, config, runner, probe, ui)
+                finish_qualification_delivery(config, runner, ui)
+                return outcome_exit(outcome)
             except Back:
                 runner, probe = change_target_session(config, ui, runner, probe, execution_started)
                 original_expected = {name: getattr(config, name) for name in original_expected}
@@ -14571,6 +14909,8 @@ def _run_main(argv=None, ui=None):
                   verdict="NOT STARTED / HOLD", role="danger")
         return 2
     finally:
+        if config.report_path and not execution_started:
+            ui.field("Report delivery", "Not created: no qualification procedure executed; no assessment is available for export", role="warning")
         probe.release()
 
 

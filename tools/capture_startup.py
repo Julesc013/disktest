@@ -36,9 +36,10 @@ def digest(path):
 
 class JourneyAnswers(ORIGINAL_ANSWERS):
     """Answer actual questions in a declared order, without bypassing the UI."""
-    def __init__(self, script=(), start="no", log_path=None):
+    def __init__(self, script=(), start="no", log_path=None, device_answer="1"):
         super().__init__(edit=False)
         self.script, self.start, self.log_path = list(script), start, log_path
+        self.device_answer = device_answer
 
     def __call__(self, prompt):
         if prompt.startswith(("Start this procedure", "Collect the diagnostic")):
@@ -54,7 +55,7 @@ class JourneyAnswers(ORIGINAL_ANSWERS):
         if prompt.startswith("Does this model"):
             return "yes"
         if prompt.startswith("Device ("):
-            return "1"
+            return self.device_answer
         if prompt.startswith("Brand/OEM"):
             return ""
         if prompt.startswith(("Save a log", "Save diagnostic")):
@@ -306,6 +307,17 @@ def require_decision_viewport(text):
         raise RuntimeError("Scoped decision must show Yes/No and the Enter default")
 
 
+def require_review_viewport(text):
+    """The keyboard review must show target, destructive scope and safe actions."""
+    compact = capture.old_gallery.normalize(text)
+    required = ("Target:", "Erases existing partitions and data on this drive.",
+        "Start this procedure", "> No [n] <", "Options [o]", "Details [d]",
+        "Change drive [c]", "Help [h]", "Quit [q]", "Enter: select", "Esc: stay here")
+    for label in required:
+        if label not in compact:
+            raise RuntimeError("Keyboard review scrolled out of view: " + label)
+
+
 def recovery_fixture(runtime, directory):
     """Create a declared synthetic prior session with no reusable completion credit."""
     directory.mkdir(mode=0o700)
@@ -336,7 +348,8 @@ def capture_one(case, runtime, temporary, destination):
     capture.DEST = temporary / case["name"]
     capture.DEST.mkdir()
     log_path = capture.DEST / "synthetic-session.log.txt" if case.get("log") else None
-    answers = JourneyAnswers(case["script"], case["start"], log_path)
+    answers = JourneyAnswers(case["script"], case["start"], log_path,
+                             device_answer="" if case.get("baseline") else "1")
     capture.WizardAnswers = lambda edit=True: answers
     # Interactive runs exercise the real optional log question (default no),
     # rather than suppressing a normal first-run decision with --no-log.
@@ -423,6 +436,8 @@ def capture_one(case, runtime, temporary, destination):
                                      theme=case.get("theme", "dark"))
         if case["name"] in ("diagnostic-exception-narrow", "diagnostic-exception-60x30") and frame == "exception":
             require_decision_viewport((capture.DEST / (name + ".viewport.txt")).read_text(encoding="utf-8"))
+        if case.get("input_mode") == "keyboard" and frame == "start":
+            require_review_viewport((capture.DEST / (name + ".viewport.txt")).read_text(encoding="utf-8"))
         published = {("startup-80x24", "settings"): "settings-80x24", ("startup-40x24", "settings"): "settings-40x24",
             ("startup-80x24", "plan"): "plan-80x24", ("startup-80x24", "work-order"): "work-order-80x24"}.get((case["name"], frame), name)
         retain(capture.DEST / (name + ".png"), published + ".png")

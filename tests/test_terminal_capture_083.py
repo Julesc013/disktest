@@ -154,6 +154,16 @@ class NarrowDecisionViewportTests(unittest.TestCase):
             with self.subTest(prompt=changed), self.assertRaisesRegex(RuntimeError, "Enter default"):
                 startup_capture.require_decision_viewport(facts + changed)
 
+    def test_keyboard_review_keeps_identity_scope_default_and_actions_visible(self):
+        # Structural negative fixtures, not invented screenshots or sessions.
+        required = ("Target: synthetic", "Erases existing partitions and data on this drive.",
+            "Start this procedure", "> No [n] <", "Options [o]", "Details [d]",
+            "Change drive [c]", "Help [h]", "Quit [q]", "Enter: select", "Esc: stay here")
+        startup_capture.require_review_viewport("\n".join(required))
+        for removed in range(len(required)):
+            with self.subTest(missing=required[removed]), self.assertRaisesRegex(RuntimeError, "Keyboard review"):
+                startup_capture.require_review_viewport("\n".join(required[:removed] + required[removed + 1:]))
+
 
 class TerminalCaptureIntegrityTests(unittest.TestCase):
     def setUp(self):

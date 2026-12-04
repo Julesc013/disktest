@@ -288,3 +288,19 @@ Enter returning No and terminal restoration verified. All 42 UI methods pass on
 CPython 3.8.20 and 3.12.16; 74 inherited prompt/settings/startup/interruption methods
 pass on 3.12.16, without failures or skips. Final source-bound captures still need
 the integrated candidate runtime.
+
+## Final capture preparation boundaries
+
+The remaining-route preparation exercised all later current-runtime cases through
+thermal handling and then stopped at the pinned historical comparison: its old
+selector requires the original default device response, not the new index `1`.
+The historical response is now explicitly separate; the original 0.8.1 runtime
+bytes and digest remain unchanged. The corrected baseline and all five keyboard
+cases then completed together (six sessions, 31 images, 78 actual prompts).
+
+The 24-row keyboard start screenshots now also enforce visible target, destructive
+scope, default-No focus, Enter/Escape help and all advertised review actions.
+Negative fixtures prove each required item is checked. All 17 prompt/provenance
+methods pass on CPython 3.8.20 and 3.12.16. The complete final gallery requires
+64 current-runtime sessions and the pinned baseline (65 total), with 157 requested
+images. None of the preparation collections is a final candidate receipt.

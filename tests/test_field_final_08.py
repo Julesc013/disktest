@@ -24,6 +24,38 @@ STAGES = (("baseline", "Record starting health"), ("short", "Run a short interna
           ("long", "Run an extended internal"), ("post", "Check final health"))
 
 
+class ConditionalTextAssessment:
+    """Assessor-only historical hypotheses, with no executable procedure API.
+
+    Recorded text cannot supply the current Runner's owned terminal sources.
+    Use the ledger's pure assessment interface, as the canonical assessment
+    fixtures do, rather than forge successful commands or weaken Execution.
+    """
+    def __init__(self, device, config, runner):
+        self.device, self.base_config, self.runner = device, config, runner
+        self.policy = dc.derive_policy(device, config)
+        self.required_steps = set(dc.plan_requirements(device, config, self.policy))
+        self.outcome = dc.Outcome(
+            limitations=list(dict.fromkeys(self.policy.limitations + self.policy.acceptance_gaps)),
+            thermal_fault=dc.thermal_warning(device.health))
+        self.baseline = copy.deepcopy(device.health)
+        self.evidence = dc.EvidenceLedger(self.outcome, device.size)
+
+    def record_range(self, kind, start, length):
+        return self.evidence.record_range(kind, start, length)
+
+    def finding(self, category, summary, evidence):
+        return self.evidence.finding(category, summary, evidence=evidence,
+                                     step="historical-text-hypothesis")
+
+    def resolve_finding(self, finding, resolution, evidence):
+        return self.evidence.resolve(finding, resolution, evidence)
+
+    # Keep the actual canonical result/exit projection, with no native dispatch
+    # or authority-restoring methods on this test-only historical object.
+    conclude = dc.Execution.conclude
+
+
 def captured_sections(text):
     """Retain the native text itself; do not reconstruct smartctl JSON."""
     found = []
@@ -103,7 +135,7 @@ def project_completed_log(record):
     def no_command(*args, **kwargs):
         raise AssertionError("Conditional assessment may not execute a command")
     runner.run = no_command
-    ex = dc.Execution(dev, cfg, runner, object(), ui)
+    ex = ConditionalTextAssessment(dev, cfg, runner)
 
     claims = re.findall(r"(?m)^(\d+)\. COMPLETE (.+) \(([\d.]+)s\)$", text)
     assert len(claims) == len(STAGES)
@@ -182,8 +214,27 @@ class CompletedFieldAssessment08(unittest.TestCase):
                 self.assertEqual(ex.outcome.full_compared_bytes, 0)
                 self.assertEqual(ex.outcome.persisted_bytes, 0)
                 self.assertEqual(ex.runner.history, [])
+                self.assertNotIsInstance(ex, dc.Execution)
+                self.assertEqual(ex.outcome.completion_records, [])
                 self.assertTrue(receipt["capture_limits"])
                 self.assertEqual(receipt["actual_hardware_qualification"], "NOT ESTABLISHED BY REPLAY")
+
+    def test_historical_hypotheses_cannot_complete_a_current_bound_ledger(self):
+        for record in COMPLETED["cases"]:
+            with self.subTest(serial=record["serial"]):
+                _receipt, projection = project_completed_log(record)
+                outcome = copy.deepcopy(projection.outcome)
+                ledger = dc.EvidenceLedger(outcome, projection.device.size)
+                ledger.bind(projection.runner,
+                            projection.runner.set_target_context(projection.device))
+                assessment = ledger.assess(projection.required_steps,
+                                           projection.policy.profile)
+                self.assertNotEqual(assessment.disposition, "pass")
+                self.assertIn("read", assessment.required_missing)
+                self.assertEqual(outcome.read_bytes, 0)
+                self.assertEqual(outcome.completed, [])
+                self.assertEqual(outcome.completion_records, [])
+                self.assertEqual(projection.runner.history, [])
 
     def test_cisco_disabled_reporting_and_unreported_metrics_are_not_rewritten(self):
         record = next(row for row in COMPLETED["cases"] if row["serial"] == "FIELD08-005")

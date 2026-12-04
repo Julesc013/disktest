@@ -1,4 +1,6 @@
 """Advisory startup preserves argv, privilege boundaries and actual child custody."""
+import ctypes
+import errno
 import importlib.util
 import json
 import os
@@ -178,6 +180,123 @@ for i in range(1000):
         with launcher.InventorySupervisor(1) as supervisor:
             self.assertEqual(supervisor.run([sys.executable, "-c", "raise SystemExit(19)"], 1), 19)
         self.assertEqual(handlers, {sig: signal.getsignal(sig) for sig in handlers})
+
+    def test_stop_signals_owned_children_through_stable_kernel_handles(self):
+        ready = self.root / "signal-ready"
+        child = subprocess.Popen([sys.executable, "-c",
+            "import signal,time;from pathlib import Path;signal.signal(signal.SIGTERM,signal.SIG_IGN);Path(%r).touch();time.sleep(20)" % str(ready)],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            deadline = time.monotonic() + 2
+            while not ready.exists() and time.monotonic() < deadline:
+                time.sleep(.01)
+            self.assertTrue(ready.exists())
+            with launcher.InventorySupervisor(2) as supervisor:
+                with mock.patch.object(launcher.os, "kill", side_effect=AssertionError("numeric PID signals are not identity safe")):
+                    supervisor.stop()
+                self.assertIn(child.pid, supervisor.statuses)
+                child.returncode = supervisor.statuses[child.pid]
+                self.assertFalse(supervisor.children_present)
+        finally:
+            if child.returncode is None:
+                child.kill()
+                child.wait()
+
+    def test_pidfd_support_is_required_before_provider_launch(self):
+        with mock.patch.object(launcher, "pidfd_open", side_effect=OSError(errno.ENOSYS, "unsupported"), create=True), mock.patch.object(launcher.subprocess, "Popen") as spawn:
+            with self.assertRaisesRegex(launcher.LaunchError, "pidfd"):
+                with launcher.InventorySupervisor(1) as supervisor:
+                    supervisor.run(["provider-must-not-start"], 1)
+        spawn.assert_not_called()
+
+    def test_pidfd_child_wait_support_is_required_before_provider_launch(self):
+        with mock.patch.object(launcher, "child_status", side_effect=OSError(errno.EINVAL, "P_PIDFD unsupported")), mock.patch.object(launcher.subprocess, "Popen") as spawn:
+            with self.assertRaisesRegex(launcher.LaunchError, "pidfd"):
+                with launcher.InventorySupervisor(1) as supervisor:
+                    supervisor.run(["provider-must-not-start"], 1)
+        spawn.assert_not_called()
+
+    def test_kernel_child_ownership_refuses_unrelated_process_even_with_matching_snapshot(self):
+        record = launcher.process_record(os.getpid())
+        with mock.patch.object(launcher, "pidfd_send_signal", create=True) as send:
+            self.assertFalse(launcher.signal_owned_child(os.getpid(), record, signal.SIGTERM))
+        send.assert_not_called()
+
+    def test_reaped_child_handle_cannot_signal_a_later_numeric_identity(self):
+        child = subprocess.Popen([sys.executable, "-c", "pass"])
+        descriptor = None
+        try:
+            descriptor = launcher.pidfd_open(child.pid)
+            child.wait(timeout=2)
+            with mock.patch.object(launcher.os, "kill", side_effect=AssertionError("numeric PID fallback")):
+                with self.assertRaises(ProcessLookupError):
+                    launcher.pidfd_send_signal(descriptor, signal.SIGTERM)
+        finally:
+            if descriptor is not None:
+                os.close(descriptor)
+            if child.returncode is None:
+                child.kill()
+                child.wait()
+
+    def test_changed_observed_identity_cannot_authorize_a_signal(self):
+        child = subprocess.Popen([sys.executable, "-c", "import time;time.sleep(20)"])
+        try:
+            record = launcher.process_record(child.pid)
+            stale = (record[0], record[1] - 1, record[2])
+            with mock.patch.object(launcher, "pidfd_send_signal") as send:
+                self.assertFalse(launcher.signal_owned_child(child.pid, stale, signal.SIGTERM))
+            send.assert_not_called()
+        finally:
+            child.kill()
+            child.wait()
+
+    def test_route_status_preserves_first_reap_and_resets_before_next_launch(self):
+        supervisor = launcher.InventorySupervisor(2)
+        with mock.patch.object(launcher.os, "waitpid", side_effect=[(99999, 7 << 8), (99999, 9 << 8), ChildProcessError()]):
+            supervisor.reap()
+        self.assertEqual(supervisor.statuses[99999], 7)
+        with supervisor:
+            self.assertEqual(supervisor.run([sys.executable, "-c", "raise SystemExit(19)"], 1), 19)
+            self.assertNotIn(99999, supervisor.statuses)
+
+    def test_python38_adapters_use_available_libc_and_verified_syscall_abi(self):
+        real_libc = ctypes.CDLL(None, use_errno=True)
+        class SyscallOnly:
+            syscall = real_libc.syscall
+        for backend in (real_libc, SyscallOnly()):
+            with self.subTest(backend=type(backend).__name__):
+                child = subprocess.Popen([sys.executable, "-c", "import time;time.sleep(20)"])
+                descriptor = None
+                try:
+                    with mock.patch.object(launcher.os, "pidfd_open", None, create=True), mock.patch.object(launcher.signal, "pidfd_send_signal", None, create=True), mock.patch.object(launcher.ctypes, "CDLL", return_value=backend):
+                        descriptor = launcher.pidfd_open(child.pid)
+                        launcher.pidfd_send_signal(descriptor, signal.SIGTERM)
+                    self.assertEqual(child.wait(timeout=2), -signal.SIGTERM)
+                finally:
+                    if descriptor is not None:
+                        os.close(descriptor)
+                    if child.returncode is None:
+                        child.kill()
+                        child.wait()
+
+    def test_python38_unknown_syscall_abi_refuses_numeric_fallback(self):
+        class NoPidfdLibc:
+            pass
+        with mock.patch.object(launcher.os, "pidfd_open", None, create=True), mock.patch.object(launcher.ctypes, "CDLL", return_value=NoPidfdLibc()), mock.patch.object(launcher.os, "uname", return_value=mock.Mock(machine="unqualified-architecture")):
+            with self.assertRaises(OSError) as error:
+                launcher.pidfd_open(os.getpid())
+        self.assertEqual(error.exception.errno, errno.ENOSYS)
+
+    def test_term_is_queued_before_continuing_an_owned_stopped_child(self):
+        child = subprocess.Popen([sys.executable, "-c", "import time;time.sleep(20)"])
+        try:
+            record = launcher.process_record(child.pid)
+            with mock.patch.object(launcher, "pidfd_send_signal") as send:
+                self.assertTrue(launcher.signal_owned_child(child.pid, record, signal.SIGTERM))
+            self.assertEqual([call.args[1] for call in send.call_args_list], [signal.SIGTERM, signal.SIGCONT])
+        finally:
+            child.kill()
+            child.wait()
 
     def test_no_interactive_control_input_cannot_continue_after_cancel(self):
         with mock.patch.object(launcher, "interactive", return_value=False):

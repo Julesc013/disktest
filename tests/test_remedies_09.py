@@ -4,6 +4,8 @@ These tests intentionally fail in 0.8.5. Their first commit records the red
 checkpoint; subsequent fixes must preserve both the faults and positive controls.
 """
 import json
+import itertools
+import types
 import unittest
 from unittest import mock
 
@@ -150,6 +152,68 @@ class RemedyRegressionTests(unittest.TestCase):
         self.assertEqual(original["state"], "resolved")
         self.assertEqual(original["events"][-1]["state"], "resolved")
         self.assertFalse(out.verdict.startswith("PASS"))
+
+    def test_material_causes_survive_every_message_order(self):
+        messages = ("Input/output error", "Operation not permitted", "Function not implemented")
+        for lines in itertools.permutations(messages):
+            with self.subTest(lines=lines):
+                result = dc.CommandResult(["fio"], 1, stderr="\n".join(lines))
+                self.assertEqual(dc.command_failure_causes(result), ("path-or-media", "access", "capability"))
+                self.assertEqual(dc.command_failure_kind(result), "path-or-media")
+
+    def test_stops_unknown_actors_and_stale_result_block_both_remedies(self):
+        device = dc.simulated_device("sata-ssd")
+        config = dc.Config(read_engine="libaio", tool_features={"fio_engines": ["psync", "libaio"]},
+                           command_backends={"read": "fio"})
+        read_argv = dc.read_commands(device, config, "/SYNTHETIC-ONLY", dc.MIB)[0][0]
+        query_argv = ["nvme", "id-ctrl", "/dev/nvme999", "-H"]
+        variants = ({"interrupted": True}, {"timed_out": True}, {"truncated": True},
+                    {"skipped": True}, {"returncode": -9}, {"stop_kind": "consumer-conflict"},
+                    {"actor_state": "pending"}, {"actor_state": "unknown"}, {"actor_state": "active"})
+        for flags in variants:
+            with self.subTest(flags=flags):
+                for argv, stderr in ((read_argv, "fio: libaio: io_setup failed: Function not implemented"),
+                                     (query_argv, "unknown option -H")):
+                    result = dc.CommandResult(list(argv), 1, stderr=stderr)
+                    for key, value in flags.items():
+                        setattr(result, key, value)
+                    self.assertTrue(dc.compatibility_rejection(result, argv))
+                    if argv is read_argv:
+                        self.assertFalse(dc.fio_read_initialization_rejected(argv, result))
+                    else:
+                        self.assertIsNone(dc.readonly_diagnostic_fallback(argv, result))
+        stale = dc.CommandResult(["nvme", "id-ctrl", "/dev/nvme998", "-H"], 1, stderr="unknown option -H")
+        self.assertIsNone(dc.readonly_diagnostic_fallback(query_argv, stale))
+        result = dc.CommandResult(query_argv, 1, stderr="unknown option -H")
+        for runner in (types.SimpleNamespace(active=object()), types.SimpleNamespace(blocked_reason="lost custody")):
+            self.assertTrue(dc.compatibility_rejection(result, query_argv, runner=runner))
+
+    def test_engine_access_rejection_is_not_generic_permission_failure(self):
+        device = dc.simulated_device("sata-ssd")
+        config = dc.Config(read_engine="libaio", tool_features={"fio_engines": ["psync", "libaio"]},
+                           command_backends={"read": "fio"})
+        argv = dc.read_commands(device, config, "/SYNTHETIC-ONLY", dc.MIB)[0][0]
+        allowed = dc.CommandResult(argv, 1, stderr="fio: libaio: Operation not permitted")
+        self.assertTrue(dc.fio_read_initialization_rejected(argv, allowed))
+        unrelated = dc.CommandResult(argv, 1, stderr="fio: libaio: Function not implemented\nPermission denied")
+        self.assertFalse(dc.fio_read_initialization_rejected(argv, unrelated))
+        allowed.stdout = json.dumps({"jobs": [{"error": 1, "read": {"io_bytes": 0}, "write": {"io_bytes": 0}}]})
+        self.assertTrue(dc.fio_read_initialization_rejected(argv, allowed))
+
+    def test_compatibility_closure_cannot_hide_a_fault_or_repeat_a_transition(self):
+        out = dc.Outcome()
+        ledger = dc.EvidenceLedger(out, dc.MIB)
+        finding = ledger.finding("capability", "mixed failure", evidence={"causes": ["capability", "path-or-media"]})
+        for close in (lambda: ledger.resolve(finding, "syntax works", {"remedy": "compatibility"}),
+                      lambda: ledger.transition(finding, "resolved", "syntax works", {"remedy": "compatibility"})):
+            with self.assertRaises(dc.CheckError):
+                close()
+        self.assertEqual(len(finding["events"]), 1)
+        pure = ledger.finding("capability", "unsupported format")
+        ledger.resolve(pure, "same query succeeded", {"remedy": "compatibility", "status": 0})
+        with self.assertRaises(dc.CheckError):
+            ledger.resolve(pure, "another later success", {"status": 0})
+        self.assertEqual(len(pure["events"]), 2)
 
 
 if __name__ == "__main__":

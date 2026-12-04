@@ -4,7 +4,7 @@ Updated 4 December 2026 (AEDT). This file is the live recovery entry point. Read
 
 ## Current checkpoint
 
-- Stage: R3-01 intentional red regression checkpoint; production runtime remains unchanged.
+- Stage: R3-02 mixed-fault/closure correction integrated; process-control and later gates remain open.
 - Branch: dev. Baseline main/dev: bb5dda89f516231fb27edff3dd56f7c3e63a52c2.
 - Baseline runtime: 0.8.5, SHA-256 61a7d7aa81a37c7b22acb08caec9528f7530038594e5dc3457b4ea46d7151109.
 - Authority: the repository owner requested the initial plan commit on dev, full 0.9 implementation with frequent detailed commits, testing, polish, merge and release when the applicable specification gates pass. Routine implementation and release steps within that scope do not need repeated confirmation. No physical target has been identified for this session.
@@ -29,7 +29,7 @@ A checkpoint cannot truthfully contain its own eventual commit SHA. Record its p
 | Increment | Status | Evidence / next boundary |
 | --- | --- | --- |
 | R3-01 | in progress; intentionally red | Mixed-fault/closure corpus: seven methods, 2 pass / 5 fail, 11 failing assertions/subtests, no errors/skips; see EVIDENCE-WORK.md and committed receipt. |
-| R3-02 | pending | See work-package acceptance criteria |
+| R3-02 | implemented; focused validation passed | 102 passing methods in source-bound receipt, including 11 remedy methods; native process/accounting gate remains open. |
 | R3-03 | pending | See work-package acceptance criteria |
 | R3-04 | pending | See work-package acceptance criteria |
 | R3-05 | pending | See work-package acceptance criteria |
@@ -66,3 +66,5 @@ Isolated work streams: evidence/recovery, runtime/process control and UI. UI cha
 The native/process/terminal-accounting R3-01 corpus is integrated from local preparation commit 5f437ad2ecaee3f9fc851ef94bac9d31b6c7af06: six methods failed with 11 assertions/subtests, zero errors/skips. Callback invocation is witnessed; production source remains unchanged. See RUNTIME-WORK.md for exact commands and limits. Previous remote checkpoint: 8edffc357c71aa3561c283407c90072c78691d88.
 
 Independent companion foundation: copied the original archive and all 30 members without modification; outer metadata explicitly distinguishes distribution 2.0.0 and runtime 2.0. Four integrity tests cover changed ZIP/member/version, missing/extra members and symlinks. Command: python3 -B -m unittest discover -s companions/tests -v (CPython 3.12.16). Current runtime gates remain red; no companion release was published.
+
+R3-02 integrated from 4b7f246000134c3d3710006f0834e531ba33828a. It preserves all material original causes, uses a shared compatibility guard, binds failed command/finding identity and closes only the supported cause after exact evidence. Source-bound focused validation: 102 passed, zero errors/skips; root separately ran tests/test_remedies_09.py after integration. Runtime SHA-256: 01b92609469b4f750cfe9b38e75f0bbedde54d8a6e4ba316fec3b550163c5888. Ask/budget/provenance and native worker/typed-stop changes remain unfinished. Previous remote checkpoint: be3d2a69e981232524bb470c879710b00592c098.

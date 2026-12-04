@@ -469,6 +469,23 @@ class EvidenceLedger:
             raise CheckError("Finding closure must refer to an event owned by this invocation")
         if state not in self.CLOSURE_STATES or not resolution:
             raise CheckError("Finding closure needs an explicit supported state and resolution")
+        return self.transition(finding, state, resolution, evidence)
+
+    def transition(self, finding, state, resolution, evidence=None):
+        if not any(item is finding for item in self.outcome.findings):
+            raise CheckError("Finding transition must refer to an event owned by this invocation")
+        if state not in self.CLOSURE_STATES | {"unresolved", "investigating", "open-required"}:
+            raise CheckError("Unsupported finding transition")
+        if finding.get("state") in self.CLOSURE_STATES:
+            raise CheckError("A closed finding cannot be closed again or rewritten")
+        if state in self.CLOSURE_STATES:
+            if not resolution:
+                raise CheckError("Finding closure needs an explicit resolution")
+            causes = set(finding.get("evidence", {}).get("causes", ())) | {finding.get("category")}
+            if evidence and evidence.get("remedy") == "compatibility" and causes - {"capability", "command", "access"}:
+                raise CheckError("Compatibility evidence cannot close another material cause")
+            if causes & {"path-or-media", "media", "connection"}:
+                raise CheckError("A later successful command cannot close a recorded path/media fault")
         event = {"state": state, "resolution": str(resolution),
                  "evidence": copy.deepcopy(evidence or {}), "time": self.timestamp()}
         finding.setdefault("events", []).append(event)
@@ -732,22 +749,120 @@ def command_effect(argv):
     return "observe"
 
 
-def command_failure_kind(result):
-    """Conservative cause classification; transport EIO is not media proof."""
+def command_failure_causes(result):
+    """Retain every material command cause; transport EIO is not media proof.
+
+    Ordering chooses the primary display cause only. It never gives a weaker
+    compatibility or access message permission to erase a simultaneous fault.
+    Callers interpreting successful structured health/history use their native
+    parsers; this function classifies a failed attempt, not a drive's health.
+    """
     text = (result.stdout + "\n" + result.stderr).lower()
+    causes = []
+    stop_kind = getattr(result, "stop_kind", "")
+    if isinstance(stop_kind, str) and stop_kind:
+        causes.append(stop_kind)
     if result.interrupted or getattr(result, "skipped", False):
-        return "operator"
+        causes.append("operator")
     if result.timed_out:
-        return "timeout"
+        causes.append("timeout")
     if result.truncated:
-        return "evidence"
-    if re.search(r"permission denied|operation not permitted|device or resource busy|resource temporarily unavailable", text):
-        return "access"
+        causes.append("evidence")
     if re.search(r"input/output error|i/o error|remote i/o|transport error|connection reset|no such device|timed? ?out|medium error|unrecovered read", text):
-        return "path-or-media"
-    if re.search(r"unrecognized option|unknown option|invalid option|unsupported option|not supported|not implemented|invalid argument", text):
-        return "capability"
-    return "command"
+        causes.append("path-or-media")
+    if re.search(r"permission denied|operation not permitted|device or resource busy|resource temporarily unavailable", text):
+        causes.append("access")
+    if re.search(r"unrecognized option|unknown option|invalid option|illegal option|unsupported option|not supported|not implemented|invalid argument|(?:unknown|unrecognized|invalid) (?:sub)?command|\bdeprecated\b", text):
+        causes.append("capability")
+    return tuple(dict.fromkeys(causes)) or ("command",)
+
+
+def command_failure_kind(result):
+    """Backward-compatible primary category; decisions use all causes."""
+    return command_failure_causes(result)[0]
+
+
+def command_evidence(result):
+    """A detached record of the exact failed/successful attempt, including raw evidence."""
+    provenance = getattr(result, "provenance", None)
+    return {"argv": list(result.argv), "status": result.returncode,
+            "stdout": result.stdout, "stderr": result.stderr,
+            "causes": list(command_failure_causes(result)) if result.returncode else [],
+            "complete": not (result.truncated or result.interrupted or result.timed_out),
+            "stop_kind": getattr(result, "stop_kind", ""),
+            "actor_state": getattr(result, "actor_state", "unobserved"),
+            "provenance": dataclasses.asdict(provenance) if provenance is not None else None}
+
+
+def compatibility_rejection(result, argv=None, allowed_causes=("capability",), runner=None):
+    """One fail-closed admission guard for code-owned compatibility alternatives.
+
+    Returning an empty string establishes eligibility only. The caller still
+    owns target revalidation, the exact alternative, mode/budget and completion.
+    """
+    if result is None:
+        return "No terminal evidence for the failed attempt"
+    if argv is not None and list(result.argv) != list(argv):
+        return "The terminal evidence belongs to another command"
+    if (type(result.returncode) is not int or result.returncode < 0 or
+            result.interrupted or result.timed_out or result.truncated or
+            getattr(result, "skipped", False) or getattr(result, "stop_kind", "") or
+            getattr(result, "actor_state", "unobserved") in ("pending", "active", "unknown")):
+        return "The attempt has incomplete evidence, a stop or unresolved actor activity"
+    if runner is not None:
+        state = vars(runner)
+        if state.get("active") is not None or state.get("blocked_reason"):
+            return "Native activity or supervision is unresolved"
+        ui = state.get("ui")
+        if ui is not None and (getattr(ui, "output_failed", False) or getattr(ui, "log_failed", False)):
+            return "Evidence output is unavailable"
+    if set(command_failure_causes(result)) - set(allowed_causes):
+        return "The original attempt contains a cause outside this compatibility remedy"
+    return ""
+
+
+def fio_read_initialization_rejected(argv, result, runner=None):
+    """Prove a pure, pre-transfer async-read rejection before selecting psync."""
+    if (not argv or Path(argv[0]).name != "fio" or "--rw=read" not in argv or
+            not any(option in argv for option in ("--ioengine=libaio", "--ioengine=io_uring")) or
+            result is None or not result.returncode or
+            compatibility_rejection(result, argv, ("capability", "access"), runner)):
+        return False
+    # An access cause is allowed only for this known engine-initialization
+    # contract. A generic permission denial remains a non-recoverable fault.
+    message = result.stderr + "\n" + result.stdout
+    signature = re.search(r"(?:io_uring|libaio)[^\r\n]*(?:not supported|not implemented|operation not permitted)|"
+                          r"io_setup[^\r\n]*(?:not supported|not implemented)|"
+                          r"(?:io_uring|libaio)[^\r\n]*io_queue_init[^\r\n]*operation not permitted", message, re.I)
+    if not signature or getattr(result, "progress_frames_omitted", 0):
+        return False
+    if "access" in command_failure_causes(result):
+        for line in message.splitlines():
+            if (re.search(r"permission denied|operation not permitted|device or resource busy|resource temporarily unavailable", line, re.I)
+                    and not re.search(r"(?:io_uring|libaio).*operation not permitted", line, re.I)):
+                return False
+    if not result.stdout.strip():
+        return True
+    # fio may emit one final JSON document for a rejected engine. Unknown or
+    # partial output cannot prove zero work, and a progress snapshot is not final.
+    try:
+        data = json.loads(result.stdout)
+        jobs = data.get("jobs") if isinstance(data, dict) else None
+        if not isinstance(jobs, list) or len(jobs) != 1 or not isinstance(jobs[0], dict):
+            return False
+        job = jobs[0]
+        if type(job.get("error")) is not int or job["error"] <= 0:
+            return False
+        for direction in ("read", "write"):
+            stats = job.get(direction)
+            if not isinstance(stats, dict) or type(stats.get("io_bytes")) is not int or stats["io_bytes"] != 0:
+                return False
+            if any(key in stats and (type(stats[key]) is not int or stats[key] != 0)
+                   for key in ("total_ios", "short_ios", "drop_ios")):
+                return False
+        return True
+    except (TypeError, ValueError):
+        return False
 
 
 def safe_text(value):
@@ -3056,8 +3171,7 @@ def readonly_diagnostic_fallback(argv, result):
     """
     if (not isinstance(argv, (list, tuple)) or len(argv) < 3 or
             any(not isinstance(arg, str) for arg in argv) or argv[0] != "nvme" or
-            result.interrupted or result.timed_out or result.truncated or
-            type(result.returncode) is not int or result.returncode < 0):
+            compatibility_rejection(result, argv)):
         return None
     legacy = {
         "id-ctrl": ("id", "ctrl"), "id-ns": ("id", "ns"),
@@ -6362,7 +6476,7 @@ def temperature_setting(config):
 
 def optional_diagnostic_unsupported(result):
     """Recognize an unavailable extra report, never a generic command or I/O failure."""
-    if result.returncode <= 0 or result.interrupted or result.timed_out or result.truncated:
+    if result.returncode <= 0 or compatibility_rejection(result, result.argv, ("capability", "command")):
         return False
     if not result.argv or Path(result.argv[0]).name not in ("sg_logs", "sg_inq", "sg_readcap", "nvme", "hdparm"):
         return False
@@ -9900,7 +10014,8 @@ class Execution:
                     self._temperature_ceiling = limit
                 if value < limit - 3.0 and all(sample < limit - 3.0 for sample in self._live_temperatures):
                     temperature_guard(self.device, self.config, current.health)
-                    finding.update(state="resolved", resolution="Temperature fell to %.1fC; identity, consumers and current health revalidated before the step" % value)
+                    self.resolve_finding(finding, "Temperature fell to %.1fC; identity, consumers and current health revalidated before the step" % value,
+                                         {"temperature": value, "threshold": limit, "identity": list(current.identity())})
                     self.ui.say(finding["resolution"], "RECOVERY")
                     return current
             self.outcome.thermal_fault = self._temperature_stopped = True
@@ -10015,10 +10130,12 @@ class Execution:
             raise ReviewRequired("Native result exceeded the bounded capture; complete evidence was not established")
         if result.returncode != 0:
             kind = command_failure_kind(result)
-            self.finding(kind, "Native command failed", evidence={"argv": argv, "status": result.returncode})
-            if kind == "path-or-media":
+            finding = self.finding(kind, "Native command failed", evidence=command_evidence(result))
+            if "path-or-media" in command_failure_causes(result):
                 self.outcome.path_fault = True
-            raise CheckError("Command failed with status %s: %s" % (result.returncode, shlex.join(argv)))
+            error = CheckError("Command failed with status %s: %s" % (result.returncode, shlex.join(argv)))
+            error.command_result, error.finding_id = result, finding["id"]
+            raise error
         notices = native_warning_lines(result)
         if notices:
             raise ReviewRequired("Command reported a warning despite status zero: " + "; ".join(notices))
@@ -10039,8 +10156,11 @@ class Execution:
         finding = None
         if result.returncode:
             finding = self.finding(command_failure_kind(result), "Additional report failed; checking a compatible alternative",
-                                   "investigating", evidence={"argv": original, "status": result.returncode})
+                                   "investigating", evidence=command_evidence(result))
+        self.outcome.path_fault = self.outcome.path_fault or bool(result.returncode and "path-or-media" in command_failure_causes(result))
         for _attempt in range(0 if self.config.recovery == "stop" else min(2, getattr(self.config, "retries", 2))):
+            if compatibility_rejection(result, argv, runner=self.runner):
+                break
             alternative = readonly_diagnostic_fallback(argv, result)
             if alternative is None or self.recovery_remaining <= 0:
                 break
@@ -10049,6 +10169,7 @@ class Execution:
             self.ui.say("Read-only diagnostic compatibility: " + reason, "RECOVERY")
             self.outcome.diagnostic_notes.append("Retried optional diagnostic syntax: " + shlex.join(original) + "; " + reason)
             result = self.runner.run(argv, timeout=45)
+            self.outcome.path_fault = self.outcome.path_fault or bool(result.returncode and "path-or-media" in command_failure_causes(result))
         if result.interrupted or result.timed_out or result.returncode < 0:
             raise Cancelled("Diagnostic command did not complete normally")
         if getattr(result, "skipped", False):
@@ -10069,7 +10190,9 @@ class Execution:
             self.ui.say("Diagnostic unavailable/failed; preserved status and output above, not considered healthy", "WARN")
             kind = command_failure_kind(result)
             if finding:
-                finding.update(state="unresolved", category=kind)
+                self.evidence.transition(finding, "unresolved", "Compatible report did not close the original failure", command_evidence(result))
+                if kind != finding["category"]:
+                    self.finding(kind, "Alternative diagnostic failed", evidence=command_evidence(result))
             self.outcome.warnings.append("Supplementary diagnostic unresolved: " + shlex.join(argv))
             if kind in ("path-or-media", "timeout", "access"):
                 self.outcome.path_fault = self.outcome.path_fault or kind == "path-or-media"
@@ -10080,7 +10203,8 @@ class Execution:
         if notices:
             raise ReviewRequired("Native diagnostic warning requires review before further work: " + "; ".join(notices))
         if finding:
-            self.resolve_finding(finding, "Equivalent compatible read-only report completed successfully", {"argv": argv, "status": result.returncode})
+            self.resolve_finding(finding, "Equivalent compatible read-only report completed successfully",
+                                 dict(command_evidence(result), remedy="compatibility"))
             self.ui.say("Resolved: compatible report succeeded; original command/status remain in the record.", "RECOVERY")
         return result
 
@@ -10357,28 +10481,26 @@ class Execution:
     def dd_read(self, target, size, count_full=True):
         completed_offset = 0
         for argv, length in read_commands(self.device, self.config, target, size):
+            recovered_finding = None
             if self.read_backend_fallback and Path(argv[0]).name == "fio":
                 argv = ["--ioengine=psync" if x.startswith("--ioengine=") else "--iodepth=1" if x.startswith("--iodepth=") else x for x in argv]
             self.gate()
             try:
                 result = self.required(argv)
             except CheckError as exc:
-                result = getattr(self, "last_result", None)
-                # These two known initialization failures are read-only. A
-                # narrower synchronous backend preserves the approved range.
-                safe_initialization = bool(result and result.returncode != 0 and Path(argv[0]).name == "fio" and not result.interrupted and not result.timed_out and not result.truncated
-                                           and re.search(r"(?:io_uring|libaio).*?(?:not supported|not implemented|operation not permitted)|engine.*(?:not load|not found)|io_setup.*(?:not supported|not implemented)", result.stderr + result.stdout, re.I | re.S))
-                if self.config.recovery == "stop" or not safe_initialization or any(x == "--ioengine=psync" for x in argv):
+                failed = getattr(exc, "command_result", None)
+                if self.config.recovery == "stop" or not fio_read_initialization_rejected(argv, failed, self.runner):
+                    raise
+                recovered_finding = next((finding for finding in self.outcome.findings
+                                          if finding["id"] == getattr(exc, "finding_id", None)), None)
+                if recovered_finding is None:
                     raise
                 alternative = ["--ioengine=psync" if x.startswith("--ioengine=") else "--iodepth=1" if x.startswith("--iodepth=") else x for x in argv]
                 self.ui.say("Async read initialization was rejected. Retrying the same read-only range with psync/depth 1; no writes are added.", "RECOVERY")
+                self.gate()
                 result = self.required(alternative)
                 argv = alternative
                 self.read_backend_fallback = True
-                for finding in reversed(self.outcome.findings):
-                    if finding["state"] == "unresolved" and finding["category"] in ("capability", "command", "access"):
-                        finding.update(state="resolved", resolution="Equivalent synchronous read completed; asynchronous initialization was rejected")
-                        break
             if argv[0] == "fio":
                 data = parse_fio_result(result)
                 fio_coverage(data, length, "read")
@@ -10391,6 +10513,9 @@ class Execution:
                 matches = re.findall(r"(?:^|[\r\n])(\d+) bytes[^\r\n]*copied", result.stderr + result.stdout)
                 if not matches or int(matches[-1]) != length:
                     raise CheckError("dd did not prove exact requested byte coverage")
+            if recovered_finding is not None:
+                self.resolve_finding(recovered_finding, "Equivalent synchronous read proved the exact approved range after asynchronous initialization was rejected",
+                                     dict(command_evidence(result), remedy="compatibility", range_start=completed_offset, range_bytes=length))
             if count_full:
                 self.record_range("read", completed_offset, length)
             completed_offset += length
@@ -10495,7 +10620,8 @@ class Execution:
                  "--after-cursor=" + context["cursor"], "--no-pager", "-o", "json"] if structured
                 else kernel_interval_command(self.kernel_since, backend))
         result = self.optional(argv)
-        if structured and result and result.returncode != 0 and command_failure_kind(result) == "capability" and self.recovery_remaining > 0:
+        if (structured and result and result.returncode != 0 and self.recovery_remaining > 0
+                and not compatibility_rejection(result, argv, runner=self.runner)):
             original = argv
             self.recovery_remaining -= 1
             argv = kernel_interval_command(self.kernel_since, backend)
@@ -10646,7 +10772,8 @@ class Execution:
             self.record_thermal_health(health)
             running, _record, summary = selftest_state(obj, self.device.protocol)
             if running is False:
-                finding.update(state="resolved", resolution="Firmware now reports idle; full eligibility is revalidated before any workload")
+                self.resolve_finding(finding, "Firmware now reports idle; full eligibility is revalidated before any workload",
+                                     {"identity": list(self.device.identity()), "selftest_running": False, "state_summary": summary})
                 self.device.selftest_active = False
                 self.ui.say("Existing test is idle. Rechecking target and required health before continuing.", "RECOVERY")
                 return

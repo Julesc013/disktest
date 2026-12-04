@@ -255,7 +255,12 @@ class OptionalDiagnosticExecutionTests(unittest.TestCase):
         runner = mock.Mock()
         runner.ui, runner.simulated, runner.pass_fds = ui, True, []
         runner.available.return_value = True
-        runner.run.side_effect = responses
+        pending = iter(responses)
+        def run(argv, **kwargs):
+            result = next(pending)
+            result.argv = list(argv)
+            return result
+        runner.run.side_effect = run
         return dc.Execution(dev, cfg, runner, mock.Mock(), ui), runner, ui
 
     def result(self, code=0, text="", **flags):
@@ -272,9 +277,10 @@ class OptionalDiagnosticExecutionTests(unittest.TestCase):
         self.assertFalse(ex.outcome.failures)
 
     def test_at_most_two_alternatives_even_if_every_response_requests_more(self):
-        ex, runner, _ = self.execution([self.result(1), self.result(1), self.result(1)])
-        with mock.patch.object(dc, "readonly_diagnostic_fallback", return_value=(["nvme", "id-ctrl", "/dev/nvme999"], "fixture request")):
-            result = ex.optional(["nvme", "id-ctrl", "/dev/nvme999", "-H"])
+        ex, runner, _ = self.execution([self.result(1, "unknown option -H"),
+                                        self.result(1, "unknown command 'id-ctrl'"),
+                                        self.result(1, "unknown command 'id ctrl'")])
+        result = ex.optional(["nvme", "id-ctrl", "/dev/nvme999", "-H"])
         self.assertEqual(result.returncode, 1)
         self.assertEqual(runner.run.call_count, 3)
         self.assertTrue(ex.outcome.warnings)

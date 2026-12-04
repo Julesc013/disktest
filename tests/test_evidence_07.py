@@ -89,10 +89,14 @@ class EvidenceEndToEnd(unittest.TestCase):
         self.assertIn("synchronization failed", text)
 
     def test_hpe_qualifies_with_its_own_permitted_coverage(self):
-        out, runner, _text, _engine = session("hpe-hdd")
+        out, runner, _text, engine = session("hpe-hdd")
         self.assertTrue(out.verdict.startswith("PASS"))
-        self.assertFalse(any(d.command_effect(a) in ("payload-write", "deallocate") for a in runner.history))
+        self.assertFalse(any("if=/dev/zero" in a or a[0] == "blkdiscard" for a in runner.history))
         self.assertTrue(any(a[0] == "parted" for a in runner.history))
+        self.assertTrue({"front", "tail", "read"} <= set(out.completed))
+        self.assertGreater(out.written_bytes, 0)
+        self.assertEqual(out.full_written_bytes, 0)
+        self.assertEqual(out.read_bytes, engine.device.size)
 
     def test_unchanged_pending_fails_without_payload_test(self):
         out, runner, _text, _engine = session("ata-pending")

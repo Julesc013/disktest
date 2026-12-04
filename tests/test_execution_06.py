@@ -79,7 +79,7 @@ class SelectedToolTests(unittest.TestCase):
             self.assertTrue(dc.plan_requirements(dev, cfg, policy) - {step.key for step in dc.build_plan(dev, cfg, policy)})
 
     def test_mkfs_and_partition_refresh_alternatives_preserve_allowed_scope(self):
-        for vendor, media, expected in (("DELL", "hdd", "hdd"), ("DELL", "ssd", "ssd"), ("HPE", "hdd", "metadata")):
+        for vendor, media, expected in (("DELL", "hdd", "hdd"), ("DELL", "ssd", "ssd"), ("HPE", "hdd", "hdd")):
             with self.subTest(vendor=vendor, media=media):
                 dev = device(vendor=vendor, media=media)
                 cfg = selected(dev, missing={"mkfs.ext4", "partprobe"})

@@ -34,7 +34,7 @@ class WizardIntentAudit(unittest.TestCase):
         return dc.SimRunner(scenario, dc.UI('never', io.StringIO())).device
 
     def test_audit_automatically_derives_workload_without_a_scope_or_work_choice(self):
-        for scenario, expected in (('sata-hdd', 'hdd'), ('sata-ssd', 'ssd'), ('hpe-hdd', 'metadata')):
+        for scenario, expected in (('sata-hdd', 'hdd'), ('sata-ssd', 'ssd'), ('hpe-hdd', 'hdd')):
             with self.subTest(scenario=scenario):
                 config = dc.Config()
                 device = self.device(scenario)
@@ -202,13 +202,20 @@ class FrozenWorkloadAudit(unittest.TestCase):
         result = dc.execute(runner.device, config, runner, probe, ui)
         return result, runner.history
 
-    def test_frozen_workloads_change_only_for_reviewed_07_contract_deltas(self):
+    def test_frozen_workloads_change_only_for_reviewed_contract_deltas(self):
         self.assertEqual(len(self.fixture['cases']), 8)
         for case in self.fixture['cases']:
             with self.subTest(scenario=case['scenario'], settings=case['settings']), \
                  mock.patch('subprocess.Popen', side_effect=AssertionError('All audit workloads must remain synthetic')):
                 after, after_commands = self.run_synthetic(case['scenario'], case['settings'])
                 before = case['expected']
+                if case['scenario'] == 'hpe-hdd':
+                    # 0.8.5 removes the mistaken HPE payload prohibition. Its
+                    # reviewed default now uses the same sample/read sequence
+                    # as the independently frozen ATA SSD oracle, with the same
+                    # 512-byte geometry, capacity, path and barrier command.
+                    before = next(item['expected'] for item in self.fixture['cases']
+                        if item['scenario'] == 'sata-ssd' and not item['settings']['discard'])
                 # Keep the independently frozen 0.2 source oracle. 0.7 reviewed
                 # changes: no redundant scratch read, no default HDD compare,
                 # direct zero writes, persistence after verified sample jobs,
@@ -250,13 +257,13 @@ class FrozenWorkloadAudit(unittest.TestCase):
                 # 0.7 counts union coverage, not aggregate bytes transferred.
                 # These frozen fixtures have 1GiB front/tail samples: on their
                 # small disks they overlap; the overlap must not be counted twice.
-                if profile == 'hdd':
+                if profile == 'hdd' and case['scenario'] != 'hpe-hdd':
                     self.assertEqual(after.full_written_bytes, device.size)
                     self.assertEqual(after.written_bytes, device.size)
                     self.assertEqual(after.full_compared_bytes, 0)
                     self.assertEqual(after.read_bytes, dc.GIB)
                     self.assertEqual(after.compared_bytes, dc.GIB)
-                elif profile == 'ssd':
+                elif profile == 'ssd' or case['scenario'] == 'hpe-hdd':
                     self.assertEqual(after.read_bytes, device.size)
                     self.assertEqual(after.written_bytes, device.size - dc.MIB)
                     self.assertEqual(after.compared_bytes, device.size - dc.MIB)

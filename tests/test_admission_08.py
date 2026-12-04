@@ -348,12 +348,12 @@ class BoundedExceptionTests(unittest.TestCase):
             with mock.patch.object(dc.time, "time", return_value=1001):
                 self.assertEqual(chosen(altered, config), {"inventory", "post"})
 
-    def test_hpe_payload_is_still_prohibited_after_layout_exception(self):
+    def test_hpe_layout_exception_permits_samples_without_requiring_full_zero(self):
         device, config = inactive_device(), dc.Config(brand="HPE")
         self.grant(device, config)
         with mock.patch.object(dc.time, "time", return_value=1001):
-            self.assertTrue({"front", "zero", "tail", "discard"}.isdisjoint(chosen(device, config)))
-            self.assertIn("read", chosen(device, config))
+            self.assertTrue({"prepare", "front", "tail", "read"} <= chosen(device, config))
+            self.assertTrue({"zero", "discard"}.isdisjoint(chosen(device, config)))
 
     def test_no_sun_or_emc_exception_and_no_unsafe_geometry_exception(self):
         for config in (dc.Config(brand="Sun"), dc.Config(brand="EMC")):

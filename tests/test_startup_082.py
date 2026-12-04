@@ -43,13 +43,13 @@ class StartupTests(unittest.TestCase):
         self.assertNotIn("8 Return", output)
 
     def test_group_headings_are_not_numbered_and_menu_fits_80_by_24(self):
-        for scenario in ("sata-hdd", "sata-ssd", "hpe-hdd", "hpe-unknown-defects"):
+        for scenario in ("sata-hdd", "sata-ssd", "hpe-hdd", "hpe-unknown-defects", "hpe-ssd"):
             with self.subTest(scenario=scenario):
                 _, output, prompts = self.menu(["0"], scenario=scenario)
                 expected = [str(n) for n in range(1, 14)
-                            if n != 5 or scenario == "sata-ssd"] + ["0"]
+                            if n != 5 or scenario in ("sata-ssd", "hpe-unknown-defects", "hpe-ssd")] + ["0"]
                 self.assertEqual(re.findall(r"^\s+(\d+)\s+", output, re.M), expected)
-                self.assertEqual("Final SSD discard" in output, scenario == "sata-ssd")
+                self.assertEqual("Final SSD discard" in output, scenario in ("sata-ssd", "hpe-unknown-defects", "hpe-ssd"))
                 for heading in ("TEST COVERAGE", "RUN CONTROLS", "OUTPUT"):
                     self.assertIn("\n" + heading + "\n", output)
                 self.assertLessEqual(len(output.splitlines()) + len(prompts), 24)
@@ -75,7 +75,7 @@ class StartupTests(unittest.TestCase):
     def test_hdd_cannot_enable_ssd_discard_from_the_menu(self):
         config, output, _ = self.menu(["5", "0"])
         self.assertFalse(config.discard)
-        self.assertIn("unavailable", output)
+        self.assertIn("requires an eligible SSD", output)
 
     def test_menu_wraps_to_terminal_cells_with_or_without_colour(self):
         for width in (20, 40, 80):
@@ -146,7 +146,7 @@ class StartupTests(unittest.TestCase):
                 stream = io.StringIO()
                 dc.print_plan(device, config, policy, dc.build_plan(device, config, policy),
                               dc.UI("never", stream))
-                self.assertEqual("SSD tail sample remains" in " ".join(stream.getvalue().split()),
+                self.assertEqual("verified tail sample remains" in " ".join(stream.getvalue().split()),
                                  residue_warning)
 
 

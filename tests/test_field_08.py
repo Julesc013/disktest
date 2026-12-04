@@ -121,7 +121,8 @@ class Field08Tests(unittest.TestCase):
                     continue
                 self.assertTrue(keys.intersection({"read", "zero"}))
                 if row["brand_label_or_QO"] in ("HPE", "HP"):
-                    self.assertFalse(keys.intersection({"zero", "front", "tail", "discard"}))
+                    self.assertFalse(keys.intersection({"zero", "discard"}))
+                    self.assertTrue({"front", "tail"} <= keys)
                     self.assertIn("read", keys)
                 elif dev.media == "hdd":
                     self.assertIn("zero", keys)

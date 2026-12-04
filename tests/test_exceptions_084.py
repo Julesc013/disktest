@@ -151,15 +151,16 @@ class DiagnosticException084(unittest.TestCase):
                                    acknowledged, confirmation)
         self.assertEqual(config.exceptions, [])
 
-    def test_exception_does_not_remove_oem_prohibitions_or_detach_discard_checks(self):
+    def test_hpe_exception_keeps_missing_health_selftest_detach_and_discard_checks(self):
         device, config, runner, probe, ui = setup(brand="HPE", allow_destructive=True, discard=True, remove="scsi")
         grant(device, config)
         keys = {step.key for step in dc.build_plan(device, config)}
-        self.assertTrue({"prepare", "read", "teardown"} <= keys)
-        self.assertTrue(keys.isdisjoint({"front", "tail", "zero", "short", "long", "discard", "remove"}))
+        self.assertTrue({"prepare", "front", "tail", "read", "teardown"} <= keys)
+        self.assertTrue(keys.isdisjoint({"zero", "short", "long", "discard", "remove"}))
         result = dc.Execution(device, config, runner, probe, ui).execute()
         self.assertEqual(result.read_bytes, device.size, ui.stream.getvalue())
-        self.assertEqual(result.written_bytes, 0)
+        self.assertGreater(result.written_bytes, 0)
+        self.assertEqual(result.full_written_bytes, 0)
         self.assertEqual(result.verdict, "HOLD INCOMPLETE")
 
     def test_unknown_or_active_sense_never_becomes_an_override(self):

@@ -97,7 +97,7 @@ class PolicyMonotonicityAudit(unittest.TestCase):
 
     def test_full_write_requirement_never_promotes_incompatible_profiles(self):
         for scenario, profile, expected in (('sata-hdd', 'read', 'read'), ('sata-hdd', 'metadata', 'metadata'),
-                                  ('sata-ssd', 'ssd', 'ssd'), ('hpe-hdd', 'hdd', 'metadata'),
+                                  ('sata-ssd', 'ssd', 'ssd'), ('hpe-hdd', 'read', 'read'),
                                   ('sun-disk', 'hdd', 'inventory'), ('emc-520', 'hdd', 'inventory')):
             with self.subTest(scenario=scenario, profile=profile):
                 config = configuration(profile, [{'require_full_write': True}])

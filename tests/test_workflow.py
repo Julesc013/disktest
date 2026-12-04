@@ -165,27 +165,34 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(dc.derive_policy(disk(vendor="DELL"), dc.Config(platform="generic-linux", profile="hdd")).profile, "hdd")
         self.assertEqual(dc.derive_policy(disk(vendor="SAMSUNG"), dc.Config(platform="generic-linux", profile="hdd")).profile, "hdd")
 
-    def test_hp_hpe_known_oem_models_force_metadata_only(self):
+    def test_hp_hpe_known_oem_models_default_to_samples_and_full_read(self):
         devices = [disk(vendor=brand) for brand in ("HP", "HPE", "Hewlett Packard")]
         devices += [disk(vendor="SEAGATE", model=model) for model in dc.KNOWN_HP_MODELS]
         for device in devices:
             with self.subTest(device=device):
-                policy = dc.derive_policy(device, dc.Config(platform="generic-linux", profile="hdd"))
-                self.assertEqual(policy.profile, "metadata")
-                keys = [s.key for s in dc.build_plan(device, dc.Config(platform="generic-linux", profile="hdd"), policy)]
-                self.assertFalse(set(keys) & {"front", "tail", "zero", "compare", "discard"})
+                config = dc.Config(platform="generic-linux", profile="hdd")
+                policy = dc.derive_policy(device, config)
+                self.assertEqual(policy.profile, "hdd")
+                keys = {s.key for s in dc.build_plan(device, config, policy)}
+                self.assertTrue({"front", "tail", "read"} <= keys)
+                self.assertFalse(keys & {"zero", "compare", "discard"})
 
-    def test_hp_cannot_be_unrestricted_by_declaring_another_brand(self):
-        self.assertEqual(dc.derive_policy(disk(vendor="HP"), dc.Config(platform="generic-linux", profile="hdd", brand="SEAGATE")).profile, "metadata")
+    def test_hp_default_uses_observed_brand_even_with_different_declared_brand(self):
+        device = disk(vendor="HP")
+        config = dc.Config(platform="generic-linux", profile="hdd", brand="SEAGATE")
+        policy = dc.derive_policy(device, config)
+        self.assertEqual(policy.profile, "hdd")
+        keys = {s.key for s in dc.build_plan(device, config, policy)}
+        self.assertIn("read", keys)
+        self.assertNotIn("zero", keys)
 
-    def test_hp_discard_is_prohibited_without_blocking_independent_read(self):
+    def test_hp_ssd_discard_is_available_with_ordinary_explicit_selection(self):
         device = disk(vendor="HP", media="ssd")
         config = dc.Config(platform="generic-linux", profile="ssd", discard=True)
         policy = dc.derive_policy(device, config)
         plan = dc.build_plan(device, config, policy)
-        self.assertNotIn("discard", {step.key for step in plan})
-        self.assertIn("read", {step.key for step in plan})
-        self.assertFalse({"front", "tail", "zero"} & {step.key for step in plan})
+        self.assertTrue({"front", "tail", "read", "discard"} <= {step.key for step in plan})
+        self.assertNotIn("zero", {step.key for step in plan})
         self.assertIn("discard", dc.plan_requirements(device, config, policy))
 
     def test_sun_oem_model_identifiers_are_protected(self):
@@ -292,12 +299,15 @@ class EndToEndModelTests(unittest.TestCase):
                 self.assertEqual(result.verdict, "TRANSFER — DIAGNOSTICS ONLY")
                 self.assertFalse(set(row[0] for row in runner.history) & {"dd", "fio", "wipefs", "parted", "mkfs.ext4", "blkdiscard"})
 
-    def test_hp_path_has_only_metadata_writes(self):
+    def test_hp_path_completes_samples_metadata_and_full_read_without_zero(self):
         ex, runner, probe = execution("hdd", device=disk(vendor="HP"))
         result = ex.execute()
-        self.assertEqual(ex.policy.profile, "metadata")
-        self.assertFalse(any(row[0] in ("fio", "blkdiscard") or row[0] == "dd" and "if=/dev/zero" in row for row in runner.history))
-        self.assertEqual(result.written_bytes, 0)
+        self.assertEqual(ex.policy.profile, "hdd")
+        self.assertFalse(any(row[0] == "blkdiscard" or row[0] == "dd" and "if=/dev/zero" in row for row in runner.history))
+        self.assertTrue({"front", "tail", "read"} <= set(result.completed))
+        self.assertGreater(result.written_bytes, 0)
+        self.assertEqual(result.full_written_bytes, 0)
+        self.assertEqual(result.read_bytes, ex.device.size)
 
     def test_required_fault_stops_later_mutations_and_has_final_conclusion(self):
         for fault in ("wrong-partition-range", "filesystem-fault", "lingering-partition", "lingering-signature", "identity-change", "short-fio"):

@@ -200,7 +200,7 @@ class TranscriptUX(unittest.TestCase):
         self.assertFalse(config.discard)
         self.assertIn('at least 32MiB', out.getvalue())
 
-    def test_hpe_settings_cannot_enable_discard(self):
+    def test_hdd_settings_cannot_enable_ssd_discard(self):
         out = io.StringIO()
         ui = dc.UI('never', out)
         config = dc.Config()

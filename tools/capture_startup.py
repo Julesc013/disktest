@@ -186,8 +186,27 @@ def cases():
     add("no-color-80x50", extra=("--color", "never", "--progress", "plain"), script=settings, images=("plan", "settings"))
     add("resize", script=settings, images=("identity", "settings", "start"))
     add("redirected", "sata-ssd", interactive=False, expected=0, redirected=True, images=("conclusion",))
+    full_read_evidence = ("Front sample write and comparison", "Tail sample write and comparison",
+        "Full readback: full logical read complete", "Internal tests: short fresh completion verified",
+        "Extended self-test not needed: a full host pass completed.")
+    add("hpe", "hpe-hdd", start="yes", expected=0, images=("plan", "conclusion"),
+        required=full_read_evidence + ("Full zero write: not required by this procedure",))
+    add("hpe-required-full-write", "hpe-hdd", start="yes", expected=0,
+        extra=("--full-write-required", "yes"), images=("plan", "conclusion"),
+        required=("Full zero write: COMPLETE", "Full readback: COMPLETE — independent zero comparison",
+            "Extended self-test not needed: a full host pass completed."))
+    add("hpe-ssd", "hpe-ssd", start="yes", expected=0, images=("plan", "conclusion"),
+        required=full_read_evidence + ("SSD procedure",))
+    fallback_evidence = ("Extended self-test if no full host pass completes",
+        "No full host pass completed. Running the reviewed extended self-test fallback",
+        "Internal tests: short, long fresh completion verified", "Not qualified for release")
+    add("missing-host-tools", "missing-host-tools", start="yes", expected=3,
+        images=("plan", "conclusion"), required=fallback_evidence + ("missing tools:",))
+    add("read-backend-unavailable", "read-backend-unavailable", start="yes", expected=3,
+        images=("plan", "conclusion"), required=fallback_evidence +
+            ("This read-only command is unavailable on this host. The step remains incomplete",))
     for name, scenario, expected in (
-        ("hpe", "hpe-hdd", 0), ("emc", "emc-520", 4), ("sun", "sun-disk", 4),
+        ("emc", "emc-520", 4), ("sun", "sun-disk", 4),
         ("sas-pi2", "sas-4kn-pi2", 0), ("physical-8k", "sata-8k-physical", 0),
         ("logical-8k", "nvme-8k", 3),
         ("native-format", "scsi-8k-native", 4), ("unsupported-selftest", "unsupported-selftest", 0),
@@ -314,6 +333,9 @@ def capture_one(case, runtime, temporary, destination):
                        bool(re.search(r"\nResult\n-+\n", plain)) and "Why:" in plain and "Next:" in plain)
     if "Traceback" in plain or not complete_result:
         raise RuntimeError("Incomplete captured result: " + case["name"])
+    for evidence in case.get("required", ()):
+        if capture.old_gallery.normalize(evidence) not in capture.old_gallery.normalize(plain):
+            raise RuntimeError("Missing branch evidence in " + case["name"] + ": " + evidence)
     record = {"name": case["name"], "scenario": case["scenario"], "columns": case["columns"],
         "rows": case["rows"], "term": case["term"], "capture": "redirected stdout" if case.get("redirected") else "PTY",
         "command": result["command"], "exit_status": result["exit_status"], "prompts": result["prompts"],

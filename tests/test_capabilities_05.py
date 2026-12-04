@@ -187,17 +187,20 @@ class NarrowedPlanTests(unittest.TestCase):
                 self.assertNotIn("discard", {step.key for step in dc.build_plan(dev, cfg, policy)})
                 self.assertIn("read", {step.key for step in dc.build_plan(dev, cfg, policy)})
 
-    def test_hpe_never_regains_payload_writes_due_to_tools(self):
+    def test_hpe_tools_narrow_only_dependent_tests_and_keep_explicit_write_requirement(self):
         dev = device(vendor="HPE")
-        self.assertEqual(dc.derive_policy(dev, config(missing={"fio"})).profile, "metadata")
-        self.assert_read_plan(dev, config(missing={"mkfs.ext4"}))
+        cfg = config(missing={"fio"})
+        self.assertEqual(dc.derive_policy(dev, cfg).profile, "hdd")
+        keys = {step.key for step in dc.build_plan(dev, cfg)}
+        self.assertIn("read", keys)
+        self.assertFalse({"front", "tail", "zero"} & keys)
         cfg = config(missing={"mkfs.ext4"}, full_write_required="yes")
         policy = dc.derive_policy(dev, cfg)
-        self.assertEqual(policy.profile, "metadata")
-        self.assertTrue(any("HP/HPE" in note for note in policy.notes))
+        self.assertEqual(policy.profile, "hdd")
         self.assertTrue({"zero", "compare"} <= dc.plan_requirements(dev, cfg, policy))
-        self.assertFalse({"zero", "front", "tail", "discard"} & {step.key for step in dc.build_plan(dev, cfg, policy)})
-        self.assertTrue(policy.acceptance_gaps)
+        keys = {step.key for step in dc.build_plan(dev, cfg, policy)}
+        self.assertTrue({"zero", "compare", "front"} <= keys)
+        self.assertNotIn("filesystem", keys)
 
     def test_oem_sector_identity_and_manual_route_restrictions_cannot_be_promoted(self):
         cases = [(device(vendor="EMC"), config()), (device(vendor="SUN"), config()),

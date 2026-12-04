@@ -175,14 +175,15 @@ class SafetyIsolation07(unittest.TestCase):
                 steps = dc.build_plan(dev, cfg, dc.derive_policy(dev, cfg))
                 self.assertFalse(any(s.mutation for s in steps))
 
-    def test_hp_restriction_survives_media_and_command_backend_changes(self):
+    def test_hp_read_default_survives_media_and_read_backend_changes(self):
         for media in ('ssd', 'hdd'):
             for backend in ('dd', 'fio'):
                 dev = disk(vendor='HPE', media=media)
                 cfg = dc.Config(brand='SEAGATE', command_backends={'read': backend}, allow_destructive=True)
                 with self.subTest(media=media, backend=backend):
                     keys = {s.key for s in dc.build_plan(dev, cfg, dc.derive_policy(dev, cfg))}
-                    self.assertFalse(keys & {'zero', 'front', 'tail', 'discard'})
+                    self.assertTrue({'front', 'tail', 'read'} <= keys)
+                    self.assertFalse(keys & {'zero', 'discard'})
 
     def test_unknown_formats_do_not_become_payload_writable_after_operator_confirmation(self):
         for logical in (520, 528, 4104, 4112, 4160):

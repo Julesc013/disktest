@@ -304,3 +304,27 @@ Negative fixtures prove each required item is checked. All 17 prompt/provenance
 methods pass on CPython 3.8.20 and 3.12.16. The complete final gallery requires
 64 current-runtime sessions and the pinned baseline (65 total), with 157 requested
 images. None of the preparation collections is a final candidate receipt.
+
+## Deterministic real terminal-signal witness
+
+The integrated focused capture test intermittently retained an echoed Ctrl+C but
+no Python exception receipt. Its child relied on inherited SIGINT handling and an
+unbounded input() wait. Ordinary local repetition passed 120 times; deliberately
+inherited SIG_IGN reproduced the exact failure. A proposed explicit-handler plus
+unbounded pause() witness also failed once during repetition, so that proposal
+was rejected. The original integrated failure's exact cause is not established.
+
+The transport witness now verifies foreground process-group ownership, establishes
+a known signal disposition, blocks SIGINT before announcing readiness and consumes
+the real pending signal with sigwait. The parent still writes only the actual
+Ctrl+C terminal byte; the kernel-delivered SIGINT and successful child exit are
+required. Default, ignored and blocked inherited states are independently witnessed
+and the parent's original state is restored. This isolates terminal signal delivery
+from Python's readiness-to-blocking-wait gap; actual UI signal-handler and worker
+control behavior remain covered by their real PTY tests.
+
+Validation: forty repetitions of all three inheritance subcases pass under each
+of CPython 3.8.20 and 3.12.16 (240 real terminal signal deliveries), and all seventeen
+capture/provenance methods pass on both interpreters. No timeout was lengthened,
+no direct kill signal supplied the positive witness, and no skipped or failed
+preparation result was relabelled a pass. Runtime bytes remain unchanged.

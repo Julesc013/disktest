@@ -13,6 +13,7 @@ from pathlib import Path
 import pty
 import re
 import select
+import signal
 import sys
 import tempfile
 import time
@@ -44,15 +45,38 @@ NAMES = ("hdd-80x50", "ssd-80x50", "startup-80x24", "startup-40x24", "hdd-40x25"
 
 class TerminalPromptFramingTests(unittest.TestCase):
     def test_capture_terminal_delivers_ctrl_c_as_a_real_signal(self):
+        for inherited in ("default", "ignored", "blocked"):
+            with self.subTest(inherited=inherited):
+                self.assert_terminal_signal(inherited)
+
+    def assert_terminal_signal(self, inherited):
         master, slave = pty.openpty()
-        script = ("import os,sys\n"
+        # The contract here is the controlling terminal's real SIGINT
+        # delivery. Block it before readiness and consume it with sigwait so
+        # input()/pause's ready-to-block gap cannot lose the Python wakeup.
+        script = ("import os,signal,sys\n"
                   "assert os.tcgetpgrp(0) == os.getpgrp()\n"
-                  "try: input('Ready for Ctrl+C: ')\n"
-                  "except KeyboardInterrupt: print('\\nReceived SIGINT', flush=True)\n"
-                  "else: sys.exit(2)\n")
-        process = startup_capture.capture.launch_pty(
-            [sys.executable, '-u', '-c', script], slave, dict(os.environ))
-        os.close(slave)
+                  "ignored=signal.getsignal(signal.SIGINT)==signal.SIG_IGN\n"
+                  "blocked=signal.SIGINT in signal.pthread_sigmask(signal.SIG_BLOCK,[])\n"
+                  "signal.signal(signal.SIGINT,signal.SIG_DFL)\n"
+                  "signal.pthread_sigmask(signal.SIG_BLOCK,{signal.SIGINT})\n"
+                  "print('Inherited ignored=%s blocked=%s' % (ignored,blocked),flush=True)\n"
+                  "print('Ready for Ctrl+C: ',end='',flush=True)\n"
+                  "received=signal.sigwait({signal.SIGINT})\n"
+                  "assert received==signal.SIGINT\n"
+                  "print('\\nReceived SIGINT',flush=True)\n")
+        previous_handler = signal.getsignal(signal.SIGINT)
+        previous_mask = signal.pthread_sigmask(signal.SIG_BLOCK, [])
+        try:
+            signal.signal(signal.SIGINT, signal.SIG_IGN if inherited == "ignored" else signal.default_int_handler)
+            signal.pthread_sigmask(signal.SIG_BLOCK if inherited == "blocked" else signal.SIG_UNBLOCK,
+                                   {signal.SIGINT})
+            process = startup_capture.capture.launch_pty(
+                [sys.executable, '-u', '-c', script], slave, dict(os.environ))
+        finally:
+            signal.signal(signal.SIGINT, previous_handler)
+            signal.pthread_sigmask(signal.SIG_SETMASK, previous_mask)
+            os.close(slave)
         data = bytearray()
         sent = False
         deadline = time.monotonic() + 5
@@ -70,6 +94,9 @@ class TerminalPromptFramingTests(unittest.TestCase):
                         os.write(master, b'\x03')
                         sent = True
             self.assertTrue(sent, data.decode('utf-8', 'replace'))
+            expected = ('Inherited ignored=%s blocked=%s' %
+                        (inherited == "ignored", inherited == "blocked")).encode()
+            self.assertIn(expected, data)
             self.assertIn(b'Received SIGINT', data)
             self.assertEqual(process.wait(timeout=5), 0)
         finally:

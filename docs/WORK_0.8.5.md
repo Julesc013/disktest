@@ -207,3 +207,80 @@ Final validation must regenerate the full suite, CLI and capture receipts for
 the expanded candidate. Release CI records its separate interpreter matrix
 with native dependencies and requires complete passing receipts without skips
 before publication.
+
+## Recovery checkpoint — 4 December 2026, before the HP/HPE correction
+
+The interrupted development session was recovered from `dev` commit
+`4ca22993cda39088c05c8890b675b5d4f391b96e`. Its runtime and interaction changes
+were committed, but the final terminal evidence commit was missing. The
+repository still contained 0.8.4 captures. CI correctly refused those stale
+captures instead of treating them as evidence for the 0.8.5 executable.
+
+Fresh local checks were run against runtime SHA-256
+`ab849a176848a6119f63bd3071772bb9f694a1e92869ba6bdfdcb15f7e3adf89`:
+
+| Check | Pre-correction checkpoint result |
+| --- | --- |
+| Full local suite | 1,520 methods; zero failures or errors; two native-fio dependency skips; source, tests and fixtures unchanged. |
+| Synthetic CLI scenarios | 40 of 40 passed against unchanged runtime and harness. |
+| Focused independent review | 58 methods passed, with no skips. |
+| Software performance | Five synthetic cases and 50 measured fresh processes passed; no physical-drive throughput measured. |
+| Newly generated terminal evidence | 56 sessions, 120 images and 348 prompt interactions, bound to the runtime hash above. |
+
+The two local skips are the native-fio methods identified in the earlier
+checkpoint. Capture generation had completed while visual review was still
+in progress; these totals alone do not claim that every image had been reviewed.
+The subsequent HP/HPE and automatic self-test changes alter the runtime, so
+these receipts and captures do not validate the final expanded patch. Fresh
+suite, terminal, package and CI evidence must bind that later source. The final
+published `VALIDATION.json` and publication receipt are authoritative for the
+released merge commit; publication was still pending at this checkpoint.
+
+## HP/HPE workshop policy correction added before publication
+
+On 4 December 2026 the operator clarified the intended workshop procedure.
+The earlier HP/HPE payload-write and discard ban was an incorrect translation
+of that procedure. The requirement is a quicker default full read in place of
+the ordinary HDD full zero pass, within the same master procedure. This is
+operator-supplied workshop policy, not a claim that a manufacturer prohibits
+all writes or guarantees every operation on every HP/HPE drive.
+
+The corrected contract is:
+
+| Situation | Required behavior |
+| --- | --- |
+| HP/HPE default procedure | Retain the applicable temporary partition, filesystem, front/tail sample and boundary checks; use a full logical read as the default full-device pass. |
+| Deliberately selected or required HP/HPE HDD full zero write | Permit it when the normal target, effect, capability, ownership, preservation and approval requirements pass; the HP/HPE label alone does not prohibit it. SSDs retain the common sample-and-read procedure without a full zero stage. |
+| HP/HPE SSD optional discard | Apply the same opt-in SSD eligibility, exact-range, effect and approval checks used for other SSDs; no brand-only prohibition. |
+| Explicit restrictive policy or protected target | Continue enforcing the actual restriction. A changed default is not authority to defeat a policy cap, encryption preservation, active-use check or unsupported backend. |
+| Conditional extended self-test | Include a supported long fallback in the reviewed default short-test scope; run it only when no full host pass completes and continued testing is permitted. Successful full host coverage makes it Not needed. |
+| Explicit self-test/step choices | `none` or long-step off disables the conditional fallback. Explicit long/both or a required long test retains its ordinary behavior and all current-activity, diagnostic and completion checks. |
+| Required host work remains unavailable | Record the missing host coverage. A completed firmware self-test cannot stand in for an explicit full read, write or compare requirement. |
+
+The correction belongs in the existing planner, effect admission, command
+preview and execution paths, with corresponding regressions and current
+documentation. The illustrative restrictive policy rules remain unchanged.
+A safely classified host-backend rejection can proceed to a firmware fallback
+only when that conditional operation was already included in the reviewed
+scope; the fallback is not new authority acquired after an error.
+Actual media/path I/O errors still stop the affected work.
+Historical 0.8.3/0.8.4 work and release records retain the behavior of those
+versions; their HP/HPE restrictions do not define the corrected 0.8.5 policy.
+
+### Source basis for firmware-test evidence
+
+The upstream [smartctl manual](https://github.com/smartmontools/smartmontools/blob/main/src/smartctl.8.in),
+reviewed 4 December 2026, describes `long` as ATA extended, SCSI background-long
+or NVMe extended self-testing. It distinguishes ordinary background operation
+from captive/foreground mode and reports results through device self-test
+records. The official
+[nvme-cli device-self-test documentation](https://github.com/linux-nvme/nvme-cli/blob/master/Documentation/nvme-device-self-test.txt)
+likewise separates starting a short/extended test from querying its result,
+with an explicit namespace argument and optional wait behavior.
+
+Those command contracts support treating firmware testing as its own observed
+operation. DiskTest's requirement that a firmware result cannot fill a host
+read/write/compare byte ledger is an implementation and qualification decision:
+the firmware result is not a completed DiskTest host transfer. These sources
+do not establish an HP/HPE-wide write restriction or certify a particular
+workshop drive; the HP/HPE default above comes from the operator's clarification.

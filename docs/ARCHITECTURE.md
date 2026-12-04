@@ -140,7 +140,7 @@ Extend `SETTING_SPECS` for reusable non-authority preferences so CLI defaults/pa
 
 Use the policy schema when the change is a fact or restriction: source and revision, match criteria, required checks, a more restrictive scope, deallocation/removal prohibition, or a manual destination. `validate_policy_document()` rejects unknown fields, executable expressions, and permissive route changes. Policy files can restrict or require evidence; they cannot introduce new native commands, override hard preservation rules, or turn a manual route into generic Linux permission.
 
-Changing a built-in HP/HPE, EMC, Sun, protection, or security rule needs an explicit source review and code/tests where the current implementation owns that rule. A source-labelled business restriction should not be presented as a universal physical property of every product carrying that brand.
+Changing a built-in procedure default, EMC/Sun route, protection or security rule needs an explicit source review and code/tests where the current implementation owns that rule. The HP/HPE full-read choice is an operator-supplied workshop default within the common procedure, not a brand-level payload/discard admission ban. Metadata and sample effects, an explicit HDD full zero write and eligible SSD opt-in discard pass the same ordinary gates. SSDs retain the common sample-and-read procedure without a full zero stage. Explicit restrictive policies remain binding. A source-labelled business preference or restriction should not be presented as a universal physical property of every product carrying that brand.
 
 ### A newly understood response or diagnostic alternative
 

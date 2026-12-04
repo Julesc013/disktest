@@ -22,6 +22,8 @@ EXPECTED = {
     'sata-hdd': (0, 'PASS'), 'sas-hdd': (0, 'PASS'), 'sata-ssd': (0, 'PASS'),
     'nvme-ssd': (0, 'PASS'), 'nvme-4kn': (0, 'PASS'), 'nvme-legacy-dell': (0, 'PASS'),
     'nvme-permission-denied': (3, 'HOLD'), 'hpe-hdd': (0, 'PASS'),
+    'hpe-ssd': (0, 'PASS'), 'missing-host-tools': (3, 'HOLD INCOMPLETE'),
+    'read-backend-unavailable': (3, 'HOLD INCOMPLETE'),
     'emc-520': (4, 'TRANSFER'), 'sun-disk': (4, 'TRANSFER'), 'usb-limited': (3, 'HOLD'),
     'medium-error': (2, 'FAIL DRIVE'), 'crc-error': (3, 'HOLD CONNECTION'),
     'unsupported-selftest': (0, 'PASS'), 'identity-change': (2, 'STOPPED UNSAFE'),
@@ -135,7 +137,21 @@ def check_cli_result(name, returncode, buffer):
         coverage = ('Full zero write: COMPLETE' if name == 'hot-hdd' else
                     'Full readback: full logical read complete')
         ok = ok and 'Temperature guard: off' in compact and coverage in compact
-        ok = ok and bool(stages and stages[1] == stages[2] and int(stages[1]) > 0)
+        not_needed = re.search(r'Steps: \d+ complete / \d+ planned; (\d+) not needed', compact)
+        ok = ok and bool(stages and int(stages[1]) > 0 and
+                        int(stages[1]) + (int(not_needed[1]) if not_needed else 0) == int(stages[2]))
+    if name in ('hpe-hdd', 'hpe-ssd'):
+        emitted = emitted_synthetic_commands(buffer)
+        ok = ok and any('--rw=write' in line for line in emitted)
+        ok = ok and any('--rw=read' in line or re.search(r'\bif=(?:/dev/|/proc/self/fd/)', line) for line in emitted)
+        ok = ok and not any('dd if=/dev/zero' in line or 'smartctl -t long' in line for line in emitted)
+        ok = ok and 'Full readback: full logical read complete' in re.sub(r'\s+', ' ', buffer)
+    if name in ('missing-host-tools', 'read-backend-unavailable'):
+        emitted = emitted_synthetic_commands(buffer)
+        compact = re.sub(r'\s+', ' ', buffer)
+        ok = ok and any('smartctl -t long' in line for line in emitted)
+        ok = ok and 'Internal tests: short, long fresh completion verified' in compact
+        ok = ok and 'Full zero write: COMPLETE' not in compact and 'Full readback: full logical read complete' not in compact
     return ok
 
 

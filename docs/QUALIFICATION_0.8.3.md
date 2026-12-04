@@ -1,5 +1,7 @@
 # DiskTest 0.8.3 qualification and workshop acceptance
 
+**Historical baseline:** the results and HP/HPE restrictions described here belong to 0.8.3. The operator's corrected HP/HPE workshop policy in 0.8.5 uses a default full read within the common procedure and does not impose a brand-only payload-write/discard ban. Use the [current support matrix](SUPPORT_MATRIX.md), [physical procedure](PHYSICAL_QUALIFICATION.md) and [0.8.5 work record](WORK_0.8.5.md) for the revised contract; this baseline is not evidence that the later source passed its release gates.
+
 DiskTest distinguishes **software release validation**, **physical qualification of a named bench**, and **company acceptance of a unit**. The published release records the first. The supplied physical checklist begins with the other two pending. An executed simulation can prove how the program handles a condition; it cannot measure a drive, controller, cable, cache, protection-tag path or destination array.
 
 This guide explains the evidence available before the first workshop run, how to reproduce it, and the shortest useful path to a qualified deployment. The [support matrix](SUPPORT_MATRIX.md) defines the implemented scope. The [physical procedure](PHYSICAL_QUALIFICATION.md) supplies the full acceptance method, and the [release notes](RELEASE_0.8.3.md) record the actual release results.

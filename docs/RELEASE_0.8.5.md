@@ -13,12 +13,59 @@ limits normal presentation to a readable width, explains **Result / Why / Next**
 and can restore settings from a matching interrupted run for a newly approved
 procedure. Saved settings never carry over old test completion or permission.
 
+HP/HPE now follows the same master procedure with a default full read, permitted
+sample and metadata checks, and ordinary approval for an explicitly selected
+HDD full zero write. The earlier blanket brand restriction was a misinterpretation
+of the workshop procedure. The default short self-test selection also includes
+a supported conditional extended test in the reviewed scope, for when no full
+host pass completes.
+
 The runtime remains one Python file with Python 3.8 compatibility. The release
 package, retained validation receipt and published checksums identify the exact
 source and software checks. Physical drive qualification remains a separate
 recorded workshop activity.
 
 ## What changed
+
+### HP/HPE uses the common procedure with the intended full-read default
+
+The operator clarified that choosing a full read for HP/HPE saves workshop
+time; it was not a manufacturer prohibition on writes. DiskTest now applies
+that supplied workshop policy directly. Applicable temporary partition,
+filesystem, front/tail comparison samples and boundary checks remain part of
+the common procedure. These operations still change data and require the
+normal reviewed destructive scope.
+
+A full zero write can be explicitly selected or required for an HP/HPE HDD
+when the ordinary execution requirements pass. HP/HPE SSDs retain the common
+SSD sample-and-read procedure without a full zero stage, and use the same optional-discard checks
+as other SSDs; discard remains off until selected, with exact bounds and
+explicit approval. An actual site restriction, protected layout, active use,
+unsupported backend or missing prerequisite still restricts the affected work.
+Neither the HP/HPE label nor the changed default supplies missing evidence or
+permission.
+
+The default `short` self-test setting includes a supported conditional extended
+firmware test in the plan approved at Start. It runs only if no full host read,
+write or compare pass completes and continued testing remains permitted. A
+successful full host pass makes that fallback **Not needed**, avoiding the
+extra test time. A safely classified host-backend rejection can continue to
+this already approved firmware fallback; it does not authorize a new effect
+outside the reviewed scope.
+
+Actual media/path I/O errors still stop the affected procedure. The fallback
+does not recast a failing host transfer as a harmless capability limitation.
+
+Explicit `none` or disabling the long step disables the conditional fallback.
+An explicitly selected long/both test or a required long test retains its
+ordinary required behavior. No firmware result satisfies missing required host
+read, write or compare coverage; the conclusion records every remaining gap.
+
+The upstream [smartctl manual](https://github.com/smartmontools/smartmontools/blob/main/src/smartctl.8.in)
+describes protocol-specific extended self-tests, and the
+[nvme-cli device-self-test documentation](https://github.com/linux-nvme/nvme-cli/blob/master/Documentation/nvme-device-self-test.txt)
+separates initiating a test from querying its result. DiskTest therefore records
+firmware completion independently of its own full host transfer byte counts.
 
 ### A short explanation, followed by one decision
 

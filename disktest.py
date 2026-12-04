@@ -329,6 +329,7 @@ class Step:
     state: str = "ON"
     reason: str = ""
     handler: str = ""
+    condition: str = ""
 
 
 @dataclass(frozen=True)
@@ -1515,7 +1516,7 @@ def _validate_recovery_payload(record, device, now=None):
     for row in stages:
         if (not isinstance(row, dict) or set(row) != {"key", "status", "elapsed"}
                 or not isinstance(row["key"], str) or row["key"] not in plan or row["key"] in seen
-                or row["status"] not in ("COMPLETE", "LIMITED", "SKIPPED", "UNAVAILABLE", "NOT RUN", "STOPPED", "INTERRUPTED")
+                or row["status"] not in ("COMPLETE", "LIMITED", "SKIPPED", "UNAVAILABLE", "NOT RUN", "NOT NEEDED", "STOPPED", "INTERRUPTED")
                 or type(row["elapsed"]) not in (int, float) or not math.isfinite(row["elapsed"])
                 or not 0 <= row["elapsed"] <= 366 * 24 * 3600):
             raise CheckError("Recovery stage history is malformed")
@@ -7078,14 +7079,14 @@ def hardware_policy(device, config):
         reasons.append("Zoned/unknown zone model is not qualified by this conventional-block workflow")
     if device.selftest_active is True:
         notes.append("Existing firmware self-test: wait for completion before host work; no abort or overlap")
-    if "hpe" in flags and profile in ("hdd", "ssd"):
-        profile = "metadata"
-        notes.append("HP/HPE restriction: temporary metadata and full read only; payload writes and discard are prohibited")
     if profile == "hdd" and device.media != "hdd":
         raise CheckError("Internal HDD procedure contradicts measured media; no workload authorized")
     if profile == "ssd" and device.media != "ssd":
         raise CheckError("Internal SSD procedure contradicts measured media; no workload authorized")
     original = tuple(sorted(_default_operation_keys(device, config, Policy(profile))))
+    if "hpe" in flags and profile == "hdd":
+        notes.append("HP/HPE: the selected full zero write replaces its usual full-read default." if "zero" in original else
+                     "HP/HPE: full read is the default; verified samples and metadata still write data.")
     for finding in admission_findings(device):
         if (finding.code == "H-TEMPERATURE-CRITICAL" and config.max_temperature == 0
                 and thermal_only_health(device.health)):
@@ -7112,8 +7113,8 @@ def hardware_policy(device, config):
             notes.append(finding.message + "; native rotation evidence supplies the current classification")
         else:
             notes.append(finding.message)
-    if config.discard and (profile != "ssd" or "hpe" in flags):
-        blocked["discard"] = "Discard is permitted only after an eligible SSD procedure; HP/HPE discard remains prohibited"
+    if config.discard and profile != "ssd":
+        blocked["discard"] = "Discard is permitted only after an eligible SSD procedure"
     if reasons:
         # Missing/malformed geometry is a local evidence hold. A specialist
         # format needs an established native length or the explicit large-block
@@ -7133,7 +7134,7 @@ def hardware_policy(device, config):
 # Embedded routing data is deliberately separate from the fixed command executor.
 # These are supplied-document routes, not a current compatibility database.
 POLICY_SOURCES = {
-    "project": "Project safety policy: verified Linux/backend geometry; EMC/Sun specialist handoff; HPE no payload writes",
+    "project": "Project workshop policy: verified Linux/backend geometry; EMC/Sun specialist handoff; HP/HPE full read by default, zeroing optional unless required",
     "allocation": "Field Services Workshop Allocation, supplied copy, sections 4.2/5.1, pp. 10/11",
     "wiki": "Disk Testing Procedure, supplied internal wiki snapshot; several branches unfinished",
     "emc-training": "Lakrisi Training day EMC, 26 June 2025, pp. 1-2",
@@ -7965,8 +7966,12 @@ def command_plan(device, config, policy, steps=None):
     stages = [PlanStage("preflight", "Final safety and tool checks", False,
                         step_command_rows(device, config, "preflight", policy))]
     for step in steps if steps is not None else build_plan(device, config, policy):
-        stages.append(PlanStage(step.key, step.title, step.mutation,
-                                step_command_rows(device, config, step.key, policy)))
+        rows = step_command_rows(device, config, step.key, policy)
+        if step.condition == "host-coverage-incomplete":
+            for row in rows:
+                row.condition = "Only if no complete host read, persisted full write or comparison was recorded" + (
+                    "; " + row.condition if row.condition else "")
+        stages.append(PlanStage(step.key, step.title, step.mutation, rows))
     return stages
 
 
@@ -7983,15 +7988,18 @@ def _default_operation_keys(device, config, policy):
         keys.update(("prepare", "filesystem", "teardown"))
     if policy.profile in ("hdd", "ssd"):
         keys.add("front")
-    if policy.profile == "hdd":
+    require_write = config.full_compare or config.full_write_required == "yes" or any(
+        rule["effect"].get("require_full_write") for rule in config.policy_data.get("rules", [])
+        if rule_matches(rule, device, config))
+    zero_default = policy.profile == "hdd" and (
+        "hpe" not in brand_flags(device, config.brand) or require_write or config.step_overrides.get("zero") == "on")
+    if zero_default:
         keys.add("zero")
-        if config.full_compare or config.full_write_required == "yes" or any(
-                rule["effect"].get("require_full_write") for rule in config.policy_data.get("rules", [])
-                if rule_matches(rule, device, config)):
+        if require_write:
             keys.add("compare")
     else:
         keys.add("read")
-        if policy.profile == "ssd":
+        if policy.profile in ("hdd", "ssd"):
             keys.add("tail")
     if config.full_read_required and "compare" not in keys:
         keys.add("read")
@@ -8053,6 +8061,15 @@ def operation_states(device, config, policy=None):
         not config.tool_snapshot.get(tool, False) for tool in operation_tools(device, config, "zero"))
     if policy.profile == "hdd" and ("zero" not in selected or zero_missing or "zero" in policy.blocked) and config.step_overrides.get("read") != "off":
         selected.add("read")
+        if config.step_overrides.get("tail") != "off":
+            selected.add("tail")
+    # The fallback is part of the reviewed scope, not an unapproved operation
+    # invented after a command fails. Explicit requests remain unconditional.
+    conditional_long = (config.self_test == "short" and "long" not in required
+        and config.step_overrides.get("long", "auto") == "auto"
+        and device.selftest_supported is True)
+    if conditional_long:
+        selected.add("long")
     selected.update(("baseline", "post"))
     if "prepare" in selected:
         selected.add("teardown")
@@ -8065,8 +8082,8 @@ def operation_states(device, config, policy=None):
             state, reason = "PROHIBITED", "payload/discard restriction"
         elif spec.key in ("zero", "compare") and policy.profile != "hdd":
             state, reason = "PROHIBITED", "full zero-write is outside this drive's permitted procedure"
-        elif spec.key == "tail" and policy.profile != "ssd":
-            state, reason = "OFF", "SSD tail sample is not applicable"
+        elif spec.key == "tail" and policy.profile not in ("hdd", "ssd"):
+            state, reason = "OFF", "tail sample is outside this drive's permitted procedure"
         elif spec.key == "discard" and policy.profile != "ssd":
             state, reason = "PROHIBITED", "discard is only available for an eligible SSD"
         if spec.key in ("short", "long") and selftest_skip_reason(device, config):
@@ -8088,6 +8105,10 @@ def operation_states(device, config, policy=None):
                 state, reason = "UNSUPPORTED", "missing tools: " + ", ".join(missing)
         rows.append(Step(spec.key, spec.title, spec.effect in ("metadata", "payload", "deallocate", "detach"),
                          spec.key in required, spec.effect, spec.dependencies, state, reason, spec.handler or spec.key))
+        if spec.key == "long" and conditional_long and state == "ON":
+            rows[-1].condition = "host-coverage-incomplete"
+            rows[-1].title = "Extended self-test if no full host pass completes"
+            rows[-1].reason = "reviewed fallback; omitted after a complete host read, persisted write or comparison"
     by_key = {row.key: row for row in rows}
     prepare = by_key["prepare"]
     # Cleanup is not an optional independent operation once metadata creation
@@ -8237,12 +8258,14 @@ def print_device_card(device, ui):
         ui.text(device.health["temperature_limit_note"])
 
 
-def plan_name(profile, device=None, steps=None):
+def plan_name(profile, device=None, steps=None, required_keys=None):
     if steps is not None:
         selected = {step.key for step in steps}
         if not selected.intersection(ACTIVE_OPERATIONS):
             profile = "inventory"
         elif profile == "hdd" and "zero" not in selected:
+            if required_keys is not None and "zero" not in required_keys and {"front", "tail", "read"} <= selected:
+                return "HDD procedure - verified samples and full read"
             return "HDD procedure - limited coverage"
         elif profile == "ssd" and not {"front", "tail", "read"} <= selected:
             return "SSD procedure - limited coverage"
@@ -8251,8 +8274,6 @@ def plan_name(profile, device=None, steps=None):
              "hdd": "HDD procedure - one full zero write with persistence",
              "ssd": "SSD procedure - verified sample writes and full read",
              "metadata": "Permitted metadata and full-read checks - no payload writes"}
-    if profile == "metadata" and device and "hpe" in brand_flags(device):
-        return "HP/HPE test - metadata and full read"
     return names[profile]
 
 
@@ -8269,7 +8290,7 @@ def stage_description(step, device, config):
         "teardown": "Remove temporary filesystem signatures and partition table; verify cleanup.",
         "zero": "Write zeroes across %s (%s bytes)." % (readable_bytes(device.size), format(device.size, ",")),
         "compare": "Read the entire disk and verify that every exposed byte is zero.",
-        "tail": "Write and read-verify up to %s at the end of the SSD." % readable_bytes(config.sample_bytes),
+        "tail": "Write and read-verify up to %s at the end of the drive." % readable_bytes(config.sample_bytes),
         "read": "Read the entire exposed disk: %s (%s bytes)." % (readable_bytes(device.size), format(device.size, ",")),
         "long": "Run an extended internal drive self-test and wait for a fresh result.",
         "discard": "Discard the exposed SSD range after testing (contents no longer retained; not secure erase).",
@@ -8283,12 +8304,10 @@ def stage_description(step, device, config):
 
 def print_plan(device, config, policy, steps, ui, commands=False, proposal=False):
     ui.section("Proposed procedure (not yet approved)" if proposal else "Procedure for this drive")
-    ui.field("Procedure", plan_name(policy.profile, device, steps), role="strong")
+    ui.field("Procedure", plan_name(policy.profile, device, steps, policy.required_keys), role="strong")
     ui.field("Target", "%s | %s | serial %s" % (device.path, device.model, device.serial), role="strong")
     if any(step.mutation for step in steps):
         ui.text("Erases existing partitions and data on this drive.", role="danger")
-        if policy.profile == "metadata" and "hpe" in brand_flags(device, config.brand):
-            ui.text("HP/HPE: no payload writes; temporary formatting still destroys the existing layout.", role="warning")
     else:
         ui.text("No host data writes are planned." if any(step.key in ("read", "short", "long") for step in steps) else "Information collection only. This will not qualify the disk.", role="strong")
     ui.field("Preserve", "Sector format, PI and security/encryption configuration", role="secondary")
@@ -8337,7 +8356,7 @@ def print_plan(device, config, policy, steps, ui, commands=False, proposal=False
             ui.field("Self-test", "%s unsupported: %s" % (row.key, row.reason), role="warning")
     if "teardown" in selected_keys:
         ui.field("Finish", "No recognized partition/filesystem signatures" +
-            ("; SSD tail sample remains" if "tail" in selected_keys and "discard" not in selected_keys else ""))
+            ("; verified tail sample remains" if "tail" in selected_keys and "discard" not in selected_keys else ""))
     if "discard" in selected_keys:
         ui.text("Final discard releases SSD blocks; it is not secure erase.", role="warning")
     if device.telemetry_limitations:
@@ -8605,7 +8624,7 @@ class SettingSpec:
 
 SETTING_SPECS = (
     SettingSpec("self_test", "Drive self-tests", "choice", ("short", "long", "both", "none"),
-                "short runs a brief internal test before workload; long runs an extended test afterward; both runs both. Unsupported tests are skipped explicitly."),
+                "short runs a brief internal test and keeps a supported long test as a fallback if no full host pass completes; long and both always request the extended test. none disables self-tests. Unsupported tests are skipped explicitly."),
     SettingSpec("sample_bytes", "Maximum bytes per verified sample", "parameter", help_text=
                 "Limits each small write/compare sample, not the full-disk read or HDD zero-write coverage. Use e.g. 1GiB."),
     SettingSpec("scratch_bytes", "Maximum temporary partition size", "parameter", help_text=
@@ -8984,10 +9003,10 @@ def settings_menu(config, device, ui):
             edit_setting(config, simple[choice], device, ui)
         elif choice == "5":
             if derive_policy(device, config).profile != "ssd":
-                ui.text("Final discard is unavailable for this drive under the applicable restrictions. HP/HPE discard remains prohibited. No setting changed.")
+                ui.text("Final discard requires an eligible SSD procedure. No setting changed.")
                 show_menu = False
                 continue
-            ui.text("Discard/TRIM tells an SSD that blocks are no longer needed. It is not a verification test or secure erase. Default off; if selected, it runs after verification. HP/HPE payload/discard restrictions remain.")
+            ui.text("Discard/TRIM tells an SSD that blocks are no longer needed. It is not a verification test or secure erase. Default off; if selected, it runs after verification under the current device and site requirements.")
             edit_boolean_setting(config, "discard", "Discard after testing", ui,
                 help_text="yes sends discard/TRIM after verification and releases the SSD blocks; previous contents are not retained. It is not another verification test or secure erase. Choose no to leave discard off.")
         elif choice == "7":
@@ -9448,6 +9467,18 @@ def collect_target_state(device, pins=None, owned_pids=(), owned_pgid=None,
         temperatures.append(value)
     return {"device_numbers": sorted(ids), "namespaces_checked": len(seen_namespaces),
             "processes_observed": processes, "temperatures": temperatures}
+
+
+def completed_host_coverage(outcome, capacity):
+    """Only completed exact-capacity host evidence makes the fallback redundant."""
+    if type(capacity) is not int or capacity <= 0:
+        return False
+    completed = {key for key in outcome.completed if ":" not in key}
+    def exact(value):
+        return type(value) is int and value == capacity
+    return bool(("zero" in completed and exact(outcome.full_written_bytes) and exact(outcome.persisted_bytes))
+        or ("read" in completed and exact(outcome.read_bytes))
+        or ("compare" in completed and exact(outcome.full_compared_bytes)))
 
 
 def result_guidance(device, config, policy, outcome, command_result=None):
@@ -9959,8 +9990,6 @@ class Execution:
     def required(self, argv, timeout=None, display=True):
         command, effect = Path(argv[0]).name, command_effect(argv)
         mutates = effect in ("metadata", "payload-write", "deallocate")
-        if effect in ("payload-write", "deallocate") and "hpe" in brand_flags(self.device, self.config.brand):
-            raise CheckError("HP/HPE restriction prohibits payload writes and deallocation through every backend")
         if mutates and self.active_step is not None and not self.active_step.mutation:
             raise CheckError("Backend effects exceed the approved operation: " + self.active_step.key)
         if mutates:
@@ -10743,10 +10772,12 @@ class Execution:
             if reasons:
                 return False
         self.recovery_remaining -= 1
-        self.finding("required-capability" if step.required else "optional-capability", str(error),
+        native, _ = diagnostic_excerpt((result.stderr or result.stdout).splitlines(), limit=1, line_limit=160)
+        cause = native[0] if native else Path(result.argv[0]).name + " rejected the requested operation"
+        self.finding("required-capability" if step.required else "optional-capability", step.title + " could not start: " + cause,
                      "open-required" if step.required else "unsupported-optional",
                      "Known read-only command capability rejection; target revalidated; independent permitted steps may continue",
-                     {"argv": result.argv, "status": result.returncode, "requirement_preserved": step.required})
+                     {"argv": result.argv, "status": result.returncode, "error": str(error), "requirement_preserved": step.required})
         # Close the command-cause finding into the scoped missing requirement.
         for finding in self.outcome.findings[:-1]:
             if finding.get("step") == step.key and finding.get("category") == "capability" and finding.get("state") == "unresolved":
@@ -10775,6 +10806,16 @@ class Execution:
             self.preflight()
             for index, step in enumerate(self.plan, 1):
                 validate_approved_plan(self.device, self.base_config, self.policy, self.plan)
+                if step.condition:
+                    if step.key != "long" or step.condition != "host-coverage-incomplete":
+                        raise CheckError("Unknown conditional operation; review a fresh procedure")
+                    if completed_host_coverage(self.outcome, self.device.size):
+                        self.outcome.stage_results.append({"key": step.key, "title": step.title,
+                                                          "status": "NOT NEEDED", "elapsed": 0.0})
+                        self.ui.text("Extended self-test not needed: a full host pass completed.", role="secondary")
+                        self.checkpoint_session()
+                        continue
+                    self.ui.text("No full host pass completed. Running the reviewed extended self-test fallback; missing host checks remain incomplete.", role="warning")
                 self.config = step_config(self.base_config, step.key)
                 self.active_step = active_step = step
                 stage_started = time.monotonic()
@@ -11043,7 +11084,7 @@ class Execution:
         self.ui.section("Completed work")
         self.ui.field("Device", self.device.path + (" | SYNTHETIC SIMULATION" if self.runner.simulated else ""))
         self.ui.field("Identity", "%s | %s" % (self.device.model, self.device.serial or self.device.wwn or "unverified"), role="strong")
-        self.ui.field("Procedure", plan_name(self.policy.profile, self.device, self.plan))
+        self.ui.field("Procedure", plan_name(self.policy.profile, self.device, self.plan, self.required_steps))
         if out.verdict.startswith("TRANSFER"):
             route = routing_decision(self.device, self.base_config)
             catalog = platform_catalog(self.base_config)
@@ -11053,7 +11094,9 @@ class Execution:
                 for requirement in entry["requirements"]:
                     self.ui.text(requirement)
         complete = len([key for key in out.completed if ":" not in key])
-        self.ui.field("Steps", "%s complete / %s planned | elapsed %.1fs" % (complete, len(self.plan), time.monotonic() - self.started))
+        not_needed = sum(row.get("status") == "NOT NEEDED" for row in out.stage_results)
+        self.ui.field("Steps", "%s complete / %s planned%s | elapsed %.1fs" % (
+            complete, len(self.plan), "; %s not needed" % not_needed if not_needed else "", time.monotonic() - self.started))
         self.ui.field("Native time", "%.1fs active; %.1fs paused (including discovery commands)" % (out.command_seconds, out.paused_seconds))
         self.ui.field("Temperature guard", temperature_setting(self.base_config) +
                       (" — temperatures recorded; no thermal pauses/stops" if self.base_config.max_temperature == 0 else " — configured safeguards enabled"))
@@ -11145,7 +11188,10 @@ SCENARIOS = {
     "nvme-4kn": "4096-byte NVMe namespace with exact final-sector coverage",
     "nvme-legacy-dell": "Synthetic Intel-model/Dell-label NVMe SSD; blank vendor, explicit unsupported self-tests",
     "nvme-permission-denied": "Synthetic transcript-shaped NVMe access failure; stop before workload setup",
-    "hpe-hdd": "Known HPE OEM model MM2000JEFRC; permitted metadata and full read, no payload writes",
+    "hpe-hdd": "Known HPE OEM model MM2000JEFRC; common sample/metadata checks and full read by default",
+    "hpe-ssd": "Healthy HPE SSD using the common verified samples, metadata and full-read procedure",
+    "missing-host-tools": "Host transfer tools absent; approved supported extended self-test still runs, without host coverage credit",
+    "read-backend-unavailable": "Host read rejected before transfer; retain missing host evidence and run the already reviewed long fallback",
     "emc-520": "EMC/DGC 520-byte generic SCSI endpoint; inventory only",
     "sun-disk": "Embedded SUN OEM model marker; inventory only",
     "usb-limited": "USB bridge with unavailable passthrough; inventory only",
@@ -11171,7 +11217,7 @@ SCENARIOS = {
     "inactive-member": "Inactive non-encrypted RAID metadata; read by default, scoped erasure exception available",
     "sed-locked": "ATA security enabled and locked; never unlock, erase or change keys",
     "missing-metadata-tools": "Partition tool absent; independent full coverage remains available, missing requirement stays open",
-    "hpe-unknown-defects": "SCSI SSD optional defect-list query has unknown element count; preserve unknown, HPE payload prohibition",
+    "hpe-unknown-defects": "SCSI SSD optional defect-list query has unknown element count; preserve the evidence gap under common operation gates",
     "other-disk-events": "Other disk UNMAP errors and kernel help text do not become target faults",
     "hot-hdd": "Synthetic HDD at 65C; default observation-only mode completes the full zero write",
     "hot-ssd": "Synthetic SSD at 85C; default observation-only mode completes the full read",
@@ -11185,9 +11231,9 @@ def simulated_device(scenario):
     if scenario not in SCENARIOS:
         raise CheckError("Unknown synthetic scenario: " + scenario)
     nvme = scenario in ("nvme-ssd", "nvme-4kn", "nvme-legacy-dell", "nvme-permission-denied", "nvme-8k", "nvme-worn", "async-fallback", "nvme-temperature")
-    scsi = scenario in ("sas-hdd", "emc-520", "sun-disk", "sas-4kn-pi2", "scsi-8k-native", "scsi-history", "hpe-unknown-defects",
+    scsi = scenario in ("sas-hdd", "emc-520", "sun-disk", "sas-4kn-pi2", "scsi-8k-native", "scsi-history", "hpe-unknown-defects", "hpe-ssd",
                         "diagnostic-gap", "diagnostic-command-gap")
-    ssd = nvme or scenario in ("sata-ssd", "discard-error", "medium-error", "cancel", "encrypted-layout", "sed-locked", "hpe-unknown-defects", "other-disk-events", "hot-ssd")
+    ssd = nvme or scenario in ("sata-ssd", "discard-error", "medium-error", "cancel", "encrypted-layout", "sed-locked", "hpe-unknown-defects", "hpe-ssd", "read-backend-unavailable", "other-disk-events", "hot-ssd")
     logical = {"nvme-4kn": 4096, "sas-4kn-pi2": 4096, "emc-520": 520, "sata-hdd-1k": 1024,
                "sata-hdd-2k": 2048, "nvme-8k": 8192, "scsi-8k-native": 8192}.get(scenario, 512)
     path = "/dev/nvme7n1" if nvme else "/dev/sg77" if scenario == "emc-520" else "/dev/sdz"
@@ -11205,8 +11251,9 @@ def simulated_device(scenario):
         dev.vendor, dev.model = "ATA", "MM2000JEFRC"
     if scenario == "sata-8k-physical":
         dev.physical = 8192
-    if scenario == "hpe-unknown-defects":
+    if scenario in ("hpe-unknown-defects", "hpe-ssd"):
         dev.vendor, dev.model = "HPE", "VO000960JWZJF"
+    if scenario == "hpe-unknown-defects":
         dev.telemetry_limitations = ["Optional grown-defect list has an unknown number of elements; no zero count inferred"]
     if scenario == "unknown-media":
         dev.media, dev.rpm = "unknown", None
@@ -11275,6 +11322,8 @@ class SimRunner(Runner):
 
     def available(self, name):
         if self.scenario == "missing-metadata-tools" and name in ("parted", "partprobe"):
+            return False
+        if self.scenario == "missing-host-tools" and name in ("dd", "fio"):
             return False
         return True
 
@@ -11434,6 +11483,9 @@ class SimRunner(Runner):
                 result.returncode = 1
                 result.stdout = ""
                 result.stderr = "fio: libaio: io_setup failed: Function not implemented [SYNTHETIC]\n"
+            if self.scenario == "read-backend-unavailable" and not sample:
+                result.returncode, result.stdout = 1, ""
+                result.stderr = "fio: unrecognized option '--direct=1' [SYNTHETIC; no transfer started]\n"
             if not sample and result.returncode == 0:
                 self.full_read = True
         elif name == "dd":
@@ -11452,6 +11504,9 @@ class SimRunner(Runner):
                 result.returncode, result.interrupted = -2, True
                 result.stderr = "[SYNTHETIC] SIGINT delivered; child actually exited before ownership release.\n"
                 amount = size // (4 * self.device.logical) * self.device.logical
+            if self.scenario == "read-backend-unavailable" and not writing:
+                result.returncode, amount = 1, 0
+                result.stderr = "dd: unrecognized option 'iflag=direct' [SYNTHETIC; no transfer started]\n"
             result.stderr += "%s+%s records in\n%s+%s records out\n%d bytes (synthetic) copied, 10.000 s, 215 MB/s\n" % (
                 amount // (4 * MIB), int(bool(amount % (4 * MIB))), amount // (4 * MIB), int(bool(amount % (4 * MIB))), amount)
             if whole and result.returncode == 0:
@@ -11624,10 +11679,10 @@ def argument_parser():
     parser.add_argument("--plan-only", action="store_true", help="Print plan and stop; discovery is read-only")
     parser.add_argument("--interactive", action="store_true", help="Review the drive, automatically derived procedure and work-order checks before starting")
     parser.add_argument("--advanced", action="store_true", help="Open optional settings during the wizard")
-    add_setting_argument(parser, "self_test", help_text="Default short when supported. Extended tests are selected explicitly or required by the job")
+    add_setting_argument(parser, "self_test", help_text="Default short with a supported long fallback if no full host pass completes. Explicit long/both always includes the extended test")
     add_setting_argument(parser, "sample_bytes", help_text="Maximum front/tail sample size, default 1GiB")
     add_setting_argument(parser, "scratch_bytes", help_text="Maximum temporary partition size, default 1GiB")
-    parser.add_argument("--discard", action="store_true", help="Optional final discard after an eligible SSD test; never HP/HPE")
+    parser.add_argument("--discard", action="store_true", help="Optional final discard after an eligible SSD test, subject to device capability and site policy")
     parser.add_argument("--remove", choices=("none", "scsi"), default="none", help="Optional OS detach of mapped local SCSI target only")
     parser.add_argument("--hotplug-confirmed", action="store_true", help="Operator independently verified this exact slot supports live physical removal")
     parser.add_argument("--slot", default="", help="Physical slot/bay recorded for optional removal")

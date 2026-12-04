@@ -6,6 +6,16 @@ later changes.
 
 ## 0.8.5
 
+- Correct the earlier HP/HPE workshop-policy interpretation: use a default
+  full read within the common procedure while permitting applicable metadata,
+  filesystem and front/tail sample checks. An explicitly selected HDD full zero
+  write uses the ordinary approval and execution requirements. Eligible
+  HP/HPE SSDs use the same opt-in discard rules as other SSDs. Retain actual
+  site, preservation, capability and ownership restrictions.
+- Include a supported conditional extended firmware self-test in the default
+  reviewed plan. Run it only if no full host pass completes and continued
+  testing is permitted; successful host coverage makes it Not needed. Respect
+  explicit self-test/step selections and retain unmet host coverage requirements.
 - Replace the interactive exception sequence with one concise continuation
   decision: show the condition, changed operations and consequences, then ask
   Yes/No. Yes approves and starts that exact scope; No or Enter grants nothing

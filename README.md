@@ -95,7 +95,7 @@ Run `--doctor` on each bench to check what is available. A missing tool affects 
 
 ## Run a real procedure
 
-**Normal HDD and SSD qualification is destructive.** HDD testing includes a full zero write. SSD testing includes temporary partition/filesystem changes and bounded write-and-compare samples, even though its full-device pass is a read. Use only the intended expendable target after reviewing its actual plan.
+**Normal HDD and SSD qualification is destructive.** An ordinary HDD procedure includes a full zero write. SSD and HP/HPE procedures default to a full read but still include applicable temporary partition/filesystem changes and bounded write-and-compare samples. Use only the intended expendable target after reviewing its actual plan.
 
 Launch the installed wizard:
 
@@ -128,13 +128,15 @@ The plan is authoritative for the selected target. These are the ordinary defaul
 
 | Target | Full-device workload | Other applicable work |
 |---|---|---|
-| HDD | One persisted zero write | Initial/final health, short self-test, temporary GPT/ext4 check, bounded comparison samples, cleanup |
+| Ordinary HDD | One persisted zero write | Initial/final health, short self-test, temporary GPT/ext4 check, bounded comparison samples, cleanup |
 | SATA/SAS/NVMe SSD | One logical read | Initial/final health, applicable short self-test, temporary metadata, bounded comparison samples, cleanup |
-| HP/HPE under the retained workshop restriction | Permitted full read | Permitted metadata checks; no payload sample/zero writes or discard |
+| HP/HPE | One logical read under the supplied workshop default | Common applicable metadata, filesystem and front/tail sample checks; an explicit HDD full zero write remains available under ordinary approval and execution requirements |
 | Unknown media or write-protected target | Supported read/diagnostic work | No inferred write permission; unmet original requirements remain visible |
 | Restricted specialist target or unusable/conflicting endpoint | Supported information collection | Explicit restriction, missing evidence, or destination-system handoff |
 
-Extended self-tests, HDD full readback/comparison, final SSD discard, and temperature safeguards are **off by default**. Sample and temporary-partition limits default to **1 GiB**; actual ranges are derived from the target and validated for alignment and bounds. Temperatures are recorded even when temperature safeguards are off.
+The default short self-test setting includes a supported conditional extended test in the reviewed plan. It runs only when no full host pass completes and continued testing is permitted; successful full host coverage makes it **Not needed**. Explicit self-test and step selections remain binding, and firmware tests do not satisfy missing required host coverage. HDD full readback/comparison, final SSD discard, and temperature safeguards are **off by default**. Sample and temporary-partition limits default to **1 GiB**; actual ranges are derived from the target and validated for alignment and bounds. Temperatures are recorded even when temperature safeguards are off.
+
+The HP/HPE full-read default is the operator's workshop policy, chosen to save time. It is not a manufacturer-wide write prohibition. HP/HPE metadata and sample writes use the common procedure, and eligible HP/HPE SSDs use the same opt-in discard rules as other SSDs. Explicit policy limits, preservation requirements and actual target/capability restrictions remain binding.
 
 Sector compatibility depends on the actual Linux endpoint and validated backend. Logical data blocks, physical sectors, native capacity, and protection metadata are treated separately. DiskTest does not convert sector formats, disable protection information, unlock encryption, sanitize, or change firmware to make a drive testable. See [diagnostics and limits](docs/DIAGNOSTICS_AND_LIMITS.md).
 

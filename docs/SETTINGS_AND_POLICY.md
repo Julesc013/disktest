@@ -32,9 +32,10 @@ A test-setting change refreshes the plan and invalidates applicable approval; a 
 | Display detail | `normal` | Bounded native evidence, compact decisions and progress; program-composed output fits within 100 columns. |
 | File detail when logging | `debug` | Structured evidence and repeated probes retained independently of display. |
 | Color / progress | `auto` | Semantic ANSI foreground emphasis and one live progress row on supported terminals; readable plain fallback. |
-| Self-test | `short` | Fresh supported short test. Long tests require selection or policy/job need. |
-| HDD full coverage | One zero write plus persistence | No default second whole-device read. |
+| Self-test | `short` with conditional long fallback | Include a supported extended fallback in the reviewed scope; run it only if no full host pass completes and continued testing is permitted. Successful host coverage makes it Not needed. |
+| Ordinary HDD full coverage | One zero write plus persistence | No default second whole-device read. |
 | SSD full coverage | One complete logical read plus applicable samples | No default whole-device overwrite. |
+| HP/HPE full coverage | One complete logical read plus common applicable metadata/sample checks | Supplied workshop preference to save time; an explicit HDD full zero write is permitted when ordinary requirements pass. SSDs retain the common sample-and-read procedure. |
 | Maximum sample / scratch | 1 GiB each | Clamped/aligned to the actual verified target/partition range. |
 | Final discard / detach | Off | Must be explicitly selected and independently eligible. |
 | Diagnostic recovery | `auto` | Known alternatives and finite safe investigation; no reset, unlock, repair or ambiguous write retry. Distinct from saved-run `--recover PATH`. |
@@ -48,6 +49,8 @@ A test-setting change refreshes the plan and invalidates applicable approval; a 
 | Firmware self-test wait | Automatic | Reported estimate +50% +30 minutes, bounded from 4 hours to 7 days; no estimate uses 4 hours. An explicit timeout is never silently extended. |
 
 A deadline, heartbeat and ETA serve different purposes. A flush or firmware wait without useful progress shows elapsed state and remaining wait budget instead of an invented percentage or completion time. The exact values above are code defaults; physical tuning remains subject to the qualified bench and model.
+
+The conditional long fallback is part of the plan approved at Start, so a safely classified host-backend rejection can use it without inventing new approval. Explicit self-test `none` or `--set-step long=off` disables this fallback. Explicit long/both tests and policy-required long tests retain their ordinary behavior. The fallback still needs supported firmware capability, known activity and fresh completion evidence, and it never fills a missing required host read/write/compare result.
 
 ## Temperature configuration
 
@@ -105,7 +108,7 @@ Use `--list-steps` for the registry and the interactive **edit** screen for appl
 | `discard` | Optional deallocation | `timeout` |
 | `remove` | Explicit local SCSI detach | Global exact slot/hotplug approval still required |
 
-`--set-step zero=off` leaves the original full-write requirement unmet. A useful read can be selected automatically, but it cannot earn write coverage. Turning a prohibited step on does not make it legal. Selecting preparation also obligates cleanup. Operation dependency and applicability checks run again when the plan is built and at execution boundaries.
+`--set-step zero=off` leaves an existing full-write requirement unmet. A useful read can be selected automatically, but it cannot earn write coverage. HP/HPE's default full-read procedure does not create a full-write requirement merely from its brand; an explicit work-order or policy write requirement remains binding. A supported automatically selected long firmware test likewise cannot supply missing host read/write/compare coverage. Turning a prohibited step on does not make it legal. Selecting preparation also obligates cleanup. Operation dependency and applicability checks run again when the plan is built and at execution boundaries.
 
 For a safe synthetic example of a per-step parameter:
 
@@ -124,6 +127,8 @@ Unknown fields, invalid ranges, duplicate JSON keys, non-finite values and unsup
 `policy.example.json` is a demonstration, not company approval. Its schema 1 stores policy ID, explanatory text, named sources, specialist platform routes and matching restrictions. A rule can match observed vendor/model/serial/firmware/protocol/transport/media, the audited OEM, intended platform or physical part number; supported prefix matching is explicit.
 
 Rules can narrow the permitted scope, forbid discard/removal, add requirements or direct the operator to a reviewed specialist environment. They cannot inject argv, call shell code, replace built-in routes, weaken mandatory identity/security/format protections, supply fake measurements or authorize an arbitrary brand bypass. New platform IDs use the reserved `site-` prefix.
+
+The HP/HPE full-read default implements the operator's clarified workshop preference. It does not impose a brand-only ban on payload writes or deallocation. Applicable metadata/sample stages remain in the common procedure; an explicit HDD full zero write and eligible SSD opt-in discard use the normal effect and approval checks. SSDs retain their common sample-and-read procedure without a full zero stage. A loaded policy that actually caps the profile or forbids an effect is still enforced. The example policy rules are unchanged by this correction.
 
 Validate without opening a target:
 

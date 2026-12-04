@@ -1,5 +1,11 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## Current RC 2 work
+
+The separately authorized **0.9.0-rc.2** prompt/output patch is recorded in [RC2-WORK.md](RC2-WORK.md). Its changed source requires fresh software validation and publication receipts. The RC 1 results below remain historical evidence for the immutable RC 1 release; they do not qualify RC 2. The physical and operator gates remain open for both candidates.
+
+## Published RC 1 evidence
+
 Updated **4 December 2026 (AEDT)** after public-download verification. **0.9.0-rc.1 is published**, with exact source `257e718aa019cae839d88c14adf098da449c8e70` and runtime SHA-256 `ce840803ca88d1757f99c7f19de1782fc64bf2d0396de3d81032a0d0a5d61d42`. The [publication report](PUBLICATION-VERIFICATION.md) and [independent verification receipt](receipts/publication-verification.json) record actual release, tag, download and product-routing checks.
 
 The published [VALIDATION.json](https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.1/VALIDATION.json) is the authoritative final DiskTest software record; the companion has its own [COMPANION_VALIDATION.json](https://github.com/Julesc013/disktest/releases/download/adaptive-lsblk-v2.0.0/COMPANION_VALIDATION.json). Both were downloaded, checked against their public checksums, and independently revalidated against exact source. A later documentation commit does not alter the immutable published package or transfer its qualification to modified runtime code. Historical preparation and failed receipts retain their original identities.

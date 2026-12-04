@@ -39,7 +39,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-VERSION = "0.9.0-rc.1"
+VERSION = "0.9.0-rc.2"
 MIB = 1024 ** 2
 GIB = 1024 ** 3
 MAX_JSON_NESTING = 128

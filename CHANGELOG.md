@@ -4,6 +4,15 @@ Published release assets and validation receipts identify the exact delivered
 source. Historical entries describe their own revisions, not a validation of
 later changes.
 
+## 0.9.0-rc.2
+
+- Preserve reviewed RC 1 settings during the RC 2 upgrade without restoring earlier approval, coverage or recovery usage; unknown versions and schema changes remain rejected.
+
+- Show each decision's choices once after relevant context/warnings or in its printed menu, followed by a short question and bracketed default. Preserve all options, shortcuts, keyboard focus, Enter/default-No, back/quit and fresh-decision semantics.
+- Consolidate duplicated result warnings and avoid irrelevant full-write/readback or host-coverage claims on diagnostic-only/no-work results. Audit readable, normal, native and debug presentation while preserving required evidence and canonical outcomes.
+- Regenerate current terminal captures and samples from RC2, including all four output modes; refresh current navigation/installation guidance while retaining authentic historical evidence.
+- Publish the separate semantic candidate `0.9.0-rc.2` under the requested title **DiskTest 0.9.0 RC 2**, with fresh exact-source qualification and immutable assets. Physical-device and unassisted operator qualification remain open.
+
 ## 0.9.0-rc.1
 
 Software candidate for 0.9.0, with physical-device and unassisted operator qualification explicitly open. The 0.8.5 stable release remains unchanged.

@@ -219,7 +219,9 @@ class FrozenWorkloadAudit(unittest.TestCase):
                 # Keep the independently frozen 0.2 source oracle. 0.7 reviewed
                 # changes: no redundant scratch read, no default HDD compare,
                 # direct zero writes, persistence after verified sample jobs,
-                # and explicit discard range. Discovery-query frequency is no
+                # and explicit discard range. The 0.9 reviewed fio process
+                # contract adds exactly one thread=1 after numjobs=1; original
+                # oracle bytes remain unchanged. Discovery-query frequency is no
                 # longer a workload contract; all payload/metadata/barrier argv
                 # remain exact after only the transformations declared below.
                 device = dc.simulated_device(case['scenario'])
@@ -242,6 +244,11 @@ class FrozenWorkloadAudit(unittest.TestCase):
                         continue
                     if argv[0] == 'fio' and '--verify_pattern=0x00' in argv:
                         continue
+                    if argv[0] == 'fio' and argv[1:] != ['--version']:
+                        self.assertIn('--numjobs=1', argv)
+                        self.assertFalse(any(arg.startswith('--thread') for arg in argv),
+                                         'Frozen source must not acquire a later process setting')
+                        argv.insert(argv.index('--numjobs=1') + 1, '--thread=1')
                     if argv[0] == 'dd' and 'if=/dev/zero' in argv:
                         argv.append('oflag=direct')
                     if argv[0] == 'blkdiscard':

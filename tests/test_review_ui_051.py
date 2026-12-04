@@ -95,7 +95,7 @@ class OptionalEvidenceApprovalTests(unittest.TestCase):
         self.assertNotIn("stated SMART limitation", starts[0][0])
 
     def test_no_back_and_settings_never_start_a_procedure(self):
-        for answers in (["n"], ["back"], ["settings", "no"]):
+        for answers in (["n"], ["back", "no"], ["settings", "no"]):
             with self.subTest(answers=answers):
                 code, output, prompts, starts, executions, runners = self.invoke(answers)
                 self.assertEqual(code, 130, output)
@@ -103,9 +103,10 @@ class OptionalEvidenceApprovalTests(unittest.TestCase):
                 self.assertFalse(runners[0].payload_mutations)
                 if answers[0] == "settings":
                     self.assertEqual(len(starts), 2)
-                    self.assertIn("Optional test settings", output)
+                    self.assertIn("Options", output)
                 elif answers[0] == "back":
-                    self.assertEqual(sum(prompt.startswith("Device") for prompt in prompts), 2)
+                    self.assertEqual(sum(prompt.startswith("Device") for prompt in prompts), 1)
+                    self.assertIn("This view has no parent", output)
 
     def test_command_review_still_requires_the_final_yes(self):
         code, output, prompts, starts, executions, runners = self.invoke(["commands", "no"])

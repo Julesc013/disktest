@@ -180,8 +180,8 @@ class ExceptionUI084Tests(unittest.TestCase):
 
     def test_material_settings_change_rebuilds_unapproved_scope(self):
         script = (("Continue with these changes", "settings"),
-            ("Setting", "2"), ("Maximum bytes per verified sample", "512MiB"),
-            ("Setting", "0"))
+            ("Option group", "1"), ("Setting", "2"), ("Maximum bytes per verified sample", "512MiB"),
+            ("Setting", "0"), ("Option group", "0"))
         code, prompts, output, executions = self.journey("diagnostic-gap", script, start="yes")
         self.assertEqual(code, 3, output)
         self.assertEqual(len(executions), 1)

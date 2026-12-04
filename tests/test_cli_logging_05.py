@@ -238,25 +238,30 @@ class LoggingCLITests(unittest.TestCase):
         self.assertIn("Next:", errors)
         self.assertNotIn("Log saved and synchronized", screen)
 
-    def test_back_with_active_log_ends_before_any_new_target_question_or_probe(self):
+    def test_change_drive_finalizes_old_log_and_opens_distinct_reviewed_target_session(self):
         path = self.base / "back.log.txt"
+        next_path = self.base / "next.log.txt"
         devices = [dc.simulated_device("sata-ssd"), dc.simulated_device("sata-hdd")]
         approvals = []
+        selections = []
         guard_calls = self.base / "guard-calls.txt"
         def answer(prompt):
+            if prompt.startswith("Device"):
+                selections.append(True)
+                return "" if len(selections) == 1 else "/dev/sdy"
+            if prompt.startswith("Log destination"):
+                return str(path if len(selections) == 1 else next_path)
             if prompt.startswith("Are all these work-order"):
                 return "yes"
             if "Start this procedure" in prompt:
                 approvals.append(True)
-                return "back"
+                return "change" if len(approvals) == 1 else "no"
             return ""
         def guard(fd, st, device, **kwargs):
             # Secure directory checks now execute in an isolated process;
             # persist this fixture observation instead of mutating parent memory.
             with guard_calls.open("a") as stream:
                 stream.write(device.media + "\n")
-            if device.media == "hdd":
-                raise dc.CheckError("log is on the newly selected target")
             return {"fstype": "simulation", "volatile": False}
         with mock.patch.object(dc.SimProbe, "discover", side_effect=[copy.deepcopy(d) for d in devices]), \
                 mock.patch.object(dc, "log_directory_guard", side_effect=guard), \
@@ -264,13 +269,19 @@ class LoggingCLITests(unittest.TestCase):
             code, screen, errors, prompts, runners = self.invoke(
                 ["--simulate", "sata-ssd", "--interactive", "--log", str(path)], answer)
         self.assertEqual(code, 130, screen + errors)
-        self.assertEqual(len(approvals), 1)
-        self.assertEqual(guard_calls.read_text().splitlines(), ["ssd", "ssd"])
-        self.assertEqual(sum(prompt.startswith("Device") for prompt in prompts), 1)
-        self.assertIn("select the other drive in a new run", screen)
-        self.assertIn("DEVICE RESELECTION", path.read_text())
+        self.assertEqual(len(approvals), 2)
+        self.assertEqual(guard_calls.read_text().splitlines(), ["ssd", "ssd", "hdd", "hdd"])
+        self.assertEqual(sum(prompt.startswith("Device") for prompt in prompts), 2)
+        self.assertEqual(len(runners), 2)
+        self.assertTrue(all(not runner.payload_mutations for runner in runners))
+        self.assertIn("Closing the reviewed target session", screen)
+        self.assertIn("TARGET SESSION CLOSED BEFORE EXECUTION", path.read_text())
         self.assertNotIn(devices[1].model, path.read_text())
         self.assertIn("LOG CLOSED", path.read_text())
+        new_logs = [item for item in self.base.glob("*.log.txt") if item != path]
+        self.assertEqual(len(new_logs), 1)
+        self.assertIn(devices[1].model, new_logs[0].read_text())
+        self.assertIn("LOG CLOSED", new_logs[0].read_text())
 
     def test_output_only_settings_do_not_reset_work_order_or_enable_log(self):
         config = dc.Config(job_check="yes", allow_destructive=True)

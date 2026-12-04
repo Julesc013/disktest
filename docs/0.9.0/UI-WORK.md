@@ -73,7 +73,41 @@ snapshot-only rows, parent context/change history and presentation authority.
 
 ## Next increments
 
-Implement root Options/Details/Change drive/Help/Quit navigation, the explicit
-pre-execution target-session transition and result-first presentation. Adapt
-the source-bound capture journeys to the visible menus and retain separate
-keyboard event/visual evidence.
+## Root review and target sessions
+
+Root review now exposes Options, Details, Change drive, Help and Quit beside
+the protected Yes/No decision. Existing full-word expert actions use the same
+paths. Escape and Back remain at root review; nested views return one level.
+Explicit Quit opens the protected default-No confirmation. Details projects
+the evaluated plan, exact planned commands and previously collected identity
+without issuing a query merely to view it. A read-only recheck remains explicit.
+
+The compact internal target list reads structured native inventory independently
+of the external LSBLK display. It shows model/capacity/transport/identity and a
+qualified current-use indication, supports filtering and direct stable paths,
+and binds visible indices to a snapshot. Discovery compares that snapshot before
+the ordinary physical-match and work-order gates; listing is not permission.
+
+Change drive finalizes the old target-bound record before opening a distinct
+session, fresh Runner/Probe state and fresh target review. It clears target
+approval, evidence caches, exceptions, identity assertions and work-order
+attestations. Pending custody or started work prohibits the change. A failed
+old-log close blocks the new session. Logging retains its selected directory
+but uses a new target's guarded destination, never the old file. `_main` now
+finalizes the current logger after a session change or explicit late recording.
+
+Validation: 33 new UI methods and 174 focused inherited review/settings/logging/
+UX/workflow/startup/interruption/exception methods pass under Python 3.12.16.
+This includes an actual main-program keyboard PTY journey, a two-target/two-log
+simulation, stale-index identity controls, failed log-close blocking, pending
+worker rejection and a guarded late-recording file with unavailable earlier
+output disclosed. Tests that formerly asserted hidden Back exit were changed
+to assert the selected explicit Change drive lifecycle. No physical drive was
+used and no human usability qualification is claimed.
+
+## Remaining UI increments
+
+Integrate the shared input adapter into the completed R3-04 Runner controls.
+Use the canonical assessment/provenance API for result-first presentation.
+Adapt the source-bound capture journeys to the visible menus, retain keyboard
+event/visual evidence, and inspect the actual 60/80/100-column frames.

@@ -3751,6 +3751,9 @@ class UI:
             if lowered in ("back", "b"):
                 if _quit_confirmation:
                     return "no"
+                if escape_value == "stay":
+                    self.text("This view has no parent. Choose an action; nothing was approved.")
+                    continue
                 if back_value is not None:
                     return back_value
                 raise Back()
@@ -3762,6 +3765,8 @@ class UI:
                 continue
             if choices and "commands" in choices and lowered not in choices and any(word in lowered for word in ("command", "what steps", "show the plan")):
                 return "commands"
+            if lowered in ("help", "?") and choices and "help" in choices:
+                return "help"
             if lowered in ("help", "?") or (choices and lowered not in choices and answer and ("?" in answer or any(word in lowered for word in ("what ", "don't know", "dont know", "no idea", "do not know", "understand", "meaning")))):
                 if choices and "commands" in choices and "command" in lowered:
                     return "commands"
@@ -10487,6 +10492,159 @@ def settings_menu(config, device, ui, runner=None):
 
 
 
+def target_inventory(runner, ui):
+    """Compact internal snapshot, independent of external human LSBLK output.
+
+    A row never proves eligibility. A chosen row is rediscovered and compared
+    before ordinary physical-match, current-use and procedure review.
+    """
+    if runner.simulated:
+        device = runner.device
+        return [{"path": device.path, "model": device.model, "serial": device.serial,
+                 "wwn": device.wwn, "size": device.size, "major_minor": device.major_minor,
+                 "diskseq": device.diskseq, "transport": device.transport,
+                 "use": "SYNTHETIC; no physical device access"}]
+    columns = "NAME,KNAME,MAJ:MIN,TYPE,SIZE,MODEL,SERIAL,TRAN,RO,MOUNTPOINTS,WWN"
+    with ui.inspection():
+        result = runner.run(["lsblk", "--bytes", "--json", "--paths", "--output", columns],
+                            timeout=15, display=False, announce=False)
+    _raise_if_session_stopped(runner)
+    if result.returncode or result.interrupted or result.timed_out or result.truncated:
+        raise CheckError("Internal target list is unavailable or incomplete; use an exact path for fresh discovery")
+    obj = parse_json(result)
+    rows, seen = [], set()
+    def walk(nodes):
+        if not isinstance(nodes, list):
+            raise CheckError("Internal inventory has a malformed device list")
+        for node in nodes:
+            if not isinstance(node, dict):
+                raise CheckError("Internal inventory contains a non-object entry")
+            children = node.get("children") or []
+            walk(children)
+            path, number = node.get("name"), node.get("maj:min")
+            if node.get("type") != "disk" or number in seen:
+                continue
+            if (not isinstance(path, str) or not path.startswith("/dev/") or
+                    not isinstance(number, str) or not re.fullmatch(r"[0-9]+:[0-9]+", number)):
+                raise CheckError("Internal inventory lacks an exact block path/device number")
+            size = exact_int(node.get("size"))
+            if size is None and isinstance(node.get("size"), str) and node["size"].isdigit():
+                size = int(node["size"])
+            def mounted(item):
+                values = item.get("mountpoints")
+                return bool(isinstance(values, list) and any(value for value in values)) or any(mounted(child) for child in item.get("children") or [])
+            use = "mounts reported; requires resolution" if mounted(node) else "no mounts reported; other use not yet audited"
+            if node.get("ro") in (True, 1):
+                use += "; read-only"
+            seen.add(number)
+            rows.append({"path": path, "major_minor": number, "size": size or 0,
+                "model": str(node.get("model") or "").strip(), "serial": str(node.get("serial") or "").strip(),
+                "wwn": str(node.get("wwn") or "").strip(), "transport": str(node.get("tran") or "unknown"),
+                "diskseq": "", "use": use})
+            if len(rows) > 256:
+                raise CheckError("Internal inventory exceeds the bounded selector; use an exact path")
+    walk(obj.get("blockdevices"))
+    epochs = runner.local_io("Read internal selector instance identities", lambda: {
+        row["major_minor"]: read_text(Path("/sys/dev/block") / row["major_minor"] / "diskseq") for row in rows})
+    for row in rows:
+        row["diskseq"] = epochs.get(row["major_minor"], "")
+    return sorted(rows, key=lambda row: row["path"])
+
+
+def select_target(config, runner, ui):
+    """Return a path plus the displayed snapshot row, if an index was used."""
+    try:
+        rows = target_inventory(runner, ui)
+    except Cancelled:
+        raise
+    except (CheckError, OSError, ValueError) as exc:
+        _raise_if_session_stopped(runner)
+        if getattr(runner, "blocked_reason", "") or ui.output_failed or ui.log_failed:
+            raise
+        ui.text(str(exc), role="warning")
+        rows = []
+    filtered = rows
+    while True:
+        ui.section("Select the physical drive")
+        ui.text("This compact list is a snapshot. Match the physical label; the selected drive is checked again before approval.")
+        shown = filtered[:12]
+        for index, row in enumerate(shown, 1):
+            ui.menu_item(index, row["path"] + " | " + (readable_bytes(row["size"]) if row["size"] else "capacity unknown"),
+                         row["model"] + " | " + row["transport"])
+            ui.text("ID: %s | %s" % (row["serial"] or row["wwn"] or "unknown", row["use"]), "      ")
+        if len(filtered) > len(shown):
+            ui.text("Only the first 12 matching rows are shown. Use filter TEXT or an exact path for the others.")
+        if not shown:
+            ui.text("No matching list entries. Direct path or stable-identifier entry remains available.")
+        value = ui.question("Device (path, number, or filter TEXT)", config.device, escape_value="stay",
+            help_text="Enter a visible row number or an exact device/path such as sda or /dev/disk/by-id/.... filter TEXT narrows this snapshot; refresh obtains a new list. The program never infers the intended physical disk. q asks to quit.",
+            validator=lambda text: text if text else (_ for _ in ()).throw(CheckError("Enter an exact device name or a visible row number; no drive is guessed")))
+        lowered = value.lower()
+        if lowered.startswith("filter "):
+            needle = lowered[7:].strip()
+            filtered = [row for row in rows if needle in " ".join(str(row.get(key, "")) for key in ("path", "model", "serial", "wwn", "transport")).lower()]
+            continue
+        if lowered in ("list", "all"):
+            filtered = rows
+            continue
+        if lowered == "refresh":
+            try:
+                rows = filtered = target_inventory(runner, ui)
+            except (CheckError, OSError, ValueError) as exc:
+                _raise_if_session_stopped(runner)
+                ui.text(str(exc), role="warning")
+                rows = filtered = []
+            continue
+        if value.isdecimal():
+            index = int(value)
+            if not 1 <= index <= len(shown):
+                ui.text("Choose a row number actually shown in this snapshot.")
+                continue
+            selected = copy.deepcopy(shown[index - 1])
+            return selected["path"], selected
+        return value, None
+
+
+def check_target_selection(device, selected):
+    if not selected:
+        return
+    for key in ("model", "serial", "wwn", "size", "major_minor", "diskseq"):
+        expected = selected.get(key)
+        if expected and getattr(device, key) != expected:
+            raise IdentityConflict("Selected inventory row changed (%s). No work approved; refresh and select the physical drive again." % key)
+
+
+def details_menu(device, config, policy, plan, ui):
+    """Read-only projections; explicit investigation returns to the core path."""
+    while True:
+        ui.section("Details")
+        rows = (("plan", "Procedure and required coverage"), ("commands", "Exact planned commands"),
+                ("observations", "Collected identity and health"), ("investigate", "Request a read-only recheck"),
+                ("exceptions", "Review available scoped exceptions"))
+        for index, (_key, label) in enumerate(rows, 1):
+            ui.menu_item(index, label)
+        ui.menu_item(0, "Back to Review", "Enter")
+        choice = ui.question("Detail", "0", tuple(str(index) for index in range(len(rows) + 1)),
+                             show_choices=False, back_value="0")
+        if choice == "0":
+            return "back"
+        action = rows[int(choice) - 1][0]
+        if action == "plan":
+            print_plan(device, config, policy, plan, ui)
+        elif action == "commands":
+            print_command_detail(device, config, policy, plan, ui)
+        elif action == "observations":
+            ui.text("Previously collected observations; opening this view issues no device query.")
+            print_device_card(device, ui)
+            for key, label in (("path", "Exact path"), ("model", "Exact model"), ("serial", "Exact serial"), ("wwn", "Exact WWN")):
+                value = getattr(device, key)
+                if value:
+                    ui.text(label + ":", role="strong")
+                    ui.raw(safe_text(value) + "\n", category="display")
+        else:
+            return action
+
+
 def expect_identity(device, config):
     for setting, observed in ((config.expect_serial, device.serial), (config.expect_id, device.unique_id()),
                               (config.expect_model, device.model), (config.expect_protocol, device.protocol),
@@ -13437,6 +13595,8 @@ def configure_logging(config, device, ui, runner, diagnostic=False):
         ui.text("File logging off; no saved recovery. Save the terminal buffer if needed.", role="secondary")
         return
     default_name = suggested_log_name(config.brand or suggested_brand(device), device.model, device.serial)
+    if getattr(config, "_next_log_directory", ""):
+        default_name = str(Path(config._next_log_directory) / default_name)
     if diagnostic:
         default_name = default_name[:-8] + ".diagnostic.log.txt" if default_name.endswith(".log.txt") else default_name + ".diagnostic.log.txt"
     suggested = config.log_path or unused_log_name(default_name)
@@ -13479,7 +13639,7 @@ def configure_logging(config, device, ui, runner, diagnostic=False):
                 raise CheckError(str(exc)) from exc
             ui.say(str(exc), "WARN")
             suggested = unused_log_name(destination) if os.path.lexists(destination) else destination
-            ui.text("Enter another destination, or type back to choose the device again. No test has started.")
+            ui.text("Enter another destination, or Back to cancel this selection. No test has started.")
 
 
 def offer_session_recovery(config, device, runner, ui, explicit_path=""):
@@ -13674,6 +13834,61 @@ def doctor_report(ui, machine=False):
     return 0
 
 
+def new_target_runtime(config, ui):
+    """A distinct target session has fresh worker, probe and observation state."""
+    runner = SimRunner(config.simulate, ui, config.heartbeat) if config.simulate else Runner(ui, config.heartbeat)
+    runner.interactive = bool(sys.stdin.isatty())
+    runner.audit_output = config.audit_output
+    probe = SimProbe(runner, ui) if config.simulate else Probe(runner, ui)
+    probe.exclusive_discovery = not config.simulate
+    ui.target_session_id = os.urandom(16).hex()
+    config._target_session_id = ui.target_session_id
+    ui.record("Target session: " + ui.target_session_id + " | no qualification work approved\n", "debug")
+    return runner, probe
+
+
+def change_target_session(config, ui, runner, probe, execution_started=False):
+    """Finalize one reviewed target before permitting another target's setup."""
+    _raise_if_session_stopped(runner)
+    if execution_started or getattr(runner, "active", None) is not None or getattr(runner, "blocked_reason", ""):
+        raise CheckError("Change drive is unavailable while work or worker custody is unresolved")
+    previous_log = ui.log
+    recording = bool(previous_log is not None and previous_log.active)
+    if recording:
+        ui.record("TARGET SESSION CLOSED BEFORE EXECUTION: operator selected Change drive; no qualification stage executed.\n")
+    ui.text("Closing the reviewed target session before selecting another drive.")
+    if previous_log is not None:
+        try:
+            previous_log.close()
+        except (CheckError, OSError, ValueError) as exc:
+            ui.log_failed = True
+            ui._fallback("Change drive stopped: the previous evidence file could not be finalized. No new target session was opened. Keep the partial file and restart after resolving storage.\n")
+            raise CheckError("Previous target log finalization failed: " + str(exc)) from exc
+        if previous_log.failed or (recording and not previous_log.closed_cleanly):
+            ui.log_failed = True
+            raise CheckError("Previous target evidence did not close cleanly; no new target is permitted")
+    probe.release()
+    if recording:
+        ui.log = None
+        ui.text("Previous target log saved and synchronized: " + previous_log.path)
+    ui.log = EvidenceLog(level=config.log_level)
+    if recording:
+        config._next_log_directory = str(Path(previous_log.path).parent)
+    config.log_path = "" if recording else None
+    config.log_setup_done = False
+    defaults = Config()
+    target_fields = ("device", "brand", "job_check", "order_ref", "part_number", "order_reviewed", "part_match",
+                     "target_system", "system_match", "full_write_required", "allow_destructive", "yes", "audited",
+                     "hotplug_confirmed", "slot", "remove", "exceptions", "accept_optional_smart_gap",
+                     "step_overrides", "step_parameters", "approved_plan_digest", "tool_snapshot", "tool_features")
+    for name in target_fields + tuple(field.name for field in dataclasses.fields(config) if field.name.startswith("expect_")):
+        setattr(config, name, copy.deepcopy(getattr(defaults, name)))
+    config._exception_activation = {}
+    config.profile, config.interactive = "auto", True
+    ui.text("Choose the next physical drive. Identity, current use, work order and Start approval will be checked afresh.")
+    return new_target_runtime(config, ui)
+
+
 def _run_main(argv=None, ui=None):
     arguments = list(sys.argv[1:] if argv is None else argv)
     parser = argument_parser()
@@ -13784,11 +13999,7 @@ def _run_main(argv=None, ui=None):
                   verdict="NOT STARTED — administrator access required", role="warning",
                   next_command=["sudo", "python3", str(Path(__file__).resolve())] + arguments)
         return 2
-    runner = SimRunner(config.simulate, ui, config.heartbeat) if config.simulate else Runner(ui, config.heartbeat)
-    runner.interactive = bool(sys.stdin.isatty())  # Interrupt UI is independent of wizard / --yes.
-    probe = SimProbe(runner, ui) if config.simulate else Probe(runner, ui)
-    probe.exclusive_discovery = not config.simulate
-    runner.audit_output = config.audit_output
+    runner, probe = new_target_runtime(config, ui)
     if config.simulate:
         ui.text("SYNTHETIC: " + SCENARIOS[config.simulate])
         config.device = config.device or runner.device.path
@@ -13796,13 +14007,14 @@ def _run_main(argv=None, ui=None):
     try:
         while True:
             try:
+                selected = None
                 if config.interactive or not config.device:
-                    config.device = ui.question("Device (for example sda or nvme0n1)", config.device,
-                        validator=lambda text: text if text else (_ for _ in ()).throw(CheckError("Enter an exact device name; the program never guesses a namespace")))
+                    config.device, selected = select_target(config, runner, ui)
                 validate_config(config)
                 ui.say("Checking identity, sector format, health and whether the drive is in use...")
                 device = probe.discover(config.device, verbose=True)
                 _raise_if_session_stopped(runner)
+                check_target_selection(device, selected)
                 config.device = device.path
                 print_device_card(device, ui)
                 if (device.telemetry_limitations or device.recovered_diagnostics) and hasattr(runner, "show_diagnostics"):
@@ -13876,7 +14088,6 @@ def _run_main(argv=None, ui=None):
                     if not sys.stdin.isatty() and not config.interactive:
                         raise CheckError("No interactive terminal for plan approval. Inspect --plan-only, then use --yes with all required authorization/identity options.")
                     while True:
-                        ui.text("Review: settings / edit / commands / plan / investigate / back", role="secondary")
                         shown_config = preview["config"] if preview else config
                         shown_policy = preview["policy"] if preview else policy
                         shown_plan = preview["plan"] if preview else plan
@@ -13894,14 +14105,18 @@ def _run_main(argv=None, ui=None):
                                 ui.text("This plan does not write host payload or change the drive format.", role="strong")
                         if preview:
                             ui.text("limited: keep original scope | ? help", role="secondary")
-                        actions = ("yes", "no", "investigate", "exceptions", "commands", "edit", "settings", "plan", "back")
+                        ui.text("Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]", role="strong")
+                        actions = ("yes", "no", "options", "details", "change", "help", "quit",
+                                   "investigate", "exceptions", "commands", "edit", "settings", "plan", "back")
                         if preview:
                             actions += ("limited",)
-                        action = ui.question(approval, "no", actions, show_choices=False, quit_on_no=True,
+                        visible = ("yes", "no", "options", "details", "change", "help", "quit") + (("limited",) if preview else ())
+                        action = ui.question(approval, "no", actions, show_choices=False, quit_on_no=True, escape_value="stay",
+                            actions=ui.panel(approval, visible, "no", "stay").actions,
+                            aliases={"o": "options", "d": "details", "c": "change", "h": "help", "q": "quit", "change drive": "change", "settings": "options"},
                             help_text="Yes starts the displayed procedure, including any scoped changes above. No or Enter asks whether to quit, with No as the default. y/n are accepted. "
-                            "plan shows the full proposed procedure; commands shows exact commands; settings/edit changes the proposal; "
-                            "investigate rechecks supported evidence; exceptions reviews available scope; limited keeps the original scope when offered. " +
-                            ("back ends this logged invocation; restart to select another drive. " if ui.log.active else "back selects the device again. ") +
+                            "Options changes the proposal; Details shows the plan, commands and observations. Change drive finalizes this target session before a new review. "
+                            "Escape stays at Review. Quit opens a protected No-default question. Expert plan/commands/settings/edit/investigate/exceptions words remain available. "
                             "Missing required evidence still prevents PASS.")
                         if action == "no":
                             ui.result("Not started — you chose to quit",
@@ -13909,6 +14124,24 @@ def _run_main(argv=None, ui=None):
                                       "Run DiskTest again when ready. Review the same drive and approve the intended procedure.",
                                       verdict="NOT STARTED — operator declined; no workload executed")
                             return 130
+                        if action == "quit":
+                            if ui.question("Quit this run?", "no", ("yes", "no"), _quit_confirmation=True,
+                                hint="No or Enter returns to the pending decision; no work starts.") == "yes":
+                                raise OperatorQuit("Operator confirmed quit before qualification")
+                            continue
+                        if action == "help":
+                            ui.section("Review help")
+                            ui.text("Match the Target to the physical label and check the stated changes. Yes approves this exact displayed procedure once. No opens Quit, where No returns here. Options edits the proposal; Details explains its coverage and commands. Change drive closes this target's record before a new review.")
+                            ui._refresh_terminal()
+                            ui.text(("Arrows/Tab focus; Enter selects. " if ui.keyboard_available else "Type a displayed short label or full word, then Enter. ") +
+                                    "Escape returns one level in a nested view and stays here at root Review. Missing required evidence never becomes PASS.")
+                            continue
+                        if action == "change":
+                            raise Back()
+                        if action == "details":
+                            action = details_menu(device, shown_config, shown_policy, shown_plan, ui)
+                            if action == "back":
+                                continue
                         if action == "commands":
                             print_command_detail(device, shown_config, shown_policy, shown_plan, ui)
                             continue
@@ -13932,8 +14165,8 @@ def _run_main(argv=None, ui=None):
                             offered_exceptions.add(review[0])
                             ui.text("Keeping the original scope. Review its Start decision below.", role="secondary")
                             break
-                        if action in ("settings", "edit"):
-                            config = settings_menu(config, device, ui) if action == "settings" else edit_steps(config, device, ui)
+                        if action in ("options", "settings", "edit"):
+                            config = settings_menu(config, device, ui, runner) if action != "edit" else edit_steps(config, device, ui)
                             runner.heartbeat, runner.audit_output = config.heartbeat, config.audit_output
                             break
                         # One deliberate Yes is both the scoped exception and
@@ -13946,7 +14179,7 @@ def _run_main(argv=None, ui=None):
                             if device.telemetry_limitations and policy.profile != "inventory":
                                 config.accept_optional_smart_gap = True
                         break
-                    if action not in ("settings", "edit", "investigate", "exceptions", "limited"):
+                    if action not in ("options", "settings", "edit", "investigate", "exceptions", "limited"):
                         break
                 runner.heartbeat = config.heartbeat
                 runner.audit_output = config.audit_output
@@ -13956,23 +14189,9 @@ def _run_main(argv=None, ui=None):
                 execution_started = True
                 return outcome_exit(execute(device, config, runner, probe, ui))
             except Back:
-                probe.release()
-                if ui.log.active:
-                    ui.result("Not started — select the other drive in a new run",
-                              "This log belongs to the drive already reviewed.",
-                              "Restart DiskTest to choose another drive and a separate log.",
-                              verdict="NOT STARTED / DEVICE RESELECTION")
-                    return 130
-                ui.text("Back to device selection. The selected drive will be checked again.")
-                config.interactive, config.yes, config.audited = True, False, False
-                config.allow_destructive = False
-                config.exceptions = []
-                config.accept_optional_smart_gap = False
-                config.job_check = "unknown"
-                config.profile = "auto"
-                config.brand = original_brand
-                for name, value in original_expected.items():
-                    setattr(config, name, value)
+                runner, probe = change_target_session(config, ui, runner, probe, execution_started)
+                original_expected = {name: getattr(config, name) for name in original_expected}
+                original_brand = config.brand
                 continue
             except Cancelled:
                 raise
@@ -14009,7 +14228,7 @@ def _run_main(argv=None, ui=None):
 
 
 def _main(argv=None):
-    """One log lifetime for setup, Back/reselection, execution and conclusion."""
+    """Finalize the current target's log after explicit session transitions."""
     log = EvidenceLog()
     ui = UI(log=log)
     code = 2
@@ -14017,23 +14236,26 @@ def _main(argv=None):
         code = _run_main(argv, ui)
     finally:
         failed = False
+        current_log = ui.log or log
         try:
             ui.finish_progress()
         except (CheckError, OSError, ValueError) as exc:
             failed = True
             ui._fallback("PROGRESS FINALIZATION FAILED: " + str(exc) + "\n")
         try:
-            log.close()  # Always release the file, even if terminal output failed.
+            current_log.close()  # Always release the file, even if terminal output failed.
+            if current_log is not log and not log.closed:
+                log.close()
         except (CheckError, OSError, ValueError) as exc:
             failed = True
             ui._fallback("LOG FINALIZATION FAILED: " + str(exc) + "\n")
-        failed = failed or log.failed or ui.log_failed or ui.output_failed
+        failed = failed or current_log.failed or log.failed or ui.log_failed or ui.output_failed
         ui.log = None  # A closed log cannot accept a claim about its own sync.
         if failed:
             code = 2
             ui._fallback("Result: Evidence incomplete\nWhy: The requested log or display could not be finalized.\nNext: Keep the partial log and recorded stage results; resolve the output/storage failure before restarting.\n")
-        elif log.closed_cleanly:
-            ui.say("Log saved and synchronized: " + log.path)
+        elif current_log.closed_cleanly:
+            ui.say("Log saved and synchronized: " + current_log.path)
     return code
 
 

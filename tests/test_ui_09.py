@@ -11,6 +11,9 @@ import struct
 import sys
 import termios
 import time
+import tempfile
+import contextlib
+import copy
 import unittest
 from unittest import mock
 
@@ -254,6 +257,28 @@ class KeyboardQuestions(unittest.TestCase):
         process.wait('TEXT 界')
         process.wait('RESTORED True')
 
+    def test_actual_main_root_escape_and_nested_options_do_not_start_work(self):
+        process = self.start('print("EXIT",d.main(["--simulate","sata-hdd","--interactive","--no-log","--color","never"]),flush=True)')
+        for token, answer in (('Device (path', '\r'), ('Does this model and serial', 'yes\r'),
+                              ('Brand/OEM on the physical', '\r'), ('Are all these work-order', 'yes\r')):
+            process.wait(token)
+            process.send(answer)
+        process.wait('Start this procedure')
+        process.send(b'\x1b')
+        process.wait('Review remains open')
+        process.send('o\r')
+        process.wait('Option group')
+        process.send(b'\x1b')
+        process.wait('Plan unchanged')
+        process.send('q\r')
+        process.wait('Quit this run?')
+        process.send('yes\r')
+        process.wait('EXIT 130')
+        process.wait('RESTORED True')
+        self.assertNotIn('CMD [SYNTHETIC]', process.text)
+        for action in ('Options', 'Details', 'Change drive', 'Help', 'Quit'):
+            self.assertIn(action, process.text)
+
 
 class ExactCommands(unittest.TestCase):
     def test_long_quoted_arguments_round_trip_at_narrow_widths(self):
@@ -358,6 +383,105 @@ class EffectiveSettings(unittest.TestCase):
         self.assertEqual((config.input_mode, ui.input_mode), ('line', 'line'))
         self.assertEqual(config.approved_plan_digest, 'kept')
         self.assertTrue(config.allow_destructive)
+
+
+class TargetSessions(unittest.TestCase):
+    def test_internal_index_is_bound_to_visible_snapshot_and_rechecked(self):
+        config = dc.Config()
+        ui = dc.UI('never', io.StringIO())
+        runner = dc.SimRunner('sata-ssd', ui)
+        with mock.patch('builtins.input', side_effect=['2', 'filter SIM-SATA', '1']):
+            path, snapshot = dc.select_target(config, runner, ui)
+        self.assertEqual(path, runner.device.path)
+        self.assertEqual(snapshot['serial'], runner.device.serial)
+        self.assertIn('row number actually shown', ui.stream.getvalue())
+        self.assertEqual(runner.history, [])
+        dc.check_target_selection(runner.device, snapshot)
+        for name, changed in (('serial', 'REPLACED'), ('size', runner.device.size + 512), ('diskseq', 'different')):
+            with self.subTest(name=name):
+                device = copy.deepcopy(runner.device)
+                selected = dict(snapshot)
+                if name == 'diskseq':
+                    selected['diskseq'] = '111'
+                setattr(device, name, changed)
+                with self.assertRaises(dc.IdentityConflict):
+                    dc.check_target_selection(device, selected)
+
+    def test_direct_stable_path_is_not_inferred_from_display_text(self):
+        ui = dc.UI('never', io.StringIO())
+        runner = dc.SimRunner('sata-ssd', ui)
+        with mock.patch('builtins.input', return_value='/dev/disk/by-id/explicit-operator-choice'):
+            path, snapshot = dc.select_target(dc.Config(), runner, ui)
+        self.assertEqual(path, '/dev/disk/by-id/explicit-operator-choice')
+        self.assertIsNone(snapshot)
+
+    def test_change_target_resets_authority_and_uses_fresh_runtime_state(self):
+        ui = dc.UI('never', io.StringIO(), log=dc.EvidenceLog())
+        config = dc.Config(simulate='sata-ssd', device='/dev/sdz', expect_serial='old', job_check='yes',
+                           allow_destructive=True, approved_plan_digest='old', exceptions=[{'old': True}],
+                           step_overrides={'short': 'off'}, no_log=True, input_mode='line')
+        runner, probe = dc.new_target_runtime(config, ui)
+        old_id, old_log = ui.target_session_id, ui.log
+        fresh, fresh_probe = dc.change_target_session(config, ui, runner, probe)
+        self.assertIsNot(fresh, runner)
+        self.assertIsNot(fresh_probe, probe)
+        self.assertIsNot(ui.log, old_log)
+        self.assertTrue(old_log.closed)
+        self.assertNotEqual(ui.target_session_id, old_id)
+        self.assertEqual((config.device, config.expect_serial, config.approved_plan_digest), ('', '', ''))
+        self.assertEqual(config.job_check, 'unknown')
+        self.assertFalse(config.allow_destructive)
+        self.assertEqual(config.exceptions, [])
+        self.assertEqual(config.step_overrides, {})
+        self.assertEqual(config.input_mode, 'line')
+        ui.log.close()
+
+    def test_pending_worker_or_started_work_cannot_change_target(self):
+        for pending, started in ((object(), False), (None, True)):
+            ui = dc.UI('never', io.StringIO(), log=dc.EvidenceLog())
+            config = dc.Config(simulate='sata-ssd', approved_plan_digest='unchanged')
+            runner, probe = dc.new_target_runtime(config, ui)
+            runner.active = pending
+            with self.subTest(started=started), mock.patch.object(probe, 'release') as release, \
+                    self.assertRaisesRegex(dc.CheckError, 'custody is unresolved'):
+                dc.change_target_session(config, ui, runner, probe, started)
+            release.assert_not_called()
+            self.assertEqual(config.approved_plan_digest, 'unchanged')
+            ui.log.close()
+
+    def test_failed_old_log_close_blocks_new_session_and_retains_authority_boundary(self):
+        ui = dc.UI('never', io.StringIO(), log=dc.EvidenceLog())
+        config = dc.Config(simulate='sata-ssd')
+        runner, probe = dc.new_target_runtime(config, ui)
+        old_id = ui.target_session_id
+        with mock.patch.object(ui.log, 'close', side_effect=dc.CheckError('synthetic close failure')), \
+                mock.patch.object(probe, 'release') as release, \
+                mock.patch.object(dc, 'new_target_runtime') as create, \
+                mock.patch.object(ui, '_fallback'), self.assertRaisesRegex(dc.CheckError, 'finalization failed'):
+            dc.change_target_session(config, ui, runner, probe)
+        release.assert_not_called()
+        create.assert_not_called()
+        self.assertEqual(ui.target_session_id, old_id)
+        self.assertTrue(ui.log_failed)
+        ui.log.close()
+
+    def test_late_recording_creates_only_the_selected_guarded_file_and_discloses_gap(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = dc.Path(directory) / 'later.log.txt'
+            ui = dc.UI('never', io.StringIO(), log=dc.EvidenceLog())
+            ui.log.discard()
+            config = dc.Config(simulate='sata-ssd', interactive=True, no_log=True, log_setup_done=True)
+            runner = dc.SimRunner('sata-ssd', ui)
+            with mock.patch('builtins.input', return_value=str(target)), \
+                    mock.patch.object(dc, 'log_directory_guard', return_value={'fstype': 'simulation', 'volatile': False}):
+                dc.enable_recording(config, runner.device, ui, runner)
+            self.assertTrue(ui.log.active)
+            self.assertEqual(ui.log.path, str(target))
+            ui.log.close()
+            text = target.read_text()
+            self.assertIn('Earlier discarded native output is unavailable', text)
+            self.assertIn(runner.device.serial, text)
+            self.assertIn('LOG CLOSED', text)
 
 
 if __name__ == '__main__':

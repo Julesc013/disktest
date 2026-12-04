@@ -17,7 +17,7 @@ class ChoiceUI(dc.UI):
         self.option_sets = []
         self.brand = brand
 
-    def question(self, label, default='', choices=None, hint='', validator=None, help_text='', show_choices=True, quit_on_no=False):
+    def question(self, label, default='', choices=None, hint='', validator=None, help_text='', show_choices=True, quit_on_no=False, **kwargs):
         options = tuple(choices or ())
         self.option_sets.append(options)
         if options == ('yes', 'no'):
@@ -101,7 +101,7 @@ class WizardIntentAudit(unittest.TestCase):
         self.assertEqual(config.job_check, 'unknown')
         self.assertFalse(config.allow_destructive)
 
-    def test_back_to_other_media_automatically_rebuilds_plan_without_old_profile_loop(self):
+    def test_change_drive_to_other_media_rebuilds_plan_without_old_profile_loop(self):
         devices = [self.device('sata-ssd'), self.device('sata-hdd')]
         plans = []
         jobs = []
@@ -113,7 +113,7 @@ class WizardIntentAudit(unittest.TestCase):
             plans.append(policy.profile)
             return original_plan(device, config, policy, *args, **kwargs)
 
-        def question(instance, label, default='', choices=None, hint='', validator=None, help_text='', show_choices=True, quit_on_no=False):
+        def question(instance, label, default='', choices=None, hint='', validator=None, help_text='', show_choices=True, quit_on_no=False, **kwargs):
             options = tuple(choices or ())
             if label.startswith('Are all these work-order'):
                 jobs.append(default)
@@ -125,7 +125,7 @@ class WizardIntentAudit(unittest.TestCase):
             if 'commands' in options and 'settings' in options:
                 approval_count.append(True)
                 if len(approval_count) == 1:
-                    raise dc.Back()
+                    return 'change'
                 return 'no'
             if options == ('retry', 'stop'):
                 return 'stop'

@@ -14,11 +14,13 @@ from build_release import atomic_write, clean_snapshot, digest
 from verify_companion import verify
 
 ROOT = Path(__file__).resolve().parent.parent
+INTEGRATION_TESTS = ("test_install_090.py", "test_launcher_090.py", "test_shell_adoption_090.py")
 
 
 def inputs(root):
     root = Path(root)
-    paths = {root / "install.py", root / "tests/test_install_090.py", root / "tests/test_launcher_090.py"}
+    paths = {root / "install.py"}
+    paths.update(root / "tests" / name for name in INTEGRATION_TESTS)
     paths.update((root / "tools").glob("*.py"))
     paths.update(path for path in (root / "companions").rglob("*")
                  if path.is_file() and "__pycache__" not in path.parts)
@@ -32,10 +34,10 @@ def inputs(root):
 def suite(root):
     root = Path(root)
     result = unittest.TestSuite()
-    for directory, pattern in ((root / "companions/tests", "test_*.py"),
-                               (root / "companions/adaptive-lsblk-2.0/tests", "test_lsblk_auto.py"),
-                               (root / "tests", "test_install_090.py"),
-                               (root / "tests", "test_launcher_090.py")):
+    groups = [(root / "companions/tests", "test_*.py"),
+              (root / "companions/adaptive-lsblk-2.0/tests", "test_lsblk_auto.py")]
+    groups.extend((root / "tests", name) for name in INTEGRATION_TESTS)
+    for directory, pattern in groups:
         result.addTests(unittest.TestLoader().discover(str(directory), pattern=pattern, top_level_dir=str(directory)))
     return result
 

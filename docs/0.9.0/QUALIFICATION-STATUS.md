@@ -2,7 +2,7 @@
 
 ## Current RC 2 work
 
-The separately authorized **0.9.0-rc.2** prompt/output patch is recorded in [RC2-WORK.md](RC2-WORK.md). Its changed source requires fresh software validation and publication receipts. The RC 1 results below remain historical evidence for the immutable RC 1 release; they do not qualify RC 2. The physical and operator gates remain open for both candidates.
+The separately authorized **0.9.0-rc.2** prompt/output patch is recorded in [RC2-WORK.md](RC2-WORK.md). Its frozen runtime has passed the fresh local 1,778-method suite, all 43 canonical CLI scenarios, the 172-run four-mode output audit and complete regenerated capture checks. Exact-commit Python 3.8/3.12/3.15 CI and public-download verification remain the publication gate. The RC 1 results below remain historical evidence for the immutable RC 1 release; they do not qualify RC 2. The physical and operator gates remain open for both candidates.
 
 ## Published RC 1 evidence
 

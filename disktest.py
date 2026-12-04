@@ -335,6 +335,8 @@ class CommandProvenance:
     simulated: bool = False
     command_id: str = ""
     target_context: Optional[TargetContext] = None
+    started_monotonic: Optional[float] = None
+    finished_monotonic: Optional[float] = None
 
 
 @dataclass
@@ -619,6 +621,9 @@ class EvidenceLedger:
     def open_notices(self):
         closed_messages = {str(item.get("evidence", {}).get("notice", "")) for item in self.outcome.findings
                            if item.get("state") in self.CLOSURE_STATES and item.get("resolution")}
+        closed_messages.update(str(event.get("evidence", {}).get("notice", ""))
+            for item in self.outcome.findings for event in item.get("events", [])
+            if event.get("state") in self.CLOSURE_STATES and event.get("resolution"))
         return [message for bucket in (self.outcome.failures, self.outcome.warnings, self.outcome.limitations)
                 for message in bucket if message not in closed_messages]
 
@@ -854,6 +859,33 @@ def command_effect(argv):
     return "observe"
 
 
+def diagnostic_context_line(line):
+    """Exclude explicit identity/history/example/zero-counter context from faults."""
+    return bool(re.match(r"^\s*(?:Device Model|Model(?: Number| Family)?|Product|Vendor|Serial(?: Number)?|WWN|Example|Usage|Historical(?: error)?|History)\s*:", line, re.I)
+                # This SCSI SMART field is a lifetime cumulative counter. Its
+                # change is assessed by compare_health; the word 'medium'
+                # inside 'Non-medium' is not a current native read failure.
+                or re.fullmatch(r"\s*Non-medium error count\s*:\s*\d+\s*", line, re.I)
+                or re.fullmatch(r"\s*[A-Za-z /_-]*(?:error|failure)(?:s| count| counter)*\s*[:=]\s*0\s*", line, re.I)
+                or re.fullmatch(r"\s*No (?:medium|media|I/O|transport|connection) errors?(?: (?:reported|observed|recorded|detected))?[.!]?\s*", line, re.I))
+
+
+def command_failure_text(result):
+    """Use recognized diagnostic structure instead of scanning quoted identifiers."""
+    lines = result.stdout.splitlines()
+    if result.stdout.lstrip().startswith("{"):
+        try:
+            data = json.loads(result.stdout)
+            if isinstance(data, dict) and isinstance(data.get("smartctl"), dict):
+                lines = smart_diagnostic_lines(data, result)
+            elif isinstance(data, dict) and isinstance(data.get("jobs"), list):
+                lines = []  # fio counts/error fields are validated separately; job names are data.
+        except (ValueError, TypeError, RecursionError):
+            pass
+    lines += result.stderr.splitlines()
+    return "\n".join(line for line in lines if not diagnostic_context_line(line)).lower()
+
+
 def command_failure_causes(result):
     """Retain every material command cause; transport EIO is not media proof.
 
@@ -862,7 +894,7 @@ def command_failure_causes(result):
     Callers interpreting successful structured health/history use their native
     parsers; this function classifies a failed attempt, not a drive's health.
     """
-    text = (result.stdout + "\n" + result.stderr).lower()
+    text = command_failure_text(result)
     causes = []
     stop_kind = getattr(result, "stop_kind", "")
     if isinstance(stop_kind, str) and stop_kind:
@@ -974,6 +1006,28 @@ class RecoveryDenied(CheckError):
     """Optional recovery was not admitted; the original evidence still applies."""
 
 
+RECOVERY_ROUTES = {
+    "optional-syntax": 2, "read-engine": 1, "smart-query": 2,
+    "inventory-syntax": 1, "kernel-syntax": 1, "diagnostic-range": 2,
+    "cooling": None, "existing-firmware-wait": None,
+    "independent-continuation": None, "investigation": None, "setup-investigation": None,
+}
+
+
+def validate_recovery_command(argv):
+    """Recovery contexts cannot dispatch a mutation, firmware start or unknown adapter."""
+    effect = command_effect(argv)
+    name = Path(argv[0]).name
+    allowed = {"smartctl", "lsblk", "journalctl", "dmesg", "nvme", "dd", "fio",
+               "sg_inq", "sg_readcap", "sg_logs", "sg_requests", "hdparm", "lspci", "lsusb"}
+    if effect != "observe" or name not in allowed:
+        raise CheckError("Optional recovery admits only the code-owned read-only diagnostic adapters")
+    if (name == "nvme" and any(arg in ("flush", "device-self-test") for arg in argv[1:]) or
+            name == "smartctl" and any(arg in ("-t", "--test") or arg.startswith(("--test=", "-t=")) for arg in argv[1:]) or
+            name == "hdparm" and argv[1:2] != ["-I"]):
+        raise CheckError("Optional recovery cannot start firmware activity or perform a cache/state change")
+
+
 @dataclass
 class RecoveryRoute:
     identifier: str
@@ -982,6 +1036,7 @@ class RecoveryRoute:
     original_command: str
     reason: str
     limit: int
+    deadline_monotonic: Optional[float] = None
     attempts: int = 0
     decision: Optional[bool] = None
     attempted_argv: List[Tuple[str, ...]] = field(default_factory=list)
@@ -998,12 +1053,14 @@ class RecoveryController:
     """
     def __init__(self, config, runner, ui=None):
         self.runner, self.ui = runner, ui or runner.ui
+        self.identifier = os.urandom(8).hex()
         self.used = 0
         self.events = []
         self.routes = {}
         self.origins = []
         self.active_route = None
         self.dispatch_depth = 0
+        self.dispatch_route = None
         self.configure(config)
 
     def configure(self, config):
@@ -1035,7 +1092,17 @@ class RecoveryController:
     def route(self, kind, original=None, target_epoch="", reason="", cap=None):
         if self.active_route is not None:
             return self.active_route
+        inherited = getattr(original, "_recovery_route_id", "")
+        if inherited:
+            if getattr(original, "_recovery_owner_id", "") != self.identifier:
+                raise CheckError("Recovery evidence belongs to another invocation")
+            route = next((item for item in self.routes.values() if item.identifier == inherited), None)
+            if route is not None:
+                return route
         provenance = getattr(original, "provenance", None)
+        target = getattr(provenance, "target_context", None)
+        if target is not None:
+            target_epoch = target.epoch
         command = getattr(provenance, "command_id", "")
         if not command and original is not None:
             index = next((index for index, source in enumerate(self.origins) if source is original), None)
@@ -1046,8 +1113,17 @@ class RecoveryController:
         command = command or "state:" + kind
         key = (command, str(target_epoch))
         if key not in self.routes:
-            limit = self.config.retries if cap is None else min(self.config.retries, max(0, cap))
+            if kind not in RECOVERY_ROUTES:
+                raise CheckError("Unknown recovery route: " + str(kind))
+            declared = RECOVERY_ROUTES[kind]
+            limit = min(self.config.retries, declared if declared is not None else self.config.retries,
+                        cap if cap is not None else self.config.retries)
             route = RecoveryRoute("R%03d" % (len(self.routes) + 1), kind, str(target_epoch), command, reason, limit)
+            seconds = {"optional-syntax": 90.0, "smart-query": 90.0, "inventory-syntax": 30.0,
+                       "kernel-syntax": 45.0, "diagnostic-range": 120.0,
+                       "investigation": 225.0, "setup-investigation": 225.0}.get(kind)
+            if seconds is not None:
+                route.deadline_monotonic = time.monotonic() + seconds
             self.routes[key] = route
             self.event(route, "proposed", reason=reason)
         return self.routes[key]
@@ -1059,6 +1135,8 @@ class RecoveryController:
             return "Optional recovery is disabled by --recovery stop"
         if route.attempts >= route.limit or self.remaining <= 0:
             return "Optional recovery allowance is exhausted"
+        if route.deadline_monotonic is not None and time.monotonic() >= route.deadline_monotonic:
+            return "Optional recovery time allowance is exhausted"
         state = vars(self.runner)
         if state.get("active") is not None or state.get("blocked_reason"):
             return "Native activity or supervision is unresolved"
@@ -1081,12 +1159,20 @@ class RecoveryController:
                     raise RecoveryDenied("Optional recovery needs an interactive choice with --recovery ask")
                 self.ui.text(route.reason or "A bounded read-only alternative is available.", role="recovery")
                 try:
-                    accepted = self.ui.question("Attempt this bounded recovery", "no", ("yes", "no")) == "yes"
+                    prompt = "Wait for cooling before this step" if route.kind == "cooling" else "Attempt this bounded recovery"
+                    accepted = self.ui.question(prompt, "no", ("yes", "no"),
+                                                quit_on_no=route.kind == "cooling") == "yes"
                 except Back:
                     accepted = False
+                except OperatorQuit:
+                    route.decision = False
+                    self.event(route, "declined", mode="ask", reason="Operator confirmed quit")
+                    raise
                 route.decision = accepted
                 self.event(route, "accepted" if accepted else "declined", mode="ask")
                 if not accepted:
+                    if route.kind == "cooling":
+                        raise OperatorQuit("Operator confirmed quit while the temperature remained above the stop threshold")
                     raise RecoveryDenied("Optional recovery was declined; original evidence retained")
             else:
                 route.decision = True
@@ -1110,13 +1196,18 @@ class RecoveryController:
             self.active_route = previous
 
     def dispatch(self, route, argv, callback, before_launch=None):
+        validate_recovery_command(argv)
         refusal = self.available(route)
         if refusal:
             self.event(route, "not-admitted", reason=refusal)
             raise RecoveryDenied(refusal)
         if before_launch is not None:
-            with self.safety():
-                before_launch()
+            try:
+                with self.safety():
+                    before_launch()
+            except BaseException as exc:
+                self.event(route, "not-admitted", reason=str(exc))
+                raise
         self.authorize(route)
         arguments = tuple(argv)
         # Repeating an exact query can be a bounded readiness/range observation.
@@ -1131,9 +1222,14 @@ class RecoveryController:
         history = vars(self.runner).get("history")
         count = len(history) if isinstance(history, list) else None
         self.dispatch_depth += 1
+        previous_dispatch, self.dispatch_route = self.dispatch_route, route
         try:
             result = callback()
         except BaseException as exc:
+            terminal = getattr(exc, "command_result", None)
+            if terminal is not None:
+                terminal._recovery_route_id = route.identifier
+                terminal._recovery_owner_id = self.identifier
             reached = count is None or len(history) != count or getattr(exc, "command_result", None) is not None
             if not reached:
                 route.attempts -= 1
@@ -1145,11 +1241,23 @@ class RecoveryController:
             raise
         finally:
             self.dispatch_depth -= 1
+            self.dispatch_route = previous_dispatch
+        if isinstance(result, CommandResult):
+            result._recovery_route_id = route.identifier
+            result._recovery_owner_id = self.identifier
         self.event(route, "attempted", argv=list(argv), status=getattr(result, "returncode", None))
         return result
 
     def run(self, route, argv, before_launch=None, **kwargs):
+        kwargs["timeout"] = self.timeout(route, kwargs.get("timeout", 0))
         return self.dispatch(route, argv, lambda: self.runner.run(argv, **kwargs), before_launch)
+
+    @staticmethod
+    def timeout(route, requested):
+        if route.deadline_monotonic is None:
+            return requested
+        remaining = max(0.001, route.deadline_monotonic - time.monotonic())
+        return min(float(requested), remaining) if requested else remaining
 
 
 def recovery_controller(runner, config=None):
@@ -4679,6 +4787,8 @@ class Runner:
                 "stop_details": copy.deepcopy(result.stop_details), "cleanup_causes": copy.deepcopy(result.cleanup_causes),
                 "causes": list(command_failure_causes(result)) if result.returncode or result.stop_kind else [],
                 "actor_state": result.actor_state, "provenance": source or None,
+                "process_model": result.process_model, "elapsed_seconds": result.elapsed,
+                "paused_seconds": result.pause_seconds,
                 "raw_reference": {"sha256": hashlib.sha256(raw).hexdigest(),
                     "retention": "debug-log-and-result" if logged else "bounded-result-only",
                     "log_path": str(log.path) if logged else ""}}
@@ -4737,7 +4847,7 @@ class Runner:
         return CommandProvenance(tuple(argv), executable, identity, version, version_state,
             datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="microseconds"),
             simulated=self.simulated, command_id="C%s-%06d" % (self.invocation_id, self.command_sequence),
-            target_context=self.target_context)
+            target_context=self.target_context, started_monotonic=time.monotonic())
 
     def command_finished(self, result, provenance):
         """Attach immutable provenance and retain version observations by file."""
@@ -4761,7 +4871,9 @@ class Runner:
                         provenance.resolved_executable, provenance.executable_identity)
         result.provenance = dataclasses.replace(provenance, reported_version=version,
             version_state=state,
-            finished_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="microseconds"))
+            finished_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="microseconds"),
+            finished_monotonic=time.monotonic())
+        self.last_result = result
         if self.simulated and result.actor_state == "unobserved":
             result.actor_state = "terminated"
         self.record_observation(result)
@@ -5111,6 +5223,16 @@ class Runner:
                 self.ui._fallback('Terminal cleanup also failed after the original stop: ' + safe_text(close_error) + '\n')
 
     def run(self, argv, timeout=0.0, display=True, announce=True):
+        _raise_if_session_stopped(self)
+        controller = vars(self).get("recovery_controller")
+        if isinstance(controller, RecoveryController) and controller.dispatch_route is not None:
+            timeout = controller.timeout(controller.dispatch_route, timeout)
+        if isinstance(controller, RecoveryController) and controller.active_route is not None and not controller.dispatch_depth:
+            return controller.dispatch(controller.active_route, argv,
+                lambda: self._run(argv, timeout=controller.timeout(controller.active_route, timeout), display=display, announce=announce))
+        return self._run(argv, timeout=timeout, display=display, announce=announce)
+
+    def _run(self, argv, timeout=0.0, display=True, announce=True):
         _raise_if_session_stopped(self)
         if getattr(self, 'blocked_reason', '') or getattr(self.ui, 'output_failed', False):
             raise CheckError('Native commands disabled after audit/supervision failure; start a newly audited invocation')
@@ -6105,8 +6227,8 @@ def smart_diagnostic_lines(obj, result):
     if isinstance(messages, list):
         lines += [item["string"] for item in messages if isinstance(item, dict) and isinstance(item.get("string"), str)]
     lines += result.stderr.splitlines()
-    signal = re.compile(r"\bfailed\b|\bfailure\b|\bchecksum\b|\bunsupported\b|\bnot supported\b|\bdoes not support\b|\bI/O\b|input/output|permission denied|operation not permitted|no such device|timed? out|timeout|device.{0,20}busy|page mismatch|too short|log truncated|^\s*(?:warning|error|fatal)[:!]", re.I)
-    return list(dict.fromkeys(line.strip() for line in lines if signal.search(line)))
+    signal = re.compile(r"\bfailed\b|\bfailure\b|\bchecksum\b|\bunsupported\b|\bnot supported\b|\bdoes not support\b|\bI/O\b|input/output|transport error|connection reset|medium error|unrecovered read|permission denied|operation not permitted|no such device|timed? out|timeout|device.{0,20}busy|page mismatch|too short|log truncated|^\s*(?:warning|error|fatal)[:!]", re.I)
+    return list(dict.fromkeys(line.strip() for line in lines if signal.search(line) and not diagnostic_context_line(line)))
 
 
 def optional_smart_cause(obj, result):
@@ -6813,6 +6935,7 @@ class Probe:
     def __init__(self, runner, ui=None):
         self.runner = runner
         self.ui = ui or runner.ui
+        self.recovery = recovery_controller(runner)
         self.last_smart = {}
         self.last_smart_issues = []
         self.last_smart_limitations = []
@@ -6821,6 +6944,18 @@ class Probe:
         self._smart_routes = {}
         self.exclusive_discovery = False
         self.ownership = None
+        self.recovery_observation_route = None
+
+    @contextlib.contextmanager
+    def recovery_observation(self, route):
+        """Charge the optional health recheck, keeping fresh admission checks explicit."""
+        self.recovery.authorize(route)
+        previous, self.recovery_observation_route = self.recovery_observation_route, route
+        try:
+            with self.recovery.safety():
+                yield
+        finally:
+            self.recovery_observation_route = previous
 
     def claim(self, device, stable=False):
         if self.runner.simulated or not self.exclusive_discovery:
@@ -6835,10 +6970,18 @@ class Probe:
             self.ownership = None
 
     def smart(self, device, announce=True):
-        if not self.ui.debug:
-            with self.ui.inspection():
-                return self._smart(device, announce=announce)
-        return self._smart(device, announce=announce)
+        try:
+            if not self.ui.debug:
+                with self.ui.inspection():
+                    return self._smart(device, announce=announce)
+            return self._smart(device, announce=announce)
+        except RecoveryDenied as exc:
+            self.last_smart_issues.append("Optional SMART recovery not admitted: " + str(exc))
+            # Current autonomous activity remains a separate required safety
+            # observation; denying an optional report never proves it idle.
+            with self.recovery.safety():
+                self._observe_scsi_activity(device, self.last_smart, self.last_smart_issues)
+            return self.last_smart, self.last_smart_issues
 
     def _smart(self, device, announce=True):
         if hasattr(self.runner, "set_target_context"):
@@ -6860,7 +7003,9 @@ class Probe:
         if not self.runner.available("smartctl"):
             self.last_smart_issues = ["smartctl unavailable; health telemetry not established"]
             return {}, self.last_smart_issues
-        result = self.runner.run(args, timeout=45, display=False, announce=True)
+        result = (self.recovery.run(self.recovery_observation_route, args, timeout=45, display=False, announce=True)
+                  if self.recovery_observation_route is not None else
+                  self.runner.run(args, timeout=45, display=False, announce=True))
         if result.returncode and self.ui.quiet_depth and not self.ui.debug and hasattr(self.runner, "remember_diagnostic"):
             self.runner.remember_diagnostic(result)
         if result.interrupted or result.timed_out or result.returncode < 0:
@@ -6897,14 +7042,21 @@ class Probe:
                     obj["_disktest_grown_defect_unknown"] = cached["evidence"]["_disktest_grown_defect_unknown"]
                 cached["evidence"] = copy.deepcopy(obj)
         cause = optional_smart_cause(obj, result) or scsi_optional_smart_cause(obj, result) or supplementary_smart_cause(obj, result)
+        obj["_disktest_smart_argv"] = list(args)
+        if hasattr(self.runner, "observation_record"):
+            obj["_disktest_observation"] = self.runner.observation_record(result)
+        self.last_smart, self.last_smart_issues = obj, issues
         investigate_scsi = (not cached and protocol == "scsi" and result.returncode == 4
                             and not result.truncated and not smart_diagnostic_lines(obj, result)
                             and not result.stderr.strip())
-        if not cached and (cause or investigate_scsi):
+        if (not cached and (cause or investigate_scsi)
+                and not compatibility_rejection(result, args, ("capability", "command"), self.runner)):
             # One read-only alternative, on the same node and with the same
             # explicitly selected device type. Never retry failed test/writes.
             core_args = smart_command(dataclasses.replace(device, protocol=protocol), core=True)
-            alternative = self.runner.run(core_args, timeout=45, display=False, announce=True)
+            route = self.recovery_observation_route or self.recovery.route("smart-query", result, repr(device.identity()),
+                "Collect the supported narrower read-only SMART query; original command and required evidence remain recorded.", cap=2)
+            alternative = self.recovery.run(route, core_args, timeout=45, display=False, announce=True)
             if alternative.interrupted or alternative.timed_out or alternative.returncode < 0:
                 raise Cancelled("Core SMART query did not complete; no testing can be approved")
             attempt = diagnostic_attempt(comparison_target, None, alternative)
@@ -6922,7 +7074,7 @@ class Probe:
                     # unknown error. Request one expanded read-only trace; only
                     # an identified optional unsupported operation may recover.
                     trace_args = args[:-1] + ["-r", "scsiioctl,2", args[-1]]
-                    trace = self.runner.run(trace_args, timeout=45, display=False, announce=True)
+                    trace = self.recovery.run(route, trace_args, timeout=45, display=False, announce=True)
                     if trace.interrupted or trace.timed_out or trace.returncode < 0:
                         raise Cancelled("Expanded SCSI diagnostic did not complete; no testing can be approved")
                     trace_attempt = diagnostic_attempt(comparison_target, None, trace)
@@ -7063,7 +7215,7 @@ class Probe:
         result = self.runner.run(["lsblk", "--bytes", "--json", "--paths", "--output", columns],
                                  timeout=30, display=verbose, announce=True)
         legacy_columns = False
-        if (result.returncode > 0 and not (result.interrupted or result.timed_out or result.truncated)
+        if (result.returncode > 0 and not compatibility_rejection(result, result.argv, ("capability", "command"), self.runner)
                 and re.search(r"unknown column[^\n]*(?:MOUNTPOINTS|WWN|ROTA|VENDOR|REV|FSTYPE|PKNAME)",
                               result.stderr + result.stdout, re.I)):
             # One documented representation fallback. Every omitted identity
@@ -7072,8 +7224,10 @@ class Probe:
             self.ui.native_report(result.stdout + result.stderr)
             self.ui.say("lsblk lacks an optional inventory column; retrying core JSON fields with native/sysfs corroboration", "RECOVERY")
             core_columns = "NAME,KNAME,MAJ:MIN,TYPE,SIZE,MODEL,SERIAL,TRAN,RO,LOG-SEC,PHY-SEC,MOUNTPOINT"
-            result = self.runner.run(["lsblk", "--bytes", "--json", "--paths", "--output", core_columns],
-                                     timeout=30, display=verbose, announce=True)
+            route = self.recovery.route("inventory-syntax", result, path,
+                "Repeat the same read-only inventory with supported core columns and native/sysfs corroboration.", cap=1)
+            result = self.recovery.run(route, ["lsblk", "--bytes", "--json", "--paths", "--output", core_columns],
+                                       timeout=30, display=verbose, announce=True)
             legacy_columns = True
         if result.returncode or result.interrupted or result.timed_out:
             self.ui.native_report(result.stdout + result.stderr)
@@ -10001,9 +10155,24 @@ def exceptions_menu(device, config, ui):
 
 def investigate_setup(device, config, probe, ui):
     """Bounded fresh discovery under the existing leases; no repair or workload."""
+    controller = recovery_controller(probe.runner, config)
+    route = controller.route("setup-investigation", target_epoch=repr(device.identity()),
+        reason="Recheck this setup with bounded optional observations; existing approval remains invalidated.")
+    refusal = controller.available(route)
+    if refusal:
+        raise RecoveryDenied(refusal)
+    # Selecting Investigate is the explicit decision. It does not override
+    # Stop/zero/exhaustion, and Ask does not ask for the same action twice.
+    route.decision = True
+    controller.event(route, "accepted", mode="explicit-review-action")
     ui.section("Investigating current setup", role="recovery")
     ui.text("Rechecking identity, active use and supported diagnostics. No format, erase, unlock, reset or workload will be issued.")
-    observed = probe.discover(device.path, verbose=True)
+    if isinstance(probe, Probe):
+        with probe.recovery_observation(route):
+            observed = probe.discover(device.path, verbose=True)
+    else:
+        with controller.context(route):
+            observed = probe.discover(device.path, verbose=True)
     if observed.identity() != device.identity():
         raise CheckError("Target identity or format changed during investigation; select and audit the device again")
     expect_identity(observed, config)
@@ -11435,6 +11604,15 @@ class Execution:
     def recovery_remaining(self, value):
         self.recovery.remaining = value
 
+    def recovery_observe(self, route, callback):
+        if isinstance(self.probe, Probe):
+            with self.probe.recovery_observation(route):
+                return callback()
+        # Synthetic fixture probes may supply already captured objects without
+        # issuing commands. They still obey mode/consent/zero allowance.
+        with self.recovery.context(route):
+            return callback()
+
     def resolve_finding(self, finding, resolution, evidence=None, state="resolved"):
         """Close one observed issue with specific evidence; never erase its event."""
         event = self.evidence.resolve(finding, resolution, evidence, state)
@@ -11654,17 +11832,15 @@ class Execution:
             if self.config.recovery == "stop" or remaining <= 0 or getattr(self.runner, "active", None) is not None:
                 self.outcome.thermal_fault = self._temperature_stopped = True
                 raise
-        if self.config.recovery == "ask":
-            if not self.runner.interactive:
-                self.outcome.thermal_fault = self._temperature_stopped = True
-                raise ReviewRequired("Temperature remains above the stop threshold; cooling wait was not approved")
-            try:
-                if self.ui.question("Wait for cooling before this step", "no", ("yes", "no"),
-                                    quit_on_no=True) != "yes":
-                    raise OperatorQuit("Operator confirmed quit while the temperature remained above the stop threshold")
-            except OperatorQuit:
-                self.outcome.thermal_fault = self._temperature_stopped = True
+        route = self.recovery.route("cooling", target_epoch=repr(self.device.identity()),
+            reason="Wait at this idle boundary for cooling, with bounded fresh health rechecks before any workload.")
+        try:
+            self.recovery.authorize(route)
+        except (RecoveryDenied, OperatorQuit) as exc:
+            self.outcome.thermal_fault = self._temperature_stopped = True
+            if isinstance(exc, OperatorQuit):
                 raise
+            raise ReviewRequired(str(exc)) from exc
         finding = self.finding("temperature", "Waiting at a safe boundary for the measured temperature to fall", "investigating",
                                evidence={"temperature": value, "threshold": limit, "budget_seconds": remaining})
         self.ui.say("Temperature %.1fC reached %.1fC. No workload is running. Waiting for at least 3C of margin, within the %.0fs remaining cooling budget." %
@@ -11682,7 +11858,11 @@ class Execution:
                 if not self.runner.simulated:
                     self.idle_wait(min(interval, remaining - elapsed), "Cooling at an idle stage boundary")
                 self.watch_target(force=True)
-                current = self.revalidate()
+                try:
+                    current = self.recovery_observe(route, self.revalidate)
+                except RecoveryDenied as exc:
+                    self.outcome.thermal_fault = self._temperature_stopped = True
+                    raise ReviewRequired(str(exc)) from exc
                 validate_scratch_binding(self.partition, current.children)
                 expect_identity(current, self.config)
                 key = self.active_step.key if self.active_step else ""
@@ -12334,20 +12514,25 @@ class Execution:
                  "--after-cursor=" + context["cursor"], "--no-pager", "-o", "json"] if structured
                 else kernel_interval_command(self.kernel_since, backend))
         result = self.optional(argv)
-        if (structured and result and result.returncode != 0 and self.recovery_remaining > 0
+        if (structured and result and result.returncode != 0
                 and not compatibility_rejection(result, argv, runner=self.runner)):
             original = argv
-            self.recovery_remaining -= 1
             argv = kernel_interval_command(self.kernel_since, backend)
+            route = self.recovery.route("kernel-syntax", result, repr(self.device.identity()),
+                "Collect the bounded kernel time interval after cursor syntax was rejected; clock-change limits remain explicit.", cap=1)
+            try:
+                result = self.recovery.dispatch(route, argv, lambda: self.optional(argv))
+            except RecoveryDenied as exc:
+                self.outcome.diagnostic_notes.append(str(exc))
+                return
             self.ui.say("Journal cursor query was rejected. Using the bounded time interval; event coverage may be incomplete after clock changes.", "RECOVERY")
-            result = self.optional(argv)
             structured = False
             self.outcome.optional_gaps.append("Kernel cursor query unavailable; time-window fallback used with explicitly limited interval evidence")
             if result and result.returncode == 0:
                 for finding in self.outcome.findings:
                     if finding.get("evidence", {}).get("argv") == original and finding.get("state") in ("unresolved", "investigating"):
-                        finding["evidence"]["notice"] = "Supplementary diagnostic unresolved: " + shlex.join(original)
-                        self.resolve_finding(finding, "Equivalent bounded kernel report collected; cursor-specific limitation remains supplementary")
+                        self.resolve_finding(finding, "Equivalent bounded kernel report collected; cursor-specific limitation remains supplementary",
+                            dict(command_evidence(result), remedy="compatibility", notice="Supplementary diagnostic unresolved: " + shlex.join(original)))
         if not result or result.returncode != 0:
             return
         records, gaps = kernel_records(result.stdout, context.get("boot_id", ""), context.get("start_us"), structured)
@@ -12470,14 +12655,15 @@ class Execution:
         """Wait for observed firmware work, never abort somebody else's test."""
         if self.device.selftest_active is not True:
             return
-        if self.config.recovery == "stop":
-            raise ReviewRequired("An existing self-test is active; automatic waiting is disabled")
+        route = self.recovery.route("existing-firmware-wait", target_epoch=repr(self.device.identity()),
+            reason="Wait for the previously active firmware test using bounded read-only state queries; do not abort or credit that earlier test.")
+        self.recovery.authorize(route)
         deadline = time.monotonic() + selftest_wait_seconds(self.device, self.config, "long")
         self.ui.say("A firmware self-test is already running. Waiting for it to become idle before any host test; it will not be aborted or credited as our own test.", "RECOVERY")
         finding = self.finding("existing-operation", "Firmware test already active", "investigating")
         while True:
             self.watch_target()
-            obj, issues = self.probe.smart(self.device, announce=False)
+            obj, issues = self.recovery_observe(route, lambda: self.probe.smart(self.device, announce=False))
             validate_smart_binding(self.device, obj)
             health = decode_health(obj)
             allowed = runtime_smart_issues_allowed(health, self.config)
@@ -12585,25 +12771,20 @@ class Execution:
         if (isinstance(error, Cancelled) or getattr(self.runner, "quit_confirmed", False)
                 or getattr(self.runner, "stop_reason", "")):
             return False
-        result = getattr(self, "last_result", None)
-        if (self.config.recovery == "stop" or self.recovery_remaining <= 0 or step.mutation or step.effect not in ("observe", "read")
+        result = getattr(error, "command_result", None)
+        if (step.mutation or step.effect not in ("observe", "read")
                 or result is None or result.returncode <= 0 or result.interrupted or result.timed_out or result.truncated
-                or result.skipped or command_failure_kind(result) != "capability"
+                or result.skipped or compatibility_rejection(result, result.argv, runner=self.runner)
                 or self.outcome.media_failed or self.outcome.path_fault
                 or (self.outcome.thermal_fault and self.config.max_temperature != 0) or self.outcome.stopped_unsafe
                 or self.ui.output_failed or getattr(self.runner, "active", None) is not None or getattr(self.runner, "blocked_reason", "")):
             return False
-        if self.config.recovery == "ask":
-            if not self.runner.interactive:
-                return False
-            self.ui.section("Continue remaining tests", role="warning")
-            self.ui.field("Issue", step.title + " is unavailable on this host.", role="warning")
-            self.ui.field("Change", "Leave this check incomplete and continue only independent steps already approved.")
-            self.ui.field("Result", "Missing required evidence still prevents PASS." if step.required else
-                          "This optional check remains unverified; completed evidence is retained.", role="warning")
-            if self.ui.question("Continue with the remaining tests", "no", ("yes", "no"), quit_on_no=True) != "yes":
-                raise OperatorQuit("Operator confirmed quit with this check incomplete: " + step.title)
-        current = self.revalidate()
+        route = self.recovery.route("independent-continuation", result, repr(self.device.identity()),
+            reason=step.title + " is unavailable. Leave its requirement incomplete and continue only independent steps already approved.")
+        if self.recovery.available(route):
+            return False
+        with self.recovery.safety():
+            current = self.revalidate()
         expect_identity(current, self.config)
         if current.identity() != self.device.identity():
             self.outcome.stopped_unsafe = True
@@ -12614,7 +12795,13 @@ class Execution:
             reasons = operation_gate_reasons(current, self.base_config, "")
             if reasons:
                 return False
-        self.recovery_remaining -= 1
+        try:
+            self.recovery.authorize(route)
+        except RecoveryDenied:
+            return False
+        self.recovery.event(route, "initial-selection", step=step.key,
+            reason="Remaining independent approved operations are initial selections; no optional replacement command was launched",
+            requirement_preserved=step.required)
         native, _ = diagnostic_excerpt((result.stderr or result.stdout).splitlines(), limit=1, line_limit=160)
         cause = native[0] if native else Path(result.argv[0]).name + " rejected the requested operation"
         self.finding("required-capability" if step.required else "optional-capability", step.title + " could not start: " + cause,
@@ -12623,8 +12810,8 @@ class Execution:
                      {"argv": result.argv, "status": result.returncode, "error": str(error), "requirement_preserved": step.required})
         # Close the command-cause finding into the scoped missing requirement.
         for finding in self.outcome.findings[:-1]:
-            if finding.get("step") == step.key and finding.get("category") == "capability" and finding.get("state") == "unresolved":
-                self.resolve_finding(finding, "Command capability rejection classified; coverage requirement remains open", {"step": step.key})
+            if finding.get("id") == getattr(error, "finding_id", None) and finding.get("state") == "unresolved":
+                self.resolve_finding(finding, "Command capability rejection classified; coverage requirement remains open", {"step": step.key, "requirement_preserved": True})
         self.ui.say("This read-only command is unavailable on this host. The step remains incomplete; continuing independent approved steps after target revalidation.", "RECOVERY")
         return True
 
@@ -12811,13 +12998,21 @@ class Execution:
         if self.ui.output_failed or getattr(self.runner, "blocked_reason", ""):
             self.outcome.limitations.append("Further diagnostics stopped because the output/log or command supervision failed; no unrecorded commands were issued")
             return
-        if self.config.recovery == "stop":
-            self.outcome.limitations.append("Additional investigation disabled by --recovery stop; prior evidence and failure retained")
+        if self.outcome.stopped_unsafe:
+            self.outcome.limitations.append("Current target/ownership is unresolved; prior evidence retained without optional investigation")
+            return
+        original = getattr(self, "last_result", None)
+        route = self.recovery.route("investigation", original, repr(self.device.identity()),
+            "Collect a bounded read-only investigation. The original failure remains; no writes, reset or cleanup retry is authorized.")
+        try:
+            self.recovery.authorize(route)
+        except RecoveryDenied as exc:
+            self.outcome.limitations.append(str(exc) + "; prior evidence and failure retained")
             return
         # One finite pass, not a retry loop. Preserve the first failure even when
         # a subsequent query succeeds. Recheck binding before each optional read.
         def recheck():
-            current = self.probe.discover(self.device.path, verbose=False)
+            current = self.recovery_observe(route, lambda: self.probe.discover(self.device.path, verbose=False))
             if current.identity() != self.device.identity() or current.sg != self.device.sg:
                 raise CheckError("Original target binding changed; replacement-device evidence is not attributed to this test")
             try:
@@ -12847,7 +13042,9 @@ class Execution:
                     complete=not any(issue not in runtime_smart_issues_allowed(self.outcome.final_health, self.config)
                                      or issue == "current health failure" for issue in getattr(self.probe, "last_smart_issues", [])))
             for argv in diagnostic_commands(self.device):
-                current = self.probe.discover(self.device.path, verbose=False)
+                self.recovery.authorize(route)
+                with self.recovery.safety():
+                    current = self.probe.discover(self.device.path, verbose=False)
                 if current.identity() != self.device.identity() or current.sg != self.device.sg:
                     raise CheckError("Target changed during investigation; no more queries are attributed to it")
                 try:
@@ -12863,19 +13060,9 @@ class Execution:
             self.investigate_range()
             self.outcome.diagnostic_notes.append("One bounded read-only investigation completed; its findings do not erase the original stopped stage")
         try:
-            if self.config.recovery == "ask" and sys.stdin.isatty():
-                self.ui.say("One read-only investigation is available. Previous failure remains; writes are never retried here.", "WARN")
-                try:
-                    action = self.ui.question("Run one read-only recheck", "no", ("yes", "no"))
-                except Back:
-                    action = "no"
-                if action == "yes":
-                    recheck()
-            elif self.config.recovery == "auto":
-                self.ui.say("Automatic investigation: one bounded set of read-only health and protocol queries.")
+            with self.recovery.context(route):
+                self.ui.say("Read-only investigation: optional native queries share the remaining recovery allowance.")
                 recheck()
-            else:
-                self.outcome.limitations.append("Read-only investigation needs an interactive choice with --recovery ask; no extra queries issued")
         except (CheckError, OSError, KeyboardInterrupt, Cancelled) as exc:
             self.outcome.limitations.append("Investigation incomplete: " + str(exc))
         if hasattr(self.runner, "show_diagnostics"):
@@ -12885,7 +13072,7 @@ class Execution:
     def investigate_range(self):
         """At most two small exact read-only follow-ups; never erase the first error."""
         result = getattr(self, "last_result", None)
-        if (self.config.recovery == "stop" or not self.active_step or self.active_step.key not in ("read", "compare")
+        if (not self.active_step or self.active_step.key not in ("read", "compare")
                 or result is None or result.interrupted or result.timed_out or result.truncated or result.returncode == 0
                 or self.outcome.media_failed or command_failure_kind(result) != "path-or-media"):
             return
@@ -12901,8 +13088,16 @@ class Execution:
         if offset < 0 or length <= 0 or offset + length > self.device.size or not self.runner.available("dd"):
             return
         self.ui.say("Investigating the reported read error: at most two %s-byte direct rereads at byte %s; no full-disk retry." % (length, offset), "RECOVERY")
-        for attempt in range(min(2, getattr(self.config, "retries", 2))):
-            current = self.revalidate()
+        route = self.recovery.route("diagnostic-range", result, repr(self.device.identity()),
+            "Reread only the exact reported failing range, at most twice; retain the original fault and grant no qualification coverage.", cap=2)
+        for attempt in range(2):
+            try:
+                self.recovery.authorize(route)
+            except RecoveryDenied as exc:
+                self.outcome.diagnostic_notes.append(str(exc))
+                return
+            with self.recovery.safety():
+                current = self.revalidate()
             if current.identity() != self.device.identity() or current.sg != self.device.sg:
                 raise CheckError("Targeted reread binding changed; no further workload is authorized")
             expect_identity(current, self.base_config)
@@ -12916,7 +13111,7 @@ class Execution:
                     "iflag=direct,fullblock,count_bytes,skip_bytes", "skip=%s" % offset, "count=%s" % length, "status=progress"]
             self.runner.pause_mode = "worker"
             self.runner.operation_label = "Bounded diagnostic reread"
-            followup = self.runner.run(argv, timeout=60)
+            followup = self.recovery.run(route, argv, timeout=60)
             counts = re.findall(r"(?:^|[\r\n])(\d+) bytes[^\r\n]*copied", followup.stderr + followup.stdout)
             verified = followup.returncode == 0 and not followup.interrupted and not followup.timed_out and not followup.truncated and not getattr(followup, "skipped", False) and counts and int(counts[-1]) == length
             self.finding("diagnostic", "Targeted reread %s: %s" % (attempt + 1, "completed" if verified else "did not complete"),
@@ -13290,7 +13485,7 @@ class SimRunner(Runner):
             lines.append("Extended health log unavailable [SYNTHETIC]")
         return obj
 
-    def run(self, argv, timeout=0, display=True, announce=True):
+    def _run(self, argv, timeout=0, display=True, announce=True):
         _raise_if_session_stopped(self)
         if getattr(self, "blocked_reason", "") or self.ui.output_failed:
             raise CheckError("Synthetic commands disabled after audit/supervision failure")
@@ -14144,6 +14339,7 @@ def _run_main(argv=None, ui=None):
                     config.device, selected = select_target(config, runner, ui)
                 validate_config(config)
                 ui.say("Checking identity, sector format, health and whether the drive is in use...")
+                recovery_controller(runner, config)
                 device = probe.discover(config.device, verbose=True)
                 _raise_if_session_stopped(runner)
                 check_target_selection(device, selected)

@@ -24,15 +24,13 @@ def disk(**changes):
     return dc.Device(**fields)
 
 
-class ModelRunner:
+class ModelRunner(dc.Runner):
     simulated = True
 
     def __init__(self, device, fault=""):
+        super().__init__(dc.UI("never", io.StringIO()))
         self.device = device
         self.fault = fault
-        self.ui = dc.UI("never", io.StringIO())
-        self.history = []
-        self.pass_fds = []
         self.available_tools = None
 
     def available(self, name):
@@ -41,6 +39,7 @@ class ModelRunner:
     def run(self, argv, timeout=0, display=True, announce=True):
         argv = list(argv)
         self.history.append(argv)
+        provenance = self.command_started(argv)
         output, error, status = "", "", 0
         command = argv[0]
         if command == "fio" and "--version" in argv:
@@ -94,7 +93,7 @@ class ModelRunner:
             result.interrupted = True
         if command == "fio" and self.fault == "truncated-fio" and "--version" not in argv:
             result.truncated = True
-        return result
+        return self.command_finished(result, provenance)
 
 
 class ModelProbe:
@@ -124,7 +123,21 @@ class ModelProbe:
         return self.device
 
     def smart(self, device, announce=True):
-        return copy.deepcopy(self.smart_object), self.smart_issues[:]
+        return self.capture_smart(self.smart_object)
+
+    def capture_smart(self, value, issues=None):
+        # Explicit synthetic command provenance keeps this independent model
+        # on the same evidence boundary as native and demonstration runners.
+        obj = copy.deepcopy(value)
+        argv = dc.smart_command(self.device)
+        self.runner.history.append(argv)
+        self.runner.set_target_context(self.device)
+        start = self.runner.command_started(argv)
+        self.last_smart_result = self.runner.command_finished(
+            dc.CommandResult(argv, 0, json.dumps(obj), elapsed=0.001), start)
+        obj["_disktest_observation"] = self.runner.observation_record(self.last_smart_result)
+        self.last_smart = obj
+        return obj, self.smart_issues[:] if issues is None else list(issues)
 
 
 def execution(profile="read", fault="", device=None, **settings):
@@ -492,7 +505,8 @@ class SelftestEvidenceTests(unittest.TestCase):
             {"type": {"value": 1}, "status": {"value": 0}, "lifetime_hours": 77}]}}
         running = copy.deepcopy(initial)
         running["ata_smart_data"]["self_test"]["status"]["value"] = 249
-        with mock.patch.object(probe, "smart", side_effect=[(initial, []), (running, []), (initial, [])]):
+        snapshots = iter((initial, running, initial))
+        with mock.patch.object(probe, "smart", side_effect=lambda *args, **kwargs: probe.capture_smart(next(snapshots))):
             ex.run_selftest("short")
         self.assertIn("completed successfully", runner.ui.stream.getvalue())
 

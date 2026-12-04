@@ -74,7 +74,7 @@ def install_sense_fixture(fixture, sense=None, missing=False):
     def run(argv, **kwargs):
         if argv[0] == "sg_requests":
             fixture.runner.history.append(list(argv))
-            return dc.CommandResult(argv, 0, sense_hex(fixed_sense() if sense is None else sense))
+            return fixture.runner.capture_fixture(dc.CommandResult(argv, 0, sense_hex(fixed_sense() if sense is None else sense)))
         return original(argv, **kwargs)
     fixture.runner.run = run
 
@@ -470,14 +470,14 @@ class ScsiSenseProbeIntegrationTests(unittest.TestCase):
                 if argv[0] == "smartctl" and "-t" in argv:
                     phase["started"] = True
                     fixture.runner.history.append(list(argv))
-                    return dc.CommandResult(argv, 0, "Synthetic test accepted\n")
+                    return fixture.runner.capture_fixture(dc.CommandResult(argv, 0, "Synthetic test accepted\n"))
                 if argv[0] == "smartctl" and phase["started"]:
                     phase["polls"] += 1
                     if phase["polls"] >= 2:
                         fixture.smart["scsi_self_test_0"]["power_on_time"]["hours"] = 78
                 if argv[0] == "sg_requests" and phase["started"] and phase["polls"] == 1:
                     fixture.runner.history.append(list(argv))
-                    return dc.CommandResult(argv, 0, sense_hex(fixed_sense(2, 4, 9)))
+                    return fixture.runner.capture_fixture(dc.CommandResult(argv, 0, sense_hex(fixed_sense(2, 4, 9))))
                 return original(argv, **kwargs)
             fixture.runner.run = run
             device = fixture.probe.discover("sdz")

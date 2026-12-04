@@ -19,12 +19,10 @@ from unittest import mock
 from test_foundation import dc
 
 
-class FixtureRunner:
+class FixtureRunner(dc.Runner):
     def __init__(self, fixture):
+        super().__init__(dc.UI("never", io.StringIO()))
         self.fixture = fixture
-        self.ui = dc.UI("never", io.StringIO())
-        self.history = []
-        self.pass_fds = []
         self.simulated = True
 
     def available(self, command):
@@ -32,6 +30,12 @@ class FixtureRunner:
 
     def run(self, argv, **kwargs):
         self.history.append(list(argv))
+        return self.capture_fixture(self.reply(argv))
+
+    def capture_fixture(self, result):
+        return self.command_finished(result, self.command_started(result.argv))
+
+    def reply(self, argv):
         if argv[0] == "blockdev" and argv[1:4] == ["--getss", "--getpbsz", "--getsize64"]:
             # Independent kernel-ioctl observation, distinct from lsblk/SMART.
             values = getattr(self.fixture, "ioctl_geometry", None)

@@ -51,9 +51,9 @@ def device(**changes):
     return dc.Device(**fields)
 
 
-class Queue:
+class Queue(dc.Runner):
     def __init__(self, replies, sense=None):
-        self.ui = dc.UI("never", io.StringIO())
+        super().__init__(dc.UI("never", io.StringIO()))
         self.simulated = True
         self.pass_fds, self.history, self.diagnostics = [], [], []
         self.replies = list(replies)
@@ -65,11 +65,12 @@ class Queue:
 
     def run(self, argv, **kwargs):
         self.history.append(list(argv))
+        provenance = self.command_started(argv)
         if argv[0] == "sg_requests":
-            return dataclasses.replace(self.sense, argv=list(argv))
+            return self.command_finished(dataclasses.replace(self.sense, argv=list(argv)), provenance)
         if argv[0] != "smartctl" or not self.replies:
             raise AssertionError("Unexpected command: %r" % argv)
-        return dataclasses.replace(self.replies.pop(0), argv=list(argv))
+        return self.command_finished(dataclasses.replace(self.replies.pop(0), argv=list(argv)), provenance)
 
     def remember_diagnostic(self, value, reason=""):
         self.diagnostics.append((value, reason))

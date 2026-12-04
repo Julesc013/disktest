@@ -27,13 +27,13 @@ class RemedyRegressionTests(unittest.TestCase):
                 super().__init__(*args, **kwargs)
                 self.injected = []
 
-            def run(self, argv, **kwargs):
-                result = super().run(argv, **kwargs)
+            def command_finished(self, result, provenance):
+                argv = result.argv
                 if (argv[0] == "fio" and "--rw=read" in argv and
                         result.returncode and "io_setup" in result.stderr):
                     transform(result)
                     self.injected.append(result)
-                return result
+                return super().command_finished(result, provenance)
         return Injected
 
     @staticmethod
@@ -44,14 +44,14 @@ class RemedyRegressionTests(unittest.TestCase):
                 self.injected = []
                 self.failure_index = None
 
-            def run(self, argv, **kwargs):
-                result = super().run(argv, **kwargs)
+            def command_finished(self, result, provenance):
+                argv = result.argv
                 if argv[:2] == ["nvme", "id-ctrl"] and "-H" in argv and not self.injected:
                     result.returncode, result.stdout = 1, ""
                     result.stderr = "id-ctrl: unknown option -H\n" + extra
                     self.injected.append(result)
                     self.failure_index = len(self.history) - 1
-                return result
+                return super().command_finished(result, provenance)
         return Injected
 
     def test_async_mixed_faults_never_select_synchronous_alternative(self):

@@ -12,16 +12,26 @@ import test_smart_recovery_051 as smart
 from test_probe import LinuxFixture
 
 
-class FixtureRunner:
+class FixtureRunner(dc.Runner):
+    simulated = True
     def __init__(self, interactive=False):
-        self.ui = dc.UI("never", io.StringIO())
+        super().__init__(dc.UI("never", io.StringIO()))
         self.interactive = interactive
         self.history = []
         self.active = None
 
     def run(self, argv, **kwargs):
         self.history.append(list(argv))
-        return dc.CommandResult(list(argv), 0)
+        return self.capture_fixture(dc.CommandResult(list(argv), 0))
+
+    def capture_fixture(self, result):
+        # Journal fixture below enters the live-only decision branch, while
+        # its explicitly synthetic terminal provenance performs no native I/O.
+        previous, self.simulated = self.simulated, True
+        try:
+            return self.command_finished(result, self.command_started(result.argv))
+        finally:
+            self.simulated = previous
 
 
 class RecoveryPolicyTests(unittest.TestCase):
@@ -172,8 +182,8 @@ class RecoveryPolicyTests(unittest.TestCase):
             def run(self, argv, **kwargs):
                 self.history.append(list(argv))
                 if any(arg.startswith("--after-cursor=") for arg in argv):
-                    return dc.CommandResult(argv, 1, stderr="journalctl: unrecognized option --after-cursor")
-                return dc.CommandResult(argv, 0, stdout="")
+                    return self.capture_fixture(dc.CommandResult(argv, 1, stderr="journalctl: unrecognized option --after-cursor"))
+                return self.capture_fixture(dc.CommandResult(argv, 0, stdout=""))
         for mode, retries, interactive, answer, exhausted, expected in self.modes():
             with self.subTest(mode=mode, retries=retries, answer=answer, exhausted=exhausted):
                 runner = JournalRunner()

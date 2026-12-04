@@ -86,6 +86,7 @@ class Review08Tests(unittest.TestCase):
         device, cfg = dc.simulated_device("sata-hdd"), dc.Config()
         replacement = dataclasses.replace(device, serial="DIFFERENT-DRIVE")
         probe = mock.Mock()
+        probe.runner = dc.SimRunner("sata-hdd", ui)
         probe.discover.return_value = replacement
         with self.assertRaisesRegex(dc.CheckError, "identity or format changed"):
             dc.investigate_setup(device, cfg, probe, ui)
@@ -95,6 +96,7 @@ class Review08Tests(unittest.TestCase):
         device = dc.simulated_device("sata-hdd")
         cfg = dc.Config(approved_plan_digest="old", expect_serial=device.serial)
         probe = mock.Mock()
+        probe.runner = dc.SimRunner("sata-hdd", ui)
         probe.discover.return_value = dataclasses.replace(device)
         self.assertEqual(dc.investigate_setup(device, cfg, probe, ui).identity(), device.identity())
         self.assertEqual(cfg.approved_plan_digest, "")

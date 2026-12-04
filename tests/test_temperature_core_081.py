@@ -32,14 +32,14 @@ class ThermalRunner(dc.SimRunner):
             obj["smart_status"]["passed"] = True
         return obj
 
-    def run(self, argv, **kwargs):
-        result = super().run(argv, **kwargs)
+    def command_finished(self, result, provenance):
+        argv = result.argv
         if argv[0] == "smartctl" and "--json=o" in argv:
             obj = json.loads(result.stdout)
             result.returncode = 0 if obj.get("smart_status", {}).get("passed") is True else 8
             obj["smartctl"]["exit_status"] = result.returncode
             result.stdout = json.dumps(obj)
-        return result
+        return super().command_finished(result, provenance)
 
 
 def thermal_session(warning=2, clear=False, missing_final=False, guard=0, tests="both"):
@@ -155,11 +155,13 @@ class FirmwareThermalEvidenceTests(unittest.TestCase):
         self.assertTrue(any("error-log" in notice for notice in ex.outcome.warnings))
 
     def test_only_fresh_explicit_final_clear_status_closes_thermal_finding(self):
-        ex, _, _ = thermal_session()
+        ex, runner, probe = thermal_session()
         good = copy.deepcopy(ex.baseline)
         good.update(critical_warning=0, passed=True, temperature=35)
         ex.record_thermal_health(good)
         self.assertTrue(ex.open_findings(), "Intermediate readings must not replace final evidence")
+        runner.warning = 0
+        good = dc.decode_health(probe.smart(ex.device)[0])
         ex.record_thermal_health(good, final=True)
         self.assertFalse(ex.open_findings())
         self.assertFalse(ex.outcome.thermal_fault)
@@ -181,17 +183,19 @@ class FirmwareThermalEvidenceTests(unittest.TestCase):
         self.assertTrue(ex.open_findings())
 
     def test_fresh_status_does_not_clear_actual_guard_interruption(self):
-        ex, _, _ = thermal_session(guard=70)
+        ex, runner, probe = thermal_session(guard=70)
         with self.assertRaises(dc.ReviewRequired):
             ex.check_health_delta(ex.baseline)
-        ex.record_thermal_health({"critical_warning": 0, "passed": True}, final=True)
+        runner.warning = 0
+        ex.record_thermal_health(dc.decode_health(probe.smart(ex.device)[0]), final=True)
         self.assertTrue(ex.outcome.thermal_fault)
         self.assertEqual(ex.conclude(), "HOLD INCOMPLETE — THERMAL")
 
     def test_thermal_resolution_closes_only_its_exact_notice(self):
-        ex, _, _ = thermal_session()
+        ex, runner, probe = thermal_session()
         ex.outcome.warnings.append("Independent interface evidence needs review")
-        ex.record_thermal_health({"critical_warning": 0, "passed": True}, final=True)
+        runner.warning = 0
+        ex.record_thermal_health(dc.decode_health(probe.smart(ex.device)[0]), final=True)
         self.assertIn("Independent interface evidence needs review", ex.open_notices())
 
 

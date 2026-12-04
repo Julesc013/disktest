@@ -265,13 +265,27 @@ class Kernel08(unittest.TestCase):
 
 
 class ScopedAssessment08(unittest.TestCase):
+    @staticmethod
+    def captured_equivalent(ex, notice):
+        """Supply explicit synthetic provenance, not an unexplained status-zero dict."""
+        argv = d.fio_commands(ex.device, ex.device.path, 0, ex.device.logical, "read")[0][0]
+        original = ["--ioengine=libaio" if item.startswith("--ioengine=") else item for item in argv]
+        failed = ex.runner.command_finished(d.CommandResult(original, 1,
+            stderr="fio: libaio: io_setup failed: Function not implemented"), ex.runner.command_started(original))
+        finding = ex.finding("capability", notice, evidence=dict(d.command_evidence(failed), notice=notice))
+        route = ex.recovery.route("read-engine", failed, ex.evidence.target.epoch)
+        document = {"jobs": [{"error": 0, "read": {"io_bytes": ex.device.logical}, "write": {"io_bytes": 0}}]}
+        alternative = ex.recovery.dispatch(route, argv, lambda: ex.runner.command_finished(
+            d.CommandResult(argv, 0, json.dumps(document)), ex.runner.command_started(argv)))
+        return finding, dict(d.command_evidence(alternative), remedy="compatibility", range_start=0, range_bytes=ex.device.logical)
+
     def test_resolved_event_retained_without_false_hold(self):
         out, runner, text, ex = session()
         notice = "Known optional command incompatibility"
         out.warnings.append(notice)
-        finding = ex.finding("capability", notice, evidence={"notice": notice})
+        finding, proof = self.captured_equivalent(ex, notice)
         self.assertEqual(ex.conclude(), "HOLD INCOMPLETE")
-        ex.resolve_finding(finding, "Equivalent required evidence collected", {"status": 0})
+        ex.resolve_finding(finding, "Equivalent required evidence collected", proof)
         self.assertTrue(ex.conclude().startswith("PASS"))
         self.assertEqual(len(finding["events"]), 2)
         self.assertIn(notice, out.warnings)
@@ -279,11 +293,10 @@ class ScopedAssessment08(unittest.TestCase):
     def test_closure_never_hides_different_notice_or_missing_required_coverage(self):
         out, runner, text, ex = session()
         out.warnings += ["Known optional issue", "Different unexplained problem"]
-        f = ex.finding("capability", "Known optional issue", evidence={"notice":"Known optional issue"})
-        ex.resolve_finding(f, "Proven equivalent")
+        f, proof = self.captured_equivalent(ex, "Known optional issue")
+        ex.resolve_finding(f, "Proven equivalent", proof)
         self.assertEqual(ex.conclude(), "HOLD INCOMPLETE")
-        out.warnings.clear()
-        out.full_written_bytes = 0
+        out, runner, text, ex = session(step_overrides={"zero": "off"})
         self.assertEqual(ex.conclude(), "HOLD INCOMPLETE")
         self.assertIn("zero", out.required_missing)
 
@@ -291,8 +304,8 @@ class ScopedAssessment08(unittest.TestCase):
         out, runner, text, ex = session()
         notice = "Optional command capability resolved with equivalent evidence"
         out.warnings.append(notice)
-        finding = ex.finding("capability", notice, evidence={"notice": notice})
-        ex.resolve_finding(finding, "Equivalent required observation captured", {"status": 0})
+        finding, proof = self.captured_equivalent(ex, notice)
+        ex.resolve_finding(finding, "Equivalent required observation captured", proof)
         ex.required_steps.add("remove")
         self.assertEqual(ex.open_notices(), [])
         with mock.patch.object(ex, "detach") as detach:
@@ -305,18 +318,18 @@ class ScopedAssessment08(unittest.TestCase):
     def test_unresolved_or_required_evidence_still_prevents_detach(self):
         for defect in ("failure", "limitation", "coverage", "finding", "media_failed", "path_fault", "thermal_fault", "stopped_unsafe"):
             with self.subTest(defect=defect):
-                out, runner, text, ex = session()
+                out, runner, text, ex = session(**({"step_overrides": {"zero": "off"}} if defect == "coverage" else {}))
                 notice = "Optional resolved notice"
                 out.warnings.append(notice)
-                finding = ex.finding("capability", notice, evidence={"notice": notice})
-                ex.resolve_finding(finding, "Equivalent observation retained", {"status": 0})
+                finding, proof = self.captured_equivalent(ex, notice)
+                ex.resolve_finding(finding, "Equivalent observation retained", proof)
                 ex.required_steps.add("remove")
                 if defect == "failure":
                     out.failures.append("Different outstanding failure")
                 elif defect == "limitation":
                     out.limitations.append("Required health evidence still missing")
                 elif defect == "coverage":
-                    out.full_written_bytes = 0
+                    self.assertIn("zero", ex.missing_requirements())
                 elif defect == "finding":
                     ex.finding("required", "Unresolved required issue")
                 else:
@@ -329,8 +342,8 @@ class ScopedAssessment08(unittest.TestCase):
         out, runner, text, ex = session()
         notice = "Optional resolved notice"
         out.warnings.append(notice)
-        finding = ex.finding("capability", notice, evidence={"notice": notice})
-        ex.resolve_finding(finding, "Equivalent observation retained", {"status": 0})
+        finding, proof = self.captured_equivalent(ex, notice)
+        ex.resolve_finding(finding, "Equivalent observation retained", proof)
         before = list(runner.history)
         for remove, confirmed, slot in (("none", False, ""), ("scsi", False, "bay 3"), ("scsi", True, "")):
             with self.subTest(remove=remove, confirmed=confirmed, slot=slot):
@@ -342,18 +355,18 @@ class ScopedAssessment08(unittest.TestCase):
 
     def test_unknown_finding_state_cannot_be_pass(self):
         out, runner, text, ex = session()
-        ex.finding("required", "Unexpected state", state="mistyped-resolved")
-        self.assertEqual(ex.conclude(), "HOLD INCOMPLETE")
+        with self.assertRaisesRegex(d.CheckError, "lifecycle state"):
+            ex.finding("required", "Unexpected state", state="mistyped-resolved")
 
     def test_safe_read_capability_rejection_allows_independent_final_health(self):
         class NoRead(d.SimRunner):
-            def run(self, argv, *args, **kwargs):
-                result = super().run(argv, *args, **kwargs)
+            def command_finished(self, result, provenance):
+                argv = result.argv
                 if argv[0] == "dd" and "of=/dev/null" in argv:
-                    return dataclasses.replace(result, returncode=1, stdout="", stderr="dd: invalid argument: direct I/O not supported")
+                    result = dataclasses.replace(result, returncode=1, stdout="", stderr="dd: invalid argument: direct I/O not supported")
                 if argv[0] == "fio" and "--rw=read" in argv:
-                    return dataclasses.replace(result, returncode=1, stdout="", stderr="fio: unknown option --readonly")
-                return result
+                    result = dataclasses.replace(result, returncode=1, stdout="", stderr="fio: unknown option --readonly")
+                return super().command_finished(result, provenance)
         out, runner, text, ex = session("sata-ssd", runner_class=NoRead)
         self.assertIn("post", out.completed)
         self.assertIn("read", out.required_missing)

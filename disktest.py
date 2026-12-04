@@ -34,6 +34,7 @@ import textwrap
 import threading
 import pwd
 import unicodedata
+import weakref
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -310,6 +311,7 @@ class TargetContext:
     controller: str = ""
     nsid: int = 0
     sg: str = ""
+    protocol: str = ""
     size: int = 0
     logical: int = 0
     physical: int = 0
@@ -460,6 +462,8 @@ class Outcome:
     disposition: str = ""
     assessment: Optional["OutcomeAssessment"] = None
     recovery_events: List[Dict[str, Any]] = field(default_factory=list)
+    completion_records: List[Dict[str, Any]] = field(default_factory=list)
+    operation_states: List[Dict[str, Any]] = field(default_factory=list)
 
 
 def merge_ranges(ranges, start, length, capacity):
@@ -547,9 +551,83 @@ class EvidenceLedger:
                        "compare": "compared_bytes", "persist": "persisted_bytes",
                        "deallocate": None}
 
-    def __init__(self, outcome, capacity):
+    def __init__(self, outcome, capacity, runner=None, target=None):
         self.outcome = outcome
         self.capacity = capacity
+        self.runner, self.target = runner, target
+        self.strict = runner is not None
+        self._findings = []
+        self._finding_views = []
+        self._ranges = {}
+        self._completions = []
+        self._stages = {}
+        self.not_before = time.monotonic()
+
+    def bind(self, runner, target):
+        if self._completions or self._stages:
+            raise CheckError("Completed evidence cannot be rebound to another invocation or target")
+        self.runner, self.target, self.strict = runner, target, True
+        self.outcome._evidence_ledger = self
+
+    def completed_host_pass(self):
+        kinds = {"zero": ("write", "persist"), "read": ("read",), "compare": ("compare",)}
+        return any(key in self._stages and not self._stages[key]["limited"] and self._stage_full(key, values)
+                   for key, values in kinds.items())
+
+    def source(self, value, successful=True, since=None):
+        if not self.strict or self.target is None or not callable(getattr(self.runner, "terminal_observation", None)):
+            raise CheckError("Completion needs an observed target and owned terminal provenance")
+        return self.runner.terminal_observation(value, self.target, successful=successful, since=since)
+
+    def command_record(self, evidence, successful=False, since=None):
+        provenance = evidence.get("provenance") if isinstance(evidence, dict) else None
+        identifier = provenance.get("command_id") if isinstance(provenance, dict) else None
+        record = self.source(identifier, successful=successful, since=since)
+        raw = json.dumps({"stdout": evidence.get("stdout"), "stderr": evidence.get("stderr")},
+                         sort_keys=True, ensure_ascii=False).encode("utf-8")
+        if (evidence.get("argv") != record["argv"] or evidence.get("status") != record["status"] or
+                provenance != record["provenance"] or hashlib.sha256(raw).hexdigest() != record["raw_reference"]["sha256"]):
+            raise CheckError("Finding evidence differs from its retained native observation")
+        return record
+
+    def publish_completion(self):
+        self.outcome.completion_records[:] = copy.deepcopy(self._completions)
+        if self.strict:
+            self.outcome.coverage = copy.deepcopy(self._ranges)
+            for kind, counter in self.COVERAGE_FIELDS.items():
+                if counter is not None:
+                    setattr(self.outcome, counter, coverage_bytes(self._ranges.get(kind, [])))
+            self.outcome.completed[:] = [key + (":limited" if row["limited"] else "") for key, row in self._stages.items()]
+            self.outcome.full_written_bytes = self.capacity if self._stage_full("zero", ("write", "persist")) else 0
+            self.outcome.full_compared_bytes = self.capacity if self._stage_full("compare", ("compare",)) else 0
+
+    def _stage_full(self, step, kinds):
+        if type(self.capacity) is not int or self.capacity <= 0:
+            return False
+        for kind in kinds:
+            ranges = []
+            for record in self._completions:
+                if record["kind"] == kind and record["step"] == step:
+                    ranges = merge_ranges(ranges, record["range_start"], record["range_bytes"], self.capacity)
+            if ranges != [(0, self.capacity)]:
+                return False
+        return True
+
+    def _owned_finding(self, finding):
+        for view, record in zip(self._finding_views, self._findings):
+            if view is finding:
+                if view != record:
+                    raise CheckError("Finding projection changed outside its recorded lifecycle")
+                return record
+        raise CheckError("Finding transition must refer to an event owned by this invocation")
+
+    def publish_findings(self):
+        # The dictionaries exposed for presentation are copies, never the
+        # authority for closure. Restore them from retained event history.
+        for view, record in zip(self._finding_views, self._findings):
+            view.clear()
+            view.update(copy.deepcopy(record))
+        self.outcome.findings[:] = self._finding_views
 
     @staticmethod
     def timestamp():
@@ -557,57 +635,238 @@ class EvidenceLedger:
 
     def finding(self, category, summary, state="unresolved", resolution="", evidence=None,
                 step="setup", requirement=""):
+        states = self.CLOSED_STATES | {"unresolved", "investigating", "open-required"}
+        if (not isinstance(category, str) or not category or state not in states or
+                state in self.CLOSURE_STATES and not resolution):
+            raise CheckError("Finding needs a known lifecycle state and an explicit closure reason")
+        initial_closed = {"not-applicable": "kernel-context", "unsupported-optional": "optional-capability", "observed": "diagnostic"}
+        if state in self.CLOSED_STATES and initial_closed.get(state) != category:
+            raise CheckError("A finding cannot be created with an unsupported closed lifecycle")
         stamp = self.timestamp()
-        item = {"id": "F%03d" % (len(self.outcome.findings) + 1), "category": category,
+        item = {"id": "F%03d" % (len(self._findings) + 1), "category": category,
                 "step": step, "summary": str(summary), "state": state,
                 "resolution": str(resolution), "evidence": copy.deepcopy(evidence or {}),
                 "requirement": requirement,
                 "events": [{"state": state, "resolution": str(resolution), "time": stamp}],
-                "time": stamp}
+                "time": stamp, "created_monotonic": time.monotonic(),
+                "target_epoch": self.target.epoch if self.target is not None else "",
+                "source_observation_ids": [evidence["provenance"]["command_id"]]
+                    if isinstance(evidence, dict) and isinstance(evidence.get("provenance"), dict)
+                    and evidence["provenance"].get("command_id") else []}
+        self._findings.append(copy.deepcopy(item))
+        self._finding_views.append(item)
         self.outcome.findings.append(item)
         return item
 
     def resolve(self, finding, resolution, evidence=None, state="resolved"):
-        if not any(item is finding for item in self.outcome.findings):
-            raise CheckError("Finding closure must refer to an event owned by this invocation")
+        self._owned_finding(finding)
         if state not in self.CLOSURE_STATES or not resolution:
             raise CheckError("Finding closure needs an explicit supported state and resolution")
         return self.transition(finding, state, resolution, evidence)
 
     def transition(self, finding, state, resolution, evidence=None):
-        if not any(item is finding for item in self.outcome.findings):
-            raise CheckError("Finding transition must refer to an event owned by this invocation")
+        record = self._owned_finding(finding)
         if state not in self.CLOSURE_STATES | {"unresolved", "investigating", "open-required"}:
             raise CheckError("Unsupported finding transition")
-        if finding.get("state") in self.CLOSURE_STATES:
+        if record.get("state") in self.CLOSURE_STATES:
             raise CheckError("A closed finding cannot be closed again or rewritten")
         if state in self.CLOSURE_STATES:
             if not resolution:
                 raise CheckError("Finding closure needs an explicit resolution")
-            causes = set(finding.get("evidence", {}).get("causes", ())) | {finding.get("category")}
+            causes = set(record.get("evidence", {}).get("causes", ())) | {record.get("category")}
             if evidence and evidence.get("remedy") == "compatibility" and causes - {"capability", "command", "access"}:
                 raise CheckError("Compatibility evidence cannot close another material cause")
             if causes & {"path-or-media", "media", "connection"}:
                 raise CheckError("A later successful command cannot close a recorded path/media fault")
+            if self.strict:
+                self.validate_closure(record, state, evidence or {})
         event = {"state": state, "resolution": str(resolution),
                  "evidence": copy.deepcopy(evidence or {}), "time": self.timestamp()}
-        finding.setdefault("events", []).append(event)
-        finding.update(state=state, resolution=str(resolution))
-        return event
+        record["events"].append(copy.deepcopy(event))
+        record.update(state=state, resolution=str(resolution))
+        finding.clear()
+        finding.update(copy.deepcopy(record))
+        return copy.deepcopy(event)
+
+    def validate_closure(self, finding, state, evidence):
+        category, remedy = finding["category"], evidence.get("remedy")
+        if category in ("capability", "access", "command"):
+            original = self.command_record(finding["evidence"])
+            if remedy == "compatibility" and state == "resolved":
+                replacement = self.command_record(evidence, successful=True,
+                                                  since=original["provenance"]["finished_monotonic"])
+                if replacement["command_id"] == original["command_id"]:
+                    raise CheckError("A failed observation cannot serve as its own successful replacement")
+                controller = vars(self.runner).get("recovery_controller")
+                source = self.runner._terminal_sources.get(replacement["command_id"])
+                route = next((item for item in getattr(controller, "routes", {}).values()
+                              if item.original_command == original["command_id"] and
+                              item.identifier == getattr(source, "_recovery_route_id", "")), None)
+                if route is None or getattr(source, "_recovery_owner_id", "") != controller.identifier:
+                    raise CheckError("Compatibility closure needs this failure's admitted replacement route")
+                original_result = CommandResult(original["argv"], original["status"],
+                    finding["evidence"]["stdout"], finding["evidence"]["stderr"], actor_state=original["actor_state"])
+                if route.kind == "read-engine":
+                    if not fio_read_initialization_rejected(original["argv"], original_result):
+                        raise CheckError("Equivalent read closure has no pure pre-transfer initialization rejection")
+                    wanted = ["--ioengine=psync" if item.startswith("--ioengine=") else
+                              "--iodepth=1" if item.startswith("--iodepth=") else item for item in original["argv"]]
+                    options = {part.split("=", 1)[0]: part.split("=", 1)[1] for part in wanted if "=" in part}
+                    if any(not re.fullmatch(r"\d+", options.get(name, "")) for name in ("--offset", "--size")):
+                        raise CheckError("Equivalent read closure has malformed original byte bounds")
+                    if (replacement["argv"] != wanted or evidence.get("range_start") != int(options.get("--offset", "-1")) or
+                            evidence.get("range_bytes") != int(options.get("--size", "-1"))):
+                        raise CheckError("Equivalent read closure changed its original range or command contract")
+                    fio_coverage(parse_fio_result(source), evidence["range_bytes"], "read")
+                elif route.kind == "optional-syntax":
+                    if compatibility_rejection(original_result, original["argv"]):
+                        raise CheckError("The original optional failure has a disqualifying cause")
+                    def scope(argv):
+                        forms = {("id", "ctrl"): "id-ctrl", ("id", "ns"): "id-ns", ("log", "smart"): "smart-log",
+                                 ("log", "error"): "error-log", ("log", "fw"): "fw-log", ("log", "self-test"): "self-test-log"}
+                        parts = list(argv)
+                        if tuple(parts[1:3]) in forms:
+                            parts[1:3] = [forms[tuple(parts[1:3])]]
+                        return [item for item in parts if item not in ("-H", "--human-readable")]
+                    if original["argv"][0] != "nvme" or scope(original["argv"]) != scope(replacement["argv"]):
+                        raise CheckError("Optional compatibility closure changed the native report or endpoint scope")
+                elif route.kind == "kernel-syntax" and compatibility_rejection(original_result, original["argv"]):
+                    raise CheckError("The original kernel query has a disqualifying cause")
+                elif route.kind != "kernel-syntax":
+                    raise CheckError("This recovery route cannot close a command compatibility finding")
+            elif remedy == "classified-capability" and evidence.get("requirement_preserved") is True:
+                current = self.command_record(evidence)
+                if current["command_id"] != original["command_id"]:
+                    raise CheckError("Capability classification must retain its own failed attempt")
+            elif state == "unsupported-optional" and remedy == "unsupported-optional":
+                self.command_record(evidence)
+                result = CommandResult(evidence["argv"], evidence["status"], evidence["stdout"], evidence["stderr"], actor_state=evidence.get("actor_state", "unobserved"))
+                if not optional_diagnostic_unsupported(result) or set(evidence.get("causes", ())) - {"capability", "command"}:
+                    raise CheckError("An optional gap cannot absorb another command fault")
+            else:
+                raise CheckError("Command finding closure has no supported cause-specific proof")
+            return
+        if category not in ("temperature", "firmware-temperature", "existing-operation"):
+            raise CheckError("No supported closure rule for this finding category")
+        observation = self.command_record(evidence, since=finding["created_monotonic"])
+        source = self.runner._terminal_sources.get(observation["command_id"])
+        if source is None or Path(source.argv[0]).name != "smartctl" or "--json=o" not in source.argv:
+            raise CheckError("Current-state closure needs the fresh matching SMART result")
+        if not observation["complete"] or observation["actor_state"] != "terminated":
+            raise CheckError("Incomplete current-state evidence cannot close a finding")
+        obj, health = smart_response(source), decode_health(smart_response(source))
+        if category == "firmware-temperature":
+            if type(health.get("critical_warning")) is not int or health["critical_warning"] != 0 or health.get("passed") is not True:
+                raise CheckError("Firmware temperature closure needs a fresh clear critical flag and passed health")
+        elif category == "temperature":
+            value, limit = health.get("temperature"), evidence.get("threshold")
+            if (type(value) not in (int, float) or type(limit) not in (int, float) or
+                    not math.isfinite(value) or not math.isfinite(limit) or value >= limit - 3.0 or evidence.get("temperature") != value):
+                raise CheckError("Cooling closure lacks fresh sufficient thermal margin")
+        else:
+            sense_id = evidence.get("sense_observation_id")
+            if sense_id:
+                self.source(sense_id, since=observation["provenance"]["finished_monotonic"])
+                sense = self.runner._terminal_sources.get(sense_id)
+                if sense is None or Path(sense.argv[0]).name != "sg_requests":
+                    raise CheckError("Firmware idle closure has no matching REQUEST SENSE evidence")
+                running, summary = scsi_sense_state(sense)
+                obj["_disktest_scsi_sense"] = {"running": running, "summary": summary}
+            if selftest_state(obj, self.target.protocol)[0] is not False:
+                raise CheckError("Firmware activity closure needs fresh current idle evidence")
 
     def open_findings(self):
-        return [item for item in self.outcome.findings if item.get("state") not in self.CLOSED_STATES]
+        return [copy.deepcopy(item) for item in self._findings if item["state"] not in self.CLOSED_STATES]
 
-    def record_range(self, kind, start, length):
+    def record_range(self, kind, start, length, source=None, step="", scope=None, dependencies=()):
         if kind not in self.COVERAGE_FIELDS:
             raise CheckError("Unknown coverage kind: " + str(kind))
-        ranges = merge_ranges(self.outcome.coverage.get(kind, []), start, length, self.capacity)
-        self.outcome.coverage[kind] = ranges
+        ranges = merge_ranges(self._ranges.get(kind, []), start, length, self.capacity)
+        if self.strict:
+            logical = self.target.logical if self.target is not None else 0
+            if type(logical) is not int or logical <= 0 or start % logical or length % logical:
+                raise CheckError("Completion range is not aligned to the observed logical geometry")
+            if not isinstance(scope, dict) or set(scope) != {"endpoint", "parent_endpoint", "base_offset", "extent"}:
+                raise CheckError("Completion requires an explicit parent or child endpoint scope")
+            base, extent = scope["base_offset"], scope["extent"]
+            if (any(not isinstance(scope[name], str) or not scope[name] for name in ("endpoint", "parent_endpoint")) or
+                    type(base) is not int or type(extent) is not int or base < 0 or extent <= 0 or
+                    base % logical or extent % logical or base + extent > self.capacity or
+                    not base <= start < start + length <= base + extent):
+                raise CheckError("Completion exceeds the validated endpoint scope")
+            sources = list(source) if isinstance(source, (list, tuple)) else [source]
+            records = [self.source(item, since=self.not_before) for item in sources]
+            ids = [item["command_id"] for item in records]
+            if not ids or len(set(ids)) != len(ids):
+                raise CheckError("Completion sources are missing or duplicated")
+            if any(item["kind"] == kind and item["source_observation_ids"] == ids for item in self._completions):
+                raise CheckError("This command already supplied that completion kind")
+            predicate = validate_range_completion(kind, start, length, sources, scope, self.target)
+            dependency_ids = []
+            for dependency in dependencies:
+                match = next((item for item in self._completions if item["id"] == dependency), None)
+                if match is None or match["kind"] != "write" or match["range_start"] != start or match["range_bytes"] != length:
+                    raise CheckError("Persistence must reference the accepted write of this exact range")
+                if match["completed_monotonic"] > records[0]["provenance"]["started_monotonic"]:
+                    raise CheckError("Persistence barrier predates its write completion")
+                dependency_ids.append(dependency)
+            if kind == "persist" and len(dependency_ids) != 1:
+                raise CheckError("Persistence needs one exact accepted-write dependency")
+            record = {"id": "E%04d" % (len(self._completions) + 1), "kind": kind,
+                "step": step, "predicate": predicate, "range_start": start, "range_bytes": length,
+                "logical": logical, "capacity": self.capacity, "target_epoch": self.target.epoch,
+                "scope": copy.deepcopy(scope), "source_observation_ids": ids,
+                "dependencies": dependency_ids, "completed_monotonic": records[-1]["provenance"]["finished_monotonic"],
+                "time": self.timestamp()}
+            self._completions.append(record)
+        else:
+            record = None
+        self._ranges[kind] = ranges
+        self.outcome.coverage[kind] = copy.deepcopy(ranges)
         counter = self.COVERAGE_FIELDS[kind]
         if counter is not None:
             setattr(self.outcome, counter, coverage_bytes(ranges))
+        self.outcome.completion_records[:] = copy.deepcopy(self._completions)
+        return copy.deepcopy(record)
+
+    def record_stage(self, key, predicate, sources, details, limited=False, since=None):
+        predicates = {"baseline": "diagnostics-retained", "inventory": "diagnostics-retained",
+            "post": "health-delta-assessed", "short": "fresh-firmware-result", "long": "fresh-firmware-result",
+            "prepare": "scratch-topology-verified", "filesystem": "filesystem-checked",
+            "teardown": "cleanup-observed", "front": "sample-integrity", "tail": "sample-integrity",
+            "zero": "full-write-persisted", "compare": "full-expected-data-comparison", "read": "full-host-read",
+            "discard": "deallocation-completed", "remove": "local-detach-observed"}
+        if key in self._stages or predicates.get(key) != predicate or type(limited) is not bool or not isinstance(details, dict):
+            raise CheckError("Stage completion is duplicated or has no supported evidence predicate")
+        observations = [self.source(item, successful=False,
+            since=None if key in ("baseline", "inventory") else since) for item in sources]
+        identifiers = [item["command_id"] for item in observations]
+        if len(set(identifiers)) != len(identifiers):
+            raise CheckError("Stage completion contains duplicate sources")
+        if any(not item["complete"] or item["actor_state"] != "terminated" or item["cleanup_causes"] for item in observations):
+            raise CheckError("Stage completion has incomplete or unresolved native evidence")
+        if not limited:
+            needed = {"zero": ("write", "persist"), "compare": ("compare",), "read": ("read",), "discard": ("deallocate",)}.get(key)
+            if needed and not self._stage_full(key, needed):
+                raise CheckError("Stage completion lacks its exact independently recorded full range")
+            if key in ("front", "tail"):
+                kinds = {item["kind"] for item in self._completions if item["step"] == key}
+                if not {"write", "read", "compare", "persist"} <= kinds:
+                    raise CheckError("Sample completion lacks separate write, readback, comparison or persistence evidence")
+            if key not in ("baseline", "inventory", "post", "remove") and not observations:
+                raise CheckError("Stage completion has no owned command observations")
+            validate_stage_completion(key, sources, details, self.target)
+        row = {"id": "E%04d" % (len(self._completions) + 1), "kind": "stage", "step": key,
+            "predicate": predicate, "target_epoch": self.target.epoch, "limited": limited,
+            "source_observation_ids": identifiers, "details": copy.deepcopy(details), "time": self.timestamp()}
+        self._stages[key] = copy.deepcopy(row)
+        self._completions.append(row)
+        self.publish_completion()
+        return copy.deepcopy(row)
 
     def missing_requirements(self, required, ignore_remove=False):
+        if self.strict:
+            self.publish_completion()
         complete = {key for key in self.outcome.completed if ":" not in key}
         required = set(required) - ({"remove"} if ignore_remove else set())
         missing = required - complete
@@ -620,15 +879,18 @@ class EvidenceLedger:
         return sorted(missing)
 
     def open_notices(self):
-        closed_messages = {str(item.get("evidence", {}).get("notice", "")) for item in self.outcome.findings
+        closed_messages = {str(item.get("evidence", {}).get("notice", "")) for item in self._findings
                            if item.get("state") in self.CLOSURE_STATES and item.get("resolution")}
         closed_messages.update(str(event.get("evidence", {}).get("notice", ""))
-            for item in self.outcome.findings for event in item.get("events", [])
+            for item in self._findings for event in item.get("events", [])
             if event.get("state") in self.CLOSURE_STATES and event.get("resolution"))
         return [message for bucket in (self.outcome.failures, self.outcome.warnings, self.outcome.limitations)
                 for message in bucket if message not in closed_messages]
 
     def assess(self, required, profile, transfer_required=False):
+        self.publish_findings()
+        if self.strict:
+            self.publish_completion()
         missing = tuple(self.missing_requirements(required))
         notices = tuple(self.open_notices())
         findings = tuple(item["id"] for item in self.open_findings())
@@ -1246,7 +1508,8 @@ class RecoveryController:
         if isinstance(result, CommandResult):
             result._recovery_route_id = route.identifier
             result._recovery_owner_id = self.identifier
-        self.event(route, "attempted", argv=list(argv), status=getattr(result, "returncode", None))
+        self.event(route, "attempted", argv=list(argv), status=getattr(result, "returncode", None),
+                   command_id=getattr(getattr(result, "provenance", None), "command_id", ""))
         return result
 
     def run(self, route, argv, before_launch=None, **kwargs):
@@ -4782,6 +5045,8 @@ class Runner:
         self.observations = []
         self.observation_events = []
         self._observation_ids = set()
+        self._terminal_observations = {}
+        self._terminal_sources = weakref.WeakValueDictionary()
         self._presented_diagnostics = set()
 
     def set_target_context(self, device=None, reference=""):
@@ -4794,7 +5059,7 @@ class Runner:
             fields = {"path": device.path, "identity": tuple(device.identity()),
                       "binding": "observed-device", "major_minor": device.major_minor,
                       "diskseq": device.diskseq, "sys_path": device.sys_path,
-                      "controller": device.controller, "nsid": device.nsid, "sg": device.sg,
+                      "controller": device.controller, "nsid": device.nsid, "sg": device.sg, "protocol": device.protocol,
                       "size": device.size, "logical": device.logical, "physical": device.physical,
                       "readonly": device.readonly, "mounts": tuple(device.mounts), "holders": tuple(device.holders)}
         epoch = hashlib.sha256((self.invocation_id + json.dumps(payload, sort_keys=True)).encode("utf-8")).hexdigest()[:24]
@@ -4834,6 +5099,8 @@ class Runner:
         if not record["command_id"] or record["command_id"] in self._observation_ids:
             raise CheckError("A terminal observation needs one unique command identity")
         self._observation_ids.add(record["command_id"])
+        self._terminal_observations[record["command_id"]] = copy.deepcopy(record)
+        self._terminal_sources[record["command_id"]] = result
         self.observations.append(copy.deepcopy(record))
         for entry in self.pending_diagnostics:
             if entry.get("source_result") is result:
@@ -4842,6 +5109,10 @@ class Runner:
     def annotate_observation(self, result):
         """Retain a later output/cleanup failure without inventing a second command."""
         record = self.observation_record(result)
+        identifier = record["command_id"]
+        if self._terminal_sources.get(identifier) is not result:
+            raise CheckError("Terminal annotation does not belong to this invocation")
+        self._terminal_observations[identifier] = copy.deepcopy(record)
         prior = next((item for item in self.observations if item["id"] == record["id"]), None)
         if prior is not None and prior != record:
             self.observation_events.append({"observation_id": record["id"], "state": "terminal-annotation",
@@ -4850,6 +5121,41 @@ class Runner:
             for entry in self.pending_diagnostics:
                 if entry.get("source_result") is result:
                     entry["observation"] = copy.deepcopy(record)
+
+    def terminal_observation(self, source, target=None, successful=False, since=None):
+        """Validate a retained terminal source, not a mutable report dictionary."""
+        identifier = source if isinstance(source, str) else getattr(getattr(source, "provenance", None), "command_id", "")
+        record = self._terminal_observations.get(identifier)
+        if record is None:
+            raise CheckError("Completion needs a terminal observation owned by this invocation")
+        if not isinstance(source, str):
+            if self._terminal_sources.get(identifier) is not source:
+                raise CheckError("Completion source is a copied or foreign command result")
+            current = self.observation_record(source)
+            fields = ("argv", "status", "complete", "capture_truncated", "stop_kind", "stop_details",
+                      "cleanup_causes", "causes", "actor_state", "provenance", "process_model")
+            if any(current[name] != record[name] for name in fields) or current["raw_reference"]["sha256"] != record["raw_reference"]["sha256"]:
+                raise CheckError("Completion source changed after terminal evidence was retained")
+        provenance = record.get("provenance") or {}
+        if not provenance or tuple(record["argv"]) != tuple(provenance.get("requested_argv", ())):
+            raise CheckError("Terminal command and provenance disagree")
+        if target is not None:
+            context = record.get("target_context") or {}
+            expected = dataclasses.asdict(target)
+            fields = ("epoch", "identity", "binding", "path", "major_minor", "diskseq", "sys_path",
+                      "controller", "nsid", "sg", "protocol", "size", "logical", "physical")
+            if expected["binding"] != "observed-device" or any(context.get(name) != expected[name] for name in fields):
+                raise CheckError("Completion belongs to another target epoch, scope or geometry")
+        start, end = provenance.get("started_monotonic"), provenance.get("finished_monotonic")
+        if (type(start) not in (int, float) or type(end) not in (int, float) or
+                not math.isfinite(start) or not math.isfinite(end) or start > end):
+            raise CheckError("Completion observation has no valid monotonic capture interval")
+        if since is not None and start < since:
+            raise CheckError("Completion observation is stale for this operation")
+        if successful and (type(record["status"]) is not int or record["status"] != 0 or
+                not record["complete"] or record["actor_state"] != "terminated" or record["cleanup_causes"]):
+            raise CheckError("Completion needs successful, complete evidence after established termination")
+        return copy.deepcopy(record)
 
     def mark_diagnostic_recovered(self, original, equivalent, reason):
         before, after = self.observation_record(original), self.observation_record(equivalent)
@@ -6973,6 +7279,7 @@ class Probe:
         self.ui = ui or runner.ui
         self.recovery = recovery_controller(runner)
         self.last_smart = {}
+        self.last_smart_result = None
         self.last_smart_issues = []
         self.last_smart_limitations = []
         self.last_smart_recovered = []
@@ -7011,6 +7318,13 @@ class Probe:
                 with self.ui.inspection():
                     return self._smart(device, announce=announce)
             return self._smart(device, announce=announce)
+        except Cancelled:
+            # The captured SMART response remains in Runner observations, but
+            # an interrupted required activity query cannot leave a reusable
+            # 'current' health/idle snapshot on Probe.
+            self.last_smart, self.last_smart_result = {}, None
+            self.last_sense_result = None
+            raise
         except RecoveryDenied as exc:
             self.last_smart_issues.append("Optional SMART recovery not admitted: " + str(exc))
             # Current autonomous activity remains a separate required safety
@@ -7042,6 +7356,7 @@ class Probe:
         result = (self.recovery.run(self.recovery_observation_route, args, timeout=45, display=False, announce=True)
                   if self.recovery_observation_route is not None else
                   self.runner.run(args, timeout=45, display=False, announce=True))
+        self.last_smart_result = result
         if result.returncode and self.ui.quiet_depth and not self.ui.debug and hasattr(self.runner, "remember_diagnostic"):
             self.runner.remember_diagnostic(result)
         if result.interrupted or result.timed_out or result.returncode < 0:
@@ -7151,6 +7466,7 @@ class Probe:
         if hasattr(self.runner, "observation_record"):
             obj["_disktest_observation"] = self.runner.observation_record(result)
         self.last_smart = obj
+        self.last_smart_result = result
         self.last_smart_issues = issues
         if issues and announce:
             self.ui.say("SMART status decoded: " + "; ".join(issues), "WARN")
@@ -7163,6 +7479,7 @@ class Probe:
         REQUEST SENSE query. Its strict decoder still rejects not-ready,
         malformed and ambiguous sense data; TUR readiness is not an idle proof.
         """
+        self.last_sense_result = None
         history_issues = {"historical threshold failure", "historical error records", "self-test failure records"}
         activity_target = device
         independently_bound = False
@@ -7186,6 +7503,7 @@ class Probe:
             if self.runner.available("sg_requests"):
                 sense = self.runner.run(scsi_sense_command(activity_target), timeout=30,
                                         display=False, announce=True)
+                self.last_sense_result = sense
                 if sense.interrupted or sense.timed_out or sense.returncode < 0:
                     raise Cancelled("SCSI idle-state query did not complete; no test can start")
                 state, explanation = scsi_sense_state(sense)
@@ -9431,7 +9749,130 @@ def fio_coverage(data, length, mode):
     if exact_int(job.get("error")) != 0 or read_bytes != length or write_bytes != (length if mode == "sample" else 0):
         raise CheckError("fio incomplete/error: expected read=%s write=%s, observed read=%s write=%s error=%s" %
                          (length, length if mode == "sample" else 0, read_bytes, write_bytes, job.get("error")))
+    for direction in ("read", "write"):
+        if any(field in job[direction] and exact_int(job[direction][field]) != 0 for field in ("short_ios", "drop_ios")):
+            raise CheckError("fio reports short, dropped or malformed I/O evidence")
     return read_bytes, write_bytes
+
+
+def validate_range_completion(kind, start, length, sources, scope, target):
+    """Check native meaning separately from status, range arithmetic and ownership."""
+    if any(not isinstance(item, CommandResult) for item in sources):
+        raise CheckError("Range evidence needs retained native command results")
+    for result in sources:
+        validate_command_contract(result.argv)
+    if kind in ("persist", "deallocate"):
+        barriers = sources[-2:]
+        if len(barriers) != 2 or barriers[0].argv != ["blockdev", "--flushbufs", scope["endpoint"]]:
+            raise CheckError("Persistence needs the exact endpoint buffer barrier")
+        expected = (["nvme", "flush", target.controller, "-n", str(target.nsid)] if target.protocol == "nvme" else
+                    ["sg_sync", target.sg or target.path] if target.protocol == "scsi" or target.sg else
+                    ["hdparm", "-F", scope["parent_endpoint"]])
+        if barriers[1].argv != expected:
+            raise CheckError("Persistence needs the current device's hardware barrier")
+        if kind == "persist":
+            if len(sources) != 2:
+                raise CheckError("Persistence barrier evidence has an unexpected command")
+            return "accepted-write-and-device-barriers"
+        if len(sources) != 3:
+            raise CheckError("Deallocation needs its exact command and both barriers")
+        argv = sources[0].argv
+        if argv != ["blkdiscard", "--verbose", "--offset", str(start), "--length", str(length), scope["endpoint"]]:
+            raise CheckError("Deallocation completion has a different target or byte range")
+        return "explicit-deallocation-and-device-barriers"
+    if len(sources) != 1:
+        raise CheckError("A host data range needs one exact workload result")
+    result, endpoint = sources[0], scope["endpoint"]
+    argv, name = result.argv, Path(result.argv[0]).name
+    options = {item.split("=", 1)[0].lstrip("-"): item.split("=", 1)[1] for item in argv[1:] if "=" in item}
+    if name == "fio":
+        mode = "sample" if options.get("rw") == "write" else "compare" if options.get("verify") == "pattern" else "read"
+        if (options.get("filename") != endpoint or options.get("size") != str(length) or
+                options.get("offset") != str(start - scope["base_offset"]) or
+                kind == "compare" and mode == "read" or kind == "write" and mode != "sample"):
+            raise CheckError("fio result does not describe the claimed range or evidence kind")
+        fio_coverage(parse_fio_result(result), length, mode)
+        return {"sample": "fio-crc32c-write-and-readback", "compare": "fio-zero-pattern-readback", "read": "fio-exact-read"}[mode]
+    if name != "dd" or kind not in ("read", "write") or start != scope["base_offset"]:
+        raise CheckError("No data completion predicate for this command or range")
+    if (options.get("count") != str(length) or "count_bytes" not in options.get("iflag", "").split(",") or
+            kind == "read" and (options.get("if") != endpoint or options.get("of") != "/dev/null") or
+            kind == "write" and (options.get("if") != "/dev/zero" or options.get("of") != endpoint)):
+        raise CheckError("dd result does not describe the claimed target, effect or exact byte count")
+    matches = re.findall(r"(?:^|[\r\n])(\d+) bytes[^\r\n]*copied", result.stderr + result.stdout)
+    if not matches or int(matches[-1]) != length or any(int(value) > length for value in matches):
+        raise CheckError("dd terminal output does not establish the claimed exact range")
+    return "dd-exact-read" if kind == "read" else "dd-exact-zero-write"
+
+
+def validate_stage_completion(key, sources, details, target):
+    """Require each stage's specific evidence, never a generic status-zero claim."""
+    if any(not isinstance(item, CommandResult) for item in sources):
+        raise CheckError("Stage evidence needs retained command results")
+    commands = [item.argv for item in sources]
+    if key not in ("baseline", "inventory", "post", "short", "long") and any(item.returncode != 0 for item in sources):
+        raise CheckError("An unsuccessful native command cannot complete this stage")
+    if key in ("baseline", "post"):
+        if type(details.get("health_available")) is not bool or details["health_available"] and not any(
+                Path(argv[0]).name == "smartctl" and "--json=o" in argv for argv in commands):
+            raise CheckError("Health assessment has no captured SMART observation")
+    elif key in ("short", "long"):
+        wanted = 1 if key == "short" else 2
+        queries = [item for item in sources if Path(item.argv[0]).name == "smartctl" and "--json=o" in item.argv]
+        starts = [item for item in sources if (Path(item.argv[0]).name == "smartctl" and "-t" in item.argv or
+                  Path(item.argv[0]).name == "nvme" and "device-self-test" in item.argv)]
+        if len(queries) < 2 or len(starts) != 1 or details.get("requested_kind") != key:
+            raise CheckError("Firmware completion needs its baseline, requested start and fresh matching result")
+        original = selftest_state(smart_response(queries[0]), target.protocol)
+        latest_object = smart_response(queries[-1])
+        if target.protocol == "scsi":
+            sense = [item for item in sources if Path(item.argv[0]).name == "sg_requests" and
+                     item.provenance.started_monotonic >= queries[-1].provenance.finished_monotonic]
+            if sense:
+                running, summary = scsi_sense_state(sense[-1])
+                latest_object["_disktest_scsi_sense"] = {"running": running, "summary": summary}
+        latest = selftest_state(latest_object, target.protocol)
+        start = starts[0]
+        requested = (start.argv[start.argv.index("-t") + 1] if "-t" in start.argv else
+                     "short" if start.argv[start.argv.index("-s") + 1] == "1" else "long")
+        if requested != key or start.returncode < 0 or start.returncode & 7:
+            raise CheckError("Firmware initiation does not match the recorded completed test")
+        record = latest[1]
+        witnesses = [selftest_state(smart_response(item), target.protocol) for item in queries[1:-1]]
+        if (latest[0] is not False or not record or not record[0] or record[1] != wanted or
+                record == original[1] and not any(state[0] is True for state in witnesses)):
+            raise CheckError("An old, active, wrong-kind or failed firmware entry cannot complete a new test")
+        if details.get("record") != list(record):
+            raise CheckError("Firmware completion summary differs from its native result")
+    elif key == "prepare":
+        child = details.get("child")
+        creation = next((argv for argv in commands if Path(argv[0]).name == "parted" and "mkpart" in argv), None)
+        if (not isinstance(child, dict) or not creation or
+                type(child.get("start")) is not int or type(child.get("size")) is not int or
+                child["start"] != int(creation[-2][:-1]) or child["size"] != int(creation[-1][:-1]) - child["start"] + 1 or
+                not child.get("path") or not child.get("major_minor") or
+                not any("mklabel" in argv for argv in commands) or not any(Path(argv[0]).name == "udevadm" for argv in commands)):
+            raise CheckError("Metadata creation lacks the exact observed scratch topology")
+    elif key == "filesystem":
+        endpoint = details.get("endpoint")
+        if (details.get("filesystem") != "ext4" or not isinstance(endpoint, str) or
+                len(sources) != 4 or
+                not any(Path(argv[0]).name in ("mkfs.ext4", "mke2fs") and argv[-1] == endpoint for argv in commands) or
+                commands[-1] != ["e2fsck", "-f", "-n", endpoint]):
+            raise CheckError("Filesystem completion needs creation, persistence and the unchanged read-only check")
+        validate_range_completion("persist", 0, target.logical, sources[1:3],
+            {"endpoint": endpoint, "parent_endpoint": details.get("parent_endpoint")}, target)
+    elif key == "teardown":
+        inspections = [item for item in sources if Path(item.argv[0]).name == "wipefs" and "--json" in item.argv]
+        if (details != {"children": [], "signatures": []} or len(inspections) != 1 or
+                parse_json(inspections[0]).get("signatures") != [] or
+                not any(Path(argv[0]).name == "wipefs" and "--all" in argv for argv in commands) or
+                not any(Path(argv[0]).name == "udevadm" for argv in commands)):
+            raise CheckError("Cleanup needs empty observed topology and explicit empty signature evidence")
+    elif key == "remove":
+        if (details.get("instance_absent") is not True or details.get("diskseq") != target.diskseq or
+                not isinstance(details.get("slot"), str) or not details["slot"]):
+            raise CheckError("Detach completion needs the verified instance's absence and recorded slot")
 
 
 def zero_command(target, size, device=None, config=None):
@@ -11442,6 +11883,9 @@ def collect_target_state(device, pins=None, owned_pids=(), owned_pgid=None,
 
 def completed_host_coverage(outcome, capacity):
     """Only completed exact-capacity host evidence makes the fallback redundant."""
+    ledger = getattr(outcome, "_evidence_ledger", None)
+    if isinstance(ledger, EvidenceLedger) and ledger.outcome is outcome:
+        return ledger.capacity == capacity and ledger.completed_host_pass()
     if type(capacity) is not int or capacity <= 0:
         return False
     completed = {key for key in outcome.completed if ":" not in key}
@@ -11450,6 +11894,34 @@ def completed_host_coverage(outcome, capacity):
     return bool(("zero" in completed and exact(outcome.full_written_bytes) and exact(outcome.persisted_bytes))
         or ("read" in completed and exact(outcome.read_bytes))
         or ("compare" in completed and exact(outcome.full_compared_bytes)))
+
+
+def operation_evidence_projection(device, config, policy, outcome):
+    """Expose independent facts from the existing plan/gates and evidence model."""
+    defaults = _default_operation_keys(device, config, policy)
+    required = plan_requirements(device, config, policy)
+    stages = {item["step"]: item for item in outcome.completion_records if item.get("kind") == "stage"}
+    results = {item["key"]: item["status"] for item in outcome.stage_results}
+    rows = []
+    for row in operation_states(device, config, policy):
+        tools = operation_tools(device, config, row.key)
+        completion = stages.get(row.key)
+        rows.append({"operation": row.key, "effect": row.effect,
+            "capability": {"tools": {name: config.tool_snapshot.get(name, False) if config.tool_snapshot is not None else None
+                                     for name in sorted(tools)},
+                           "firmware_supported": device.selftest_supported if row.key in ("short", "long") else None,
+                           "unavailable_reason": row.reason if row.state == "UNSUPPORTED" else ""},
+            "applicability": {"procedure": policy.profile, "default_in_procedure": row.key in defaults,
+                              "condition": row.condition},
+            "permission": {"state": "blocked" if row.state in ("PROHIBITED", "BLOCKED") else "subject-to-current-state-gates",
+                           "reason": row.reason if row.state in ("PROHIBITED", "BLOCKED") else ""},
+            "selection": {"preference": config.step_overrides.get(row.key, "auto"),
+                          "evaluated_state": row.state, "selected": row.state == "ON", "reason": row.reason},
+            "required": row.key in required,
+            "completion": {"state": "limited" if completion and completion["limited"] else "completed" if completion else
+                                    "not-needed" if results.get(row.key) == "NOT NEEDED" else "not-established",
+                           "record_id": completion["id"] if completion else ""}})
+    return rows
 
 
 def result_guidance(device, config, policy, outcome, command_result=None):
@@ -11859,7 +12331,7 @@ class Execution:
         self.plan = build_plan(device, config, self.policy)
         self.outcome = Outcome(limitations=list(dict.fromkeys(list(self.policy.limitations) + list(getattr(self.policy, "acceptance_gaps", [])))),
                                diagnostic_notes=list(getattr(device, "recovered_diagnostics", [])) + backend_notes(config) + list(getattr(self.policy, "notes", [])))
-        self.evidence = EvidenceLedger(self.outcome, device.size)
+        self.evidence = EvidenceLedger(self.outcome, device.size, runner=runner)
         self.baseline = copy.deepcopy(device.health)
         query = getattr(probe, "last_smart_query", {})
         diagnostic_baseline = device.diagnostic_health or (query.get("attempts", []) if isinstance(query, dict) else [])
@@ -11887,6 +12359,8 @@ class Execution:
         self.recovery = recovery_controller(runner, config)
         self.outcome.recovery_events = self.recovery.events
         self.active_step = None
+        self._stage_sources = []
+        self._stage_proof = None
         self.recovery_journal = None
         self._recovery_notice = ""
         self.required_steps = set(plan_requirements(device, config, self.policy)) if "plan_requirements" in globals() else set(s.key for s in self.plan)
@@ -11898,6 +12372,7 @@ class Execution:
         self.runner.target_label = "%s | %s | %s" % (device.path, device.model, device.serial)
         if hasattr(self.runner, "set_target_context"):
             self.runner.set_target_context(device)
+        self.evidence.bind(runner, getattr(runner, "target_context", None))
         self._last_watch = 0.0
         self._owner_pid = os.getpid()
         self._cooling = False
@@ -11945,14 +12420,50 @@ class Execution:
 
     def resolve_finding(self, finding, resolution, evidence=None, state="resolved"):
         """Close one observed issue with specific evidence; never erase its event."""
+        if finding.get("category") in ("temperature", "firmware-temperature", "existing-operation"):
+            source = getattr(self.probe, "last_smart_result", None)
+            if source is None:
+                raise CheckError("Current-state closure has no captured matching observation")
+            evidence = dict(command_evidence(source), **(evidence or {}))
+            sense = getattr(self.probe, "last_sense_result", None)
+            if sense is not None and sense.provenance is not None:
+                evidence["sense_observation_id"] = sense.provenance.command_id
         event = self.evidence.resolve(finding, resolution, evidence, state)
         self.ui.record("Finding closure: " + json.dumps({"id": finding["id"], **event}, sort_keys=True) + "\n", "debug")
 
     def open_findings(self):
         return self.evidence.open_findings()
 
-    def record_range(self, kind, start, length):
-        self.evidence.record_range(kind, start, length)
+    def record_range(self, kind, start, length, source, target=None, dependencies=()):
+        endpoint = target or self.target()
+        base, extent = (self.partition.start, self.partition.size) if self.partition is not None and endpoint == self.part_target() else (0, self.device.size)
+        scope = {"endpoint": endpoint, "parent_endpoint": self.target(), "base_offset": base, "extent": extent}
+        return self.evidence.record_range(kind, start, length, source=source,
+            step=self.active_step.key if self.active_step else "direct-operation", scope=scope, dependencies=dependencies)
+
+    def operation_proof(self, key, predicate, details=None, sources=()):
+        self._stage_proof = {"key": key, "predicate": predicate, "details": copy.deepcopy(details or {}), "sources": list(sources)}
+
+    def complete_stage(self, step, limited, started):
+        proof = self._stage_proof
+        if proof is None or proof["key"] != step.key:
+            raise CheckError("Operation returned without its validated completion predicate: " + step.key)
+        sources = self._stage_sources + proof["sources"]
+        unique = []
+        for source in sources:
+            if not any(item is source for item in unique):
+                unique.append(source)
+        return self.evidence.record_stage(step.key, proof["predicate"], unique, proof["details"], limited, started)
+
+    def smart_source(self, obj):
+        result = getattr(self.probe, "last_smart_result", None)
+        identifier = (obj.get("_disktest_observation") or {}).get("command_id") if isinstance(obj, dict) else None
+        if result is not None and getattr(getattr(result, "provenance", None), "command_id", "") == identifier:
+            self.evidence.source(result, successful=False)
+            return result
+        if self.policy.profile == "inventory":
+            return None
+        raise CheckError("Health completion has no matching retained command observation")
 
     def record_thermal_health(self, health, final=False, complete=True):
         """Preserve a firmware thermal event and close only on fresh clear proof.
@@ -12344,6 +12855,7 @@ class Execution:
         notices = native_warning_lines(result)
         if notices:
             raise ReviewRequired("Command reported a warning despite status zero: " + "; ".join(notices))
+        self._stage_sources.append(result)
         return result
 
     def optional(self, argv):
@@ -12397,7 +12909,7 @@ class Execution:
             self.optional_unavailable[key] = note
             self.outcome.optional_gaps.append(note)
             if finding:
-                self.resolve_finding(finding, note, state="unsupported-optional")
+                self.resolve_finding(finding, note, dict(command_evidence(result), remedy="unsupported-optional"), state="unsupported-optional")
             self.ui.say(note)
             return result
         if result.returncode:
@@ -12491,6 +13003,7 @@ class Execution:
     def run_selftest(self, kind):
         self.gate()
         obj = self.checked_smart()
+        before_source = self.smart_source(obj)
         running, previous, summary = selftest_state(obj, self.device.protocol)
         if running:
             raise CheckError("A self-test is already active; do not overwrite or abort it")
@@ -12498,10 +13011,12 @@ class Execution:
             why = kind + " self-test: " + selftest_skip_reason(self.device, self.config)
             self.outcome.limitations.append(why)
             self.ui.say("UNAVAILABLE: " + why, "WARN")
+            self.operation_proof(kind, "fresh-firmware-result", {"unavailable": why})
             return
         if not obj or running is None:
             self.outcome.limitations.append(kind + " self-test status cannot be interpreted safely")
             self.ui.say("UNAVAILABLE: self-test status parser has no supported result; no test started", "WARN")
+            self.operation_proof(kind, "fresh-firmware-result", {"unavailable": "Uninterpretable current status"})
             return
         argv = selftest_command(self.device, kind)
         wait_limit = selftest_wait_seconds(self.device, self.config, kind)
@@ -12519,6 +13034,7 @@ class Execution:
         start = time.monotonic()
         seen_running = False
         execution_witness = False
+        witness_source = None
         wanted = 1 if kind == "short" else 2
         while True:
             if time.monotonic() - start > wait_limit:
@@ -12559,6 +13075,8 @@ class Execution:
                 elif self.device.protocol == "scsi":
                     entry = current.get("scsi_self_test_0", {})
                     execution_witness = execution_witness or (exact_int(entry.get("result", {}).get("value")) == 15 and exact_int(entry.get("code", {}).get("value")) == wanted)
+                if execution_witness and witness_source is None:
+                    witness_source = self.smart_source(current)
                 percent = selftest_percent(current, self.device.protocol)
                 progress = ("%s%% complete; ETA unknown" % percent) if percent is not None else "progress unavailable; ETA unknown"
                 self.ui.progress("%s self-test RUNNING; elapsed %.0fs; %s" % (kind, time.monotonic() - start, progress))
@@ -12587,13 +13105,22 @@ class Execution:
                 self.ui.native_report("Captured self-test entry (structured native response): " + record[2] + "\n")
             if not record[0]:
                 raise CheckError("Self-test completed unsuccessfully: " + summary)
+            source = self.smart_source(current)
+            sense_source = getattr(self.probe, "last_sense_result", None)
+            self.operation_proof(kind, "fresh-firmware-result",
+                {"requested_kind": kind, "record": list(record), "previous": list(previous) if previous else None,
+                 "matching_execution_witness": execution_witness, "seen_running": seen_running},
+                [before_source, result] + ([witness_source] if witness_source is not None else []) + [source] +
+                ([sense_source] if sense_source is not None else []))
             self.ui.say("Fresh %s self-test completed successfully%s" % (kind, " after observed running state" if seen_running else ""), "PASS")
             return
 
     def flush(self, target=None):
         target = target or self.target()
+        results = []
         for argv in flush_commands(self.device, target, self.target()):
-            self.required(argv, timeout=120)
+            results.append(self.required(argv, timeout=120))
+        return results
 
     def refresh_partitions(self):
         commands = partition_refresh_commands(self.target(), self.config)
@@ -12626,6 +13153,7 @@ class Execution:
         self.partition = children[0]
         self.ui.say("Verified scratch partition %s: offset=%s length=%s" % (self.partition.path, start, size))
         self.outcome.final_state = "temporary GPT/partition exists; cleanup not yet verified"
+        self.operation_proof("prepare", "scratch-topology-verified", {"child": dataclasses.asdict(self.partition)})
 
     def fio(self, target, offset, size, mode):
         # Large whole-device sizes need an exact aligned remainder. fio direct sizes must be checked.
@@ -12644,12 +13172,12 @@ class Execution:
             total_write += write_bytes
             native_offset = int(next(item.split("=", 1)[1] for item in argv if item.startswith("--offset=")))
             absolute = native_offset + (self.partition.start if self.partition is not None and target == self.part_target() else 0)
-            self.record_range("compare", absolute, read_bytes)
-            self.record_range("read", absolute, read_bytes)
+            self.record_range("compare", absolute, read_bytes, result, target)
+            self.record_range("read", absolute, read_bytes, result, target)
             if write_bytes:
-                self.record_range("write", absolute, write_bytes)
-                self.flush(target)
-                self.record_range("persist", absolute, write_bytes)
+                write = self.record_range("write", absolute, write_bytes, result, target)
+                barriers = self.flush(target)
+                self.record_range("persist", absolute, write_bytes, barriers, target, dependencies=(write["id"],))
         self.ui.say("Exact verification complete: read/compared=%s bytes, written=%s bytes" % (total_read, total_write), "PASS")
 
     def filesystem(self):
@@ -12658,6 +13186,7 @@ class Execution:
         self.required(mkfs_command(part, self.config), timeout=300)
         self.flush(part)
         self.required(fsck_command(part), timeout=300)
+        self.operation_proof("filesystem", "filesystem-checked", {"endpoint": part, "parent_endpoint": self.target(), "filesystem": "ext4"})
 
     def teardown(self):
         self.gate()
@@ -12685,6 +13214,7 @@ class Execution:
         self.partition = None
         self._topology_pending = False
         self.outcome.final_state = "unpartitioned; no recognized signatures (payload may remain)"
+        self.operation_proof("teardown", "cleanup-observed", {"children": [], "signatures": []})
 
     def close_child_pins(self):
         # A child block FD can keep a partition in use during BLKRRPART.
@@ -12741,7 +13271,7 @@ class Execution:
                 self.resolve_finding(recovered_finding, "Equivalent synchronous read proved the exact approved range after asynchronous initialization was rejected",
                                      dict(command_evidence(result), remedy="compatibility", range_start=completed_offset, range_bytes=length))
             if count_full:
-                self.record_range("read", completed_offset, length)
+                self.record_range("read", completed_offset, length, result, target)
             completed_offset += length
         self.ui.say("Exact direct-read coverage: %s bytes" % size, "PASS")
 
@@ -12751,11 +13281,12 @@ class Execution:
         matches = re.findall(r"(?:^|[\r\n])(\d+) bytes[^\r\n]*copied", result.stderr + result.stdout)
         if not matches or int(matches[-1]) != self.device.size:
             raise CheckError("Zero write did not prove exact full-capacity coverage")
-        self.record_range("write", 0, self.device.size)
-        self.flush()
-        self.record_range("persist", 0, self.device.size)
+        write = self.record_range("write", 0, self.device.size, result)
+        barriers = self.flush()
+        self.record_range("persist", 0, self.device.size, barriers, dependencies=(write["id"],))
         self.outcome.full_written_bytes = self.device.size
         self.outcome.final_state = "unpartitioned; full exposed range zero-written and persistence barriers completed; no full readback claimed"
+        self.operation_proof("zero", "full-write-persisted")
 
     def post(self):
         if self.policy.profile != "inventory":
@@ -12767,6 +13298,7 @@ class Execution:
             issues = getattr(self.probe, "last_smart_issues", [])
         else:
             obj, issues = self.probe.smart(self.device)
+        final_source = self.smart_source(obj)
         if (issues or not obj) and hasattr(self.runner, "show_diagnostics"):
             self.runner.show_diagnostics()
         if not obj:
@@ -12800,6 +13332,8 @@ class Execution:
             self.ui.say("Health comparison: " + ("; ".join(failures + warnings) if failures or warnings else "no new issue found in the checked fields"))
         self.diagnostics()
         self.kernel_evidence()
+        self.operation_proof("post", "health-delta-assessed", {"health_available": bool(obj), "issues": list(issues)},
+                             [final_source] if final_source is not None else [])
 
     def capture_kernel_context(self):
         """Capture host-only journal boundaries; never clear the shared kernel log."""
@@ -12932,6 +13466,8 @@ class Execution:
                 raise CheckError("Detach did not remove the established device instance")
         self.ui.say("OS detach complete for recorded slot %s; physical removal is allowed only by the confirmed platform hotplug procedure" % self.config.slot, "PASS")
         self.outcome.final_state += "; OS detached"
+        self.operation_proof("remove", "local-detach-observed", {"instance_absent": True, "diskseq": self.device.diskseq,
+                             "slot": self.config.slot, "simulated": self.runner.simulated})
 
     def preflight(self):
         checkpoint_log(self.ui, self.device, self.runner)
@@ -12973,6 +13509,7 @@ class Execution:
         self.gate()
         obj = self.checked_smart()
         self.baseline_obj = obj
+        self._baseline_source = self.smart_source(obj)
         running, _record, _summary = selftest_state(obj, self.device.protocol)
         if running:
             raise CheckError("An autonomous self-test is already running, even though this plan may omit self-tests")
@@ -13034,29 +13571,37 @@ class Execution:
     def baseline_evidence(self):
         self.present_smart(self.baseline_obj, "Initial SMART / health evidence")
         self.diagnostics()
+        key = "inventory" if self.policy.profile == "inventory" else "baseline"
+        source = getattr(self, "_baseline_source", None)
+        self.operation_proof(key, "diagnostics-retained", {"health_available": bool(self.baseline_obj)},
+                             [source] if source is not None else [])
 
     def front_sample(self):
         if self.partition is None:
             raise CheckError("Front sample requires the verified scratch partition")
         self.fio(self.part_target(), 0, min(self.config.sample_bytes, self.partition.size) // self.device.logical * self.device.logical, "sample")
+        self.operation_proof("front", "sample-integrity")
 
     def compare_full_zero(self):
         self.fio(self.target(), 0, self.device.size, "compare")
         self.outcome.full_compared_bytes = self.device.size
         self.outcome.final_state = "unpartitioned; entire exposed logical range independently compared equal to zero"
+        self.operation_proof("compare", "full-expected-data-comparison")
 
     def tail_sample(self):
         length = min(self.config.sample_bytes, self.device.size) // self.device.logical * self.device.logical
         self.fio(self.target(), self.device.size - length, length, "sample")
         self.outcome.final_state = "unpartitioned; verified tail sample payload remains; no sanitization claim"
+        self.operation_proof("tail", "sample-integrity")
 
     def full_read(self):
         self.dd_read(self.target(), self.device.size)
+        self.operation_proof("read", "full-host-read")
 
     def final_discard(self):
         self.gate()
         try:
-            self.required(discard_command(self.target(), self.device), timeout=self.config.timeout or 600)
+            result = self.required(discard_command(self.target(), self.device), timeout=self.config.timeout or 600)
         except CheckError:
             result = getattr(self, "last_result", None)
             if (result is None or result.interrupted or result.timed_out or getattr(result, "skipped", False)
@@ -13065,10 +13610,12 @@ class Execution:
             self.outcome.limitations.append("Selected final discard is unsupported or incomplete on this path; no alternate mutation was attempted")
             self.outcome.final_state = "deallocation not established; partial effects cannot be excluded; preceding test evidence retained"
             self.ui.say("Discard unavailable. Keeping the completed tests and collecting final health; this does not demonstrate a media failure.", "WARN")
+            self.operation_proof("discard", "deallocation-completed", {"unavailable": "Selected deallocation unsupported or incomplete"})
             return
-        self.flush()
-        self.record_range("deallocate", 0, self.device.size)
+        barriers = self.flush()
+        self.record_range("deallocate", 0, self.device.size, [result] + barriers)
         self.outcome.final_state = "unpartitioned; deallocation completed; read values unspecified; not sanitization"
+        self.operation_proof("discard", "deallocation-completed")
 
     def approved_detach(self):
         if (self.outcome.stopped_unsafe or self.outcome.media_failed or self.outcome.thermal_fault or self.outcome.path_fault
@@ -13089,6 +13636,7 @@ class Execution:
         self.outcome.required_missing = list(assessment.required_missing)
         self.outcome.disposition = assessment.disposition
         self.outcome.assessment = assessment
+        self.outcome.operation_states = operation_evidence_projection(self.device, self.base_config, self.policy, self.outcome)
         return assessment.verdict
 
     def continue_independent_after(self, step, error):
@@ -13142,7 +13690,8 @@ class Execution:
         # Close the command-cause finding into the scoped missing requirement.
         for finding in self.outcome.findings[:-1]:
             if finding.get("id") == getattr(error, "finding_id", None) and finding.get("state") == "unresolved":
-                self.resolve_finding(finding, "Command capability rejection classified; coverage requirement remains open", {"step": step.key, "requirement_preserved": True})
+                self.resolve_finding(finding, "Command capability rejection classified; coverage requirement remains open",
+                    dict(command_evidence(result), step=step.key, requirement_preserved=True, remedy="classified-capability"))
         self.ui.say("This read-only command is unavailable on this host. The step remains incomplete; continuing independent approved steps after target revalidation.", "RECOVERY")
         return True
 
@@ -13194,6 +13743,8 @@ class Execution:
                     continue
                 prior_limitations = len(self.outcome.limitations)
                 self.last_result = None
+                self._stage_sources = []
+                self._stage_proof = None
                 try:
                     self.run_operation(step)
                 except SkipStep as exc:
@@ -13221,7 +13772,7 @@ class Execution:
                     self.checkpoint_session()
                     continue
                 limited = len(self.outcome.limitations) > prior_limitations
-                self.outcome.completed.append(step.key + (":limited" if limited else ""))
+                self.complete_stage(step, limited, stage_started)
                 self.outcome.stage_results.append({"key": step.key, "title": step.title,
                                                    "status": "LIMITED" if limited else "COMPLETE",
                                                    "elapsed": time.monotonic() - stage_started})
@@ -13448,8 +13999,8 @@ class Execution:
             counts = re.findall(r"(?:^|[\r\n])(\d+) bytes[^\r\n]*copied", followup.stderr + followup.stdout)
             verified = followup.returncode == 0 and not followup.interrupted and not followup.timed_out and not followup.truncated and not getattr(followup, "skipped", False) and counts and int(counts[-1]) == length
             self.finding("diagnostic", "Targeted reread %s: %s" % (attempt + 1, "completed" if verified else "did not complete"),
-                         "resolved" if verified else "unresolved", "Original read fault remains recorded and is not cleared",
-                         {"offset": offset, "length": length, "status": followup.returncode})
+                         "observed" if verified else "unresolved", "Original read fault remains recorded and is not cleared",
+                         dict(command_evidence(followup), offset=offset, length=length, qualification_credit=False))
             if followup.interrupted or followup.timed_out or getattr(followup, "skipped", False):
                 return
 

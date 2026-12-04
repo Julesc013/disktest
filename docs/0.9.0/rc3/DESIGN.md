@@ -1,4 +1,10 @@
-# RC3 design: explicit contracts, bounded work and one deployable file
+# RC3 first design: retained ownership and correctness contracts
+
+**Follow-up precedence, 5 December 2026:** [DECISIONS.md](followup/DECISIONS.md)
+and [PLAN.md](followup/PLAN.md) are the active architecture/sequence. This first
+design retains useful ownership and correctness detail. The conflicting output
+and packaging sections below have been replaced with explicit follow-up pointers;
+its original form remains in Git at `8f3b4aa`. No runtime change is implied.
 
 Status: **proposed design, 5 December 2026 AEDT**. This document specifies the
 implementation target; it does not claim that these changes are present in RC2.
@@ -27,8 +33,8 @@ choose clearer names while preserving the ownership contracts.
 
 | Decision | Proposed RC3 disposition | Rationale / completion evidence |
 | --- | --- | --- |
-| ADR-01: deployment | Retain one directly executable, standard-library Python file and the currently supported Python 3.8 minimum | Current product contract; actual generated artifact executes under every supported interpreter |
-| ADR-02: authoring | Introduce coherent development modules only after their contracts are stable; prove deterministic generation before adopting it | Extraction should expose ownership, preserve semantics and produce reproducible artifact/source-map bytes |
+| ADR-01: deployment | Superseded by follow-up FD09/FD10: runtime minimum and ordinary package/`.pyz` proof | RC2 single-file/Python 3.8 remains the source baseline; new support policy needs explicit evidence |
+| ADR-02: authoring | Superseded by follow-up FD10/F06: ordinary modules and reproducible package artifact | Preserve ownership, dependency direction, actual artifact execution and complete authored-source provenance |
 | ADR-03: configuration | Separate immutable settings and observed inputs from session authority and mutable resource ownership | Fix shallow operation views and undeclared state; explicit invalidation and mutation-isolation tests |
 | ADR-04: definitions | Extend existing setting/operation registries; use closed code-owned descriptors | Eliminate repeated facts and missing-case defaults without executable configuration |
 | ADR-05: control | Keep synchronous supervision; introduce explicit state, typed control requests and owned dispatch receipts | Remove hidden callback/history/global coupling while preserving actual process custody |
@@ -37,7 +43,9 @@ choose clearer names while preserving the ownership contracts.
 | ADR-08: compatibility | Retain deliberate host/interprocess compatibility; migrate or remove adapters only against an enumerated consumer contract | Prevent deletion of active protection and avoid an expanding chain of release-string exceptions |
 | ADR-09: performance | Enforce bounded incremental parsing/rendering and measured regression budgets | Address reproduced superlinear paths; no optimization may skip a required fresh guard |
 
-These are reviewable design decisions. ADR-02 is conditional on its proof gate;
+These are reviewable design decisions; the follow-up supersedes ADR-01/02 and
+changes ADR-07 output semantics. Apply its decision table before the older detail.
+The historical ADR-02 was conditional on its proof gate;
 the correctness work can land within the existing file first. A failed bundling
 experiment must not hold the independent correctness fixes hostage.
 
@@ -254,8 +262,10 @@ control signal and original failure rather than convert everything into success.
 Internal error records retain exception class, bounded message, explicit cause
 chain and bounded traceback/source location, plus command and phase context.
 Do not dump locals, environment variables or arbitrary object representations.
-Use an aggregate result record compatible with Python 3.8; do not require
-`ExceptionGroup` or a new runtime dependency merely to retain secondary errors.
+Use an aggregate result compatible with the baseline selected under follow-up
+FD09. Do not raise the runtime requirement merely to retain secondary errors.
+Publish each safely observed failure to complete sinks; bounded summaries refer
+to those events and cannot silently replace complete error history.
 
 ### Finalization protocol
 
@@ -276,74 +286,37 @@ resource must not look successfully settled in the report.
 Exactly-once terminal accounting and target-scoped lock retention remain
 non-negotiable acceptance conditions.
 
-## 5. Full debug as a defined product contract
+## 5. Complete output: superseded contract
 
-RC2 help currently describes debug as raw JSON/repeated probes. The requested
-RC3 contract is broader: every meaningful state, admission, control, dispatch,
-recovery and evidence transition must be explainable in debug mode even without
-a log file. This is an intentional contract expansion.
+The active specification is [follow-up DECISIONS §4](followup/DECISIONS.md#4-output-schema-delivery-and-failure-rules)
+and [the detailed output audit/design](followup/audits/OUTPUT-AND-CLI.md).
+The former readable/normal/native/debug projection and log-level table, bounded
+full-history retention and normal/native log equivalence are superseded.
 
-### Event envelope and ownership
-
-A compact versioned `DiagnosticEvent` contains a session-local sequence number,
-event code, UTC timestamp and monotonic offset, session/target epoch, phase,
-command/operation/route IDs where applicable, reason code, bounded typed payload
-and truncation/redaction metadata. Create events at the owner of a transition;
-do not reconstruct them afterward by parsing terminal text.
-Freeze or detach nested payload values at publication. Later mutation or target
-attribution cannot rewrite an earlier event; corrections are subsequent linked
-events with their own sequence identity.
-
-Required families are settings validation and invalidation; discovery and source
-freshness; policy admission; plan/approval changes; command admission, launch and
-owned terminal result; control requests and achieved pause/stop; recovery
-proposed/accepted/declined/reserved/released/attempted/exhausted; finding creation
-and cause-specific closure; coverage/persistence; internal faults; finalization;
-and output delivery health. No periodic event is required for every byte or I/O
-request. Repeated progress can be coalesced with counts and time bounds.
-
-The evidence ledger and worker owner remain authoritative. Event delivery is
-observability. If the ledger cannot preserve a required fact, the procedure is
-incomplete. If a diagnostic subscriber drops records, show that delivery failure
-and follow the existing output safety contract; it must not fabricate a ledger
-transition or automatically grant replacement work. A serialization/delivery
-failure after a validated terminal/ledger transition must not retroactively
-change canonical coverage, finding closure or drive assessment. Record the
-delivery/internal-session status separately and apply the affected sink's
-future-work restriction without rewriting completed facts.
-
-### Projections by output mode
-
-| Mode | Projection |
+| Surface | Current proposed contract |
 | --- | --- |
-| `readable` | Concise summaries, essential warnings, required choices, phase/state progress and final Result / Why / Next; missing required evidence remains visible |
-| `normal` | Readable content plus bounded human-readable native excerpts and test results; this remains the default |
-| `native` | Required summaries/decisions plus complete retained human native reports, subject to explicit capture bounds; do not repeat a body as both excerpt and full report |
-| `debug` | Required summaries/decisions plus correlated event records, provenance, bounded raw JSON/repeated probes and internal-error cause context; render each native body once |
-| Optional file log | Independent `readable`/`normal`/`native`/`debug` selection; preserve current normal/native log equivalence unless deliberately changed and tested; terminal choice never selects log detail implicitly |
-| Optional qualification export | Explicitly enabled durable projection with its own schema and delivery status; never required merely to see debug events |
+| Concise display | Required decisions/warnings/results and durable short stage history; bounded transient UI region |
+| Normal display | Operational explanation and relevant bounded excerpts; default screen |
+| Verbose display/log | Complete human-readable application events and all observed command output |
+| Debug display/log | Same complete event set as verbose, strict JSONL and reversible byte chunks |
+| Enabled unspecified log | Debug in 0.9; verbose in 1.0; independent of display and still opt-in |
+| Qualification export | Separate versioned optional result snapshot; no execution authority |
 
-The renderer owns ordering and width, including the RC2 choice-before-short-prompt
-rule. Commands retain exact
-copyable quoting/arguments even when an unbreakable token exceeds prose width.
+Publish original bytes before decode/sanitize/parser retention at all normal and
+cleanup reads. Compare against original observations, not only retained state.
+Complete selected sinks do not intentionally discard/coalesce observed events
+or bytes; bounded parser/UI/history caches are separate. Supervise every sink,
+including blocked stdout/stderr. Required-sink failure stops new work while
+custody continues; capture/delivery incompleteness is explicit.
 
-Terminal or selected-log failure blocks new workload under the existing output
-safety contract while necessary containment/finalization continues. Optional
-qualification-export failure remains a delivery result separate from the drive
-assessment. A diagnostic ring may retire with visible counts; none of these
-failures permits early worker release or recursive unbounded error reporting.
+Keep immutable event payloads and linked corrections. The evidence ledger and
+worker owners remain authoritative: events cannot authorize execution or credit
+coverage. Projection failure after a validated transition cannot rewrite the
+drive assessment. Private exact local capture, structured secret handling and
+redacted share copies have distinct contracts. Human command displays name their
+shell; canonical argv/API parameters remain execution truth.
 
-Choose named limits for per-record payloads, raw excerpts and retained diagnostic
-history. Report first/last retained sequence, dropped/coalesced count and reason.
-Do not silently show the last sixteen failures as though they were the whole
-history. Keep event publication bounded and non-reentrant. Failure reporting must
-not recursively emit into the same broken sink without a guard.
-
-Redaction is field-aware: no credentials, environment or locals dumps; sanitize
-public fixtures; preserve target relationships with synthetic stable IDs.
-User-selected on-screen technical identity remains subject to the documented
-debug behavior. “Full” means complete transition coverage with explicit payload
-bounds, not unlimited private/raw data or an unbounded in-memory log.
+Follow-up F04/F05 and FG01–FG07 are the current implementation/acceptance gates.
 
 ## 6. Bounded parsing, rendering and release tooling
 
@@ -387,54 +360,33 @@ specific target epoch and observation interval. Fresh identity, mount/ownership,
 approval and pre-effect checks cannot become optional cached work. Record cache
 hit/source age in debug where it changes interpretation.
 
-## 7. Authoring modules and deterministic artifact
+## 7. Ordinary modules and reproducible deployment: superseded build design
 
-The detailed candidate responsibility map is in
-[architecture audit section 6](audits/ARCHITECTURE-AND-DATA.md#6-proposed-target-decomposition-and-interfaces).
-The dependency direction is model/definitions → policy/planning/decoders →
-supervision/evidence/recovery → procedure coordination → presentation/composition.
-Dependency injection occurs explicitly at the composition root. Domain code must
-not import CLI or call presentation to determine permission or evidence.
+Use [follow-up FD09/FD10 and package boundaries](followup/DECISIONS.md#3-portable-domain-and-native-ownership)
+and [F06](followup/PLAN.md#f06--finish-ordinary-modules-reproducible-packaging-and-installation).
+The original custom source-flattening manifest, restricted import forms, globally
+unique emitted names and generated source map are no longer required.
 
-Separate coherent units such as settings, policy, command contracts, protocol
-observations, evidence, supervision, recovery, operations, persistence,
-presentation and simulation. Do not create one module per tiny class or a broad
-`utils` module that hides ownership again. Control ports and immutable value types
-belong low enough in the graph to avoid coordinator/supervisor cycles.
+Author ordinary modules along coherent ownership boundaries. The composition
+root selects native services; core code cannot import CLI/presentation to obtain
+permission or evidence. A conventional package is canonical. Prove a reproducible
+`.pyz` if retained for single-file distribution; otherwise use the ordinary
+package, not an unproved compiler or a return to monolithic authoring.
 
-The build proof must specify a closed, reviewed ordered manifest. If using
-flattened normal source modules, support only a deliberately small internal
-import form, require unique emitted top-level names, reject wildcard imports and
-unhandled aliases/qualified internal imports, and consolidate future/standard
-library imports with explicit rules. Reject unsupported syntax/dependencies
-instead of attempting a general Python bundler. No runtime `exec`, dynamic import
-loader, extracted temporary package or network fetch is needed.
-
-Keep generated sections readable. Produce a sidecar map from artifact line spans
-to authored file/symbol/line plus a build receipt containing source, manifest and
-generator hashes. Do not embed the artifact's own final hash in itself. Avoid
-nontrivial import-time effects; composition validates catalogs and constructs
-live services at the entrypoint. Prove decorator/default evaluation order and
-forward-reference behavior under the supported import and generated forms.
-
-Test both forms against the same contract fixtures. Normalize only declared
-source-location/module-name differences, not changed workload, state, errors or
-assessment. Build twice in separate directories and require identical bytes.
-CI rejects a hand-edited/stale generated file. Extend suite/release input
-inventories and the complete source-package allowlist to include every authored
-module, build manifest, source map and generator; adding a new source directory
-does not make existing hash inventories discover it automatically. Changed or
-missing inputs must invalidate provenance. The extracted single file must
-still provide its built-in data and supported simulation without the authoring
-tree or a third-party package. Preserve existing launcher, installer and package
-entrypoints until an explicitly tested migration changes them.
+Preserve source/artifact contract equivalence, import-safe worker entrypoints,
+actual selected-interpreter execution, independent extracted-package verification
+and deterministic bytes. Extend source/release inventories to every authored
+module, builder and relevant manifest. Changes to any required input invalidate
+provenance. Native dependencies, installer trust and atomicity remain explicit.
+The old architecture audit remains useful for responsibility analysis, not as an
+active instruction to generate a flattened source file.
 
 ## 8. Compatibility and continuing maintenance
 
 Maintain an inventory with consumer, reason, owner, test, support boundary and
 removal condition. Keep cooperative legacy locks, supported native syntax and
-Python 3.8 fallback behavior until their respective product/host decisions
-change. ABI constants are not configurable policy. Do not infer that a fallback
+interpreter fallback behavior until follow-up FD09 records the new runtime
+disposition. Python 3.8 is not an immutable future floor. ABI constants are not configurable policy. Do not infer that a fallback
 is unnecessary merely because the review host never exercises it.
 
 For saved settings, replace release-specific conditionals with a closed migration

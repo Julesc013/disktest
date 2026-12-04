@@ -1,7 +1,8 @@
 # RC3 follow-up: breaking changes, output contracts and platform support
 
-Started 5 December 2026 AEDT. **Status: research and design in progress; no
-runtime implementation or new platform qualification.** This package extends
+Started 5 December 2026 AEDT. **Status: report/design/plan integrated; final
+document/source validation pending; no runtime implementation or new platform
+qualification.** This package extends
 the [first RC3 review](../README.md) at the owner's request.
 
 ## Latest user direction
@@ -35,7 +36,18 @@ target identity, ownership, process custody or persistence works on another OS.
   evidence about those bytes. Revised product decisions must not rewrite them
   into new implementation or platform-test results.
 
-## Research ownership and next integration
+## Read the completed design
+
+1. [REPORT.md](REPORT.md): recommendations, output boundaries, source architecture,
+   platform feasibility, scope and trade-offs.
+2. [DECISIONS.md](DECISIONS.md): explicit requirements/recommendations/open gates,
+   superseded first-review decisions, typed ownership and CLI/schema migrations.
+3. [PLAN.md](PLAN.md): F00–F13, FG01–FG14, every original package mapped, meaningful
+   test/qualification and commit boundaries.
+4. [HANDOFF.md](HANDOFF.md): fresh-chat entry, immutable source, preserved owner
+   direction, remaining gates and concrete next action.
+
+## Specialist evidence and design
 
 - Output/CLI: `audits/OUTPUT-AND-CLI.md`.
 - Windows: `audits/WINDOWS-FEASIBILITY.md`.
@@ -50,6 +62,7 @@ inference and unperformed qualification. Preserve complete logs' new requested
 semantics while explaining finite RAM/storage, failures and OS-level limits
 honestly. Preserve the existing evidence/approval/custody invariants.
 
-The final decision-delta and handoff documents will identify exactly which first
-review recommendations are superseded. Until that integration, do not begin a
-runtime refactor from either partly updated plan.
+The [decision delta](DECISIONS.md#2-exact-changes-to-the-first-review) identifies
+which earlier proposals are superseded; the [active plan](PLAN.md) maps their
+remaining obligations. Begin development with F00/F01 after inspecting the actual
+Git state. Existing RC2 assets and original measured receipts remain unchanged.

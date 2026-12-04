@@ -201,6 +201,16 @@ a saved screen buffer containing those bytes is not guaranteed to be JSONL.
 Redirecting stderr into stdout deliberately mixes channels and is not a valid
 JSONL capture.
 
+Stdout/stderr redirection belongs to the caller; it is not automatically a
+path-validated evidence log. Where direct file/device descriptors and their
+backing are inspectable, check them at startup and target binding/change. Refuse
+every detectable target, partition or alias overlap before further delivery or
+work; report through an independent safe channel when available. An unknown
+downstream pipe cannot establish safe backing or durable capture. Do not certify
+it as such. A selected `--log` destination still requires its own path/backing
+validation, and a procedure that depends on durable logging must use that
+validated destination rather than infer it from successful stdout writes.
+
 The final qualification report remains a separate versioned snapshot, not another
 name for the chronological journal. A future offline journal-to-verbose renderer
 should reuse the human renderer; replay is inspection only and cannot execute
@@ -232,15 +242,27 @@ complete. When complete capture was selected and its bootstrap queue reaches the
 bound before a safe sink is available, stop setup and resolve the destination or
 start a fresh captured session; no workload starts on an unrecorded premise.
 
-Use one owned writer with bounded transport. The current log writer and local-I/O
+Apply bounded, supervised delivery to **every sink**, including terminal output,
+slow redirected stdout, broken pipes and blocked stderr. Track each sink's
+coverage start, delivered sequence and complete/incomplete/failed status. Display
+writes and flushes must not block the custody loop or an independent selected log.
+By default, the selected log, primary display and required interaction channel
+are required sinks: failure stops new workload while containment continues. Only
+an explicitly optional mirror may detach on failure, with its last delivered
+sequence and loss recorded through a healthy sink; do not silently downgrade a
+required sink mid-run. Emergency fallback output must itself be bounded and
+nonblocking. If no output path remains, containment still takes priority.
+
+Use an owned log writer with bounded transport and prove equivalent isolation for
+display sinks. The current log writer and local-I/O
 supervisor require a single-threaded controller before forking; adding background
 reader/writer threads would violate that assumption. Retain a guarded process
 writer or prove a platform-specific asynchronous design together with custody,
 fork/handle lifetime and cancellation behavior before adopting it. [Writer
 contract][writer-contract]
 
-It must not stall supervision while
-waiting on a slow destination. Queue saturation or a writer timeout requests
+No sink may stall supervision while waiting on a slow destination. Queue
+saturation or a required-sink writer timeout requests
 controlled stop and preserves custody; it cannot cause unbounded memory growth,
 silent dropping or an unsafe release to satisfy a deadline. Continue required
 containment if the log becomes unavailable. Any unretained tail is explicitly
@@ -332,14 +354,19 @@ Required gates include exact reconstruction of both command streams across every
 small chunk split and random large splits; invalid UTF-8/NUL/CR/no-final-newline;
 simultaneous stdout/stderr; output after stop and cleanup; every command/API and
 prompt/answer event represented once; identical command history/budgets/evidence
-across all modes; valid JSONL for every application-controlled failure; independent
+across modes given identical resolved inputs, approvals, capabilities/backends
+and healthy selected sinks; valid JSONL for every application-controlled failure; independent
 terminal/log selection; no automatic file creation with logging off; disk full,
-writer timeout, queue saturation, partial writes and abrupt process termination;
+writer timeout, slow/blocked stdout or stderr, broken pipes, per-sink queue
+saturation, optional-mirror detachment, detectable target aliases, partial writes
+and abrupt process termination;
 bounded RSS with a growing multi-gigabyte synthetic log; complete stream counts/
 digests and truthful missing footer; no hidden truncation; canonical assessment
 preserved after projection-only failure; and unchanged fresh approval/worker
 containment in every display mode. Test synthetic huge logs with a bounded test
 storage budget and delete disposable output after retaining compact receipts.
+Test noninteractive `input-required` and sink-failure stop behavior separately:
+those intentionally different inputs/outcomes are not mode-invariance failures.
 
 This follow-up changes interface and retention decisions, while preserving the
 first RC3 audit's required ownership and correctness repairs. It does not claim

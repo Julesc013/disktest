@@ -1,4 +1,10 @@
-# RC3 implementation, qualification and maintenance plan
+# RC3 first implementation plan: retained defect detail
+
+**Active plan:** [follow-up PLAN.md](followup/PLAN.md), with its full
+[original-package crosswalk](followup/PLAN.md#4-crosswalk-to-all-original-packages).
+The sequence and conflicting output/deployment decisions here are historical.
+Use follow-up F00/F01 to start development; preserve this file’s detailed defect
+work only where consistent with [DECISIONS.md](followup/DECISIONS.md).
 
 Status: **planned, not implemented**, 5 December 2026 AEDT. The audited source
 is the published RC2 identified in [README.md](README.md). Work-package IDs here
@@ -12,14 +18,12 @@ not replace the existing 0.9 requirement register or downgrade an existing gate.
 
 ## 1. Delivery strategy
 
-Use three implementation tranches: bounded correctness/performance repairs;
-explicit state and diagnostic contracts; then decomposition and exact-source
-qualification. These are review/integration boundaries within one RC3 programme,
-not permission to describe an unfinished tranche as the complete overhaul.
-The default candidate scope includes all mandatory contract work below. A partial
-candidate or ADR-02 deferral requires an explicit recorded scope disposition
-before publication, with remaining work named; it cannot claim the completed
-overhaul or mark an unperformed modular-build gate as passed.
+The original three-tranche order is superseded by follow-up F00–F13, which adds
+early platform/package proof slices and the newly authorized breaking contracts.
+Retain the defect work below through its explicit crosswalk. A partial candidate
+requires a recorded scope disposition before publication, with remaining work
+named; it cannot claim a completed overhaul or mark an unperformed package/native
+gate as passed. The old custom-flattening ADR-02 fallback no longer applies.
 
 Preserve the RC2 reference and compare behavior at every changed boundary.
 Characterize an existing defect before changing it, specify the desired behavior
@@ -43,11 +47,11 @@ inventory and deletion gate; it must not become permanent compatibility by defau
 | RC3-WP-03 | Failure/finalization | WP-01 and typed failure contract | Internal defects distinguished; independent finalization exercised under injected errors |
 | RC3-WP-04 | Parsing/rendering/performance | WP-01 performance corpus | Bounded linear processing, response measurements and enforced report semantics |
 | RC3-WP-05 | Settings/session ownership | WP-02; WP-03 failure handling | Classified immutable settings, explicit authority/state, no hidden Config mutation |
-| RC3-WP-06 | Diagnostic events/projections | WP-03; frozen event contract | Full debug without logging; independent modes; visible bounded omissions and sink failures |
+| RC3-WP-06 | Superseded by follow-up F04/F05 | Typed ownership, raw capture and event contract | Complete human/machine sinks, bounded RAM, strict JSONL, deliberate migration and explicit delivery failure |
 | RC3-WP-07 | Operation/backend/observation contracts | WP-05; producer contracts from WP-06 | Complete catalog, typed causes, preview/execute equivalence and canonical findings |
 | RC3-WP-08 | Dispatch/control/recovery | WP-03, WP-05, WP-06; relevant WP-07 interfaces | Owned dispatch receipts, exact budgets, explicit control lifecycle and native custody gates |
 | RC3-WP-09 | Compatibility and test support | WP-05 through WP-08 consumer migrations | Closed migration table, deliberate retained support, removed dead adapters and explicit fixtures |
-| RC3-WP-10 | Modular authoring/build | Stable extracted contracts; WP-09 | Proven deterministic one-file generation and module/artifact equivalence |
+| RC3-WP-10 | Superseded by follow-up F00/F03/F06 | Stable owned contracts and package proof | Ordinary modules, reproducible package/`.pyz`, complete source inventory and native worker entrypoints |
 | RC3-WP-11 | Documentation, operator UX and captures | Behavioral changes frozen | Current real outputs, tutorials, every supported verbosity, source-bound capture manifest |
 | RC3-WP-12 | Candidate qualification/publication | WP-02 through WP-11 complete in the declared scope; any scope change recorded explicitly | Exact committed RC3 software gates, immutable candidate release and public-download verification |
 | RC3-WP-13 | Maintenance and distinct stable promotion | WP-12; separate physical/operator evidence | Remaining G5 evidence, verified stable source and maintained ownership/compatibility registers |
@@ -168,28 +172,23 @@ temporary adapter with a finite consumer list, then delete it.
 settings; effective operation views cannot mutate parent state; field ownership
 and materiality completeness are automatically checked.
 
-### RC3-WP-06 — Make full debug a tested projection contract
+### RC3-WP-06 — Replaced by complete capture and sinks
 
-Introduce a small immutable/detached event envelope and adapters for existing
-retained provenance, recovery, observation and finding transitions. Migrate one
-producer family at a time. Keep ledger facts and dispatch ownership where they
-are; event consumers cannot execute, authorize, close findings or credit ranges.
+Follow [F04](followup/PLAN.md#f04--implement-raw-capture-complete-events-and-supervised-sinks),
+[F05](followup/PLAN.md#f05--replace-the-cli-and-implement-the-four-presentation-contracts)
+and FG01–FG07. The former retained-provenance-only projection, old mode names,
+partial log-level equivalences and ring eviction as successful full-debug output
+are superseded.
 
-Cover the four actual terminal modes (`readable`, `normal`, `native`, `debug`),
-independent selected-log levels, logging off and optional export. Required
-warnings/decisions appear at every level; full debug includes reason, source,
-budget and control identity even with logging off. Native bodies appear once.
-Selected-log/terminal failure and optional-export delivery failure retain their
-different policies.
+Publish raw command bytes before transformation, including cleanup drains, and
+all application event families from their owners. Complete human verbose and
+machine JSONL debug share event coverage. Each event/body appears once per sink.
+No intentional total complete-log cap; bound memory/parsers/queues instead.
+Supervise logs and all display streams. Preserve custody, explicit incomplete
+capture and independent canonical evidence after projection failure.
 
-Add bounded ring retention, visible eviction/coalescing counts, first/last
-sequence and sink retirement. Test backpressure, serialization failure, broken
-terminal, failed selected log and full export destinations without recursive
-failure storms or worker release. Preserve canonical assessment after a purely
-post-completion projection failure.
-
-**Commits:** envelope/sink contracts; provenance/finding producers; recovery and
-control producers; mode projections/omission accounting; failure integration.
+The wizard/CLI and concise/normal/verbose/debug contracts, log default transition
+and breaking migrations are implementation work, not merely later help edits.
 
 ### RC3-WP-07 — Complete operation/backend and typed-observation contracts
 
@@ -245,37 +244,23 @@ fixture inconvenient.
 
 **Done when:** each retained compatibility path has an owner/reason/test; deleted
 paths have no production consumers; fixture reuse no longer relies on importing
-an unrelated test case; screenshots still run the actual generated runtime.
+an unrelated test case; screenshots run the actual selected candidate artifact.
 
 ## 4. Tranche C: decomposition and qualification
 
-### RC3-WP-10 — Prove modular authoring and deterministic deployment
+### RC3-WP-10 — Replaced by ordinary package authoring and deployment
 
-Write the small bundling ADR/proof first. Its accepted input syntax, import rules,
-symbol collision handling, source map and artifact receipt must be explicit.
-Use normal development modules and a closed build manifest; reject unsupported
-forms rather than inventing a general dynamic loader. Keep source and artifact
-interfaces contract-equivalent, including import-time default/decorator behavior.
+Follow [FD10](followup/DECISIONS.md#1-decisions-and-precedence) and
+[F06](followup/PLAN.md#f06--finish-ordinary-modules-reproducible-packaging-and-installation).
+The former custom flattening compiler, generated-name/import restrictions,
+source-map gate and monolith fallback are superseded.
 
-Extract low-coupling pure definitions/decoders first, then planning/evidence,
-then already-separated stateful boundaries, and the composition root last.
-Run the relevant tests against both authoring modules and the generated file.
-Rebuild in independent directories; require identical bytes and a clean generated
-diff. Execute the extracted artifact under actual supported interpreters without
-the source tree. Update development instructions to identify the authoritative
-authoring files and prohibit hand-editing generated output.
-
-Update the suite recorder, release assembler, publisher and package allowlist to
-cover every authored module, manifest, source map and generator. Current consumers
-do not automatically inventory a new `src/` tree or root build manifest. Require
-changed/missing authored inputs to invalidate build and release evidence. State
-which source inputs ship in the complete source ZIP and verify that inventory;
-the supported standalone runtime must still execute without those files.
-
-**Fallback:** if bundling proof fails, retain coherent components in the current
-single file and record ADR-02 as deferred. This is incomplete decomposition,
-not a reason to discard already validated correctness improvements. No release
-may falsely claim the modular-authoring gate passed.
+Keep coherent ownership extraction, dependency direction and independent
+source/artifact equivalence. Prove actual ordinary-package and selected `.pyz`
+execution, portable worker relaunch, deterministic metadata/bytes, full authored
+input provenance and installer migration. If `.pyz` is unsuitable, ordinary
+package deployment remains the preferred fallback. No gate may claim portability
+without executing on its named host/interpreter.
 
 ### RC3-WP-11 — Rebuild documentation and actual operator evidence
 
@@ -364,7 +349,8 @@ delivery an execution authority, needs unapproved physical media, or cannot
 distinguish test-double behavior from the real artifact. A measured improvement
 in one subsystem does not compensate for a failed correctness gate elsewhere.
 
-The immediate implementation action after this review is **RC3-WP-01**: land the
+The historical implementation action after this first review was **RC3-WP-01**;
+the current entry is follow-up **F00/F01**. Retained defect detail: land the
 small scalar-validation, finalization and parser-scaling regressions with their
 positive controls, then implement their bounded fixes in WP-02/03/04. Decomposition
 follows those contracts; it does not precede understanding them.

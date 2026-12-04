@@ -1,5 +1,10 @@
 # RC3 review recovery checkpoint
 
+**Later owner direction:** the completed [follow-up report/design/plan](followup/README.md)
+supersedes conflicting output, CLI, runtime/deployment and platform proposals here.
+Start from [its handoff](followup/HANDOFF.md) and F00/F01. This first review’s
+findings and measured receipts remain RC2 evidence; they do not certify a port.
+
 Updated 5 December 2026 (AEDT). Status: **review, report, design, implementation
 plan and independent documentation validation complete**. RC3 implementation has
 not started. The runtime remains the published RC2 bytes.
@@ -117,9 +122,9 @@ remains attached to RC2. Physical/operator G5 remains unperformed; no software
 review can close it. The final containing commit is synchronized and checked
 against the remote tree as part of handoff; use actual refs to recover its SHA.
 
-The next implementation action is **RC3-WP-01**: focused scalar-validation,
-finalization and parser-scaling
-regressions with valid controls, followed by bounded WP-02/03/04 fixes. Do not
+The current implementation entry is **follow-up F00/F01**. The earlier WP-01
+scalar-validation, finalization and parser-scaling regressions with controls
+remain part of that work, followed by the mapped correctness fixes. Do not
 begin with an all-at-once module move or treat proposed performance limits as
 already measured candidate guarantees. A passing documentation check does not
 establish RC3 release readiness; follow the declared implementation/qualification

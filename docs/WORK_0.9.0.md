@@ -8,11 +8,15 @@ The owner now authorizes necessary breaking changes and requests a second report
 and plan covering a four-mode output proposal, complete independent human/machine
 logs, CLI/interface redesign, other Linux distributions, mandatory Windows 10
 support as a target, desirable Windows 7, Intel macOS and BSD feasibility. Read
-[the follow-up entry point](0.9.0/rc3/followup/README.md). This turn is research,
-design and a committed fresh-chat handoff; no runtime port or refactor has begun.
-The final follow-up decision deltas supersede affected first-review proposals,
-while the original source-bound evidence remains unchanged. Do not start from an
-older work-package order without reading the follow-up integration.
+[the follow-up entry point](0.9.0/rc3/followup/README.md),
+[decisions](0.9.0/rc3/followup/DECISIONS.md),
+[active plan](0.9.0/rc3/followup/PLAN.md) and
+[fresh-chat handoff](0.9.0/rc3/followup/HANDOFF.md). Report/design/plan integration
+is complete; final documentation/source checks are pending in this checkpoint.
+No runtime port or refactor has begun. The follow-up supersedes old output names,
+retention/build assumptions and ordering, while original measured evidence stays
+unchanged. The next development action is **F00/F01**: new contract/proof decisions
+and independent regressions for reproduced defects, then the mapped implementation.
 
 ## Completed first RC3 architecture review — 5 December 2026
 
@@ -28,7 +32,7 @@ packages and explicit validation gates, with reproduced synthetic measurements.
 RC3 runtime changes are proposed, not implemented; the runtime remains RC2.
 Independent final documentation/source/receipt validation passed after two
 specific citation/dispatch-contract corrections. The next implementation action
-is RC3-WP-01 regressions and bounded repairs. The RC2 publication record below
+was RC3-WP-01; the active follow-up now starts F00/F01. The RC2 publication record below
 remains the immutable delivered baseline.
 
 ## Current RC2 publication checkpoint — 4 December 2026

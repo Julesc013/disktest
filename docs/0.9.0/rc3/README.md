@@ -1,5 +1,10 @@
 # DiskTest RC3 architecture review and implementation design
 
+**Later owner direction:** the completed [follow-up report/design/plan](followup/README.md)
+supersedes conflicting output, CLI, runtime/deployment and platform proposals here.
+Start from [its handoff](followup/HANDOFF.md) and F00/F01. This first review’s
+findings and measured receipts remain RC2 evidence; they do not certify a port.
+
 Started 5 December 2026 (AEDT), at the owner's request for a comprehensive code
 review and a concrete refactoring, decomposition, optimisation, hardening and
 maintenance plan.
@@ -66,9 +71,9 @@ was not rerun for a documentation-only review. No RC3 release is asserted.
 4. A consolidated design, ordered implementation packages, regression gates and
    release criteria that preserve the published RC2 reference.
 
-The current deployment contract remains a single Python 3.8-compatible runtime
-using the standard library. The design will evaluate modular authored source
-and a deterministic single-file artifact against that contract. Policy data must
+The audited RC2 deployment is a single Python 3.8-compatible runtime using the
+standard library. The follow-up reopens that contract and recommends ordinary
+modules plus a proven package/optional `.pyz`; see FD09/FD10. Policy data must
 not become arbitrary executable actions or a second execution authority.
 
 Published RC2 assets, stable 0.8.5 and the independent Adaptive LSBLK product

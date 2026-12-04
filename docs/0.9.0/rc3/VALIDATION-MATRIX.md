@@ -1,5 +1,10 @@
 # RC3 validation matrix and release gates
 
+**Follow-up integration:** [PLAN.md §3](followup/PLAN.md#3-acceptance-additions-and-replacements)
+adds FG01–FG14 and replaces conflicting output/build/resource assumptions.
+Use its [work-package crosswalk](followup/PLAN.md#4-crosswalk-to-all-original-packages);
+original package numbers below identify historical owners, not current ordering.
+
 Status: **proposed acceptance contract**, 5 December 2026 AEDT. Existing audit
 results are listed in [REPORT.md](REPORT.md); this matrix does not claim an RC3
 implementation has passed. The work-package owners and sequencing are in
@@ -37,11 +42,11 @@ the implementation under test to generate its own expected result.
 | V06: recovery accounting | Auto/Ask/Stop and exhausted route/shared limits; pre-dispatch refusal; before-launch guard failure; output failure after dispatch; failed spawn; post-launch error; nested safety observation; equivalent syntax cycle; cross-invocation route forgery | 08, 09 |
 | V07: control and custody | Repeated Ctrl+C, queued/pasted input, fresh prompt generation, declined quit, late signal during resume, latched stop precedence, terminal EOF, observer timeout, changed target/session, actual worker/custody settlement and exactly-one terminal accounting | 03, 08 |
 | V08: internal faults and finalizers | Inject before launch, during supervision, after terminal evidence, during assessment, at each close/checkpoint/summary and during rendering; preserve original/secondary causes; no ordinary optional investigation after an unclassified internal defect; independent eligible finalizers attempted; no numeric-FD retry after ambiguous close | 03 |
-| V09: diagnostic event completeness | Compare actual retained transitions with event identities for normal/recovery/refusal/fault runs; immutable payload snapshots; later attribution is a linked event; sequence/gap/eviction/coalescing counts correct; no event grants authority | 06 |
-| V10: modes and delivery failures | Four terminal modes × supported independent log levels plus logging off, report on/off, redirected/PTY, narrow/plain/Unicode, success/fault/recovery; required warnings/choices/results retained; no duplicated native body; broken terminal/selected log/optional export retain distinct policies | 06, 11 |
+| V09: complete events and bytes | Follow-up FG01–FG05: compare independently generated original observations/bytes, including cleanup drains, against immutable event/chunk identities; complete-sink parity and exact offsets/counts/digests; bounded UI caches separate from full history; no event grants authority | F04 |
+| V10: modes and delivery failures | Follow-up FG03–FG07: concise/normal/verbose/debug; independent verbose/debug complete logs and logging off; strict machine stdout and separate human channel; slow/full/broken stdout/stderr/logs; early/late capture; no duplicate bodies; required-stop versus optional-detach | F04, F05 |
 | V11: completed fact versus projection | Inject serialization/write failure after a validated terminal/ledger transition: canonical coverage, finding closure and drive assessment unchanged; delivery/internal-session failure explicit; affected sink's future-work policy still applies | 03, 06 |
 | V12: compatibility | Known RC2/RC1/0.8.5 schema/semantics decisions; unknown future version rejects; no prior authority/offsets/budgets; retained native fallbacks/legacy lock contention; removed adapter has no production consumer | 09 |
-| V13: source/build equivalence | Module and generated-artifact contracts agree, including exceptions/defaults/import behavior; duplicate names/import cycles/unsupported internal imports reject; source map truthful; independent rebuilds identical; artifact executes without source tree | 10 |
+| V13: source/build equivalence | Follow-up FG08: ordinary modules/package/selected `.pyz` have equivalent contracts; portable worker relaunch; actual supported interpreters; deterministic bytes and complete authored-input provenance; extracted artifact executes with declared dependencies | F00, F03, F06 |
 | V14: package and installation | Actual builder→extractor→verifier with nested checksum name, extra/missing/tampered files, mode/link/path/duplicate failures; immutable Git bytes; malformed batch output and interrupted archive writes preserve prior artifact; extracted installer/runtime smoke checks | 02, 04, 12 |
 | V15: fixture independence | Current helpers in explicit support modules; fixed-seed test-order permutations and isolated-process controls; globals restored; historical capture profile pinned; selected guard-removal mutations are caught by independent synthetic assertions | 09 |
 | V16: operator output | Real emitted prompt/menu order, full choice set, bracketed default, no duplicated option recital; all verbosity/step/failure screens; current source-bound PTY buffers and regenerated images manually inspected and automatically verified | 11 |
@@ -73,7 +78,7 @@ silently move a limit after seeing a failed result.
 | P02: wrapping work | Proposed counted-work bound ≤8 × (input characters + emitted indentation characters) +64 setup visits for the 4–64 KiB corpus and widths 1–160; review the fixed coefficients against the actual algorithm before adoption; ≤2.5× doubling is only a supplementary scaling smoke check | Preserve ordered text under documented whitespace rules, Unicode cells, wide-glyph overflow, indentation and exact-command exceptions; no timing-only pass |
 | P03: supervisor response | On named reference workers, provisional guard-dispatch p99 ≤50 ms and maximum ≤100 ms across at least 100 measured opportunities during full-size stdout/stderr parsing and control requests | Report raw gaps, workload and scheduling context; not a universal OS/cancellation guarantee; never release unresolved custody to meet a latency target |
 | P04: process baseline | At least 10 alternating RC2/RC3 samples per case/interpreter plus declared warm-ups; review trigger when median wall time worsens by both >15% and >25 ms, or median peak RSS by both >10% and >8 MiB | Separate startup compilation, steady processing, native I/O waits and output volume; unavailable measurements remain unavailable |
-| P05: long invocation | 10/100/1,000 controlled observations and repeated progress/finding updates; report retained raw bytes, record/event counts, CPU per added record and peak RSS; enforce declared total budgets and their exhaustion behavior | No claim of a current unbounded leak; determine the actual bound and fail explicitly before losing required proof; no hidden disk spooling |
+| P05: long invocation | Follow-up FG01–FG05: increasing original observations and growing complete journal; enforce named RAM/queue/parser/UI budgets, never intentional total-history truncation; truthful sink failure and completeness | Record byte/event counts, CPU, peak RSS, throughput and control latency; no hidden spool when logging is off |
 | P06: package build | 100/1,000/10,000 fixture files; bounded batch reads, process count, elapsed time and peak RSS; identical archive bytes for the same source | Tooling opportunity; fault/atomicity correctness is mandatory even if faster |
 
 Include adversarial bounded document shapes: many tiny keys/objects/array
@@ -108,7 +113,7 @@ new, validated schema/contract rather than reinterpreting old data.
 | --- | --- | --- |
 | Static/contract and focused synthetic tests | Schema completeness, logic, bounds, known fault handling and independent property assertions | Actual OS/device behavior not exercised |
 | Controlled native process / disposable regular file | Tested process custody, pipe/signal/native-tool interaction and file effects on that host | Physical media, firmware, controller, sector/persistence behavior |
-| Actual Python 3.8/3.12/3.15 matrix and full CLI suite | Supported interpreter/runtime and declared scenario contracts on exact candidate source | Unexercised hosts, hardware and operator usability |
+| Actual selected-interpreter/OS matrix and full CLI suite | F00/FD09 defines supported runtimes and any explicit legacy lane; FG08–FG13 require exact candidate execution | Unexercised hosts/hardware are not qualified by fixtures or import success |
 | PTY/buffer/image/operator review | Actual emitted UI, control sequences and reviewed presentation of the tested cases | Unassisted physical operator qualification unless performed separately |
 | Rebuilt extracted package and public download | Exact source/artifact/manifest/tag/asset identity, install smoke behavior, publication integrity | Drive acceptance or missing earlier qualification |
 | Named physical/operator G5 | Only the explicitly performed device/controller/operator procedures | Untested hardware combinations or universal guarantees |
@@ -117,10 +122,10 @@ RC3 publication requires resolved P1 findings, completed contract work in the
 declared scope, no failed/skipped required release gate, current version/migration
 semantics, current captures and exact-source reproducibility. P2 opportunities
 must have a recorded disposition and evidence; a measured optimization that is
-not beneficial can be rejected. Conditional modular authoring requires either
-its successful gate or an explicitly documented ADR-02 deferral, which must not
-be described as completed decomposition. The complete requested overhaul remains
-unfinished if its declared architectural work is deferred.
+not beneficial can be rejected. Follow-up F06/FG08 replaces the old custom-build
+ADR-02 gate with ordinary modules and proven package/selected `.pyz` deployment.
+The complete requested overhaul remains unfinished if its declared architectural
+or required native-platform work is deferred. Unperformed qualification stays open.
 
 The candidate publisher must continue distinguishing prerelease publication
 from stable promotion. Existing physical/operator G5 remains open until actual

@@ -81,14 +81,34 @@ separate LTSC lifecycles. Exact edition and any applicable extended-servicing
 status therefore belong in the qualification record; that lifecycle fact does
 not cancel the requested Windows 10 compatibility target. [Windows lifecycle][win-lifecycle]
 
-For Windows 7, first investigate a pinned Python 3.8/toolchain lane limited to
-portable CLI, report reading and inventory. A broader lane requires actual
-Windows 7 process-custody, handle/driver and console evidence. If that cannot be
-maintained, record Windows 7 as unsupported for live qualification and provide a
-clear compatible-host route. Do not silently substitute Wine, WSL or Linux VM
-execution for native Windows evidence. No separate fork of the whole application
-is justified at this stage; isolate any retained compatibility within the backend
-and its tested support profile.
+Windows 7 cannot be made compatible with a modern shared core merely by selecting
+a Python 3.8 backend. Every module imported by that entrypoint must parse on
+Python 3.8, use compatible standard-library APIs and load compatible dependencies.
+This includes CLI, models, policy, renderers and module initialization. Conditional
+OS imports do not repair unsupported syntax in a shared module.
+
+Resolve a short Windows 7 decision gate before raising the project baseline.
+The central recommendation is one modern shared core targeting Python 3.11 or
+newer, conditional on the actual workshop baseline and this explicit legacy
+decision. The available choices are:
+
+1. **Retain a Python 3.8-compatible shared core.** Test every shared imported
+   module and dependency under that interpreter, while using supported modern
+   interpreters on primary hosts. Any native Windows 7 operation still needs
+   separate process-custody, handle/driver, console and hardware qualification.
+2. **Define a bounded legacy report-reader/launcher artifact.** This is a separate,
+   explicitly limited product scope with its own compatible imports and schema
+   tests. It cannot import the modern core, grant disk-operation authority or make
+   the modern runtime execute on Windows 7. Report viewing or directing the user
+   to a compatible host is not native Windows 7 disk-testing support.
+3. **Defer Windows 7.** Record its unsupported status and a compatible-host route;
+   proceed with the single modern core without maintaining a second application
+   fork or compatibility branches that no declared product actually uses.
+
+The central decisions document should select and record the disposition before
+implementation. Do not silently substitute Wine, WSL or Linux VM execution for
+native Windows evidence. Backend isolation remains useful for OS mechanisms; it
+does not isolate the interpreter requirements of shared code.
 
 Native tool availability is encouraging but not sufficient. fio documents
 Windows 7/Server 2008 R2 as its minimum and provides Windows-specific I/O behavior;

@@ -1,0 +1,63 @@
+name: DiskTest candidate
+
+on:
+  push:
+    branches: ['release/disktest-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: disktest-candidate-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: startsWith(github.ref, 'refs/heads/release/disktest-')
+    uses: ./.github/workflows/ci.yml
+  publish:
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Rebuild exact candidate and bind all qualification receipts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          python -B tools/build_release.py --output-dir dist
+          for version in 3.8 3.12 3.15; do
+            gh run download "$GITHUB_RUN_ID" --name "validation-$version" --dir "$RUNNER_TEMP/validation-$version"
+          done
+          version=$(python -I -B disktest.py --version | cut -d ' ' -f 2)
+          python -B tools/assemble_validation.py \
+            --evidence-root "$RUNNER_TEMP" --python 3.8 --python 3.12 --python 3.15 \
+            --archive "dist/DiskTest-${version}-python.zip" --commit "$GITHUB_SHA" \
+            --workflow-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            --output dist/VALIDATION.json
+          (cd dist && sha256sum VALIDATION.json >> SHA256SUMS)
+          python -B tools/publish_release.py --repo "$GH_REPO" --directory dist \
+            --commit "$GITHUB_SHA" --notes "docs/RELEASE_${version}.md" \
+            --source-branch "$GITHUB_REF_NAME" --prerelease --publish \
+            --report-json evidence/candidate-publication.json
+      - name: Retain exact candidate publication receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: candidate-publication
+          path: evidence/candidate-publication.json
+          retention-days: 30
+          if-no-files-found: ignore

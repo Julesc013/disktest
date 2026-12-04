@@ -613,6 +613,29 @@ class ResultProjectionTests(unittest.TestCase):
         self.assertEqual(text.count('Why:'), 1)
         self.assertNotIn('\x1b[2J', text)
 
+    def test_readable_details_do_not_create_temperature_samples_or_more_evidence(self):
+        from test_workflow import execution
+        from test_display_05 import MemoryLog
+        exe, _, _ = execution()
+        exe.ui.output = 'readable'
+        exe.ui.log = MemoryLog()
+        exe.ui.log.active = False
+        exe.outcome.final_health = {'temperature': 35}
+        exe.outcome.temperature_samples = 2
+        before = copy.deepcopy(exe.outcome)
+        exe.summary()
+        compact = exe.ui.stream.getvalue()
+        self.assertNotIn('Completed work', compact)
+        self.assertIn('Completed work', ''.join(value for _, value in exe.ui.log.rows))
+        self.assertIn('Coverage:', compact)
+        self.assertIn('Still required:', compact)
+        exe.ui.stream.seek(0); exe.ui.stream.truncate(0)
+        exe.summary(details=True)
+        self.assertIn('Completed work', exe.ui.stream.getvalue())
+        self.assertEqual(exe.outcome.temperature_samples, before.temperature_samples)
+        self.assertEqual(exe.outcome.coverage, before.coverage)
+        self.assertEqual(exe.outcome.findings, before.findings)
+
     def test_sample_aggregate_progress_is_provisional_not_coverage_credit(self):
         argv = ['fio', '--rw=write', '--size=4096', '--verify=crc32c', '--do_verify=1']
         label = dc.transfer_work_label(argv)

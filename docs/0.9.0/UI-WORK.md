@@ -167,3 +167,17 @@ The local prerequisite integration through dev@204fa46 supplies source-bound
 captured observations; integration-only merge commits are not UI deliverables.
 
 Next: optional guarded qualification file and late Save, then capture journeys.
+
+## Readable completion budget and repeatable Details
+
+Readable mode now emits the initial factual result, compact stage/evidence notes
+and final Result/Next footer. The complete existing summary is retained in an
+enabled log and remains visible in normal/native modes or explicit Details. This
+uses the selected detail level to remove duplicated completion material; it does
+not hide commands, credited coverage or a missing requirement. Final temperature
+accounting moved to the actual post-health observation, so displaying Details
+again cannot create another temperature sample.
+
+Validation: 41 UI and 19 transcript regression methods pass. The actual
+nvme-4kn readable/short CLI fixture emits 247 lines, below its existing 300-line
+budget, with exact fio argv and the expected PASS/coverage. No threshold changed.

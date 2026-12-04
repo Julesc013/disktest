@@ -12451,6 +12451,7 @@ class Execution:
         if any(x in issues for x in ("historical threshold failure", "historical error records", "self-test failure records")):
             self.outcome.warnings.append("SMART history requires interpretation: " + "; ".join(issues))
         self.outcome.final_health = final
+        self.observe_temperatures([final.get("temperature")])
         self.present_smart(obj, "Final SMART / health evidence")
         failures, warnings = compare_health(self.baseline, final)
         self.outcome.failures += failures
@@ -13120,13 +13121,12 @@ class Execution:
             if followup.interrupted or followup.timed_out or getattr(followup, "skipped", False):
                 return
 
-    def summary(self):
+    def summary(self, details=False):
         out = self.outcome
         assessment = outcome_assessment(out)
         role = "success" if assessment.disposition == "pass" else "danger" if assessment.disposition in ("fail-drive", "stopped-unsafe", "failure") else "warning"
         out.paused_seconds = getattr(self.runner, "paused_seconds", 0.0)
         out.command_seconds = getattr(self.runner, "command_seconds", 0.0)
-        self.observe_temperatures([out.final_health.get("temperature")])
         result, reason, next_action = result_guidance(self.device, self.base_config, self.policy, out,
                                                      getattr(self, "last_result", None))
         activity = result_activity(out, self.runner, getattr(self, "last_result", None))
@@ -13144,6 +13144,25 @@ class Execution:
             facts += (("Firmware", activity["firmware"]),)
         self.ui.result(result, reason, next_action, verdict=assessment.verdict, role=role,
                        target="%s | %s" % (self.device.path, self.device.serial or self.device.wwn or "unverified"), facts=facts)
+        if self.ui.output in ("readable", "compact") and not details:
+            # Keep the full existing summary in any selected log. The compact
+            # screen leads with the same assessment and retains exact facts.
+            with self.ui.inspection():
+                self._summary_details(assessment)
+            self.ui.field("Stages", "%s completed / %s planned; elapsed %.1fs" %
+                          (len([key for key in out.completed if ":" not in key]), len(self.plan), time.monotonic() - self.started))
+            log = getattr(self.ui, "log", None)
+            self.ui.field("Evidence", "Selected log; final synchronization pending: " + log.path
+                          if log is not None and log.active else "File logging off; retained structured evidence can be saved explicitly")
+            self.ui.text("Details: use --output normal/native, or Details after an interactive run.", role="secondary")
+            self.ui.text("Logical-address coverage does not certify future reliability, inaccessible media or sanitization.", role="secondary")
+        else:
+            self._summary_details(assessment)
+        self.ui.result_footer(result, next_action, role=role)
+
+    def _summary_details(self, assessment):
+        """Render retained facts without creating observations or changing credit."""
+        out = self.outcome
         self.ui.section("Completed work")
         self.ui.field("Device", self.device.path + (" | SYNTHETIC SIMULATION" if self.runner.simulated else ""))
         self.ui.field("Identity", "%s | %s" % (self.device.model, self.device.serial or self.device.wwn or "unverified"), role="strong")
@@ -13235,7 +13254,7 @@ class Execution:
         else:
             self.ui.field("Recovery", "Off; no saved recovery", role="secondary")
         self.ui.text("Coverage refers to exposed logical addresses. It does not certify future reliability, inaccessible media, sanitization or end-to-end protection tags.")
-        self.ui.result_footer(result, next_action, role=role)
+
 
 
 def execute(device, config, runner, probe, ui=None):

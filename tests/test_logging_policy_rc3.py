@@ -1,6 +1,10 @@
 """RC3 journal admission, preference migration and process-level capture controls."""
 import io
 import json
+import os
+import pty
+import select
+import time
 from pathlib import Path
 import subprocess
 import sys
@@ -45,6 +49,53 @@ class JournalPolicyTests(unittest.TestCase):
             silent = subprocess.run(args + ["--no-log"], cwd=root, capture_output=True, timeout=20)
             self.assertEqual(silent.returncode, 0, silent.stderr)
             self.assertEqual(set(root.iterdir()), previous)
+
+    def test_line_prompt_stays_on_control_tty_and_redirected_debug_is_strict_jsonl(self):
+        entry = Path(__file__).resolve().parents[1] / "disktest.py"
+        with tempfile.TemporaryDirectory() as directory:
+            machine = Path(directory) / "stdout.jsonl"
+            with machine.open("wb") as output:
+                pid, master = pty.fork()
+                if pid == 0:
+                    os.dup2(output.fileno(), 1)
+                    os.execv(sys.executable, [sys.executable, "-I", "-S", "-B", str(entry),
+                             "--simulate", "sata-ssd", "--interactive", "--plan-only", "--no-log",
+                             "--output", "debug", "--control-terminal", "--input-mode", "line", "--color", "never"])
+            seen, answered, status = b"", False, None
+            try:
+                deadline = time.monotonic() + 12
+                while time.monotonic() < deadline:
+                    if select.select([master], [], [], .1)[0]:
+                        try:
+                            seen += os.read(master, 65536)
+                        except OSError:
+                            break
+                    if not answered and b"Device [" in seen:
+                        os.write(master, b"\x04")
+                        answered = True
+                    child, result = os.waitpid(pid, os.WNOHANG)
+                    if child:
+                        status = result
+                        break
+            finally:
+                os.close(master)
+                if status is None:
+                    for _ in range(20):
+                        child, result = os.waitpid(pid, os.WNOHANG)
+                        if child:
+                            status = result
+                            break
+                        time.sleep(.02)
+                    if status is None:
+                        os.kill(pid, 9)
+                        _, status = os.waitpid(pid, 0)
+            self.assertTrue(answered, seen[-1500:])
+            self.assertTrue(os.WIFEXITED(status))
+            self.assertEqual(os.WEXITSTATUS(status), 130, seen[-1500:])
+            rows = [json.loads(line) for line in machine.read_text().splitlines()]
+            self.assertGreater(len(rows), 1)
+            self.assertEqual([row["sequence"] for row in rows], list(range(1, len(rows) + 1)))
+            self.assertIn("<end of input>", str(rows))
 
     def test_selected_backing_failure_withholds_admission_and_preserves_writer(self):
         ui = dc.UI(stream=io.StringIO())

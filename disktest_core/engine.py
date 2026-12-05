@@ -4524,7 +4524,11 @@ class UI:
                         if display_cells(rows[-1]) < self.width:
                             rows[-1] += " "
                         rendered_prompt = self._role(rows[-1], "section")
-                        answer = input(rendered_prompt).strip()
+                        if self.control_stream is not None:
+                            self._emit(rendered_prompt)
+                            answer = input().strip()
+                        else:
+                            answer = input(rendered_prompt).strip()
                     else:
                         with control:
                             keys = [item.key for item in control.panel.actions]

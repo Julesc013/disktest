@@ -33,7 +33,7 @@ class QuestionPTY:
             'd=importlib.util.module_from_spec(spec);sys.modules[spec.name]=d;spec.loader.exec_module(d)',
             'before=termios.tcgetattr(0)',
             'ui=d.UI("never",input_mode=%r)' % mode,
-            'def stop(sig,frame): raise KeyboardInterrupt("SIGTERM requested an orderly stop")',
+            'def stop(sig,frame): raise d.TerminationRequested("SIGTERM requested an orderly stop", sig)',
             'signal.signal(signal.SIGTERM,stop)',
             'try:',
         ] + [' '+line for line in statements.splitlines()] + [
@@ -574,10 +574,10 @@ class SupervisedKeyboardControls(unittest.TestCase):
                 delivered.append(True)
                 os.kill(os.getpid(), signal.SIGINT)
             return code
-        with mock.patch.object(dc, 'LOCAL_IO_PAUSE_REQUESTED', False), \
+        with mock.patch.object(dc, 'CONTROL_MAILBOX', dc.ControlMailbox()), \
                 mock.patch.object(dc.subprocess.Popen, 'wait', late_signal):
             result = runner.run([sys.executable, '-c', 'print("owned fixture completed")'])
-            self.assertTrue(dc.LOCAL_IO_PAUSE_REQUESTED)
+            self.assertTrue(dc.CONTROL_MAILBOX.pause_pending)
             self.assertTrue(result.pause_requested)
             self.assertEqual(result.actor_state, 'terminated')
         self.assertEqual(len(delivered), 1)

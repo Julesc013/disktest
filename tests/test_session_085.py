@@ -18,14 +18,14 @@ class SessionSignal085Tests(unittest.TestCase):
             events.append("before")
             os.kill(os.getpid(), signal.SIGINT)
             events.append("after")
-            self.assertTrue(dc.LOCAL_IO_PAUSE_REQUESTED)
+            self.assertTrue(dc.CONTROL_MAILBOX.pause_pending)
             return 0
 
         with mock.patch.object(dc.sys.stdin, "isatty", return_value=True), \
                 mock.patch.object(dc, "_main", side_effect=between_commands):
             self.assertEqual(dc.main([]), 0)
         self.assertEqual(events, ["before", "after"])
-        self.assertFalse(dc.LOCAL_IO_PAUSE_REQUESTED)
+        self.assertFalse(dc.CONTROL_MAILBOX.pause_pending)
         self.assertIs(signal.getsignal(signal.SIGINT), previous)
 
     def test_noninteractive_sigint_stops_with_reason_and_next_action(self):
@@ -64,7 +64,7 @@ class SessionSignal085Tests(unittest.TestCase):
             self.assertIn(signal.Signals(stop_signal).name, output.getvalue())
             for sig, handler in previous.items():
                 self.assertIs(signal.getsignal(sig), handler)
-            self.assertFalse(dc.LOCAL_IO_PAUSE_REQUESTED)
+            self.assertFalse(dc.CONTROL_MAILBOX.pause_pending)
 
 
 if __name__ == "__main__":

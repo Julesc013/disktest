@@ -61,7 +61,7 @@ class PendingDecisionTests(unittest.TestCase):
                 self.assertEqual(entered.call_count, 3)
 
     def test_eof_and_termination_do_not_wait_for_an_unanswerable_confirmation(self):
-        for error in (EOFError(), KeyboardInterrupt("SIGTERM requested an orderly stop")):
+        for error in (EOFError(), dc.TerminationRequested("SIGTERM requested an orderly stop", signal.SIGTERM)):
             with self.subTest(error=error):
                 ui = dc.UI("never", io.StringIO())
                 with mock.patch("builtins.input", side_effect=error) as entered, self.assertRaises(dc.SessionStopped):
@@ -69,9 +69,10 @@ class PendingDecisionTests(unittest.TestCase):
                 self.assertEqual(entered.call_count, 1)
 
     def test_queued_interrupt_is_consumed_before_the_pending_question(self):
-        with mock.patch.object(dc, "LOCAL_IO_PAUSE_REQUESTED", True):
+        with mock.patch.object(dc, "CONTROL_MAILBOX", dc.ControlMailbox()):
+            dc.CONTROL_MAILBOX.request_pause()
             value, prompts, _ = self.ask(["", "yes"])
-            self.assertFalse(dc.LOCAL_IO_PAUSE_REQUESTED)
+            self.assertFalse(dc.CONTROL_MAILBOX.pause_pending)
         self.assertEqual(value, "yes")
         self.assertTrue(prompts[0].startswith("Quit this run?"))
         self.assertTrue(prompts[1].startswith("Continue with these changes"))
@@ -102,8 +103,8 @@ class PendingDecisionTests(unittest.TestCase):
         def record(text, *args):
             writes.append(text)
             if len(writes) == 1:
-                dc.LOCAL_IO_PAUSE_REQUESTED = True
-        with mock.patch.object(dc, "LOCAL_IO_PAUSE_REQUESTED", False), \
+                dc.CONTROL_MAILBOX.request_pause()
+        with mock.patch.object(dc, "CONTROL_MAILBOX", dc.ControlMailbox()), \
                 mock.patch.object(ui, "record", side_effect=record), \
                 mock.patch("builtins.input", side_effect=["yes", "no", "yes"]) as entered:
             self.assertEqual(ui.question("Continue", "no", ("yes", "no"), quit_on_no=True), "yes")
@@ -196,7 +197,7 @@ class ConfirmedQuitPropagationTests(unittest.TestCase):
 
     def test_termination_skips_optional_investigation_without_changing_ordinary_cancellation(self):
         cases = ((dc.SessionStopped("Input ended"), "", False),
-                 (KeyboardInterrupt("SIGHUP requested an orderly stop"), "", False),
+                 (dc.TerminationRequested("SIGHUP requested an orderly stop", signal.SIGHUP), "", False),
                  (dc.Cancelled("Native command interrupted"), "SIGTERM requested an orderly stop", False),
                  (dc.Cancelled("Self-test deadline reached without proven completion"), "", True))
         for error, stop_reason, investigate_expected in cases:
@@ -366,7 +367,7 @@ class IdleWaitSignalTests(unittest.TestCase):
                 self.assertLessEqual(delays[0], 0.25)
                 runner.pause_point.assert_called_once()
                 self.assertEqual(runner.pause_point.call_args.kwargs, {"autonomous": autonomous})
-                self.assertFalse(dc.LOCAL_IO_PAUSE_REQUESTED)
+                self.assertFalse(dc.CONTROL_MAILBOX.pause_pending)
 
     def test_termination_in_each_idle_wait_never_opens_resumable_controls(self):
         for kind in ("cooling", "existing", "new-selftest"):

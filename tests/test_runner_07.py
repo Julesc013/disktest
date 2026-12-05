@@ -293,7 +293,7 @@ class InterruptPTYTests(unittest.TestCase):
         self.assertTrue(result['pause_requested']);self.assertIn('RESUME_CHECK_OK',s.text)
 
     def test_queued_log_pause_before_launch_preserves_deadline(self):
-        s=self.session(duration=.3,timeout=.6,setup='d.LOCAL_IO_PAUSE_REQUESTED=True')
+        s=self.session(duration=.3,timeout=.6,setup='d.CONTROL_MAILBOX.request_pause()')
         s.wait('Before command launch');s.drain(.8);s.answer('r');s.ready();result=s.result()
         self.assertFalse(result['timed_out']);self.assertGreater(result['pause_seconds'],.7)
 

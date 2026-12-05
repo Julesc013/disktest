@@ -141,11 +141,71 @@ class SessionStopped(Cancelled):
     """Termination or lost interactive input; only settling and finalization remain."""
 
 
+class TerminationRequested(KeyboardInterrupt):
+    """A typed termination request; its wording never determines resumability."""
+    def __init__(self, reason, signum=None):
+        super().__init__(reason)
+        self.signum = signum
+
+
+@dataclass(frozen=True)
+class ControlRequest:
+    kind: str
+    generation: int
+    reason: str = ""
+    signum: Optional[int] = None
+
+
+@dataclass
+class ControlMailbox:
+    """Single-thread invocation control; stop always takes priority over pause."""
+    generation: int = 0
+    pause_generation: int = 0
+    consumed_generation: int = 0
+    stop_request: Optional[ControlRequest] = None
+
+    @property
+    def pause_pending(self):
+        return self.stop_request is None and self.pause_generation > self.consumed_generation
+
+    def request_pause(self):
+        if self.stop_request is None:
+            self.generation += 1
+            self.pause_generation = self.generation
+
+    def request_stop(self, reason, signum=None):
+        if self.stop_request is None:
+            self.generation += 1
+            self.stop_request = ControlRequest("stop", self.generation, str(reason), signum)
+        return self.stop_request
+
+    def consume_pause(self):
+        observed = self.pause_generation
+        if self.stop_request is not None or observed <= self.consumed_generation:
+            return False
+        # A signal arriving after this snapshot receives a newer generation
+        # and remains pending, instead of being cleared with the old request.
+        self.consumed_generation = observed
+        return True
+
+    def clear_pause(self):
+        self.consume_pause()
+
+
+# The binding is the signal adapter's current invocation, restored by main().
+# Native/local-I/O supervisors retain their distinct worker-custody owners.
+CONTROL_MAILBOX = ControlMailbox()
+CONTROL_ACTIVE = False
+
+
 def _raise_if_session_stopped(runner):
     if getattr(runner, "quit_confirmed", False):
         raise OperatorQuit("Operator confirmed quit; no further native commands will run")
     if getattr(runner, "stop_reason", ""):
         raise SessionStopped(runner.stop_reason)
+    mailbox = getattr(runner, "control", CONTROL_MAILBOX)
+    if mailbox.stop_request is not None:
+        raise SessionStopped(mailbox.stop_request.reason)
 
 
 class ReviewRequired(CheckError):
@@ -1722,7 +1782,6 @@ def safe_output(text):
 # imports, CheckError, and safe_output; no third-party package is required.
 
 LOG_CATEGORIES = ("display", "native", "debug", "progress")
-LOCAL_IO_PAUSE_REQUESTED = False
 
 
 def suggested_log_name(brand, model, serial):
@@ -1829,7 +1888,7 @@ class EvidenceLog:
             self._spawn_worker()
             if pending[0] is not None:
                 if pending[0] == signal.SIGINT and sys.stdin.isatty():
-                    globals()['LOCAL_IO_PAUSE_REQUESTED'] = True
+                    CONTROL_MAILBOX.request_pause()
                 else:
                     raise SessionStopped(signal.Signals(pending[0]).name + ' requested an orderly stop while starting the audit writer')
         except BaseException:
@@ -1947,7 +2006,6 @@ class EvidenceLog:
 
     def _worker_request(self, operation, text=None):
         """Acknowledged bounded IPC; main thread observes time and interrupts."""
-        global LOCAL_IO_PAUSE_REQUESTED
         if self._worker_socket is None:
             raise CheckError("Audit worker is unavailable")
         request = {"operation": operation}
@@ -1976,7 +2034,7 @@ class EvidenceLog:
                 if pending[0] is not None:
                     signum, pending[0] = pending[0], None
                     if signum == signal.SIGINT and sys.stdin.isatty():
-                        LOCAL_IO_PAUSE_REQUESTED = True
+                        CONTROL_MAILBOX.request_pause()
                         self._io_notice("Pause requested while saving evidence; waiting for this operation, then the pause menu.")
                     else:
                         cancelled = True
@@ -4408,8 +4466,7 @@ class UI:
         panel = self.panel(label, actions if actions is not None else choices, default,
                            "no" if _quit_confirmation else escape_value or "back", show_choices, input_hint)
         while True:
-            if globals().get('LOCAL_IO_PAUSE_REQUESTED', False):
-                globals()['LOCAL_IO_PAUSE_REQUESTED'] = False
+            if CONTROL_MAILBOX.consume_pause():
                 self.text("Paused at this question. No new work has been approved.", role="warning")
                 if not _quit_confirmation and confirm_quit():
                     raise OperatorQuit("Operator confirmed quit")
@@ -4423,8 +4480,7 @@ class UI:
                 try:
                     # A pause queued during rendering must not be lost when
                     # input temporarily takes ownership of interactive Ctrl+C.
-                    if globals().get('LOCAL_IO_PAUSE_REQUESTED', False):
-                        globals()['LOCAL_IO_PAUSE_REQUESTED'] = False
+                    if CONTROL_MAILBOX.consume_pause():
                         raise KeyboardInterrupt()
                     control = self.control_input(label, panel.actions, default, panel.escape,
                                                  show_choices=show_choices, input_hint=panel.input_hint)
@@ -4460,7 +4516,7 @@ class UI:
                 self.record(plain_prompt + "<interrupted>\n")
                 # SIGTERM's orderly-stop handler supplies a reason. A normal
                 # Ctrl+C has none and opens controls without losing this input.
-                if str(exc):
+                if isinstance(exc, TerminationRequested):
                     raise SessionStopped(str(exc))
                 self.text("Still paused. No returns to the pending decision." if _quit_confirmation
                           else "Paused at this question. No new work has been approved.", role="warning")
@@ -4468,7 +4524,7 @@ class UI:
                     raise OperatorQuit("Operator confirmed quit")
                 continue
             self.record(plain_prompt + safe_text(answer) + "\n")
-            if globals().get('LOCAL_IO_PAUSE_REQUESTED', False):
+            if CONTROL_MAILBOX.pause_pending:
                 # A pause during durable prompt recording must be reviewed
                 # before the entered answer can approve or end this run.
                 continue
@@ -5186,7 +5242,7 @@ def supervised_io(label, callback, timeout=30.0, heartbeat=5.0, pass_fds=(),
             if pending[0] is not None:
                 signum, pending[0] = pending[0], None
                 if signum == signal.SIGINT and can_pause() and failure is None:
-                    globals()['LOCAL_IO_PAUSE_REQUESTED'] = True
+                    CONTROL_MAILBOX.request_pause()
                     notify_control('pause')
                     announce('pause requested; this local operation must reach its boundary first')
                 else:
@@ -5386,6 +5442,7 @@ class Runner:
         self.tick_interval = 30.0
         self.stall_seconds = 300.0
         self.state = 'quiescent'
+        self.control = CONTROL_MAILBOX if CONTROL_ACTIVE else ControlMailbox()
         self.quit_confirmed = False
         self.stop_reason = ''
         self.tool_versions = {}
@@ -5920,8 +5977,7 @@ class Runner:
             quitting = False
             while True:
                 now = time.monotonic()
-                if globals().get('LOCAL_IO_PAUSE_REQUESTED', False):
-                    globals()['LOCAL_IO_PAUSE_REQUESTED'] = False
+                if CONTROL_MAILBOX.consume_pause():
                     pending[0] = True
                 if self.tick_check and now - last_check >= self.tick_interval:
                     self.tick_check()
@@ -5959,7 +6015,7 @@ class Runner:
                     if action == 'resume':
                         if self.resume_check:
                             self.resume_check()
-                        if pending[0] or pending[1] or globals().get('LOCAL_IO_PAUSE_REQUESTED', False):
+                        if pending[0] or pending[1] or CONTROL_MAILBOX.pause_pending:
                             continue
                         self.ui.say('Resuming at the existing boundary; completed work is retained.')
                         return time.monotonic() - started
@@ -5986,7 +6042,7 @@ class Runner:
                 for signum, handler in old_handlers.items():
                     signal.signal(signum, handler)
                 if pending[0]:
-                    globals()['LOCAL_IO_PAUSE_REQUESTED'] = True
+                    CONTROL_MAILBOX.request_pause()
                 self.operation_label = old_label
                 self.ui.quiet_depth = old_quiet
                 self.state = 'quiescent'
@@ -6243,7 +6299,7 @@ class Runner:
             if action == 'resume':
                 if self.resume_check:
                     self.resume_check()  # Preserve the typed guard failure in cleanup.
-                if pause_pending or cancel_pending or globals().get('LOCAL_IO_PAUSE_REQUESTED', False):
+                if pause_pending or cancel_pending or CONTROL_MAILBOX.pause_pending:
                     self._pause_controls(quitting, control)
                     return
                 finish_pause(time.monotonic())
@@ -6354,8 +6410,7 @@ class Runner:
         try:
             for signum in (signal.SIGTERM, signal.SIGHUP):
                 signal.signal(signum, request)
-            if globals().get('LOCAL_IO_PAUSE_REQUESTED', False):
-                globals()['LOCAL_IO_PAUSE_REQUESTED'] = False
+            if CONTROL_MAILBOX.consume_pause():
                 if stdin_fd is not None:
                     pause_pending = True
                 else:
@@ -6363,8 +6418,8 @@ class Runner:
                     self.stop_reason = 'Interrupted without an interactive terminal'
             if cancel_pending:
                 raise SessionStopped(self.stop_reason or 'Stopped before command launch')
-            while pause_pending or globals().get('LOCAL_IO_PAUSE_REQUESTED', False):
-                globals()['LOCAL_IO_PAUSE_REQUESTED'] = False
+            while pause_pending or CONTROL_MAILBOX.pause_pending:
+                CONTROL_MAILBOX.clear_pause()
                 pause_pending = False
                 ever_paused = True
                 pause_seconds += self.pause_point('Before command launch')
@@ -6388,8 +6443,7 @@ class Runner:
             sel.register(proc.stderr, selectors.EVENT_READ, 'stderr')
             while True:
                 now = time.monotonic()
-                if globals().get('LOCAL_IO_PAUSE_REQUESTED', False):
-                    globals()['LOCAL_IO_PAUSE_REQUESTED'] = False
+                if CONTROL_MAILBOX.consume_pause():
                     if stdin_fd is not None:
                         pause_pending = True
                     else:
@@ -6575,7 +6629,7 @@ class Runner:
             if pause_pending:
                 # A late SIGINT after the loop's final exit decision still
                 # belongs to the pending outer boundary, not a new command.
-                globals()['LOCAL_IO_PAUSE_REQUESTED'] = True
+                CONTROL_MAILBOX.request_pause()
                 ever_paused = True
             if sel is not None:
                 try:
@@ -13190,15 +13244,14 @@ class Execution:
         deadline = time.monotonic() + max(0.0, seconds)
         while True:
             try:
-                if globals().get('LOCAL_IO_PAUSE_REQUESTED', False):
-                    globals()['LOCAL_IO_PAUSE_REQUESTED'] = False
+                if CONTROL_MAILBOX.consume_pause():
                     self.runner.pause_point(label, autonomous=autonomous)
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
                     return
                 time.sleep(min(0.25, remaining))
             except KeyboardInterrupt as exc:
-                if str(exc):
+                if isinstance(exc, TerminationRequested):
                     self.runner.stop_reason = str(exc)
                     raise  # SIGTERM/SIGHUP or noninteractive cancellation.
                 self.runner.pause_point(label, autonomous=autonomous)
@@ -14428,7 +14481,7 @@ class Execution:
             if isinstance(exc, OperatorQuit) or getattr(self.runner, "quit_confirmed", False):
                 self.outcome.diagnostic_notes.append("Quit confirmed; no additional optional investigation was started. Completed evidence is retained.")
             elif (isinstance(exc, SessionStopped) or getattr(self.runner, "stop_reason", "")
-                  or isinstance(exc, KeyboardInterrupt) and str(exc)):
+                  or isinstance(exc, TerminationRequested)):
                 self.outcome.diagnostic_notes.append("Session stop requested; no additional optional investigation was started. Completed evidence is retained.")
             else:
                 self.investigate()
@@ -16151,19 +16204,25 @@ def _main(argv=None):
 
 def main(argv=None):
     """Queue interactive pauses outside supervised work; terminate deliberately."""
+    global CONTROL_MAILBOX, CONTROL_ACTIVE
+    previous_mailbox, CONTROL_MAILBOX = CONTROL_MAILBOX, ControlMailbox()
+    previous_active, CONTROL_ACTIVE = CONTROL_ACTIVE, True
     previous = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
-    globals()['LOCAL_IO_PAUSE_REQUESTED'] = False
     def pause(signum, frame):
         # Do not unwind Python bookkeeping between completed native commands.
         # Input and native supervision temporarily install their own handlers;
         # the next safe boundary consumes this request without granting work.
         if sys.stdin.isatty():
-            globals()['LOCAL_IO_PAUSE_REQUESTED'] = True
+            CONTROL_MAILBOX.request_pause()
         else:
-            raise KeyboardInterrupt("Interrupted without an interactive terminal")
+            reason = "Interrupted without an interactive terminal"
+            CONTROL_MAILBOX.request_stop(reason, signum)
+            raise TerminationRequested(reason, signum)
     def terminate(signum, frame):
         # Cancellation must not be swallowed by diagnostic CheckError recovery.
-        raise KeyboardInterrupt(signal.Signals(signum).name + " requested an orderly stop; autonomous hardware work may still be active")
+        reason = signal.Signals(signum).name + " requested an orderly stop; autonomous hardware work may still be active"
+        CONTROL_MAILBOX.request_stop(reason, signum)
+        raise TerminationRequested(reason, signum)
     signal.signal(signal.SIGTERM, terminate)
     signal.signal(signal.SIGHUP, terminate)
     signal.signal(signal.SIGINT, pause)
@@ -16185,7 +16244,8 @@ def main(argv=None):
     finally:
         for sig, handler in previous.items():
             signal.signal(sig, handler)
-        globals()['LOCAL_IO_PAUSE_REQUESTED'] = False
+        CONTROL_MAILBOX = previous_mailbox
+        CONTROL_ACTIVE = previous_active
 
 
 if __name__ == "__main__":

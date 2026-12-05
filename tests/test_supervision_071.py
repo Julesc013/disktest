@@ -28,14 +28,14 @@ class LocalIOSupervision071(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix='disktest-io071-')
         self.root = Path(self.temp.name)
         self.notices = []
-        self.pause = dc.LOCAL_IO_PAUSE_REQUESTED
-        dc.LOCAL_IO_PAUSE_REQUESTED = False
+        self.pause = dc.CONTROL_MAILBOX
+        dc.CONTROL_MAILBOX = dc.ControlMailbox()
         self.handlers = {sig: signal.getsignal(sig) for sig in
                          (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
 
     def tearDown(self):
         self.assertEqual(self.handlers, {sig: signal.getsignal(sig) for sig in self.handlers})
-        dc.LOCAL_IO_PAUSE_REQUESTED = self.pause
+        dc.CONTROL_MAILBOX = self.pause
         self.temp.cleanup()
 
     def run_io(self, callback, **kwargs):
@@ -194,7 +194,7 @@ class LocalIOSupervision071(unittest.TestCase):
         with mock.patch.object(dc.sys.stdin, 'isatty', return_value=True):
             result = self.run_io(signal_parent)
         self.assertEqual(result, {'completed': True})
-        self.assertTrue(dc.LOCAL_IO_PAUSE_REQUESTED)
+        self.assertTrue(dc.CONTROL_MAILBOX.pause_pending)
         self.assertTrue(any('pause requested' in line for line in self.notices))
 
     def test_broken_notice_callback_still_reaps_blocked_worker(self):

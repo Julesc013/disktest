@@ -48,8 +48,8 @@ class IsolatedLog07(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix='disktest-log-worker-')
         self.root = Path(self.temp.name)
         self.logs = []
-        self.old_pause = dc.LOCAL_IO_PAUSE_REQUESTED
-        dc.LOCAL_IO_PAUSE_REQUESTED = False
+        self.old_pause = dc.CONTROL_MAILBOX
+        dc.CONTROL_MAILBOX = dc.ControlMailbox()
 
     def tearDown(self):
         for log in self.logs:
@@ -58,7 +58,7 @@ class IsolatedLog07(unittest.TestCase):
             except (dc.CheckError, OSError):
                 pass
         self.temp.cleanup()
-        dc.LOCAL_IO_PAUSE_REQUESTED = self.old_pause
+        dc.CONTROL_MAILBOX = self.old_pause
 
     def opened(self, fault=None):
         trigger = self.root / ('trigger-%s' % len(self.logs))
@@ -226,7 +226,7 @@ class IsolatedLog07(unittest.TestCase):
             with mock.patch.object(dc.sys.stdin, 'isatty', return_value=True), \
                     mock.patch.object(log, '_io_notice'):
                 log.write('complete acknowledged evidence\n')
-            self.assertTrue(dc.LOCAL_IO_PAUSE_REQUESTED)
+            self.assertTrue(dc.CONTROL_MAILBOX.pause_pending)
             self.assertFalse(log.failed)
             self.assertTrue(Path(log.path).read_bytes().endswith(b'complete acknowledged evidence\n'))
         finally:

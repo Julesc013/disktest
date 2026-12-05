@@ -21,6 +21,8 @@ Recovery preserved the core, output and packaging worktrees. The source launcher
 
 The release attachment supplies exact interpreter patch versions, per-test status, native prerequisites, host-specific skips, named image digests and paired benchmark samples. Physical and unassisted operator suitability remain open. The portable ISO userspace test does not boot the rescue ISO. No rpm/deb is shipped or claimed qualified.
 
+A supplementary run on Debian 13.7 tested the exact RC 3 runtime tree. One 2 MiB fio-shaped response produced 256 guard checks, a 2.98 ms p99 gap and a 50.44 ms maximum gap. The separately interrupted worker settled in 97.68 ms. At 2,000 synthetic commands, debug reconstructed all 10,002 events from a 14,053,277-byte journal. None created zero files. Each of the 100, 1,000 and 10,000-file fixture builds used one batch reader and eight Git processes, with identical ZIP bytes on a second build. These timings describe one host and workload. The receipt also records per-case RSS and CPU. [Raw observations](receipts/rc3-resource-checks.json) · [Reproduction program](measurements/rc3_resource_checks.py)
+
 The opening notes below record recovery history. [Candidate release](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.3) · [Amendment](amendment-02/AMENDMENT.md)
 
 ## Fixed contracts

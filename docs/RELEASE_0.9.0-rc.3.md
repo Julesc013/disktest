@@ -35,6 +35,8 @@ Saved preferences use schema 2. Older enable/detail combinations are migrated on
 
 Operation-specific settings are detached, immutable snapshots. Recovery records an owned dispatch and settlement for each attempt. The execution finalizer preserves completed evidence when cleanup, projection or synchronization fails. Incremental fio parsing handles split and concatenated replies. Provenance covers the launcher and all authored runtime modules. The release workflow independently rebuilds the source ZIP, pyz, sdist and wheel and verifies the public bytes.
 
+The supplementary [resource measurements](0.9.0/rc3/receipts/rc3-resource-checks.json) cover a full-size synthetic fio reply, interrupted worker settlement, growing complete journals and repeatable archives with up to 10,000 fixture files. The measured system and runtime hashes are in the receipt.
+
 ## Read the qualification evidence
 
 `VALIDATION.json` identifies the exact commit, interpreters, suite outcomes, synthetic CLI cases, native regular-file checks and paired performance samples. The named Linux userspace receipts identify the actual images and tested entry points. `DELIVERY_MANIFEST.json` identifies all four delivery formats. `SHA256SUMS` covers those files and both manifests. Verify the downloaded assets together with `sha256sum --check SHA256SUMS`.

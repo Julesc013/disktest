@@ -47,7 +47,7 @@ class PerformanceGateTests(unittest.TestCase):
             root = Path(directory)
             (root / "disktest.py").write_text('VERSION = "0.9.0-rc.3"\n')
             fixture = performance_tests.ProfileReceiptTests()
-            with mock.patch.object(profile, "baseline_source", return_value=("a" * 40, b'VERSION = "0.9.0-rc.2"\n')), \
+            with mock.patch.object(profile, "baseline_source", return_value=fixture.fake_baseline("0.9.0-rc.2")), \
                     mock.patch.object(profile, "measure", side_effect=fixture.fake_measure):
                 measured = profile.profile(root, repeats=10)
                 with self.assertRaisesRegex(profile.ProfileError, "requires applied"):

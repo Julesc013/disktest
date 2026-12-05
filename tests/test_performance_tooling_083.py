@@ -145,9 +145,9 @@ class ProfileBoundaryTests(unittest.TestCase):
 
 
 class ProfileReceiptTests(unittest.TestCase):
-    def fake_baseline(self):
-        files = {"disktest.py": b'VERSION = "0.8.5"\n'}
-        return {"commit": "a" * 40, "version": "0.8.5", "files": files,
+    def fake_baseline(self, version="0.8.5"):
+        files = {"disktest.py": ('VERSION = %r\n' % version).encode()}
+        return {"commit": "a" * 40, "version": version, "files": files,
                 "binding": profile.runtime_binding_from_hashes({k: profile.digest(v) for k, v in files.items()})}
 
     def fake_measure(self, argv, timeout, cwd):

@@ -168,3 +168,14 @@ Median peak resident memory fell from 74,624 KiB in each baseline case to
 bytecode). Both wall and memory gates passed. This is a controlled synthetic
 software comparison on this host, not a prediction of bench-speed or long-run
 memory bounds. The final hosted gate retains its own actual samples.
+
+The regenerated complete gallery independently verified 75 synthetic sessions,
+179 images and 555 prompts. One full local CPython 3.8.20 run next found a
+stale tuple mock in the independent performance-gate test (1,871 methods;
+one fixture error, no failures or skips, unchanged inputs). It now shares the
+baseline bundle fixture while retaining its forged/ungated-receipt assertions.
+All 20 performance tool and gate methods passed separately on actual local
+CPython 3.8.20, 3.12.16 and 3.15.2. This test-only correction does not alter
+the verified runtime, performance measurements or screenshot generator bytes.
+The candidate branch must pass from its updated exact committed source; no
+earlier failing run is counted as green.

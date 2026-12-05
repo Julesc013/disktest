@@ -41,7 +41,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from disktest_core.usage import UsageEvidence, UsageAssessment, LayoutSummary, assess_usage, summarize_layout
 from disktest_core.requests import CommandRequest, RequestError, normalize_request
-from disktest_core.events import EventStream, DISPLAY_LEVELS, LOG_LEVELS, render_event
+from disktest_core.events import EventStream, DISPLAY_LEVELS, LOG_LEVELS, render_event, default_log_level, resolve_log_level
 
 VERSION = "0.9.0-rc.2"
 MIB = 1024 ** 2
@@ -384,6 +384,9 @@ class Config:
     no_log: bool = False
     log_level: str = "debug"
     log_setup_done: bool = False
+    log_origin: str = "release default"
+    log_explicit: bool = False
+    control_terminal: bool = False
     report_path: Optional[str] = None
     tool_snapshot: Optional[Dict[str, bool]] = field(default=None, repr=False)
     advanced: bool = False
@@ -2394,7 +2397,7 @@ class EvidenceLog:
             if not allowed:
                 raise CheckError("Log directory is not confirmed separate from the current tested disk")
         except (OSError, ValueError, CheckError) as exc:
-            self._fail(str(exc), exc)
+            raise CheckError('Log and target independence could not be established: ' + str(exc)) from exc
 
     def checkpoint(self):
         """Synchronize evidence at stage boundaries rather than each chunk."""
@@ -2524,14 +2527,19 @@ def recovery_settings(config):
         config.audit_output, config.audit_output)
     values.update({name: getattr(config, name) for name in RECOVERY_BOOLEAN_SETTINGS})
     return {"values": values, "step_overrides": copy.deepcopy(config.step_overrides),
-            "step_parameters": copy.deepcopy(config.step_parameters)}
+            "step_parameters": copy.deepcopy(config.step_parameters), "log_semantics_revision": 2}
 
 
 def _validated_recovery_settings(settings, program_version=None):
     program_version = VERSION if program_version is None else program_version
     semantics = recovery_settings_semantics(program_version)
-    if not isinstance(settings, dict) or set(settings) != {"values", "step_overrides", "step_parameters"}:
+    if not isinstance(settings, dict) or set(settings) not in (
+            {"values", "step_overrides", "step_parameters"},
+            {"values", "step_overrides", "step_parameters", "log_semantics_revision"}):
         raise CheckError("Recovery settings have an unsupported shape")
+    log_revision = settings.get('log_semantics_revision', 1)
+    if type(log_revision) is not int or log_revision not in (1, 2):
+        raise CheckError('Recovery logging semantics revision is unsupported')
     values, overrides, parameters = (settings[name] for name in
                                      ("values", "step_overrides", "step_parameters"))
     legacy = semantics == "settings-085" and program_version != VERSION
@@ -2540,6 +2548,8 @@ def _validated_recovery_settings(settings, program_version=None):
         raise CheckError("Recovery contains missing, unknown or authority settings")
     parsed = {}
     for name, value in values.items():
+        if log_revision == 1 and name in ('audit_output', 'log_level'):
+            value = {'readable': 'concise', 'native': 'verbose', 'compact': 'concise', 'full': 'debug'}.get(value, value)
         if name in RECOVERY_BOOLEAN_SETTINGS:
             if type(value) is not bool:
                 raise CheckError("Recovery Boolean setting is malformed: " + name)
@@ -2658,6 +2668,10 @@ def restore_recovery_settings(config, device, record):
     if record["policy_digest"] != config.policy_digest:
         raise CheckError("Recovery policy differs from the currently loaded policy; select settings afresh")
     values, overrides, parameters = _validated_recovery_settings(record["settings"], record["program_version"])
+    # The established invocation sink is an explicit current choice. Restoring
+    # old target settings cannot silently change its projection or enablement.
+    if config.log_setup_done:
+        values['log_level'] = config.log_level
     # New invocation requirements cannot be weakened by an earlier selection.
     for name in ("full_read_required", "full_compare"):
         values[name] = bool(values[name] or getattr(config, name))
@@ -3247,12 +3261,12 @@ def log_directory_guard(parent_fd, parent_stat, device, simulated=False,
     external_keys = {"logdev", "rtdev", "journal_dev", "journal_path"}
     if any(option.split("=", 1)[0] in external_keys for option in record["options"]):
         raise CheckError("Log filesystem declares an external journal/log/realtime device; select another destination")
-    target = _log_target_backing(device, sys_root)
+    target = _log_target_backing(device, sys_root) if device is not None else set()
     backing = _log_block_backing(record["major_minor"], sys_root)
     if fs in ("ext3", "ext4"):
         backing.update(_log_ext_journal_backing(record["major_minor"], sys_root, proc_root))
-    if not target or not backing:
-        raise CheckError("Physical independence of log destination and test disk was not established")
+    if not backing or device is not None and not target:
+        raise CheckError("Physical backing of the log destination and selected disk was not established")
     if target.intersection(backing):
         raise CheckError("Log destination shares physical backing with the selected test disk; choose another disk")
     # Re-read mount association after topology inspection. An unmount/overmount
@@ -3261,7 +3275,7 @@ def log_directory_guard(parent_fd, parent_stat, device, simulated=False,
     if again != record:
         raise CheckError("Log mount changed during its safety check")
     return {"fstype": fs, "volatile": False, "backing": tuple(sorted(backing)),
-            "mount_id": record["mount_id"]}
+            "mount_id": record["mount_id"], "protected_before_target": device is None}
 
 
 def verified_log_owner(parent_stat, environ=None, euid=None, pwd_lookup=None):
@@ -5488,7 +5502,7 @@ class Runner:
             result._diagnostic_id = token
         raw = json.dumps({"stdout": result.stdout, "stderr": result.stderr}, sort_keys=True, ensure_ascii=False).encode("utf-8")
         log = getattr(self.ui, "log", None)
-        logged = bool(log and log.active and not log.failed and log.level == "debug")
+        logged = bool(log and log.active and not log.failed and log.level in ('verbose', 'debug'))
         return {"id": token, "command_id": command_id, "kind": "synthetic" if source.get("simulated") else "captured",
                 "argv": list(result.argv), "status": result.returncode,
                 "captured_start_utc": source.get("started_utc", ""),
@@ -5502,7 +5516,7 @@ class Runner:
                 "process_model": result.process_model, "elapsed_seconds": result.elapsed,
                 "paused_seconds": result.pause_seconds,
                 "raw_reference": {"sha256": hashlib.sha256(raw).hexdigest(),
-                    "retention": "debug-log-and-result" if logged else "bounded-result-only",
+                    "retention": "complete-event-log-and-result" if logged else "bounded-result-only",
                     "log_path": str(log.path) if logged else ""}}
 
     def record_observation(self, result):
@@ -11480,6 +11494,12 @@ def edit_boolean_setting(config, name, label, ui, hint="", help_text=""):
     return True
 
 
+class PreferenceSelections(dict):
+    """Validated values plus a visible semantic-migration obligation."""
+    log_choice_required = False
+    migration_notice = ''
+
+
 def read_preferences_file(filename):
     """Read opt-in presentation/performance defaults; never authority or identity.
 
@@ -11507,14 +11527,21 @@ def read_preferences_file(filename):
         document = parse_json(CommandResult(["preferences", path], 0, raw.decode("utf-8", "strict")))
     except UnicodeError as exc:
         raise CheckError("Preferences are not valid UTF-8: " + str(exc))
-    if not isinstance(document, dict) or set(document) != {"schema_version", "preferences"} or type(document["schema_version"]) is not int or document["schema_version"] != 1:
-        raise CheckError("Preferences require schema_version 1 and a preferences object")
+    if not isinstance(document, dict) or set(document) != {"schema_version", "preferences"} or type(document["schema_version"]) is not int or document["schema_version"] not in (1, 2):
+        raise CheckError("Preferences require schema_version 1 (legacy) or 2 and a preferences object")
     values = document["preferences"]
     allowed = {spec.name for spec in SETTING_SPECS if spec.persistent}
     if not isinstance(values, dict) or set(values) - allowed:
         raise CheckError("Preferences may set only display/log detail, color, progress, recovery, timing, temperature safeguards, retries and read engine/depth; identity, approval and procedure skips are never persisted")
-    parsed = {}
+    parsed = PreferenceSelections()
+    if document['schema_version'] == 1 and 'log_level' in values:
+        parsed.log_choice_required = True
+        parsed.migration_notice = ('Legacy preferences stored log detail separately from enablement. '
+            'RC3 logging defaults on; select --log-level explicitly or choose the wizard level. '
+            'Existing text debug files are never appended with JSONL.')
     for name, value in values.items():
+        if document['schema_version'] == 1 and name in ('audit_output', 'log_level'):
+            value = {'readable': 'concise', 'native': 'verbose'}.get(value, value)
         if name == "retries" and type(value) is not int:
             raise CheckError("Preference retries must be an integer from 0 through 5")
         parsed[name] = setting_value(name, value)
@@ -11721,9 +11748,9 @@ def settings_rows(config, device, ui):
             UISetting("temperature", "Temperature safeguards", temperature_setting(config), temperature_setting(config))),
         "display": (
             UISetting("audit_output", "Display detail", config.audit_output, config.audit_output),
-            UISetting("recording", "Recording", "on" if active else "off", "on: " + ui.log.path if active else "off; no file is created by browsing"),
-            UISetting("log_level", "Log detail", config.log_level, config.log_level if active else "inactive (recording off)",
-                      "Enable recording before editing its detail. Current preference: " + config.log_level if not active else "", active),
+            UISetting("recording", "Activity log", config.log_level,
+                      (config.log_level + ': ' + ui.log.path) if active else 'none; no activity file or automatic recovery companion',
+                      'One independent choice: none, concise, normal, verbose or debug. Changing an active projection creates a new segment.'),
             UISetting("progress", "Progress display", config.progress, config.progress),
             UISetting("color", "Terminal colour", config.color, config.color),
             UISetting("input_mode", "Input mode", config.input_mode, config.input_mode),
@@ -11733,33 +11760,47 @@ def settings_rows(config, device, ui):
 
 
 def enable_recording(config, device, ui, runner):
-    """Explicit late log creation, with the existing destination/target guards."""
-    if ui.log is not None and ui.log.active:
-        ui.field("Recording", ui.log.path)
-        ui.text("This target-bound file stays open until the session is finalized. Log detail can be changed separately.")
-        return
+    """Change the single log choice only at a settled, reviewable boundary."""
     if runner is None:
-        ui.text("Recording can be enabled after this target's setup review; no file was created.")
+        ui.text('Logging can be configured once a target context is available; no file was created.')
         return
-    ui.field("Target", "%s | %s | %s" % (device.path, device.model, device.serial or device.wwn or "unverified"), role="strong")
-    ui.text("Enable recording from this point. Earlier discarded native output is unavailable; the new file will say so.")
+    if runner.active is not None or getattr(runner, 'blocked_reason', ''):
+        raise CheckError('Logging cannot change while activity or custody is unresolved')
     old_log = ui.log
-    old_fields = (config.log_path, config.no_log, config.log_setup_done)
-    log = EvidenceLog(level=config.log_level)
-    ui.log = log
-    config.log_path, config.no_log, config.log_setup_done = "", False, False
     try:
-        ui.record("Recording began after setup. Earlier discarded native output is unavailable.\n")
-        configure_logging(config, device, ui, runner)
+        selected = ui.question('Log level', config.log_level, LOG_LEVELS,
+            help_text='Concise/normal are summaries; verbose/debug cover complete application events. A new segment cannot reconstruct earlier omitted history.')
+        if selected == config.log_level and ((old_log is not None and old_log.active) or selected == 'none'):
+            ui.text('Log choice unchanged.', role='secondary')
+            return
+        destination = None
+        if selected != 'none':
+            identity = log_operator_identity()
+            proposed = default_log_destination(selected, identity, ui.events.session_id + '-%06d' % ui.events.sequence)
+            destination = ui.question('New log destination', proposed,
+                hint='A new exact path is required. Back preserves the existing log and settings; earlier files remain retained.')
     except Back:
-        log.close()
-        ui.log = old_log
-        config.log_path, config.no_log, config.log_setup_done = old_fields
-        ui.text("Recording remains off; destination selection was cancelled.")
+        ui.text('Log choice unchanged.', role='secondary')
         return
-    if old_log is not None:
+    if old_log is not None and old_log.active:
+        ui.event('journal.segment_change', {'old_path': old_log.path, 'old_level': old_log.level,
+                 'new_level': selected, 'reason': 'explicit operator choice at settled boundary'})
         old_log.close()
-    print_device_card(device, ui)
+        if not old_log.closed_cleanly:
+            raise CheckError('Previous journal did not finalize; no new segment or work is permitted')
+    ui.log = None
+    if old_log is not None and old_log.path:
+        ui.text('Previous segment saved: ' + old_log.path + '. Its earlier writes and coverage remain unchanged.')
+    config.log_level, config.log_origin, config.log_explicit = selected, 'explicit settled-boundary choice', True
+    config.log_path, config.log_setup_done, config.no_log = destination, False, selected == 'none'
+    ui.log = EvidenceLog(level=selected)
+    ui.event('journal.capture_boundary', {'meaning': 'Recording begins here; earlier discarded or filtered output is unavailable'})
+    interactive = config.interactive
+    config.interactive = False  # The exact level/path were just reviewed once.
+    try:
+        configure_logging(config, device, ui, runner)
+    finally:
+        config.interactive = interactive
 
 
 def settings_group(config, device, ui, group, title, runner=None):
@@ -15358,17 +15399,18 @@ def argument_parser():
     doctor_group.add_argument("--doctor-json", action="store_true", help="Machine-readable host/tool report on stdout; no target access or installation")
     add_setting_argument(parser, "color")
     add_setting_argument(parser, "audit_output", flag="--output",
-                        help_text="normal (default): bounded native excerpts and test results, up to 100 columns; readable: summaries; native: full human reports; debug: raw JSON/repeated probes")
+                        help_text="normal (default): bounded results up to 100 columns; concise: short summary; verbose: complete human activity; debug: strict JSONL events")
     add_setting_argument(parser, "progress")
     add_setting_argument(parser, "input_mode")
     log_group = parser.add_mutually_exclusive_group()
-    log_group.add_argument("--log", dest="log_path", nargs="?", const="", default=None, metavar="PATH", help="Enable a new evidence log; optional path, otherwise BRAND_MODEL_SERIAL.log.txt")
-    log_group.add_argument("--no-log", action="store_true", help="Disable file logging without asking in the wizard")
-    add_setting_argument(parser, "log_level", help_text="Independent log detail, default debug (highest); normal and native are equivalent human-output log levels")
+    log_group.add_argument("--log", dest="log_path", nargs="?", const="", default=None, metavar="PATH", help="Choose a new private activity-log destination; defaults are protected account state storage (direct root: /var/log/disktest). No overwrite or append")
+    log_group.add_argument("--no-log", action="store_true", help="Alias for --log-level none: no activity file or automatic recovery companion")
+    add_setting_argument(parser, "log_level", help_text="none/concise/normal/verbose/debug; operational default debug in 0.9. Concise/normal are summaries; verbose/debug complete. Device-free helpers/simulations default none")
+    parser.add_argument("--control-terminal", action="store_true", help="Explicit human /dev/tty control channel for interactive --output debug; stdin must be that controlling terminal")
     parser.add_argument("--report", dest="report_path", default=None, metavar="PATH",
                         help="Opt-in final qualification JSON file after an executed procedure; new private path outside the target, never overwritten. Delivery status is separate from the drive result")
     parser.add_argument("--audit-output", dest="legacy_output", choices=("full", "compact"), default=None,
-                        help="Compatibility alias: compact=readable, full=debug")
+                        help="Compatibility alias: compact=concise, full=debug")
     parser.add_argument("--simulate", choices=tuple(SCENARIOS), default="", help="Use a synthetic in-memory backend; no real command or device access")
     parser.add_argument("--list-scenarios", action="store_true")
     parser.add_argument("--exception", dest="exception_requests", action="append", type=parse_exception_request, default=[], metavar="JSON",
@@ -15390,8 +15432,8 @@ def validate_config(config, device=None):
             validate_setting_canonical(spec.name, getattr(config, spec.name))
         except argparse.ArgumentTypeError as exc:
             raise CheckError(spec.name + ": " + str(exc)) from exc
-    if config.no_log and config.log_path is not None:
-        raise CheckError("Choose --log or --no-log, never both")
+    if (config.no_log or config.log_level == 'none') and config.log_path is not None:
+        raise CheckError("An explicit log path conflicts with log level none")
     if config.report_path is not None and (not isinstance(config.report_path, str) or not config.report_path.strip()
             or len(config.report_path) > 8192 or any(not char.isprintable() for char in config.report_path)
             or config.report_path.endswith(os.sep)):
@@ -15481,69 +15523,199 @@ def unused_log_name(path):
     raise CheckError("Too many existing log names; choose an explicit new destination")
 
 
+def log_operator_identity(environ=None, euid=None, pwd_lookup=None):
+    """Resolve a caller from account data; malformed claimed sudo identity fails."""
+    environ = os.environ if environ is None else environ
+    euid = os.geteuid() if euid is None else euid
+    lookup = pwd.getpwuid if pwd_lookup is None else pwd_lookup
+    claims = [environ.get(name, '') for name in ('SUDO_UID', 'SUDO_GID', 'SUDO_USER')]
+    if euid == 0 and any(claims):
+        uid_text, gid_text, name = claims
+        if (not isinstance(uid_text, str) or not isinstance(gid_text, str) or
+                not re.fullmatch(r'[0-9]{1,10}', uid_text) or
+                not re.fullmatch(r'[0-9]{1,10}', gid_text) or not isinstance(name, str) or not name):
+            raise CheckError('Claimed sudo operator identity is malformed; correct SUDO_UID/GID/USER or use an explicit verified invocation')
+        uid, gid = int(uid_text), int(gid_text)
+        if not 0 < uid < 2 ** 32 - 1 or not 0 < gid < 2 ** 32 - 1:
+            raise CheckError('Claimed sudo operator identity is outside the supported account range')
+        try:
+            account = lookup(uid)
+        except (KeyError, OSError, ValueError, OverflowError) as exc:
+            raise CheckError('Claimed sudo operator has no verified account') from exc
+        if (account.pw_uid, account.pw_gid, account.pw_name) != (uid, gid, name):
+            raise CheckError('Claimed sudo operator does not match the account database')
+        route = 'verified-sudo-operator'
+    else:
+        try:
+            account = lookup(euid)
+        except (KeyError, OSError, ValueError, OverflowError) as exc:
+            raise CheckError('Current account has no verified state-storage identity') from exc
+        uid, gid = account.pw_uid, account.pw_gid
+        route = 'direct-root' if euid == 0 else 'ordinary-user'
+    home = account.pw_dir
+    if not isinstance(home, str) or not os.path.isabs(home) or any(not char.isprintable() for char in home):
+        raise CheckError('Verified account home is not a valid absolute path')
+    return {'uid': uid, 'gid': gid, 'home': home, 'route': route}
+
+
+def default_log_destination(level, identity, session_id, environ=None):
+    environ = os.environ if environ is None else environ
+    if identity['route'] == 'direct-root':
+        directory = Path('/var/log/disktest')
+    else:
+        state = environ.get('XDG_STATE_HOME', '') if identity['route'] == 'ordinary-user' else ''
+        if state and (not os.path.isabs(state) or any(not c.isprintable() for c in state)):
+            raise CheckError('XDG_STATE_HOME must be an absolute path without control characters')
+        directory = (Path(state) if state else Path(identity['home']) / '.local' / 'state') / 'disktest' / 'logs'
+    extension = '.jsonl' if level == 'debug' else '.log.txt'
+    return str(directory / ('session-' + str(session_id) + extension))
+
+
+def prepare_default_log_directory(destination, identity, runner):
+    """Create only private missing parents, under the verified intended owner.
+
+    Each creation follows a positive backing proof on its held parent. Existing
+    directories are never chowned or chmodded. A supervised child drops authority
+    before creating an operator's directories; root-owned fallbacks are forbidden.
+    """
+    directory = str(Path(destination).parent)
+    def prepare():
+        if os.geteuid() == 0 and identity['uid'] != 0:
+            os.setgroups([])
+            os.setgid(identity['gid'])
+            os.setuid(identity['uid'])
+        fd = os.open('/', os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+        try:
+            for component in Path(directory).parts[1:]:
+                try:
+                    child = os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=fd)
+                except FileNotFoundError:
+                    parent = os.fstat(fd)
+                    if parent.st_uid != identity['uid']:
+                        raise CheckError('Missing log directory has no parent owned by the verified account')
+                    log_directory_guard(fd, parent, None, simulated=runner.simulated)
+                    os.mkdir(component, 0o700, dir_fd=fd)
+                    child = os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=fd)
+                os.close(fd)
+                fd = child
+            status = os.fstat(fd)
+            if status.st_uid != identity['uid'] or stat.S_IMODE(status.st_mode) & 0o077:
+                raise CheckError('Default log directory must already be private and owned by the verified account; existing permissions are not changed automatically')
+            return log_directory_guard(fd, status, None, simulated=runner.simulated)
+        finally:
+            os.close(fd)
+    return runner.local_io('Prepare private log state directory', prepare)
+
+
+def verify_log_operator_access(log, identity, runner):
+    """Verify actual account traversal/read access rather than just file UID."""
+    expected = log._file_identity
+    def verify():
+        if os.geteuid() == 0 and identity['uid'] != 0:
+            os.setgroups([])
+            os.setgid(identity['gid'])
+            os.setuid(identity['uid'])
+        fd = os.open('/', os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+        try:
+            for component in Path(log.path).parts[1:-1]:
+                child = os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=fd)
+                os.close(fd)
+                fd = child
+            file_fd = os.open(Path(log.path).name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=fd)
+            try:
+                value = os.fstat(file_fd)
+                if (value.st_dev, value.st_ino) != expected or value.st_uid != identity['uid']:
+                    raise CheckError('Operator read check did not reach the created private log')
+            finally:
+                os.close(file_fd)
+        finally:
+            os.close(fd)
+        return True
+    return runner.local_io('Verify log access for its intended account', verify)
+
+
 def configure_logging(config, device, ui, runner, diagnostic=False):
-    log = getattr(ui, "log", None)
+    """Establish one protected invocation journal before bulk target inventory."""
+    log = ui.log
     if log is None:
-        raise CheckError("Evidence logger was not initialized")
+        raise CheckError('Evidence logger was not initialized')
     if config.log_setup_done:
-        checkpoint_log(ui, device, runner)
+        if device is not None:
+            checkpoint_log(ui, device, runner)
         return
+    if config.interactive and not config.log_explicit:
+        ui.text('Activity files can include device serials and local paths. Concise/normal retain summaries; verbose/debug retain complete application events. Nothing is uploaded.')
+        config.log_level = ui.question('Log level', config.log_level, LOG_LEVELS,
+            help_text='none creates no activity file or automatic recovery companion. Logging starts before inventory; its backing is protected from target work. Display level remains independent.')
+        config.log_origin = 'interactive choice'
+        config.log_explicit = True
+    config.no_log = config.log_level == 'none'  # Read-only compatibility spelling; level owns behavior.
     log.level = config.log_level
-    enabled = config.log_path is not None and not config.no_log
-    if config.interactive and not config.no_log and config.log_path is None:
-        enabled = ui.question("Save diagnostic evidence" if diagnostic else "Save a log file", "yes" if diagnostic else "no", ("yes", "no"),
-                              help_text="Optional. The screen stays at %s detail; an enabled log defaults to debug detail, including commands and machine evidence. Choose no to save the terminal buffer yourself." % config.audit_output) == "yes"
-    if not enabled:
+    if config.log_level == 'none':
         log.discard()
         config.log_setup_done = True
-        ui.text("File logging off; no saved recovery. Save the terminal buffer if needed.", role="secondary")
+        ui.text('Activity logging: none; no automatic recovery companion. Save the terminal buffer if needed.', role='secondary')
         return
-    default_name = suggested_log_name(config.brand or suggested_brand(device), device.model, device.serial)
-    if getattr(config, "_next_log_directory", ""):
-        default_name = str(Path(config._next_log_directory) / default_name)
-    if diagnostic:
-        default_name = default_name[:-8] + ".diagnostic.log.txt" if default_name.endswith(".log.txt") else default_name + ".diagnostic.log.txt"
-    suggested = config.log_path or unused_log_name(default_name)
+    identity = log_operator_identity()
     explicit_path = bool(config.log_path)
+    suggested = config.log_path or default_log_destination(config.log_level, identity,
+                    ui.events.session_id + '-%06d' % ui.events.sequence)
+    if suggested.startswith('~/'):
+        suggested = str(Path(identity['home']) / suggested[2:])
+    suggested = os.path.abspath(suggested)
+    ui.text('A private activity journal is created before drive selection. These setup writes remain even if a later target is rejected.', role='secondary')
     while True:
-        destination = ui.question("Log destination", suggested,
-                                  hint="A new private UTF-8 file is required; existing files are never overwritten. Choose storage outside the disk being tested.") if config.interactive else suggested
-        destination = os.path.abspath(os.path.expanduser(destination))
+        destination = ui.question('Log destination', suggested,
+            hint='A new private file is required on proven storage. Existing files are never overwritten or appended.') if config.interactive else suggested
+        if destination.startswith('~/'):
+            destination = str(Path(identity['home']) / destination[2:])
+        destination = os.path.abspath(destination)
         try:
+            if not explicit_path and destination == suggested:
+                prepare_default_log_directory(destination, identity, runner)
             def inspect_parent():
                 parent = os.stat(str(Path(destination).parent), follow_symlinks=False)
-                return {'device': parent.st_dev, 'inode': parent.st_ino,
-                        'owner': verified_log_owner(parent)}
-            parent = runner.local_io("Checking the selected log directory", inspect_parent)
-            owner = tuple(parent['owner']) if parent['owner'] is not None else None
+                if parent.st_uid != identity['uid']:
+                    raise CheckError('Log parent is not owned by the verified intended account; choose an account-owned private destination')
+                return {'device': parent.st_dev, 'inode': parent.st_ino}
+            parent = runner.local_io('Checking the selected log directory', inspect_parent)
             def guard(fd, opened_parent):
                 if (opened_parent.st_dev, opened_parent.st_ino) != (parent['device'], parent['inode']):
-                    raise CheckError("Log parent directory changed during selection")
+                    raise CheckError('Log parent directory changed during selection')
                 return log_directory_guard(fd, opened_parent, device, simulated=runner.simulated)
-            log.open(destination, directory_guard=guard, owner=owner)
+            log.open(destination, directory_guard=guard, owner=(identity['uid'], identity['gid']))
+            verify_log_operator_access(log, identity, runner)
             config.log_path, config.log_setup_done = log.path, True
-            ui.field("Log", log.path)
-            ui.field("Log detail", log.level + " (independent of the display)")
-            if log.directory_observation.get("volatile"):
-                ui.say("The log is on %s memory storage. Copy it to persistent storage before shutdown; this file is not durable across reboot." % log.directory_observation["fstype"], "WARN")
+            ui.event('logging.selection', {'path': log.path, 'level': log.level, 'origin': config.log_origin,
+                     'owner_uid': identity['uid'], 'owner_gid': identity['gid'], 'owner_route': identity['route'],
+                     'operator_access_verified': True, 'backing': log.directory_observation})
+            ui.field('Log', log.path)
+            ui.field('Log level', log.level + ' (' + config.log_origin + '; independent of display)')
+            if identity['route'] == 'direct-root':
+                ui.text('This is a root-only private log. Use a deliberate privileged copy when sharing it.', role='secondary')
+            if log.directory_observation.get('volatile'):
+                ui.say('This journal is on volatile memory storage. Copy it to persistent storage before shutdown; synchronization does not provide reboot persistence.', 'WARN')
             return
         except (Cancelled, KeyboardInterrupt):
             raise
         except (CheckError, OSError, ValueError) as exc:
             if log.failed or log.active or log.prelude_truncated:
                 ui.log_failed = ui.output_failed = True
-                raise CheckError("Requested evidence log could not be established: " + str(exc)) from exc
+                raise CheckError('Requested evidence log could not be established: ' + str(exc)) from exc
             if not config.interactive:
-                # A raced automatically suggested name can be tried again;
-                # an explicitly requested path is never silently changed.
-                if not explicit_path and os.path.lexists(destination):
-                    suggested = unused_log_name(default_name)
-                    explicit_path = True  # one collision recovery, never a loop
-                    continue
-                raise CheckError(str(exc)) from exc
-            ui.say(str(exc), "WARN")
-            suggested = unused_log_name(destination) if os.path.lexists(destination) else destination
-            ui.text("Enter another destination, or Back to cancel this selection. No test has started.")
+                raise CheckError(str(exc) + '; choose an explicit proven --log PATH, --log-level none, or correct the destination') from exc
+            ui.say(str(exc), 'WARN')
+            action = ui.question('Logging setup', 'change', ('change', 'none', 'cancel'),
+                                 hint='Change chooses another exact path. None is an explicit opt-out. Cancel closes setup.')
+            if action == 'none':
+                config.log_level, config.log_origin, config.no_log = 'none', 'explicit setup opt-out', True
+                log.level = 'none'
+                log.discard()
+                config.log_path, config.log_setup_done = None, True
+                return
+            if action == 'cancel':
+                raise OperatorQuit('Operator cancelled protected journal setup')
+            suggested, explicit_path = destination, True
 
 
 def offer_session_recovery(config, device, runner, ui, explicit_path=""):
@@ -15724,7 +15896,10 @@ def doctor_report(ui, machine=False):
     if not machine:
         ui.section("DISKTEST %s - host and command capabilities" % VERSION)
         ui.text("Checking installed utilities. No target is opened and nothing is installed.")
-    report = collect_host_capabilities()
+    report = collect_host_capabilities(Runner(ui))
+    if ui.output == 'debug':
+        ui.event('doctor.report', report)
+        return 0
     if machine:
         print(json.dumps(report, indent=2, sort_keys=True))
         return 0
@@ -15771,29 +15946,13 @@ def change_target_session(config, ui, runner, probe, execution_started=False):
     if execution_started or getattr(runner, "active", None) is not None or getattr(runner, "blocked_reason", ""):
         raise CheckError("Change drive is unavailable while work or worker custody is unresolved")
     previous_log = ui.log
-    recording = bool(previous_log is not None and previous_log.active)
-    if recording:
-        ui.record("TARGET SESSION CLOSED BEFORE EXECUTION: operator selected Change drive; no qualification stage executed.\n")
-    ui.text("Closing the reviewed target session before selecting another drive.")
-    if previous_log is not None:
-        try:
-            previous_log.close()
-        except (CheckError, OSError, ValueError) as exc:
-            ui.log_failed = True
-            ui._fallback("Change drive stopped: the previous evidence file could not be finalized. No new target session was opened. Keep the partial file and restart after resolving storage.\n")
-            raise CheckError("Previous target log finalization failed: " + str(exc)) from exc
-        if previous_log.failed or (recording and not previous_log.closed_cleanly):
-            ui.log_failed = True
-            raise CheckError("Previous target evidence did not close cleanly; no new target is permitted")
+    if previous_log is not None and previous_log.active:
+        ui.event('target.closed', {'reason': 'operator selected another drive',
+                                 'qualification_started': False})
+        previous_log.checkpoint()
+    ui.text('Closing the reviewed target epoch before selecting another drive. The invocation journal remains open.')
     probe.release()
-    if recording:
-        ui.log = None
-        ui.text("Previous target log saved and synchronized: " + previous_log.path)
-    ui.log = EvidenceLog(level=config.log_level)
-    if recording:
-        config._next_log_directory = str(Path(previous_log.path).parent)
-    config.log_path = "" if recording else None
-    config.log_setup_done = False
+    ui.events.bind_target('', {'state': 'awaiting fresh selection'})
     if config.report_path:
         ui.text("The qualification-report destination is cleared for the new target; choose it again explicitly.")
     config.report_path = None
@@ -15833,16 +15992,35 @@ def _run_main(argv=None, ui=None):
     args = parser.parse_args(arguments)
     if request.helper and args.device_ref:
         parser.error("Device-free helpers do not accept a target reference")
-    if args.doctor or args.doctor_json:
-        return doctor_report(ui or UI(), machine=args.doctor_json)
-    if args.list_steps:
-        for spec in OPERATIONS:
-            print("%-12s %-11s %s | parameters: %s" % (spec.key, spec.effect, spec.title, ", ".join(spec.parameters) or "none"))
-        return 0
-    if args.list_scenarios:
-        print("Synthetic fixtures only; none execute real commands or access real devices.")
+    supplied = {argument.split('=', 1)[0] for argument in arguments if argument.startswith('--')}
+    explicit_log_level = args.log_level if '--log-level' in supplied else None
+    if args.doctor or args.doctor_json or args.list_steps or args.list_scenarios:
+        helper_ui = ui or UI()
+        helper_ui.output = args.audit_output
+        helper_config = Config(log_path=args.log_path, log_level=args.log_level, no_log=args.no_log,
+                               audit_output=args.audit_output, log_explicit=True)
+        helper_config.log_level, helper_config.log_origin = resolve_log_level(VERSION, 'doctor' if args.doctor or args.doctor_json else 'catalog',
+            explicit_level=explicit_log_level, explicit_path=args.log_path, no_log=args.no_log)
+        helper_config.no_log = helper_config.log_level == 'none'
+        if helper_ui.log is None:
+            helper_ui.log = EvidenceLog(level=helper_config.log_level)
+        if helper_config.log_level == 'none':
+            helper_ui.log.level = 'none'
+            helper_ui.log.discard()
+            helper_config.log_setup_done = True
+        else:
+            if args.doctor_json and helper_ui.output != 'debug':
+                helper_ui.stream = sys.stderr
+            configure_logging(helper_config, None, helper_ui, Runner(helper_ui))
+        if args.doctor or args.doctor_json:
+            return doctor_report(helper_ui, machine=args.doctor_json)
+        if args.list_steps:
+            for spec in OPERATIONS:
+                helper_ui.text("%-12s %-11s %s | parameters: %s" % (spec.key, spec.effect, spec.title, ", ".join(spec.parameters) or "none"))
+            return 0
+        helper_ui.text('Synthetic fixtures only; none execute real commands or access real devices.')
         for name, meaning in SCENARIOS.items():
-            print("%-24s %s" % (name, meaning))
+            helper_ui.text('%-24s %s' % (name, meaning))
         return 0
     if args.device_ref and args.device:
         parser.error("Use either the positional device or --device, not both")
@@ -15868,8 +16046,9 @@ def _run_main(argv=None, ui=None):
     if legacy is not None:
         if any(x == "--output" or x.startswith("--output=") for x in arguments):
             parser.error("Use --output or the legacy --audit-output alias, not both")
-        values["audit_output"] = "debug" if legacy == "full" else "readable"
+        values["audit_output"] = "debug" if legacy == "full" else "concise"
     config = Config(**values)
+    preferences = PreferenceSelections()
     if config.preferences_file:
         try:
             preferences, config.preferences_digest, config.preferences_file = read_preferences_file(config.preferences_file)
@@ -15884,6 +16063,21 @@ def _run_main(argv=None, ui=None):
                 verdict="PREFERENCES HOLD", role="danger")
             return 2
     config.interactive = config.interactive or request.verb == "wizard" or bool(recover_path) or config.advanced or not arguments or (not config.device and not config.simulate) or (sys.stdin.isatty() and not config.yes and not config.plan_only)
+    command_scope = getattr(config, 'command', 'wizard')
+    if config.simulate:
+        command_scope = 'simulation'
+    elif list_systems or check_policy:
+        command_scope = 'catalog' if list_systems else 'validate'
+    config.log_level, config.log_origin = resolve_log_level(VERSION, command_scope,
+        explicit_level=explicit_log_level, explicit_path=config.log_path,
+        saved_level=preferences.get('log_level'), no_log=config.no_log)
+    config.log_explicit = ('--log-level' in supplied or '--no-log' in supplied or
+                          '--log' in supplied or 'log_level' in preferences and not preferences.log_choice_required)
+    config.no_log = config.log_level == 'none'
+    if preferences.log_choice_required and not config.log_explicit and command_scope not in ('catalog', 'validate', 'doctor', 'simulation'):
+        if not config.interactive:
+            raise CheckError(preferences.migration_notice)
+        config.log_origin = 'legacy preference requires an explicit selection'
     if recover_path:
         config.yes = False  # Explicit recovery always reaches fresh Start review.
     if ui is None:
@@ -15891,6 +16085,17 @@ def _run_main(argv=None, ui=None):
     ui.color_mode, ui.output, ui.progress_mode = config.color, config.audit_output, config.progress
     ui.input_mode = config.input_mode
     ui.log.level = config.log_level
+    if config.audit_output == 'debug' and config.interactive:
+        if not config.control_terminal or not sys.stdin.isatty():
+            raise CheckError('Interactive debug JSONL requires --control-terminal and terminal stdin; otherwise use a complete noninteractive request')
+        fd = os.open('/dev/tty', os.O_WRONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        if not os.isatty(fd) or os.fstat(fd).st_rdev != os.fstat(sys.stdin.fileno()).st_rdev:
+            os.close(fd)
+            raise CheckError('The explicit control channel is not the input controlling terminal')
+        ui.control_stream = os.fdopen(fd, 'w', encoding='utf-8', buffering=1)
+        ui.stream = ui.control_stream
+    if preferences.migration_notice:
+        ui.text(preferences.migration_notice, role='warning')
     original_expected = {f.name: getattr(config, f.name) for f in dataclasses.fields(config) if f.name.startswith("expect_")}
     original_brand = config.brand
     try:
@@ -15936,6 +16141,7 @@ def _run_main(argv=None, ui=None):
         config.device = config.device or runner.device.path
     execution_started = False
     try:
+        configure_logging(config, None, ui, runner)
         while True:
             try:
                 selected = None
@@ -16138,7 +16344,8 @@ def _run_main(argv=None, ui=None):
                 raise
             except (CheckError, argparse.ArgumentTypeError) as exc:
                 _raise_if_session_stopped(runner)
-                if config.interactive and not ui.output_failed and not ui.log.failed and not ui.log.active:
+                if config.interactive and not ui.output_failed and not ui.log.failed and not execution_started and runner.active is None:
+                    ui.event('target.selection_rejected', {'reference': config.device, 'reason': str(exc)})
                     ui.say(human_error(str(exc)), "FAIL")
                     action = ui.question("Select the device again", "no", ("yes", "no"), quit_on_no=True)
                     if action == "yes":
@@ -16148,6 +16355,7 @@ def _run_main(argv=None, ui=None):
                         config.brand = original_brand
                         for name, value in original_expected.items():
                             setattr(config, name, value)
+                        runner, probe = new_target_runtime(config, ui)
                         continue
                     raise OperatorQuit("Operator confirmed quit after device selection failed: " + str(exc))
                 raise

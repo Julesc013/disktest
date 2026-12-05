@@ -136,3 +136,31 @@ def render_event(event, level):
         return '%s %s offset=%s bytes=%s %r\n' % (
             prefix, payload['stream'], payload['offset'], payload['bytes'], raw)
     return prefix + ' ' + json.dumps(payload, ensure_ascii=True, sort_keys=True) + '\n'
+
+
+def default_log_level(version):
+    """Release policy changes only an unset choice, never explicit preferences."""
+    major_minor = tuple(int(part) for part in version.split('-', 1)[0].split('.')[:2])
+    return 'debug' if major_minor < (1, 0) else 'verbose'
+
+
+def resolve_log_level(version, command='wizard', explicit_level=None, explicit_path=None,
+                      saved_level=None, no_log=False):
+    if no_log and explicit_level is not None and explicit_level != 'none':
+        raise ValueError('--no-log conflicts with an explicit non-none log level')
+    choice = 'none' if no_log else explicit_level
+    if choice is not None and choice not in LOG_LEVELS:
+        raise ValueError('Unknown explicit log level')
+    if saved_level is not None and saved_level not in LOG_LEVELS:
+        raise ValueError('Unknown saved log level')
+    if choice == 'none' and explicit_path is not None:
+        raise ValueError('An explicit log path conflicts with log level none')
+    if choice is not None:
+        return choice, 'explicit invocation'
+    if explicit_path is not None:
+        return saved_level if saved_level not in (None, 'none') else default_log_level(version), 'explicit destination'
+    if command in ('doctor', 'catalog', 'validate', 'simulation', 'help', 'version'):
+        return 'none', 'device-free helper default'
+    if saved_level is not None:
+        return saved_level, 'saved preference'
+    return default_log_level(version), 'release default'

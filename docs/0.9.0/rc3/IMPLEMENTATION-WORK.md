@@ -6,6 +6,23 @@ The owner has now authorized implementation, testing, documentation and release
 of **0.9.0-rc.3**. Amendment 02 is the active product contract. This checkpoint
 records implementation work; historical audit receipts remain unchanged.
 
+## Integrated candidate
+
+Recovery preserved the core, output and packaging worktrees. The source launcher, pyz and managed install now use the same package. Operation tool roles and dispatch come from the registered operation. Independent effect and evidence validators remain in the engine. A separate PTY regression verifies line prompting on the control terminal and parses all redirected debug events through EOF.
+
+| Original findings | Implementation and evidence |
+| --- | --- |
+| ARCH-01 / ARCH-02 / ARCH-04 | Unified scalar constraints, immutable detached operation settings, and HPE procedure wording. Covered by test_core_contracts_rc3 and policy/plan tests. |
+| ARCH-03 / ARCH-05 / ARCH-06 | Registered backend roles and executor, explicit saved-settings versions, typed usage/layout observations. The native verifier independently checks commands and source-bound coverage. |
+| CD-01 / CD-04 | Ordered event projections, reversible native bytes and explicit excerpt eviction counters. Source, logging, display and supervision fixtures exercise output failure. |
+| CD-02 / CD-03 / CD-05 / CD-06 / CD-07 | Typed internal/control errors, independent finalization, owned dispatch receipts, restored observer ports and mandatory security comparison. |
+| PERF-01 / PERF-02 / PERF-03 / PERF-04 / QA-01 | Incremental fio framing, linear wrapping, shared immutable settings per review and a fixed RC2 comparison gate. Whole-process peak RSS and elapsed time cover five specified workflows. They do not bound every possible run length or output rate. |
+| TOOL-01 / TOOL-02 / TOOL-03 / DESIGN-01 | Exact member checksum paths, batched Git reads, complete runtime-source binding and separate bootstrap, events, requests, usage and provenance modules. The storage coordinator still contains substantial legacy code. |
+
+The release attachment supplies exact interpreter patch versions, per-test status, native prerequisites, host-specific skips, named image digests and paired benchmark samples. Physical and unassisted operator suitability remain open. The portable ISO userspace test does not boot the rescue ISO. No rpm/deb is shipped or claimed qualified.
+
+The opening notes below record recovery history. [Candidate release](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.3) · [Amendment](amendment-02/AMENDMENT.md)
+
 ## Fixed contracts
 
 - Linux only through 1.0; application compatibility floor Python 3.8. Actual

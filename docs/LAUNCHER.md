@@ -1,6 +1,6 @@
 # Optional inventory launcher
 
-The runtime remains directly usable as disktest.py. The optional standard-library launcher in tools/disktest_launcher.py shows advisory inventory before a bare interactive invocation. Explicit targets, help, version, doctor output, simulations and redirected calls skip automatic listing. Everything after the launcher's `--` delimiter is passed as separate, unchanged engine arguments; the engine receives the original stdin and determines the final exit status.
+The complete source directory, portable pyz and installed command enter the common runtime. A regular bare invocation selects the journal before internal drive inventory. The optional tools/disktest_launcher.py provides separately requested advisory inventory. The engine receives the original stdin, literal arguments and final exit status.
 
 For a portable checkout, `python3 -I -S tools/disktest_launcher.py --` starts the ordinary workflow. `python3 -I -S tools/disktest_launcher.py -- --version` delegates directly to the engine. `--inventory` before the delimiter requests listing for another interactive invocation. No launcher action installs software, looks up updates or elevates privileges.
 
@@ -20,4 +20,4 @@ An already elevated launcher skips convenience inventory and requires administra
 
 ## Development status
 
-The initial launcher implementation is covered by twelve focused checks, including real detached/closed-pipe children, timeout cleanup, natural completion, argv/stdin/status preservation and privilege/refusal controls. Shell-provider adoption and real interactive cancellation need the shell/installer acceptance increment before this integration is release-qualified. See WORK_0.9.0.md for current progress; this document does not certify a physical workshop configuration.
+Launcher, installer, shell fixtures and the fresh package matrix exercise argument/stream preservation, custody, bounded timeout, cancellation and scoped activation. See the candidate validation attachment for actual interpreter and package outcomes.

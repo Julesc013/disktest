@@ -2,15 +2,13 @@
 
 Updated 5 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
-## Active RC3 implementation — 5 December 2026
+## RC 3 release checkpoint — 5 December 2026
 
-The owner has authorized the full RC3 implementation and prerelease. Continue from
-[the implementation checkpoint](0.9.0/rc3/IMPLEMENTATION-WORK.md), which records
-current contracts, parallel ownership and pending exact-source gates. Amendment 02
-remains the product specification; its original planning-only status is historical.
-No RC3 release or software qualification is claimed by this opening checkpoint.
+The recovered implementation is on dev. The runtime version authority is disktest_core/version.py. Release the immutable RC only through release/disktest-0.9.0-rc.3 and keep main and the stable 0.8.5 tag separate. The candidate workflow validates the committed tree, rebuilds four delivery formats and verifies the published downloads.
 
-## Active RC3 amendment 02 — 5 December 2026
+For recovery, inspect the dev and candidate heads, Actions jobs, the release tag and the release’s public assets. Never infer publication from a branch, tag or draft alone. [RC 3 release evidence](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.3) · [Implemented scope and residuals](rc3/IMPLEMENTATION-WORK.md) · [Operator changes](RELEASE_0.9.0-rc.3.md)
+
+## Archived RC3 amendment 02 — 5 December 2026
 
 The latest direction changes the earlier follow-up: Linux-only through 0.9/1.0;
 non-Linux ports become 2.0 investigation; log selection is

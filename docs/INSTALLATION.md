@@ -2,6 +2,17 @@
 
 The installer offers independent DiskTest and Adaptive LSBLK actions. Its default is a read-only preview. Review the selected prefix, interpreter, owned files, external provider and startup-file edits before adding `--apply`. Installation does not select a drive or approve a test.
 
+## Choose a distribution
+
+| Download | How to use it |
+| --- | --- |
+| Source ZIP | Extract the whole directory and run `python3 -I -S disktest.py --version`. It includes the installer, operator guides and offline validation inputs. |
+| Portable pyz | Run `python3 -I -S DiskTest-0.9.0-rc.3.pyz --version` without extraction. Linux and Python 3.8 or newer are required. |
+| Wheel | In an ordinary user virtual environment run `python -m pip install --no-index --no-deps disktest-0.9.0rc3-py3-none-any.whl`. The console refuses elevated use. |
+| Source distribution | The PEP 517 source package contains the dependency-free build backend. Use it to rebuild a wheel offline with a local packaging frontend. |
+
+For a workshop installation, verify the release checksums, extract the source into an administrator-controlled directory and preview the system install with `sudo /usr/bin/python3 -I -S install.py --scope system`. Repeat with `--apply` to activate it. Ordinary users default to their user scope. Root must supply a scope or explicit prefix.
+
 ## Local installation
 
 From an extracted DiskTest release or source checkout:
@@ -31,7 +42,7 @@ python3 -I -S install.py --provider /absolute/path/to/existing/lsblk-auto
 
 This records an external reference. It does not replace the provider, change its config, require a particular version, take its shell alias or acquire ownership of its files. An omitted provider option retains a previously selected external provider. `--native-inventory` deliberately selects the native fallback instead. `--no-inventory` disables automatic listing in both the executable and generated DiskTest hook; `disktest-inventory` remains the separate explicit interactive action.
 
-Bare interactive `disktest` normally lists inventory once. Argument-bearing calls and redirected input/output skip automatic inventory. Engine arguments, stdin and exit status retain their original meanings. The table is advisory: the engine independently discovers and validates a target. Listing failure can use the bounded native/sysfs fallback; cancellation or unresolved provider activity does not become permission to begin testing. Supervised providers require Linux pidfd open/signal/child-wait support and subreaper custody. If those capabilities are unavailable before any provider exists, basic in-process kernel inventory may still precede the engine. Once a provider exists, uncertain custody refuses the next route.
+Bare interactive `disktest` normally enters the engine, which chooses the activity journal before its internal target inventory. Request separate advisory inventory explicitly with `disktest-inventory`. Argument-bearing calls and redirected input/output skip automatic inventory. Engine arguments, stdin and exit status retain their original meanings. The table is advisory: the engine independently discovers and validates a target. Listing failure can use the bounded native/sysfs fallback; cancellation or unresolved provider activity does not become permission to begin testing. Supervised providers require Linux pidfd open/signal/child-wait support and subreaper custody. If those capabilities are unavailable before any provider exists, basic in-process kernel inventory may still precede the engine. Once a provider exists, uncertain custody refuses the next route.
 
 ## Install the independent companion
 
@@ -81,7 +92,7 @@ Uninstall removes only the selected product's unchanged owned files and unchange
 Offline/local input is the default. Explicit acquisition uses a product tag and exact asset, never the repository-wide latest endpoint:
 
 ```sh
-python3 -I -S install.py --download-tag v0.9.0-rc.2 --allow-prerelease --expected-sha256 SELECTED-ARCHIVE-SHA256
+python3 -I -S install.py --download-tag v0.9.0-rc.3 --allow-prerelease --expected-sha256 SELECTED-ARCHIVE-SHA256
 python3 -I -S install.py --product lsblk-auto --download-tag adaptive-lsblk-v2.0.0
 ```
 

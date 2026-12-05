@@ -4,6 +4,12 @@ Published release assets and validation receipts identify the exact delivered
 source. Historical entries describe their own revisions, not a validation of
 later changes.
 
+## 0.9.0-rc.3 — 5 December 2026
+
+- Start a protected invocation journal before drive selection. Choose none, concise, normal, verbose or debug independently of terminal detail. Retain target epochs, bounded recovery and fresh approval.
+- Introduce consistent inspect, plan, run, wizard, doctor and catalog requests, an immutable settings snapshot, incremental native-output parsing and structured byte-accurate event records.
+- Deliver the complete source ZIP, executable pyz, Python sdist and unprivileged wheel. Bind every format and every interpreter receipt to the same versioned runtime. [Release notes](docs/RELEASE_0.9.0-rc.3.md)
+
 ## 0.9.0-rc.2
 
 - Preserve reviewed RC 1 settings during the RC 2 upgrade without restoring earlier approval, coverage or recovery usage; unknown versions and schema changes remain rejected.

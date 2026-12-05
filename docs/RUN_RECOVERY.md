@@ -79,8 +79,7 @@ For the ordinary interactive workflow:
    and Start approvals before testing.
 
 Automatic discovery checks only the selected enabled log directory, for an
-interactive invocation without `--yes`. Default log filenames use the current
-working directory. It offers the newest eligible unfinished record updated
+interactive invocation without `--yes`. Default journal filenames use the verified account’s private state directory. Direct root uses /var/log/disktest. It offers the newest eligible unfinished record updated
 within 24 hours. It does not search other directories or follow links.
 
 To review a specific record, including one older than 24 hours, use an interactive

@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## RC 3 qualification
+
+The RC 3 release attachment is the exact-source record for the software suite, CLI scenarios, native regular-file checks, performance comparisons, distribution userspaces and extracted-package verification. Each environment is identified in that receipt. The native checks use disposable regular files. The named Debian workshop controller, actual drives and firmware, booted rescue media, and unassisted novice operator remain separate qualification work. [RC 3 notes](../RELEASE_0.9.0-rc.3.md) · [Release evidence](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.3)
+
 ## Published RC 2
 
 **DiskTest 0.9.0 RC 2 is published and independently verified**, from exact commit `78ca6ece36e40464babc7e9bd76958fb7a380866`. Actual CPython 3.8.18/3.12.16/3.15.2 each passed 1,778 methods, 43 CLI scenarios and 4,328 package checks with zero failures/errors/skips; release CI completed 61 native disposable-file checks. Fresh public downloads matched their checksums and an independent exact-source rebuild; fresh extracted-package and disposable installer checks passed. See [RC2 publication verification](RC2-PUBLICATION-VERIFICATION.md), [recovery state](RC2-WORK.md), the retained 172-run four-mode output audit and regenerated gallery. The RC 1 results below remain historical evidence for the immutable RC 1 release. Physical and unassisted-operator qualification remain open; stable remains 0.8.5.
@@ -10,7 +14,7 @@ Updated **4 December 2026 (AEDT)** after public-download verification. **0.9.0-r
 
 The published [VALIDATION.json](https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.1/VALIDATION.json) is the authoritative final DiskTest software record; the companion has its own [COMPANION_VALIDATION.json](https://github.com/Julesc013/disktest/releases/download/adaptive-lsblk-v2.0.0/COMPANION_VALIDATION.json). Both were downloaded, checked against their public checksums, and independently revalidated against exact source. A later documentation commit does not alter the immutable published package or transfer its qualification to modified runtime code. Historical preparation and failed receipts retain their original identities.
 
-## Current gates
+## Earlier RC qualification gates
 
 | Gate | Verified status | Continuing boundary |
 | --- | --- | --- |

@@ -4,9 +4,9 @@ DiskTest is a storage-testing tool with destructive operations. Changes must pre
 
 ## Development workflow
 
-Work from `dev`, keep commits focused, and explain the concrete problem and resulting behavior. Release changes merge into `main` after review and validation. Do not rewrite a published release tag or replace a release asset with different bytes under the same version.
+Work on dev with focused commits. Publish an RC from its exact release/disktest-VERSION branch after candidate validation. Main is the stable publication route. Preserve published tags and asset bytes.
 
-The published RC2 runtime is one Python file using the standard library. Supporting tests, fixtures, documentation, and release tools belong outside `disktest.py`. The active [RC3 amendment 02](docs/0.9.0/rc3/amendment-02/README.md) updates the earlier follow-up: Linux-only through 1.0, default-on selectable logging, coherent source/portable/installed entrypoints and a preference to retain Python 3.8 where safe/practical. Necessary breaking changes need an explicit benefit, migration and validation. Preserve current behavior until its replacement contract is deliberately documented and tested; do not silently drop compatibility or claim a distribution from an import-only result.
+The runtime lives in disktest_core. Keep the source launcher, executable pyz and managed entry on the common bootstrap. Use the authored package, installer, tests and source-identity tools together. Retain Python 3.8 coverage and record named Linux image results. [RC 3 requirements](docs/0.9.0/rc3/amendment-02/README.md)
 
 Before submitting a change:
 

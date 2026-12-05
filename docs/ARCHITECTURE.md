@@ -1,16 +1,18 @@
 # DiskTest 0.9.0 candidate architecture and maintenance guide
 
-This guide describes the implementation in [disktest.py](../disktest.py). It uses searchable class and function names rather than line numbers, so ordinary edits do not invalidate navigation. The [diagnostics guide](DIAGNOSTICS_AND_LIMITS.md) explains what the evidence can establish; this document explains where those decisions happen and how to change them safely.
+This guide describes the implementation in [disktest_core/engine.py](../disktest_core/engine.py). It uses searchable class and function names rather than line numbers, so ordinary edits do not invalidate navigation. The [diagnostics guide](DIAGNOSTICS_AND_LIMITS.md) explains what the evidence can establish; this document explains where those decisions happen and how to change them safely.
 
 ## 1. What runs and what is separate
 
-The deployed runtime is one Python 3.8+ file using the Python standard library and Linux interfaces. It invokes installed native utilities through argument vectors. It does not require the test corpus, a Python package installation, a database, a daemon, an external service, or network access for normal execution.
+The deployed runtime is an ordinary Python 3.8+ package using the Python standard library and Linux interfaces. It invokes installed native utilities through argument vectors. It does not require the test corpus, a Python package installation, a database, a daemon, an external service, or network access for normal execution.
 
-Optional JSON preferences, policy and settings-recovery files are data inputs, not executable extensions. The supplied examples and prior selections are starting points to review, not implicit permission or company approval. Test fixtures, replay tools, preview generators, rendered terminal images, and release reports remain outside the runtime. Built-in synthetic scenarios are the exception: `SimRunner`, `SimProbe`, and their scenario data are embedded so the same file can demonstrate its planner, executor, and presentation without device I/O.
+Optional JSON preferences, policy and settings-recovery files are data inputs, not executable extensions. The supplied examples and prior selections are starting points to review, not implicit permission or company approval. Test fixtures, replay tools, preview generators, rendered terminal images, and release reports remain outside the runtime. Built-in synthetic scenarios are the exception: `SimRunner`, `SimProbe`, and their scenario data are embedded so the same core can demonstrate its planner, executor, and presentation without device I/O.
 
 | File area | Purpose | Loaded during an ordinary live run? |
 | --- | --- | --- |
-| `disktest.py` | Runtime, built-in restrictions/routes, command builders, simulation backend | Yes |
+| `disktest.py` and `disktest_core/bootstrap.py` | Isolated source, portable and installed startup | Yes |
+| `disktest_core/engine.py` | Restrictions, operation implementations, simulation and native custody | Yes |
+| `disktest_core/events.py`, `usage.py` and `requests.py` | Ordered events, observed usage/layout and normalized workflow choices | Yes |
 | `tools/disktest_launcher.py` | Optional installed entry point and bounded advisory inventory | Only through that entry point; direct engine invocation remains supported |
 | `install.py` and `companions/` | Explicit staged product installation and independently frozen optional renderer | Installer only when requested; no startup installation or update |
 | An explicitly selected preferences file | Display, recovery, timing, temperature safeguards, and read-performance defaults | Only when requested |
@@ -170,7 +172,7 @@ Do not add a model to a broad success allowlist to make a failing case pass. Fix
 
 ## 8. Structural debt that remains
 
-The single-file deployment is convenient, but it is not a claim that all internal boundaries are ideal.
+The engine still contains substantial discovery and execution code. Pure event, usage, request, provenance and bootstrap owners have moved into separate modules.
 
 | Existing debt | Practical consequence | Appropriate future change |
 | --- | --- | --- |
@@ -181,7 +183,7 @@ The single-file deployment is convenient, but it is not a claim that all interna
 | Conditional procedure editors and per-operation parameters remain separate from the shared `SettingSpec` schema | Some multi-field or operation-specific changes still need explicit editor logic | Extend the shared schema only where semantics match; retain validation of effective step settings and keep authorization out of defaults |
 | Protocol parsing and recovery remain inside a large file | Native version quirks are easy to scatter | Keep exact parser fixtures and source references; extract protocol adapters when their interfaces are stable |
 | Saved settings and historical stage context are not a restart ledger | Recovery can simplify a fresh approved run but cannot reuse old coverage or resume a write offset | Any future continuation across process exit needs a separately reviewed effect/persistence proof and current-state design |
-| Built-in rule data and synthetic scenarios live beside runtime code | The file is larger and some source updates require a release | A reproducible development-module-to-single-file build could improve maintenance while retaining one-file deployment |
+| Built-in rule data and synthetic scenarios live beside runtime code | The file is larger and some source updates require a release | Further measured module extraction could improve maintenance while retaining one-file deployment |
 
 These are maintainability improvements, not reasons to weaken existing gates or rewrite tested supervision in one large change. The imported dataclasses and standard-library functions do not themselves enforce correctness; the contracts and positive/negative tests carry that responsibility.
 

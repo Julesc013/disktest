@@ -10,7 +10,7 @@ Open **Options** from Review. Its three numbered entries open short setting grou
 |---|---|
 | 1 — Test coverage | Self-tests; verified sample size; temporary partition; applicable full-read controls; final SSD discard where applicable; individual steps |
 | 2 — Run behaviour | Pause after stages; timing / deadlines; automatic investigation; temperature safeguards |
-| 3 — Display and recording | Display detail; recording; log detail; progress display; terminal colour; input mode; qualification report |
+| 3 — Display and recording | Display detail; activity log; progress display; terminal colour; input mode; qualification report |
 | A — Advanced | Individual operation selections and typed parameters |
 
 Each group's selectable numbers are generated from its currently visible rows. Follow the displayed label rather than a remembered global number. An inapplicable HDD discard row is absent, with no hidden selectable index. Required coverage shows its effective value and reason; for example, HPE's required full read cannot be disabled by an ineffective preference. Timing / deadlines and SSD full-read performance open their own field menus. Nested Back or Escape returns one level; the individual-step editor also accepts the retained `done` alias. Escape at root Review remains in Review, and Escape at Quit declines quitting.
@@ -40,7 +40,7 @@ A test-setting change refreshes the plan and invalidates applicable approval; a 
 | Quit this run? | `no` | Yes quits safely; No or Enter returns to the pending decision or Resume controls. |
 | Reuse saved settings | `no` | Yes restores validated selections for a fresh procedure; No or Enter keeps current selections. Neither answer starts a test. |
 | Pause after stages | Off | When enabled, Enter resumes the already approved plan after a completed stage; no additional Yes is needed. |
-| File logging | Off / ask in wizard | No log or saved recovery without selection. Enabled logging also permits a private settings-recovery record beside the log. |
+| File logging | Debug for operational runs in 0.9 and none for helpers/simulation | None disables automatic activity and recovery files. Enabled logging also permits a private settings-recovery record beside the log. |
 | Display detail | `normal` | Bounded native evidence, compact decisions and progress; ordinary prose fits within 100 columns. Exact commands preserve their copyable arguments. |
 | File detail when logging | `debug` | Structured evidence and repeated probes retained independently of display. |
 | Color / progress | `auto` | Semantic ANSI foreground emphasis and one live progress row on supported terminals; readable plain fallback. |
@@ -88,7 +88,7 @@ Only the exact decoded NVMe temperature-only critical flag follows this setting;
 
 These are native ANSI foreground roles, not hard-coded RGB backgrounds; the terminal chooses its palette. Every state also has text. Program emphasis does not rewrite the native SMART values. Native control bytes are escaped before display/logging, so a device string cannot inject terminal commands. The preview gallery supplies a dark terminal palette for illustration and records actual emitted colors.
 
-Ordinary prose adapts to the terminal and is capped at 100 columns, including on wider terminals. Exact commands retain their argument bytes and quoting even when a token or command exceeds that width; the independent LSBLK display keeps its own layout. `readable` is the shortest display; `normal` is the default and uses bounded native excerpts, retaining diagnostic context and stating when detail is omitted. `native` adds complete human-oriented diagnostic reports; `debug` adds structured replies and repeated probes. File levels are independent. `normal` and `native` file levels have the same human-output scope because files are not filtered by the terminal's compact diagnostic presentation.
+Ordinary prose is bounded to 100 columns. Exact command arguments remain copyable. Display levels are concise, normal, verbose and debug. Normal displays bounded excerpts. Verbose covers complete application events. Debug stdout is strict JSONL. The independent activity log adds none. Concise/normal files are summaries. Verbose/debug files retain reversible native bytes, per-stream offsets and close digests.
 
 Final screens lead with **Result / Why / Next**, including possible changes and current activity. If detail follows, a compact final footer repeats the same outcome and action so they remain visible. Readable mode keeps the end concise; Details and an enabled evidence log retain the available deeper record. The cause and next action depend on the actual missing evidence, fault or specialist requirement. This presentation does not alter coverage, canonical audit dispositions or exit codes. When a settings-recovery record was saved, the conclusion names its path and states that fresh procedure approval is required; otherwise it states that recovery is off or unavailable.
 
@@ -130,7 +130,7 @@ python3 -I disktest.py --simulate sata-ssd --plan-only --step-param read.read_de
 
 ## Preferences are convenience, never authority
 
-`preferences.example.json` uses schema 1 and is opt-in through `--preferences-file PATH`. Explicit CLI values override preferences. The allowed keys cover display/log detail, color, progress, recovery, timing, temperature safeguards, retries and read engine/depth. Use `"max_temperature": "off"`, `"auto"`, or a positive Celsius number. JSON null/Booleans are invalid. They cannot store a target, erasure permission, job approval, exception, step skip or identity override.
+`preferences.example.json` uses schema 2 and is opt-in through `--preferences-file PATH`. Explicit CLI values override preferences. The allowed keys cover display/log detail, color, progress, recovery, timing, temperature safeguards, retries and read engine/depth. Use `"max_temperature": "off"`, `"auto"`, or a positive Celsius number. JSON null/Booleans are invalid. They cannot store a target, erasure permission, job approval, exception, step skip or identity override.
 
 Unknown fields, invalid ranges, duplicate JSON keys, non-finite values and unsupported schemas are rejected before device work. This is intentional; a typo must not silently select a different policy. Preference files are bounded regular files and checked for changes during reading.
 
@@ -179,4 +179,4 @@ There is no general policy/acceptance waiver engine and no `--force`. Version 0.
 
 `--doctor` reports the host/tool environment without target I/O. The ordinary families are smartmontools, util-linux/lsblk/blockdev/wipefs, GNU dd, fio, sg3_utils, nvme-cli, hdparm, parted/partprobe, e2fsprogs and udev utilities; only operations needing an available validated tool are enabled. Missing `partprobe` may use the validated `blockdev` refresh path; `mkfs.ext4` may use `mke2fs` with the same restricted semantics. Known read-only diagnostic option incompatibilities may use supported alternatives. No tool is downloaded or installed by the runtime.
 
-Record actual command versions and results during qualification. Current candidate validation is described in [the candidate notes](RELEASE_0.9.0-rc.2.md) and [qualification status](0.9.0/QUALIFICATION-STATUS.md); historical receipts do not qualify later source or utility versions. Availability is not proof that every legacy/newer version has the same options. Runtime capability probes and closed argv contracts do not replace physical validation or a published supported-host matrix.
+Record actual command versions and results during qualification. Current candidate validation is described in [the candidate notes](RELEASE_0.9.0-rc.3.md) and [qualification status](0.9.0/QUALIFICATION-STATUS.md); historical receipts do not qualify later source or utility versions. Availability is not proof that every legacy/newer version has the same options. Runtime capability probes and closed argv contracts do not replace physical validation or a published supported-host matrix.

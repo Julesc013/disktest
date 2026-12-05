@@ -104,6 +104,7 @@ class RecoveryPolicyTests(unittest.TestCase):
         self.assertEqual((controller.used, route.attempts), (0, 0))
         self.assertEqual(controller.events[-1]["state"], "reservation-released")
         def launch_failed():
+            runner.dispatch_entered(["nvme", "id-ctrl", "/dev/nvme999"], "synthetic-spawn-attempt")
             runner.history.append(["nvme", "id-ctrl", "/dev/nvme999"])
             raise dc.CheckError("spawn attempt failed")
         with self.assertRaises(dc.CheckError):

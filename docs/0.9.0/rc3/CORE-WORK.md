@@ -72,3 +72,19 @@ typed stops. Full candidate/native/interpreter qualification remains with integr
 
 Next: replace recovery history inference with explicit owned dispatch receipts;
 finish control mailbox and closed operation-catalog contracts.
+
+## Owned recovery dispatch
+
+CD-05: recovery reservations now record dispatch entry, spawn attempt, launch,
+settlement, command identity and invocation identity explicitly. Immutable
+receipts and declared CommandResult origin fields replace history-length
+inference and dynamically attached route fields. History edits cannot debit or
+refund an attempt; only proven pre-dispatch refusal releases its reservation.
+Owned receipt checks reject another invocation's result and forged route data.
+
+Validation: 64 focused core/recovery/remedy/completion methods passed on actual
+Python 3.12 and Python 3.8.20, zero failures/errors/skips. Regressions independently
+witness history-only mutation, history removal after dispatch, output failure
+before spawn, failed spawn, immutable receipts and cross-invocation injection.
+An older synthetic spawn-failure fixture now explicitly records dispatch entry
+instead of using its diagnostic history as the authority witness.

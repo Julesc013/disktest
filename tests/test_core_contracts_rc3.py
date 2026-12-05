@@ -258,5 +258,77 @@ class FailureFinalizationRC3Tests(unittest.TestCase):
                 self.assertEqual(outcome.disposition, "stopped-unsafe")
 
 
+class DispatchOwnershipRC3Tests(unittest.TestCase):
+    argv = ["lsblk", "--version"]
+
+    def controller(self, simulated=True):
+        ui = dc.UI("never", io.StringIO())
+        runner = dc.SimRunner("sata-hdd", ui) if simulated else dc.Runner(ui)
+        controller = dc.recovery_controller(runner, dc.Config(retries=2))
+        route = controller.route("inventory-syntax", target_epoch="synthetic-epoch")
+        return runner, controller, route
+
+    def test_history_mutation_is_not_a_dispatch_witness(self):
+        runner, controller, route = self.controller()
+        def refused():
+            runner.history.append(self.argv)
+            raise dc.CheckError("refused before entering command dispatch")
+        with self.assertRaises(dc.CheckError):
+            controller.dispatch(route, self.argv, refused)
+        self.assertEqual((controller.used, route.attempts), (0, 0))
+        self.assertFalse(controller.events[-1]["dispatch"]["entered"])
+
+    def test_removing_history_cannot_refund_entered_dispatch(self):
+        runner, controller, route = self.controller()
+        def attempted():
+            runner.dispatch_entered(self.argv, "synthetic-command")
+            runner.history.clear()
+            raise OSError("synthetic spawn failure")
+        with self.assertRaises(OSError):
+            controller.dispatch(route, self.argv, attempted)
+        self.assertEqual((controller.used, route.attempts), (1, 1))
+        receipt = controller.events[-1]["dispatch"]
+        self.assertTrue(receipt["entered"])
+        self.assertFalse(receipt["spawn_attempted"] or receipt["launched"])
+
+    def test_announcement_failure_after_dispatch_is_charged_before_spawn(self):
+        runner, controller, route = self.controller()
+        with mock.patch.object(runner.ui, "say", side_effect=dc.CheckError("synthetic output failure")), self.assertRaises(dc.CheckError):
+            controller.run(route, self.argv)
+        self.assertEqual((controller.used, route.attempts), (1, 1))
+        self.assertTrue(controller.events[-1]["dispatch"]["entered"])
+        self.assertFalse(controller.events[-1]["dispatch"]["spawn_attempted"])
+
+    def test_result_and_invocation_own_immutable_receipt(self):
+        runner, controller, route = self.controller()
+        result = controller.run(route, self.argv)
+        receipt = result.dispatch_receipt
+        self.assertEqual(result.recovery_owner_id, controller.identifier)
+        self.assertEqual(result.recovery_route_id, route.identifier)
+        self.assertEqual(receipt.argv, tuple(self.argv))
+        self.assertTrue(receipt.entered and receipt.settled and receipt.simulated)
+        self.assertFalse(receipt.launched)
+        with self.assertRaises(dataclasses.FrozenInstanceError):
+            receipt.launched = True
+        other_runner, other, _ = self.controller()
+        with self.assertRaises(dc.CheckError):
+            other.route("inventory-syntax", result)
+        result.dispatch_receipt = dataclasses.replace(receipt, route_id="R999")
+        with self.assertRaises(dc.CheckError):
+            controller.route("inventory-syntax", result)
+
+    def test_native_spawn_failure_retains_attempt_without_claiming_launch(self):
+        runner, controller, route = self.controller(simulated=False)
+        with mock.patch.object(runner, "available", return_value=True), \
+                mock.patch.object(dc.shutil, "which", return_value="/usr/bin/lsblk"), \
+                mock.patch.object(dc.subprocess, "Popen", side_effect=OSError("synthetic spawn failure")), \
+                self.assertRaises(dc.CheckError):
+            controller.run(route, self.argv, display=False, announce=False)
+        receipt = controller.events[-1]["dispatch"]
+        self.assertEqual((controller.used, route.attempts), (1, 1))
+        self.assertTrue(receipt["entered"] and receipt["spawn_attempted"])
+        self.assertFalse(receipt["launched"])
+
+
 if __name__ == "__main__":
     unittest.main()

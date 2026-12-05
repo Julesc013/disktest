@@ -457,6 +457,9 @@ class CommandResult:
     stop_details: Dict[str, object] = field(default_factory=dict)
     cleanup_causes: List[Dict[str, object]] = field(default_factory=list)
     actor_state: str = "unobserved"
+    recovery_route_id: str = ""
+    recovery_owner_id: str = ""
+    dispatch_receipt: Optional["DispatchReceipt"] = None
 
 
 @dataclass
@@ -802,8 +805,11 @@ class EvidenceLedger:
                 source = self.runner._terminal_sources.get(replacement["command_id"])
                 route = next((item for item in getattr(controller, "routes", {}).values()
                               if item.original_command == original["command_id"] and
-                              item.identifier == getattr(source, "_recovery_route_id", "")), None)
-                if route is None or getattr(source, "_recovery_owner_id", "") != controller.identifier:
+                              item.identifier == getattr(source, "recovery_route_id", "")), None)
+                receipt = getattr(source, "dispatch_receipt", None)
+                if (route is None or getattr(source, "recovery_owner_id", "") != controller.identifier
+                        or not isinstance(receipt, DispatchReceipt)
+                        or controller.dispatch_receipts.get(receipt.reservation_id) != receipt):
                     raise CheckError("Compatibility closure needs this failure's admitted replacement route")
                 original_result = CommandResult(original["argv"], original["status"],
                     finding["evidence"]["stdout"], finding["evidence"]["stderr"], actor_state=original["actor_state"])
@@ -1409,6 +1415,42 @@ class RecoveryRoute:
     attempted_argv: List[Tuple[str, ...]] = field(default_factory=list)
 
 
+@dataclass(frozen=True)
+class DispatchReceipt:
+    reservation_id: str
+    owner_id: str
+    route_id: str
+    invocation_id: str
+    argv: Tuple[str, ...]
+    entered: bool = False
+    spawn_attempted: bool = False
+    launched: bool = False
+    settled: bool = False
+    command_id: str = ""
+    pid: Optional[int] = None
+    simulated: bool = False
+
+
+@dataclass
+class DispatchReservation:
+    """One code-owned dispatch transition; diagnostic history has no authority."""
+    reservation_id: str
+    owner_id: str
+    route_id: str
+    invocation_id: str
+    argv: Tuple[str, ...]
+    entered: bool = False
+    spawn_attempted: bool = False
+    launched: bool = False
+    settled: bool = False
+    command_id: str = ""
+    pid: Optional[int] = None
+    simulated: bool = False
+
+    def receipt(self):
+        return DispatchReceipt(**dataclasses.asdict(self))
+
+
 class RecoveryController:
     """One invocation's optional recovery choices and additional-command budget.
 
@@ -1428,6 +1470,8 @@ class RecoveryController:
         self.active_route = None
         self.dispatch_depth = 0
         self.dispatch_route = None
+        self.dispatch_sequence = 0
+        self.dispatch_receipts = {}
         self.configure(config)
 
     def configure(self, config):
@@ -1460,9 +1504,13 @@ class RecoveryController:
     def route(self, kind, original=None, target_epoch="", reason="", cap=None):
         if self.active_route is not None:
             return self.active_route
-        inherited = getattr(original, "_recovery_route_id", "")
+        inherited = getattr(original, "recovery_route_id", "")
         if inherited:
-            if getattr(original, "_recovery_owner_id", "") != self.identifier:
+            receipt = getattr(original, "dispatch_receipt", None)
+            if (getattr(original, "recovery_owner_id", "") != self.identifier
+                    or not isinstance(receipt, DispatchReceipt)
+                    or self.dispatch_receipts.get(receipt.reservation_id) != receipt
+                    or receipt.route_id != inherited or receipt.owner_id != self.identifier):
                 raise CheckError("Recovery evidence belongs to another invocation")
             route = next((item for item in self.routes.values() if item.identifier == inherited), None)
             if route is not None:
@@ -1587,34 +1635,50 @@ class RecoveryController:
         self.used += 1
         route.attempted_argv.append(arguments)
         self.event(route, "reserved", argv=list(argv))
-        history = vars(self.runner).get("history")
-        count = len(history) if isinstance(history, list) else None
+        self.dispatch_sequence += 1
+        reservation = DispatchReservation("D%06d" % self.dispatch_sequence,
+            self.identifier, route.identifier, getattr(self.runner, "invocation_id", ""), arguments)
         self.dispatch_depth += 1
         previous_dispatch, self.dispatch_route = self.dispatch_route, route
+        previous_reservation = getattr(self.runner, "dispatch_reservation", None)
+        self.runner.dispatch_reservation = reservation
+
+        def attach(result):
+            if isinstance(result, CommandResult):
+                # A returned/exception-attached terminal result proves an
+                # attempted dispatch even for an explicitly synthetic fixture.
+                reservation.entered = True
+                reservation.settled = result.actor_state == "terminated"
+                reservation.command_id = getattr(result.provenance, "command_id", "")
+                result.recovery_route_id = route.identifier
+                result.recovery_owner_id = self.identifier
+                result.dispatch_receipt = reservation.receipt()
+                self.dispatch_receipts[reservation.reservation_id] = result.dispatch_receipt
+
         try:
             result = callback()
         except BaseException as exc:
             terminal = getattr(exc, "command_result", None)
-            if terminal is not None:
-                terminal._recovery_route_id = route.identifier
-                terminal._recovery_owner_id = self.identifier
-            reached = count is None or len(history) != count or getattr(exc, "command_result", None) is not None
-            if not reached:
+            attach(terminal)
+            if not reservation.entered:
                 route.attempts -= 1
                 self.used -= 1
                 route.attempted_argv.pop()
-                self.event(route, "reservation-released", argv=list(argv), reason=str(exc))
+                self.event(route, "reservation-released", argv=list(argv), reason=str(exc),
+                           dispatch=dataclasses.asdict(reservation.receipt()))
             else:
-                self.event(route, "attempted", argv=list(argv), reason=str(exc))
+                self.event(route, "attempted", argv=list(argv), reason=str(exc),
+                           dispatch=dataclasses.asdict(reservation.receipt()))
             raise
         finally:
+            self.dispatch_receipts[reservation.reservation_id] = reservation.receipt()
+            self.runner.dispatch_reservation = previous_reservation
             self.dispatch_depth -= 1
             self.dispatch_route = previous_dispatch
-        if isinstance(result, CommandResult):
-            result._recovery_route_id = route.identifier
-            result._recovery_owner_id = self.identifier
+        attach(result)
         self.event(route, "attempted", argv=list(argv), status=getattr(result, "returncode", None),
-                   command_id=getattr(getattr(result, "provenance", None), "command_id", ""))
+                   command_id=getattr(getattr(result, "provenance", None), "command_id", ""),
+                   dispatch=dataclasses.asdict(reservation.receipt()))
         return result
 
     def run(self, route, argv, before_launch=None, **kwargs):
@@ -5302,6 +5366,7 @@ class Runner:
         self.command_seconds = 0.0
         self.paused_seconds = 0.0
         self.last_result = None
+        self.dispatch_reservation = None
         self.capture_limit = 16 * MIB
         self.active = None
         self._active_observer_control = None
@@ -5494,6 +5559,19 @@ class Runner:
 
     def process_model(self, argv):
         return command_process_model(argv)
+
+    def dispatch_entered(self, argv, command_id=""):
+        """Record the charge boundary before announcement and native spawn."""
+        reservation = self.dispatch_reservation
+        if reservation is None:
+            return
+        if reservation.argv != tuple(argv):
+            raise AuthorityConflict("Recovery dispatch does not match its reserved command")
+        if reservation.entered and reservation.command_id != command_id:
+            raise AuthorityConflict("A recovery reservation cannot launch a second command")
+        reservation.entered = True
+        reservation.command_id = command_id
+        reservation.simulated = self.simulated
 
     def command_started(self, argv, executable=""):
         """Snapshot provenance without running another utility or target probe."""
@@ -5962,6 +6040,7 @@ class Runner:
         real_argv = [shutil.which(argv[0], path=SAFE_PATH)] + argv[1:]
         provenance = self.command_started(argv, real_argv[0])
         self.validate_tool_binding(provenance)
+        self.dispatch_entered(argv, provenance.command_id)
         self.history.append(list(argv))
         if announce:
             self.ui.say('$ ' + shlex.join(argv))
@@ -6292,10 +6371,15 @@ class Runner:
                 if cancel_pending:
                     raise SessionStopped(self.stop_reason or 'Stopped before command launch')
             self.state = 'preparing'
+            if self.dispatch_reservation is not None:
+                self.dispatch_reservation.spawn_attempted = True
             proc = subprocess.Popen(real_argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                     stderr=subprocess.PIPE, env=env, shell=False,
                                     start_new_session=True, pass_fds=tuple(self.pass_fds))
             self.active = proc
+            if self.dispatch_reservation is not None:
+                self.dispatch_reservation.launched = True
+                self.dispatch_reservation.pid = proc.pid
             self._active_observer_control = observation_control
             self._active_observer_can_pause = stdin_fd is not None
             self.state = 'running'
@@ -14942,8 +15026,9 @@ class SimRunner(Runner):
         announce = announce or self.audit_output in ("debug", "full")
         argv = [str(x) for x in argv]
         validate_command_contract(argv)
-        self.history.append(list(argv))
         provenance = self.command_started(argv)
+        self.dispatch_entered(argv, provenance.command_id)
+        self.history.append(list(argv))
         if announce:
             self.ui.say("CMD [SYNTHETIC] " + shlex.join(argv), "STEP")
         else:

@@ -6,6 +6,7 @@ import shlex
 from pathlib import Path
 
 from . import admission
+from . import admission_codes
 from . import command_contracts
 from . import command_output
 from . import command_runner
@@ -131,9 +132,9 @@ def simulated_device(scenario):
         dev.usage_evidence.append(usage_module.UsageEvidence("namespace-unavailable", "unknown", "Cannot inspect a visible process mount namespace", "SYNTHETIC"))
         dev.selftest_supported = None
         dev.selftest_source = "Unknown: controller access denied in this fixture"
-        dev.reasons += ["Cannot inspect a visible process mount namespace",
-                        "Current health assessment is unavailable or malformed",
-                        "One or more health/identity commands failed; inspect before active qualification"]
+        dev.reasons.append("Cannot inspect a visible process mount namespace")
+        admission_codes.add(dev, "H-HEALTH-EVIDENCE", "Current health assessment is unavailable or malformed", "SYNTHETIC")
+        admission_codes.add(dev, "H-DIAGNOSTIC-COMMAND", "One or more health/identity commands failed; inspect before active qualification", "SYNTHETIC")
     if dev.peripheral == "disk":
         dev.block_geometry = {"logical": dev.logical, "physical": dev.physical, "size": dev.size,
                               "ioctl_verified": True, "source": "SYNTHETIC Linux block geometry",
@@ -442,7 +443,7 @@ class SimProbe(linux_discovery.Probe):
             # not establish whether a SAS-facing disk speaks ATA or SCSI.
             current.protocol, current.smart_type, current.sys_path = "unknown", "", ""
             self._enrich(current, verbose)
-            admission.scope_admission_findings(current)
+            admission.normalize_admission_findings(current)
         else:
             obj, issues = self.smart(current, announce=verbose)
             current.health = disk_health.decode_health(obj)

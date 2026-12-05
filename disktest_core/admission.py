@@ -235,12 +235,12 @@ def record_diagnostic_admission(device, obj, issues, query):
     device.diagnostic_gap = diagnostic_gap_evidence(device, obj, issues, query)
     if not device.diagnostic_gap:
         return
-    equivalents = {"One or more health/identity commands failed; inspect before active qualification",
-                  "Identity/health command reported a native warning; inspect the diagnostic before testing"}
-    device.reasons = [reason for reason in device.reasons if reason not in equivalents and
-        not (_scoped_legacy_reason(reason) and _scoped_legacy_reason(reason).code == "H-HEALTH-EVIDENCE")]
+    # A proved diagnostic gap supersedes only the producer-labelled evidence
+    # restrictions. Unclassified reasons and actual failures remain restrictive.
+    replaced = {"H-HEALTH-EVIDENCE", "H-DIAGNOSTIC-COMMAND",
+                "H-DIAGNOSTIC-WARNING", operation_catalog.DIAGNOSTIC_EXCEPTION}
     device.admission_findings = [item for item in device.admission_findings
-        if item.code not in ("H-HEALTH-EVIDENCE", operation_catalog.DIAGNOSTIC_EXCEPTION)]
+        if item.code not in replaced]
     operations = operation_catalog.ACTIVE_OPERATIONS if device.diagnostic_gap["command_gap"] else operation_catalog.MUTATING_OPERATIONS + ("short", "long")
     causes = device.diagnostic_gap["issues"] + device.diagnostic_gap["diagnostics"]
     if device.diagnostic_gap["missing_overall_health"]:
@@ -262,50 +262,13 @@ def exception_risk(finding):
             "disk format, PI and security configuration remain protected.")
 
 
-def _scoped_legacy_reason(reason):
-    """Migrate exact legacy evidence classes; unknown hazards remain restrictive.
-
-    This is a compatibility boundary for discovery, not severity inference from
-    arbitrary words such as 'error'. New observations use AdmissionFinding.
-    """
-    if reason == "Rotational-media indication is unavailable or malformed":
-        return models.AdmissionFinding("N-MEDIA", "classification", reason, (), False)
-    if reason == "Malformed or unresolved rotational speed":
-        return models.AdmissionFinding("H-MEDIA", "classification", reason, operation_catalog.MUTATING_OPERATIONS, False)
-    if reason.startswith(("NVMe self-test capability is unknown", "NVMe self-test capability could not be established")):
-        return models.AdmissionFinding("H-SELFTEST-CAPABILITY", "capability", reason, ("short", "long"), False)
-    if reason.startswith(("Current health assessment is unavailable or malformed",
-                          "Required SMART evidence unresolved:", "Malformed grown-defect count",
-                          "Health telemetry contains malformed or unavailable numeric fields",
-                          "Malformed ATA health", "Malformed SCSI error counters:",
-                          "Malformed SCSI uncorrected-error count", "Malformed NVMe health counter:",
-                          "ATA health attribute lacks an exact numeric value")):
-        return models.AdmissionFinding("H-HEALTH-EVIDENCE", "required-evidence", reason,
-                                operation_catalog.MUTATING_OPERATIONS + ("short", "long"), False)
-    if reason.startswith(("Current health failure requires diagnosis", "Current SMART attribute threshold failure")):
-        return models.AdmissionFinding("H-DEVICE-HEALTH", "device-health", reason,
-                                operation_catalog.MUTATING_OPERATIONS + ("short", "long"), False)
-    if reason.startswith("SCSI idle state unresolved:"):
-        return models.AdmissionFinding("H-IDLE", "current-activity", reason, operation_catalog.ACTIVE_OPERATIONS, True)
-    if reason.startswith("Security configuration unresolved:"):
-        return models.AdmissionFinding("H-SECURITY-EVIDENCE", "security", reason, operation_catalog.MUTATING_OPERATIONS, False)
-    if reason.startswith("Security configuration locked:"):
-        return models.AdmissionFinding("H-SECURITY-LOCKED", "security", reason, operation_catalog.ACTIVE_OPERATIONS, True)
-    return None
-
-
-def scope_admission_findings(device):
-    """Retain legacy hard hazards, while making known evidence scope explicit."""
-    hard = []
-    seen = {(f.code, f.message) for f in device.admission_findings}
-    for reason in device.reasons:
-        item = _scoped_legacy_reason(reason)
-        if item is None:
-            hard.append(reason)
-        elif (item.code, item.message) not in seen:
-            device.admission_findings.append(item)
-            seen.add((item.code, item.message))
-    device.reasons = list(dict.fromkeys(hard))
+def normalize_admission_findings(device):
+    """Deduplicate observations; unclassified reasons retain their full hold."""
+    device.reasons = list(dict.fromkeys(device.reasons))
+    unique = {}
+    for item in device.admission_findings:
+        unique[(item.code, item.message)] = item
+    device.admission_findings = list(unique.values())
     return device
 
 
@@ -313,7 +276,7 @@ def admission_findings(device):
     """Pure view also supports fixtures and already constructed Device records."""
     values = list(device.admission_findings)
     for reason in device.reasons:
-        values.append(_scoped_legacy_reason(reason) or models.AdmissionFinding(
+        values.append(models.AdmissionFinding(
             "H-SAFETY-" + hashlib.sha256(reason.encode("utf-8")).hexdigest()[:10],
             "safety", reason, operation_catalog.ACTIVE_OPERATIONS, True))
     if device.mounts or device.holders or any(c.mounts or c.holders for c in device.children):

@@ -20,6 +20,7 @@ from unittest import mock
 import fcntl
 import time
 from disktest_core import admission
+from disktest_core import admission_codes
 from disktest_core import constants
 from disktest_core import disk_health
 from disktest_core import models
@@ -244,11 +245,20 @@ class ScopedAdmissionTests(unittest.TestCase):
 
     def test_security_locked_and_unresolved_are_different_scopes(self):
         device = fixture()
-        device.reasons = ["Security configuration unresolved: contradictory enabled state"]
+        device.admission_findings = [admission_codes.finding("H-SECURITY-EVIDENCE", "Unresolved observed security state")]
         self.assertIn("read", chosen(device))
         self.assertFalse(any(step.mutation for step in plan_model.build_plan(device, models.Config())))
-        device.reasons = ["Security configuration locked: locked ATA security"]
+        device.admission_findings = [admission_codes.finding("H-SECURITY-LOCKED", "Locked observed ATA security")]
         self.assertEqual(chosen(device), {"inventory", "post"})
+
+    def test_unclassified_prose_cannot_relax_an_admission_hold(self):
+        device = fixture()
+        device.reasons = ["Security configuration unresolved: contradictory enabled state"]
+        self.assertEqual(chosen(device), {"inventory", "post"})
+        self.assertTrue(all(f.hard for f in admission.admission_findings(device)))
+        device.reasons = []
+        device.admission_findings = [admission_codes.finding("H-SECURITY-EVIDENCE", "A separately typed fact")]
+        self.assertIn("read", chosen(device))
 
     def test_pi_integrity_settings_bind_identity(self):
         device = fixture(logical=4096)

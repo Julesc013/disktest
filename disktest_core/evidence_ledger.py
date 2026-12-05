@@ -400,7 +400,7 @@ class EvidenceLedger:
                        else "HOLD — DIAGNOSTICS ONLY")
             disposition = "transfer-diagnostics" if transfer_required is True else "hold-diagnostics"
         elif missing or notices or findings:
-            interrupted = out.disposition == "interrupted" or not out.disposition and "INTERRUPTED" in out.verdict
+            interrupted = out.disposition == "interrupted"
             verdict = "HOLD INCOMPLETE" + (" — INTERRUPTED" if interrupted else "")
             disposition = "interrupted" if interrupted else "hold-incomplete"
         else:

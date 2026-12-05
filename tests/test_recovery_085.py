@@ -69,7 +69,7 @@ class Recovery085(unittest.TestCase):
         return path
 
     def test_snapshot_records_context_but_no_old_authority_or_coverage(self):
-        outcome = result_model.Outcome(verdict="HOLD INCOMPLETE — INTERRUPTED",
+        outcome = result_model.Outcome(verdict="HOLD INCOMPLETE — INTERRUPTED", disposition="interrupted",
             completed=["baseline"], full_written_bytes=self.device.size,
             mutation_attempted=True, partial_io_unknown=True,
             stage_results=[{"key": "baseline", "title": "ignored display title",

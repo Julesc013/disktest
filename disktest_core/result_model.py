@@ -37,7 +37,7 @@ class Outcome:
     temperature_samples: int = 0
     command_seconds: float = 0.0
     paused_seconds: float = 0.0
-    disposition: str = ""
+    disposition: str = "incomplete"
     assessment: Optional["OutcomeAssessment"] = None
     recovery_events: List[Dict[str, Any]] = field(default_factory=list)
     completion_records: List[Dict[str, Any]] = field(default_factory=list)
@@ -88,35 +88,16 @@ DISPOSITION_EXITS = {
 }
 
 
-def legacy_outcome_disposition(verdict):
-    """Compatibility adapter for callers constructing historical Outcome text.
-
-    Executed procedures set their canonical disposition at assessment. New
-    presentation text and optional reports do not go through this adapter.
-    """
-    if verdict.startswith("PASS"):
-        return "pass"
-    for prefix, code in (("STOPPED UNSAFE", "stopped-unsafe"), ("FAIL DRIVE", "fail-drive"),
-                         ("HOLD CONNECTION", "hold-connection"), ("HOLD THERMAL", "hold-thermal"),
-                         ("HOLD TEMPERATURE", "hold-thermal"), ("HOLD — DIAGNOSTICS ONLY", "hold-diagnostics")):
-        if verdict.startswith(prefix):
-            return code
-    if verdict.startswith(("INVENTORY", "TRANSFER")):
-        return "inventory" if verdict.startswith("INVENTORY") else "transfer-diagnostics"
-    if "INTERRUPTED" in verdict or verdict.startswith("INCOMPLETE"):
-        return "interrupted" if "INTERRUPTED" in verdict else "incomplete"
-    if verdict.startswith(("LIMITED", "HOLD")):
-        return "limited" if verdict.startswith("LIMITED") else "hold-incomplete"
-    return "failure"
-
-
 def outcome_assessment(outcome):
     """Return the immutable assessment shared by display, reports and exit code."""
     if outcome.assessment is not None:
         return outcome.assessment
-    disposition = outcome.disposition or legacy_outcome_disposition(outcome.verdict)
-    return OutcomeAssessment(outcome.verdict, tuple(outcome.required_missing), (), (),
-                             disposition, DISPOSITION_EXITS.get(disposition, 2))
+    disposition = outcome.disposition
+    if disposition not in DISPOSITION_EXITS:
+        raise runtime_errors.CheckError("Outcome has an unknown disposition")
+    verdict = "INCOMPLETE" if disposition == "incomplete" else outcome.verdict
+    return OutcomeAssessment(verdict, tuple(outcome.required_missing), (), (),
+                             disposition, DISPOSITION_EXITS[disposition])
 
 
 def result_activity(outcome, runner, command_result=None):

@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 
 from . import admission
+from . import admission_codes
 from . import command_builders
 from . import command_contracts
 from . import command_output
@@ -36,6 +37,7 @@ class Probe:
         self.last_smart = {}
         self.last_smart_result = None
         self.last_smart_issues = []
+        self.last_smart_findings = []
         self.last_smart_limitations = []
         self.last_smart_recovered = []
         self.last_smart_query = {}
@@ -94,6 +96,7 @@ class Probe:
             self.runner.set_target_context(device)
         self.last_smart = {}
         self.last_smart_issues = []
+        self.last_smart_findings = []
         self.last_smart_limitations = []
         self.last_smart_recovered = []
         self.last_smart_query = {}
@@ -140,8 +143,9 @@ class Probe:
             problem = validate_core(cached["evidence"], obj, continuing=True) if protocol == "scsi" else validate_core(cached["evidence"], obj)
             if result.returncode or result.stderr.strip() or command_output.smart_diagnostic_lines(obj, result) or problem:
                 self._smart_routes.pop(key, None)
-                issues.append("Required SMART evidence unresolved: cached diagnostic route failed validation: " +
-                              (problem or "command status/native diagnostic"))
+                message = "Required SMART evidence unresolved: cached diagnostic route failed validation: " + (problem or "command status/native diagnostic")
+                issues.append(message)
+                self.last_smart_findings.append(admission_codes.finding("H-HEALTH-EVIDENCE", message))
             else:
                 self.last_smart_recovered = [cached["note"]]
                 self.last_smart_limitations = list(cached.get("limitations", []))
@@ -264,13 +268,17 @@ class Probe:
                     raise runtime_errors.Cancelled("SCSI idle-state query did not complete; no test can start")
                 state, explanation = disk_health.scsi_sense_state(sense)
                 if state is None:
-                    issues.append("SCSI idle state unresolved: " + explanation)
+                    message = "SCSI idle state unresolved: " + explanation
+                    issues.append(message)
+                    self.last_smart_findings.append(admission_codes.finding("H-IDLE", message))
                     if hasattr(self.runner, "remember_diagnostic"):
                         self.runner.remember_diagnostic(sense, explanation)
                 else:
                     obj["_disktest_scsi_sense"] = {"running": state, "summary": explanation}
             else:
-                issues.append("SCSI idle state unresolved: sg_requests from sg3-utils is needed for a fresh current-state check; an empty log or an old completed record cannot prove idle")
+                message = "SCSI idle state unresolved: sg_requests from sg3-utils is needed for a fresh current-state check; an empty log or an old completed record cannot prove idle"
+                issues.append(message)
+                self.last_smart_findings.append(admission_codes.finding("H-IDLE", message))
 
     def discover(self, reference, verbose=True):
         control_state._raise_if_session_stopped(self.runner)
@@ -317,7 +325,7 @@ class Probe:
             dev.reasons.append("Generic endpoint has no proven ordinary block-data target")
             self.claim(dev)
             self._enrich(dev, verbose)
-            admission.scope_admission_findings(dev)
+            admission.normalize_admission_findings(dev)
             self.claim(dev, stable=True)
             return dev
         if not stat.S_ISBLK(st.st_mode):
@@ -396,7 +404,7 @@ class Probe:
                 dev.controller = "/dev/" + part
         self.claim(dev)
         if not isinstance(rota, (bool, int)) or rota not in (True, False, 0, 1):
-            dev.reasons.append("Rotational-media indication is unavailable or malformed")
+            admission_codes.add(dev, "N-MEDIA", "Rotational-media indication is unavailable or malformed")
         if not isinstance(item.get("ro"), (bool, int)) or item.get("ro") not in (True, False, 0, 1):
             dev.reasons.append("Read-only state is unavailable or malformed")
         for column, sysfile, factor in (("size", "size", 512), ("log-sec", "queue/logical_block_size", 1),
@@ -639,7 +647,7 @@ class Probe:
         dev.signature_probe_complete = dev.signature_probe_complete and not any(
             item.code == "H-SIGNATURE-PROBE" for item in dev.admission_findings)
         self._enrich(dev, verbose)
-        admission.scope_admission_findings(dev)
+        admission.normalize_admission_findings(dev)
         self.claim(dev, stable=True)
         for other in nodes:
             if other.get("type") != "disk" or other.get("maj:min") == major_minor:
@@ -669,7 +677,7 @@ class Probe:
         device.selftest_supported = None
         if not device.controller or not self.runner.available("nvme"):
             device.selftest_source = "Unknown: native NVMe controller mapping or nvme utility unavailable"
-            device.reasons.append("NVMe self-test capability is unknown; unsupported cannot be assumed")
+            admission_codes.add(device, "H-SELFTEST-CAPABILITY", "NVMe self-test capability is unknown; unsupported cannot be assumed")
             return
         result = self.runner.run(command_builders.nvme_identify_command(device, machine=True), timeout=45,
                                  display=False, announce=True)
@@ -693,7 +701,7 @@ class Probe:
                 device.admission_findings.append(models.AdmissionFinding("H-CONTROLLER-IDENTITY", "identity",
                     str(exc), operation_catalog.ACTIVE_OPERATIONS))
             else:
-                device.reasons.append("NVMe self-test capability could not be established: " + str(exc))
+                admission_codes.add(device, "H-SELFTEST-CAPABILITY", "NVMe self-test capability could not be established: " + str(exc))
             if announce:
                 self.ui.say(device.selftest_source, "WARN")
 
@@ -714,14 +722,15 @@ class Probe:
                 except OSError as exc:
                     dev.reasons.append("Cannot read exposed block-integrity metadata %s: %s" % (name, exc))
         dev.security = security_module.security_observation(obj)
-        dev.reasons.extend("Security configuration unresolved: " + issue for issue in dev.security["issues"])
+        for issue in dev.security["issues"]:
+            admission_codes.add(dev, "H-SECURITY-EVIDENCE", "Security configuration unresolved: " + issue)
         if dev.security.get("locked") is True:
-            dev.reasons.append("Security configuration locked: payload access is unavailable; no automatic unlock or reset is permitted")
+            admission_codes.add(dev, "H-SECURITY-LOCKED", "Security configuration locked: payload access is unavailable; no automatic unlock or reset is permitted")
         dev.protection = disk_health.protection_observation(obj, integrity)
         dev.reasons.extend(dev.protection["issues"])
-        dev.reasons += [issue for issue in issues if issue.startswith(("SCSI idle state unresolved:", "Required SMART evidence unresolved:"))]
+        dev.admission_findings.extend(self.last_smart_findings)
         if "native warning requires review" in issues:
-            dev.reasons.append("Identity/health command reported a native warning; inspect the diagnostic before testing")
+            admission_codes.add(dev, "H-DIAGNOSTIC-WARNING", "Identity/health command reported a native warning; inspect the diagnostic before testing")
         for key in ("device", "smart_status", "user_capacity", "ata_smart_data", "ata_smart_attributes",
                     "nvme_smart_health_information_log", "scsi_error_counter_log"):
             if key in obj and not isinstance(obj[key], dict):
@@ -732,45 +741,45 @@ class Probe:
         # SMART success is a required observation, not the absence of a failure bit.
         passed = obj.get("smart_status", {}).get("passed")
         if passed is not True and passed is not False:
-            dev.reasons.append("Current health assessment is unavailable or malformed")
+            admission_codes.add(dev, "H-HEALTH-EVIDENCE", "Current health assessment is unavailable or malformed")
         attribute_table = obj.get("ata_smart_attributes", {}).get("table", [])
         if not isinstance(attribute_table, list):
-            dev.reasons.append("Malformed ATA health-attribute table")
+            admission_codes.add(dev, "H-HEALTH-EVIDENCE", "Malformed ATA health-attribute table")
             return
         for entry in attribute_table:
             if not isinstance(entry, dict) or not isinstance(entry.get("raw"), dict):
-                dev.reasons.append("Malformed ATA health attribute")
+                admission_codes.add(dev, "H-HEALTH-EVIDENCE", "Malformed ATA health attribute")
                 return
             if value_parsing.exact_int(entry.get("id")) is None or value_parsing.exact_int(entry["raw"].get("value")) is None:
-                dev.reasons.append("ATA health attribute lacks an exact numeric value")
+                admission_codes.add(dev, "H-HEALTH-EVIDENCE", "ATA health attribute lacks an exact numeric value")
                 return
         for kind, counters in obj.get("scsi_error_counter_log", {}).items():
             if not isinstance(counters, dict):
-                dev.reasons.append("Malformed SCSI error counters: " + str(kind))
+                admission_codes.add(dev, "H-HEALTH-EVIDENCE", "Malformed SCSI error counters: " + str(kind))
                 return
             if "total_uncorrected_errors" in counters and value_parsing.exact_int(counters["total_uncorrected_errors"]) is None:
-                dev.reasons.append("Malformed SCSI uncorrected-error count")
+                admission_codes.add(dev, "H-HEALTH-EVIDENCE", "Malformed SCSI uncorrected-error count")
                 return
         for name in ("critical_warning", "media_errors", "num_err_log_entries", "percentage_used", "available_spare"):
             nv = obj.get("nvme_smart_health_information_log", {})
             if name in nv and value_parsing.exact_int(nv[name]) is None:
-                dev.reasons.append("Malformed NVMe health counter: " + name)
+                admission_codes.add(dev, "H-HEALTH-EVIDENCE", "Malformed NVMe health counter: " + name)
                 return
         if "scsi_grown_defect_list" in obj and value_parsing.exact_int(obj["scsi_grown_defect_list"]) is None:
-            dev.reasons.append("Malformed grown-defect count")
+            admission_codes.add(dev, "H-HEALTH-EVIDENCE", "Malformed grown-defect count")
             return
         dev.health = disk_health.decode_health(obj)
         if dev.health.get("invalid"):
-            dev.reasons.append("Health telemetry contains malformed or unavailable numeric fields")
+            admission_codes.add(dev, "H-HEALTH-EVIDENCE", "Health telemetry contains malformed or unavailable numeric fields")
         if not obj:
             dev.reasons.append("Identity/health passthrough unavailable")
         if disk_health.thermal_only_health(dev.health):
             dev.admission_findings.append(models.AdmissionFinding("H-TEMPERATURE-CRITICAL", "temperature",
                 disk_health.THERMAL_WARNING_NOTICE, operation_catalog.ACTIVE_OPERATIONS, False, False, "current NVMe health report"))
         elif obj.get("smart_status", {}).get("passed") is False or dev.health.get("critical_warning", 0):
-            dev.reasons.append("Current health failure requires diagnosis before qualification")
+            admission_codes.add(dev, "H-DEVICE-HEALTH", "Current health failure requires diagnosis before qualification")
         if "current attribute threshold failure" in issues:
-            dev.reasons.append("Current SMART attribute threshold failure requires diagnosis before qualification")
+            admission_codes.add(dev, "H-DEVICE-HEALTH", "Current SMART attribute threshold failure requires diagnosis before qualification")
         if dev.protocol == "ata":
             capabilities = obj.get("ata_smart_data", {}).get("capabilities", {})
             if isinstance(capabilities, dict):
@@ -791,7 +800,7 @@ class Probe:
         if dev.protocol not in ("ata", "scsi", "nvme"):
             dev.reasons.append("Command set is not established as native ATA/SCSI/NVMe")
         if issues and any(x in issues for x in ("invalid invocation", "device open/identity failed", "a command failed")):
-            dev.reasons.append("One or more health/identity commands failed; inspect before active qualification")
+            admission_codes.add(dev, "H-DIAGNOSTIC-COMMAND", "One or more health/identity commands failed; inspect before active qualification")
         admission.record_diagnostic_admission(dev, obj, issues, self.last_smart_query)
 
     def revalidate(self, expected):

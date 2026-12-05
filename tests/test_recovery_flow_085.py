@@ -36,7 +36,7 @@ class RecoveryFlow085(unittest.TestCase):
                            full_read_required=True, audit_output="readable")
         log.open(self.directory / "previous.log.txt", lambda fd, info: stat.S_ISDIR(info.st_mode))
         journal = saved_settings.RecoveryJournal(log, runner, device, config)
-        outcome = result_model.Outcome(verdict="HOLD INCOMPLETE — INTERRUPTED", completed=["baseline"],
+        outcome = result_model.Outcome(verdict="HOLD INCOMPLETE — INTERRUPTED", disposition="interrupted", completed=["baseline"],
             mutation_attempted=True, partial_io_unknown=True,
             stage_results=[{"key": "baseline", "title": "Baseline", "status": "COMPLETE", "elapsed": 1.0}])
         self.assertTrue(journal.checkpoint("interrupted", "zero", outcome, "Previous process interrupted"))
@@ -109,7 +109,7 @@ class RecoveryFlow085(unittest.TestCase):
         observed = []
         def run(device, config, runner, probe, ui):
             observed.append(config)
-            return result_model.Outcome(verdict="PASS")
+            return result_model.Outcome(verdict="PASS", disposition="pass")
         code, prompts, output = self.invoke(reuse="", execute=run)
         self.assertEqual(code, 0, output)
         self.assertEqual(len(observed), 1)

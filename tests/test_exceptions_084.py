@@ -31,7 +31,7 @@ class NativeShapeProbe(simulation.SimProbe):
         current = copy.deepcopy(self.runner.device)
         current.protocol, current.smart_type, current.sys_path = "unknown", "", ""
         self._enrich(current, verbose)
-        return admission.scope_admission_findings(current)
+        return admission.normalize_admission_findings(current)
 
 
 def setup(scenario="diagnostic-gap", telemetry=None, query_transform=None, **settings):

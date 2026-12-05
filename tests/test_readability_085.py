@@ -130,19 +130,19 @@ class BoundedNativeTests(unittest.TestCase):
 
 
 class ActionableResultTests(unittest.TestCase):
-    def guidance(self, scenario, verdict, reason, missing=()):
+    def guidance(self, scenario, disposition, reason, missing=()):
         runner = simulation.SimRunner(scenario, terminal_ui.UI("never", io.StringIO()))
         device = simulation.SimProbe(runner).discover(runner.device.path)
         config = models.Config()
         policy = plan_model.derive_policy(device, config)
-        outcome = result_model.Outcome(verdict=verdict, limitations=[reason], required_missing=list(missing))
+        outcome = result_model.Outcome(disposition=disposition, limitations=[reason], required_missing=list(missing))
         original = copy.deepcopy(outcome)
         result = reporting.result_guidance(device, config, policy, outcome)
         self.assertEqual(outcome, original)
         return result
 
     def test_missing_health_names_the_problem_and_local_access_checks(self):
-        title, why, action = self.guidance("diagnostic-gap", "HOLD INCOMPLETE",
+        title, why, action = self.guidance("diagnostic-gap", "hold-incomplete",
                                           "Current overall health is unavailable", ("short",))
         self.assertEqual(title, "Not qualified for release")
         self.assertIn("overall health is unavailable", why)
@@ -150,7 +150,7 @@ class ActionableResultTests(unittest.TestCase):
         self.assertIn("controller passthrough", action)
 
     def test_native_format_handoff_names_sector_size_and_preserves_format(self):
-        title, why, action = self.guidance("scsi-8k-native", "TRANSFER — DIAGNOSTICS ONLY",
+        title, why, action = self.guidance("scsi-8k-native", "transfer-diagnostics",
                                           "Native capacity has no ordinary Linux block route")
         self.assertEqual(title, "Testing needs a compatible system")
         self.assertTrue(why)
@@ -158,7 +158,7 @@ class ActionableResultTests(unittest.TestCase):
         self.assertIn("preserve the current sector format", action)
 
     def test_locked_drive_names_the_owning_system_instead_of_generic_handoff(self):
-        title, why, action = self.guidance("sed-locked", "HOLD — DIAGNOSTICS ONLY",
+        title, why, action = self.guidance("sed-locked", "hold-diagnostics",
                                           "ATA security is enabled and locked")
         self.assertEqual(title, "Diagnostics collected; testing is still required")
         self.assertIn("locked", why)
@@ -166,7 +166,7 @@ class ActionableResultTests(unittest.TestCase):
         self.assertIn("DiskTest does not unlock", action)
 
     def test_path_fault_retains_error_and_is_not_claimed_as_failed_media(self):
-        title, why, action = self.guidance("sata-hdd", "HOLD CONNECTION",
+        title, why, action = self.guidance("sata-hdd", "hold-connection",
                                           "Device cache synchronization failed: Input/output error")
         self.assertIn("connection needs attention", title)
         self.assertIn("Input/output error", why)
@@ -179,6 +179,7 @@ class ActionableResultTests(unittest.TestCase):
         log.active = False
         exe.ui.log = log
         exe.outcome.verdict = "HOLD INCOMPLETE"
+        exe.outcome.disposition = "hold-incomplete"
         exe.outcome.required_missing = ["read"]
         exe.outcome.failures = ["Final read stopped at the recorded target offset"]
         exe.summary()
@@ -209,7 +210,7 @@ class ActionableResultTests(unittest.TestCase):
         device = simulation.simulated_device("sata-hdd")
         config = models.Config()
         policy = plan_model.derive_policy(device, config)
-        outcome = result_model.Outcome(verdict="HOLD CONNECTION", path_fault=True,
+        outcome = result_model.Outcome(verdict="HOLD CONNECTION", disposition="hold-connection", path_fault=True,
                              failures=["Command failed with status 1: sg_sync /dev/SYNTHETIC"])
         command = models.CommandResult(["sg_sync", "/dev/SYNTHETIC"], 1,
                                     stderr="Device cache synchronization failed: Input/output error\n")

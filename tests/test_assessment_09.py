@@ -9,15 +9,20 @@ from test_qualification_083 import complete
 
 
 class CanonicalAssessmentTests(unittest.TestCase):
-    def test_legacy_exit_fixtures_preserve_all_existing_meanings(self):
-        fixtures = {"PASS — PROCEDURE COMPLETED": 0, "INVENTORY": 4,
-                    "TRANSFER — DIAGNOSTICS ONLY": 4, "HOLD — DIAGNOSTICS ONLY": 3,
-                    "INCOMPLETE": 130, "HOLD INCOMPLETE — INTERRUPTED": 130,
-                    "LIMITED": 3, "HOLD CONNECTION": 3, "HOLD INCOMPLETE": 3,
-                    "FAIL DRIVE": 2, "STOPPED UNSAFE": 2, "CONFIGURATION HOLD": 2}
-        for verdict, expected in fixtures.items():
-            with self.subTest(verdict=verdict):
-                self.assertEqual(result_model.outcome_exit(result_model.Outcome(verdict=verdict)), expected)
+    def test_explicit_dispositions_preserve_exit_contract(self):
+        fixtures = {"pass": 0, "inventory": 4, "transfer-diagnostics": 4,
+                    "hold-diagnostics": 3, "incomplete": 130, "interrupted": 130,
+                    "limited": 3, "hold-connection": 3, "hold-incomplete": 3,
+                    "fail-drive": 2, "stopped-unsafe": 2, "failure": 2}
+        for disposition, expected in fixtures.items():
+            with self.subTest(disposition=disposition):
+                self.assertEqual(result_model.outcome_exit(result_model.Outcome(
+                    verdict="Arbitrary display wording", disposition=disposition)), expected)
+
+    def test_display_pass_cannot_grant_a_disposition(self):
+        outcome = result_model.Outcome(verdict="PASS — misleading")
+        self.assertEqual(result_model.outcome_exit(outcome), 130)
+        self.assertEqual(result_model.outcome_assessment(outcome).verdict, "INCOMPLETE")
 
     def test_executed_assessment_survives_friendly_heading_change(self):
         outcome, workflow, runner, text = complete("sata-ssd")

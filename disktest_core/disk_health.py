@@ -9,6 +9,7 @@ import stat
 import struct
 import sys
 
+from . import admission_codes
 from . import command_output
 from . import constants
 from . import runtime_errors
@@ -863,7 +864,7 @@ def reconcile_native_geometry(dev, obj):
     if "rotation_rate" in obj:
         rpm = value_parsing.exact_int(obj["rotation_rate"])
         if rpm is None or rpm == 1:
-            dev.reasons.append("Malformed or unresolved rotational speed")
+            admission_codes.add(dev, "H-MEDIA", "Malformed or unresolved rotational speed")
         else:
             actual_media = "ssd" if rpm == 0 else "hdd"
             if dev.media != "unknown" and dev.media != actual_media:

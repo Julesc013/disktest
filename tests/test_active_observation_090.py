@@ -16,7 +16,13 @@ import time
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+from disktest_core import command_builders
+from disktest_core import command_runner
+from disktest_core import models
+from disktest_core import process_supervision
+from disktest_core import runtime_errors
+from disktest_core import terminal_ui
+
 from test_native_runtime_090 import required_engine, reads, direct_target_open
 from runner_fixtures import fixture_runner
 
@@ -25,7 +31,7 @@ class ActiveObservation090Tests(unittest.TestCase):
     def test_native_escalation_clock_does_not_restart_after_helper_returns(self):
         with tempfile.TemporaryDirectory() as temporary:
             marker = Path(temporary) / 'ready'
-            runner = fixture_runner(dc, dc.UI('never', io.StringIO()), heartbeat=.1)
+            runner = fixture_runner(terminal_ui.UI('never', io.StringIO()), heartbeat=.1)
             runner.tick_interval = .02
             runner.cancel_grace, runner.kill_grace = .1, .5
             requests, worker = [], []
@@ -45,9 +51,9 @@ class ActiveObservation090Tests(unittest.TestCase):
             runner.tick_check = observe
             code = ('import signal,time,pathlib; signal.signal(signal.SIGINT,signal.SIG_IGN); '
                     'signal.signal(signal.SIGTERM,signal.SIG_IGN); pathlib.Path(%r).write_text("ready"); time.sleep(20)' % str(marker))
-            with mock.patch.object(dc.os, 'killpg', side_effect=signal_owned), \
+            with mock.patch.object(os, 'killpg', side_effect=signal_owned), \
                     contextlib.redirect_stderr(io.StringIO()):
-                with self.assertRaises(dc.TargetStateStop) as caught:
+                with self.assertRaises(runtime_errors.TargetStateStop) as caught:
                     runner.run([sys.executable, '-c', code], timeout=3)
             self.assertEqual(len(worker), 1)
             first = next(at for signum, at in requests if signum == signal.SIGINT)
@@ -57,7 +63,7 @@ class ActiveObservation090Tests(unittest.TestCase):
             self.assertEqual(caught.exception.stop_kind, 'observer-unavailable')
 
     def exercise(self, event):
-        runner = dc.Runner(dc.UI('never', io.StringIO()), heartbeat=.1)
+        runner = command_runner.Runner(terminal_ui.UI('never', io.StringIO()), heartbeat=.1)
         fio = required_engine(runner, 'libaio')
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -72,10 +78,10 @@ class ActiveObservation090Tests(unittest.TestCase):
                 runner.interactive = event != 'interrupt-unattended'
                 runner.pause_mode = 'worker'
                 runner._interactive_input = lambda: None if event == 'interrupt-unattended' else input_read
-                device = dc.Device(path='/SYNTHETIC', size=512 * 1024, logical=4096,
+                device = models.Device(path='/SYNTHETIC', size=512 * 1024, logical=4096,
                                    physical=4096, media='ssd', protocol='nvme')
-                config = dc.Config(tool_features={'fio_engines': ['psync', 'libaio']})
-                argv, _length = dc.fio_commands(device, '/proc/self/fd/%s' % descriptor,
+                config = models.Config(tool_features={'fio_engines': ['psync', 'libaio']})
+                argv, _length = command_builders.fio_commands(device, '/proc/self/fd/%s' % descriptor,
                                                 0, device.size, 'read', config)[0]
                 argv[0] = fio
                 argv.append('--rate=65536')
@@ -104,7 +110,7 @@ class ActiveObservation090Tests(unittest.TestCase):
                                 after = reads(native_pid)
                             except OSError:
                                 after = None  # Reaped/exited task I/O may be unreadable.
-                            witness.write_text(json.dumps({'native_states': dc.owned_group_states(native_pid),
+                            witness.write_text(json.dumps({'native_states': process_supervision.owned_group_states(native_pid),
                                 'observer_pid': os.getpid(), 'event': event, 'observer_still_active': True,
                                 'read_calls_before': before, 'read_calls_after': after}))
                             time.sleep(.3)
@@ -117,13 +123,13 @@ class ActiveObservation090Tests(unittest.TestCase):
                         observed['phase'] = 'ending-paused-test'
                         os.kill(controller, signal.SIGTERM)
                 runner.tick_check = watch
-                with mock.patch.object(dc.sys.stdin, 'isatty', return_value=True), \
+                with mock.patch.object(sys.stdin, 'isatty', return_value=True), \
                         contextlib.redirect_stderr(io.StringIO()):
                     if event == 'pause':
                         result = runner.run(argv, timeout=5)
                         caught = None
                     else:
-                        with self.assertRaises(dc.CheckError) as error:
+                        with self.assertRaises(runtime_errors.CheckError) as error:
                             runner.run(argv, timeout=5)
                         caught = error.exception
                         result = caught.command_result
@@ -140,11 +146,11 @@ class ActiveObservation090Tests(unittest.TestCase):
                                      'native work must stop before delayed observer settlement: %r' % proof)
                     self.assertEqual(result.stop_kind, 'observer-unavailable' if event == 'timeout' else 'operator-interruption')
                     if event in ('terminate', 'interrupt-unattended'):
-                        self.assertIsInstance(caught, dc.SessionStopped)
+                        self.assertIsInstance(caught, runtime_errors.SessionStopped)
                 self.assertTrue(result.interrupted)
                 self.assertEqual(result.actor_state, 'terminated')
                 self.assertIsNone(runner.active)
-                self.assertFalse(dc.owned_group_states(observed['native_pid']))
+                self.assertFalse(process_supervision.owned_group_states(observed['native_pid']))
             finally:
                 runner.pass_fds = []
                 for fd in (descriptor, input_read, input_write):

@@ -17,14 +17,21 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-from disktest_core import engine as dc
+import shlex
+import shutil
+import time
+from disktest_core import events
+from disktest_core import runtime_errors
+from disktest_core import terminal_ui
+from disktest_core import text_formatting
+
 
 
 class MemoryLog:
     def __init__(self):
         self.rows = []
         self.failed = False
-        self.events = dc.EventStream(self.accept_event)
+        self.events = events.EventStream(self.accept_event)
 
     def accept_event(self, event):
         record = event.as_dict()
@@ -68,7 +75,7 @@ class Terminal:
 class DisplayEvidenceTests(unittest.TestCase):
     def test_quiet_internal_evidence_reaches_debug_log_without_screen_flood(self):
         screen, log = io.StringIO(), MemoryLog()
-        ui = dc.UI("never", screen, output="normal", log=log)
+        ui = terminal_ui.UI("never", screen, output="normal", log=log)
         with ui.inspection():
             ui.say("$ smartctl --json=o -x /SYNTHETIC")
             ui.log_native('{"serial":"fixture"}\n', machine=True)
@@ -79,7 +86,7 @@ class DisplayEvidenceTests(unittest.TestCase):
 
     def test_streamed_native_evidence_is_not_logged_twice(self):
         screen, log = io.StringIO(), MemoryLog()
-        ui = dc.UI("never", screen, log=log)
+        ui = terminal_ui.UI("never", screen, log=log)
         ui.log_native("Full human SMART result\n")
         ui.raw("Full human SMART result\n", log=False)
         self.assertEqual(screen.getvalue(), "Full human SMART result\n")
@@ -87,7 +94,7 @@ class DisplayEvidenceTests(unittest.TestCase):
 
     def test_color_does_not_enter_log_and_native_controls_are_visible(self):
         screen, log = io.StringIO(), MemoryLog()
-        ui = dc.UI("always", screen, log=log)
+        ui = terminal_ui.UI("always", screen, log=log)
         ui.section("Final evidence")
         ui.say("Coverage complete", "PASS")
         ui.raw("Model \x1b[2J\r\x00\u202eSN\n")
@@ -106,7 +113,7 @@ class DisplayEvidenceTests(unittest.TestCase):
                 value.encode("ascii", "strict")
                 return super().write(value)
         screen, log = ASCIIStream(), MemoryLog()
-        ui = dc.UI("never", screen, log=log)
+        ui = terminal_ui.UI("never", screen, log=log)
         ui.raw("Model Ω —\n")
         ui.say("Conclusion Ω", "PASS")
         self.assertFalse(ui.output_failed)
@@ -118,10 +125,10 @@ class DisplayEvidenceTests(unittest.TestCase):
             def write(self, text, category="display"):
                 self.failed = True
                 raise OSError("synthetic log volume full")
-        ui = dc.UI("never", io.StringIO(), log=BrokenLog())
+        ui = terminal_ui.UI("never", io.StringIO(), log=BrokenLog())
         fallback = io.StringIO()
         with mock.patch("sys.stderr", fallback):
-            with self.assertRaises(dc.CheckError):
+            with self.assertRaises(runtime_errors.CheckError):
                 ui.say("Beginning stage")
             self.assertTrue(ui.output_failed)
             self.assertTrue(ui.log_failed)
@@ -132,29 +139,29 @@ class DisplayEvidenceTests(unittest.TestCase):
     def test_command_argv_stays_exact_on_narrow_screen_and_in_log(self):
         command = "$ fio --filename=/SYNTHETIC --size=1073741824 --verify=crc32c"
         output, log = io.StringIO(), MemoryLog()
-        with mock.patch.object(dc.shutil, "get_terminal_size", return_value=os.terminal_size((40, 24))):
-            ui = dc.UI("never", output, log=log)
+        with mock.patch.object(shutil, "get_terminal_size", return_value=os.terminal_size((40, 24))):
+            ui = terminal_ui.UI("never", output, log=log)
             ui.say(command)
         self.assertEqual(len(output.getvalue().splitlines()), 1)
         self.assertEqual(output.getvalue().split("$ ", 1)[1], command[2:] + "\n")
-        self.assertEqual(dc.shlex.split(output.getvalue().split("$ ", 1)[1]), dc.shlex.split(command[2:]))
+        self.assertEqual(shlex.split(output.getvalue().split("$ ", 1)[1]), shlex.split(command[2:]))
         self.assertEqual(len(log.rows), 1)
         self.assertIn(command + "\n", log.rows[0][1])
 
     def test_narrow_fields_and_wide_character_prose_keep_all_evidence(self):
         output = io.StringIO()
         value = "Model " + "界" * 25 + " serial=" + "A" * 45
-        with mock.patch.object(dc.shutil, "get_terminal_size", return_value=os.terminal_size((40, 24))):
-            ui = dc.UI("never", output)
+        with mock.patch.object(shutil, "get_terminal_size", return_value=os.terminal_size((40, 24))):
+            ui = terminal_ui.UI("never", output)
             ui.field("Identity", value)
             ui.text("1. " + value)
-        self.assertTrue(all(dc.display_cells(line) <= 40 for line in output.getvalue().splitlines()))
+        self.assertTrue(all(text_formatting.display_cells(line) <= 40 for line in output.getvalue().splitlines()))
         self.assertEqual(output.getvalue().count("界"), 50)
         self.assertEqual(output.getvalue().count("A"), 90)
 
     def test_question_is_logged_with_answer_and_unknown_default_stays_unknown(self):
         log = MemoryLog()
-        ui = dc.UI("never", io.StringIO(), log=log)
+        ui = terminal_ui.UI("never", io.StringIO(), log=log)
         with mock.patch("builtins.input", return_value=""):
             result = ui.question("Work-order check", "unsure", ("yes", "no", "unsure"))
         self.assertEqual(result, "unsure")
@@ -167,11 +174,11 @@ class DisplayEvidenceTests(unittest.TestCase):
         def answer(prompt):
             prompts.append(prompt)
             return next(answers)
-        with mock.patch.object(dc.shutil, "get_terminal_size", return_value=os.terminal_size((24, 8))), mock.patch("builtins.input", side_effect=answer):
-            ui = dc.UI("never", output)
+        with mock.patch.object(shutil, "get_terminal_size", return_value=os.terminal_size((24, 8))), mock.patch("builtins.input", side_effect=answer):
+            ui = terminal_ui.UI("never", output)
             result = ui.question("Start the procedure for this identified device", "no", ("yes", "no", "commands", "settings", "back"), help_text="No starts no work.")
         self.assertEqual(result, "no")
-        self.assertTrue(all(dc.display_cells(prompt) <= 24 for prompt in prompts))
+        self.assertTrue(all(text_formatting.display_cells(prompt) <= 24 for prompt in prompts))
         self.assertIn("No starts no work.", output.getvalue())
 
 
@@ -184,7 +191,7 @@ class LiveProgressTests(unittest.TestCase):
         self.addCleanup(self.environment.stop)
 
     def test_real_pty_progress_updates_one_row_and_finishes_before_message(self):
-        ui = dc.UI("never", self.terminal.stream)
+        ui = terminal_ui.UI("never", self.terminal.stream)
         for done in (10, 20, 30):
             ui.transfer(done, 100, 2, force=True)
         first = self.terminal.read()
@@ -197,7 +204,7 @@ class LiveProgressTests(unittest.TestCase):
         self.assertFalse(ui._progress_active)
 
     def test_narrow_live_rows_fit_and_resize_recovers_capability(self):
-        ui = dc.UI("never", self.terminal.stream)
+        ui = terminal_ui.UI("never", self.terminal.stream)
         for width in (80, 40, 20, 100):
             self.terminal.resize(width)
             ui.transfer(10 ** 12, 2 * 10 ** 12, 500, force=True)
@@ -206,18 +213,18 @@ class LiveProgressTests(unittest.TestCase):
                 self.assertTrue(ui.live)
                 rows = rendered.split("\r\x1b[K")[1:]
                 self.assertTrue(rows)
-                self.assertTrue(all(dc.display_cells(row.rstrip("\n")) <= width - 1 for row in rows))
+                self.assertTrue(all(text_formatting.display_cells(row.rstrip("\n")) <= width - 1 for row in rows))
             else:
                 self.assertFalse(ui.live)
                 self.assertNotIn("\x1b[K", rendered)
-                self.assertTrue(all(dc.display_cells(row) <= width for row in rendered.splitlines()))
+                self.assertTrue(all(text_formatting.display_cells(row) <= width for row in rendered.splitlines()))
         ui.finish_progress()
         self.assertTrue(self.terminal.read().endswith("\n"))
 
     def test_dumb_and_unknown_term_do_not_emit_cursor_or_auto_color(self):
         for term in ("dumb", "unknown-terminal", ""):
             with self.subTest(term=term), mock.patch.dict(os.environ, {"TERM": term}, clear=True):
-                ui = dc.UI("auto", self.terminal.stream)
+                ui = terminal_ui.UI("auto", self.terminal.stream)
                 ui.section("Evidence")
                 ui.transfer(1, 2, 1, force=True)
                 self.assertFalse(ui.live)
@@ -226,12 +233,12 @@ class LiveProgressTests(unittest.TestCase):
 
     def test_no_color_keeps_cursor_capability_and_plain_explicitly_disables_it(self):
         with mock.patch.dict(os.environ, {"NO_COLOR": "1"}):
-            ui = dc.UI("auto", self.terminal.stream)
+            ui = terminal_ui.UI("auto", self.terminal.stream)
             self.assertFalse(ui.color)
             self.assertTrue(ui.live)
             ui.transfer(1, 2, 1, force=True, final=True)
             self.assertIn("\r\x1b[K", self.terminal.read())
-        ui = dc.UI("never", self.terminal.stream, progress="plain")
+        ui = terminal_ui.UI("never", self.terminal.stream, progress="plain")
         ui.transfer(1, 2, 1, force=True, final=True)
         output = self.terminal.read()
         self.assertFalse(ui.live)
@@ -239,7 +246,7 @@ class LiveProgressTests(unittest.TestCase):
 
     def test_redirected_output_always_uses_append_only_progress(self):
         screen = io.StringIO()
-        ui = dc.UI("auto", screen, progress="live")
+        ui = terminal_ui.UI("auto", screen, progress="live")
         ui.transfer(1, 2, 1, force=True, final=True)
         self.assertFalse(ui.live)
         self.assertNotIn("\r", screen.getvalue())
@@ -247,12 +254,12 @@ class LiveProgressTests(unittest.TestCase):
 
     def test_log_sampling_independent_of_live_screen_and_final_counts_preserved(self):
         log = MemoryLog()
-        ui = dc.UI("never", self.terminal.stream, log=log)
-        with mock.patch.object(dc.time, "monotonic", return_value=100):
+        ui = terminal_ui.UI("never", self.terminal.stream, log=log)
+        with mock.patch.object(time, "monotonic", return_value=100):
             ui.transfer(100, 1000, 1)
-        with mock.patch.object(dc.time, "monotonic", return_value=102):
+        with mock.patch.object(time, "monotonic", return_value=102):
             ui.transfer(200, 1000, 2)
-        with mock.patch.object(dc.time, "monotonic", return_value=103):
+        with mock.patch.object(time, "monotonic", return_value=103):
             ui.transfer(1000, 1000, 3, final=True)
         output = self.terminal.read()
         self.assertEqual(output.count("\r\x1b[K"), 3)
@@ -264,10 +271,10 @@ class LiveProgressTests(unittest.TestCase):
 
     def test_last_progress_checkpoint_precedes_next_stage_message_in_log(self):
         log = MemoryLog()
-        ui = dc.UI("never", self.terminal.stream, log=log)
-        with mock.patch.object(dc.time, "monotonic", return_value=100):
+        ui = terminal_ui.UI("never", self.terminal.stream, log=log)
+        with mock.patch.object(time, "monotonic", return_value=100):
             ui.transfer(100, 1000, 1)
-        with mock.patch.object(dc.time, "monotonic", return_value=102):
+        with mock.patch.object(time, "monotonic", return_value=102):
             ui.transfer(200, 1000, 2)
             ui.say("Stage ended", "PASS")
         self.assertIn("reported=200 bytes", log.rows[-2][1])
@@ -275,33 +282,33 @@ class LiveProgressTests(unittest.TestCase):
 
     def test_append_progress_throttles_but_keeps_completion(self):
         screen = io.StringIO()
-        ui = dc.UI("never", screen)
-        with mock.patch.object(dc.time, "monotonic", return_value=100):
+        ui = terminal_ui.UI("never", screen)
+        with mock.patch.object(time, "monotonic", return_value=100):
             ui.progress("first")
-        with mock.patch.object(dc.time, "monotonic", return_value=101):
+        with mock.patch.object(time, "monotonic", return_value=101):
             ui.progress("hidden intermediate")
-        with mock.patch.object(dc.time, "monotonic", return_value=116):
+        with mock.patch.object(time, "monotonic", return_value=116):
             ui.progress("checkpoint")
-        with mock.patch.object(dc.time, "monotonic", return_value=117):
+        with mock.patch.object(time, "monotonic", return_value=117):
             ui.progress("finished", final=True)
         self.assertNotIn("hidden intermediate", screen.getvalue())
         self.assertEqual(len(screen.getvalue().splitlines()), 3)
         self.assertIn("finished", screen.getvalue())
 
     def test_recent_transfer_observation_suppresses_duplicate_waiting_heartbeat(self):
-        ui = dc.UI("never", self.terminal.stream)
-        with mock.patch.object(dc.time, "monotonic", return_value=100):
+        ui = terminal_ui.UI("never", self.terminal.stream)
+        with mock.patch.object(time, "monotonic", return_value=100):
             ui.transfer(100, 1000, 1, force=True)
-        with mock.patch.object(dc.time, "monotonic", return_value=101):
+        with mock.patch.object(time, "monotonic", return_value=101):
             ui.heartbeat("waiting for native result")
         output = self.terminal.read()
         self.assertNotIn("waiting for native result", output)
-        with mock.patch.object(dc.time, "monotonic", return_value=116):
+        with mock.patch.object(time, "monotonic", return_value=116):
             ui.heartbeat("stop pending", force=True)
         self.assertIn("stop pending", self.terminal.read())
 
     def test_prompt_commits_live_row_before_collecting_input(self):
-        ui = dc.UI("never", self.terminal.stream)
+        ui = terminal_ui.UI("never", self.terminal.stream)
         ui.progress("half complete", force=True)
         self.terminal.read()
         with mock.patch("builtins.input", return_value="no"):
@@ -310,7 +317,7 @@ class LiveProgressTests(unittest.TestCase):
         self.assertFalse(ui._progress_active)
 
     def test_empty_incremental_decoder_chunk_does_not_close_live_row(self):
-        ui = dc.UI("never", self.terminal.stream)
+        ui = terminal_ui.UI("never", self.terminal.stream)
         ui.progress("half complete", force=True)
         self.terminal.read()
         ui.raw("")
@@ -321,16 +328,16 @@ class LiveProgressTests(unittest.TestCase):
         class BrokenStream(io.StringIO):
             def write(self, text):
                 raise BrokenPipeError("terminal closed")
-        ui = dc.UI("never", BrokenStream())
+        ui = terminal_ui.UI("never", BrokenStream())
         with mock.patch("sys.stderr", io.StringIO()):
-            with self.assertRaises(dc.CheckError):
+            with self.assertRaises(runtime_errors.CheckError):
                 ui.progress("progress")
         self.assertTrue(ui.output_failed)
 
     def test_unknown_elapsed_never_fabricates_rate_or_eta(self):
         for elapsed in (None, 0, float("nan"), float("inf")):
             with self.subTest(elapsed=elapsed):
-                text = dc.compact_transfer(10, 100, elapsed, 100)
+                text = text_formatting.compact_transfer(10, 100, elapsed, 100)
                 self.assertIn("ETA ?", text)
                 self.assertNotIn("ETA ~", text)
 

@@ -12,7 +12,16 @@ import json
 import re
 import unittest
 
-from test_field_08 import CATALOG, REPLAY, ROOT, dc, project_case
+from disktest_core import command_runner
+from disktest_core import constants
+from disktest_core import disk_health
+from disktest_core import evidence_ledger
+from disktest_core import execution_flow
+from disktest_core import plan_model
+from disktest_core import result_model
+from disktest_core import storage_state
+from disktest_core import terminal_ui
+from test_field_08 import CATALOG, REPLAY, ROOT, project_case
 
 
 COMPLETED_ROOT = ROOT / "completed"
@@ -33,13 +42,13 @@ class ConditionalTextAssessment:
     """
     def __init__(self, device, config, runner):
         self.device, self.base_config, self.runner = device, config, runner
-        self.policy = dc.derive_policy(device, config)
-        self.required_steps = set(dc.plan_requirements(device, config, self.policy))
-        self.outcome = dc.Outcome(
+        self.policy = plan_model.derive_policy(device, config)
+        self.required_steps = set(plan_model.plan_requirements(device, config, self.policy))
+        self.outcome = result_model.Outcome(
             limitations=list(dict.fromkeys(self.policy.limitations + self.policy.acceptance_gaps)),
-            thermal_fault=dc.thermal_warning(device.health))
+            thermal_fault=disk_health.thermal_warning(device.health))
         self.baseline = copy.deepcopy(device.health)
-        self.evidence = dc.EvidenceLedger(self.outcome, device.size)
+        self.evidence = evidence_ledger.EvidenceLedger(self.outcome, device.size)
 
     def record_range(self, kind, start, length):
         return self.evidence.record_range(kind, start, length)
@@ -53,7 +62,7 @@ class ConditionalTextAssessment:
 
     # Keep the actual canonical result/exit projection, with no native dispatch
     # or authority-restoring methods on this test-only historical object.
-    conclude = dc.Execution.conclude
+    conclude = execution_flow.Execution.conclude
 
 
 def captured_sections(text):
@@ -129,8 +138,8 @@ def project_completed_log(record):
     before = normalized_text_facts(initial_native, dev.protocol)
     after = normalized_text_facts(final_native, dev.protocol)
     dev.health = before
-    ui = dc.UI(color="never", stream=io.StringIO())
-    runner = dc.Runner(ui)
+    ui = terminal_ui.UI(color="never", stream=io.StringIO())
+    runner = command_runner.Runner(ui)
     runner.simulated = True  # Constructor must not inspect real sensor paths.
     def no_command(*args, **kwargs):
         raise AssertionError("Conditional assessment may not execute a command")
@@ -146,9 +155,9 @@ def project_completed_log(record):
     assert counts
     read, capacity, written, compared = map(int, counts.groups())
     assert read == capacity == dev.size
-    assert written == compared == 2 * dc.GIB
+    assert written == compared == 2 * constants.GIB
     sample_results = re.findall(r"Exact verification complete: read/compared=(\d+) bytes, written=(\d+) bytes", text)
-    assert sample_results == [(str(dc.GIB), str(dc.GIB))] * 2
+    assert sample_results == [(str(constants.GIB), str(constants.GIB))] * 2
     # A separate native dd final count and success must corroborate the summary.
     pattern = r"(?m)^\[\d\d:\d\d:\d\d\] \$ dd ([^\n]*\bcount=" + str(capacity) + r" [^\n]*)\n(.*?)^\[\d\d:\d\d:\d\d\] Command ended: status=(\d+),"
     command = re.search(pattern, text, re.S | re.M)
@@ -159,7 +168,7 @@ def project_completed_log(record):
     ex.record_range("read", 0, read)
     ex.outcome.written_bytes, ex.outcome.compared_bytes = written, compared
     ex.outcome.final_health = after
-    ex.outcome.failures, ex.outcome.warnings = dc.compare_health(before, after)
+    ex.outcome.failures, ex.outcome.warnings = disk_health.compare_health(before, after)
     ex.outcome.media_failed = bool(ex.outcome.failures)
     # No persisted byte total or full-write/readback completion is invented.
     warning = re.search(r"Warning: (Other kernel fault/reset events occurred.*?)(?=\n  Next action:)", text, re.S)
@@ -174,7 +183,7 @@ def project_completed_log(record):
     flattened = " ".join(text.split())
     for item in event_rows:
         assert " ".join(item["event"].split()) in flattened
-        scope = dc.kernel_event_scope(item["event"], dev)
+        scope = storage_state.kernel_event_scope(item["event"], dev)
         scopes.append(scope)
         assert scope in ("other", "boilerplate")
     ex.resolve_finding(finding, "Displayed historical events identify other units or explanatory boilerplate; no selected-target fault is established by these event texts",
@@ -214,7 +223,7 @@ class CompletedFieldAssessment08(unittest.TestCase):
                 self.assertEqual(ex.outcome.full_compared_bytes, 0)
                 self.assertEqual(ex.outcome.persisted_bytes, 0)
                 self.assertEqual(ex.runner.history, [])
-                self.assertNotIsInstance(ex, dc.Execution)
+                self.assertNotIsInstance(ex, execution_flow.Execution)
                 self.assertEqual(ex.outcome.completion_records, [])
                 self.assertTrue(receipt["capture_limits"])
                 self.assertEqual(receipt["actual_hardware_qualification"], "NOT ESTABLISHED BY REPLAY")
@@ -224,7 +233,7 @@ class CompletedFieldAssessment08(unittest.TestCase):
             with self.subTest(serial=record["serial"]):
                 _receipt, projection = project_completed_log(record)
                 outcome = copy.deepcopy(projection.outcome)
-                ledger = dc.EvidenceLedger(outcome, projection.device.size)
+                ledger = evidence_ledger.EvidenceLedger(outcome, projection.device.size)
                 ledger.bind(projection.runner,
                             projection.runner.set_target_context(projection.device))
                 assessment = ledger.assess(projection.required_steps,
@@ -254,12 +263,12 @@ class CompletedFieldAssessment08(unittest.TestCase):
                     elif variant == "missing-final-health":
                         after = copy.deepcopy(ex.outcome.final_health)
                         after.pop("passed")
-                        _failures, warnings = dc.compare_health(ex.baseline, after)
+                        _failures, warnings = disk_health.compare_health(ex.baseline, after)
                         ex.outcome.warnings += warnings
                     elif variant == "target-fault":
                         # Explicitly synthetic counterfactual, never inserted in source.
                         event = "I/O error, dev " + ex.device.kname
-                        self.assertEqual(dc.kernel_event_scope(event, ex.device), "target")
+                        self.assertEqual(storage_state.kernel_event_scope(event, ex.device), "target")
                         ex.outcome.path_fault = True
                     else:
                         ex.outcome.limitations += receipt["capture_limits"]

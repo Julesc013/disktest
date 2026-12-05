@@ -23,7 +23,15 @@ from runner_fixtures import fixture_runner
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-from disktest_core import engine as dc
+from disktest_core import command_output
+from disktest_core import disk_health
+from disktest_core import linux_discovery
+from disktest_core import models
+from disktest_core import ownership_locks
+from disktest_core import runtime_errors
+from disktest_core import terminal_ui
+from disktest_core import text_formatting
+
 
 
 class ParsingTests(unittest.TestCase):
@@ -33,58 +41,58 @@ class ParsingTests(unittest.TestCase):
                                ("9007199254740993", 9007199254740993),
                                (str(2**63 - 1), 2**63 - 1)):
             with self.subTest(text=text):
-                self.assertEqual(dc.parse_size(text), expected)
+                self.assertEqual(text_formatting.parse_size(text), expected)
 
     def test_sizes_fail_closed(self):
         for value in ("", "0", "-1", "+1", "1.5GiB", "1e9", "2GB", "NaN", "inf",
                       "1;touch /tmp/not-executed", "$(whoami)", str(2**63)):
             with self.subTest(value=value):
                 with self.assertRaises(argparse.ArgumentTypeError):
-                    dc.parse_size(value)
+                    text_formatting.parse_size(value)
 
     def test_safe_labels_escape_terminal_controls(self):
-        self.assertEqual(dc.safe_text("SN\x1b[31m\n\t\x00"), "SN\\x1b[31m\\x0a\\x09\\x00")
-        self.assertEqual(dc.safe_text("Model Ω 4096"), "Model Ω 4096")
+        self.assertEqual(text_formatting.safe_text("SN\x1b[31m\n\t\x00"), "SN\\x1b[31m\\x0a\\x09\\x00")
+        self.assertEqual(text_formatting.safe_text("Model Ω 4096"), "Model Ω 4096")
 
     def test_json_rejects_arrays_malformed_and_truncated_evidence(self):
         for output, truncated in (("[]", False), ("{", False), ("{}", True)):
-            result = dc.CommandResult(["fixture"], 0, stdout=output, truncated=truncated)
+            result = models.CommandResult(["fixture"], 0, stdout=output, truncated=truncated)
             with self.subTest(output=output, truncated=truncated):
-                with self.assertRaises(dc.CheckError):
-                    dc.parse_json(result)
-        result = dc.CommandResult(["fixture"], 0, stdout='{"bytes":9007199254740993}')
-        self.assertEqual(dc.parse_json(result)["bytes"], 9007199254740993)
+                with self.assertRaises(runtime_errors.CheckError):
+                    command_output.parse_json(result)
+        result = models.CommandResult(["fixture"], 0, stdout='{"bytes":9007199254740993}')
+        self.assertEqual(command_output.parse_json(result)["bytes"], 9007199254740993)
 
     def test_smartctl_bitmask_is_not_boolean_success(self):
-        self.assertEqual(dc.smart_exit_bits(0), [])
+        self.assertEqual(disk_health.smart_exit_bits(0), [])
         for bit in range(8):
             with self.subTest(bit=bit):
-                self.assertEqual(len(dc.smart_exit_bits(1 << bit)), 1)
-        self.assertEqual(len(dc.smart_exit_bits(255)), 8)
-        self.assertEqual(dc.smart_exit_bits(-signal.SIGTERM), ["process terminated"])
+                self.assertEqual(len(disk_health.smart_exit_bits(1 << bit)), 1)
+        self.assertEqual(len(disk_health.smart_exit_bits(255)), 8)
+        self.assertEqual(disk_health.smart_exit_bits(-signal.SIGTERM), ["process terminated"])
 
     def test_killed_smart_query_cannot_supply_healthy_json_evidence(self):
         runner = mock.Mock(spec=["ui", "available", "run", "audit_output"])
-        runner.ui = dc.UI("never", io.StringIO())
+        runner.ui = terminal_ui.UI("never", io.StringIO())
         runner.audit_output = "compact"
         runner.available.return_value = True
-        runner.run.return_value = dc.CommandResult(["smartctl"], -signal.SIGKILL,
+        runner.run.return_value = models.CommandResult(["smartctl"], -signal.SIGKILL,
                                                    stdout='{"smart_status":{"passed":true}}')
-        with self.assertRaises(dc.Cancelled):
-            dc.Probe(runner).smart(dc.Device("/dev/FAKE-DO-NOT-OPEN"))
+        with self.assertRaises(runtime_errors.Cancelled):
+            linux_discovery.Probe(runner).smart(models.Device("/dev/FAKE-DO-NOT-OPEN"))
 
     def test_health_delta_distinguishes_interface_evidence(self):
         before = {"passed": True, "attributes": {"5": 0, "199": 4}, "media_errors": 0}
         after = {"passed": True, "attributes": {"5": 1, "199": 5}, "media_errors": 2}
-        failures, warnings = dc.compare_health(before, after)
+        failures, warnings = disk_health.compare_health(before, after)
         self.assertTrue(any("media_errors" in item for item in failures))
         self.assertTrue(any("5 increased" in item for item in failures))
         self.assertTrue(any("199" in item for item in warnings))
         self.assertFalse(any("199" in item for item in failures))
 
     def test_unknown_overall_health_stays_unknown(self):
-        self.assertIsNone(dc.decode_health({})["passed"])
-        self.assertIs(dc.decode_health({"smart_status": {"passed": False}})["passed"], False)
+        self.assertIsNone(disk_health.decode_health({})["passed"])
+        self.assertIs(disk_health.decode_health({"smart_status": {"passed": False}})["passed"], False)
 
     def test_malformed_health_cannot_be_silently_healthy_or_crash(self):
         malformed = ({"smart_status": None}, {"smart_status": {"passed": "true"}},
@@ -95,21 +103,21 @@ class ParsingTests(unittest.TestCase):
                      {"scsi_error_counter_log": {"read": "invalid"}})
         for data in malformed:
             with self.subTest(data=data):
-                decoded = dc.decode_health(data)
+                decoded = disk_health.decode_health(data)
                 self.assertTrue(decoded.get("invalid"), decoded)
 
     def test_missing_grown_defect_baseline_is_uncertainty_not_a_new_fault(self):
-        failures, warnings = dc.compare_health({"passed": True}, {"passed": True, "scsi_grown_defect_list": 5})
+        failures, warnings = disk_health.compare_health({"passed": True}, {"passed": True, "scsi_grown_defect_list": 5})
         self.assertEqual(failures, [])
         self.assertTrue(warnings)
 
     def test_disappearing_grown_defect_counter_is_not_silent_success(self):
-        failures, warnings = dc.compare_health({"passed": True, "scsi_grown_defect_list": 5}, {"passed": True})
+        failures, warnings = disk_health.compare_health({"passed": True, "scsi_grown_defect_list": 5}, {"passed": True})
         self.assertTrue(warnings)
 
     def test_shared_nvme_namespaces_have_one_lock_scope(self):
-        first = dc.Device("/dev/nvme0n1", protocol="nvme", serial="SN", model="M", nsid=1)
-        second = dc.Device("/dev/nvme0n2", protocol="nvme", serial="SN", model="M", nsid=2)
+        first = models.Device("/dev/nvme0n1", protocol="nvme", serial="SN", model="M", nsid=1)
+        second = models.Device("/dev/nvme0n2", protocol="nvme", serial="SN", model="M", nsid=2)
         self.assertEqual(first.lock_key(), second.lock_key())
 
     def test_python38_syntax(self):
@@ -117,18 +125,18 @@ class ParsingTests(unittest.TestCase):
         ast.parse((ROOT / "disktest.py").read_text(), feature_version=(3, 8))
 
     def test_progress_estimate_requires_observations_and_keeps_exact_totals(self):
-        self.assertIn("ETA unknown", dc.progress_text(0, 1024))
-        partial = dc.progress_text(256, 1024, 8)
+        self.assertIn("ETA unknown", text_formatting.progress_text(0, 1024))
+        partial = text_formatting.progress_text(256, 1024, 8)
         self.assertIn("25.00%", partial)
         self.assertIn("256/1024", partial)
         self.assertIn("00:00:24", partial)
-        self.assertIn("100.00%", dc.progress_text(1024, 1024, 32))
+        self.assertIn("100.00%", text_formatting.progress_text(1024, 1024, 32))
 
 
 class QuestionTests(unittest.TestCase):
     def setUp(self):
         self.buffer = io.StringIO()
-        self.ui = dc.UI("never", self.buffer)
+        self.ui = terminal_ui.UI("never", self.buffer)
 
     def test_enter_accepts_observed_default(self):
         with mock.patch("builtins.input", return_value=""):
@@ -140,20 +148,20 @@ class QuestionTests(unittest.TestCase):
 
     def test_back_is_control_flow(self):
         with mock.patch("builtins.input", return_value="back"):
-            with self.assertRaises(dc.Back):
+            with self.assertRaises(runtime_errors.Back):
                 self.ui.question("Profile", "read")
 
     def test_eof_stops_and_interrupt_requires_explicit_quit(self):
         for answers in ([EOFError()], [KeyboardInterrupt(), "yes"]):
             with self.subTest(answers=answers):
                 with mock.patch("builtins.input", side_effect=answers):
-                    with self.assertRaises(dc.Cancelled):
+                    with self.assertRaises(runtime_errors.Cancelled):
                         self.ui.question("Continue", "no")
 
     def test_validator_conflict_reprompts(self):
         def observed_only(value):
             if value != "SERIAL":
-                raise dc.CheckError("Physical identity conflict")
+                raise runtime_errors.CheckError("Physical identity conflict")
             return value
         with mock.patch("builtins.input", side_effect=["OTHER", ""]):
             self.assertEqual(self.ui.question("Serial", "SERIAL", validator=observed_only), "SERIAL")
@@ -163,7 +171,7 @@ class QuestionTests(unittest.TestCase):
 class RunnerTests(unittest.TestCase):
     def setUp(self):
         self.output = io.StringIO()
-        self.runner = fixture_runner(dc, dc.UI("never", self.output, output="native"), heartbeat=0.05)
+        self.runner = fixture_runner(terminal_ui.UI("never", self.output, output="native"), heartbeat=0.05)
         self.runner.audit_output = "native"
 
     def test_stdout_stderr_and_exact_literal_arguments(self):
@@ -216,7 +224,7 @@ class RunnerTests(unittest.TestCase):
         self.assertIsNone(self.runner.active)
 
     def test_missing_executable_is_explicit(self):
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             self.runner.run(["disktest-test-no-such-executable-7ac120"])
 
 
@@ -229,13 +237,13 @@ class OwnershipTests(unittest.TestCase):
         self.temp.cleanup()
 
     def owner(self, key="physical:WWN-A"):
-        return dc.Ownership(key, self.directory, require_root=False)
+        return ownership_locks.Ownership(key, self.directory, require_root=False)
 
     def test_same_physical_device_is_exclusive_and_distinct_devices_parallel(self):
         first, collision, independent = self.owner(), self.owner(), self.owner("physical:WWN-B")
         try:
             first.acquire()
-            with self.assertRaises(dc.CheckError):
+            with self.assertRaises(runtime_errors.CheckError):
                 collision.acquire()
             independent.acquire()
         finally:
@@ -260,14 +268,14 @@ class OwnershipTests(unittest.TestCase):
         target.write_text("untouched")
         lockname = hashlib.sha256(b"physical:WWN-A").hexdigest() + ".lock"
         (Path(self.directory) / lockname).symlink_to(target)
-        with self.assertRaises((dc.CheckError, OSError)):
+        with self.assertRaises((runtime_errors.CheckError, OSError)):
             self.owner().acquire()
         self.assertEqual(target.read_text(), "untouched")
 
     def test_writable_shared_lock_directory_is_refused(self):
         Path(self.directory).mkdir(mode=0o777)
         Path(self.directory).chmod(0o777)
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             self.owner().acquire()
 
     def test_child_inherits_ownership_after_parent_closes(self):
@@ -277,7 +285,7 @@ class OwnershipTests(unittest.TestCase):
                                  pass_fds=(fd,), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             owner.close()
-            with self.assertRaises(dc.CheckError):
+            with self.assertRaises(runtime_errors.CheckError):
                 self.owner().acquire()
         finally:
             child.terminate()
@@ -288,7 +296,7 @@ class OwnershipTests(unittest.TestCase):
 
     def test_sigkill_of_parent_does_not_release_surviving_child_lock(self):
         code = (
-            "import os,signal,subprocess,sys; sys.path.insert(0,sys.argv[1]); from disktest_core import engine as disktest; "
+            "import os,signal,subprocess,sys; sys.path.insert(0,sys.argv[1]); from disktest_core import ownership_locks as disktest; "
             "o=disktest.Ownership('physical:WWN-A',sys.argv[2],require_root=False); f=o.acquire(); "
             "p=subprocess.Popen([sys.executable,'-c','import time; time.sleep(30)'],pass_fds=(f,),"
             "stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True); "
@@ -299,7 +307,7 @@ class OwnershipTests(unittest.TestCase):
         self.assertEqual(parent.returncode, -signal.SIGKILL, parent.stderr)
         pid = int(parent.stdout.strip())
         try:
-            with self.assertRaises(dc.CheckError):
+            with self.assertRaises(runtime_errors.CheckError):
                 self.owner().acquire()
         finally:
             with contextlib.suppress(ProcessLookupError):
@@ -309,7 +317,7 @@ class OwnershipTests(unittest.TestCase):
             try:
                 with self.owner():
                     break
-            except dc.CheckError:
+            except runtime_errors.CheckError:
                 if time.monotonic() >= deadline:
                     self.fail("Ownership was not released after the real worker exited")
                 time.sleep(0.02)

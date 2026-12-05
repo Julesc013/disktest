@@ -22,7 +22,18 @@ import os
 import shlex
 from unittest import mock
 
-from test_foundation import ROOT, dc
+import shutil
+import subprocess
+from disktest_core import command_builders
+from disktest_core import command_runner
+from disktest_core import disk_health
+from disktest_core import engine
+from disktest_core import execution_flow
+from disktest_core import linux_discovery
+from disktest_core import models
+from disktest_core import simulation
+from disktest_core import version
+from test_foundation import ROOT
 from test_probe import LinuxFixture
 from test_smart_recovery_051 import evidence as ata_evidence
 from test_scsi_sense_051 import fixed_sense, sense_hex
@@ -34,7 +45,7 @@ OPTIONAL_CAUSE = "Read SCT Status failed: scsi error unsupported scsi opcode"
 SCSI_OPTIONAL_CAUSE = "scsiPrintGStatsPerf: Failed [unsupported field in scsi command]"
 
 
-class CaptureRunner(dc.Runner):
+class CaptureRunner(command_runner.Runner):
     """Read-only fixture dispatcher; contains no subprocess or device open."""
     simulated = True
 
@@ -43,7 +54,7 @@ class CaptureRunner(dc.Runner):
         self.fixture = fixture
         self.responses = list(responses)
         self.trace = []
-        self.device = dc.Device("/dev/sdz")
+        self.device = models.Device("/dev/sdz")
 
     def available(self, name):
         # Tool availability is a fixture fact. No actual executable is needed.
@@ -53,9 +64,9 @@ class CaptureRunner(dc.Runner):
         argv = list(argv)
         self.history.append(argv)
         if argv[0] == "lsblk":
-            result = dc.CommandResult(argv, 0, json.dumps({"blockdevices": self.fixture.nodes}))
+            result = models.CommandResult(argv, 0, json.dumps({"blockdevices": self.fixture.nodes}))
         elif argv[0] == "wipefs" and argv[1:] == ["--no-act", "--json", "/dev/sdz"]:
-            result = dc.CommandResult(argv, 0, json.dumps({"signatures": []}))
+            result = models.CommandResult(argv, 0, json.dumps({"signatures": []}))
         elif argv[0] == "smartctl":
             if not self.responses:
                 raise AssertionError("Unqueued SMART request: " + shlex.join(argv))
@@ -63,8 +74,8 @@ class CaptureRunner(dc.Runner):
             if argv != expected:
                 raise AssertionError("Unexpected SMART argv: %r != %r" % (argv, expected))
             result = dataclasses.replace(response, argv=argv)
-        elif argv == dc.scsi_sense_command(self.device):
-            result = dc.CommandResult(argv, 0, sense_hex(fixed_sense()))
+        elif argv == disk_health.scsi_sense_command(self.device):
+            result = models.CommandResult(argv, 0, sense_hex(fixed_sense()))
         else:
             raise AssertionError("Non-discovery command refused by fixture: " + shlex.join(argv))
         self.trace.append((argv, result.returncode))
@@ -137,8 +148,8 @@ def make_scsi(fixture, protection=False, status=0, diagnostics=()):
 
 def command_reply(obj, core=False):
     protocol = str(obj.get("device", {}).get("protocol", "")).lower()
-    argv = dc.smart_command(dc.Device("/dev/sdz", protocol=protocol), core=core)
-    return argv, dc.CommandResult(argv, obj["smartctl"]["exit_status"], json.dumps(obj))
+    argv = command_builders.smart_command(models.Device("/dev/sdz", protocol=protocol), core=core)
+    return argv, models.CommandResult(argv, obj["smartctl"]["exit_status"], json.dumps(obj))
 
 
 def case_data(index, fixture):
@@ -226,14 +237,14 @@ def capture(index):
         arguments = ["--simulate", scenario, "--interactive", "--no-log",
                      "--output", "normal", "--color", "never", "--progress", "plain"]
         with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output), \
-                mock.patch.object(dc, "SimRunner", side_effect=factory), \
-                mock.patch.object(dc, "SimProbe", side_effect=lambda runner, ui: dc.Probe(runner, ui)), \
-                mock.patch.dict(dc.SCENARIOS, {scenario: "Injected Linux/command fixture for this case; all evidence is fabricated."}), \
-                mock.patch.object(dc.shutil, "get_terminal_size", return_value=os.terminal_size((120, 30))), \
-                mock.patch.object(dc, "execute", side_effect=AssertionError("No example may execute a qualification stage")), \
-                mock.patch.object(dc.subprocess, "Popen", side_effect=AssertionError("No subprocess may execute in this fixture")), \
+                mock.patch.object(simulation, "SimRunner", side_effect=factory), \
+                mock.patch.object(simulation, "SimProbe", side_effect=lambda runner, ui: linux_discovery.Probe(runner, ui)), \
+                mock.patch.dict(simulation.SCENARIOS, {scenario: "Injected Linux/command fixture for this case; all evidence is fabricated."}), \
+                mock.patch.object(shutil, "get_terminal_size", return_value=os.terminal_size((120, 30))), \
+                mock.patch.object(execution_flow, "execute", side_effect=AssertionError("No example may execute a qualification stage")), \
+                mock.patch.object(subprocess, "Popen", side_effect=AssertionError("No subprocess may execute in this fixture")), \
                 mock.patch("builtins.input", side_effect=answer):
-            code = dc.main(arguments)
+            code = engine.main(arguments)
         if code != expected_code:
             raise AssertionError("Case %s returned %s, expected %s:\n%s" % (index, code, expected_code, output.getvalue()))
         if len(runners) != 1 or runners[0].responses:
@@ -277,7 +288,7 @@ def main():
         raise SystemExit("Program changed during capture; regenerate against a stable source.")
     generated = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
     header = (
-        "DISKTEST %s — SYNTHETIC DISCOVERY AND REVIEW EXAMPLES\n" % dc.VERSION +
+        "DISKTEST %s — SYNTHETIC DISCOVERY AND REVIEW EXAMPLES\n" % version.VERSION +
         "Generated: %s\nProgram SHA256: %s\n\n" % (generated, before) +
         "These are captured runs of the actual main(), Probe, parsers, policy, prompts and formatter.\n"
         "They are NOT hardware test results. The command runner and Linux device tree are injected fixtures;\n"

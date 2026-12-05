@@ -16,7 +16,18 @@ import time
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+import selectors
+from disktest_core import command_builders
+from disktest_core import command_contracts
+from disktest_core import command_output
+from disktest_core import command_runner
+from disktest_core import constants
+from disktest_core import models
+from disktest_core import plan_model
+from disktest_core import process_supervision
+from disktest_core import runtime_errors
+from disktest_core import terminal_ui
+
 from test_enterprise_071 import TargetTree, synthetic_path_stats, block_record
 
 
@@ -26,7 +37,7 @@ def fixture_runner():
     This instance override does not relax the production contract registry and
     is never used by a test of a declared native storage backend.
     """
-    runner = dc.Runner(dc.UI('never', io.StringIO()), heartbeat=.05)
+    runner = command_runner.Runner(terminal_ui.UI('never', io.StringIO()), heartbeat=.05)
     runner.process_model = lambda argv: 'same-session'
     runner.cancel_grace = .1
     runner.kill_grace = .3
@@ -37,7 +48,7 @@ def fixture_runner():
 def fio_tool():
     root = os.environ.get('DISKTEST_NATIVE_TOOL_ROOT', '')
     private = Path(root) / 'usr/bin/fio' if root else None
-    value = str(private) if private and private.exists() else shutil.which('fio', path=dc.SAFE_PATH)
+    value = str(private) if private and private.exists() else shutil.which('fio', path=constants.SAFE_PATH)
     if not value:
         raise unittest.SkipTest('Native Flexible I/O Tester is unavailable')
     version = subprocess.run([value, '--version'], capture_output=True, text=True, timeout=5)
@@ -48,42 +59,42 @@ def fio_tool():
 
 class ProcessContract090Tests(unittest.TestCase):
     def test_every_fio_workload_requests_one_thread_job(self):
-        device = dc.Device(path='/SYNTHETIC', size=8 * dc.MIB, logical=4096,
+        device = models.Device(path='/SYNTHETIC', size=8 * constants.MIB, logical=4096,
                            physical=4096, media='ssd', protocol='nvme')
-        config = dc.Config(tool_features={'fio_engines': ['psync', 'libaio', 'io_uring']})
+        config = models.Config(tool_features={'fio_engines': ['psync', 'libaio', 'io_uring']})
         for mode in ('sample', 'compare', 'read'):
-            for argv, _length in dc.fio_commands(device, '/proc/self/fd/7', 0,
-                                                  dc.MIB + 4096, mode, config):
+            for argv, _length in command_builders.fio_commands(device, '/proc/self/fd/7', 0,
+                                                  constants.MIB + 4096, mode, config):
                 with self.subTest(mode=mode, argv=argv):
                     self.assertIn('--thread=1', argv)
                     self.assertEqual(argv.count('--thread=1'), 1)
-                    dc.validate_command_contract(argv)
+                    command_contracts.validate_command_contract(argv)
 
     def test_fio_workload_without_explicit_thread_contract_is_rejected(self):
         argv = ['fio', '--name=fixture', '--filename=/SYNTHETIC', '--rw=read',
                 '--readonly', '--size=4096', '--numjobs=1', '--ioengine=psync']
-        with self.assertRaisesRegex(dc.CheckError, 'thread|process'):
-            dc.validate_command_contract(argv)
+        with self.assertRaisesRegex(runtime_errors.CheckError, 'thread|process'):
+            command_contracts.validate_command_contract(argv)
 
     def test_unproven_thread_capability_disables_fio_before_plan_selection(self):
-        device = dc.Device(path='/SYNTHETIC', size=dc.MIB, logical=4096,
+        device = models.Device(path='/SYNTHETIC', size=constants.MIB, logical=4096,
                            physical=4096, media='ssd', protocol='nvme')
         valid = 'thread: Use threads instead of processes\n type: empty or boolean value ([0|1])\n'
         for output, flags, expected in ((valid, {}, True), ('unknown option', {}, False),
                                         (valid, {'truncated': True}, False),
                                         (valid, {'interrupted': True}, False)):
             with self.subTest(output=output, flags=flags):
-                runner = dc.Runner(dc.UI('never', io.StringIO()))
+                runner = command_runner.Runner(terminal_ui.UI('never', io.StringIO()))
                 queries = []
                 def run(argv, **_kwargs):
                     queries.append(tuple(argv))
                     self.assertEqual(argv, ['fio', '--cmdhelp=thread'])
-                    return dc.CommandResult(argv, 0, output, **flags)
-                config = dc.Config(tool_features={'fio_version': 'fio-3.39',
+                    return models.CommandResult(argv, 0, output, **flags)
+                config = models.Config(tool_features={'fio_version': 'fio-3.39',
                                                    'fio_engines': ['psync']})
                 with mock.patch.object(runner, 'available', side_effect=lambda name: name == 'fio'), \
                         mock.patch.object(runner, 'run', side_effect=run):
-                    dc.snapshot_tool_availability(config, device, runner)
+                    plan_model.snapshot_tool_availability(config, device, runner)
                 self.assertEqual(queries, [('fio', '--cmdhelp=thread')])
                 self.assertIs(config.tool_features['fio_thread'], expected)
                 self.assertIs(config.tool_snapshot['fio'], expected)
@@ -91,8 +102,8 @@ class ProcessContract090Tests(unittest.TestCase):
     def test_unqualified_interpreter_is_rejected_before_any_child_launch(self):
         with tempfile.TemporaryDirectory() as temporary:
             marker = Path(temporary) / 'must-not-exist'
-            runner = dc.Runner(dc.UI('never', io.StringIO()))
-            with self.assertRaisesRegex(dc.CheckError, 'process|backend|qualified'):
+            runner = command_runner.Runner(terminal_ui.UI('never', io.StringIO()))
+            with self.assertRaisesRegex(runtime_errors.CheckError, 'process|backend|qualified'):
                 runner.run([sys.executable, '-c',
                             'from pathlib import Path; Path(%r).write_text("launched")' % str(marker)])
             self.assertFalse(marker.exists())
@@ -102,8 +113,8 @@ class ProcessContract090Tests(unittest.TestCase):
         tree = TargetTree()
         self.addCleanup(tree.close)
         tree.process(41001, tree.mount(tree.device.major_minor))
-        runner = dc.Runner(dc.UI('never', io.StringIO()))
-        with self.assertRaises(dc.CheckError) as caught:
+        runner = command_runner.Runner(terminal_ui.UI('never', io.StringIO()))
+        with self.assertRaises(runtime_errors.CheckError) as caught:
             runner.local_io('Synthetic target observation', tree.observe, timeout=2)
         self.assertEqual(getattr(caught.exception, 'stop_kind', ''), 'target-mounted')
         self.assertIn('mounted', str(caught.exception))
@@ -125,7 +136,7 @@ class ProcessContract090Tests(unittest.TestCase):
                     raise RuntimeError('synthetic callback defect')
             runner.tick_check = callback
             with contextlib.redirect_stderr(io.StringIO()):
-                with self.assertRaises(dc.CheckError) as caught:
+                with self.assertRaises(runtime_errors.CheckError) as caught:
                     runner.run([sys.executable, '-c',
                         'from pathlib import Path; import time; Path(%r).write_text("ready"); time.sleep(20)' % str(marker)], timeout=2)
             self.assertEqual(len(calls), 1, 'fault branch must execute after native launch')
@@ -156,7 +167,7 @@ class TerminalEvidence090Tests(unittest.TestCase):
                         original(result, provenance)
                     raise RuntimeError('synthetic terminal callback failed')
                 runner.command_finished = terminal
-                with self.assertRaisesRegex(dc.SupervisionError, 'terminal callback failed') as caught:
+                with self.assertRaisesRegex(runtime_errors.SupervisionError, 'terminal callback failed') as caught:
                     runner.run([sys.executable, '-c', 'import sys; print("retained-body"); sys.exit(7)'])
                 self.assertEqual(len(calls), 1)
                 result = caught.exception.command_result
@@ -170,7 +181,7 @@ class TerminalEvidence090Tests(unittest.TestCase):
                 self.assertEqual(len(runner._terminal_observations), 1)
                 self.assertEqual(runner.terminal_observation(result)['stop_kind'], 'supervisor-error')
                 self.assertGreaterEqual(result.provenance.finished_monotonic, result.provenance.started_monotonic)
-                with self.assertRaises(dc.CheckError):
+                with self.assertRaises(runtime_errors.CheckError):
                     runner.terminal_observation(result, successful=True)
                 self.assertIsNone(runner.active)
 
@@ -182,8 +193,8 @@ class TerminalEvidence090Tests(unittest.TestCase):
             finished.append(result)
             return original(result, provenance)
         runner.command_finished = terminal
-        with mock.patch.object(dc.CommandOutputCapture, 'materialize', side_effect=ValueError('synthetic parser defect')):
-            with self.assertRaises(dc.SupervisionError) as caught:
+        with mock.patch.object(command_output.CommandOutputCapture, 'materialize', side_effect=ValueError('synthetic parser defect')):
+            with self.assertRaises(runtime_errors.SupervisionError) as caught:
                 runner.run([sys.executable, '-c', 'import sys; print("bounded-body"); sys.exit(7)'])
         self.assertEqual(len(finished), 1)
         result = caught.exception.command_result
@@ -210,8 +221,8 @@ class TerminalEvidence090Tests(unittest.TestCase):
                 tree = TargetTree()
                 try:
                     setup(tree)
-                    runner = dc.Runner(dc.UI('never', io.StringIO()))
-                    with self.assertRaises(dc.TargetStateStop) as caught:
+                    runner = command_runner.Runner(terminal_ui.UI('never', io.StringIO()))
+                    with self.assertRaises(runtime_errors.TargetStateStop) as caught:
                         runner.local_io('Synthetic target observation', tree.observe, timeout=2)
                     self.assertEqual(caught.exception.stop_kind, expected)
                 finally:
@@ -223,7 +234,7 @@ class TerminalEvidence090Tests(unittest.TestCase):
         process = tree.process()
         descriptor = tree.put(process / 'fd/7', 'synthetic descriptor')
         with synthetic_path_stats({str(descriptor): block_record()}):
-            with self.assertRaises(dc.TargetStateStop) as caught:
+            with self.assertRaises(runtime_errors.TargetStateStop) as caught:
                 tree.observe()
         evidence = caught.exception.stop_details
         self.assertEqual(caught.exception.stop_kind, 'consumer-conflict')
@@ -236,8 +247,8 @@ class TerminalEvidence090Tests(unittest.TestCase):
     def test_unexpected_local_callback_remains_an_internal_failure(self):
         def callback():
             raise RuntimeError('synthetic defect, not a target condition')
-        runner = dc.Runner(dc.UI('never', io.StringIO()))
-        with self.assertRaises(dc.SupervisionError) as caught:
+        runner = command_runner.Runner(terminal_ui.UI('never', io.StringIO()))
+        with self.assertRaises(runtime_errors.SupervisionError) as caught:
             runner.local_io('Synthetic callback', callback, timeout=2)
         self.assertEqual(caught.exception.stop_kind, 'supervisor-error')
         self.assertEqual(caught.exception.stop_details['exception_type'], 'RuntimeError')
@@ -250,15 +261,15 @@ class TerminalEvidence090Tests(unittest.TestCase):
             def guard():
                 if marker.exists():
                     calls.append(runner.active_pid)
-                    raise dc.TargetStateStop('consumer-conflict', 'Synthetic actor conflict', {'pid': 41001})
+                    raise runtime_errors.TargetStateStop('consumer-conflict', 'Synthetic actor conflict', {'pid': 41001})
             runner.tick_check = guard
-            selector = dc.selectors.DefaultSelector()
+            selector = selectors.DefaultSelector()
             close = selector.close
             try:
-                with mock.patch.object(dc.selectors, 'DefaultSelector', return_value=selector), \
+                with mock.patch.object(selectors, 'DefaultSelector', return_value=selector), \
                         mock.patch.object(selector, 'close', side_effect=OSError('synthetic close failure')), \
                         contextlib.redirect_stderr(io.StringIO()):
-                    with self.assertRaises(dc.TargetStateStop) as caught:
+                    with self.assertRaises(runtime_errors.TargetStateStop) as caught:
                         runner.run([sys.executable, '-c',
                             'from pathlib import Path; import time; Path(%r).write_text("ready"); time.sleep(20)' % str(marker)])
                 self.assertEqual(len(calls), 1)
@@ -279,7 +290,7 @@ class TerminalEvidence090Tests(unittest.TestCase):
                     raise BrokenPipeError('synthetic terminal closed')
                 return super().write(text)
         runner = fixture_runner()
-        runner.ui = dc.UI('never', Output(), output='native')
+        runner.ui = terminal_ui.UI('never', Output(), output='native')
         runner.audit_output = 'native'
         finished = []
         original = runner.command_finished
@@ -288,7 +299,7 @@ class TerminalEvidence090Tests(unittest.TestCase):
             return original(result, provenance)
         runner.command_finished = terminal
         with contextlib.redirect_stderr(io.StringIO()) as fallback:
-            with self.assertRaises(dc.CheckError) as caught:
+            with self.assertRaises(runtime_errors.CheckError) as caught:
                 runner.run([sys.executable, '-c',
                             'import time; print("NATIVE-"+"FAILURE-TRIGGER",flush=True); time.sleep(20)'])
         self.assertEqual(len(finished), 1)
@@ -308,7 +319,7 @@ class TerminalEvidence090Tests(unittest.TestCase):
                     raise BrokenPipeError('synthetic late terminal failure')
                 return super().write(text)
         runner = fixture_runner()
-        runner.ui = dc.UI('never', Output())
+        runner.ui = terminal_ui.UI('never', Output())
         finished = []
         original = runner.command_finished
         def terminal(result, provenance):
@@ -316,7 +327,7 @@ class TerminalEvidence090Tests(unittest.TestCase):
             return original(result, provenance)
         runner.command_finished = terminal
         with contextlib.redirect_stderr(io.StringIO()):
-            with self.assertRaises(dc.CheckError) as caught:
+            with self.assertRaises(runtime_errors.CheckError) as caught:
                 runner.run([sys.executable, '-c', 'print("completed-output")'])
         self.assertEqual(len(finished), 1)
         result = caught.exception.command_result
@@ -338,11 +349,11 @@ class TerminalEvidence090Tests(unittest.TestCase):
                     return
                 raw = Path('/proc/%s/stat' % runner.active_pid).read_text()
                 if raw[raw.rfind(')') + 2:].split()[0] == 'Z':
-                    states = dc.owned_group_states(runner.active_pid)
+                    states = process_supervision.owned_group_states(runner.active_pid)
                     observed.append(states)
                     self.assertTrue(states, 'a living thread must prevent quiescent custody')
                     self.assertTrue(any(state not in ('T', 't') for state in states))
-                    with self.assertRaisesRegex(dc.CheckError, 'Nested'):
+                    with self.assertRaisesRegex(runtime_errors.CheckError, 'Nested'):
                         runner.run([sys.executable, '-c', 'pass'])
                     os.kill(os.getpid(), signal.SIGTERM)
             runner.tick_check = watch
@@ -359,7 +370,7 @@ class TerminalEvidence090Tests(unittest.TestCase):
 class NativeProcessContract090Tests(unittest.TestCase):
     def test_production_pinned_fio_modes_keep_exact_main_and_tail_coverage(self):
         fio = fio_tool()
-        size = dc.MIB + 4096
+        size = constants.MIB + 4096
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / 'ordinary.bin'
             for mode in ('read', 'compare', 'sample'):
@@ -367,20 +378,20 @@ class NativeProcessContract090Tests(unittest.TestCase):
                     path.write_bytes(bytes(size))
                     descriptor = os.open(str(path), os.O_RDWR if mode == 'sample' else os.O_RDONLY)
                     try:
-                        runner = dc.Runner(dc.UI('never', io.StringIO()), heartbeat=0)
+                        runner = command_runner.Runner(terminal_ui.UI('never', io.StringIO()), heartbeat=0)
                         runner.pass_fds = [descriptor]
-                        device = dc.Device(path='/SYNTHETIC', size=size, logical=4096,
+                        device = models.Device(path='/SYNTHETIC', size=size, logical=4096,
                                            physical=4096, media='hdd', protocol='ata')
-                        jobs = dc.fio_commands(device, '/proc/self/fd/%s' % descriptor,
-                                               0, size, mode, dc.Config())
-                        self.assertEqual([length for _argv, length in jobs], [dc.MIB, 4096])
+                        jobs = command_builders.fio_commands(device, '/proc/self/fd/%s' % descriptor,
+                                               0, size, mode, models.Config())
+                        self.assertEqual([length for _argv, length in jobs], [constants.MIB, 4096])
                         read_total = write_total = 0
                         for argv, length in jobs:
                             argv[0] = fio
                             result = runner.run(argv, timeout=15)
                             self.assertEqual(result.returncode, 0, result.stderr)
                             self.assertEqual(result.process_model, 'threaded-session')
-                            reads, writes = dc.fio_coverage(dc.parse_fio_result(result), length, mode)
+                            reads, writes = command_builders.fio_coverage(command_output.parse_fio_result(result), length, mode)
                             read_total += reads
                             write_total += writes
                         self.assertEqual(read_total, size)
@@ -399,14 +410,14 @@ class NativeProcessContract090Tests(unittest.TestCase):
             self.addCleanup(os.close, descriptor)
             self.addCleanup(os.close, input_read)
             self.addCleanup(os.close, input_write)
-            device = dc.Device(path='/SYNTHETIC', size=size, logical=4096,
+            device = models.Device(path='/SYNTHETIC', size=size, logical=4096,
                                physical=4096, media='hdd', protocol='ata')
-            argv, length = dc.fio_commands(device, '/proc/self/fd/%s' % descriptor,
-                                           0, size, 'read', dc.Config())[0]
+            argv, length = command_builders.fio_commands(device, '/proc/self/fd/%s' % descriptor,
+                                           0, size, 'read', models.Config())[0]
             self.assertIn('--thread=1', argv)
             argv[0] = fio
             argv.append('--rate=131072')
-            runner = dc.Runner(dc.UI('never', io.StringIO()), heartbeat=.05)
+            runner = command_runner.Runner(terminal_ui.UI('never', io.StringIO()), heartbeat=.05)
             runner.pass_fds = [descriptor]
             runner.interactive = True
             runner.pause_mode = 'worker'

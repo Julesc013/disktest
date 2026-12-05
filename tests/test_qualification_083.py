@@ -7,29 +7,37 @@ import copy
 import io
 import unittest
 
-from test_foundation import dc
+from disktest_core import command_contracts
+from disktest_core import constants
+from disktest_core import execution_flow
+from disktest_core import models
+from disktest_core import operation_catalog
+from disktest_core import plan_model
+from disktest_core import simulation
+from disktest_core import terminal_ui
+
 
 
 FAMILIES = ("sata-hdd", "sas-hdd", "sata-ssd", "nvme-ssd", "hpe-hdd", "sas-4kn-pi2")
 
 
-def environment(scenario, runner_type=dc.SimRunner, **settings):
-    ui = dc.UI("never", io.StringIO(), output="compact", progress="plain")
+def environment(scenario, runner_type=simulation.SimRunner, **settings):
+    ui = terminal_ui.UI("never", io.StringIO(), output="compact", progress="plain")
     runner = runner_type(scenario, ui)
-    probe = dc.SimProbe(runner, ui)
+    probe = simulation.SimProbe(runner, ui)
     device = probe.discover(runner.device.path, verbose=False)
-    config = dc.Config(simulate=scenario, device=device.path,
+    config = models.Config(simulate=scenario, device=device.path,
                        allow_destructive=True, job_check="yes", audited=True,
                        no_log=True, expect_serial=device.serial, **settings)
-    dc.snapshot_tool_availability(config, device, runner)
-    policy = dc.derive_policy(device, config)
-    dc.approve_plan(device, config, policy)
+    plan_model.snapshot_tool_availability(config, device, runner)
+    policy = plan_model.derive_policy(device, config)
+    plan_model.approve_plan(device, config, policy)
     return device, config, runner, probe, ui
 
 
-def complete(scenario, runner_type=dc.SimRunner, **settings):
+def complete(scenario, runner_type=simulation.SimRunner, **settings):
     device, config, runner, probe, ui = environment(scenario, runner_type, **settings)
-    workflow = dc.Execution(device, config, runner, probe, ui)
+    workflow = execution_flow.Execution(device, config, runner, probe, ui)
     outcome = workflow.execute()
     return outcome, workflow, runner, ui.stream.getvalue()
 
@@ -37,7 +45,7 @@ def complete(scenario, runner_type=dc.SimRunner, **settings):
 class WorkshopSafetyMatrix(unittest.TestCase):
     def test_material_setting_changes_reject_approved_work_before_mutation(self):
         changes = {
-            "sample_bytes": 2 * dc.MIB, "scratch_bytes": 2 * dc.MIB,
+            "sample_bytes": 2 * constants.MIB, "scratch_bytes": 2 * constants.MIB,
             "self_test": "none", "timeout": 11.0, "selftest_timeout": 600.0,
             "poll_seconds": 5.0, "max_temperature": 55.0, "recovery": "off",
             "retries": 0, "read_engine": "psync", "read_depth": 8,
@@ -48,19 +56,19 @@ class WorkshopSafetyMatrix(unittest.TestCase):
             for name, value in changes.items():
                 with self.subTest(scenario=scenario, setting=name):
                     device, config, runner, probe, ui = environment(scenario)
-                    workflow = dc.Execution(device, config, runner, probe, ui)
+                    workflow = execution_flow.Execution(device, config, runner, probe, ui)
                     setattr(config, name, value)
                     outcome = workflow.execute()
                     self.assertFalse(outcome.verdict.startswith("PASS"), ui.stream.getvalue())
                     self.assertEqual(outcome.written_bytes, 0)
-                    self.assertFalse(any(dc.command_effect(argv) in
+                    self.assertFalse(any(command_contracts.command_effect(argv) in
                                          ("metadata", "payload-write", "deallocate", "detach")
                                          for argv in runner.history))
 
     def test_each_omitted_required_stage_remains_an_acceptance_gap(self):
         for scenario in FAMILIES:
             device, config, _runner, _probe, _ui = environment(scenario)
-            requirements = dc.plan_requirements(device, config)
+            requirements = plan_model.plan_requirements(device, config)
             # Baseline/post and mandatory cleanup cannot be disabled. All other
             # required operations must remain required when the user omits them.
             for key in sorted(requirements - {"baseline", "post", "teardown"}):
@@ -77,10 +85,10 @@ class WorkshopSafetyMatrix(unittest.TestCase):
                     "fio", "dd", "mkfs.ext4", "e2fsck", "sg_sync", "nvme")
         for scenario in FAMILIES:
             device, config, _runner, _probe, _ui = environment(scenario)
-            required = dc.plan_requirements(device, config)
+            required = plan_model.plan_requirements(device, config)
             for program in programs:
                 with self.subTest(scenario=scenario, unavailable=program):
-                    class MissingProgram(dc.SimRunner):
+                    class MissingProgram(simulation.SimRunner):
                         def available(self, name):
                             return name != program and super().available(name)
                     outcome, workflow, runner, text = complete(scenario, MissingProgram)
@@ -109,9 +117,9 @@ class WorkshopSafetyMatrix(unittest.TestCase):
                 with self.subTest(scenario=scenario, selection=state):
                     device, config, _runner, _probe, _ui = environment(
                         scenario, discard=True, self_test="both",
-                        step_overrides={spec.key: state for spec in dc.OPERATIONS})
+                        step_overrides={spec.key: state for spec in operation_catalog.OPERATIONS})
                     self.assertFalse(any(step.effect in forbidden
-                                         for step in dc.build_plan(device, config)))
+                                         for step in plan_model.build_plan(device, config)))
 
     def test_diagnostic_routes_never_dispatch_active_commands(self):
         for scenario in ("emc-520", "sun-disk", "usb-limited", "sed-locked",
@@ -119,18 +127,18 @@ class WorkshopSafetyMatrix(unittest.TestCase):
             with self.subTest(scenario=scenario):
                 outcome, _workflow, runner, text = complete(
                     scenario, discard=True, self_test="both", full_compare=True,
-                    step_overrides={spec.key: "on" for spec in dc.OPERATIONS})
+                    step_overrides={spec.key: "on" for spec in operation_catalog.OPERATIONS})
                 self.assertFalse(outcome.verdict.startswith("PASS"), text)
                 self.assertEqual(outcome.written_bytes, 0)
                 self.assertEqual(outcome.read_bytes, 0)
-                self.assertTrue(all(dc.command_effect(argv) == "observe" for argv in runner.history), text)
+                self.assertTrue(all(command_contracts.command_effect(argv) == "observe" for argv in runner.history), text)
 
     def test_unreliable_completion_cannot_credit_full_coverage(self):
         faults = ("truncated", "timed_out", "interrupted", "skipped", "nonzero")
         for scenario in ("sata-hdd", "sas-hdd", "sata-ssd", "nvme-ssd", "hpe-hdd"):
             for fault in faults:
                 with self.subTest(scenario=scenario, completion=fault):
-                    class FaultyCompletion(dc.SimRunner):
+                    class FaultyCompletion(simulation.SimRunner):
                         injected = 0
 
                         def run(self, argv, *args, **kwargs):
@@ -159,7 +167,7 @@ class WorkshopSafetyMatrix(unittest.TestCase):
             for change in ("geometry", "protection", "policy", "signature", "identity"):
                 with self.subTest(scenario=scenario, change=change):
                     device, config, runner, probe, ui = environment(scenario)
-                    workflow = dc.Execution(device, config, runner, probe, ui)
+                    workflow = execution_flow.Execution(device, config, runner, probe, ui)
                     if change == "geometry":
                         device.block_geometry["size"] += device.logical
                     elif change == "protection":
@@ -176,7 +184,7 @@ class WorkshopSafetyMatrix(unittest.TestCase):
                     outcome = workflow.execute()
                     self.assertFalse(outcome.verdict.startswith("PASS"), ui.stream.getvalue())
                     self.assertEqual(outcome.written_bytes, 0)
-                    self.assertFalse(any(dc.command_effect(argv) in
+                    self.assertFalse(any(command_contracts.command_effect(argv) in
                                          ("metadata", "payload-write", "deallocate", "detach")
                                          for argv in runner.history))
 

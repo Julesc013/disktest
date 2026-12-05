@@ -10,12 +10,24 @@ import unittest
 from journal_fixtures import messages, stream_bytes
 from unittest import mock
 
-from test_foundation import ROOT, dc
+import shutil
+from disktest_core import command_output
+from disktest_core import command_runner
+from disktest_core import constants
+from disktest_core import engine
+from disktest_core import execution_flow
+from disktest_core import linux_discovery
+from disktest_core import models
+from disktest_core import operator_review
+from disktest_core import runtime_errors
+from disktest_core import simulation
+from disktest_core import terminal_ui
+from test_foundation import ROOT
 
 
 def invoke(args, choose=None):
     out, prompts, runners = io.StringIO(), [], []
-    real_runner = dc.SimRunner
+    real_runner = simulation.SimRunner
     def factory(*a, **kw):
         result = real_runner(*a, **kw)
         runners.append(result)
@@ -30,18 +42,18 @@ def invoke(args, choose=None):
             return 'yes'  # These transcript cases deliberately finish their selected stop.
         return choose(prompt, prompts) if choose else ''
     with contextlib.redirect_stdout(out), mock.patch('builtins.input', side_effect=answer), \
-            mock.patch.object(dc, 'SimRunner', side_effect=factory):
-        code = dc.main(args)
+            mock.patch.object(simulation, 'SimRunner', side_effect=factory):
+        code = engine.main(args)
     return code, out.getvalue(), prompts, runners
 
 
 class TranscriptUX(unittest.TestCase):
     def test_nonroot_stops_before_questions_or_probe_and_gives_quoted_invocation(self):
         out = io.StringIO()
-        with contextlib.redirect_stdout(out), mock.patch.object(dc.os, 'geteuid', return_value=1000), \
-                mock.patch.object(dc.Probe, 'discover') as probe, \
-                mock.patch.object(dc.Runner, 'run') as run, mock.patch('builtins.input') as prompt:
-            code = dc.main(['nvme0n1', '--interactive', '--color', 'never'])
+        with contextlib.redirect_stdout(out), mock.patch.object(os, 'geteuid', return_value=1000), \
+                mock.patch.object(linux_discovery.Probe, 'discover') as probe, \
+                mock.patch.object(command_runner.Runner, 'run') as run, mock.patch('builtins.input') as prompt:
+            code = engine.main(['nvme0n1', '--interactive', '--color', 'never'])
         self.assertEqual(code, 2)
         probe.assert_not_called()
         run.assert_not_called()
@@ -52,7 +64,7 @@ class TranscriptUX(unittest.TestCase):
         self.assertLessEqual(len(out.getvalue().splitlines()), 20)
 
     def test_permission_denial_offers_diagnostic_plan_without_starting_workload(self):
-        with mock.patch.object(dc, 'execute') as execute:
+        with mock.patch.object(execution_flow, 'execute') as execute:
             code, output, prompts, runners = invoke(['--simulate', 'nvme-permission-denied', '--interactive', '--color', 'never'],
                 lambda prompt, seen: 'no' if prompt.startswith('Save diagnostic evidence') else '')
         self.assertEqual(code, 130, output)
@@ -135,7 +147,7 @@ class TranscriptUX(unittest.TestCase):
     def test_declined_job_stops_without_starting_an_alternative_procedure(self):
         def response(prompt, seen):
             return 'no' if prompt.startswith('Are all these work-order') else ''
-        with mock.patch.object(dc, 'execute', side_effect=AssertionError('A rejected job cannot execute another workload')):
+        with mock.patch.object(execution_flow, 'execute', side_effect=AssertionError('A rejected job cannot execute another workload')):
             code, output, prompts, runners = invoke(['--simulate', 'nvme-ssd', '--interactive', '--color', 'never'], response)
         self.assertIn(code, (2, 130), output)
         self.assertIn('SSD procedure - verified sample writes and full read', output)
@@ -174,7 +186,7 @@ class TranscriptUX(unittest.TestCase):
         self.assertNotIn('"smartctl":', output)
 
     def test_plain_readable_output_has_no_terminal_control_or_overlong_prose(self):
-        with mock.patch.object(dc.shutil, 'get_terminal_size', return_value=os.terminal_size((80, 24))):
+        with mock.patch.object(shutil, 'get_terminal_size', return_value=os.terminal_size((80, 24))):
             code, output, prompts, runners = invoke(['--simulate', 'sata-ssd', '--job-checked', '--allow-destructive', '--yes', '--output', 'readable', '--color', 'never'])
         self.assertEqual(code, 0)
         self.assertFalse(any(ord(c) < 32 and c not in '\n\t' for c in output))
@@ -183,30 +195,30 @@ class TranscriptUX(unittest.TestCase):
 
     def test_help_about_discard_never_counts_as_yes(self):
         out = io.StringIO()
-        ui = dc.UI('never', out)
-        config = dc.Config()
-        dev = dc.simulated_device('sata-ssd')
+        ui = terminal_ui.UI('never', out)
+        config = models.Config()
+        dev = simulation.simulated_device('sata-ssd')
         with mock.patch('builtins.input', side_effect=['1', '5', 'what does this do???', '', '0', '0']):
-            dc.settings_menu(config, dev, ui)
+            operator_review.settings_menu(config, dev, ui)
         self.assertFalse(config.discard)
         self.assertIn('not a verification test or secure erase', ' '.join(out.getvalue().split()))
 
     def test_settings_reprompts_invalid_size_without_changing_other_choices(self):
         out = io.StringIO()
-        ui = dc.UI('never', out)
-        config = dc.Config()
+        ui = terminal_ui.UI('never', out)
+        config = models.Config()
         with mock.patch('builtins.input', side_effect=['1', '3', '1MiB', '64MiB', '0', '0']):
-            dc.settings_menu(config, dc.simulated_device('sata-ssd'), ui)
-        self.assertEqual(config.scratch_bytes, 64 * dc.MIB)
+            operator_review.settings_menu(config, simulation.simulated_device('sata-ssd'), ui)
+        self.assertEqual(config.scratch_bytes, 64 * constants.MIB)
         self.assertFalse(config.discard)
         self.assertIn('at least 32MiB', out.getvalue())
 
     def test_hdd_settings_cannot_enable_ssd_discard(self):
         out = io.StringIO()
-        ui = dc.UI('never', out)
-        config = dc.Config()
+        ui = terminal_ui.UI('never', out)
+        config = models.Config()
         with mock.patch('builtins.input', side_effect=['1', '6', '0', '0']):
-            dc.settings_menu(config, dc.simulated_device('hpe-hdd'), ui)
+            operator_review.settings_menu(config, simulation.simulated_device('hpe-hdd'), ui)
         self.assertFalse(config.discard)
         self.assertIn('Choose a displayed option; ? for help.', ' '.join(out.getvalue().split()))
 
@@ -221,46 +233,46 @@ class TranscriptUX(unittest.TestCase):
 
     def test_native_warning_with_zero_status_is_visible_and_stops_work(self):
         output = io.StringIO()
-        ui = dc.UI('never', output)
-        runner = dc.SimRunner('sata-hdd', ui)
-        ex = dc.Execution(runner.device, dc.Config(profile='hdd'), runner, dc.SimProbe(runner, ui), ui)
-        result = dc.CommandResult(['sg_inq', '/SYNTHETIC'], 0, 'WARNING: synthetic transport evidence is incomplete\n')
+        ui = terminal_ui.UI('never', output)
+        runner = simulation.SimRunner('sata-hdd', ui)
+        ex = execution_flow.Execution(runner.device, models.Config(profile='hdd'), runner, simulation.SimProbe(runner, ui), ui)
+        result = models.CommandResult(['sg_inq', '/SYNTHETIC'], 0, 'WARNING: synthetic transport evidence is incomplete\n')
         runner.report_suppressed_error(result, False)
         with mock.patch.object(runner, 'run', return_value=result):
-            with self.assertRaises(dc.ReviewRequired):
+            with self.assertRaises(runtime_errors.ReviewRequired):
                 ex.optional(result.argv)
         self.assertIn('WARNING:', output.getvalue())
         self.assertFalse(runner.payload_mutations)
 
     def test_diagnostic_counter_headings_are_not_invented_warnings(self):
-        result = dc.CommandResult(['fixture'], 0, 'Critical Warning: 0x00\nError Information Log Entries: 0\nCompleted without error\n')
-        self.assertEqual(dc.native_warning_lines(result), [])
+        result = models.CommandResult(['fixture'], 0, 'Critical Warning: 0x00\nError Information Log Entries: 0\nCompleted without error\n')
+        self.assertEqual(command_output.native_warning_lines(result), [])
 
     def test_selftest_start_warning_holds_even_with_status_zero(self):
-        ui = dc.UI('never', io.StringIO())
-        runner = dc.SimRunner('sata-hdd', ui)
-        ex = dc.Execution(runner.device, dc.Config(profile='hdd'), runner, dc.SimProbe(runner, ui), ui)
+        ui = terminal_ui.UI('never', io.StringIO())
+        runner = simulation.SimRunner('sata-hdd', ui)
+        ex = execution_flow.Execution(runner.device, models.Config(profile='hdd'), runner, simulation.SimProbe(runner, ui), ui)
         ex.gate = lambda: runner.device
         original = runner.run
         def start_warning(argv, **kwargs):
             if argv[0] == 'smartctl' and '-t' in argv:
                 runner.selftest_active = True
-                return dc.CommandResult(argv, 0, 'WARNING: synthetic start outcome needs review\n')
+                return models.CommandResult(argv, 0, 'WARNING: synthetic start outcome needs review\n')
             return original(argv, **kwargs)
         with mock.patch.object(runner, 'run', side_effect=start_warning):
-            with self.assertRaisesRegex(dc.ReviewRequired, 'may already be active'):
+            with self.assertRaisesRegex(runtime_errors.ReviewRequired, 'may already be active'):
                 ex.run_selftest('short')
         self.assertTrue(runner.selftest_active)
         self.assertFalse(runner.payload_mutations)
 
     def test_nvme_identify_warning_does_not_establish_unsupported(self):
         import json
-        ui = dc.UI('never', io.StringIO())
-        runner = dc.SimRunner('nvme-ssd', ui)
-        probe = dc.Probe(runner, ui)
+        ui = terminal_ui.UI('never', io.StringIO())
+        runner = simulation.SimRunner('nvme-ssd', ui)
+        probe = linux_discovery.Probe(runner, ui)
         dev = runner.device
         data = {'sn': dev.serial, 'mn': dev.model, 'fr': dev.firmware, 'oacs': 6}
-        with mock.patch.object(runner, 'run', return_value=dc.CommandResult(['nvme', 'id-ctrl'], 0, json.dumps(data), 'WARNING: synthetic incomplete controller query\n')):
+        with mock.patch.object(runner, 'run', return_value=models.CommandResult(['nvme', 'id-ctrl'], 0, json.dumps(data), 'WARNING: synthetic incomplete controller query\n')):
             probe.nvme_selftest_support(dev)
         self.assertIsNone(dev.selftest_supported)
         self.assertTrue(any('warning' in reason for reason in dev.reasons))

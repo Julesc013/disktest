@@ -14,7 +14,13 @@ import time
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+from disktest_core import models
+from disktest_core import operator_review
+from disktest_core import plan_model
+from disktest_core import simulation
+from disktest_core import terminal_ui
+from disktest_core import text_formatting
+
 from test_display_05 import MemoryLog, Terminal
 
 
@@ -25,17 +31,17 @@ ROOT = Path(__file__).resolve().parents[1]
 class SemanticDisplayTests(unittest.TestCase):
     def ui(self, color='always', **kwargs):
         stream = io.StringIO()
-        ui = dc.UI(color, stream, **kwargs)
+        ui = terminal_ui.UI(color, stream, **kwargs)
         ui._stamp = lambda: '[12:34:56]'
         return ui, stream
 
     def test_roles_use_palette_colors_without_forcing_terminal_background_or_white(self):
-        self.assertEqual(dc.UI_PALETTE['strong'], '1')
-        self.assertEqual(dc.UI_PALETTE['success'], '1;32')
-        self.assertEqual(dc.UI_PALETTE['danger'], '1;31')
-        self.assertEqual(dc.UI_PALETTE['recovery'], '1;35')
+        self.assertEqual(terminal_ui.UI_PALETTE['strong'], '1')
+        self.assertEqual(terminal_ui.UI_PALETTE['success'], '1;32')
+        self.assertEqual(terminal_ui.UI_PALETTE['danger'], '1;31')
+        self.assertEqual(terminal_ui.UI_PALETTE['recovery'], '1;35')
         self.assertTrue(all('38;' not in value and '48;' not in value and '37' not in value
-                            for value in dc.UI_PALETTE.values()))
+                            for value in terminal_ui.UI_PALETTE.values()))
 
     def test_warning_and_failure_emphasize_the_actual_message_not_only_prefix(self):
         ui, stream = self.ui()
@@ -107,7 +113,7 @@ class SemanticDisplayTests(unittest.TestCase):
                 ui, stream = self.ui()
                 ui.field('Identity', value, role='strong')
                 lines = SGR.sub('', stream.getvalue()).splitlines()
-                self.assertTrue(all(dc.display_cells(line) <= width for line in lines))
+                self.assertTrue(all(text_formatting.display_cells(line) <= width for line in lines))
                 joined = ''.join(''.join(lines).split())
                 self.assertIn(value, joined)
 
@@ -124,14 +130,14 @@ class SemanticDisplayTests(unittest.TestCase):
             ui, stream = self.ui()
             ui.field('Evidence', 'Every completed range remains visible and attributed to the selected drive.', role='strong')
             lines = SGR.sub('', stream.getvalue()).splitlines()
-            self.assertTrue(all(dc.display_cells(line) <= 40 for line in lines))
+            self.assertTrue(all(text_formatting.display_cells(line) <= 40 for line in lines))
             self.assertEqual(len(lines), 3)
             self.assertTrue(lines[1].startswith('  '))
             self.assertFalse(lines[1].startswith('    '))
             stream.seek(0); stream.truncate()
             ui.say('A required result is missing; the drive remains on hold until the evidence is collected.', 'WARN')
             lines = SGR.sub('', stream.getvalue()).splitlines()
-            self.assertTrue(all(dc.display_cells(line) <= 40 for line in lines))
+            self.assertTrue(all(text_formatting.display_cells(line) <= 40 for line in lines))
             self.assertTrue(lines[1].startswith('  '))
             self.assertFalse(lines[1].startswith('    '))
 
@@ -144,11 +150,11 @@ class SemanticDisplayTests(unittest.TestCase):
         self.assertIn('FAKE PASS', text)
 
     def test_plan_emphasizes_erasure_and_identity_without_claiming_success(self):
-        device = dc.simulated_device('sata-hdd')
-        config = dc.Config()
-        policy = dc.derive_policy(device, config)
+        device = simulation.simulated_device('sata-hdd')
+        config = models.Config()
+        policy = plan_model.derive_policy(device, config)
         ui, stream = self.ui()
-        dc.print_plan(device, config, policy, dc.build_plan(device, config, policy), ui)
+        operator_review.print_plan(device, config, policy, plan_model.build_plan(device, config, policy), ui)
         out = stream.getvalue()
         self.assertIn('\x1b[1;31mErases existing partitions and data', out)
         self.assertIn('\x1b[1m', out)
@@ -172,7 +178,7 @@ class SemanticPTYTests(unittest.TestCase):
             with self.subTest(environment=environment), mock.patch.dict(os.environ, environment, clear=True):
                 terminal = Terminal(40, 25)
                 try:
-                    ui = dc.UI('auto', terminal.stream)
+                    ui = terminal_ui.UI('auto', terminal.stream)
                     ui.verdict('HOLD INCOMPLETE', 'warning')
                     out = terminal.read()
                     self.assertNotIn('\x1b', out)
@@ -184,7 +190,7 @@ class SemanticPTYTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {'TERM': 'xterm-256color'}, clear=True):
             terminal = Terminal(40, 25)
             try:
-                ui = dc.UI('auto', terminal.stream)
+                ui = terminal_ui.UI('auto', terminal.stream)
                 ui.field('Serial', 'AUDITED-IDENTITY', role='strong')
                 terminal.resize(120, 50)
                 ui.say('Verified range complete', 'PASS')

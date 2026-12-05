@@ -2,7 +2,9 @@
 import dataclasses
 import unittest
 
-from test_foundation import dc
+from disktest_core import evidence_ledger
+from disktest_core import result_model
+
 from test_qualification_083 import complete
 
 
@@ -15,16 +17,16 @@ class CanonicalAssessmentTests(unittest.TestCase):
                     "FAIL DRIVE": 2, "STOPPED UNSAFE": 2, "CONFIGURATION HOLD": 2}
         for verdict, expected in fixtures.items():
             with self.subTest(verdict=verdict):
-                self.assertEqual(dc.outcome_exit(dc.Outcome(verdict=verdict)), expected)
+                self.assertEqual(result_model.outcome_exit(result_model.Outcome(verdict=verdict)), expected)
 
     def test_executed_assessment_survives_friendly_heading_change(self):
         outcome, workflow, runner, text = complete("sata-ssd")
         self.assertEqual(outcome.disposition, "pass", text)
-        assessment = dc.outcome_assessment(outcome)
+        assessment = result_model.outcome_assessment(outcome)
         self.assertIs(assessment, outcome.assessment)
         self.assertEqual(assessment.exit_code, 0)
         outcome.verdict = "Required tests completed"
-        self.assertEqual(dc.outcome_exit(outcome), 0)
+        self.assertEqual(result_model.outcome_exit(outcome), 0)
         self.assertEqual(dataclasses.asdict(assessment)["disposition"], "pass")
         with self.assertRaises(dataclasses.FrozenInstanceError):
             assessment.exit_code = 2
@@ -38,13 +40,13 @@ class CanonicalAssessmentTests(unittest.TestCase):
                  ({}, "hold-incomplete", 3))
         for flags, expected, status in cases:
             with self.subTest(flags=flags):
-                outcome = dc.Outcome(**flags)
-                assessment = dc.EvidenceLedger(outcome, 4096).assess({"read"}, "read")
+                outcome = result_model.Outcome(**flags)
+                assessment = evidence_ledger.EvidenceLedger(outcome, 4096).assess({"read"}, "read")
                 outcome.assessment, outcome.disposition = assessment, assessment.disposition
                 outcome.verdict = "Presentation wording cannot decide the result"
                 self.assertEqual(assessment.disposition, expected)
                 self.assertEqual(assessment.required_missing, ("read",))
-                self.assertEqual(dc.outcome_exit(outcome), status)
+                self.assertEqual(result_model.outcome_exit(outcome), status)
 
 
 if __name__ == "__main__":

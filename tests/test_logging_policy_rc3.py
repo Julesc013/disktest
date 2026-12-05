@@ -12,7 +12,11 @@ import tempfile
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+from disktest_core import journal_setup
+from disktest_core import log_backing
+from disktest_core import runtime_errors
+from disktest_core import terminal_ui
+
 from disktest_core.events import resolve_log_level
 
 
@@ -98,12 +102,12 @@ class JournalPolicyTests(unittest.TestCase):
             self.assertIn("<end of input>", str(rows))
 
     def test_selected_backing_failure_withholds_admission_and_preserves_writer(self):
-        ui = dc.UI(stream=io.StringIO())
+        ui = terminal_ui.UI(stream=io.StringIO())
         log = mock.Mock(active=True, failed=False)
         ui._log = log
-        log.validate_location.side_effect = dc.CheckError("same storage")
-        with self.assertRaisesRegex(dc.CheckError, "same storage"):
-            dc.verify_selected_log_backing(ui, mock.Mock())
+        log.validate_location.side_effect = runtime_errors.CheckError("same storage")
+        with self.assertRaisesRegex(runtime_errors.CheckError, "same storage"):
+            log_backing.verify_selected_log_backing(ui, mock.Mock())
         self.assertFalse(ui.output_failed)
         log.close.assert_not_called()
         log.validate_location.assert_called_once()
@@ -111,8 +115,8 @@ class JournalPolicyTests(unittest.TestCase):
     def test_sudo_default_uses_verified_account_and_ignores_inherited_xdg(self):
         account = mock.Mock(pw_uid=1234, pw_gid=2345, pw_name="fixture", pw_dir="/home/fixture")
         env = {"SUDO_UID": "1234", "SUDO_GID": "2345", "SUDO_USER": "fixture", "XDG_STATE_HOME": "/wrong"}
-        identity = dc.log_operator_identity(env, 0, lambda uid: account)
-        path = dc.default_log_destination("debug", identity, "sample", env)
+        identity = journal_setup.log_operator_identity(env, 0, lambda uid: account)
+        path = journal_setup.default_log_destination("debug", identity, "sample", env)
         self.assertEqual(path, "/home/fixture/.local/state/disktest/logs/session-sample.jsonl")
-        with self.assertRaises(dc.CheckError):
-            dc.log_operator_identity(dict(env, SUDO_USER="wrong"), 0, lambda uid: account)
+        with self.assertRaises(runtime_errors.CheckError):
+            journal_setup.log_operator_identity(dict(env, SUDO_USER="wrong"), 0, lambda uid: account)

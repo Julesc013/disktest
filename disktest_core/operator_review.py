@@ -1,0 +1,931 @@
+"""Device and plan review, settings editing and target selection."""
+import argparse
+import copy
+import dataclasses
+import json
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+from . import admission
+from . import command_builders
+from . import command_output
+from . import control_state
+from . import disk_health
+from . import dispatch
+from . import journal_setup
+from . import linux_discovery
+from . import models
+from . import operation_catalog
+from . import plan_model
+from . import policy_rules
+from . import recovery_control
+from . import reporting
+from . import runtime_errors
+from . import security as security_module
+from . import settings as settings_module
+from . import terminal_ui
+from . import text_formatting
+from . import value_parsing
+
+
+def announce_policy_snapshot(config, ui):
+    if config.policy_file:
+        ui.say("Validated policy snapshot %s; SHA256=%s; loaded once for this plan" %
+               (config.policy_data["policy_id"], config.policy_digest))
+        if config.audit_output in ("debug", "full"):
+            ui.raw(json.dumps(config.policy_data, indent=2, ensure_ascii=True, sort_keys=True) + "\n")
+
+
+def print_routing(device, config, ui):
+    route = policy_rules.routing_decision(device, config)
+    catalog = policy_rules.platform_catalog(config)
+    if config.platform != "generic-linux":
+        ui.say("Required system: " + catalog[config.platform]["title"], role="strong")
+    if config.policy_file:
+        ui.say("Frozen policy=%s; schema=1; SHA256=%s; path=%s" % (config.policy_data["policy_id"], config.policy_digest, config.policy_file))
+    for rule in route["matches"]:
+        ui.say("Matched restrictive rule %s: %s; effect=%s; sources=%s" %
+               (rule["id"], rule["reason"], json.dumps(rule["effect"], sort_keys=True), ",".join(rule["sources"])), "WARN")
+    if len(route["routes"]) > 1:
+        ui.say("Multiple manual routes remain: resolve the part/platform classification; no first-match override is used.", "WARN")
+    for pid in route["routes"]:
+        entry = catalog[pid]
+        ui.say("HANDOFF %s: %s; station: %s" % (pid, entry["title"], entry["station_hint"]), "WARN")
+        for instruction in entry["requirements"]:
+            ui.say("Required before platform work: " + instruction, "WARN")
+        for sid in entry["sources"]:
+            source = policy_rules.POLICY_SOURCES.get(sid)
+            if source is None:
+                source = next((item["title"] + " | revision=" + item["revision"] for item in config.policy_data.get("sources", []) if item["id"] == sid), "unresolved reference")
+            ui.say("Route source %s: %s" % (sid, source), role="secondary")
+    if route["routes"]:
+        ui.say("Remote work is a separate reviewed session. Establish the approved station and ownership before login, then re-audit there; this program never selects a host or invokes SSH.")
+
+
+def audit_job(config, device, policy, ui):
+    """One factual confirmation after the actual plan, never a policy selector."""
+    if policy.profile == "inventory" or config.job_check == "yes":
+        return True
+    ui.section("Work-order check")
+    ui.field("Order", "QO specifications and additional instructions reviewed.")
+    ui.field("Part", "Drive/carrier and compatibility match the order.")
+    ui.field("System", "This bench is allowed; SAN parts use their specified system.")
+    ui.field("Coverage", "All QO tests included; unavailable/skipped checks remain outstanding.")
+    answer = ui.question("Are all these work-order checks complete", "no", ("yes", "no"),
+        quit_on_no=True,
+        help_text="Confirm the order, physical part, intended system and required coverage. Yes confirms all four checks; No asks whether to quit. If unsure, choose No. Back returns to drive selection. This check does not start the procedure.")
+    config.job_check = "yes" if answer == "yes" else "no"
+    if config.job_check != "yes":
+        ui.result("Not started", "The required work-order checks were not confirmed.",
+                  "Resolve the QO/part match and intended test system with the workshop/Logistics owner, then restart.",
+                  verdict="NOT STARTED — work-order checks unresolved; no test was run")
+        return False
+    ui.text("Work order confirmed for this procedure.", role="secondary")
+    return True
+
+
+def print_device_card(device, ui):
+    ui.section("Selected drive")
+    ui.field("Device", device.path, role="strong")
+    ui.field("Model", device.model or "not reported", role="strong")
+    ui.field("Serial", device.serial or "not reported", role="strong")
+    kind = "%s / %s / %s" % (device.media.upper(), device.protocol.upper(), device.transport.upper())
+    if type(device.rpm) is int and device.rpm > 0:
+        kind += " | %s rpm" % device.rpm
+    ui.field("Type", kind)
+    ui.field("Capacity", "%s (%s bytes)" % (text_formatting.readable_bytes(device.size), format(device.size, ",")), role="strong")
+    ui.field("Sectors", "%s logical / %s physical bytes" % (device.logical, device.physical))
+    ui.field("Firmware", device.firmware or "not reported", role="secondary")
+    usage, layout = admission.target_facts(device)
+    ui.field("In use", usage.summary, role="danger" if usage.state == "active" else "warning" if usage.state == "unknown" else "secondary")
+    if usage.roles:
+        ui.field("System use", ", ".join(usage.roles), role="danger")
+    for evidence in usage.evidence:
+        ui.text(evidence.detail, "  ", role="warning")
+    ui.field("Layout", layout.summary, role="warning" if layout.state != "unrecognized" else "secondary")
+    ui.record("Target usage/layout: " + json.dumps({"usage": dataclasses.asdict(usage), "layout": dataclasses.asdict(layout)}, sort_keys=True) + "\n", "debug")
+    ui.field("Self-tests", "already active - wait for its result" if device.selftest_active is True else "unsupported" if device.selftest_supported is False else "supported" if device.selftest_supported is True else device.selftest_source or "support not yet established")
+    health = disk_health.health_lines(device.health)
+    summary = health[0][len("Overall health: "):] if health[0].startswith("Overall health: ") else health[0]
+    ui.field("Health", summary, role="warning" if device.health.get("passed") is False or device.health.get("critical_warning", 0) else None)
+    if len(health) > 1:
+        ui.text(" | ".join(health[1:]), "  ", role="secondary")
+    for note in device.identity_notes:
+        ui.text(note, role="secondary")
+    for note in getattr(device, "recovered_diagnostics", []):
+        ui.text(note, role="recovery")
+    for note in device.telemetry_limitations:
+        ui.text("Review: " + note, role="warning")
+    for line in disk_health.protection_lines(device.protection):
+        ui.text(line)
+    for line in security_module.security_lines(getattr(device, "security", {})):
+        ui.text(line, role="strong")
+    if device.health.get("temperature_limit_note"):
+        ui.text(device.health["temperature_limit_note"])
+
+
+def stage_description(step, device, config):
+    config = settings_module.step_config(config, step.key)
+    scratch = text_formatting.readable_bytes(command_builders.scratch_layout(device, config.scratch_bytes)[1]) if step.key in ("prepare", "front", "filesystem") else ""
+    text = {
+        "inventory": "Collect supported identity, capacity and health information.",
+        "baseline": "Record starting health and supported native diagnostics.",
+        "short": "Run a short internal drive self-test and wait for a fresh result.",
+        "prepare": "Replace the partition table with GPT; create a temporary %s partition." % scratch,
+        "front": "Write and read-verify up to %s in the temporary partition." % text_formatting.readable_bytes(config.sample_bytes),
+        "filesystem": "Create ext4 without discard; check it unmounted without repairs.",
+        "teardown": "Remove temporary filesystem signatures and partition table; verify cleanup.",
+        "zero": "Write zeroes across %s (%s bytes)." % (text_formatting.readable_bytes(device.size), format(device.size, ",")),
+        "compare": "Read the entire disk and verify that every exposed byte is zero.",
+        "tail": "Write and read-verify up to %s at the end of the drive." % text_formatting.readable_bytes(config.sample_bytes),
+        "read": "Read the entire exposed disk: %s (%s bytes)." % (text_formatting.readable_bytes(device.size), format(device.size, ",")),
+        "long": "Run an extended internal drive self-test and wait for a fresh result.",
+        "discard": "Discard the exposed SSD range after testing (contents no longer retained; not secure erase).",
+        "post": "Check final health and errors; report completed coverage and result.",
+        "remove": "Flush and detach the confirmed local SCSI target from the operating system.",
+    }.get(step.key, step.title)
+    if step.key in ("short", "long") and disk_health.selftest_skip_reason(device, config):
+        text = "Skip the %s self-test: %s." % (step.key, disk_health.selftest_skip_reason(device, config))
+    return text
+
+
+def print_plan(device, config, policy, steps, ui, commands=False, proposal=False):
+    ui.section("Proposed procedure (not yet approved)" if proposal else "Procedure for this drive")
+    ui.field("Procedure", plan_model.plan_name(policy.profile, device, steps, policy.required_keys), role="strong")
+    ui.field("Target", "%s | %s | serial %s" % (device.path, device.model, device.serial), role="strong")
+    usage, layout = admission.target_facts(device)
+    if usage.state != "inactive":
+        ui.field("Current use", usage.summary, role="warning")
+    if layout.state == "detected":
+        ui.field("Existing layout", layout.summary, role="warning")
+    if any(step.mutation for step in steps):
+        ui.text("Erases existing partitions and data on this drive.", role="danger")
+    else:
+        ui.text("No host data writes are planned." if any(step.key in ("read", "short", "long") for step in steps) else "Information collection only. This will not qualify the disk.", role="strong")
+    ui.field("Preserve", "Sector format, PI and security/encryption configuration", role="secondary")
+    for reason in list(dict.fromkeys(policy.reasons + policy.limitations + policy.notes)):
+        if proposal:
+            reason = reason.replace("Authorized diagnostic exception: approved host tests may proceed",
+                                    "If accepted: listed host tests may proceed").replace("Authorized exception", "Proposed exception")
+        ui.text("Review: " + reason, role="warning")
+    for i, step in enumerate(steps, 1):
+        # Keep a required marker with its visible state and numbered action at
+        # every width; a trailing marker can otherwise wrap onto its own line.
+        state = "Conditional" if step.condition else "Required" if step.required else "Optional"
+        ui.text("%2d. %s%s: %s" % (i, "* " if step.required else "", state, step.title),
+                role="strong" if step.mutation else None)
+        if step.condition == "host-coverage-incomplete":
+            ui.text("Only if no complete host pass was recorded; missing host checks remain required.", "    ", role="secondary")
+    ui.text("* Required evidence. Listed steps are planned, not yet verified. Conditional and optional steps do not replace missing requirements.", role="secondary")
+    states = plan_model.operation_states(device, config, policy)
+    unavailable = [row for row in states if row.state != "ON" and row.required]
+    grouped = {}
+    for row in unavailable:
+        grouped.setdefault((row.state, row.reason), []).append(row)
+    for (state, reason), rows in grouped.items():
+        if len(rows) == 1:
+            ui.text("Required %s: %s - %s. Completion cannot PASS without it." % (rows[0].key, state, reason), role="warning")
+        else:
+            ui.text("Required steps not available: " + "; ".join(row.title for row in rows) + ".", role="warning")
+            ui.text(state + ": " + reason + ". Missing required evidence prevents PASS.", role="warning")
+    selected_keys = {step.key for step in steps}
+    if policy.profile == "hdd":
+        full_size = "%s (%s bytes)" % (text_formatting.readable_bytes(device.size), format(device.size, ","))
+        if "compare" in selected_keys:
+            coverage = "Full zero write and readback comparison: " + full_size
+        elif "zero" in selected_keys:
+            coverage = "Full zero write: %s; %s" % (full_size,
+                "additional full read selected" if "read" in selected_keys else "full readback off")
+        elif "read" in selected_keys:
+            coverage = "Full logical read: %s; no full write selected" % full_size
+        else:
+            coverage = "No full-capacity pass selected"
+        ui.field("Coverage", coverage, role="strong")
+        if "zero" in selected_keys and "compare" not in selected_keys:
+            ui.text("Written bytes count after persistence; a write is not read verification.", role="secondary")
+    elif policy.profile == "ssd":
+        ui.field("Coverage", "Requires verified samples + full read; not a full-capacity write.", role="strong")
+    for row in states:
+        if row.key in ("short", "long") and row.state == "UNSUPPORTED":
+            ui.field("Self-test", "%s unsupported: %s" % (row.key, row.reason), role="warning")
+    if "teardown" in selected_keys:
+        ui.field("Finish", "No recognized partition/filesystem signatures" +
+            ("; verified tail sample remains" if "tail" in selected_keys and "discard" not in selected_keys else ""))
+    if "discard" in selected_keys:
+        ui.text("Final discard releases SSD blocks; it is not secure erase.", role="warning")
+    if device.telemetry_limitations:
+        ui.text("Required telemetry gaps prevent PASS; optional unsupported reports do not establish a drive fault.", role="warning")
+        if config.yes and any(step.mutation for step in steps) and not config.accept_optional_smart_gap:
+            ui.text("Unattended approval also requires --accept-optional-smart-gap after reviewing this limitation.", role="warning")
+    if policy.profile != "inventory":
+        limit, reason = disk_health.temperature_limit(device, config)
+        ui.field("Temperature", "off; reported values are still recorded" if limit is None and config.max_temperature == 0 else
+            ("stop at %.1f C — %s" % (limit, reason)) if limit is not None else reason,
+            role="secondary" if limit is None else "strong")
+        if config.job_check == "yes":
+            ui.text("Work order confirmed for this procedure.", role="secondary")
+    if config.platform != "generic-linux" or config.target_system or config.policy_file or disk_health.brand_flags(device, config.brand) & {"emc", "sun"}:
+        print_routing(device, config, ui)
+    for record in getattr(config, "exceptions", []):
+        ui.field("Proposed exception" if proposal else "Exception", "%s | %s | required evidence remains" %
+                 (record.get("code", "recorded"), record.get("reference", "recorded")), role="warning")
+    if commands:
+        print_command_detail(device, config, policy, steps, ui)
+
+
+def print_command_detail(device, config, policy, steps, ui):
+    ui.section("Command detail - review before starting")
+    ui.text("This preview shows the planned device path. At execution the program pins it to a verified /proc/self/fd/N descriptor and prints the actual argv before each operation. The temporary partition is verified after creation; it is not guessed.")
+    ui.text("Identity/use/health checks remain active. Automatic bounded investigation is %s. Partial changes are not rolled back." % config.recovery)
+    for kind in ("short", "long"):
+        if any(step.key == kind for step in steps) and not disk_health.selftest_skip_reason(device, config):
+            ui.text(disk_health.selftest_wait_description(device, config, kind))
+    if config.max_temperature == 0:
+        ui.text("Reported temperatures remain in health evidence and the final summary. No temperature-triggered cooling wait or workload stop; drive-reported health warnings remain visible.")
+    else:
+        ui.text("Temperature is checked at operation boundaries and during self-tests. Long data I/O uses a mapped live hwmon sensor when exposed; otherwise its temperature coverage is boundary-only.")
+    if policy.profile != "inventory" and device.protocol == "scsi":
+        ui.text("Additional current-state guard before treating SCSI as idle; it never supplies a completed-test verdict:")
+        ui.command(disk_health.scsi_sense_command(device), label="Planned current-state query")
+    if device.telemetry_limitations:
+        ui.text("Conditional core SMART query after the recognized optional extended-query failure; no failed write is retried:")
+        ui.command(command_builders.smart_command(device, core=True), label="Planned conditional query")
+    stages = plan_model.command_plan(device, config, policy, steps)
+    for stage in stages:
+        ui.section(stage.title)
+        for row in stage.rows:
+            if row.description:
+                ui.text(row.description)
+            if row.condition:
+                ui.text("Condition: " + row.condition, role="warning")
+            if row.argv:
+                ui.command(row.argv, label="Planned command")
+    ui.text("Repeated identity/use/health discovery is additional read-only work. --output debug shows those commands and their machine responses too.", role="secondary")
+
+
+def human_error(reason):
+    replacements = {
+        "Cannot inspect a visible process mount namespace": "Cannot complete the in-use check for another process. Run with sudo; if already root, check host permissions/namespaces.",
+        "Current health assessment is unavailable or malformed": "Could not read a valid current health result. This is an access/tool/evidence problem until diagnosed, not a media-failure verdict.",
+        "One or more health/identity commands failed; inspect before active qualification": "SMART returned an unresolved command error. Status 4 can mean an unsupported query, a command failure or a checksum problem; the native diagnostic below must establish which. It is not a disk-failure verdict by itself.",
+    }
+    return replacements.get(reason, reason)
+
+
+def show_blocked(device, config, policy, ui, probe=None):
+    ui.section("Available diagnostics and testing restrictions", role="warning")
+    for reason in list(dict.fromkeys(policy.reasons)):
+        ui.text("- " + human_error(reason), role="warning")
+    diagnostic_shown = bool(probe and hasattr(probe.runner, "show_diagnostics") and probe.runner.show_diagnostics())
+    if probe and not diagnostic_shown:
+        data = getattr(probe, "last_smart", {})
+        metadata = data.get("smartctl", {}) if isinstance(data, dict) else {}
+        messages = metadata.get("messages", []) if isinstance(metadata, dict) else []
+        if isinstance(messages, list):
+            for message in messages:
+                if isinstance(message, dict) and isinstance(message.get("string"), str):
+                    ui.text("smartctl: " + message["string"])
+    ui.text("No workload, format, write, discard or removal has started. No disk pass/fail verdict is established.", role="strong")
+    if config.platform != "generic-linux" or config.target_system or disk_health.brand_flags(device, config.brand) & {"emc", "sun"}:
+        print_routing(device, config, ui)
+
+
+def parse_exception_request(text):
+    """Explicit, per-invocation authority input; never loaded from preferences."""
+    if not isinstance(text, str) or len(text.encode("utf-8")) > 8192:
+        raise argparse.ArgumentTypeError("Exception must be a bounded JSON object")
+    try:
+        value = command_output.parse_json(models.CommandResult(["exception-input"], 0, text))
+    except runtime_errors.CheckError as exc:
+        raise argparse.ArgumentTypeError(str(exc))
+    expected = {"code", "reference", "reason", "acknowledge", "confirmation"}
+    if set(value) != expected or value.get("acknowledge") is not True:
+        raise argparse.ArgumentTypeError("Exception requires code, reference, reason, acknowledge:true and exact confirmation")
+    for name in expected - {"acknowledge"}:
+        if not isinstance(value[name], str) or not value[name].strip() or len(value[name]) > 2000 or any(ord(c) < 32 or ord(c) == 127 for c in value[name]):
+            raise argparse.ArgumentTypeError("Exception " + name + " must be bounded nonempty text without controls")
+    return value
+
+
+def exception_preview(device, config, policy=None, plan=None):
+    """Build a detached proposal; only an explicit Yes may adopt its authority.
+
+    Commands, help and settings inspection never alter the live configuration.
+    The proposal uses the same admission/operation gates as actual execution.
+    """
+    candidates = [item for item in admission.exception_candidates(device, config)
+                  if not admission.validate_exception(device, config, item)]
+    if not candidates:
+        return None
+    policy = policy or plan_model.derive_policy(device, config)
+    plan = plan_model.build_plan(device, config, policy) if plan is None else plan
+    proposed = copy.deepcopy(config)
+    proposed.allow_destructive = False
+    for finding in candidates:
+        admission.grant_exception(device, proposed, finding.code, confirmed_risk=True,
+                        confirmation="yes", confirmation_method="yes-no")
+    new_policy = plan_model.derive_policy(device, proposed)
+    new_plan = plan_model.build_plan(device, proposed, new_policy)
+    old_keys, new_keys = {step.key for step in plan}, {step.key for step in new_plan}
+    added = [step for step in new_plan if step.key not in old_keys]
+    removed = [step for step in plan if step.key not in new_keys]
+    if not added:
+        return None  # Already-safe selected work does not need an exception.
+    return {"config": proposed, "policy": new_policy, "plan": new_plan,
+            "findings": candidates, "added": added, "removed": removed,
+            "source_binding": admission._exception_binding(device, config),
+            "source_fingerprint": plan_model.plan_fingerprint(device, config, policy, plan),
+            "fingerprint": plan_model.plan_fingerprint(device, proposed, new_policy, new_plan)}
+
+
+def exception_change_text(steps, device):
+    """Summarize actual selected changes without repeating the complete plan."""
+    keys, parts = {step.key for step in steps}, []
+    groups = (({"prepare", "filesystem", "teardown"}, "partition/filesystem test + cleanup"),
+              ({"front", "tail"}, "front/tail sample writes + comparison"))
+    for members, label in groups:
+        if members <= keys:
+            parts.append(label)
+            keys -= members
+    for step in steps:
+        if step.key in keys:
+            labels = {"zero": "full zero write (%s)" % text_formatting.readable_bytes(device.size),
+                      "front": "front sample write + comparison", "tail": "tail sample write + comparison",
+                      "read": "full logical read", "compare": "full readback comparison"}
+            parts.append(labels.get(step.key, step.title[:1].lower() + step.title[1:]))
+    return "; ".join(parts)
+
+
+def print_exception_review(device, preview, ui):
+    ui.section("Scoped continuation", role="warning")
+    for finding in preview["findings"]:
+        if finding.code == operation_catalog.DIAGNOSTIC_EXCEPTION:
+            ui.field("Issue", "Required SMART evidence is missing; health cannot be verified.", role="warning")
+        else:
+            ui.field("Issue", "Inactive storage-member metadata may contain retained data; changes need permission.", role="warning")
+    ui.field("Adds", exception_change_text(preview["added"], device), role="strong")
+    if preview["removed"]:
+        ui.field("Omits", exception_change_text(preview["removed"], device), role="warning")
+    if any(item.code == operation_catalog.DIAGNOSTIC_EXCEPTION for item in preview["findings"]):
+        ui.field("Result", "Missing health evidence still prevents PASS. Self-tests, discard and removal stay blocked.", role="warning")
+    else:
+        ui.field("Result", "Required tests and all other safety checks still apply.")
+    ui.field("Target", "%s | %s" % (device.path, device.serial or device.wwn), role="strong")
+    if any(step.mutation for step in preview["plan"]):
+        ui.field("Data", "Erases existing partitions and data on this drive.", role="danger")
+
+
+def accept_exception_preview(device, config, preview, ui, answer="no"):
+    """Adopt exactly the reviewed proposal after the caller receives Yes."""
+    if answer != "yes":
+        raise runtime_errors.CheckError("Scoped continuation requires an explicit Yes to the displayed changes")
+    proposed = preview["config"]
+    if (preview["source_binding"] != admission._exception_binding(device, config)
+            or preview["source_fingerprint"] != plan_model.plan_fingerprint(device, config)
+            or preview["fingerprint"] != plan_model.plan_fingerprint(device, proposed)):
+        raise runtime_errors.CheckError("The scoped proposal changed; review it again before continuing")
+    if preview["policy"].profile != "inventory" and config.job_check != "yes":
+        raise runtime_errors.CheckError("Work-order checks must be complete before scoped continuation")
+    proposed.job_check = config.job_check
+    proposed.audited = config.audited
+    proposed.allow_destructive = bool(proposed.audited and any(step.mutation for step in preview["plan"]))
+    if device.telemetry_limitations and preview["policy"].profile != "inventory":
+        proposed.accept_optional_smart_gap = True
+    # Expiry, original diagnostic health and current eligibility are rechecked
+    # before this proposal becomes execution authority or a logged attestation.
+    plan_model.approve_plan(device, proposed, preview["policy"], preview["plan"])
+    new_codes = {item.code for item in preview["findings"]}
+    for record in proposed.exceptions:
+        if record["code"] in new_codes:
+            ui.record("Scoped exception: " + json.dumps(record, sort_keys=True) + "\n", "debug")
+    return proposed
+
+
+def exceptions_menu(device, config, ui):
+    """Review scope without a selection menu or a second authorization prompt."""
+    preview = exception_preview(device, config)
+    if preview:
+        print_exception_review(device, preview, ui)
+    else:
+        ui.text("No eligible exception changes this plan. Already-permitted reads need no override; identity, active-use, security and OEM restrictions still apply.", role="warning")
+    return config
+
+
+def investigate_setup(device, config, probe, ui):
+    """Bounded fresh discovery under the existing leases; no repair or workload."""
+    controller = recovery_control.recovery_controller(probe.runner, config)
+    route = controller.route("setup-investigation", target_epoch=repr(device.identity()),
+        reason="Recheck this setup with bounded optional observations; existing approval remains invalidated.")
+    refusal = controller.available(route)
+    if refusal:
+        raise dispatch.RecoveryDenied(refusal)
+    # Selecting Investigate is the explicit decision. It does not override
+    # Stop/zero/exhaustion, and Ask does not ask for the same action twice.
+    route.decision = True
+    controller.event(route, "accepted", mode="explicit-review-action")
+    ui.section("Investigating current setup", role="recovery")
+    ui.text("Rechecking identity, active use and supported diagnostics. No format, erase, unlock, reset or workload will be issued.")
+    if isinstance(probe, linux_discovery.Probe):
+        with probe.recovery_observation(route):
+            observed = probe.discover(device.path, verbose=True)
+    else:
+        with controller.context(route):
+            observed = probe.discover(device.path, verbose=True)
+    if observed.identity() != device.identity():
+        raise runtime_errors.IdentityConflict("Target identity or format changed during investigation; select and audit the device again")
+    admission.expect_identity(observed, config)
+    config.approved_plan_digest = ""
+    print_device_card(observed, ui)
+    return observed
+
+
+def edit_setting(config, name, device, ui):
+    """Validate a candidate before publishing it to the active configuration."""
+    spec = settings_module.SETTING_BY_NAME[name]
+    default = settings_module.setting_display(config, name)
+    previous_scope = settings_module.job_scope(config)
+    previous_plan = plan_model.plan_fingerprint(device, config)
+    previous_value = getattr(config, name)
+    if name not in ("max_temperature", "selftest_timeout"):
+        default = str(getattr(config, name))
+    elif name == "selftest_timeout" and config.selftest_timeout:
+        default = str(config.selftest_timeout)
+    def validated(text):
+        value = settings_module.setting_value(name, text)
+        candidate = dataclasses.replace(config, **{name: value})
+        settings_module.validate_config(candidate, device)
+        for key in candidate.step_parameters:
+            settings_module.validate_config(settings_module.step_config(candidate, key), device)
+        return value
+    try:
+        value = ui.question(spec.label, default, spec.choices or None,
+                validator=validated, help_text=spec.help_text + " back cancels this edit.")
+    except runtime_errors.Back:
+        ui.text("Setting unchanged.", role="secondary")
+        return False
+    setattr(config, name, value)
+    if name == "audit_output":
+        ui.output = config.audit_output
+    elif name == "log_level" and ui.log is not None:
+        ui.log.level = config.log_level
+    elif name == "progress":
+        ui.progress_mode = config.progress
+    elif name == "color":
+        ui.color_mode = config.color
+    elif name == "input_mode":
+        ui.input_mode = config.input_mode
+    if previous_value != value:
+        ui.text("Changed %s: %s → %s." % (spec.menu_label or spec.label, default, settings_module.setting_display(config, name)), role="strong")
+        invalidate_edited_approval(config, device, previous_scope, previous_plan, ui)
+    return True
+
+
+def invalidate_edited_approval(config, device, previous_scope, previous_plan, ui):
+    """A setting edit may invalidate authority; it can never grant authority."""
+    if plan_model.plan_fingerprint(device, config) != previous_plan:
+        config.allow_destructive = False
+        config.approved_plan_digest = ""
+    if settings_module.job_scope(config) != previous_scope:
+        config.job_check = "unknown"
+        ui.text("Procedure changed. Review the updated plan and work-order checks before starting.", role="warning")
+
+
+def settings_submenu(config, device, ui, title, names, parent_label="Options"):
+    """Edit one advanced field at a time; Back returns one level."""
+    focused = "0"
+    while True:
+        ui.section(title)
+        for index, name in enumerate(names, 1):
+            spec = settings_module.SETTING_BY_NAME[name]
+            ui.menu_item(index, spec.menu_label or spec.label, settings_module.setting_display(config, name))
+        ui.menu_item(0, "Back to " + parent_label)
+        choice = ui.question("Advanced setting", "0", tuple(str(n) for n in range(len(names) + 1)),
+            actions=(terminal_ui.UIAction("0", "Back", "0"),) + tuple(terminal_ui.UIAction(str(index), settings_module.SETTING_BY_NAME[name].menu_label or settings_module.SETTING_BY_NAME[name].label, str(index)) for index, name in enumerate(names, 1)),
+            show_choices=False, back_value="0", focus=focused, help_text="Choose one field; ? at its question explains it. 0 or Back returns one level to " + parent_label + ". Enter selects the bracketed choice. No workload starts here.")
+        if choice == "0":
+            return
+        edit_setting(config, names[int(choice) - 1], device, ui)
+        focused = choice
+
+
+def edit_boolean_setting(config, name, label, ui, hint="", help_text=""):
+    """A local yes/no edit; back cancels this field without device reselection."""
+    try:
+        answer = ui.question(label, "yes" if getattr(config, name) else "no", ("yes", "no"),
+            hint=hint, help_text=help_text or hint or "yes enables this setting; no disables it. back cancels this edit.")
+    except runtime_errors.Back:
+        ui.text("Setting unchanged.", role="secondary")
+        return False
+    old = getattr(config, name)
+    setattr(config, name, answer == "yes")
+    if old != getattr(config, name):
+        ui.text("Changed %s: %s → %s." % (label, "on" if old else "off", "on" if answer == "yes" else "off"), role="strong")
+    return True
+
+
+def edit_steps(config, device, ui, parent_label="Review"):
+    before = settings_module.job_scope(config)
+    focused = "0"
+    while True:
+        policy = plan_model.derive_policy(device, config)
+        ui.section(parent_label + " > Individual steps")
+        rows = plan_model.operation_states(device, config, policy)
+        if policy.profile == "inventory":
+            ui.text("The target currently permits diagnostic collection only. Resolve the displayed restriction; step settings cannot override it.")
+            return config
+        for index, row in enumerate(rows, 1):
+            reason = row.reason if row.state in ("UNSUPPORTED", "PROHIBITED") or row.reason.startswith("requires") else ""
+            ui.operation(index, row.state, row.title, row.required, reason)
+        ui.text("* Required evidence. Turning a required test off leaves HOLD INCOMPLETE.", role="warning")
+        ui.menu_item(0, "Back to " + parent_label)
+        choice = ui.question("Step", "0", tuple(str(n) for n in range(len(rows) + 1)) + ("done",),
+            actions=(terminal_ui.UIAction("0", "Back", "0", ("done",)),) + tuple(terminal_ui.UIAction(str(index), row.title, str(index)) for index, row in enumerate(rows, 1)),
+            show_choices=False, back_value="0", focus=focused, help_text="Choose a numbered operation to edit its selection and parameters. 0, Back or done returns to " + parent_label + ". Enter selects the bracketed choice. Required evidence stays required when a stage is omitted.")
+        if choice in ("0", "done"):
+            if before != settings_module.job_scope(config):
+                config.job_check, config.allow_destructive, config.approved_plan_digest = "unknown", False, ""
+            return config
+        row = rows[int(choice) - 1]
+        focused = choice
+        spec = operation_catalog.OPERATION_BY_KEY[row.key]
+        if row.key == "remove":
+            ui.text("Removal requires --remove scsi, --slot and --hotplug-confirmed before plan review. It cannot be enabled as an unbound step.")
+            continue
+        if row.state in ("PROHIBITED", "UNSUPPORTED"):
+            ui.text(row.title + ": " + row.reason + ". A selection cannot bypass that boundary.", role="warning")
+            continue
+        locked = row.key in ("baseline", "post", "teardown")
+        if locked:
+            ui.text("This safety/evidence/cleanup operation follows its dependency and cannot be disabled independently.", role="strong")
+        else:
+            try:
+                state = ui.question(row.key + " selection", config.step_overrides.get(row.key, "auto"), ("auto", "on", "off"),
+                    hint="auto follows this drive's procedure. off omits the test but does not erase its required evidence. Dependencies are updated in the plan.")
+            except runtime_errors.Back:
+                ui.text("Step selection unchanged.", role="secondary")
+                continue
+            old_state = config.step_overrides.get(row.key, "auto")
+            config.step_overrides[row.key] = state
+            if old_state != state:
+                ui.text("Changed %s selection: %s → %s; required evidence is retained." % (row.key, old_state, state), role="strong")
+            if row.key == "discard":
+                config.discard = state == "on" if state != "auto" else config.discard
+        if spec.parameters:
+            name = ui.question("Parameter to adjust", "0", spec.parameters + ("0", "done"), back_value="0",
+                actions=tuple(terminal_ui.UIAction(name, name) for name in spec.parameters) + (terminal_ui.UIAction("0", "Back", "0", ("done",)),))
+            if name not in ("0", "done"):
+                current = config.step_parameters.get(row.key, {}).get(name, getattr(config, name))
+                shown = "auto" if name == "selftest_timeout" and not current else str(current)
+                def validated_parameter(text):
+                    value = settings_module.parameter_value(name, text)
+                    parameters = copy.deepcopy(config.step_parameters)
+                    parameters.setdefault(row.key, {})[name] = value
+                    candidate = dataclasses.replace(config, step_parameters=parameters)
+                    settings_module.validate_config(candidate, device)
+                    settings_module.validate_config(settings_module.step_config(candidate, row.key), device)
+                    return value
+                try:
+                    value = ui.question(settings_module.PARAMETERS[name][0], shown, settings_module.PARAMETERS[name][2], validator=validated_parameter)
+                except runtime_errors.Back:
+                    ui.text("Step parameter unchanged.", role="secondary")
+                    continue
+                config.step_parameters.setdefault(row.key, {})[name] = value
+                if value != current:
+                    ui.text("Changed %s.%s: %s → %s." % (row.key, name, current, value), role="strong")
+        settings_module.validate_config(config, device)
+
+
+@dataclass(frozen=True)
+class UISetting:
+    """A preference beside its evaluated effect and dependency, not authority."""
+    key: str
+    label: str
+    preference: str
+    effective: str
+    reason: str = ""
+    editable: bool = True
+
+
+def settings_rows(config, device, ui):
+    """Project the existing policy/operation states into three visible groups."""
+    policy = plan_model.derive_policy(device, config)
+    states = {row.key: row for row in plan_model.operation_states(device, config, policy)}
+    selected = {key for key, row in states.items() if row.state == "ON"}
+    read_settings = settings_module.step_config(config, "read")
+    without_read_preference = dataclasses.replace(config, full_read_required=False)
+    base_required = set(plan_model.derive_policy(device, without_read_preference).required_keys)
+    fixed_read = device.media != "ssd" and "read" in base_required
+    read_effective = ("Required by this procedure" if fixed_read else
+        "read %s; compare %s" % ("on" if "read" in selected else "off", "on" if "compare" in selected else "off"))
+    if device.media == "ssd":
+        read_effective = "required read; engine %s; depth %s" % (read_settings.read_engine, read_settings.read_depth or "auto")
+    tests = ", ".join(key + (" conditional" if states[key].condition else " selected")
+                       for key in ("short", "long") if states[key].state == "ON") or "none currently available/selected"
+    coverage = [
+        UISetting("self_test", "Self-tests", config.self_test, tests),
+        UISetting("sample_bytes", "Verified sample size", text_formatting.readable_bytes(config.sample_bytes),
+                  text_formatting.readable_bytes(config.sample_bytes) + " maximum per sample", "Actual ranges are bounded by the evaluated device geometry."),
+        UISetting("scratch_bytes", "Temporary partition", text_formatting.readable_bytes(config.scratch_bytes),
+                  text_formatting.readable_bytes(config.scratch_bytes) + " maximum", "Existing partitions and data are still erased by metadata preparation."),
+        UISetting("read", "Full-read performance" if device.media == "ssd" else "Full reads / comparison",
+                  "additional read " + ("on" if config.full_read_required else "off"), read_effective,
+                  "The effective procedure requires this read. It is not an optional No toggle." if fixed_read else "", not fixed_read),
+    ]
+    if policy.profile == "ssd":
+        row = states["discard"]
+        coverage.append(UISetting("discard", "Final SSD discard", "on" if config.discard else "off",
+            "on" if row.state == "ON" else row.state.lower(), row.reason if row.state not in ("ON", "OFF") else "",
+            row.state not in ("PROHIBITED", "BLOCKED", "UNSUPPORTED")))
+    coverage.append(UISetting("steps", "Individual steps", "", "selections and parameters", "Omitting required work never removes the evidence requirement."))
+    active = bool(ui.log and ui.log.active)
+    return {
+        "coverage": tuple(coverage),
+        "behaviour": (
+            UISetting("step", "Pause after stages", "on" if config.step else "off", "on" if config.step else "off"),
+            UISetting("timing", "Timing / deadlines", "", "waits, polling and diagnostic limits"),
+            UISetting("recovery", "Automatic investigation", config.recovery, config.recovery),
+            UISetting("temperature", "Temperature safeguards", disk_health.temperature_setting(config), disk_health.temperature_setting(config))),
+        "display": (
+            UISetting("audit_output", "Display detail", config.audit_output, config.audit_output),
+            UISetting("recording", "Activity log", config.log_level,
+                      (config.log_level + ': ' + ui.log.path) if active else 'none; no activity file or automatic recovery companion',
+                      'One independent choice: none, concise, normal, verbose or debug. Changing an active projection creates a new segment.'),
+            UISetting("progress", "Progress display", config.progress, config.progress),
+            UISetting("color", "Terminal colour", config.color, config.color),
+            UISetting("input_mode", "Input mode", config.input_mode, config.input_mode),
+            UISetting("report", "Qualification report", config.report_path or "off", config.report_path or "off; explicit retained-evidence export",
+                      "An optional JSON file uses the same final assessment. It cannot recreate discarded native output or authorize a future run.")),
+    }
+
+
+def settings_group(config, device, ui, group, title, runner=None):
+    """Snapshot indices resolve only to the rows actually displayed here."""
+    parent = "Options > " + title
+    focused_key = ""
+    while True:
+        rows = settings_rows(config, device, ui)[group]
+        ui.section(parent)
+        for index, row in enumerate(rows, 1):
+            ui.menu_item(index, row.label, row.effective + (" [not editable]" if not row.editable else ""))
+        ui.menu_item(0, "Back to Options")
+        focus = next((str(index) for index, row in enumerate(rows, 1) if row.key == focused_key), "0")
+        choice = ui.question("Setting", "0", tuple(str(index) for index in range(len(rows) + 1)),
+            actions=(terminal_ui.UIAction("0", "Back", "0"),) + tuple(terminal_ui.UIAction(str(index), row.label, str(index)) for index, row in enumerate(rows, 1)),
+            show_choices=False, back_value="0", focus=focus, help_text="Choose a visible row. 0 or Back returns to Options. Enter selects the bracketed choice. A disabled row explains its dependency; it cannot change required work.")
+        if choice == "0":
+            return
+        row = rows[int(choice) - 1]
+        focused_key = row.key
+        if row.reason:
+            ui.text(row.reason, role="strong" if not row.editable else None)
+        if not row.editable:
+            ui.text("No setting changed.")
+            continue
+        previous_scope, previous_plan = settings_module.job_scope(config), plan_model.plan_fingerprint(device, config)
+        key = row.key
+        if key in settings_module.SETTING_BY_NAME:
+            edit_setting(config, key, device, ui)
+        elif key == "recording":
+            journal_setup.enable_recording(config, device, ui, runner)
+        elif key == "report":
+            reporting.choose_report_destination(config, device, ui, runner)
+        elif key == "discard":
+            ui.text("Discard/TRIM tells an SSD that blocks are no longer needed. It is not a verification test or secure erase. Default off; if selected, it runs after verification under the current device and site requirements.")
+            edit_boolean_setting(config, "discard", "Discard after testing", ui,
+                help_text="yes sends discard/TRIM after verification and releases SSD blocks. It is not another verification test or secure erase. No leaves discard off.")
+        elif key == "step":
+            edit_boolean_setting(config, "step", "Pause after every completed stage", ui)
+        elif key == "timing":
+            settings_submenu(config, device, ui, parent + " > Timing", (
+                "timeout", "selftest_timeout", "poll_seconds", "heartbeat", "watch_seconds", "stall_seconds", "retries"), parent)
+        elif key == "steps":
+            edit_steps(config, device, ui, parent)
+        elif key == "read":
+            if device.media == "ssd":
+                settings_submenu(config, device, ui, parent + " > Full-read performance", ("read_engine", "read_depth"), parent)
+            else:
+                changed = edit_boolean_setting(config, "full_read_required", "Require an additional full logical read", ui,
+                    hint="The current procedure's required work stays required. This preference can add a complete read pass.")
+                if changed and plan_model.derive_policy(device, config).profile == "hdd":
+                    edit_boolean_setting(config, "full_compare", "Add full zero readback/comparison", ui)
+        elif key == "temperature":
+            changed = edit_setting(config, "max_temperature", device, ui)
+            if changed and config.max_temperature != 0:
+                edit_setting(config, "cooldown_seconds", device, ui)
+        settings_module.validate_config(config, device)
+        if key not in settings_module.SETTING_BY_NAME:
+            invalidate_edited_approval(config, device, previous_scope, previous_plan, ui)
+
+
+def settings_menu(config, device, ui, runner=None):
+    """Three short groups and a visible Advanced view; no invisible indices."""
+    focused = "0"
+    while True:
+        ui.section("Options")
+        ui.menu_item(1, "Test coverage", "tests, ranges and required work")
+        ui.menu_item(2, "Run behaviour", "pauses, timing and investigation")
+        ui.menu_item(3, "Display and recording", "screen, input and optional evidence file")
+        ui.menu_item("a", "Advanced", "individual steps and parameters")
+        ui.menu_item(0, "Back to Review")
+        choice = ui.question("Option group", "0", ("0", "1", "2", "3", "advanced"),
+            actions=(terminal_ui.UIAction("0", "Back", "0"), terminal_ui.UIAction("1", "Test coverage", "1"), terminal_ui.UIAction("2", "Run behaviour", "2"),
+                     terminal_ui.UIAction("3", "Display and recording", "3"), terminal_ui.UIAction("advanced", "Advanced", "a")),
+            show_choices=False, back_value="0", focus=focused, aliases={"a": "advanced", "coverage": "1", "behaviour": "2", "display": "3"},
+            help_text="Open Test coverage, Run behaviour, or Display and recording. Advanced exposes per-step selections and parameters. 0 or Back returns to the pending Review without approving it. Enter selects the bracketed choice.")
+        if choice == "0":
+            return config
+        focused = choice
+        if choice == "advanced":
+            edit_steps(config, device, ui, "Options > Advanced")
+        else:
+            group, title = {"1": ("coverage", "Test coverage"), "2": ("behaviour", "Run behaviour"),
+                            "3": ("display", "Display and recording")}[choice]
+            settings_group(config, device, ui, group, title, runner)
+
+
+def target_inventory(runner, ui):
+    """Compact internal snapshot, independent of external human LSBLK output.
+
+    A row never proves eligibility. A chosen row is rediscovered and compared
+    before ordinary physical-match, current-use and procedure review.
+    """
+    if runner.simulated:
+        device = runner.device
+        return [{"path": device.path, "model": device.model, "serial": device.serial,
+                 "wwn": device.wwn, "size": device.size, "major_minor": device.major_minor,
+                 "diskseq": device.diskseq, "transport": device.transport,
+                 "use": "SYNTHETIC; no physical device access"}]
+    columns = "NAME,KNAME,MAJ:MIN,TYPE,SIZE,MODEL,SERIAL,TRAN,RO,MOUNTPOINTS,WWN"
+    with ui.inspection():
+        result = runner.run(["lsblk", "--bytes", "--json", "--paths", "--output", columns],
+                            timeout=15, display=False, announce=False)
+    control_state._raise_if_session_stopped(runner)
+    if result.returncode or result.interrupted or result.timed_out or result.truncated:
+        raise runtime_errors.CheckError("Internal target list is unavailable or incomplete; use an exact path for fresh discovery")
+    obj = command_output.parse_json(result)
+    rows, seen = [], set()
+    def walk(nodes):
+        if not isinstance(nodes, list):
+            raise runtime_errors.CheckError("Internal inventory has a malformed device list")
+        for node in nodes:
+            if not isinstance(node, dict):
+                raise runtime_errors.CheckError("Internal inventory contains a non-object entry")
+            children = node.get("children") or []
+            walk(children)
+            path, number = node.get("name"), node.get("maj:min")
+            if node.get("type") != "disk" or number in seen:
+                continue
+            if (not isinstance(path, str) or not path.startswith("/dev/") or
+                    not isinstance(number, str) or not re.fullmatch(r"[0-9]+:[0-9]+", number)):
+                raise runtime_errors.CheckError("Internal inventory lacks an exact block path/device number")
+            size = value_parsing.exact_int(node.get("size"))
+            if size is None and isinstance(node.get("size"), str) and node["size"].isdigit():
+                size = int(node["size"])
+            def mounted(item):
+                values = item.get("mountpoints")
+                return bool(isinstance(values, list) and any(value for value in values)) or any(mounted(child) for child in item.get("children") or [])
+            use = "mounts reported; requires resolution" if mounted(node) else "no mounts reported; other use not yet audited"
+            if node.get("ro") in (True, 1):
+                use += "; read-only"
+            seen.add(number)
+            rows.append({"path": path, "major_minor": number, "size": size or 0,
+                "model": str(node.get("model") or "").strip(), "serial": str(node.get("serial") or "").strip(),
+                "wwn": str(node.get("wwn") or "").strip(), "transport": str(node.get("tran") or "unknown"),
+                "diskseq": "", "use": use})
+            if len(rows) > 256:
+                raise runtime_errors.CheckError("Internal inventory exceeds the bounded selector; use an exact path")
+    walk(obj.get("blockdevices"))
+    epochs = runner.local_io("Read internal selector instance identities", lambda: {
+        row["major_minor"]: value_parsing.read_text(Path("/sys/dev/block") / row["major_minor"] / "diskseq") for row in rows})
+    for row in rows:
+        row["diskseq"] = epochs.get(row["major_minor"], "")
+    return sorted(rows, key=lambda row: row["path"])
+
+
+def select_target(config, runner, ui):
+    """Return a path plus the displayed snapshot row, if an index was used."""
+    try:
+        rows = target_inventory(runner, ui)
+    except runtime_errors.Cancelled:
+        raise
+    except (runtime_errors.CheckError, OSError, ValueError) as exc:
+        control_state._raise_if_session_stopped(runner)
+        if getattr(runner, "blocked_reason", "") or ui.output_failed or ui.log_failed:
+            raise
+        ui.text(str(exc), role="warning")
+        rows = []
+    filtered = rows
+    while True:
+        ui.section("Select the physical drive")
+        ui.text("This compact list is a snapshot. Match the physical label; the selected drive is checked again before approval.")
+        shown = filtered[:12]
+        for index, row in enumerate(shown, 1):
+            ui.menu_item(index, row["path"] + " | " + (text_formatting.readable_bytes(row["size"]) if row["size"] else "capacity unknown"),
+                         row["model"] + " | " + row["transport"])
+            ui.text("ID: %s | %s" % (row["serial"] or row["wwn"] or "unknown", row["use"]), "      ")
+        if len(filtered) > len(shown):
+            ui.text("Only the first 12 matching rows are shown. Use filter TEXT or an exact path for the others.")
+        if not shown:
+            ui.text("No matching list entries. Direct path or stable-identifier entry remains available.")
+        ui.text("Path or row number | filter TEXT | list | refresh | Help [?] | Quit [q]", role="strong")
+        value = ui.question("Device", config.device, escape_value="stay",
+            help_text="Enter a visible row number or an exact device/path such as sda or /dev/disk/by-id/.... filter TEXT narrows this snapshot; refresh obtains a new list. The program never infers the intended physical disk. q asks to quit.",
+            validator=lambda text: text if text else (_ for _ in ()).throw(runtime_errors.CheckError("Enter an exact device name or a visible row number; no drive is guessed")))
+        lowered = value.lower()
+        if lowered.startswith("filter "):
+            needle = lowered[7:].strip()
+            filtered = [row for row in rows if needle in " ".join(str(row.get(key, "")) for key in ("path", "model", "serial", "wwn", "transport")).lower()]
+            continue
+        if lowered in ("list", "all"):
+            filtered = rows
+            continue
+        if lowered == "refresh":
+            try:
+                rows = filtered = target_inventory(runner, ui)
+            except (runtime_errors.CheckError, OSError, ValueError) as exc:
+                control_state._raise_if_session_stopped(runner)
+                ui.text(str(exc), role="warning")
+                rows = filtered = []
+            continue
+        if value.isdecimal():
+            index = int(value)
+            if not 1 <= index <= len(shown):
+                ui.text("Choose a row number actually shown in this snapshot.")
+                continue
+            selected = copy.deepcopy(shown[index - 1])
+            return selected["path"], selected
+        return value, None
+
+
+def check_target_selection(device, selected):
+    if not selected:
+        return
+    for key in ("model", "serial", "wwn", "size", "major_minor", "diskseq"):
+        expected = selected.get(key)
+        if expected and getattr(device, key) != expected:
+            raise runtime_errors.IdentityConflict("Selected inventory row changed (%s). No work approved; refresh and select the physical drive again." % key)
+
+
+def details_menu(device, config, policy, plan, ui):
+    """Read-only projections; explicit investigation returns to the core path."""
+    while True:
+        ui.section("Details")
+        rows = (("plan", "Procedure and required coverage"), ("commands", "Exact planned commands"),
+                ("observations", "Collected identity and health"), ("investigate", "Request a read-only recheck"),
+                ("exceptions", "Review available scoped exceptions"))
+        for index, (_key, label) in enumerate(rows, 1):
+            ui.menu_item(index, label)
+        ui.menu_item(0, "Back to Review")
+        choice = ui.question("Detail", "0", tuple(str(index) for index in range(len(rows) + 1)),
+                             actions=(terminal_ui.UIAction("0", "Back", "0"),) + tuple(terminal_ui.UIAction(str(index), label, str(index)) for index, (_key, label) in enumerate(rows, 1)),
+                             show_choices=False, back_value="0")
+        if choice == "0":
+            return "back"
+        action = rows[int(choice) - 1][0]
+        if action == "plan":
+            print_plan(device, config, policy, plan, ui)
+        elif action == "commands":
+            print_command_detail(device, config, policy, plan, ui)
+        elif action == "observations":
+            ui.text("Previously collected observations; opening this view issues no device query.")
+            print_device_card(device, ui)
+            for key, label in (("path", "Exact path"), ("model", "Exact model"), ("serial", "Exact serial"), ("wwn", "Exact WWN")):
+                value = getattr(device, key)
+                if value:
+                    ui.text(label + ":", role="strong")
+                    ui.raw(text_formatting.safe_text(value) + "\n", category="display")
+        else:
+            return action
+
+
+def audit_settings(config, device, probe, ui):
+    """Confirm physical facts; measured media determines the procedure."""
+    previous_scope = settings_module.job_scope(config)
+    previous_identity = (config.expect_id, config.expect_serial, config.expect_model)
+    previously_audited = config.audited
+    if ui.question("Does this model and serial match your drive", "no", ("yes", "no"),
+                   hint="Check model and serial against the physical drive.",
+                   help_text="Check both against the physical label. Yes confirms the displayed identity; No, Enter or back returns to device selection. No test starts here.") == "no":
+        raise runtime_errors.Back()
+    for attr, setting in (("serial", "expect_serial"), ("model", "expect_model"), ("vendor", "expect_vendor"),
+                          ("firmware", "expect_firmware"), ("protocol", "expect_protocol"), ("transport", "expect_transport"),
+                          ("media", "expect_media"), ("rpm", "expect_rpm"), ("logical", "expect_logical"),
+                          ("physical", "expect_physical"), ("size", "expect_size")):
+        setattr(config, setting, getattr(device, attr))
+    config.expect_id = device.unique_id()
+    config.brand = ui.question("Brand/OEM on the physical label", config.brand or disk_health.suggested_brand(device),
+        hint="Use the carrier/label brand; Enter keeps the detected value.",
+        help_text="Enter the carrier/label brand, e.g. Dell, HP/HPE, EMC or Sun. An Intel model sold by Dell can correctly have Dell here. This does not alter measured hardware identity.",
+        validator=lambda x: x if x and len(x) <= 2000 and not any(ord(c) < 32 for c in x) else (_ for _ in ()).throw(runtime_errors.CheckError("Enter a label brand or unknown")))
+    config.profile = "auto"
+    if settings_module.job_scope(config) != previous_scope or (previously_audited and previous_identity !=
+                                              (config.expect_id, config.expect_serial, config.expect_model)):
+        config.job_check = "unknown"
+        config.allow_destructive = False
+    if getattr(config, "advanced", False):
+        config = settings_menu(config, device, ui)
+    config.audited, config.interactive = True, True
+    admission.expect_identity(device, config)
+    settings_module.validate_config(config, device)
+    return config

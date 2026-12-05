@@ -34,10 +34,14 @@ sys.path.insert(0, str(PROJECT))
 sys.path.insert(0, str(PROJECT / "tools"))
 from source_metadata import runtime_binding
 RUNTIME_BINDING = runtime_binding(PROJECT)
-spec = importlib.util.spec_from_file_location("disktest", str(PROJECT / "disktest_core/engine.py"))
-disk = importlib.util.module_from_spec(spec)
-sys.modules[spec.name] = disk
-spec.loader.exec_module(disk)
+
+
+
+
+from disktest_core import command_builders
+from disktest_core import constants
+from disktest_core import models
+from disktest_core import runtime_errors
 SOURCE_DIGEST = hashlib.sha256((PROJECT / "disktest.py").read_bytes()).hexdigest()
 HARNESS_DIGEST = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
 STARTED_UTC = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -143,9 +147,9 @@ def assert_regular(path):
 
 def native_fio(device, target, offset, length, mode):
     counts = [0, 0]
-    for argv, expected in disk.fio_commands(device, str(target), offset, length, mode):
+    for argv, expected in command_builders.fio_commands(device, str(target), offset, length, mode):
         result = run(argv)
-        observed = disk.fio_coverage(json.loads(result.stdout), expected, mode)
+        observed = command_builders.fio_coverage(json.loads(result.stdout), expected, mode)
         counts[0] += observed[0]
         counts[1] += observed[1]
     return counts
@@ -177,31 +181,31 @@ def main():
             check("harness refuses " + label + " before subprocess execution", rejected)
         for sector in (512, 1024, 2048, 4096, 8192):
             target = directory / ("logical-{}.img".format(sector))
-            offset = disk.MIB
-            length = 2 * disk.MIB + sector
-            total = offset + length + disk.MIB
+            offset = constants.MIB
+            length = 2 * constants.MIB + sector
+            total = offset + length + constants.MIB
             target.write_bytes(b"\xa5" * total)
             assert_regular(target)
-            device = disk.Device(path=str(target), logical=sector, physical=sector, size=total)
+            device = models.Device(path=str(target), logical=sector, physical=sector, size=total)
             counts = native_fio(device, target, offset, length, "sample")
             check("{}-byte alignment: sample writes and CRC32C-reads exact requested bytes".format(sector),
                   counts == [length, length])
             payload = target.read_bytes()
             check("{}-byte alignment: sample preserves bytes outside requested range".format(sector),
-                  payload[:offset] == b"\xa5" * offset and payload[offset + length:] == b"\xa5" * disk.MIB)
+                  payload[:offset] == b"\xa5" * offset and payload[offset + length:] == b"\xa5" * constants.MIB)
             before = hashlib.sha256(payload).hexdigest()
-            config = disk.Config(command_backends={"read": "fio"})
+            config = models.Config(command_backends={"read": "fio"})
             read_total = 0
-            for argv, expected in disk.read_commands(device, config, str(target), total):
+            for argv, expected in command_builders.read_commands(device, config, str(target), total):
                 result = run(argv)
-                read_total += disk.fio_coverage(json.loads(result.stdout), expected, "read")[0]
+                read_total += command_builders.fio_coverage(json.loads(result.stdout), expected, "read")[0]
             check("{}-byte alignment: fio read fallback accounts for whole file including tail".format(sector), read_total == total)
             check("{}-byte alignment: fio read fallback leaves content unchanged".format(sector),
                   hashlib.sha256(target.read_bytes()).hexdigest() == before)
-            direct_read = run(disk.read_command(str(target), total))
+            direct_read = run(command_builders.read_command(str(target), total))
             check("{}-byte alignment: GNU dd direct read reports exact requested bytes".format(sector),
                   str(total) + " bytes" in direct_read.stderr)
-            zero = run(disk.zero_command(str(target), total))
+            zero = run(command_builders.zero_command(str(target), total))
             check("{}-byte alignment: GNU dd zero fill reports exact bytes and all bytes are zero".format(sector),
                   str(total) + " bytes" in zero.stderr and target.read_bytes() == b"\0" * total)
             counts = native_fio(device, target, 0, total, "compare")
@@ -209,35 +213,35 @@ def main():
             with target.open("r+b") as handle:
                 handle.seek(sector)
                 handle.write(b"\x01")
-            argv, expected = disk.fio_commands(device, str(target), 0, total, "compare")[0]
+            argv, expected = command_builders.fio_commands(device, str(target), 0, total, "compare")[0]
             failed = run(argv, expect_success=False)
             try:
-                disk.fio_coverage(json.loads(failed.stdout), expected, "compare")
-            except (ValueError, disk.CheckError):
+                command_builders.fio_coverage(json.loads(failed.stdout), expected, "compare")
+            except (ValueError, runtime_errors.CheckError):
                 rejected = True
             else:
                 rejected = False
             check("{}-byte alignment: one-byte corruption stops fio and cannot produce accepted coverage".format(sector),
                   failed.returncode != 0 and rejected and "bad pattern" in (failed.stdout + failed.stderr))
         absent = directory / "must-not-be-created.img"
-        argv, _ = disk.fio_commands(disk.Device(path=str(absent), logical=512, physical=512, size=disk.MIB), str(absent), 0, disk.MIB, "sample")[0]
+        argv, _ = command_builders.fio_commands(models.Device(path=str(absent), logical=512, physical=512, size=constants.MIB), str(absent), 0, constants.MIB, "sample")[0]
         result = run(argv, expect_success=False)
         check("fio refuses to create a missing destination", result.returncode != 0 and not absent.exists())
-        result = run(disk.zero_command(str(absent), disk.MIB), expect_success=False)
+        result = run(command_builders.zero_command(str(absent), constants.MIB), expect_success=False)
         check("GNU dd refuses to create a missing zero-write destination", result.returncode != 0 and not absent.exists())
         # Real asynchronous read engines on a disposable file. Engine setup
         # can be rejected by the host sandbox, independently of fio compilation.
         async_target = directory / "async-read.img"
-        async_target.write_bytes(b"\x5a" * (16 * disk.MIB + 8192))
+        async_target.write_bytes(b"\x5a" * (16 * constants.MIB + 8192))
         async_before = hashlib.sha256(async_target.read_bytes()).hexdigest()
-        async_device = disk.Device(path=str(async_target), logical=8192, physical=8192,
+        async_device = models.Device(path=str(async_target), logical=8192, physical=8192,
                                    size=async_target.stat().st_size, media="ssd", transport="pcie", protocol="nvme")
         for engine in ("libaio", "io_uring"):
-            cfg = disk.Config(command_backends={"read": "fio"}, read_engine=engine, read_depth=16,
+            cfg = models.Config(command_backends={"read": "fio"}, read_engine=engine, read_depth=16,
                               tool_features={"fio_engines": ["psync", "libaio", "io_uring"]})
             total_read = 0
             unavailable = False
-            for argv, expected in disk.fio_commands(async_device, str(async_target), 0, async_device.size, "read", cfg):
+            for argv, expected in command_builders.fio_commands(async_device, str(async_target), 0, async_device.size, "read", cfg):
                 result = run(argv, expect_success=False, purpose="read-engine-availability")
                 if result.returncode:
                     message = result.stdout + result.stderr
@@ -247,34 +251,34 @@ def main():
                         unavailable = True
                         break
                     raise AssertionError("Unexpected native async read failure: " + message)
-                total_read += disk.fio_coverage(json.loads(result.stdout), expected, "read")[0]
+                total_read += command_builders.fio_coverage(json.loads(result.stdout), expected, "read")[0]
             if not unavailable:
                 check(engine + " direct read completes exact 8K-aligned capacity including tail", total_read == async_device.size)
             check(engine + " read engine leaves every byte unchanged", hashlib.sha256(async_target.read_bytes()).hexdigest() == async_before)
         for backend in ("mkfs.ext4", "mke2fs"):
             image = directory / (backend + ".img")
             with image.open("wb") as handle:
-                handle.truncate(32 * disk.MIB)
+                handle.truncate(32 * constants.MIB)
             assert_regular(image)
-            config = disk.Config(command_backends={"mkfs": backend})
-            run(disk.mkfs_command(str(image), config))
+            config = models.Config(command_backends={"mkfs": backend})
+            run(command_builders.mkfs_command(str(image), config))
             before_check = hashlib.sha256(image.read_bytes()).hexdigest()
-            result = run(disk.fsck_command(str(image)))
+            result = run(command_builders.fsck_command(str(image)))
             check(backend + " creates an ext4 image accepted by actual e2fsck -f -n", result.returncode == 0)
             check(backend + " e2fsck -f -n preserves every byte", hashlib.sha256(image.read_bytes()).hexdigest() == before_check)
-            before_wipe = run(disk.wipe_command(str(image), inspect=True))
+            before_wipe = run(command_builders.wipe_command(str(image), inspect=True))
             signatures = json.loads(before_wipe.stdout).get("signatures", [])
             check(backend + " actual wipefs JSON detects ext4 signature", any(row.get("type") == "ext4" for row in signatures))
             old_size = image.stat().st_size
-            run(disk.wipe_command(str(image)))
-            after_wipe = run(disk.wipe_command(str(image), inspect=True))
+            run(command_builders.wipe_command(str(image)))
+            after_wipe = run(command_builders.wipe_command(str(image), inspect=True))
             check(backend + " actual wipefs removes every reported signature", json.loads(after_wipe.stdout).get("signatures") == [])
             check(backend + " wipefs preserves the disposable image capacity", image.stat().st_size == old_size)
         # The production operation is block-only. This negative test proves the
         # exact argv does not bypass native block checks or alter a regular file.
         discard_before = hashlib.sha256(async_target.read_bytes()).hexdigest()
-        discard_device = disk.Device(path=str(async_target), logical=512, physical=512, size=async_device.size)
-        discarded = run(disk.discard_command(str(async_target), discard_device), expect_success=False)
+        discard_device = models.Device(path=str(async_target), logical=512, physical=512, size=async_device.size)
+        discarded = run(command_builders.discard_command(str(async_target), discard_device), expect_success=False)
         check("native blkdiscard rejects the disposable regular file", discarded.returncode != 0)
         check("rejected blkdiscard leaves every byte unchanged", hashlib.sha256(async_target.read_bytes()).hexdigest() == discard_before)
     ACTIVE_DIRECTORY = None

@@ -9,17 +9,26 @@ import json
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+from disktest_core import constants
+from disktest_core import disk_health
+from disktest_core import execution_flow
+from disktest_core import linux_discovery
+from disktest_core import models
+from disktest_core import plan_model
+from disktest_core import runtime_errors
+from disktest_core import simulation
+from disktest_core import terminal_ui
+
 from test_probe import LinuxFixture
 from test_workflow import disk, execution
 
 
-class ThermalRunner(dc.SimRunner):
+class ThermalRunner(simulation.SimRunner):
     def __init__(self, warning=2, clear_after_read=False, missing_final=False):
         self.warning = warning
         self.clear_after_read = clear_after_read
         self.missing_final = missing_final
-        super().__init__("nvme-ssd", dc.UI("never", io.StringIO()))
+        super().__init__("nvme-ssd", terminal_ui.UI("never", io.StringIO()))
 
     def telemetry(self, advance=True):
         obj = super().telemetry(advance)
@@ -44,12 +53,12 @@ class ThermalRunner(dc.SimRunner):
 
 def thermal_session(warning=2, clear=False, missing_final=False, guard=0, tests="both"):
     runner = ThermalRunner(warning, clear, missing_final)
-    probe = dc.SimProbe(runner)
+    probe = simulation.SimProbe(runner)
     device = probe.discover(runner.device.path, verbose=False)
-    config = dc.Config(simulate="nvme-ssd", profile="read", self_test=tests,
+    config = models.Config(simulate="nvme-ssd", profile="read", self_test=tests,
                        max_temperature=guard, job_check="yes", yes=True,
-                       scratch_bytes=32 * dc.MIB, sample_bytes=dc.MIB)
-    ex = dc.Execution(device, config, runner, probe)
+                       scratch_bytes=32 * constants.MIB, sample_bytes=constants.MIB)
+    ex = execution_flow.Execution(device, config, runner, probe)
     return ex, runner, probe
 
 
@@ -59,7 +68,7 @@ class OptionalSensorEvidenceTests(unittest.TestCase):
                       {"current": "35"}, {"current": True}, {"current": float("nan")},
                       {"current": 999}, {"current": -100}):
             with self.subTest(value=value):
-                health = dc.decode_health({"smart_status": {"passed": True}, "temperature": value})
+                health = disk_health.decode_health({"smart_status": {"passed": True}, "temperature": value})
                 self.assertEqual(health["invalid"], [])
                 self.assertNotIn("temperature", health)
                 self.assertTrue(health["temperature_note"])
@@ -67,21 +76,21 @@ class OptionalSensorEvidenceTests(unittest.TestCase):
     def test_optional_sensor_does_not_hide_a_malformed_media_counter(self):
         obj = {"smart_status": {"passed": True}, "temperature": {"current": "bad"},
                "nvme_smart_health_information_log": {"media_errors": "bad"}}
-        self.assertTrue(dc.decode_health(obj)["invalid"])
+        self.assertTrue(disk_health.decode_health(obj)["invalid"])
 
     def test_discovery_does_not_reject_otherwise_usable_disk_for_optional_sensor(self):
         with LinuxFixture() as fixture:
             fixture.smart["temperature"] = {"current": "bad"}
             device = fixture.probe.discover("sdz")
             self.assertEqual(device.health["invalid"], [])
-            self.assertIn("zero", {step.key for step in dc.build_plan(device, dc.Config(max_temperature=0))})
+            self.assertIn("zero", {step.key for step in plan_model.build_plan(device, models.Config(max_temperature=0))})
 
     def test_explicit_guard_still_rejects_unusable_sensor(self):
         device = disk(health={"passed": True, "temperature": 30})
-        health = dc.decode_health({"smart_status": {"passed": True}, "temperature": {"current": "bad"}})
-        with self.assertRaises(dc.CheckError):
-            dc.temperature_guard(device, dc.Config(max_temperature=60), health)
-        dc.temperature_guard(device, dc.Config(max_temperature=0), health)
+        health = disk_health.decode_health({"smart_status": {"passed": True}, "temperature": {"current": "bad"}})
+        with self.assertRaises(runtime_errors.CheckError):
+            disk_health.temperature_guard(device, models.Config(max_temperature=60), health)
+        disk_health.temperature_guard(device, models.Config(max_temperature=0), health)
 
     def test_default_style_off_does_not_wait_at_hot_boundary(self):
         ex, runner, probe = execution(device=disk(health={"passed": True, "temperature": 95}), max_temperature=0)
@@ -96,8 +105,8 @@ class OptionalSensorEvidenceTests(unittest.TestCase):
 class FirmwareThermalEvidenceTests(unittest.TestCase):
     def test_only_exact_integer_temperature_bit_qualifies(self):
         for value in (True, False, None, 2.0, "2", -2, 0, 1, 3, 6, 10, 18, 34):
-            self.assertFalse(dc.thermal_only_health({"critical_warning": value}))
-        self.assertTrue(dc.thermal_only_health({"critical_warning": 2}))
+            self.assertFalse(disk_health.thermal_only_health({"critical_warning": value}))
+        self.assertTrue(disk_health.thermal_only_health({"critical_warning": 2}))
 
     def test_off_does_not_stop_new_or_existing_thermal_only_flag(self):
         for baseline_flag in (0, 2):
@@ -108,13 +117,13 @@ class FirmwareThermalEvidenceTests(unittest.TestCase):
             self.assertTrue(ex.outcome.thermal_fault)
             self.assertFalse(ex.outcome.media_failed)
             self.assertTrue(ex.open_findings())
-            self.assertIn(dc.THERMAL_WARNING_NOTICE, ex.outcome.warnings)
+            self.assertIn(disk_health.THERMAL_WARNING_NOTICE, ex.outcome.warnings)
 
     def test_explicit_guard_stops_temperature_flag_even_when_sensor_is_cool(self):
         ex, _, _ = thermal_session(guard=70)
         health = copy.deepcopy(ex.baseline)
         health["temperature"] = 30
-        with self.assertRaises(dc.ReviewRequired):
+        with self.assertRaises(runtime_errors.ReviewRequired):
             ex.check_health_delta(health)
         self.assertTrue(ex._temperature_stopped)
         self.assertFalse(ex.outcome.media_failed)
@@ -124,7 +133,7 @@ class FirmwareThermalEvidenceTests(unittest.TestCase):
             ex, _, _ = thermal_session(warning=0)
             health = copy.deepcopy(ex.baseline)
             health.update(critical_warning=flag, passed=False)
-            with self.assertRaises(dc.CheckError):
+            with self.assertRaises(runtime_errors.CheckError):
                 ex.check_health_delta(health)
             self.assertTrue(ex.outcome.media_failed)
 
@@ -132,7 +141,7 @@ class FirmwareThermalEvidenceTests(unittest.TestCase):
         ex, _, _ = thermal_session()
         health = copy.deepcopy(ex.baseline)
         health["media_errors"] += 1
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             ex.check_health_delta(health)
         self.assertTrue(ex.outcome.media_failed)
 
@@ -143,14 +152,14 @@ class FirmwareThermalEvidenceTests(unittest.TestCase):
         self.assertFalse(ex.outcome.media_failed)
         for issue in ("current attribute threshold failure", "device open/identity failed", "a command failed"):
             with mock.patch.object(probe, "smart", return_value=(obj, ["current health failure", issue])):
-                with self.assertRaises(dc.CheckError):
+                with self.assertRaises(runtime_errors.CheckError):
                     ex.checked_smart()
 
     def test_optional_temperature_observation_cannot_clear_other_reviews(self):
         ex, _, _ = thermal_session(warning=0)
         health = copy.deepcopy(ex.baseline)
         health.update(critical_warning=2, passed=False, num_err_log_entries=1)
-        with self.assertRaises(dc.ReviewRequired):
+        with self.assertRaises(runtime_errors.ReviewRequired):
             ex.check_health_delta(health)
         self.assertTrue(any("error-log" in notice for notice in ex.outcome.warnings))
 
@@ -161,12 +170,12 @@ class FirmwareThermalEvidenceTests(unittest.TestCase):
         ex.record_thermal_health(good)
         self.assertTrue(ex.open_findings(), "Intermediate readings must not replace final evidence")
         runner.warning = 0
-        good = dc.decode_health(probe.smart(ex.device)[0])
+        good = disk_health.decode_health(probe.smart(ex.device)[0])
         ex.record_thermal_health(good, final=True)
         self.assertFalse(ex.open_findings())
         self.assertFalse(ex.outcome.thermal_fault)
-        self.assertIn(dc.THERMAL_WARNING_NOTICE, ex.outcome.warnings)
-        self.assertNotIn(dc.THERMAL_WARNING_NOTICE, ex.open_notices())
+        self.assertIn(disk_health.THERMAL_WARNING_NOTICE, ex.outcome.warnings)
+        self.assertNotIn(disk_health.THERMAL_WARNING_NOTICE, ex.open_notices())
 
     def test_missing_malformed_failed_or_incomplete_final_status_cannot_clear(self):
         for change in ({"critical_warning": None}, {"critical_warning": False}, {"critical_warning": "0"},
@@ -184,10 +193,10 @@ class FirmwareThermalEvidenceTests(unittest.TestCase):
 
     def test_fresh_status_does_not_clear_actual_guard_interruption(self):
         ex, runner, probe = thermal_session(guard=70)
-        with self.assertRaises(dc.ReviewRequired):
+        with self.assertRaises(runtime_errors.ReviewRequired):
             ex.check_health_delta(ex.baseline)
         runner.warning = 0
-        ex.record_thermal_health(dc.decode_health(probe.smart(ex.device)[0]), final=True)
+        ex.record_thermal_health(disk_health.decode_health(probe.smart(ex.device)[0]), final=True)
         self.assertTrue(ex.outcome.thermal_fault)
         self.assertEqual(ex.conclude(), "HOLD INCOMPLETE — THERMAL")
 
@@ -195,7 +204,7 @@ class FirmwareThermalEvidenceTests(unittest.TestCase):
         ex, runner, probe = thermal_session()
         ex.outcome.warnings.append("Independent interface evidence needs review")
         runner.warning = 0
-        ex.record_thermal_health(dc.decode_health(probe.smart(ex.device)[0]), final=True)
+        ex.record_thermal_health(disk_health.decode_health(probe.smart(ex.device)[0]), final=True)
         self.assertIn("Independent interface evidence needs review", ex.open_notices())
 
 
@@ -245,15 +254,15 @@ class ThermalProcedureTests(unittest.TestCase):
     def test_real_enrichment_scopes_thermal_admission_by_setting(self):
         runner = ThermalRunner()
         device = copy.deepcopy(runner.device)
-        probe = dc.Probe(runner)
+        probe = linux_discovery.Probe(runner)
         obj = runner.telemetry(False)
         with mock.patch.object(probe, "smart", return_value=(obj, ["current health failure"])):
             probe._enrich(device, False)
         self.assertTrue(any(item.code == "H-TEMPERATURE-CRITICAL" for item in device.admission_findings))
-        off = dc.Config(max_temperature=0)
-        self.assertIn("read", {step.key for step in dc.build_plan(device, off)})
-        self.assertFalse(dc.operation_gate_reasons(device, off, "read"))
-        self.assertTrue(dc.operation_gate_reasons(device, dc.Config(max_temperature=70), "read"))
+        off = models.Config(max_temperature=0)
+        self.assertIn("read", {step.key for step in plan_model.build_plan(device, off)})
+        self.assertFalse(plan_model.operation_gate_reasons(device, off, "read"))
+        self.assertTrue(plan_model.operation_gate_reasons(device, models.Config(max_temperature=70), "read"))
 
 
 if __name__ == "__main__":

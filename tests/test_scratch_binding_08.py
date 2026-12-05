@@ -8,7 +8,11 @@ import dataclasses
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+from disktest_core import constants
+from disktest_core import models
+from disktest_core import runtime_errors
+from disktest_core import storage_state
+
 from test_workflow import execution
 from test_enterprise_071 import TargetTree, block_record, synthetic_os_stats
 
@@ -39,11 +43,11 @@ class ScratchEffectBoundaryTests(unittest.TestCase):
                     elif change == "missing":
                         current.children = []
                     else:
-                        current.children.append(dc.Child(exe.device.path + "2", "240:2", 40 * dc.MIB, dc.MIB))
+                        current.children.append(models.Child(exe.device.path + "2", "240:2", 40 * constants.MIB, constants.MIB))
                     exe.active_step = next(s for s in exe.plan if s.key == operation)
                     before = list(runner.history)
                     with mock.patch.object(probe, "revalidate", return_value=current):
-                        with self.assertRaisesRegex(dc.CheckError, "Scratch partition binding changed"):
+                        with self.assertRaisesRegex(runtime_errors.CheckError, "Scratch partition binding changed"):
                             exe.run_operation(exe.active_step)
                     self.assertEqual(runner.history, before)
                     self.assertIs(exe.partition, expected)
@@ -64,14 +68,14 @@ class ScratchEffectBoundaryTests(unittest.TestCase):
         exe, runner, probe = self.prepared()
         runner.fault = "lingering-partition"
         exe.active_step = next(s for s in exe.plan if s.key == "teardown")
-        with self.assertRaisesRegex(dc.CheckError, "Partition children remain"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "Partition children remain"):
             exe.teardown()
         self.assertTrue(exe._topology_pending)
         self.assertIsNotNone(exe.partition)
         before = list(runner.history)
-        with self.assertRaisesRegex(dc.CheckError, "transition is incomplete"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "transition is incomplete"):
             exe.gate()
-        with self.assertRaisesRegex(dc.CheckError, "incomplete topology transition"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "incomplete topology transition"):
             exe.part_target()
         self.assertEqual(runner.history, before)
 
@@ -84,7 +88,7 @@ class ScratchEffectBoundaryTests(unittest.TestCase):
         current.health["temperature"] = 30
         current.children[0].start += exe.device.logical
         with mock.patch.object(probe, "revalidate", return_value=current):
-            with self.assertRaisesRegex(dc.CheckError, "Scratch partition binding changed"):
+            with self.assertRaisesRegex(runtime_errors.CheckError, "Scratch partition binding changed"):
                 exe.temperature_ready(exe.device)
 
     def test_live_observer_receives_scratch_binding_except_narrow_cleanup_transition(self):
@@ -94,7 +98,7 @@ class ScratchEffectBoundaryTests(unittest.TestCase):
         runner.local_io = lambda _label, callback, **_kwargs: callback()
         state = {"device_numbers": ["240:0", "240:1"], "namespaces_checked": 0,
                  "processes_observed": 0, "temperatures": []}
-        with mock.patch.object(dc, "collect_target_state", return_value=state) as observe:
+        with mock.patch.object(storage_state, "collect_target_state", return_value=state) as observe:
             exe.watch_target(force=True)
             self.assertIs(observe.call_args.kwargs["expected_child"], exe.partition)
             exe._topology_pending = True
@@ -108,7 +112,7 @@ class LiveScratchTopologyTests(unittest.TestCase):
         self.tree = TargetTree()
         self.addCleanup(self.tree.close)
         self.node = self.tree.child()
-        self.child = dc.Child(str(self.tree.root / "TEST1"), "240:1", dc.MIB, 4 * dc.MIB)
+        self.child = models.Child(str(self.tree.root / "TEST1"), "240:1", constants.MIB, 4 * constants.MIB)
         self.tree.put(self.node / "start", self.child.start // 512)
         self.tree.put(self.node / "size", self.child.size // 512)
 
@@ -123,7 +127,7 @@ class LiveScratchTopologyTests(unittest.TestCase):
         for field, original in (("start", self.child.start), ("size", self.child.size)):
             with self.subTest(field=field):
                 self.tree.put(self.node / field, original // 512 + 1)
-                with self.assertRaisesRegex(dc.CheckError, "Scratch partition binding changed"):
+                with self.assertRaisesRegex(runtime_errors.CheckError, "Scratch partition binding changed"):
                     self.observe()
                 self.tree.put(self.node / field, original // 512)
 
@@ -135,27 +139,27 @@ class LiveScratchTopologyTests(unittest.TestCase):
         self.assertEqual(self.observe()["device_numbers"], ["240:0", "240:1"])
 
     def test_named_partition_node_cannot_be_reused_for_another_number_or_regular_file(self):
-        with self.assertRaisesRegex(dc.CheckError, "device-node binding changed"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "device-node binding changed"):
             self.observe({self.child.path: block_record("240:2")})
         record = block_record("240:1")
         record.st_mode = 0o100600
-        with self.assertRaisesRegex(dc.CheckError, "device-node binding changed"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "device-node binding changed"):
             self.observe({self.child.path: record})
 
     def test_extra_child_is_not_silently_admitted_during_an_active_scratch_stage(self):
         other = self.tree.child("240:2", "TEST2")
-        self.tree.put(other / "start", 10 * dc.MIB // 512)
-        self.tree.put(other / "size", dc.MIB // 512)
-        with self.assertRaisesRegex(dc.CheckError, "Scratch partition binding changed"):
+        self.tree.put(other / "start", 10 * constants.MIB // 512)
+        self.tree.put(other / "size", constants.MIB // 512)
+        with self.assertRaisesRegex(runtime_errors.CheckError, "Scratch partition binding changed"):
             self.observe()
 
     def test_missing_or_renamed_expected_child_is_not_unrelated_churn(self):
         self.node.rename(self.node.with_name("TEST2"))
-        with self.assertRaisesRegex(dc.CheckError, "Scratch partition binding changed"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "Scratch partition binding changed"):
             self.observe()
         self.tree.put(self.node.with_name("TEST2") / "partition", "1")
         (self.node.with_name("TEST2") / "partition").unlink()
-        with self.assertRaisesRegex(dc.CheckError, "Scratch partition binding changed"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "Scratch partition binding changed"):
             self.observe()
 
     def test_unknown_child_geometry_never_passes_binding(self):
@@ -163,7 +167,7 @@ class LiveScratchTopologyTests(unittest.TestCase):
             with self.subTest(field=field, raw=raw):
                 original = (self.node / field).read_text()
                 self.tree.put(self.node / field, raw)
-                with self.assertRaisesRegex(dc.CheckError, "geometry.*malformed"):
+                with self.assertRaisesRegex(runtime_errors.CheckError, "geometry.*malformed"):
                     self.observe()
                 self.tree.put(self.node / field, original)
 

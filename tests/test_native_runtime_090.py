@@ -19,7 +19,16 @@ import tempfile
 import time
 import unittest
 
-from test_foundation import dc, ROOT
+from disktest_core import command_builders
+from disktest_core import command_output
+from disktest_core import command_runner
+from disktest_core import constants
+from disktest_core import models
+from disktest_core import ownership_locks
+from disktest_core import process_supervision
+from disktest_core import runtime_errors
+from disktest_core import terminal_ui
+from test_foundation import ROOT
 from test_runtime_090 import fio_tool
 
 
@@ -60,7 +69,7 @@ def direct_target_open(pid, identity):
 
 class NativeAsyncRuntime090Tests(unittest.TestCase):
     def test_io_uring_host_availability_stays_distinct_from_completed_coverage(self):
-        runner = dc.Runner(dc.UI('never', io.StringIO()), heartbeat=0)
+        runner = command_runner.Runner(terminal_ui.UI('never', io.StringIO()), heartbeat=0)
         fio = required_engine(runner, 'io_uring')
         with tempfile.TemporaryDirectory() as temporary:
             target = Path(temporary) / 'ordinary.bin'
@@ -68,18 +77,18 @@ class NativeAsyncRuntime090Tests(unittest.TestCase):
             descriptor = os.open(str(target), os.O_RDONLY)
             try:
                 runner.pass_fds = [descriptor]
-                device = dc.Device(path='/SYNTHETIC', size=4096, logical=4096,
+                device = models.Device(path='/SYNTHETIC', size=4096, logical=4096,
                                    physical=4096, media='ssd', protocol='nvme')
-                config = dc.Config(read_engine='io_uring',
+                config = models.Config(read_engine='io_uring',
                                    tool_features={'fio_engines': ['psync', 'libaio', 'io_uring']})
-                argv, length = dc.fio_commands(device, '/proc/self/fd/%s' % descriptor,
+                argv, length = command_builders.fio_commands(device, '/proc/self/fd/%s' % descriptor,
                                                0, device.size, 'read', config)[0]
                 argv[0] = fio
                 result = runner.run(argv, timeout=5)
                 self.assertEqual(result.actor_state, 'terminated')
                 self.assertFalse(result.interrupted or result.timed_out or result.truncated)
                 if result.returncode == 0:
-                    self.assertEqual(dc.fio_coverage(dc.parse_fio_result(result), length, 'read'), (4096, 0))
+                    self.assertEqual(command_builders.fio_coverage(command_output.parse_fio_result(result), length, 'read'), (4096, 0))
                 else:
                     # This host can reject the explicitly requested kernel
                     # interface. Accept only its exact initialization failure
@@ -92,8 +101,8 @@ class NativeAsyncRuntime090Tests(unittest.TestCase):
                     job = data['jobs'][0]
                     self.assertEqual(job['error'], int(match.group(1)))
                     self.assertEqual((job['read']['io_bytes'], job['write']['io_bytes']), (0, 0))
-                    with self.assertRaises(dc.CheckError):
-                        dc.parse_fio_result(result)
+                    with self.assertRaises(runtime_errors.CheckError):
+                        command_output.parse_fio_result(result)
                     self.assertEqual(len([argv for argv in runner.history if '--readonly' in argv]), 1,
                                      'Runner itself cannot invent an alternative workload')
             finally:
@@ -101,26 +110,26 @@ class NativeAsyncRuntime090Tests(unittest.TestCase):
                 os.close(descriptor)
 
     def test_libaio_exact_coverage_default_and_explicit_depths_with_aligned_tails(self):
-        runner = dc.Runner(dc.UI('never', io.StringIO()), heartbeat=0)
+        runner = command_runner.Runner(terminal_ui.UI('never', io.StringIO()), heartbeat=0)
         fio = required_engine(runner, 'libaio')
         for sector, protocol, requested, expected in ((512, 'ata', 0, 8), (4096, 'nvme', 0, 16),
                                                        (4096, 'nvme', 1, 1), (4096, 'nvme', 64, 64)):
             with self.subTest(sector=sector, protocol=protocol, depth=requested), \
                     tempfile.TemporaryDirectory() as temporary:
                 path = Path(temporary) / 'ordinary.bin'
-                size = dc.MIB + sector
+                size = constants.MIB + sector
                 path.write_bytes(b'\xa5' * size)
                 before = hashlib.sha256(path.read_bytes()).hexdigest()
                 descriptor = os.open(str(path), os.O_RDONLY)
                 try:
                     runner.pass_fds = [descriptor]
-                    device = dc.Device(path='/SYNTHETIC', size=size, logical=sector,
+                    device = models.Device(path='/SYNTHETIC', size=size, logical=sector,
                                        physical=sector, media='ssd', protocol=protocol)
-                    config = dc.Config(read_depth=requested,
+                    config = models.Config(read_depth=requested,
                                        tool_features={'fio_engines': ['psync', 'libaio']})
                     total = 0
-                    jobs = dc.fio_commands(device, '/proc/self/fd/%s' % descriptor, 0, size, 'read', config)
-                    self.assertEqual([length for _argv, length in jobs], [dc.MIB, sector])
+                    jobs = command_builders.fio_commands(device, '/proc/self/fd/%s' % descriptor, 0, size, 'read', config)
+                    self.assertEqual([length for _argv, length in jobs], [constants.MIB, sector])
                     for argv, length in jobs:
                         self.assertIn('--ioengine=libaio', argv)
                         self.assertIn('--iodepth=%s' % expected, argv)
@@ -130,7 +139,7 @@ class NativeAsyncRuntime090Tests(unittest.TestCase):
                         result = runner.run(argv, timeout=10)
                         self.assertEqual(result.returncode, 0, result.stderr)
                         self.assertEqual(result.actor_state, 'terminated')
-                        total += dc.fio_coverage(dc.parse_fio_result(result), length, 'read')[0]
+                        total += command_builders.fio_coverage(command_output.parse_fio_result(result), length, 'read')[0]
                     self.assertEqual(total, size)
                     self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), before)
                 finally:
@@ -138,7 +147,7 @@ class NativeAsyncRuntime090Tests(unittest.TestCase):
                     os.close(descriptor)
 
     def test_libaio_submission_pause_resume_keeps_exact_pin_and_lock(self):
-        runner = dc.Runner(dc.UI('never', io.StringIO()), heartbeat=.05)
+        runner = command_runner.Runner(terminal_ui.UI('never', io.StringIO()), heartbeat=.05)
         fio = required_engine(runner, 'libaio')
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / 'ordinary.bin'
@@ -147,7 +156,7 @@ class NativeAsyncRuntime090Tests(unittest.TestCase):
             descriptor = os.open(str(path), os.O_RDONLY)
             target_identity = (path.stat().st_dev, path.stat().st_ino)
             input_read, input_write = os.pipe()
-            lock = dc.Ownership('native-async-fixture', str(Path(temporary) / 'locks'), require_root=False)
+            lock = ownership_locks.Ownership('native-async-fixture', str(Path(temporary) / 'locks'), require_root=False)
             lock.acquire()
             try:
                 runner.pass_fds = [descriptor, lock.fd]
@@ -156,10 +165,10 @@ class NativeAsyncRuntime090Tests(unittest.TestCase):
                 runner._interactive_input = lambda: input_read
                 runner.tick_interval = .02
                 runner.cancel_grace, runner.kill_grace = .1, .3
-                config = dc.Config(tool_features={'fio_engines': ['psync', 'libaio']})
-                device = dc.Device(path='/SYNTHETIC', size=size, logical=4096,
+                config = models.Config(tool_features={'fio_engines': ['psync', 'libaio']})
+                device = models.Device(path='/SYNTHETIC', size=size, logical=4096,
                                    physical=4096, media='ssd', protocol='nvme')
-                argv, length = dc.fio_commands(device, '/proc/self/fd/%s' % descriptor,
+                argv, length = command_builders.fio_commands(device, '/proc/self/fd/%s' % descriptor,
                                                0, size, 'read', config)[0]
                 argv[0] = fio
                 argv.append('--rate=131072')
@@ -175,8 +184,8 @@ class NativeAsyncRuntime090Tests(unittest.TestCase):
                         for fd in (descriptor, lock.fd):
                             parent, child = os.fstat(fd), os.stat('/proc/%s/fd/%s' % (runner.active_pid, fd))
                             self.assertEqual((parent.st_dev, parent.st_ino), (child.st_dev, child.st_ino))
-                        other = dc.Ownership(lock.key, lock.directory, require_root=False)
-                        with self.assertRaisesRegex(dc.CheckError, 'already owns'):
+                        other = ownership_locks.Ownership(lock.key, lock.directory, require_root=False)
+                        with self.assertRaisesRegex(runtime_errors.CheckError, 'already owns'):
                             other.acquire()
                         observed.update(phase='pause-requested', active_delta=current - observed['before'])
                         os.kill(os.getpid(), signal.SIGINT)
@@ -201,18 +210,18 @@ class NativeAsyncRuntime090Tests(unittest.TestCase):
                 self.assertEqual(result.stop_kind, 'operator-interruption')
                 self.assertEqual(result.actor_state, 'terminated')
                 self.assertIsNone(runner.active)
-                with self.assertRaises(dc.CheckError):
-                    dc.parse_fio_result(result)
+                with self.assertRaises(runtime_errors.CheckError):
+                    command_output.parse_fio_result(result)
             finally:
                 runner.pass_fds = []
                 lock.close()
                 for fd in (descriptor, input_read, input_write):
                     os.close(fd)
-            with dc.Ownership(lock.key, lock.directory, require_root=False):
+            with ownership_locks.Ownership(lock.key, lock.directory, require_root=False):
                 pass
 
     def test_killed_fio_leader_has_no_surviving_job_or_credited_range(self):
-        runner = dc.Runner(dc.UI('never', io.StringIO()), heartbeat=.05)
+        runner = command_runner.Runner(terminal_ui.UI('never', io.StringIO()), heartbeat=.05)
         fio = required_engine(runner, 'libaio')
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / 'ordinary.bin'
@@ -222,10 +231,10 @@ class NativeAsyncRuntime090Tests(unittest.TestCase):
             try:
                 runner.pass_fds = [descriptor]
                 runner.tick_interval = .02
-                config = dc.Config(tool_features={'fio_engines': ['psync', 'libaio']})
-                device = dc.Device(path='/SYNTHETIC', size=512 * 1024, logical=4096,
+                config = models.Config(tool_features={'fio_engines': ['psync', 'libaio']})
+                device = models.Device(path='/SYNTHETIC', size=512 * 1024, logical=4096,
                                    physical=4096, media='ssd', protocol='nvme')
-                argv, _length = dc.fio_commands(device, '/proc/self/fd/%s' % descriptor,
+                argv, _length = command_builders.fio_commands(device, '/proc/self/fd/%s' % descriptor,
                                                 0, device.size, 'read', config)[0]
                 argv[0] = fio
                 argv.append('--rate=65536')
@@ -241,24 +250,23 @@ class NativeAsyncRuntime090Tests(unittest.TestCase):
                 self.assertTrue(observed.get('killed'))
                 self.assertEqual(result.returncode, -signal.SIGKILL)
                 self.assertEqual(result.actor_state, 'terminated')
-                self.assertFalse(dc.owned_group_states(observed['pid']))
+                self.assertFalse(process_supervision.owned_group_states(observed['pid']))
                 self.assertIsNone(runner.active)
-                with self.assertRaises(dc.CheckError):
-                    dc.parse_fio_result(result)
+                with self.assertRaises(runtime_errors.CheckError):
+                    command_output.parse_fio_result(result)
             finally:
                 runner.pass_fds = []
                 os.close(descriptor)
 
     def test_native_fio_keeps_cooperative_lock_after_controller_is_killed(self):
-        fio = required_engine(dc.Runner(dc.UI('never', io.StringIO()), heartbeat=0), 'libaio')
+        fio = required_engine(command_runner.Runner(terminal_ui.UI('never', io.StringIO()), heartbeat=0), 'libaio')
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             target = root / 'ordinary.bin'
             target.write_bytes(bytes(512 * 1024))
             locks = root / 'locks'
             source = ('import importlib.util,sys,os,io,json,time\n'
-                'spec=importlib.util.spec_from_file_location("owned_fixture",%r)\n' % str(ROOT / 'disktest_core/engine.py') +
-                'd=importlib.util.module_from_spec(spec);sys.modules[spec.name]=d;spec.loader.exec_module(d)\n'
+                'sys.path.insert(0,%r);sys.path.insert(0,%r);import runtime_fixture as d\n' % (str(ROOT),str(ROOT / 'tests')) +
                 'lock=d.Ownership("native-controller-loss",%r,require_root=False);lock.acquire()\n' % str(locks) +
                 'fd=os.open(%r,os.O_RDONLY)\n' % str(target) +
                 'r=d.Runner(d.UI("never",io.StringIO()),heartbeat=.1);r.pass_fds=[fd,lock.fd];r.tick_interval=.02\n'
@@ -295,8 +303,8 @@ class NativeAsyncRuntime090Tests(unittest.TestCase):
                 controller.kill()
                 controller.wait(timeout=3)
                 self.assertEqual(process_start(worker), start_ticks)
-                other = dc.Ownership('native-controller-loss', str(locks), require_root=False)
-                with self.assertRaisesRegex(dc.CheckError, 'already owns'):
+                other = ownership_locks.Ownership('native-controller-loss', str(locks), require_root=False)
+                with self.assertRaisesRegex(runtime_errors.CheckError, 'already owns'):
                     other.acquire()
                 baseline = reads(worker)
                 time.sleep(.25)
@@ -312,12 +320,12 @@ class NativeAsyncRuntime090Tests(unittest.TestCase):
                     except (FileNotFoundError, ProcessLookupError):
                         pass
                     deadline = time.monotonic() + 5
-                    while dc.owned_group_states(worker) and time.monotonic() < deadline:
+                    while process_supervision.owned_group_states(worker) and time.monotonic() < deadline:
                         time.sleep(.02)
-                    self.assertFalse(dc.owned_group_states(worker), 'fixture cleanup must settle the actual native group')
+                    self.assertFalse(process_supervision.owned_group_states(worker), 'fixture cleanup must settle the actual native group')
                 controller.stdout.close()
                 controller.stderr.close()
-            with dc.Ownership('native-controller-loss', str(locks), require_root=False):
+            with ownership_locks.Ownership('native-controller-loss', str(locks), require_root=False):
                 pass
 
 

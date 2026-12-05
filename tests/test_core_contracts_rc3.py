@@ -8,25 +8,42 @@ import tempfile
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+import shutil
+import subprocess
+from disktest_core import command_runner
+from disktest_core import constants
+from disktest_core import execution_flow
+from disktest_core import models
+from disktest_core import operation_catalog
+from disktest_core import plan_model
+from disktest_core import policy_rules
+from disktest_core import recovery_control
+from disktest_core import result_model
+from disktest_core import runtime_errors
+from disktest_core import saved_settings
+from disktest_core import settings
+from disktest_core import simulation
+from disktest_core import terminal_ui
+from disktest_core import version
+
 from test_plan_07 import fixture
 
 
 class CanonicalSettingsRC3Tests(unittest.TestCase):
     def test_each_registered_choice_rejects_invalid_canonical_value(self):
-        for spec in dc.SETTING_SPECS:
+        for spec in settings.SETTING_SPECS:
             if spec.choices:
-                with self.subTest(setting=spec.name), self.assertRaises(dc.CheckError):
-                    dc.validate_config(dataclasses.replace(dc.Config(), **{spec.name: "INVALID"}))
+                with self.subTest(setting=spec.name), self.assertRaises(runtime_errors.CheckError):
+                    settings.validate_config(dataclasses.replace(models.Config(), **{spec.name: "INVALID"}))
 
     def test_scalar_inputs_and_canonical_values_have_distinct_types(self):
         for name, text in (("timeout", "1"), ("heartbeat", "15"),
                            ("read_depth", "1"), ("sample_bytes", "512")):
             with self.subTest(name=name):
-                parsed = dc.setting_value(name, text)
-                dc.validate_config(dataclasses.replace(dc.Config(), **{name: parsed}))
-                with self.assertRaises(dc.CheckError):
-                    dc.validate_config(dataclasses.replace(dc.Config(), **{name: text}))
+                parsed = settings.setting_value(name, text)
+                settings.validate_config(dataclasses.replace(models.Config(), **{name: parsed}))
+                with self.assertRaises(runtime_errors.CheckError):
+                    settings.validate_config(dataclasses.replace(models.Config(), **{name: text}))
 
     def test_numeric_boolean_nan_infinity_and_exact_integer_boundaries(self):
         names = ("sample_bytes", "scratch_bytes", "read_depth", "retries", "timeout",
@@ -34,74 +51,74 @@ class CanonicalSettingsRC3Tests(unittest.TestCase):
                  "stall_seconds", "cooldown_seconds", "max_temperature")
         for name in names:
             for invalid in (True, False, float("inf"), float("nan")):
-                with self.subTest(name=name, invalid=invalid), self.assertRaises(dc.CheckError):
-                    dc.validate_config(dataclasses.replace(dc.Config(), **{name: invalid}))
+                with self.subTest(name=name, invalid=invalid), self.assertRaises(runtime_errors.CheckError):
+                    settings.validate_config(dataclasses.replace(models.Config(), **{name: invalid}))
         for value in (1, 2 ** 53 + 1, 2 ** 63 - 1):
-            config = dataclasses.replace(dc.Config(), sample_bytes=value)
-            dc.validate_config(config)
+            config = dataclasses.replace(models.Config(), sample_bytes=value)
+            settings.validate_config(config)
             self.assertEqual(config.sample_bytes, value)
         for invalid in (0, -1, 2 ** 63, 512.0):
-            with self.subTest(invalid=invalid), self.assertRaises(dc.CheckError):
-                dc.validate_config(dataclasses.replace(dc.Config(), sample_bytes=invalid))
+            with self.subTest(invalid=invalid), self.assertRaises(runtime_errors.CheckError):
+                settings.validate_config(dataclasses.replace(models.Config(), sample_bytes=invalid))
 
     def test_automatic_off_and_valid_limits_remain_distinct(self):
         for value in (None, 0, 0.0, 42.5):
-            dc.validate_config(dataclasses.replace(dc.Config(), max_temperature=value))
-        dc.validate_config(dc.Config(watch_seconds=1, retries=0, read_engine="psync", read_depth=1,
-                                     scratch_bytes=32 * dc.MIB, selftest_timeout=0))
-        dc.validate_config(dc.Config(watch_seconds=60, retries=5, read_depth=64))
-        with self.assertRaises(dc.CheckError):
-            dc.validate_config(dc.Config(read_engine="psync", read_depth=2))
+            settings.validate_config(dataclasses.replace(models.Config(), max_temperature=value))
+        settings.validate_config(models.Config(watch_seconds=1, retries=0, read_engine="psync", read_depth=1,
+                                     scratch_bytes=32 * constants.MIB, selftest_timeout=0))
+        settings.validate_config(models.Config(watch_seconds=60, retries=5, read_depth=64))
+        with self.assertRaises(runtime_errors.CheckError):
+            settings.validate_config(models.Config(read_engine="psync", read_depth=2))
 
     def test_step_parameters_use_same_canonical_boundary(self):
         for operation, name, value in (("read", "timeout", "1"), ("read", "read_depth", 1.0),
                                         ("front", "sample_bytes", 512.0), ("short", "poll_seconds", True)):
-            with self.subTest(operation=operation, name=name), self.assertRaises(dc.CheckError):
-                dc.validate_config(dc.Config(step_parameters={operation: {name: value}}))
-        dc.validate_config(dc.Config(step_parameters={"read": {"timeout": 0.5, "read_depth": 1},
+            with self.subTest(operation=operation, name=name), self.assertRaises(runtime_errors.CheckError):
+                settings.validate_config(models.Config(step_parameters={operation: {name: value}}))
+        settings.validate_config(models.Config(step_parameters={"read": {"timeout": 0.5, "read_depth": 1},
                                                       "front": {"sample_bytes": 512}}))
 
     def test_hpe_route_advice_matches_existing_permitted_procedure(self):
-        text = " ".join(dc.PLATFORMS["hp-proliant"]["requirements"])
+        text = " ".join(policy_rules.PLATFORMS["hp-proliant"]["requirements"])
         self.assertNotIn("no-payload-write", text)
         self.assertIn("full logical read by default", text)
         self.assertIn("fresh effect approval", text)
         device = fixture()
         device.vendor = "HPE"
-        selected = {step.key for step in dc.build_plan(device, dc.Config(brand="HPE"))}
+        selected = {step.key for step in plan_model.build_plan(device, models.Config(brand="HPE"))}
         self.assertIn("read", selected)
         self.assertNotIn("zero", selected)
 
 
 class OperationCatalogRC3Tests(unittest.TestCase):
     def test_all_registered_operations_have_implemented_handlers_and_resolvable_tools(self):
-        device, config = dc.simulated_device("sata-ssd"), dc.Config()
-        for operation in dc.OPERATIONS:
-            self.assertTrue(callable(getattr(dc.Execution, operation.handler)))
-            self.assertTrue(all(not name.endswith("-tool") for name in dc.operation_tools(device, config, operation.key)))
+        device, config = simulation.simulated_device("sata-ssd"), models.Config()
+        for operation in operation_catalog.OPERATIONS:
+            self.assertTrue(callable(getattr(execution_flow.Execution, operation.handler)))
+            self.assertTrue(all(not name.endswith("-tool") for name in plan_model.operation_tools(device, config, operation.key)))
         device.protocol = "nvme"
         config.command_backends = {"read": "fio", "refresh": "blockdev", "mkfs": "mke2fs"}
-        self.assertEqual(dc.operation_tools(device, config, "read"), {"fio"})
-        self.assertEqual(dc.operation_tools(device, config, "short"), {"nvme"})
-        self.assertEqual(dc.operation_tools(device, config, "filesystem"), {"mke2fs", "e2fsck", "blockdev", "nvme"})
-        with self.assertRaises(dc.CheckError):
-            dc.operation_tools(device, config, "unregistered")
+        self.assertEqual(plan_model.operation_tools(device, config, "read"), {"fio"})
+        self.assertEqual(plan_model.operation_tools(device, config, "short"), {"nvme"})
+        self.assertEqual(plan_model.operation_tools(device, config, "filesystem"), {"mke2fs", "e2fsck", "blockdev", "nvme"})
+        with self.assertRaises(runtime_errors.CheckError):
+            plan_model.operation_tools(device, config, "unregistered")
 
 
 class SettingsOwnershipRC3Tests(unittest.TestCase):
     def make_config(self, overrides=False):
-        return dc.Config(tool_snapshot={"fio": True}, command_backends={"read": "fio"},
+        return models.Config(tool_snapshot={"fio": True}, command_backends={"read": "fio"},
             tool_features={"fio": {"engines": ["psync", "libaio"]}},
             policy_data={"rules": [{"effect": "restrict"}]},
             exceptions=[{"code": "fixture", "evidence": ["original"]}],
             _exception_activation={"binding": {"state": "original"}},
-            step_parameters={"prepare": {"scratch_bytes": 64 * dc.MIB},
+            step_parameters={"prepare": {"scratch_bytes": 64 * constants.MIB},
                              "read": {"timeout": 12}} if overrides else {})
 
     def test_no_override_and_override_views_are_detached_and_immutable(self):
         for overrides in (False, True):
             config = self.make_config(overrides)
-            view = dc.step_config(config, "read")
+            view = settings.step_config(config, "read")
             with self.subTest(overrides=overrides):
                 self.assertIsNot(config, view)
                 with self.assertRaises(dataclasses.FrozenInstanceError):
@@ -121,57 +138,57 @@ class SettingsOwnershipRC3Tests(unittest.TestCase):
                 self.assertEqual(view.timeout, 12 if overrides else 0)
 
     def test_one_review_reuses_immutable_base_but_next_review_sees_edits(self):
-        config = dc.Config()
-        snapshot = dc.step_config(config, None)
-        self.assertIs(dc.step_config(snapshot, "read"), snapshot)
+        config = models.Config()
+        snapshot = settings.step_config(config, None)
+        self.assertIs(settings.step_config(snapshot, "read"), snapshot)
         config.step_parameters["read"] = {"read_depth": 4}
-        selected = dc.step_config(config, "read")
+        selected = settings.step_config(config, "read")
         self.assertEqual(selected.read_depth, 4)
         self.assertEqual(snapshot.read_depth, 0)
         config.step_parameters["read"]["read_depth"] = 8
         self.assertEqual(selected.read_depth, 4)
-        self.assertEqual(dc.step_config(config, "read").read_depth, 8)
+        self.assertEqual(settings.step_config(config, "read").read_depth, 8)
 
     def test_effective_scratch_inheritance_and_nested_replacement_are_valid(self):
         config = self.make_config(True)
         for key in ("prepare", "front", "filesystem", "teardown"):
-            view = dc.step_config(config, key)
-            self.assertEqual(view.scratch_bytes, 64 * dc.MIB)
-            dc.validate_config(view)
+            view = settings.step_config(config, key)
+            self.assertEqual(view.scratch_bytes, 64 * constants.MIB)
+            settings.validate_config(view)
             replaced = dataclasses.replace(view, profile="inventory")
             self.assertEqual(replaced.profile, "inventory")
             with self.assertRaises(TypeError):
                 replaced.step_parameters["prepare"].clear()
-        self.assertEqual(config.scratch_bytes, dc.GIB)
+        self.assertEqual(config.scratch_bytes, constants.GIB)
 
     def test_declared_recovery_versions_preserve_values_without_granting_authority(self):
-        record = dc.recovery_settings(dc.Config(retries=0, recovery="stop"))
+        record = saved_settings.recovery_settings(models.Config(retries=0, recovery="stop"))
         for source in ("0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3"):
-            with self.subTest(source=source), mock.patch.object(dc, "VERSION", "0.9.0-rc.3"):
-                values, overrides, parameters = dc._validated_recovery_settings(record, source)
+            with self.subTest(source=source), mock.patch.object(version, "VERSION", "0.9.0-rc.3"):
+                values, overrides, parameters = saved_settings._validated_recovery_settings(record, source)
                 self.assertEqual((values["retries"], values["recovery"]), (0, "stop"))
                 self.assertNotIn("allow_destructive", values)
                 self.assertNotIn("approved_plan_digest", values)
                 self.assertEqual(overrides, {})
                 self.assertEqual(parameters, {})
         for source in ("0.9.0-rc.0", "0.9.0-rc.4", "0.9.0", "0.9.0-rc.2-custom"):
-            with self.subTest(source=source), mock.patch.object(dc, "VERSION", "0.9.0-rc.3"), self.assertRaises(dc.CheckError):
-                dc._validated_recovery_settings(record, source)
-        with mock.patch.object(dc, "VERSION", "0.9.0-rc.2"), self.assertRaises(dc.CheckError):
-            dc._validated_recovery_settings(record, "0.9.0-rc.3")
+            with self.subTest(source=source), mock.patch.object(version, "VERSION", "0.9.0-rc.3"), self.assertRaises(runtime_errors.CheckError):
+                saved_settings._validated_recovery_settings(record, source)
+        with mock.patch.object(version, "VERSION", "0.9.0-rc.2"), self.assertRaises(runtime_errors.CheckError):
+            saved_settings._validated_recovery_settings(record, "0.9.0-rc.3")
 
 
 class FailureFinalizationRC3Tests(unittest.TestCase):
     def execution(self):
-        ui = dc.UI("never", io.StringIO())
-        runner = dc.SimRunner("sata-hdd", ui)
-        probe = dc.SimProbe(runner, ui)
-        execution = dc.Execution(runner.device, dc.Config(simulate="sata-hdd"), runner, probe, ui)
+        ui = terminal_ui.UI("never", io.StringIO())
+        runner = simulation.SimRunner("sata-hdd", ui)
+        probe = simulation.SimProbe(runner, ui)
+        execution = execution_flow.Execution(runner.device, models.Config(simulate="sata-hdd"), runner, probe, ui)
         return execution, runner, probe
 
     def test_unexpected_defect_keeps_type_and_cause_without_optional_queries(self):
         execution, runner, _ = self.execution()
-        execution.plan = [dc.Step("baseline", "Synthetic baseline", handler="baseline_evidence")]
+        execution.plan = [models.Step("baseline", "Synthetic baseline", handler="baseline_evidence")]
         def fail(step):
             try:
                 raise KeyError("original synthetic cause")
@@ -182,7 +199,7 @@ class FailureFinalizationRC3Tests(unittest.TestCase):
             outcome = execution.execute()
         investigate.assert_not_called()
         self.assertEqual(runner.history, [])
-        self.assertNotEqual(dc.outcome_exit(outcome), 0)
+        self.assertNotEqual(result_model.outcome_exit(outcome), 0)
         self.assertFalse(outcome.media_failed)
         self.assertEqual([item["type"] for item in outcome.internal_errors[0]["chain"]], ["ValueError", "KeyError"])
         self.assertIn("original synthetic cause", outcome.internal_errors[0]["chain"][1]["message"])
@@ -208,7 +225,7 @@ class FailureFinalizationRC3Tests(unittest.TestCase):
             try:
                 with mock.patch.object(execution, "preflight"), mock.patch.object(execution, "summary") as summary, \
                         mock.patch.object(execution, "checkpoint_session") as checkpoint, \
-                        mock.patch.object(dc.os, "close", side_effect=close), mock.patch.object(probe, "release") as release:
+                        mock.patch.object(os, "close", side_effect=close), mock.patch.object(probe, "release") as release:
                     outcome = execution.execute()
                 self.assertEqual(attempted, [first, second])
                 self.assertEqual(replacement, [first])
@@ -220,7 +237,7 @@ class FailureFinalizationRC3Tests(unittest.TestCase):
                 release.assert_called_once_with()
                 summary.assert_called_once_with()
                 self.assertTrue(any(call.kwargs.get("status") for call in checkpoint.call_args_list))
-                self.assertEqual(dc.outcome_exit(outcome), 2)
+                self.assertEqual(result_model.outcome_exit(outcome), 2)
                 self.assertIn("ambiguous synthetic close failure", " ".join(outcome.session_failures))
             finally:
                 for fd in replacement:
@@ -229,7 +246,7 @@ class FailureFinalizationRC3Tests(unittest.TestCase):
     def test_late_checkpoint_and_summary_failures_preserve_completed_assessment(self):
         execution, _, _ = self.execution()
         execution.plan = []
-        passed = dc.OutcomeAssessment("PASS — PROCEDURE COMPLETED", (), (), (), "pass", 0)
+        passed = result_model.OutcomeAssessment("PASS — PROCEDURE COMPLETED", (), (), (), "pass", 0)
         def checkpoint(*args, **kwargs):
             if kwargs.get("status"):
                 raise OSError("synthetic synchronization failure")
@@ -240,7 +257,7 @@ class FailureFinalizationRC3Tests(unittest.TestCase):
         summary.assert_called_once_with()
         self.assertIs(outcome.assessment, passed)
         self.assertEqual(outcome.disposition, "pass")
-        self.assertEqual(dc.outcome_exit(outcome), 2)
+        self.assertEqual(result_model.outcome_exit(outcome), 2)
         self.assertEqual(len(outcome.session_failures), 2)
         self.assertEqual([row["status"] for row in outcome.finalization_report], ["failed", "failed"])
 
@@ -263,14 +280,14 @@ class FailureFinalizationRC3Tests(unittest.TestCase):
         execution.fds = [12345]
         probe.ownership = mock.Mock()
         with mock.patch.object(execution, "preflight"), mock.patch.object(execution, "checkpoint_session"), \
-                mock.patch.object(execution, "summary"), mock.patch.object(dc.os, "close") as close, \
+                mock.patch.object(execution, "summary"), mock.patch.object(os, "close") as close, \
                 mock.patch.object(probe, "release") as release:
             outcome = execution.execute()
         close.assert_not_called()
         release.assert_not_called()
         self.assertEqual(execution.fds, [12345])
         self.assertEqual(outcome.finalization_report[0]["status"], "held")
-        self.assertEqual(dc.outcome_exit(outcome), 2)
+        self.assertEqual(result_model.outcome_exit(outcome), 2)
         self.assertEqual(runner.resume_check, execution.resume_guard)
         self.assertEqual(runner.tick_check, execution.watch_target)
 
@@ -279,7 +296,7 @@ class FailureFinalizationRC3Tests(unittest.TestCase):
             execution, _, _ = self.execution()
             execution.plan = []
             with self.subTest(message=message), \
-                    mock.patch.object(execution, "preflight", side_effect=dc.IdentityConflict(message)):
+                    mock.patch.object(execution, "preflight", side_effect=runtime_errors.IdentityConflict(message)):
                 outcome = execution.execute()
                 self.assertTrue(outcome.stopped_unsafe)
                 self.assertEqual(outcome.disposition, "stopped-unsafe")
@@ -289,9 +306,9 @@ class DispatchOwnershipRC3Tests(unittest.TestCase):
     argv = ["lsblk", "--version"]
 
     def controller(self, simulated=True):
-        ui = dc.UI("never", io.StringIO())
-        runner = dc.SimRunner("sata-hdd", ui) if simulated else dc.Runner(ui)
-        controller = dc.recovery_controller(runner, dc.Config(retries=2))
+        ui = terminal_ui.UI("never", io.StringIO())
+        runner = simulation.SimRunner("sata-hdd", ui) if simulated else command_runner.Runner(ui)
+        controller = recovery_control.recovery_controller(runner, models.Config(retries=2))
         route = controller.route("inventory-syntax", target_epoch="synthetic-epoch")
         return runner, controller, route
 
@@ -299,8 +316,8 @@ class DispatchOwnershipRC3Tests(unittest.TestCase):
         runner, controller, route = self.controller()
         def refused():
             runner.history.append(self.argv)
-            raise dc.CheckError("refused before entering command dispatch")
-        with self.assertRaises(dc.CheckError):
+            raise runtime_errors.CheckError("refused before entering command dispatch")
+        with self.assertRaises(runtime_errors.CheckError):
             controller.dispatch(route, self.argv, refused)
         self.assertEqual((controller.used, route.attempts), (0, 0))
         self.assertFalse(controller.events[-1]["dispatch"]["entered"])
@@ -320,7 +337,7 @@ class DispatchOwnershipRC3Tests(unittest.TestCase):
 
     def test_announcement_failure_after_dispatch_is_charged_before_spawn(self):
         runner, controller, route = self.controller()
-        with mock.patch.object(runner.ui, "say", side_effect=dc.CheckError("synthetic output failure")), self.assertRaises(dc.CheckError):
+        with mock.patch.object(runner.ui, "say", side_effect=runtime_errors.CheckError("synthetic output failure")), self.assertRaises(runtime_errors.CheckError):
             controller.run(route, self.argv)
         self.assertEqual((controller.used, route.attempts), (1, 1))
         self.assertTrue(controller.events[-1]["dispatch"]["entered"])
@@ -338,18 +355,18 @@ class DispatchOwnershipRC3Tests(unittest.TestCase):
         with self.assertRaises(dataclasses.FrozenInstanceError):
             receipt.launched = True
         other_runner, other, _ = self.controller()
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             other.route("inventory-syntax", result)
         result.dispatch_receipt = dataclasses.replace(receipt, route_id="R999")
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             controller.route("inventory-syntax", result)
 
     def test_native_spawn_failure_retains_attempt_without_claiming_launch(self):
         runner, controller, route = self.controller(simulated=False)
         with mock.patch.object(runner, "available", return_value=True), \
-                mock.patch.object(dc.shutil, "which", return_value="/usr/bin/lsblk"), \
-                mock.patch.object(dc.subprocess, "Popen", side_effect=OSError("synthetic spawn failure")), \
-                self.assertRaises(dc.CheckError):
+                mock.patch.object(shutil, "which", return_value="/usr/bin/lsblk"), \
+                mock.patch.object(subprocess, "Popen", side_effect=OSError("synthetic spawn failure")), \
+                self.assertRaises(runtime_errors.CheckError):
             controller.run(route, self.argv, display=False, announce=False)
         receipt = controller.events[-1]["dispatch"]
         self.assertEqual((controller.used, route.attempts), (1, 1))

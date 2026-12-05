@@ -4,19 +4,23 @@ import io
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+from disktest_core import models
+from disktest_core import runtime_errors
+from disktest_core import simulation
+from disktest_core import terminal_ui
+
 
 
 class ObservationTests(unittest.TestCase):
     def runner(self):
         stream = io.StringIO()
-        return dc.SimRunner("nvme-ssd", dc.UI("never", stream, output="normal")), stream
+        return simulation.SimRunner("nvme-ssd", terminal_ui.UI("never", stream, output="normal")), stream
 
     def captured(self, runner, text="unknown option -H", status=1):
         argv = ["nvme", "id-ctrl", runner.device.controller, "-H"]
         provenance = runner.command_started(argv)
         provenance = dataclasses.replace(provenance, started_utc="2026-01-02T03:04:05+00:00")
-        result = dc.CommandResult(argv, status, stderr=text)
+        result = models.CommandResult(argv, status, stderr=text)
         runner.command_finished(result, provenance)
         result.provenance = dataclasses.replace(result.provenance, finished_utc="2026-01-02T03:04:06+00:00")
         runner.annotate_observation(result)
@@ -66,7 +70,7 @@ class ObservationTests(unittest.TestCase):
     def test_missing_capture_time_and_target_are_not_invented(self):
         runner, stream = self.runner()
         runner.set_target_context(runner.device)
-        result = dc.CommandResult(["fixture-only"], 1, stderr="original diagnostic")
+        result = models.CommandResult(["fixture-only"], 1, stderr="original diagnostic")
         runner.remember_diagnostic(result)
         runner.show_diagnostics()
         text = " ".join(stream.getvalue().split())
@@ -78,7 +82,7 @@ class ObservationTests(unittest.TestCase):
         runner.set_target_context(runner.device)
         argv = ["nvme", "id-ctrl", runner.device.controller, "-H"]
         provenance = runner.command_started(argv)
-        result = dc.CommandResult(argv, 1, stderr="unknown option -H")
+        result = models.CommandResult(argv, 1, stderr="unknown option -H")
         runner.remember_diagnostic(result)
         self.assertFalse(runner.pending_diagnostics[0]["observation"]["captured_end_utc"])
         runner.command_finished(result, provenance)
@@ -86,7 +90,7 @@ class ObservationTests(unittest.TestCase):
         self.assertEqual(cached["id"], provenance.command_id)
         self.assertTrue(cached["captured_end_utc"])
         self.assertEqual(cached["target_context"]["epoch"], provenance.target_context.epoch)
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             runner.command_finished(result, provenance)
         self.assertEqual(len(runner.observations), 1)
 

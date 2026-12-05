@@ -35,3 +35,9 @@ Facts, permission, completion and result are separate. Existing local endpoint/d
 5. Commit frequently on dev, validate exact candidate source on the Python 3.8/3.12/3.15 and Linux matrix, build all four reproducible formats, publish through the candidate branch, download and check all public assets, then retain a postpublication verification checkpoint on dev. Stable/main must undergo its distinct G5 and stable-source qualification.
 
 Completion is assessed from the actual code, tests, release and remaining proof obligations, not the existence of this plan. Record any unresolved or explicitly deferred subitem, its reason, evidence and next concrete action. Do not claim source decomposition, hardware or novice usability complete from a passing count alone.
+
+### Source migration checkpoint
+
+The original 389 definitions now live in 36 cohesive modules extracted from the former engine, in addition to the previously authored modules. The new engine is 787 lines of composition. The largest coordination module is 1,922 lines. Static relative dependencies are acyclic. The bootstrap, runtime version, ordinary import layout, exact public module hash binding and historical source reader remain shared. Current regression assertions and mocks use the actual module owners; the small static test namespace serves historical capture tools and child-process fixture snippets only.
+
+The first complete local run executed all 1,858 methods and found seven migration issues in fixtures (three outdated imports, two synthetic proc-path patches, and two subprocess patches aimed at the old namespace). The seven independent existing methods passed after correcting their respective owners. No runtime defect was waived and no test removed. The full corrected candidate suite still needs to run against the final RC 4 source.

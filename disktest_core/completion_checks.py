@@ -1,0 +1,134 @@
+"""Independent operation and range completion validation."""
+import re
+from pathlib import Path
+
+from . import command_builders
+from . import command_contracts
+from . import command_output
+from . import disk_health
+from . import models
+from . import runtime_errors
+
+
+def validate_range_completion(kind, start, length, sources, scope, target):
+    """Check native meaning separately from status, range arithmetic and ownership."""
+    if any(not isinstance(item, models.CommandResult) for item in sources):
+        raise runtime_errors.CheckError("Range evidence needs retained native command results")
+    for result in sources:
+        command_contracts.validate_command_contract(result.argv)
+    if kind in ("persist", "deallocate"):
+        barriers = sources[-2:]
+        if len(barriers) != 2 or barriers[0].argv != ["blockdev", "--flushbufs", scope["endpoint"]]:
+            raise runtime_errors.CheckError("Persistence needs the exact endpoint buffer barrier")
+        expected = (["nvme", "flush", target.controller, "-n", str(target.nsid)] if target.protocol == "nvme" else
+                    ["sg_sync", target.sg or target.path] if target.protocol == "scsi" or target.sg else
+                    ["hdparm", "-F", scope["parent_endpoint"]])
+        if barriers[1].argv != expected:
+            raise runtime_errors.CheckError("Persistence needs the current device's hardware barrier")
+        if kind == "persist":
+            if len(sources) != 2:
+                raise runtime_errors.CheckError("Persistence barrier evidence has an unexpected command")
+            return "accepted-write-and-device-barriers"
+        if len(sources) != 3:
+            raise runtime_errors.CheckError("Deallocation needs its exact command and both barriers")
+        argv = sources[0].argv
+        if argv != ["blkdiscard", "--verbose", "--offset", str(start), "--length", str(length), scope["endpoint"]]:
+            raise runtime_errors.CheckError("Deallocation completion has a different target or byte range")
+        return "explicit-deallocation-and-device-barriers"
+    if len(sources) != 1:
+        raise runtime_errors.CheckError("A host data range needs one exact workload result")
+    result, endpoint = sources[0], scope["endpoint"]
+    argv, name = result.argv, Path(result.argv[0]).name
+    options = {item.split("=", 1)[0].lstrip("-"): item.split("=", 1)[1] for item in argv[1:] if "=" in item}
+    if name == "fio":
+        mode = "sample" if options.get("rw") == "write" else "compare" if options.get("verify") == "pattern" else "read"
+        if (options.get("filename") != endpoint or options.get("size") != str(length) or
+                options.get("offset") != str(start - scope["base_offset"]) or
+                kind == "compare" and mode == "read" or kind == "write" and mode != "sample"):
+            raise runtime_errors.CheckError("fio result does not describe the claimed range or evidence kind")
+        command_builders.fio_coverage(command_output.parse_fio_result(result), length, mode)
+        return {"sample": "fio-crc32c-write-and-readback", "compare": "fio-zero-pattern-readback", "read": "fio-exact-read"}[mode]
+    if name != "dd" or kind not in ("read", "write") or start != scope["base_offset"]:
+        raise runtime_errors.CheckError("No data completion predicate for this command or range")
+    if (options.get("count") != str(length) or "count_bytes" not in options.get("iflag", "").split(",") or
+            kind == "read" and (options.get("if") != endpoint or options.get("of") != "/dev/null") or
+            kind == "write" and (options.get("if") != "/dev/zero" or options.get("of") != endpoint)):
+        raise runtime_errors.CheckError("dd result does not describe the claimed target, effect or exact byte count")
+    matches = re.findall(r"(?:^|[\r\n])(\d+) bytes[^\r\n]*copied", result.stderr + result.stdout)
+    if not matches or int(matches[-1]) != length or any(int(value) > length for value in matches):
+        raise runtime_errors.CheckError("dd terminal output does not establish the claimed exact range")
+    return "dd-exact-read" if kind == "read" else "dd-exact-zero-write"
+
+
+def validate_stage_completion(key, sources, details, target):
+    """Require each stage's specific evidence, never a generic status-zero claim."""
+    if any(not isinstance(item, models.CommandResult) for item in sources):
+        raise runtime_errors.CheckError("Stage evidence needs retained command results")
+    commands = [item.argv for item in sources]
+    if key not in ("baseline", "inventory", "post", "short", "long") and any(item.returncode != 0 for item in sources):
+        raise runtime_errors.CheckError("An unsuccessful native command cannot complete this stage")
+    if key in ("baseline", "post"):
+        if type(details.get("health_available")) is not bool or details["health_available"] and not any(
+                Path(argv[0]).name == "smartctl" and "--json=o" in argv for argv in commands):
+            raise runtime_errors.CheckError("Health assessment has no captured SMART observation")
+    elif key in ("short", "long"):
+        wanted = 1 if key == "short" else 2
+        queries = [item for item in sources if Path(item.argv[0]).name == "smartctl" and "--json=o" in item.argv]
+        starts = [item for item in sources if (Path(item.argv[0]).name == "smartctl" and "-t" in item.argv or
+                  Path(item.argv[0]).name == "nvme" and "device-self-test" in item.argv)]
+        if len(queries) < 2 or len(starts) != 1 or details.get("requested_kind") != key:
+            raise runtime_errors.CheckError("Firmware completion needs its baseline, requested start and fresh matching result")
+        original = disk_health.selftest_state(disk_health.smart_response(queries[0]), target.protocol)
+        latest_object = disk_health.smart_response(queries[-1])
+        if target.protocol == "scsi":
+            sense = [item for item in sources if Path(item.argv[0]).name == "sg_requests" and
+                     item.provenance.started_monotonic >= queries[-1].provenance.finished_monotonic]
+            if sense:
+                running, summary = disk_health.scsi_sense_state(sense[-1])
+                latest_object["_disktest_scsi_sense"] = {"running": running, "summary": summary}
+        latest = disk_health.selftest_state(latest_object, target.protocol)
+        start = starts[0]
+        ordered = [queries[0], start] + queries[1:]
+        if any(previous.provenance.finished_monotonic > current.provenance.started_monotonic
+               for previous, current in zip(ordered, ordered[1:])):
+            raise runtime_errors.CheckError("Firmware baseline, initiation and completion observations are out of sequence")
+        requested = (start.argv[start.argv.index("-t") + 1] if "-t" in start.argv else
+                     "short" if start.argv[start.argv.index("-s") + 1] == "1" else "long")
+        if requested != key or start.returncode < 0 or start.returncode & 7:
+            raise runtime_errors.CheckError("Firmware initiation does not match the recorded completed test")
+        record = latest[1]
+        witnesses = [disk_health.selftest_state(disk_health.smart_response(item), target.protocol) for item in queries[1:-1]]
+        if (latest[0] is not False or not record or not record[0] or record[1] != wanted or
+                record == original[1] and not any(state[0] is True for state in witnesses)):
+            raise runtime_errors.CheckError("An old, active, wrong-kind or failed firmware entry cannot complete a new test")
+        if details.get("record") != list(record):
+            raise runtime_errors.CheckError("Firmware completion summary differs from its native result")
+    elif key == "prepare":
+        child = details.get("child")
+        creation = next((argv for argv in commands if Path(argv[0]).name == "parted" and "mkpart" in argv), None)
+        if (not isinstance(child, dict) or not creation or
+                type(child.get("start")) is not int or type(child.get("size")) is not int or
+                child["start"] != int(creation[-2][:-1]) or child["size"] != int(creation[-1][:-1]) - child["start"] + 1 or
+                not child.get("path") or not child.get("major_minor") or
+                not any("mklabel" in argv for argv in commands) or not any(Path(argv[0]).name == "udevadm" for argv in commands)):
+            raise runtime_errors.CheckError("Metadata creation lacks the exact observed scratch topology")
+    elif key == "filesystem":
+        endpoint = details.get("endpoint")
+        if (details.get("filesystem") != "ext4" or not isinstance(endpoint, str) or
+                len(sources) != 4 or
+                not any(Path(argv[0]).name in ("mkfs.ext4", "mke2fs") and argv[-1] == endpoint for argv in commands) or
+                commands[-1] != ["e2fsck", "-f", "-n", endpoint]):
+            raise runtime_errors.CheckError("Filesystem completion needs creation, persistence and the unchanged read-only check")
+        validate_range_completion("persist", 0, target.logical, sources[1:3],
+            {"endpoint": endpoint, "parent_endpoint": details.get("parent_endpoint")}, target)
+    elif key == "teardown":
+        inspections = [item for item in sources if Path(item.argv[0]).name == "wipefs" and "--json" in item.argv]
+        if (details != {"children": [], "signatures": []} or len(inspections) != 1 or
+                command_output.parse_json(inspections[0]).get("signatures") != [] or
+                not any(Path(argv[0]).name == "wipefs" and "--all" in argv for argv in commands) or
+                not any(Path(argv[0]).name == "udevadm" for argv in commands)):
+            raise runtime_errors.CheckError("Cleanup needs empty observed topology and explicit empty signature evidence")
+    elif key == "remove":
+        if (details.get("instance_absent") is not True or details.get("diskseq") != target.diskseq or
+                not isinstance(details.get("slot"), str) or not details["slot"]):
+            raise runtime_errors.CheckError("Detach completion needs the verified instance's absence and recorded slot")

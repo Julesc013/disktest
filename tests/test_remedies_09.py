@@ -9,20 +9,30 @@ import types
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+import subprocess
+from disktest_core import command_builders
+from disktest_core import command_contracts
+from disktest_core import constants
+from disktest_core import evidence_ledger
+from disktest_core import execution_flow
+from disktest_core import models
+from disktest_core import result_model
+from disktest_core import runtime_errors
+from disktest_core import simulation
+
 from test_qualification_083 import complete, environment
 
 
 class RemedyRegressionTests(unittest.TestCase):
     def setUp(self):
-        patch = mock.patch.object(dc.subprocess, "Popen",
+        patch = mock.patch.object(subprocess, "Popen",
                                   side_effect=AssertionError("Native I/O forbidden in remedy fixtures"))
         patch.start()
         self.addCleanup(patch.stop)
 
     @staticmethod
     def async_runner(transform):
-        class Injected(dc.SimRunner):
+        class Injected(simulation.SimRunner):
             def __init__(self, *args, **kwargs):
                 super().__init__(*args, **kwargs)
                 self.injected = []
@@ -38,7 +48,7 @@ class RemedyRegressionTests(unittest.TestCase):
 
     @staticmethod
     def optional_runner(extra):
-        class Injected(dc.SimRunner):
+        class Injected(simulation.SimRunner):
             def __init__(self, *args, **kwargs):
                 super().__init__(*args, **kwargs)
                 self.injected = []
@@ -77,14 +87,14 @@ class RemedyRegressionTests(unittest.TestCase):
             with self.subTest(message=message):
                 out, workflow, runner, text = complete("nvme-ssd", self.optional_runner(message))
                 self.assertEqual(len(runner.injected), 1)
-                self.assertEqual(dc.command_failure_kind(runner.injected[0]), "path-or-media")
+                self.assertEqual(command_contracts.command_failure_kind(runner.injected[0]), "path-or-media")
                 later = runner.history[runner.failure_index + 1:]
                 self.assertFalse(any(argv[:2] == ["nvme", "id-ctrl"] and "-H" not in argv for argv in later), text)
-                self.assertFalse(any(dc.command_effect(argv) in ("metadata", "payload-write", "deallocate")
+                self.assertFalse(any(command_contracts.command_effect(argv) in ("metadata", "payload-write", "deallocate")
                                      for argv in later), text)
                 self.assertFalse(out.verdict.startswith("PASS"), text)
                 self.assertTrue(any(finding["category"] == "path-or-media" and
-                                    finding["state"] not in dc.EvidenceLedger.CLOSED_STATES
+                                    finding["state"] not in evidence_ledger.EvidenceLedger.CLOSED_STATES
                                     for finding in out.findings))
 
     def test_pure_async_rejection_completes_exact_range_and_records_closure(self):
@@ -130,14 +140,14 @@ class RemedyRegressionTests(unittest.TestCase):
 
     def test_successful_alternative_does_not_close_an_unrelated_finding(self):
         device, config, runner, probe, ui = environment("async-fallback")
-        workflow = dc.Execution(device, config, runner, probe, ui)
+        workflow = execution_flow.Execution(device, config, runner, probe, ui)
         required = workflow.required
         unrelated = []
 
         def record_unrelated(argv, **kwargs):
             try:
                 return required(argv, **kwargs)
-            except dc.CheckError:
+            except runtime_errors.CheckError:
                 if argv[0] == "fio" and "--rw=read" in argv and not unrelated:
                     unrelated.append(workflow.finding("capability", "Separate unresolved observation",
                                                        evidence={"source": "unrelated fixture"}))
@@ -157,15 +167,15 @@ class RemedyRegressionTests(unittest.TestCase):
         messages = ("Input/output error", "Operation not permitted", "Function not implemented")
         for lines in itertools.permutations(messages):
             with self.subTest(lines=lines):
-                result = dc.CommandResult(["fio"], 1, stderr="\n".join(lines))
-                self.assertEqual(dc.command_failure_causes(result), ("path-or-media", "access", "capability"))
-                self.assertEqual(dc.command_failure_kind(result), "path-or-media")
+                result = models.CommandResult(["fio"], 1, stderr="\n".join(lines))
+                self.assertEqual(command_contracts.command_failure_causes(result), ("path-or-media", "access", "capability"))
+                self.assertEqual(command_contracts.command_failure_kind(result), "path-or-media")
 
     def test_stops_unknown_actors_and_stale_result_block_both_remedies(self):
-        device = dc.simulated_device("sata-ssd")
-        config = dc.Config(read_engine="libaio", tool_features={"fio_engines": ["psync", "libaio"]},
+        device = simulation.simulated_device("sata-ssd")
+        config = models.Config(read_engine="libaio", tool_features={"fio_engines": ["psync", "libaio"]},
                            command_backends={"read": "fio"})
-        read_argv = dc.read_commands(device, config, "/SYNTHETIC-ONLY", dc.MIB)[0][0]
+        read_argv = command_builders.read_commands(device, config, "/SYNTHETIC-ONLY", constants.MIB)[0][0]
         query_argv = ["nvme", "id-ctrl", "/dev/nvme999", "-H"]
         variants = ({"interrupted": True}, {"timed_out": True}, {"truncated": True},
                     {"skipped": True}, {"returncode": -9}, {"stop_kind": "consumer-conflict"},
@@ -174,44 +184,44 @@ class RemedyRegressionTests(unittest.TestCase):
             with self.subTest(flags=flags):
                 for argv, stderr in ((read_argv, "fio: libaio: io_setup failed: Function not implemented"),
                                      (query_argv, "unknown option -H")):
-                    result = dc.CommandResult(list(argv), 1, stderr=stderr)
+                    result = models.CommandResult(list(argv), 1, stderr=stderr)
                     for key, value in flags.items():
                         setattr(result, key, value)
-                    self.assertTrue(dc.compatibility_rejection(result, argv))
+                    self.assertTrue(command_contracts.compatibility_rejection(result, argv))
                     if argv is read_argv:
-                        self.assertFalse(dc.fio_read_initialization_rejected(argv, result))
+                        self.assertFalse(command_contracts.fio_read_initialization_rejected(argv, result))
                     else:
-                        self.assertIsNone(dc.readonly_diagnostic_fallback(argv, result))
-        stale = dc.CommandResult(["nvme", "id-ctrl", "/dev/nvme998", "-H"], 1, stderr="unknown option -H")
-        self.assertIsNone(dc.readonly_diagnostic_fallback(query_argv, stale))
-        result = dc.CommandResult(query_argv, 1, stderr="unknown option -H")
+                        self.assertIsNone(command_contracts.readonly_diagnostic_fallback(argv, result))
+        stale = models.CommandResult(["nvme", "id-ctrl", "/dev/nvme998", "-H"], 1, stderr="unknown option -H")
+        self.assertIsNone(command_contracts.readonly_diagnostic_fallback(query_argv, stale))
+        result = models.CommandResult(query_argv, 1, stderr="unknown option -H")
         for runner in (types.SimpleNamespace(active=object()), types.SimpleNamespace(blocked_reason="lost custody")):
-            self.assertTrue(dc.compatibility_rejection(result, query_argv, runner=runner))
+            self.assertTrue(command_contracts.compatibility_rejection(result, query_argv, runner=runner))
 
     def test_engine_access_rejection_is_not_generic_permission_failure(self):
-        device = dc.simulated_device("sata-ssd")
-        config = dc.Config(read_engine="libaio", tool_features={"fio_engines": ["psync", "libaio"]},
+        device = simulation.simulated_device("sata-ssd")
+        config = models.Config(read_engine="libaio", tool_features={"fio_engines": ["psync", "libaio"]},
                            command_backends={"read": "fio"})
-        argv = dc.read_commands(device, config, "/SYNTHETIC-ONLY", dc.MIB)[0][0]
-        allowed = dc.CommandResult(argv, 1, stderr="fio: libaio: Operation not permitted")
-        self.assertTrue(dc.fio_read_initialization_rejected(argv, allowed))
-        unrelated = dc.CommandResult(argv, 1, stderr="fio: libaio: Function not implemented\nPermission denied")
-        self.assertFalse(dc.fio_read_initialization_rejected(argv, unrelated))
+        argv = command_builders.read_commands(device, config, "/SYNTHETIC-ONLY", constants.MIB)[0][0]
+        allowed = models.CommandResult(argv, 1, stderr="fio: libaio: Operation not permitted")
+        self.assertTrue(command_contracts.fio_read_initialization_rejected(argv, allowed))
+        unrelated = models.CommandResult(argv, 1, stderr="fio: libaio: Function not implemented\nPermission denied")
+        self.assertFalse(command_contracts.fio_read_initialization_rejected(argv, unrelated))
         allowed.stdout = json.dumps({"jobs": [{"error": 1, "read": {"io_bytes": 0}, "write": {"io_bytes": 0}}]})
-        self.assertTrue(dc.fio_read_initialization_rejected(argv, allowed))
+        self.assertTrue(command_contracts.fio_read_initialization_rejected(argv, allowed))
 
     def test_compatibility_closure_cannot_hide_a_fault_or_repeat_a_transition(self):
-        out = dc.Outcome()
-        ledger = dc.EvidenceLedger(out, dc.MIB)
+        out = result_model.Outcome()
+        ledger = evidence_ledger.EvidenceLedger(out, constants.MIB)
         finding = ledger.finding("capability", "mixed failure", evidence={"causes": ["capability", "path-or-media"]})
         for close in (lambda: ledger.resolve(finding, "syntax works", {"remedy": "compatibility"}),
                       lambda: ledger.transition(finding, "resolved", "syntax works", {"remedy": "compatibility"})):
-            with self.assertRaises(dc.CheckError):
+            with self.assertRaises(runtime_errors.CheckError):
                 close()
         self.assertEqual(len(finding["events"]), 1)
         pure = ledger.finding("capability", "unsupported format")
         ledger.resolve(pure, "same query succeeded", {"remedy": "compatibility", "status": 0})
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             ledger.resolve(pure, "another later success", {"status": 0})
         self.assertEqual(len(pure["events"]), 2)
 

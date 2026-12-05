@@ -10,14 +10,19 @@ import unittest
 from unittest import mock
 
 from journal_fixtures import events, messages, stream_bytes
-from test_foundation import dc
+import sys
+from disktest_core import constants
+from disktest_core import control_state
+from disktest_core import process_supervision
+from disktest_core import runtime_errors
+
 
 
 def allowed_directory(fd, status):
     return stat.S_ISDIR(status.st_mode)
 
 
-class FaultLog(dc.EvidenceLog):
+class FaultLog(process_supervision.EvidenceLog):
     def __init__(self, trigger, failure='disk-full', **kwargs):
         super().__init__(**kwargs)
         self.trigger = str(trigger)
@@ -49,21 +54,21 @@ class IsolatedLog07(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix='disktest-log-worker-')
         self.root = Path(self.temp.name)
         self.logs = []
-        self.old_pause = dc.CONTROL_MAILBOX
-        dc.CONTROL_MAILBOX = dc.ControlMailbox()
+        self.old_pause = control_state.CONTROL_MAILBOX
+        control_state.CONTROL_MAILBOX = control_state.ControlMailbox()
 
     def tearDown(self):
         for log in self.logs:
             try:
                 log.close()
-            except (dc.CheckError, OSError):
+            except (runtime_errors.CheckError, OSError):
                 pass
         self.temp.cleanup()
-        dc.CONTROL_MAILBOX = self.old_pause
+        control_state.CONTROL_MAILBOX = self.old_pause
 
     def opened(self, fault=None):
         trigger = self.root / ('trigger-%s' % len(self.logs))
-        log = FaultLog(trigger, fault) if fault else dc.EvidenceLog()
+        log = FaultLog(trigger, fault) if fault else process_supervision.EvidenceLog()
         self.logs.append(log)
         log.open(self.root / ('audit-%s.txt' % len(self.logs)), allowed_directory)
         self.assertIsNotNone(log._worker_pid)
@@ -90,7 +95,7 @@ class IsolatedLog07(unittest.TestCase):
         path = Path(log.path)
         path.rename(self.root / 'old.txt')
         path.write_text('replacement must remain untouched')
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             log.write('forbidden append')
         self.assertTrue(log.failed)
         self.assertEqual(path.read_text(), 'replacement must remain untouched')
@@ -100,7 +105,7 @@ class IsolatedLog07(unittest.TestCase):
         log, _ = self.opened()
         with open(log.path, 'a') as handle:
             handle.write('external append')
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             log.checkpoint()
         self.assertTrue(log.failed)
 
@@ -108,11 +113,11 @@ class IsolatedLog07(unittest.TestCase):
         log, trigger = self.opened('disk-full')
         before = Path(log.path).read_bytes()
         trigger.touch()
-        with self.assertRaisesRegex(dc.CheckError, 'partial record'):
+        with self.assertRaisesRegex(runtime_errors.CheckError, 'partial record'):
             log.write('must fail')
         self.assertTrue(log.failed)
         self.assertIsNone(log._worker_pid)
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             log.write('must never be written')
         self.assertEqual(Path(log.path).read_bytes(), before)
 
@@ -120,7 +125,7 @@ class IsolatedLog07(unittest.TestCase):
         log, trigger = self.opened('partial')
         before = log.bytes_written
         trigger.touch()
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             log.write('abcdefghijk')
         self.assertEqual(log.bytes_written, before + 4)
         self.assertEqual(Path(log.path).read_bytes()[before:], b'{"ca')
@@ -130,7 +135,7 @@ class IsolatedLog07(unittest.TestCase):
     def test_worker_exit_without_acknowledgement_is_never_success(self):
         log, trigger = self.opened('exit')
         trigger.touch()
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             log.write('unacknowledged')
         self.assertTrue(log.failed)
         self.assertIsNone(log._worker_pid)
@@ -143,7 +148,7 @@ class IsolatedLog07(unittest.TestCase):
         started = time.monotonic()
         notices = []
         with mock.patch.object(log, '_io_notice', side_effect=notices.append):
-            with self.assertRaisesRegex(dc.CheckError, 'unconfirmed'):
+            with self.assertRaisesRegex(runtime_errors.CheckError, 'unconfirmed'):
                 log.write('unconfirmed slow write')
         self.assertLess(time.monotonic() - started, 3.0)
         self.assertTrue(log.failed)
@@ -158,10 +163,10 @@ class IsolatedLog07(unittest.TestCase):
             if trigger.exists():
                 raise OSError(errno.EIO, 'injected checkpoint failure')
             return actual_sync(fd)
-        with mock.patch.object(dc.os, 'fsync', controlled_sync):
+        with mock.patch.object(os, 'fsync', controlled_sync):
             log, _ = self.opened()
         trigger.touch()
-        with self.assertRaisesRegex(dc.CheckError, 'injected checkpoint failure'):
+        with self.assertRaisesRegex(runtime_errors.CheckError, 'injected checkpoint failure'):
             log.checkpoint()
         self.assertTrue(log.failed)
         self.assertFalse(log.closed_cleanly)
@@ -172,10 +177,10 @@ class IsolatedLog07(unittest.TestCase):
             if stat.S_ISDIR(os.fstat(fd).st_mode):
                 raise OSError(errno.EIO, 'injected directory failure')
             return actual_sync(fd)
-        log = dc.EvidenceLog()
+        log = process_supervision.EvidenceLog()
         self.logs.append(log)
-        with mock.patch.object(dc.os, 'fsync', controlled_sync):
-            with self.assertRaisesRegex(dc.CheckError, 'directory entry'):
+        with mock.patch.object(os, 'fsync', controlled_sync):
+            with self.assertRaisesRegex(runtime_errors.CheckError, 'directory entry'):
                 log.open(self.root / 'directory-error.txt', allowed_directory)
         self.assertTrue(log.failed)
         self.assertIsNone(log._worker_pid)
@@ -184,7 +189,7 @@ class IsolatedLog07(unittest.TestCase):
         log, trigger = self.opened('exit')
         handlers = {number: signal.getsignal(number) for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
         trigger.touch()
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             log.write('failure')
         self.assertEqual(handlers, {number: signal.getsignal(number) for number in handlers})
 
@@ -224,10 +229,10 @@ class IsolatedLog07(unittest.TestCase):
         trigger.touch()
         sender = self.signal_when_worker_ready(trigger, [signal.SIGINT])
         try:
-            with mock.patch.object(dc.sys.stdin, 'isatty', return_value=True), \
+            with mock.patch.object(sys.stdin, 'isatty', return_value=True), \
                     mock.patch.object(log, '_io_notice'):
                 log.write('complete acknowledged evidence\n')
-            self.assertTrue(dc.CONTROL_MAILBOX.pause_pending)
+            self.assertTrue(control_state.CONTROL_MAILBOX.pause_pending)
             self.assertFalse(log.failed)
             self.assertEqual(events(Path(log.path))[-1]['payload']['text'], 'complete acknowledged evidence\n')
         finally:
@@ -238,9 +243,9 @@ class IsolatedLog07(unittest.TestCase):
         trigger.touch()
         sender = self.signal_when_worker_ready(trigger, [signal.SIGTERM, signal.SIGINT])
         try:
-            with mock.patch.object(dc.sys.stdin, 'isatty', return_value=True), \
+            with mock.patch.object(sys.stdin, 'isatty', return_value=True), \
                     mock.patch.object(log, '_io_notice'):
-                with self.assertRaisesRegex(dc.SessionStopped, 'SIGTERM'):
+                with self.assertRaisesRegex(runtime_errors.SessionStopped, 'SIGTERM'):
                     log.write('unconfirmed termination evidence\n')
             self.assertTrue(log.failed)
             self.assertIsNone(log._worker_pid)
@@ -254,7 +259,7 @@ class IsolatedLog07(unittest.TestCase):
         trigger.touch()
         pid = log._worker_pid
         with mock.patch.object(log, '_io_notice'):
-            with self.assertRaises(dc.CheckError):
+            with self.assertRaises(runtime_errors.CheckError):
                 log.write('never complete')
         self.assertIsNone(log._worker_pid)
         with self.assertRaises(ProcessLookupError):
@@ -262,7 +267,7 @@ class IsolatedLog07(unittest.TestCase):
 
     def test_large_debug_record_is_bounded_and_no_clean_result_is_claimed(self):
         log, _ = self.opened()
-        value = "Ω" * (2 * dc.MIB)
+        value = "Ω" * (2 * constants.MIB)
         log.write(value)
         self.assertTrue(log.close())
         rows = [row["payload"]["text"] for row in events(Path(log.path)) if row["kind"] == "message"]

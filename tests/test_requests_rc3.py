@@ -4,7 +4,11 @@ import io
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+import sys
+from disktest_core import engine
+from disktest_core import execution_flow
+from disktest_core import models
+
 from disktest_core.requests import RequestError, normalize_request
 
 
@@ -12,8 +16,8 @@ class RequestTests(unittest.TestCase):
     def test_no_arguments_remains_blank_wizard(self):
         request = normalize_request([])
         self.assertEqual((request.verb, request.arguments), ("wizard", ()))
-        self.assertEqual(dc.Config().device, "")
-        self.assertFalse(dc.Config().allow_destructive)
+        self.assertEqual(models.Config().device, "")
+        self.assertFalse(models.Config().allow_destructive)
 
     def test_explicit_plan_and_legacy_plan_have_same_parser_input(self):
         explicit = normalize_request(["plan", "sda", "--no-log"])
@@ -56,8 +60,8 @@ class RequestTests(unittest.TestCase):
 
     def test_inspect_simulation_never_dispatches_a_qualification_procedure(self):
         stream = io.StringIO()
-        with mock.patch.object(dc, "execute", side_effect=AssertionError("inspect executed work")), contextlib.redirect_stdout(stream):
-            status = dc.main(["inspect", "--simulate", "sata-ssd", "--no-log", "--color", "never", "--yes"])
+        with mock.patch.object(execution_flow, "execute", side_effect=AssertionError("inspect executed work")), contextlib.redirect_stdout(stream):
+            status = engine.main(["inspect", "--simulate", "sata-ssd", "--no-log", "--color", "never", "--yes"])
         self.assertEqual(status, 0)
         self.assertIn("Inspection complete", stream.getvalue())
         self.assertIn("No qualification workload was started.", " ".join(stream.getvalue().split()))
@@ -65,15 +69,15 @@ class RequestTests(unittest.TestCase):
 
     def test_plan_simulation_does_not_dispatch_or_grant_approval(self):
         stream = io.StringIO()
-        with mock.patch.object(dc, "execute", side_effect=AssertionError("plan executed work")), contextlib.redirect_stdout(stream):
-            status = dc.main(["plan", "--simulate", "sata-ssd", "--no-log", "--color", "never"])
+        with mock.patch.object(execution_flow, "execute", side_effect=AssertionError("plan executed work")), contextlib.redirect_stdout(stream):
+            status = engine.main(["plan", "--simulate", "sata-ssd", "--no-log", "--color", "never"])
         self.assertEqual(status, 0)
         self.assertIn("PLAN ONLY", stream.getvalue())
 
     def test_run_without_approval_cannot_execute_from_a_pipe(self):
         stream = io.StringIO()
-        with mock.patch.object(dc, "execute", side_effect=AssertionError("unapproved run executed")), mock.patch.object(dc.sys.stdin, "isatty", return_value=False), contextlib.redirect_stdout(stream):
-            status = dc.main(["run", "--simulate", "sata-ssd", "--no-log", "--color", "never"])
+        with mock.patch.object(execution_flow, "execute", side_effect=AssertionError("unapproved run executed")), mock.patch.object(sys.stdin, "isatty", return_value=False), contextlib.redirect_stdout(stream):
+            status = engine.main(["run", "--simulate", "sata-ssd", "--no-log", "--color", "never"])
         self.assertEqual(status, 2)
         self.assertIn("No test started", stream.getvalue())
 

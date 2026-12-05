@@ -7,7 +7,13 @@ import dataclasses
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+from disktest_core import command_builders
+from disktest_core import constants
+from disktest_core import models
+from disktest_core import operation_catalog
+from disktest_core import plan_model
+from disktest_core import runtime_errors
+
 from test_workflow import disk, execution
 
 
@@ -26,7 +32,7 @@ class LateCoolingAdmissionTests(unittest.TestCase):
         current.storage_signatures = [{"type": "crypto_LUKS", "path": current.path}]
         self.assertEqual(current.identity(), exe.device.identity())
         with mock.patch.object(probe, "revalidate", return_value=current):
-            with self.assertRaisesRegex(dc.ReviewRequired, "eligibility changed.*encryption"):
+            with self.assertRaisesRegex(runtime_errors.ReviewRequired, "eligibility changed.*encryption"):
                 exe.temperature_ready(exe.device)
         self.assertEqual(runner.history, [])
         self.assertEqual(exe.outcome.findings[0]["state"], "investigating")
@@ -34,10 +40,10 @@ class LateCoolingAdmissionTests(unittest.TestCase):
 
     def test_new_security_uncertainty_during_cooling_holds_pending_write(self):
         exe, runner, probe, current = self.make()
-        current.admission_findings = [dc.AdmissionFinding("H-SECURITY-EVIDENCE", "security",
-            "Security configuration unresolved: conflicting lock fields", dc.MUTATING_OPERATIONS, False)]
+        current.admission_findings = [models.AdmissionFinding("H-SECURITY-EVIDENCE", "security",
+            "Security configuration unresolved: conflicting lock fields", operation_catalog.MUTATING_OPERATIONS, False)]
         with mock.patch.object(probe, "revalidate", return_value=current):
-            with self.assertRaisesRegex(dc.ReviewRequired, "eligibility changed.*Security"):
+            with self.assertRaisesRegex(runtime_errors.ReviewRequired, "eligibility changed.*Security"):
                 exe.temperature_ready(exe.device)
         self.assertEqual(runner.history, [])
 
@@ -49,17 +55,17 @@ class LateCoolingAdmissionTests(unittest.TestCase):
         self.assertEqual(exe.outcome.findings[0]["state"], "resolved")
         # Only the fresh synthetic thermal observation is admitted; no read
         # workload or mutation starts while this boundary is being resolved.
-        self.assertEqual(runner.history, [dc.smart_command(exe.device)])
+        self.assertEqual(runner.history, [command_builders.smart_command(exe.device)])
 
     def test_cooling_uses_original_approval_configuration_not_step_local_copy(self):
         exe, runner, probe, current = self.make()
         exe.config = dataclasses.replace(exe.base_config, timeout=999)
         with mock.patch.object(probe, "revalidate", side_effect=lambda _: probe.capture_device(current)):
-            with mock.patch.object(dc, "operation_gate_reasons", return_value=[]) as admission:
+            with mock.patch.object(plan_model, "operation_gate_reasons", return_value=[]) as admission:
                 self.assertIs(exe.temperature_ready(exe.device), current)
         admission.assert_called_once_with(current, exe.base_config, "zero")
         self.assertEqual(exe.base_config.timeout, 0)
-        self.assertEqual(runner.history, [dc.smart_command(exe.device)])
+        self.assertEqual(runner.history, [command_builders.smart_command(exe.device)])
 
 
 class BoundedDiagnosticReadAdmissionTests(unittest.TestCase):
@@ -67,23 +73,23 @@ class BoundedDiagnosticReadAdmissionTests(unittest.TestCase):
         exe, runner, probe = execution(profile="hdd", full_compare=True,
                                       step_overrides={"read": "off"}, **settings)
         exe.active_step = next(step for step in exe.plan if step.key == "compare")
-        exe.last_result = dc.CommandResult(["dd", "if=" + exe.device.path, "of=/dev/null"], 1,
-            stderr="%s bytes copied, 1 s\ndd: error reading: Input/output error\n" % dc.MIB)
+        exe.last_result = models.CommandResult(["dd", "if=" + exe.device.path, "of=/dev/null"], 1,
+            stderr="%s bytes copied, 1 s\ndd: error reading: Input/output error\n" % constants.MIB)
         return exe, runner, probe
 
     def test_unselected_full_read_does_not_prohibit_bounded_diagnostic_reads(self):
         exe, runner, probe = self.make()
-        before = dc.plan_fingerprint(exe.device, exe.base_config)
-        self.assertTrue(dc.operation_gate_reasons(exe.device, exe.base_config, "read"))
-        self.assertEqual(dc.diagnostic_read_reasons(exe.device, exe.base_config), [])
+        before = plan_model.plan_fingerprint(exe.device, exe.base_config)
+        self.assertTrue(plan_model.operation_gate_reasons(exe.device, exe.base_config, "read"))
+        self.assertEqual(plan_model.diagnostic_read_reasons(exe.device, exe.base_config), [])
         exe.investigate_range()
         self.assertEqual(probe.checks, 2)
         self.assertEqual(len(runner.history), 2)
         for argv in runner.history:
             self.assertEqual(argv[0], "dd")
             self.assertIn("of=/dev/null", argv)
-            self.assertIn("count=%s" % (4 * dc.MIB), argv)
-        self.assertEqual(dc.plan_fingerprint(exe.device, exe.base_config), before)
+            self.assertIn("count=%s" % (4 * constants.MIB), argv)
+        self.assertEqual(plan_model.plan_fingerprint(exe.device, exe.base_config), before)
         self.assertEqual(exe.outcome.read_bytes, 0)
         self.assertEqual(exe.outcome.full_compared_bytes, 0)
         self.assertEqual(exe.outcome.coverage, {})
@@ -93,16 +99,16 @@ class BoundedDiagnosticReadAdmissionTests(unittest.TestCase):
         for message in ("An autonomous self-test is active", "Other processes hold target", "Kernel exclusive-use probe failed"):
             with self.subTest(message=message):
                 exe, runner, probe = self.make()
-                with mock.patch.object(probe, "revalidate", side_effect=dc.CheckError(message)) as check:
-                    with self.assertRaisesRegex(dc.CheckError, message):
+                with mock.patch.object(probe, "revalidate", side_effect=runtime_errors.CheckError(message)) as check:
+                    with self.assertRaisesRegex(runtime_errors.CheckError, message):
                         exe.investigate_range()
                 check.assert_called_once_with(exe.device)
                 self.assertEqual(runner.history, [])
 
     def test_ownership_and_idle_are_revalidated_before_each_attempt(self):
         exe, runner, probe = self.make()
-        with mock.patch.object(probe, "revalidate", side_effect=[exe.device, dc.CheckError("Other processes hold target")]) as check:
-            with self.assertRaisesRegex(dc.CheckError, "Other processes"):
+        with mock.patch.object(probe, "revalidate", side_effect=[exe.device, runtime_errors.CheckError("Other processes hold target")]) as check:
+            with self.assertRaisesRegex(runtime_errors.CheckError, "Other processes"):
                 exe.investigate_range()
         self.assertEqual(check.call_count, 2)
         self.assertEqual(len(runner.history), 1)
@@ -110,7 +116,7 @@ class BoundedDiagnosticReadAdmissionTests(unittest.TestCase):
     def test_current_read_scoped_admission_blocks_reread_without_reopening_plan(self):
         exe, runner, probe = self.make()
         current = copy.deepcopy(exe.device)
-        current.admission_findings = [dc.AdmissionFinding("H-READ", "safety", "Read scope held", ("read",), False)]
+        current.admission_findings = [models.AdmissionFinding("H-READ", "safety", "Read scope held", ("read",), False)]
         with mock.patch.object(probe, "revalidate", return_value=current):
             exe.investigate_range()
         self.assertEqual(runner.history, [])
@@ -131,7 +137,7 @@ class BoundedDiagnosticReadAdmissionTests(unittest.TestCase):
         current = copy.deepcopy(exe.device)
         current.serial = "REPLACEMENT"
         with mock.patch.object(probe, "revalidate", return_value=current):
-            with self.assertRaisesRegex(dc.CheckError, "binding changed"):
+            with self.assertRaisesRegex(runtime_errors.CheckError, "binding changed"):
                 exe.investigate_range()
         self.assertEqual(runner.history, [])
 
@@ -146,7 +152,7 @@ class BoundedDiagnosticReadAdmissionTests(unittest.TestCase):
                 else:
                     current.health["attributes"]["197"] = 1
                 with mock.patch.object(probe, "revalidate", return_value=current):
-                    with self.assertRaises(dc.CheckError):
+                    with self.assertRaises(runtime_errors.CheckError):
                         exe.investigate_range()
                 self.assertEqual(runner.history, [])
 
@@ -159,11 +165,11 @@ class BoundedDiagnosticReadAdmissionTests(unittest.TestCase):
 
     def test_inventory_and_prohibited_geometry_cannot_authorize_diagnostic_payload_reads(self):
         exe, runner, probe = self.make()
-        self.assertTrue(dc.diagnostic_read_reasons(exe.device, dataclasses.replace(exe.base_config, profile="inventory")))
+        self.assertTrue(plan_model.diagnostic_read_reasons(exe.device, dataclasses.replace(exe.base_config, profile="inventory")))
         unusual = dataclasses.replace(exe.device, logical=520)
-        self.assertTrue(dc.diagnostic_read_reasons(unusual, exe.base_config))
+        self.assertTrue(plan_model.diagnostic_read_reasons(unusual, exe.base_config))
         specialist = dataclasses.replace(exe.device, vendor="EMC")
-        self.assertTrue(dc.diagnostic_read_reasons(specialist, exe.base_config))
+        self.assertTrue(plan_model.diagnostic_read_reasons(specialist, exe.base_config))
 
 
 if __name__ == "__main__":

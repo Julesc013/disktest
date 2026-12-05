@@ -8,7 +8,17 @@ import json
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+from disktest_core import command_builders
+from disktest_core import constants
+from disktest_core import disk_health
+from disktest_core import execution_flow
+from disktest_core import linux_discovery
+from disktest_core import models
+from disktest_core import operation_catalog
+from disktest_core import plan_model
+from disktest_core import runtime_errors
+from disktest_core import storage_state
+
 from test_capabilities_05 import device, config, execution
 from test_field_06 import CASES, capture
 from test_workflow import execution as model_execution
@@ -22,7 +32,7 @@ def selected(dev=None, missing=(), **settings):
     cfg.tool_features = {"dd_version": "dd (GNU coreutils) 9.7", "fio_version": "fio-3.39", "fio_engines": ["psync"]}
     runner = mock.Mock()
     runner.available.side_effect = lambda name: name not in missing
-    dc.snapshot_tool_availability(cfg, dev, runner)
+    plan_model.snapshot_tool_availability(cfg, dev, runner)
     runner.run.assert_not_called()
     return cfg
 
@@ -34,17 +44,17 @@ def fio_json(length, mode="read"):
 
 def normalized_field(case):
     source = capture(case)
-    obj = dc.smart_response(dc.CommandResult(["smartctl", "--json=o", "-x", "/dev/sdz"],
+    obj = disk_health.smart_response(models.CommandResult(["smartctl", "--json=o", "-x", "/dev/sdz"],
                                              source["smartctl"]["exit_status"], json.dumps(source)))
     dev = device(protocol=obj["device"]["protocol"].lower(),
                  media="ssd" if obj["rotation_rate"] == 0 else "hdd",
                  model=obj.get("model_name", obj.get("product")),
                  vendor=obj.get("vendor", ""), serial=obj["serial_number"],
                  firmware=obj.get("firmware_version", obj.get("revision", "")),
-                 wwn=dc.smart_wwn(obj), size=obj["user_capacity"]["bytes"],
+                 wwn=disk_health.smart_wwn(obj), size=obj["user_capacity"]["bytes"],
                  logical=obj["logical_block_size"],
                  physical=obj.get("physical_block_size", obj["logical_block_size"]),
-                 protection=dc.protection_observation(obj))
+                 protection=disk_health.protection_observation(obj))
     return dev, obj
 
 
@@ -53,38 +63,38 @@ class SelectedToolTests(unittest.TestCase):
         cfg = selected()
         self.assertEqual(cfg.command_backends,
                          {"read": "dd", "mkfs": "mkfs.ext4", "refresh": "partprobe", "kernel": "journalctl"})
-        self.assertEqual(dc.backend_notes(cfg), [])
+        self.assertEqual(plan_model.backend_notes(cfg), [])
 
     def test_missing_dd_keeps_ssd_plan_but_hdd_loses_zero_write(self):
         for media, expected in (("ssd", "ssd"), ("hdd", "hdd")):
             with self.subTest(media=media):
                 dev = device(media=media)
                 cfg = selected(dev, missing={"dd"})
-                policy = dc.derive_policy(dev, cfg)
+                policy = plan_model.derive_policy(dev, cfg)
                 self.assertEqual(cfg.command_backends["read"], "fio")
                 self.assertEqual(policy.profile, expected)
-                self.assertNotIn("dd", dc.required_tools(dev, cfg, expected))
+                self.assertNotIn("dd", plan_model.required_tools(dev, cfg, expected))
                 if media == "hdd":
-                    states = {step.key: step for step in dc.operation_states(dev, cfg, policy)}
+                    states = {step.key: step for step in plan_model.operation_states(dev, cfg, policy)}
                     self.assertEqual(states["zero"].state, "UNSUPPORTED")
                     self.assertIn("dd", states["zero"].reason)
-                    self.assertIn("zero", dc.plan_requirements(dev, cfg, policy))
+                    self.assertIn("zero", plan_model.plan_requirements(dev, cfg, policy))
 
     def test_missing_both_read_engines_cannot_start_a_workload(self):
         for media in ("hdd", "ssd"):
             dev = device(media=media)
             cfg = selected(dev, missing={"dd", "fio"})
-            policy = dc.derive_policy(dev, cfg)
-            self.assertFalse({step.key for step in dc.build_plan(dev, cfg, policy)} & {"zero", "read", "front", "tail", "compare"})
-            self.assertTrue(dc.plan_requirements(dev, cfg, policy) - {step.key for step in dc.build_plan(dev, cfg, policy)})
+            policy = plan_model.derive_policy(dev, cfg)
+            self.assertFalse({step.key for step in plan_model.build_plan(dev, cfg, policy)} & {"zero", "read", "front", "tail", "compare"})
+            self.assertTrue(plan_model.plan_requirements(dev, cfg, policy) - {step.key for step in plan_model.build_plan(dev, cfg, policy)})
 
     def test_mkfs_and_partition_refresh_alternatives_preserve_allowed_scope(self):
         for vendor, media, expected in (("DELL", "hdd", "hdd"), ("DELL", "ssd", "ssd"), ("HPE", "hdd", "hdd")):
             with self.subTest(vendor=vendor, media=media):
                 dev = device(vendor=vendor, media=media)
                 cfg = selected(dev, missing={"mkfs.ext4", "partprobe"})
-                self.assertEqual(dc.derive_policy(dev, cfg).profile, expected)
-                required = dc.required_tools(dev, cfg, expected)
+                self.assertEqual(plan_model.derive_policy(dev, cfg).profile, expected)
+                required = plan_model.required_tools(dev, cfg, expected)
                 self.assertTrue({"mke2fs", "blockdev", "udevadm"} <= required)
                 self.assertFalse({"mkfs.ext4", "partprobe"} & required)
 
@@ -93,55 +103,55 @@ class SelectedToolTests(unittest.TestCase):
             with self.subTest(missing=absent):
                 dev = device(media="ssd")
                 cfg = selected(dev, missing=absent)
-                policy = dc.derive_policy(dev, cfg)
+                policy = plan_model.derive_policy(dev, cfg)
                 self.assertEqual(policy.profile, "ssd")
-                self.assertIn("read", {step.key for step in dc.build_plan(dev, cfg, policy)})
-                self.assertTrue(dc.plan_requirements(dev, cfg, policy) - {step.key for step in dc.build_plan(dev, cfg, policy)})
+                self.assertIn("read", {step.key for step in plan_model.build_plan(dev, cfg, policy)})
+                self.assertTrue(plan_model.plan_requirements(dev, cfg, policy) - {step.key for step in plan_model.build_plan(dev, cfg, policy)})
 
     def test_safety_tool_missing_never_substitutes_io_for_safety_evidence(self):
         for name in ("blockdev", "fuser", "lsblk", "smartctl", "wipefs"):
             with self.subTest(name=name):
                 dev = device(media="ssd")
                 cfg = selected(dev, missing={"dd", name})
-                policy = dc.derive_policy(dev, cfg)
-                plan = dc.build_plan(dev, cfg, policy)
+                policy = plan_model.derive_policy(dev, cfg)
+                plan = plan_model.build_plan(dev, cfg, policy)
                 keys = {step.key for step in plan}
                 if name in ("lsblk", "smartctl"):
-                    self.assertFalse(set(dc.ACTIVE_OPERATIONS) & keys)
+                    self.assertFalse(set(operation_catalog.ACTIVE_OPERATIONS) & keys)
                 else:
                     self.assertIn("read", keys)
                     if name != "fuser":
                         self.assertFalse(any(step.mutation for step in plan))
-                self.assertIn("read", dc.plan_requirements(dev, cfg, policy))
+                self.assertIn("read", plan_model.plan_requirements(dev, cfg, policy))
 
     def test_read_alternative_never_reinstates_prohibited_brand_or_sector_work(self):
         for dev in (device(vendor="EMC"), device(vendor="SUN"), device(logical=520, physical=520)):
             with self.subTest(dev=dev):
                 cfg = selected(dev, missing={"dd"})
-                policy = dc.derive_policy(dev, cfg)
+                policy = plan_model.derive_policy(dev, cfg)
                 self.assertEqual(policy.profile, "inventory")
-                self.assertFalse(any(step.mutation for step in dc.build_plan(dev, cfg, policy)))
+                self.assertFalse(any(step.mutation for step in plan_model.build_plan(dev, cfg, policy)))
 
     def test_every_fio_read_plan_previews_version_check(self):
         for dev in (device(), device(vendor="HPE"), device(media="ssd")):
             with self.subTest(vendor=dev.vendor, media=dev.media):
                 cfg = selected(dev, missing={"dd"})
-                policy = dc.derive_policy(dev, cfg)
-                rows = dc.step_command_rows(dev, cfg, "preflight", policy)
+                policy = plan_model.derive_policy(dev, cfg)
+                rows = plan_model.step_command_rows(dev, cfg, "preflight", policy)
                 self.assertIn(["fio", "--version"], [row.argv for row in rows])
 
     def test_kernel_fallback_is_read_only_and_preserves_interval(self):
         cfg = selected(missing={"journalctl"})
         self.assertEqual(cfg.command_backends["kernel"], "dmesg")
-        self.assertEqual(dc.kernel_interval_command("2026-01-02 03:04:05", "dmesg"),
+        self.assertEqual(command_builders.kernel_interval_command("2026-01-02 03:04:05", "dmesg"),
                          ["dmesg", "--since", "2026-01-02 03:04:05", "--time-format", "iso", "--color=never"])
 
 
 class SelectedCommandExecutionTests(unittest.TestCase):
     def test_ext4_alternative_has_identical_no_discard_options(self):
         cfg = selected(missing={"mkfs.ext4"})
-        native = dc.mkfs_command("/SYNTHETIC-PARTITION")
-        alternate = dc.mkfs_command("/SYNTHETIC-PARTITION", cfg)
+        native = command_builders.mkfs_command("/SYNTHETIC-PARTITION")
+        alternate = command_builders.mkfs_command("/SYNTHETIC-PARTITION", cfg)
         self.assertEqual(alternate[:3], ["mke2fs", "-t", "ext4"])
         self.assertEqual(alternate[3:], native[1:])
         self.assertIn("nodiscard,lazy_itable_init=1,lazy_journal_init=1", alternate)
@@ -153,7 +163,7 @@ class SelectedCommandExecutionTests(unittest.TestCase):
         events = []
         def run(argv, **kwargs):
             events.append(tuple(argv))
-            return dc.CommandResult(argv, 0)
+            return models.CommandResult(argv, 0)
         runner.run.side_effect = run
         probe.discover.side_effect = lambda *a, **k: events.append(("discover",) + a) or dev
         self.assertIs(ex.refresh_partitions(), dev)
@@ -163,8 +173,8 @@ class SelectedCommandExecutionTests(unittest.TestCase):
     def test_failed_partition_refresh_does_not_try_second_refresh_program(self):
         dev = device()
         ex, runner, probe = execution(dev, selected(dev, missing={"partprobe"}))
-        runner.run.side_effect = lambda argv, **k: dc.CommandResult(argv, 1, stderr="Device busy")
-        with self.assertRaises(dc.CheckError):
+        runner.run.side_effect = lambda argv, **k: models.CommandResult(argv, 1, stderr="Device busy")
+        with self.assertRaises(runtime_errors.CheckError):
             ex.refresh_partitions()
         self.assertEqual(runner.run.call_count, 1)
         probe.discover.assert_not_called()
@@ -174,15 +184,15 @@ class SelectedCommandExecutionTests(unittest.TestCase):
         cfg = selected(dev, missing={"mkfs.ext4"})
         ex, runner, _ = execution(dev, cfg)
         ex.part_target = mock.Mock(return_value="/SYNTHETIC-PARTITION")
-        ex.partition = dc.Child("/SYNTHETIC-PARTITION", "240:1", dc.MIB, 8 * dc.MIB)
+        ex.partition = models.Child("/SYNTHETIC-PARTITION", "240:1", constants.MIB, 8 * constants.MIB)
         ex.flush = mock.Mock()
         ex.dd_read = mock.Mock()
-        runner.run.side_effect = lambda argv, **k: dc.CommandResult(argv, 0)
+        runner.run.side_effect = lambda argv, **k: models.CommandResult(argv, 0)
         ex.filesystem()
-        preview = next(row.argv for row in dc.step_command_rows(dev, cfg, "filesystem", ex.policy)
+        preview = next(row.argv for row in plan_model.step_command_rows(dev, cfg, "filesystem", ex.policy)
                        if row.argv and row.argv[0] == "mke2fs")
         self.assertEqual(runner.run.call_args_list[0].args[0],
-                         ["/SYNTHETIC-PARTITION" if x == dc.PLAN_SCRATCH_TARGET else x for x in preview])
+                         ["/SYNTHETIC-PARTITION" if x == command_builders.PLAN_SCRATCH_TARGET else x for x in preview])
         self.assertTrue(ex.outcome.mutation_attempted)
         self.assertEqual(runner.run.call_args_list[1].args[0], ["e2fsck", "-f", "-n", "/SYNTHETIC-PARTITION"])
         # The filesystem consistency check remains; an additional raw scratch
@@ -196,8 +206,8 @@ class SelectedCommandExecutionTests(unittest.TestCase):
                 ex, runner, _ = execution(dev, selected(dev, missing=absent))
                 ex.part_target = mock.Mock(return_value="/SYNTHETIC-PARTITION")
                 ex.flush = mock.Mock()
-                runner.run.side_effect = lambda argv, **k: dc.CommandResult(argv, 1, stderr="I/O error after partial format")
-                with self.assertRaises(dc.CheckError):
+                runner.run.side_effect = lambda argv, **k: models.CommandResult(argv, 1, stderr="I/O error after partial format")
+                with self.assertRaises(runtime_errors.CheckError):
                     ex.filesystem()
                 self.assertEqual(runner.run.call_count, 1)
                 self.assertEqual(runner.run.call_args.args[0][0], writer)
@@ -207,7 +217,7 @@ class SelectedCommandExecutionTests(unittest.TestCase):
     def test_read_fallback_matches_exact_plan_for_512_and_4096_remainders(self):
         for sector in (512, 4096):
             with self.subTest(sector=sector):
-                size = 2 * dc.MIB + sector
+                size = 2 * constants.MIB + sector
                 dev = device(size=size, logical=sector, physical=sector)
                 cfg = selected(dev, missing={"dd"}, profile="read", self_test="none")
                 ex, runner, _ = execution(dev, cfg)
@@ -215,10 +225,10 @@ class SelectedCommandExecutionTests(unittest.TestCase):
                 def run(argv, **kwargs):
                     calls.append(list(argv))
                     length = int(next(item.split("=", 1)[1] for item in argv if item.startswith("--size=")))
-                    return dc.CommandResult(argv, 0, json.dumps(fio_json(length)))
+                    return models.CommandResult(argv, 0, json.dumps(fio_json(length)))
                 runner.run.side_effect = run
                 ex.dd_read(dev.path, size)
-                preview = [row.argv for row in dc.step_command_rows(dev, cfg, "read", ex.policy) if row.argv]
+                preview = [row.argv for row in plan_model.step_command_rows(dev, cfg, "read", ex.policy) if row.argv]
                 self.assertEqual(calls, preview)
                 self.assertEqual(len(calls), 2)
                 for call in calls:
@@ -234,22 +244,22 @@ class SelectedCommandExecutionTests(unittest.TestCase):
     def test_truncated_or_short_second_fio_result_cannot_claim_a_full_read(self):
         for defect in ("truncated", "short", "malformed"):
             with self.subTest(defect=defect):
-                dev = device(size=2 * dc.MIB + 512)
+                dev = device(size=2 * constants.MIB + 512)
                 cfg = selected(dev, missing={"dd"}, profile="read")
                 ex, runner, _ = execution(dev, cfg)
                 responses = []
-                for index, (argv, length) in enumerate(dc.read_commands(dev, cfg, dev.path, dev.size)):
+                for index, (argv, length) in enumerate(command_builders.read_commands(dev, cfg, dev.path, dev.size)):
                     data = fio_json(length - 512 if index and defect == "short" else length)
-                    response = dc.CommandResult(argv, 0, "{" if index and defect == "malformed" else json.dumps(data))
+                    response = models.CommandResult(argv, 0, "{" if index and defect == "malformed" else json.dumps(data))
                     response.truncated = bool(index and defect == "truncated")
                     responses.append(response)
                 runner.run.side_effect = responses
-                with self.assertRaises(dc.CheckError):
+                with self.assertRaises(runtime_errors.CheckError):
                     ex.dd_read(dev.path, dev.size)
                 # Keep only the first independently completed exact range;
                 # malformed/short/truncated tail evidence cannot fill the hole.
-                self.assertEqual(ex.outcome.read_bytes, 2 * dc.MIB)
-                self.assertEqual(ex.outcome.coverage.get("read"), [(0, 2 * dc.MIB)])
+                self.assertEqual(ex.outcome.read_bytes, 2 * constants.MIB)
+                self.assertEqual(ex.outcome.coverage.get("read"), [(0, 2 * constants.MIB)])
                 self.assertLess(ex.outcome.read_bytes, dev.size)
                 self.assertEqual(ex.outcome.written_bytes, 0)
 
@@ -257,7 +267,7 @@ class SelectedCommandExecutionTests(unittest.TestCase):
 class FioEvidenceTests(unittest.TestCase):
     def test_exact_modes_establish_different_read_and_write_coverage(self):
         for mode in ("read", "compare", "sample"):
-            self.assertEqual(dc.fio_coverage(fio_json(4096, mode), 4096, mode),
+            self.assertEqual(command_builders.fio_coverage(fio_json(4096, mode), 4096, mode),
                              (4096, 4096 if mode == "sample" else 0))
 
     def test_neither_boolean_float_string_nor_missing_is_an_exact_counter(self):
@@ -270,26 +280,26 @@ class FioEvidenceTests(unittest.TestCase):
                             obj["jobs"][0][field] = bad
                         else:
                             obj["jobs"][0][field]["io_bytes"] = bad
-                        with self.assertRaises(dc.CheckError):
-                            dc.fio_coverage(obj, 4096, mode)
+                        with self.assertRaises(runtime_errors.CheckError):
+                            command_builders.fio_coverage(obj, 4096, mode)
 
     def test_malformed_evidence_roots_and_job_shapes_are_rejected(self):
         for obj in (None, [], "text", {}, {"jobs": {}}, {"jobs": []},
                     {"jobs": [None]}, {"jobs": [{}, {}]},
                     {"jobs": [{"error": 0, "read": [], "write": {"io_bytes": 0}}]}):
-            with self.subTest(obj=obj), self.assertRaises(dc.CheckError):
-                dc.fio_coverage(obj, 4096, "read")
+            with self.subTest(obj=obj), self.assertRaises(runtime_errors.CheckError):
+                command_builders.fio_coverage(obj, 4096, "read")
 
     def test_invalid_ranges_and_modes_cannot_establish_zero_or_coerced_coverage(self):
         for length, mode in ((0, "read"), (-1, "read"), (True, "read"),
                              (4096.0, "read"), ("4096", "read"), (4096, "write"), (4096, None)):
-            with self.subTest(length=length, mode=mode), self.assertRaises(dc.CheckError):
-                dc.fio_coverage(fio_json(4096), length, mode)
+            with self.subTest(length=length, mode=mode), self.assertRaises(runtime_errors.CheckError):
+                command_builders.fio_coverage(fio_json(4096), length, mode)
 
     def test_read_only_success_must_report_no_writes(self):
         for mode in ("read", "compare"):
-            with self.subTest(mode=mode), self.assertRaises(dc.CheckError):
-                dc.fio_coverage(fio_json(4096, "sample"), 4096, mode)
+            with self.subTest(mode=mode), self.assertRaises(runtime_errors.CheckError):
+                command_builders.fio_coverage(fio_json(4096, "sample"), 4096, mode)
 
 
 class FreshBindingTests(unittest.TestCase):
@@ -297,7 +307,7 @@ class FreshBindingTests(unittest.TestCase):
         for case in CASES:
             with self.subTest(case=case):
                 dev, obj = normalized_field(case)
-                dc.validate_smart_binding(dev, obj)
+                disk_health.validate_smart_binding(dev, obj)
 
     def test_missing_all_identifiers_and_changed_serial_are_both_rejected(self):
         for case in ("ata_hdd_a", "scsi_hdd_pi"):
@@ -313,8 +323,8 @@ class FreshBindingTests(unittest.TestCase):
                     else:
                         obj.pop("wwn", None)
                         obj["logical_unit_id"] = "0x500000000000000f"
-                    with self.assertRaises(dc.CheckError):
-                        dc.validate_smart_binding(dev, obj)
+                    with self.assertRaises(runtime_errors.CheckError):
+                        disk_health.validate_smart_binding(dev, obj)
 
     def test_missing_or_malformed_or_changed_protocol_is_rejected(self):
         dev, original = normalized_field("ata_hdd_a")
@@ -322,8 +332,8 @@ class FreshBindingTests(unittest.TestCase):
             with self.subTest(metadata=metadata):
                 obj = copy.deepcopy(original)
                 obj["device"] = metadata
-                with self.assertRaises(dc.CheckError):
-                    dc.validate_smart_binding(dev, obj)
+                with self.assertRaises(runtime_errors.CheckError):
+                    disk_health.validate_smart_binding(dev, obj)
 
     def test_capacity_sector_firmware_and_model_cannot_change_after_approval(self):
         dev, original = normalized_field("ata_hdd_a")
@@ -336,8 +346,8 @@ class FreshBindingTests(unittest.TestCase):
             with self.subTest(values=values):
                 obj = copy.deepcopy(original)
                 obj.update(values)
-                with self.assertRaises(dc.CheckError):
-                    dc.validate_smart_binding(dev, obj)
+                with self.assertRaises(runtime_errors.CheckError):
+                    disk_health.validate_smart_binding(dev, obj)
 
     def test_known_scsi_pi_must_not_disappear_or_change_mid_run(self):
         dev, original = normalized_field("scsi_hdd_pi")
@@ -349,8 +359,8 @@ class FreshBindingTests(unittest.TestCase):
                         del obj[key]
                     else:
                         obj[key] = value
-                    with self.assertRaises(dc.CheckError):
-                        dc.validate_smart_binding(dev, obj)
+                    with self.assertRaises(runtime_errors.CheckError):
+                        disk_health.validate_smart_binding(dev, obj)
 
     def test_native_scsi_alias_change_is_caught_after_response_normalization(self):
         dev, _ = normalized_field("scsi_hdd_pi")
@@ -358,9 +368,9 @@ class FreshBindingTests(unittest.TestCase):
             with self.subTest(key=key):
                 source = capture("scsi_hdd_pi")
                 source[key] = "REPLACED"
-                normalized = dc.smart_response(dc.CommandResult(["smartctl"], 0, json.dumps(source)))
-                with self.assertRaises(dc.CheckError):
-                    dc.validate_smart_binding(dev, normalized)
+                normalized = disk_health.smart_response(models.CommandResult(["smartctl"], 0, json.dumps(source)))
+                with self.assertRaises(runtime_errors.CheckError):
+                    disk_health.validate_smart_binding(dev, normalized)
 
     def test_final_query_is_independently_bound_after_topology_refresh(self):
         dev = device(protocol="ata", firmware="A01")
@@ -372,7 +382,7 @@ class FreshBindingTests(unittest.TestCase):
         ex.present_smart = mock.Mock()
         ex.diagnostics = mock.Mock()
         ex.kernel_evidence = mock.Mock()
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             ex.post()
         # Final evidence must be collected even if the current health is bad;
         # topology/identity is rechecked without the workload health gate.
@@ -388,8 +398,8 @@ class FreshBindingTests(unittest.TestCase):
         ex, runner, probe = execution(dev, config(profile="read"))
         obj = {"device": {"protocol": "ATA"}, "serial_number": dev.serial,
                "model_name": dev.model, "smart_status": {"passed": False}}
-        argv = dc.smart_command(dev)
-        source = runner.command_finished(dc.CommandResult(argv, 8, json.dumps(obj)), runner.command_started(argv))
+        argv = command_builders.smart_command(dev)
+        source = runner.command_finished(models.CommandResult(argv, 8, json.dumps(obj)), runner.command_started(argv))
         probe.last_smart_result = source
         obj["_disktest_observation"] = runner.observation_record(source)
         probe.last_smart_issues = ["current health failure"]
@@ -407,36 +417,36 @@ class FreshBindingTests(unittest.TestCase):
 
     def test_explained_evidence_holds_cannot_be_lost_between_probe_and_execution(self):
         dev, obj = normalized_field("scsi_hdd_pi")
-        dev.health = dc.decode_health(obj)
+        dev.health = disk_health.decode_health(obj)
         for issue in ("Required SMART evidence unresolved: cached route lost history",
                       "SCSI idle state unresolved: REQUEST SENSE failed"):
             for final in (False, True):
                 with self.subTest(issue=issue, final=final):
                     ex, runner, probe = execution(dev, config(profile="read"))
                     probe.smart.return_value = obj, [issue]
-                    with self.assertRaises(dc.CheckError):
+                    with self.assertRaises(runtime_errors.CheckError):
                         ex.checked_smart(final=final)
 
     def test_cached_core_history_loss_after_a_clean_gate_blocks_final_conclusion(self):
         from test_recovery_06 import Queue, reply, scsi, SCSI_CAUSES
         dev, initial = normalized_field("scsi_hdd_pi")
-        dev.health = dc.decode_health(initial)
+        dev.health = disk_health.decode_health(initial)
         bad = scsi()
         for key in list(bad):
             if key.startswith("scsi_self_test_") and key.rsplit("_", 1)[-1].isdigit():
                 del bad[key]
         runner = Queue([reply(scsi(4, [SCSI_CAUSES[0]])), reply(scsi()), reply(bad)])
-        probe = dc.Probe(runner)
+        probe = linux_discovery.Probe(runner)
         _obj, issues = probe.smart(dev)
         self.assertEqual(issues, [])
         self.assertTrue(probe.last_smart_recovered)
-        ex = dc.Execution(dev, config(profile="read"), runner, probe)
+        ex = execution_flow.Execution(dev, config(profile="read"), runner, probe)
         probe.discover = mock.Mock(return_value=dev)
         ex.gate = mock.Mock(return_value=dev)
         ex.present_smart = mock.Mock()
         ex.diagnostics = mock.Mock()
         ex.kernel_evidence = mock.Mock()
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             ex.post()
         self.assertTrue(any(issue.startswith("Required SMART evidence unresolved:")
                             for issue in probe.last_smart_issues))
@@ -451,22 +461,22 @@ class KernelAttributionTests(unittest.TestCase):
     def test_exact_whole_disk_partition_and_scsi_address_are_target_events(self):
         for line in ("I/O error dev sdz sector 4", "Buffer I/O error on dev sdz1", "sd 1:0:2:0: [sdz] failed", "sd 1:0:2:0: command timeout"):
             with self.subTest(line=line):
-                self.assertEqual(dc.kernel_event_scope(line, self.dev), "target")
+                self.assertEqual(storage_state.kernel_event_scope(line, self.dev), "target")
 
     def test_sdz_never_matches_sdza_and_host1_never_matches_host10(self):
         for line in ("I/O error dev sdza sector 4", "Buffer I/O error on dev sdza1", "host10 reset", "sd 10:0:2:0 [sdy] failure"):
             with self.subTest(line=line):
-                self.assertEqual(dc.kernel_event_scope(line, self.dev), "other")
+                self.assertEqual(storage_state.kernel_event_scope(line, self.dev), "other")
 
     def test_shared_controller_stays_explicitly_distinct_from_target(self):
         for line in ("host1: controller reset", "mpt3sas 0000:00:1f.2: fault", "host1: path failure for sdy"):
             with self.subTest(line=line):
-                self.assertEqual(dc.kernel_event_scope(line, self.dev), "shared")
+                self.assertEqual(storage_state.kernel_event_scope(line, self.dev), "shared")
 
     def test_unattributed_diagnostic_is_not_silently_assigned_or_dropped(self):
         for line in ("generic block I/O timeout", "xs dz", "prefixsdz suffix", "host1_extra text"):
             with self.subTest(line=line):
-                self.assertEqual(dc.kernel_event_scope(line, self.dev), "unattributed")
+                self.assertEqual(storage_state.kernel_event_scope(line, self.dev), "unattributed")
 
     def test_nvme_namespace_partitions_and_controller_are_distinct(self):
         dev = device(protocol="nvme", media="ssd", sys_path="/sys/devices/pci0000:00/0000:04:00.0/nvme/nvme999/nvme999n1")
@@ -474,13 +484,13 @@ class KernelAttributionTests(unittest.TestCase):
                                ("nvme999: resetting controller", "shared"), ("nvme999n10: read error", "other"),
                                ("nvme999n2: read error", "other"), ("nvme9990n1: read error", "other")):
             with self.subTest(line=line):
-                self.assertEqual(dc.kernel_event_scope(line, dev), expected)
+                self.assertEqual(storage_state.kernel_event_scope(line, dev), expected)
 
 
 class InvestigationAttributionTests(unittest.TestCase):
     def make_execution(self):
         dev, obj = normalized_field("ata_hdd_a")
-        dev.health = dc.decode_health(obj)
+        dev.health = disk_health.decode_health(obj)
         ex, runner, probe = execution(dev, config(profile="read", recovery="auto"))
         runner.blocked_reason = ""
         probe.discover.return_value = dev
@@ -542,8 +552,8 @@ class InvestigationAttributionTests(unittest.TestCase):
 class WholeRangeQualificationTests(unittest.TestCase):
     def test_samples_do_not_count_as_full_zero_write_or_comparison(self):
         ex, runner, _ = model_execution("hdd")
-        ex.fio(ex.device.path, 0, dc.MIB, "sample")
-        self.assertEqual((ex.outcome.written_bytes, ex.outcome.compared_bytes), (dc.MIB, dc.MIB))
+        ex.fio(ex.device.path, 0, constants.MIB, "sample")
+        self.assertEqual((ex.outcome.written_bytes, ex.outcome.compared_bytes), (constants.MIB, constants.MIB))
         self.assertEqual((ex.outcome.full_written_bytes, ex.outcome.full_compared_bytes), (0, 0))
 
     def test_complete_hdd_run_reports_full_stage_bytes_separately_from_samples(self):
@@ -573,7 +583,7 @@ class WholeRangeQualificationTests(unittest.TestCase):
         def run(argv, **kwargs):
             response = original(argv, **kwargs)
             if "--verify_pattern=0x00" in argv:
-                response = dc.CommandResult(argv, 1, stderr="verification failed at synthetic block")
+                response = models.CommandResult(argv, 1, stderr="verification failed at synthetic block")
             return response
         runner.run = run
         outcome = ex.execute()

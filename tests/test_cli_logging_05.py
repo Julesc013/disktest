@@ -9,7 +9,17 @@ from pathlib import Path
 from unittest import mock
 
 from journal_fixtures import events, messages, stream_bytes
-from test_foundation import dc
+from disktest_core import engine
+from disktest_core import execution_flow
+from disktest_core import journal_setup
+from disktest_core import log_backing
+from disktest_core import models
+from disktest_core import operator_review
+from disktest_core import process_supervision
+from disktest_core import runtime_errors
+from disktest_core import simulation
+from disktest_core import terminal_ui
+
 
 
 class LoggingCLITests(unittest.TestCase):
@@ -20,7 +30,7 @@ class LoggingCLITests(unittest.TestCase):
 
     def invoke(self, arguments, answer=None):
         output, errors, prompts, runners = io.StringIO(), io.StringIO(), [], []
-        actual_runner = dc.SimRunner
+        actual_runner = simulation.SimRunner
         def factory(*args, **kwargs):
             runner = actual_runner(*args, **kwargs)
             runners.append(runner)
@@ -39,15 +49,15 @@ class LoggingCLITests(unittest.TestCase):
             os.chdir(str(self.base))
             with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors), \
                     mock.patch("builtins.input", side_effect=question), \
-                    mock.patch.object(dc, "default_log_destination", side_effect=destination), \
-                    mock.patch.object(dc, "SimRunner", side_effect=factory):
-                code = dc.main(arguments + ["--color", "never"])
+                    mock.patch.object(journal_setup, "default_log_destination", side_effect=destination), \
+                    mock.patch.object(simulation, "SimRunner", side_effect=factory):
+                code = engine.main(arguments + ["--color", "never"])
         finally:
             os.chdir(old)
         return code, output.getvalue(), errors.getvalue(), prompts, runners
 
     def test_defaults_are_thorough_normal_display_and_independent_debug_log(self):
-        parsed = dc.argument_parser().parse_args([])
+        parsed = engine.argument_parser().parse_args([])
         self.assertEqual((parsed.self_test, parsed.recovery, parsed.audit_output,
                           parsed.progress, parsed.log_level, parsed.log_path),
                          ("short", "auto", "normal", "auto", "debug", None))
@@ -159,7 +169,7 @@ class LoggingCLITests(unittest.TestCase):
     def test_existing_explicit_file_is_preserved_and_no_workflow_starts(self):
         path = self.base / "keep.log.txt"
         path.write_text("ORIGINAL RECORD\n")
-        with mock.patch.object(dc, "execute", side_effect=AssertionError("collision cannot start workload")):
+        with mock.patch.object(execution_flow, "execute", side_effect=AssertionError("collision cannot start workload")):
             code, screen, errors, prompts, runners = self.invoke(
                 ["--simulate", "sata-ssd", "--yes", "--job-checked", "--allow-destructive", "--log", str(path)])
         self.assertEqual(code, 2, screen + errors)
@@ -193,7 +203,7 @@ class LoggingCLITests(unittest.TestCase):
 
     def test_filesystem_guard_holds_before_creating_log_or_running_work(self):
         path = self.base / "unsafe.log.txt"
-        with mock.patch.object(dc, "log_directory_guard", side_effect=dc.CheckError("shares physical backing")):
+        with mock.patch.object(log_backing, "log_directory_guard", side_effect=runtime_errors.CheckError("shares physical backing")):
             code, screen, errors, prompts, runners = self.invoke(
                 ["--simulate", "sata-ssd", "--yes", "--job-checked", "--allow-destructive", "--log", str(path)])
         self.assertEqual(code, 2, screen + errors)
@@ -203,7 +213,7 @@ class LoggingCLITests(unittest.TestCase):
 
     def test_cancelled_guard_does_not_reprompt_or_start_work(self):
         path = self.base / "cancelled.log.txt"
-        with mock.patch.object(dc, "log_directory_guard", side_effect=dc.Cancelled("synthetic cancellation")):
+        with mock.patch.object(log_backing, "log_directory_guard", side_effect=runtime_errors.Cancelled("synthetic cancellation")):
             code, screen, errors, prompts, runners = self.invoke(
                 ["--simulate", "sata-ssd", "--interactive", "--plan-only", "--log", str(path)])
         self.assertEqual(code, 130, screen + errors)
@@ -213,14 +223,14 @@ class LoggingCLITests(unittest.TestCase):
 
     def test_preflight_checkpoint_failure_stops_before_any_mutation(self):
         path = self.base / "checkpoint.log.txt"
-        original = dc.EvidenceLog.checkpoint
+        original = process_supervision.EvidenceLog.checkpoint
         calls = []
         def checkpoint(log):
             calls.append(True)
             if len(calls) >= 2:
                 raise OSError("synthetic fsync failure")
             return original(log)
-        with mock.patch.object(dc.EvidenceLog, "checkpoint", checkpoint):
+        with mock.patch.object(process_supervision.EvidenceLog, "checkpoint", checkpoint):
             code, screen, errors, prompts, runners = self.invoke(
                 ["--simulate", "sata-ssd", "--yes", "--job-checked", "--allow-destructive", "--log", str(path)])
         self.assertEqual(code, 2, screen + errors)
@@ -230,11 +240,11 @@ class LoggingCLITests(unittest.TestCase):
 
     def test_close_failure_overrides_success_exit_and_saved_claim(self):
         path = self.base / "close.log.txt"
-        original = dc.EvidenceLog.close
+        original = process_supervision.EvidenceLog.close
         def close(log):
             original(log)
             raise OSError("synthetic close-time sync failure")
-        with mock.patch.object(dc.EvidenceLog, "close", close):
+        with mock.patch.object(process_supervision.EvidenceLog, "close", close):
             code, screen, errors, prompts, runners = self.invoke(
                 ["--simulate", "sata-ssd", "--yes", "--job-checked", "--allow-destructive", "--log", str(path)])
         self.assertEqual(code, 2, screen + errors)
@@ -247,7 +257,7 @@ class LoggingCLITests(unittest.TestCase):
 
     def test_change_drive_records_distinct_epochs_in_one_invocation_journal(self):
         path = self.base / "back.log.txt"
-        devices = [dc.simulated_device("sata-ssd"), dc.simulated_device("sata-hdd")]
+        devices = [simulation.simulated_device("sata-ssd"), simulation.simulated_device("sata-hdd")]
         approvals = []
         selections = []
         guard_calls = self.base / "guard-calls.txt"
@@ -269,9 +279,9 @@ class LoggingCLITests(unittest.TestCase):
             with guard_calls.open("a") as stream:
                 stream.write((device.media if device else "setup") + "\n")
             return {"fstype": "simulation", "volatile": False}
-        with mock.patch.object(dc.SimProbe, "discover", side_effect=[copy.deepcopy(d) for d in devices]), \
-                mock.patch.object(dc, "log_directory_guard", side_effect=guard), \
-                mock.patch.object(dc, "execute", side_effect=AssertionError("No approved workload here")):
+        with mock.patch.object(simulation.SimProbe, "discover", side_effect=[copy.deepcopy(d) for d in devices]), \
+                mock.patch.object(log_backing, "log_directory_guard", side_effect=guard), \
+                mock.patch.object(execution_flow, "execute", side_effect=AssertionError("No approved workload here")):
             code, screen, errors, prompts, runners = self.invoke(
                 ["--simulate", "sata-ssd", "--interactive", "--log", str(path)], answer)
         self.assertEqual(code, 130, screen + errors)
@@ -292,12 +302,12 @@ class LoggingCLITests(unittest.TestCase):
         self.assertEqual(list(self.base.glob("*.log.txt")), [path])
 
     def test_output_only_settings_do_not_reset_work_order_or_enable_log(self):
-        config = dc.Config(job_check="yes", allow_destructive=True)
-        log = dc.EvidenceLog()
+        config = models.Config(job_check="yes", allow_destructive=True)
+        log = process_supervision.EvidenceLog()
         log.discard()
-        ui = dc.UI("never", io.StringIO(), log=log)
+        ui = terminal_ui.UI("never", io.StringIO(), log=log)
         with mock.patch("builtins.input", side_effect=["3", "1", "verbose", "3", "plain", "0", "0"]):
-            dc.settings_menu(config, dc.simulated_device("sata-ssd"), ui)
+            operator_review.settings_menu(config, simulation.simulated_device("sata-ssd"), ui)
         self.assertEqual(config.job_check, "yes")
         self.assertTrue(config.allow_destructive)
         self.assertEqual((ui.output, log.level, ui.progress_mode), ("verbose", "debug", "plain"))
@@ -305,10 +315,10 @@ class LoggingCLITests(unittest.TestCase):
         self.assertEqual(list(self.base.iterdir()), [])
 
     def test_conflicting_logging_arguments_are_rejected_before_discovery(self):
-        with mock.patch.object(dc.SimProbe, "discover", side_effect=AssertionError("No discovery")), \
+        with mock.patch.object(simulation.SimProbe, "discover", side_effect=AssertionError("No discovery")), \
                 contextlib.redirect_stderr(io.StringIO()):
             with self.assertRaises(SystemExit) as caught:
-                dc.main(["--simulate", "sata-ssd", "--log", "new.txt", "--no-log"])
+                engine.main(["--simulate", "sata-ssd", "--log", "new.txt", "--no-log"])
         self.assertEqual(caught.exception.code, 2)
         self.assertEqual(list(self.base.iterdir()), [])
 
@@ -318,11 +328,11 @@ class LoggingCLITests(unittest.TestCase):
         def execute(argv, ui):
             ui.log.open(str(path), lambda fd, st: True)
             seen.append(ui.log)
-            ui.finish_progress = mock.Mock(side_effect=dc.CheckError("synthetic final rendering failure"))
+            ui.finish_progress = mock.Mock(side_effect=runtime_errors.CheckError("synthetic final rendering failure"))
             return 0
-        with mock.patch.object(dc, "_run_main", side_effect=execute), \
+        with mock.patch.object(engine, "_run_main", side_effect=execute), \
                 contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
-            code = dc._main([])
+            code = engine._main([])
         self.assertEqual(code, 2)
         self.assertFalse(seen[0].active)
         self.assertTrue(seen[0].closed)
@@ -331,7 +341,7 @@ class LoggingCLITests(unittest.TestCase):
 
     def test_volatile_storage_notice_is_visible_and_in_log(self):
         path = self.base / "volatile.log.txt"
-        with mock.patch.object(dc, "log_directory_guard", return_value={"fstype": "tmpfs", "volatile": True}):
+        with mock.patch.object(log_backing, "log_directory_guard", return_value={"fstype": "tmpfs", "volatile": True}):
             code, screen, errors, prompts, runners = self.invoke(
                 ["--simulate", "sata-ssd", "--plan-only", "--log", str(path)])
         self.assertEqual(code, 0, screen + errors)

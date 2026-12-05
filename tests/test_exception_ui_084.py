@@ -9,13 +9,18 @@ import re
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+import subprocess
+import sys
+from disktest_core import constants
+from disktest_core import engine
+from disktest_core import execution_flow
+
 
 
 class ExceptionUI084Tests(unittest.TestCase):
     def journey(self, scenario, script=(), start="no", extra=(), job="yes"):
         output, prompts, pending, executions = io.StringIO(), [], list(script), []
-        execute = dc.execute
+        execute = execution_flow.execute
         self.approved_configs = []
 
         def record_execution(device, config, runner, probe, ui=None):
@@ -48,10 +53,10 @@ class ExceptionUI084Tests(unittest.TestCase):
             self.fail("Unexpected actual prompt: " + prompt)
 
         with contextlib.redirect_stdout(output), mock.patch("builtins.input", side_effect=answer), \
-                mock.patch.object(dc.sys.stdin, "isatty", return_value=True), \
-                mock.patch.object(dc.subprocess, "Popen", side_effect=AssertionError("No physical command")), \
-                mock.patch.object(dc, "execute", side_effect=record_execution):
-            code = dc.main(["--simulate", scenario, "--interactive", "--no-log", "--color", "never",
+                mock.patch.object(sys.stdin, "isatty", return_value=True), \
+                mock.patch.object(subprocess, "Popen", side_effect=AssertionError("No physical command")), \
+                mock.patch.object(execution_flow, "execute", side_effect=record_execution):
+            code = engine.main(["--simulate", scenario, "--interactive", "--no-log", "--color", "never",
                             "--output", "readable"] + list(extra))
         self.assertEqual(pending, [], "Unvisited review inputs")
         return code, prompts, output.getvalue(), executions
@@ -186,7 +191,7 @@ class ExceptionUI084Tests(unittest.TestCase):
         self.assertEqual(code, 3, output)
         self.assertEqual(len(executions), 1)
         self.assertEqual(sum(p.startswith("Continue with these changes") for p in prompts), 2)
-        self.assertEqual(self.approved_configs[0].sample_bytes, 512 * dc.MIB)
+        self.assertEqual(self.approved_configs[0].sample_bytes, 512 * constants.MIB)
         self.assertEqual(len(self.approved_configs[0].exceptions), 1)
 
     def test_step_pauses_need_only_enter_and_do_not_repeat_authorization(self):

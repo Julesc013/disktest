@@ -9,7 +9,23 @@ import tempfile
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+import dataclasses
+import shutil
+import sys
+from disktest_core import command_runner
+from disktest_core import constants
+from disktest_core import execution_flow
+from disktest_core import models
+from disktest_core import process_supervision
+from disktest_core import recovery_control
+from disktest_core import runtime_errors
+from disktest_core import saved_settings
+from disktest_core import settings
+from disktest_core import simulation
+from disktest_core import terminal_ui
+from disktest_core import text_formatting
+from disktest_core import version as version_module
+
 from test_ui_09 import QuestionPTY
 from test_workflow import execution
 from test_recovery_085 import encode_record
@@ -18,13 +34,13 @@ from test_recovery_085 import encode_record
 class ShortPromptTests(unittest.TestCase):
     def fallback(self, label, default, choices=None, answer="", width=80, color="never", **kwargs):
         stream = io.StringIO()
-        ui = dc.UI(color, stream, input_mode="line")
+        ui = terminal_ui.UI(color, stream, input_mode="line")
         def entered(prompt):
             stream.write(prompt)
             return answer
         with mock.patch("builtins.input", side_effect=entered), \
-                mock.patch.object(dc.sys, "stdin", io.StringIO()), \
-                mock.patch.object(dc.shutil, "get_terminal_size", return_value=os.terminal_size((width, 24))):
+                mock.patch.object(sys, "stdin", io.StringIO()), \
+                mock.patch.object(shutil, "get_terminal_size", return_value=os.terminal_size((width, 24))):
             result = ui.question(label, default, choices, **kwargs)
         return result, re.sub(r"\x1b\[[0-9;]*m", "", stream.getvalue())
 
@@ -41,7 +57,7 @@ class ShortPromptTests(unittest.TestCase):
                         self.assertEqual(text.count(option), 1, text)
                     self.assertNotIn("(Enter)", text)
                     self.assertNotIn("More:", text)
-                    self.assertTrue(all(dc.display_cells(line) <= min(width, 100) for line in text.splitlines()))
+                    self.assertTrue(all(text_formatting.display_cells(line) <= min(width, 100) for line in text.splitlines()))
 
     def test_displayed_label_and_shortcut_work_in_line_mode(self):
         for answer in ("c", "Change drive", "change"):
@@ -49,7 +65,7 @@ class ShortPromptTests(unittest.TestCase):
             self.assertEqual(result, "change")
 
     def test_existing_menu_suppresses_duplicate_choice_strip(self):
-        actions = (dc.UIAction("0", "Back", "0"), dc.UIAction("1", "Test coverage", "1"))
+        actions = (terminal_ui.UIAction("0", "Back", "0"), terminal_ui.UIAction("1", "Test coverage", "1"))
         result, text = self.fallback("Option group", "0", ("0", "1"), actions=actions, show_choices=False)
         self.assertEqual(result, "0")
         self.assertEqual(text, "Option group [Back]: ")
@@ -60,11 +76,11 @@ class ShortPromptTests(unittest.TestCase):
         self.assertEqual(result, default)
         self.assertEqual(text.count("Device"), 1)
         self.assertIn("[" + default + "]:", text.replace("\n", ""))
-        self.assertTrue(all(dc.display_cells(line) <= 24 for line in text.splitlines()))
+        self.assertTrue(all(text_formatting.display_cells(line) <= 24 for line in text.splitlines()))
 
     def test_all_shared_freeform_formats_and_ranges_precede_short_question_once(self):
-        labels = {spec.label for spec in dc.SETTING_SPECS if not spec.choices}
-        labels.update(value[0] for value in dc.PARAMETERS.values() if not value[2])
+        labels = {spec.label for spec in settings.SETTING_SPECS if not spec.choices}
+        labels.update(value[0] for value in settings.PARAMETERS.values() if not value[2])
         checked = []
         for original in sorted(labels):
             formats = re.fullmatch(r"(.+?)\s+\(([^()]*)\)", original)
@@ -83,8 +99,8 @@ class ShortPromptTests(unittest.TestCase):
 
     def test_pause_fallback_lists_skip_without_repeating_it_in_question(self):
         stream = io.StringIO()
-        runner = object.__new__(dc.Runner)
-        runner.ui = dc.UI("never", stream)
+        runner = object.__new__(command_runner.Runner)
+        runner.ui = terminal_ui.UI("never", stream)
         runner._pause_controls()
         text = stream.getvalue()
         self.assertEqual(text.count("Skip step [s]"), 1)
@@ -93,13 +109,13 @@ class ShortPromptTests(unittest.TestCase):
 
     def test_invalid_retry_warns_without_repeating_the_menu_or_hidden_aliases(self):
         stream = io.StringIO()
-        ui = dc.UI("never", stream, input_mode="line")
+        ui = terminal_ui.UI("never", stream, input_mode="line")
         answers = iter(("banana", "no"))
         prompts = []
-        with mock.patch.object(dc.sys, "stdin", io.StringIO()), \
+        with mock.patch.object(sys, "stdin", io.StringIO()), \
                 mock.patch("builtins.input", side_effect=lambda prompt: prompts.append(prompt) or next(answers)):
             answer = ui.question("Start this procedure", "no", ("yes", "no", "commands", "edit"),
-                                 actions=dc.UI.panel("", ("yes", "no")).actions)
+                                 actions=terminal_ui.UI.panel("", ("yes", "no")).actions)
         self.assertEqual(answer, "no")
         self.assertEqual(len(prompts), 2)
         self.assertEqual(stream.getvalue().count("Yes [y] | No [n]"), 2)
@@ -259,34 +275,34 @@ class RC1SettingsMigrationTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="disktest-rc1-migration-")
         self.addCleanup(temporary.cleanup)
-        self.log = dc.EvidenceLog(isolated=False)
-        self.ui = dc.UI("never", io.StringIO(), log=self.log)
-        self.runner = dc.SimRunner("sata-hdd", self.ui)
-        self.probe = dc.SimProbe(self.runner, self.ui)
+        self.log = process_supervision.EvidenceLog(isolated=False)
+        self.ui = terminal_ui.UI("never", io.StringIO(), log=self.log)
+        self.runner = simulation.SimRunner("sata-hdd", self.ui)
+        self.probe = simulation.SimProbe(self.runner, self.ui)
         self.device = self.probe.discover(self.runner.device.path, verbose=False)
-        self.config = dc.Config(simulate="sata-hdd", device=self.device.path, audited=True,
+        self.config = models.Config(simulate="sata-hdd", device=self.device.path, audited=True,
                                 job_check="yes", allow_destructive=True, input_mode="line")
         self.log.open(Path(temporary.name) / "evidence.log.txt", lambda fd, info: stat.S_ISDIR(info.st_mode))
         self.addCleanup(self.log.close)
-        with mock.patch.object(dc, "VERSION", "0.9.0-rc.1"):
-            journal = dc.RecoveryJournal(self.log, self.runner, self.device, self.config, now=100)
+        with mock.patch.object(version_module, "VERSION", "0.9.0-rc.1"):
+            journal = saved_settings.RecoveryJournal(self.log, self.runner, self.device, self.config, now=100)
             self.assertTrue(journal.checkpoint(stage="baseline", now=110))
-            self.record = dc.parse_recovery_record(Path(journal.path).read_bytes(), self.device, now=110)
+            self.record = saved_settings.parse_recovery_record(Path(journal.path).read_bytes(), self.device, now=110)
 
     def test_exact_rc1_settings_keep_selection_semantics_but_restore_no_authority(self):
-        original = dc.dataclasses.replace(self.config, yes=True, approved_plan_digest="old-approval",
+        original = dataclasses.replace(self.config, yes=True, approved_plan_digest="old-approval",
             exceptions=[{"confirmation": "old"}], _exception_activation={"pid": 1},
             command_backends={"old": "route"}, tool_features={"old": True}, tool_snapshot={"old": True},
             hotplug_confirmed=True, slot="old-slot", remove="scsi")
         for retries in (0, 2, 5):
             for recovery in ("auto", "ask", "stop"):
                 record = copy.deepcopy(self.record)
-                record["settings"]["values"].update(retries=retries, recovery=recovery, sample_bytes=512 * dc.MIB)
-                with self.subTest(retries=retries, recovery=recovery), mock.patch.object(dc, "VERSION", "0.9.0-rc.2"):
-                    parsed = dc.parse_recovery_record(encode_record(record), self.device, now=120)
-                    restored = dc.restore_recovery_settings(original, self.device, parsed)
+                record["settings"]["values"].update(retries=retries, recovery=recovery, sample_bytes=512 * constants.MIB)
+                with self.subTest(retries=retries, recovery=recovery), mock.patch.object(version_module, "VERSION", "0.9.0-rc.2"):
+                    parsed = saved_settings.parse_recovery_record(encode_record(record), self.device, now=120)
+                    restored = saved_settings.restore_recovery_settings(original, self.device, parsed)
                 self.assertEqual((restored.retries, restored.recovery, restored.input_mode), (retries, recovery, "line"))
-                self.assertEqual(restored.sample_bytes, 512 * dc.MIB)
+                self.assertEqual(restored.sample_bytes, 512 * constants.MIB)
                 self.assertFalse(restored.yes or restored.audited or restored.allow_destructive)
                 self.assertEqual(restored.approved_plan_digest, "")
                 self.assertEqual(restored.job_check, "unknown")
@@ -296,11 +312,11 @@ class RC1SettingsMigrationTests(unittest.TestCase):
                 self.assertEqual(restored.tool_features, {})
                 self.assertIsNone(restored.tool_snapshot)
                 self.assertEqual((restored.remove, restored.hotplug_confirmed, restored.slot), ("none", False, ""))
-                fresh = dc.Execution(self.device, restored, self.runner, self.probe, self.ui)
+                fresh = execution_flow.Execution(self.device, restored, self.runner, self.probe, self.ui)
                 self.assertEqual(fresh.outcome.completed, [])
                 self.assertEqual(fresh.outcome.coverage, {})
                 self.assertEqual(fresh.outcome.written_bytes, 0)
-                controller = dc.RecoveryController(restored, self.runner)
+                controller = recovery_control.RecoveryController(restored, self.runner)
                 self.assertEqual((controller.shared_limit, controller.used), (min(16, 8 * retries), 0))
         self.assertTrue(original.yes and original.allow_destructive)
 
@@ -308,19 +324,19 @@ class RC1SettingsMigrationTests(unittest.TestCase):
         for version in ("0.9.0-rc.0", "0.9.0-rc.1-custom", "0.9.0-rc.3", "0.9.0-rc.999", "0.9.0"):
             record = copy.deepcopy(self.record)
             record["program_version"] = version
-            with self.subTest(version=version), mock.patch.object(dc, "VERSION", "0.9.0-rc.2"), \
-                    self.assertRaisesRegex(dc.CheckError, "not supported"):
-                dc.parse_recovery_record(encode_record(record), self.device, now=120)
+            with self.subTest(version=version), mock.patch.object(version_module, "VERSION", "0.9.0-rc.2"), \
+                    self.assertRaisesRegex(runtime_errors.CheckError, "not supported"):
+                saved_settings.parse_recovery_record(encode_record(record), self.device, now=120)
         for change in (lambda values: values.pop("input_mode"), lambda values: values.update(allow_destructive=True)):
             record = copy.deepcopy(self.record)
             change(record["settings"]["values"])
-            with self.subTest(change=change), mock.patch.object(dc, "VERSION", "0.9.0-rc.2"), \
-                    self.assertRaisesRegex(dc.CheckError, "missing, unknown or authority"):
-                dc.parse_recovery_record(encode_record(record), self.device, now=120)
+            with self.subTest(change=change), mock.patch.object(version_module, "VERSION", "0.9.0-rc.2"), \
+                    self.assertRaisesRegex(runtime_errors.CheckError, "missing, unknown or authority"):
+                saved_settings.parse_recovery_record(encode_record(record), self.device, now=120)
         # RC3 now has an explicit reviewed migration contract. An unknown next
         # reader still cannot inherit compatibility from its version spelling.
-        with mock.patch.object(dc, "VERSION", "0.9.0-rc.4"), self.assertRaisesRegex(dc.CheckError, "not supported"):
-            dc.parse_recovery_record(encode_record(self.record), self.device, now=120)
+        with mock.patch.object(version_module, "VERSION", "0.9.0-rc.4"), self.assertRaisesRegex(runtime_errors.CheckError, "not supported"):
+            saved_settings.parse_recovery_record(encode_record(self.record), self.device, now=120)
 
 
 if __name__ == "__main__":

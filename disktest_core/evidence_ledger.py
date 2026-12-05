@@ -1,0 +1,408 @@
+"""Authoritative finding, completion and disposition ledger."""
+import copy
+import datetime
+import hashlib
+import json
+import math
+import re
+import time
+from pathlib import Path
+
+from . import command_builders
+from . import command_contracts
+from . import command_output
+from . import completion_checks
+from . import disk_health
+from . import dispatch
+from . import models
+from . import result_model
+from . import runtime_errors
+
+
+class EvidenceLedger:
+    """Own findings, exact coverage and disposition independently of execution.
+
+    Device probing and native operations cannot grant PASS through presentation.
+    The ledger reads only recorded facts and the independently derived required
+    steps. Original evidence is copied before retention, so a caller's mutable
+    argv or observation dictionary cannot rewrite an earlier finding.
+    """
+    CLOSED_STATES = frozenset(("resolved", "not-applicable", "unsupported-optional", "observed"))
+    CLOSURE_STATES = frozenset(("resolved", "not-applicable", "unsupported-optional"))
+    COVERAGE_FIELDS = {"read": "read_bytes", "write": "written_bytes",
+                       "compare": "compared_bytes", "persist": "persisted_bytes",
+                       "deallocate": None}
+
+    def __init__(self, outcome, capacity, runner=None, target=None):
+        self.outcome = outcome
+        self.capacity = capacity
+        self.runner, self.target = runner, target
+        self.strict = runner is not None
+        self._findings = []
+        self._finding_views = []
+        self._ranges = {}
+        self._completions = []
+        self._stages = {}
+        self.not_before = time.monotonic()
+
+    def bind(self, runner, target):
+        if self._completions or self._stages:
+            raise runtime_errors.CheckError("Completed evidence cannot be rebound to another invocation or target")
+        self.runner, self.target, self.strict = runner, target, True
+        self.outcome._evidence_ledger = self
+
+    def completed_host_pass(self):
+        kinds = {"zero": ("write", "persist"), "read": ("read",), "compare": ("compare",)}
+        return any(key in self._stages and not self._stages[key]["limited"] and self._stage_full(key, values)
+                   for key, values in kinds.items())
+
+    def source(self, value, successful=True, since=None):
+        if not self.strict or self.target is None or not callable(getattr(self.runner, "terminal_observation", None)):
+            raise runtime_errors.CheckError("Completion needs an observed target and owned terminal provenance")
+        return self.runner.terminal_observation(value, self.target, successful=successful, since=since)
+
+    def command_record(self, evidence, successful=False, since=None):
+        provenance = evidence.get("provenance") if isinstance(evidence, dict) else None
+        identifier = provenance.get("command_id") if isinstance(provenance, dict) else None
+        record = self.source(identifier, successful=successful, since=since)
+        raw = json.dumps({"stdout": evidence.get("stdout"), "stderr": evidence.get("stderr")},
+                         sort_keys=True, ensure_ascii=False).encode("utf-8")
+        if (evidence.get("argv") != record["argv"] or evidence.get("status") != record["status"] or
+                provenance != record["provenance"] or hashlib.sha256(raw).hexdigest() != record["raw_reference"]["sha256"]):
+            raise runtime_errors.CheckError("Finding evidence differs from its retained native observation")
+        return record
+
+    def publish_completion(self):
+        self.outcome.completion_records[:] = copy.deepcopy(self._completions)
+        if self.strict:
+            self.outcome.coverage = copy.deepcopy(self._ranges)
+            for kind, counter in self.COVERAGE_FIELDS.items():
+                if counter is not None:
+                    setattr(self.outcome, counter, result_model.coverage_bytes(self._ranges.get(kind, [])))
+            self.outcome.completed[:] = [key + (":limited" if row["limited"] else "") for key, row in self._stages.items()]
+            self.outcome.full_written_bytes = self.capacity if self._stage_full("zero", ("write", "persist")) else 0
+            self.outcome.full_compared_bytes = self.capacity if self._stage_full("compare", ("compare",)) else 0
+
+    def _stage_full(self, step, kinds):
+        if type(self.capacity) is not int or self.capacity <= 0:
+            return False
+        for kind in kinds:
+            ranges = []
+            for record in self._completions:
+                if record["kind"] == kind and record["step"] == step:
+                    ranges = result_model.merge_ranges(ranges, record["range_start"], record["range_bytes"], self.capacity)
+            if ranges != [(0, self.capacity)]:
+                return False
+        return True
+
+    def _owned_finding(self, finding):
+        for view, record in zip(self._finding_views, self._findings):
+            if view is finding:
+                if view != record:
+                    raise runtime_errors.CheckError("Finding projection changed outside its recorded lifecycle")
+                return record
+        raise runtime_errors.CheckError("Finding transition must refer to an event owned by this invocation")
+
+    def publish_findings(self):
+        # The dictionaries exposed for presentation are copies, never the
+        # authority for closure. Restore them from retained event history.
+        for view, record in zip(self._finding_views, self._findings):
+            view.clear()
+            view.update(copy.deepcopy(record))
+        self.outcome.findings[:] = self._finding_views
+
+    @staticmethod
+    def timestamp():
+        return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="microseconds")
+
+    def finding(self, category, summary, state="unresolved", resolution="", evidence=None,
+                step="setup", requirement=""):
+        states = self.CLOSED_STATES | {"unresolved", "investigating", "open-required"}
+        if (not isinstance(category, str) or not category or state not in states or
+                state in self.CLOSURE_STATES and not resolution):
+            raise runtime_errors.CheckError("Finding needs a known lifecycle state and an explicit closure reason")
+        initial_closed = {"not-applicable": "kernel-context", "unsupported-optional": "optional-capability", "observed": "diagnostic"}
+        if state in self.CLOSED_STATES and initial_closed.get(state) != category:
+            raise runtime_errors.CheckError("A finding cannot be created with an unsupported closed lifecycle")
+        stamp = self.timestamp()
+        item = {"id": "F%03d" % (len(self._findings) + 1), "category": category,
+                "step": step, "summary": str(summary), "state": state,
+                "resolution": str(resolution), "evidence": copy.deepcopy(evidence or {}),
+                "requirement": requirement,
+                "events": [{"state": state, "resolution": str(resolution), "time": stamp}],
+                "time": stamp, "created_monotonic": time.monotonic(),
+                "target_epoch": self.target.epoch if self.target is not None else "",
+                "source_observation_ids": [evidence["provenance"]["command_id"]]
+                    if isinstance(evidence, dict) and isinstance(evidence.get("provenance"), dict)
+                    and evidence["provenance"].get("command_id") else []}
+        self._findings.append(copy.deepcopy(item))
+        self._finding_views.append(item)
+        self.outcome.findings.append(item)
+        if self.runner is not None:
+            self.runner.ui.event('finding.created', item, 'debug')
+        return item
+
+    def resolve(self, finding, resolution, evidence=None, state="resolved"):
+        self._owned_finding(finding)
+        if state not in self.CLOSURE_STATES or not resolution:
+            raise runtime_errors.CheckError("Finding closure needs an explicit supported state and resolution")
+        return self.transition(finding, state, resolution, evidence)
+
+    def transition(self, finding, state, resolution, evidence=None):
+        record = self._owned_finding(finding)
+        if state not in self.CLOSURE_STATES | {"unresolved", "investigating", "open-required"}:
+            raise runtime_errors.CheckError("Unsupported finding transition")
+        if record.get("state") in self.CLOSURE_STATES:
+            raise runtime_errors.CheckError("A closed finding cannot be closed again or rewritten")
+        if state in self.CLOSURE_STATES:
+            if not resolution:
+                raise runtime_errors.CheckError("Finding closure needs an explicit resolution")
+            causes = set(record.get("evidence", {}).get("causes", ())) | {record.get("category")}
+            if evidence and evidence.get("remedy") == "compatibility" and causes - {"capability", "command", "access"}:
+                raise runtime_errors.CheckError("Compatibility evidence cannot close another material cause")
+            if causes & {"path-or-media", "media", "connection"}:
+                raise runtime_errors.CheckError("A later successful command cannot close a recorded path/media fault")
+            if self.strict:
+                self.validate_closure(record, state, evidence or {})
+        event = {"state": state, "resolution": str(resolution),
+                 "evidence": copy.deepcopy(evidence or {}), "time": self.timestamp()}
+        record["events"].append(copy.deepcopy(event))
+        record.update(state=state, resolution=str(resolution))
+        finding.clear()
+        finding.update(copy.deepcopy(record))
+        if self.runner is not None:
+            self.runner.ui.event('finding.transition', {'finding_id': record['id'], 'transition': event}, 'debug')
+        return copy.deepcopy(event)
+
+    def validate_closure(self, finding, state, evidence):
+        category, remedy = finding["category"], evidence.get("remedy")
+        if category in ("capability", "access", "command"):
+            original = self.command_record(finding["evidence"])
+            if remedy == "compatibility" and state == "resolved":
+                replacement = self.command_record(evidence, successful=True,
+                                                  since=original["provenance"]["finished_monotonic"])
+                if replacement["command_id"] == original["command_id"]:
+                    raise runtime_errors.CheckError("A failed observation cannot serve as its own successful replacement")
+                controller = vars(self.runner).get("recovery_controller")
+                source = self.runner._terminal_sources.get(replacement["command_id"])
+                route = next((item for item in getattr(controller, "routes", {}).values()
+                              if item.original_command == original["command_id"] and
+                              item.identifier == getattr(source, "recovery_route_id", "")), None)
+                receipt = getattr(source, "dispatch_receipt", None)
+                if (route is None or getattr(source, "recovery_owner_id", "") != controller.identifier
+                        or not isinstance(receipt, dispatch.DispatchReceipt)
+                        or controller.dispatch_receipts.get(receipt.reservation_id) != receipt):
+                    raise runtime_errors.CheckError("Compatibility closure needs this failure's admitted replacement route")
+                original_result = models.CommandResult(original["argv"], original["status"],
+                    finding["evidence"]["stdout"], finding["evidence"]["stderr"], actor_state=original["actor_state"])
+                if route.kind == "read-engine":
+                    if not command_contracts.fio_read_initialization_rejected(original["argv"], original_result):
+                        raise runtime_errors.CheckError("Equivalent read closure has no pure pre-transfer initialization rejection")
+                    wanted = ["--ioengine=psync" if item.startswith("--ioengine=") else
+                              "--iodepth=1" if item.startswith("--iodepth=") else item for item in original["argv"]]
+                    options = {part.split("=", 1)[0]: part.split("=", 1)[1] for part in wanted if "=" in part}
+                    if any(not re.fullmatch(r"\d+", options.get(name, "")) for name in ("--offset", "--size")):
+                        raise runtime_errors.CheckError("Equivalent read closure has malformed original byte bounds")
+                    if (replacement["argv"] != wanted or evidence.get("range_start") != int(options.get("--offset", "-1")) or
+                            evidence.get("range_bytes") != int(options.get("--size", "-1"))):
+                        raise runtime_errors.CheckError("Equivalent read closure changed its original range or command contract")
+                    command_builders.fio_coverage(command_output.parse_fio_result(source), evidence["range_bytes"], "read")
+                elif route.kind == "optional-syntax":
+                    if command_contracts.compatibility_rejection(original_result, original["argv"]):
+                        raise runtime_errors.CheckError("The original optional failure has a disqualifying cause")
+                    def scope(argv):
+                        forms = {("id", "ctrl"): "id-ctrl", ("id", "ns"): "id-ns", ("log", "smart"): "smart-log",
+                                 ("log", "error"): "error-log", ("log", "fw"): "fw-log", ("log", "self-test"): "self-test-log"}
+                        parts = list(argv)
+                        if tuple(parts[1:3]) in forms:
+                            parts[1:3] = [forms[tuple(parts[1:3])]]
+                        return [item for item in parts if item not in ("-H", "--human-readable")]
+                    if original["argv"][0] != "nvme" or scope(original["argv"]) != scope(replacement["argv"]):
+                        raise runtime_errors.CheckError("Optional compatibility closure changed the native report or endpoint scope")
+                elif route.kind == "kernel-syntax" and command_contracts.compatibility_rejection(original_result, original["argv"]):
+                    raise runtime_errors.CheckError("The original kernel query has a disqualifying cause")
+                elif route.kind != "kernel-syntax":
+                    raise runtime_errors.CheckError("This recovery route cannot close a command compatibility finding")
+            elif remedy == "classified-capability" and evidence.get("requirement_preserved") is True:
+                current = self.command_record(evidence)
+                if current["command_id"] != original["command_id"]:
+                    raise runtime_errors.CheckError("Capability classification must retain its own failed attempt")
+            elif state == "unsupported-optional" and remedy == "unsupported-optional":
+                self.command_record(evidence)
+                result = models.CommandResult(evidence["argv"], evidence["status"], evidence["stdout"], evidence["stderr"], actor_state=evidence.get("actor_state", "unobserved"))
+                if not command_contracts.optional_diagnostic_unsupported(result) or set(evidence.get("causes", ())) - {"capability", "command"}:
+                    raise runtime_errors.CheckError("An optional gap cannot absorb another command fault")
+            else:
+                raise runtime_errors.CheckError("Command finding closure has no supported cause-specific proof")
+            return
+        if category not in ("temperature", "firmware-temperature", "existing-operation"):
+            raise runtime_errors.CheckError("No supported closure rule for this finding category")
+        observation = self.command_record(evidence, since=finding["created_monotonic"])
+        source = self.runner._terminal_sources.get(observation["command_id"])
+        if source is None or Path(source.argv[0]).name != "smartctl" or "--json=o" not in source.argv:
+            raise runtime_errors.CheckError("Current-state closure needs the fresh matching SMART result")
+        if not observation["complete"] or observation["actor_state"] != "terminated":
+            raise runtime_errors.CheckError("Incomplete current-state evidence cannot close a finding")
+        obj, health = disk_health.smart_response(source), disk_health.decode_health(disk_health.smart_response(source))
+        if category == "firmware-temperature":
+            if type(health.get("critical_warning")) is not int or health["critical_warning"] != 0 or health.get("passed") is not True:
+                raise runtime_errors.CheckError("Firmware temperature closure needs a fresh clear critical flag and passed health")
+        elif category == "temperature":
+            value, limit = health.get("temperature"), evidence.get("threshold")
+            if (type(value) not in (int, float) or type(limit) not in (int, float) or
+                    not math.isfinite(value) or not math.isfinite(limit) or value >= limit - 3.0 or evidence.get("temperature") != value):
+                raise runtime_errors.CheckError("Cooling closure lacks fresh sufficient thermal margin")
+        else:
+            sense_id = evidence.get("sense_observation_id")
+            if sense_id:
+                self.source(sense_id, since=observation["provenance"]["finished_monotonic"])
+                sense = self.runner._terminal_sources.get(sense_id)
+                if sense is None or Path(sense.argv[0]).name != "sg_requests":
+                    raise runtime_errors.CheckError("Firmware idle closure has no matching REQUEST SENSE evidence")
+                running, summary = disk_health.scsi_sense_state(sense)
+                obj["_disktest_scsi_sense"] = {"running": running, "summary": summary}
+            if disk_health.selftest_state(obj, self.target.protocol)[0] is not False:
+                raise runtime_errors.CheckError("Firmware activity closure needs fresh current idle evidence")
+
+    def open_findings(self):
+        return [copy.deepcopy(item) for item in self._findings if item["state"] not in self.CLOSED_STATES]
+
+    def record_range(self, kind, start, length, source=None, step="", scope=None, dependencies=()):
+        if kind not in self.COVERAGE_FIELDS:
+            raise runtime_errors.CheckError("Unknown coverage kind: " + str(kind))
+        ranges = result_model.merge_ranges(self._ranges.get(kind, []), start, length, self.capacity)
+        if self.strict:
+            logical = self.target.logical if self.target is not None else 0
+            if type(logical) is not int or logical <= 0 or start % logical or length % logical:
+                raise runtime_errors.CheckError("Completion range is not aligned to the observed logical geometry")
+            if not isinstance(scope, dict) or set(scope) != {"endpoint", "parent_endpoint", "base_offset", "extent"}:
+                raise runtime_errors.CheckError("Completion requires an explicit parent or child endpoint scope")
+            base, extent = scope["base_offset"], scope["extent"]
+            if (any(not isinstance(scope[name], str) or not scope[name] for name in ("endpoint", "parent_endpoint")) or
+                    type(base) is not int or type(extent) is not int or base < 0 or extent <= 0 or
+                    base % logical or extent % logical or base + extent > self.capacity or
+                    not base <= start < start + length <= base + extent):
+                raise runtime_errors.CheckError("Completion exceeds the validated endpoint scope")
+            sources = list(source) if isinstance(source, (list, tuple)) else [source]
+            records = [self.source(item, since=self.not_before) for item in sources]
+            ids = [item["command_id"] for item in records]
+            if not ids or len(set(ids)) != len(ids):
+                raise runtime_errors.CheckError("Completion sources are missing or duplicated")
+            if any(previous["provenance"]["finished_monotonic"] > current["provenance"]["started_monotonic"]
+                   for previous, current in zip(records, records[1:])):
+                raise runtime_errors.CheckError("Completion commands were not captured in their required sequence")
+            if any(item["kind"] == kind and item["source_observation_ids"] == ids for item in self._completions):
+                raise runtime_errors.CheckError("This command already supplied that completion kind")
+            predicate = completion_checks.validate_range_completion(kind, start, length, sources, scope, self.target)
+            dependency_ids = []
+            for dependency in dependencies:
+                match = next((item for item in self._completions if item["id"] == dependency), None)
+                if match is None or match["kind"] != "write" or match["range_start"] != start or match["range_bytes"] != length:
+                    raise runtime_errors.CheckError("Persistence must reference the accepted write of this exact range")
+                if match["completed_monotonic"] > records[0]["provenance"]["started_monotonic"]:
+                    raise runtime_errors.CheckError("Persistence barrier predates its write completion")
+                dependency_ids.append(dependency)
+            if kind == "persist" and len(dependency_ids) != 1:
+                raise runtime_errors.CheckError("Persistence needs one exact accepted-write dependency")
+            record = {"id": "E%04d" % (len(self._completions) + 1), "kind": kind,
+                "step": step, "predicate": predicate, "range_start": start, "range_bytes": length,
+                "logical": logical, "capacity": self.capacity, "target_epoch": self.target.epoch,
+                "scope": copy.deepcopy(scope), "source_observation_ids": ids,
+                "dependencies": dependency_ids, "completed_monotonic": records[-1]["provenance"]["finished_monotonic"],
+                "time": self.timestamp()}
+            self._completions.append(record)
+        else:
+            record = None
+        self._ranges[kind] = ranges
+        self.outcome.coverage[kind] = copy.deepcopy(ranges)
+        counter = self.COVERAGE_FIELDS[kind]
+        if counter is not None:
+            setattr(self.outcome, counter, result_model.coverage_bytes(ranges))
+        self.outcome.completion_records[:] = copy.deepcopy(self._completions)
+        return copy.deepcopy(record)
+
+    def record_stage(self, key, predicate, sources, details, limited=False, since=None):
+        predicates = {"baseline": "diagnostics-retained", "inventory": "diagnostics-retained",
+            "post": "health-delta-assessed", "short": "fresh-firmware-result", "long": "fresh-firmware-result",
+            "prepare": "scratch-topology-verified", "filesystem": "filesystem-checked",
+            "teardown": "cleanup-observed", "front": "sample-integrity", "tail": "sample-integrity",
+            "zero": "full-write-persisted", "compare": "full-expected-data-comparison", "read": "full-host-read",
+            "discard": "deallocation-completed", "remove": "local-detach-observed"}
+        if key in self._stages or predicates.get(key) != predicate or type(limited) is not bool or not isinstance(details, dict):
+            raise runtime_errors.CheckError("Stage completion is duplicated or has no supported evidence predicate")
+        observations = [self.source(item, successful=False,
+            since=None if key in ("baseline", "inventory") else since) for item in sources]
+        identifiers = [item["command_id"] for item in observations]
+        if len(set(identifiers)) != len(identifiers):
+            raise runtime_errors.CheckError("Stage completion contains duplicate sources")
+        if any(not item["complete"] or item["actor_state"] != "terminated" or item["cleanup_causes"] for item in observations):
+            raise runtime_errors.CheckError("Stage completion has incomplete or unresolved native evidence")
+        if not limited:
+            needed = {"zero": ("write", "persist"), "compare": ("compare",), "read": ("read",), "discard": ("deallocate",)}.get(key)
+            if needed and not self._stage_full(key, needed):
+                raise runtime_errors.CheckError("Stage completion lacks its exact independently recorded full range")
+            if key in ("front", "tail"):
+                kinds = {item["kind"] for item in self._completions if item["step"] == key}
+                if not {"write", "read", "compare", "persist"} <= kinds:
+                    raise runtime_errors.CheckError("Sample completion lacks separate write, readback, comparison or persistence evidence")
+            if key not in ("baseline", "inventory", "post", "remove") and not observations:
+                raise runtime_errors.CheckError("Stage completion has no owned command observations")
+            completion_checks.validate_stage_completion(key, sources, details, self.target)
+        row = {"id": "E%04d" % (len(self._completions) + 1), "kind": "stage", "step": key,
+            "predicate": predicate, "target_epoch": self.target.epoch, "limited": limited,
+            "source_observation_ids": identifiers, "details": copy.deepcopy(details), "time": self.timestamp()}
+        self._stages[key] = copy.deepcopy(row)
+        self._completions.append(row)
+        self.publish_completion()
+        return copy.deepcopy(row)
+
+    def missing_requirements(self, required, ignore_remove=False):
+        if self.strict:
+            self.publish_completion()
+        complete = {key for key in self.outcome.completed if ":" not in key}
+        required = set(required) - ({"remove"} if ignore_remove else set())
+        missing = required - complete
+        def exact_capacity(value):
+            return type(value) is int and type(self.capacity) is int and self.capacity > 0 and value == self.capacity
+        checks = (("zero", exact_capacity(self.outcome.full_written_bytes) and exact_capacity(self.outcome.persisted_bytes)),
+                  ("read", exact_capacity(self.outcome.read_bytes)),
+                  ("compare", exact_capacity(self.outcome.full_compared_bytes)))
+        missing.update(key for key, satisfied in checks if key in required and not satisfied)
+        return sorted(missing)
+
+    def open_notices(self):
+        closed_messages = {str(item.get("evidence", {}).get("notice", "")) for item in self._findings
+                           if item.get("state") in self.CLOSURE_STATES and item.get("resolution")}
+        closed_messages.update(str(event.get("evidence", {}).get("notice", ""))
+            for item in self._findings for event in item.get("events", [])
+            if event.get("state") in self.CLOSURE_STATES and event.get("resolution"))
+        return [message for bucket in (self.outcome.failures, self.outcome.warnings, self.outcome.limitations)
+                for message in bucket if message not in closed_messages]
+
+    def assess(self, required, profile, transfer_required=False):
+        self.publish_findings()
+        if self.strict:
+            self.publish_completion()
+        missing = tuple(self.missing_requirements(required))
+        notices = tuple(self.open_notices())
+        findings = tuple(item["id"] for item in self.open_findings())
+        out = self.outcome
+        if out.stopped_unsafe:
+            verdict, disposition = "STOPPED UNSAFE", "stopped-unsafe"
+        elif out.media_failed:
+            verdict, disposition = "FAIL DRIVE", "fail-drive"
+        elif out.thermal_fault:
+            verdict, disposition = "HOLD INCOMPLETE — THERMAL", "hold-thermal"
+        elif out.path_fault:
+            verdict, disposition = "HOLD CONNECTION", "hold-connection"
+        elif profile == "inventory":
+            verdict = ("TRANSFER — DIAGNOSTICS ONLY" if transfer_required is True
+                       else "HOLD — DIAGNOSTICS ONLY")
+            disposition = "transfer-diagnostics" if transfer_required is True else "hold-diagnostics"
+        elif missing or notices or findings:
+            interrupted = out.disposition == "interrupted" or not out.disposition and "INTERRUPTED" in out.verdict
+            verdict = "HOLD INCOMPLETE" + (" — INTERRUPTED" if interrupted else "")
+            disposition = "interrupted" if interrupted else "hold-incomplete"
+        else:
+            verdict, disposition = "PASS — PROCEDURE COMPLETED", "pass"
+        return result_model.OutcomeAssessment(verdict, missing, findings, notices, disposition, result_model.DISPOSITION_EXITS[disposition])

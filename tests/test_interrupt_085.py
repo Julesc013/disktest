@@ -8,7 +8,19 @@ import time
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+import subprocess
+import sys
+from disktest_core import command_builders
+from disktest_core import command_runner
+from disktest_core import control_state
+from disktest_core import engine
+from disktest_core import linux_discovery
+from disktest_core import ownership_locks
+from disktest_core import process_supervision
+from disktest_core import runtime_errors
+from disktest_core import simulation
+from disktest_core import terminal_ui
+
 from test_probe import LinuxFixture
 from test_runner_07 import PtySession
 from test_workflow import disk, execution
@@ -17,7 +29,7 @@ from test_workflow import disk, execution
 class PendingDecisionTests(unittest.TestCase):
     def ask(self, answers, **kwargs):
         output = io.StringIO()
-        ui = dc.UI("never", output)
+        ui = terminal_ui.UI("never", output)
         with mock.patch("builtins.input", side_effect=answers) as entered:
             value = ui.question("Continue with these changes", "no", ("yes", "no"),
                                 quit_on_no=True, **kwargs)
@@ -46,7 +58,7 @@ class PendingDecisionTests(unittest.TestCase):
         self.assertIn("no work starts", output)
 
     def test_ctrl_c_cannot_accept_a_yes_default_on_return(self):
-        ui = dc.UI("never", io.StringIO())
+        ui = terminal_ui.UI("never", io.StringIO())
         with mock.patch("builtins.input", side_effect=[KeyboardInterrupt(), "", "no"]) as entered:
             self.assertEqual(ui.question("Keep this setting", "yes", ("yes", "no")), "no")
         self.assertEqual(entered.call_count, 3)
@@ -54,25 +66,25 @@ class PendingDecisionTests(unittest.TestCase):
     def test_quit_aliases_still_require_explicit_yes(self):
         for alias in ("q", "quit", "stop", "exit"):
             with self.subTest(alias=alias):
-                ui = dc.UI("never", io.StringIO())
+                ui = terminal_ui.UI("never", io.StringIO())
                 with mock.patch("builtins.input", side_effect=[alias, alias, "yes"]) as entered, \
-                        self.assertRaisesRegex(dc.Cancelled, "confirmed quit"):
+                        self.assertRaisesRegex(runtime_errors.Cancelled, "confirmed quit"):
                     ui.question("Continue", "no", ("yes", "no"))
                 self.assertEqual(entered.call_count, 3)
 
     def test_eof_and_termination_do_not_wait_for_an_unanswerable_confirmation(self):
-        for error in (EOFError(), dc.TerminationRequested("SIGTERM requested an orderly stop", signal.SIGTERM)):
+        for error in (EOFError(), runtime_errors.TerminationRequested("SIGTERM requested an orderly stop", signal.SIGTERM)):
             with self.subTest(error=error):
-                ui = dc.UI("never", io.StringIO())
-                with mock.patch("builtins.input", side_effect=error) as entered, self.assertRaises(dc.SessionStopped):
+                ui = terminal_ui.UI("never", io.StringIO())
+                with mock.patch("builtins.input", side_effect=error) as entered, self.assertRaises(runtime_errors.SessionStopped):
                     ui.question("Continue", "no", ("yes", "no"), quit_on_no=True)
                 self.assertEqual(entered.call_count, 1)
 
     def test_queued_interrupt_is_consumed_before_the_pending_question(self):
-        with mock.patch.object(dc, "CONTROL_MAILBOX", dc.ControlMailbox()):
-            dc.CONTROL_MAILBOX.request_pause()
+        with mock.patch.object(control_state, "CONTROL_MAILBOX", control_state.ControlMailbox()):
+            control_state.CONTROL_MAILBOX.request_pause()
             value, prompts, _ = self.ask(["", "yes"])
-            self.assertFalse(dc.CONTROL_MAILBOX.pause_pending)
+            self.assertFalse(control_state.CONTROL_MAILBOX.pause_pending)
         self.assertEqual(value, "yes")
         self.assertTrue(prompts[0].startswith("Quit this run?"))
         self.assertTrue(prompts[1].startswith("Continue with these changes"))
@@ -88,7 +100,7 @@ class PendingDecisionTests(unittest.TestCase):
                 self.fail("SIGINT did not interrupt input")
             return "no" if len(calls) == 2 else "yes"
         try:
-            ui = dc.UI("never", io.StringIO())
+            ui = terminal_ui.UI("never", io.StringIO())
             with mock.patch("builtins.input", side_effect=answer):
                 self.assertEqual(ui.question("Continue", "no", ("yes", "no")), "yes")
             self.assertEqual(signal.getsignal(signal.SIGINT), signal.SIG_IGN)
@@ -98,13 +110,13 @@ class PendingDecisionTests(unittest.TestCase):
         self.assertTrue(calls[1].startswith("Quit this run?"))
 
     def test_interrupt_during_prompt_recording_does_not_apply_the_answer(self):
-        ui = dc.UI("never", io.StringIO())
+        ui = terminal_ui.UI("never", io.StringIO())
         writes = []
         def record(text, *args):
             writes.append(text)
             if len(writes) == 1:
-                dc.CONTROL_MAILBOX.request_pause()
-        with mock.patch.object(dc, "CONTROL_MAILBOX", dc.ControlMailbox()), \
+                control_state.CONTROL_MAILBOX.request_pause()
+        with mock.patch.object(control_state, "CONTROL_MAILBOX", control_state.ControlMailbox()), \
                 mock.patch.object(ui, "record", side_effect=record), \
                 mock.patch("builtins.input", side_effect=["yes", "no", "yes"]) as entered:
             self.assertEqual(ui.question("Continue", "no", ("yes", "no"), quit_on_no=True), "yes")
@@ -129,7 +141,7 @@ class CompletedBoundaryTests(unittest.TestCase):
         ex, runner, _probe = execution()
         ex.outcome.completed = ["baseline"]
         with mock.patch("builtins.input", side_effect=["q", "yes"]), \
-                mock.patch.object(ex, "gate") as gate, self.assertRaises(dc.Cancelled):
+                mock.patch.object(ex, "gate") as gate, self.assertRaises(runtime_errors.Cancelled):
             ex.boundary("baseline")
         gate.assert_not_called()
         self.assertEqual(ex.outcome.completed, ["baseline"])
@@ -138,68 +150,68 @@ class CompletedBoundaryTests(unittest.TestCase):
     def test_resume_at_completed_boundary_still_rejects_changed_identity(self):
         ex, runner, _probe = execution()
         with mock.patch("builtins.input", side_effect=[KeyboardInterrupt(), "no", ""]), \
-                mock.patch.object(ex, "gate", side_effect=dc.CheckError("Target identity changed")), \
-                self.assertRaisesRegex(dc.CheckError, "identity changed"):
+                mock.patch.object(ex, "gate", side_effect=runtime_errors.CheckError("Target identity changed")), \
+                self.assertRaisesRegex(runtime_errors.CheckError, "identity changed"):
             ex.boundary("baseline")
         self.assertEqual(runner.history, [])
 
 
 class ConfirmedQuitPropagationTests(unittest.TestCase):
     def test_confirmed_quit_blocks_new_native_and_simulated_commands(self):
-        for runner in (dc.Runner(dc.UI("never", io.StringIO())),
-                       dc.SimRunner("sata-hdd", dc.UI("never", io.StringIO()))):
+        for runner in (command_runner.Runner(terminal_ui.UI("never", io.StringIO())),
+                       simulation.SimRunner("sata-hdd", terminal_ui.UI("never", io.StringIO()))):
             with self.subTest(simulated=runner.simulated):
                 runner.quit_confirmed = True
-                with mock.patch.object(dc.subprocess, "Popen") as launch, \
+                with mock.patch.object(subprocess, "Popen") as launch, \
                         mock.patch.object(runner, "command_started") as started, \
-                        self.assertRaises(dc.OperatorQuit):
+                        self.assertRaises(runtime_errors.OperatorQuit):
                     runner.run(["lsblk", "--help"])
                 launch.assert_not_called()
                 started.assert_not_called()
                 self.assertEqual(runner.history, [])
 
     def test_confirmed_quit_still_allows_required_local_finalization(self):
-        runner = dc.Runner(dc.UI("never", io.StringIO()))
+        runner = command_runner.Runner(terminal_ui.UI("never", io.StringIO()))
         runner.quit_confirmed = True
         finalize = mock.Mock(return_value="synchronized")
-        with mock.patch.object(dc, "supervised_io", side_effect=lambda label, callback, **kwargs: callback()) as supervise:
+        with mock.patch.object(process_supervision, "supervised_io", side_effect=lambda label, callback, **kwargs: callback()) as supervise:
             self.assertEqual(runner.local_io("Finalize evidence", finalize), "synchronized")
         finalize.assert_called_once_with()
         supervise.assert_called_once()
         self.assertTrue(runner.quit_confirmed)
 
     def test_terminal_stop_blocks_new_launches_but_preserves_local_finalization(self):
-        for runner in (dc.Runner(dc.UI("never", io.StringIO())),
-                       dc.SimRunner("sata-hdd", dc.UI("never", io.StringIO()))):
+        for runner in (command_runner.Runner(terminal_ui.UI("never", io.StringIO())),
+                       simulation.SimRunner("sata-hdd", terminal_ui.UI("never", io.StringIO()))):
             with self.subTest(simulated=runner.simulated):
                 runner.stop_reason = "SIGTERM requested an orderly stop"
-                with mock.patch.object(dc.subprocess, "Popen") as launch, self.assertRaisesRegex(dc.SessionStopped, "SIGTERM"):
+                with mock.patch.object(subprocess, "Popen") as launch, self.assertRaisesRegex(runtime_errors.SessionStopped, "SIGTERM"):
                     runner.run(["lsblk", "--help"])
                 launch.assert_not_called()
-                with mock.patch.object(dc, "supervised_io", side_effect=lambda label, callback, **kwargs: callback()):
+                with mock.patch.object(process_supervision, "supervised_io", side_effect=lambda label, callback, **kwargs: callback()):
                     self.assertEqual(runner.local_io("Finalize evidence", lambda: "synchronized"), "synchronized")
                 self.assertEqual(runner.history, [])
 
     def test_local_supervisor_termination_latches_the_stop_after_reaping(self):
-        runner = dc.Runner(dc.UI("never", io.StringIO()), heartbeat=0.1)
+        runner = command_runner.Runner(terminal_ui.UI("never", io.StringIO()), heartbeat=0.1)
         parent = os.getpid()
         def terminated_observation():
             os.kill(parent, signal.SIGTERM)
             time.sleep(5)
             return "unconfirmed"
-        with self.assertRaisesRegex(dc.SessionStopped, "SIGTERM"):
+        with self.assertRaisesRegex(runtime_errors.SessionStopped, "SIGTERM"):
             runner.local_io("Disposable observation", terminated_observation)
         self.assertIn("SIGTERM", runner.stop_reason)
-        with mock.patch.object(dc.subprocess, "Popen") as launch, self.assertRaises(dc.SessionStopped):
+        with mock.patch.object(subprocess, "Popen") as launch, self.assertRaises(runtime_errors.SessionStopped):
             runner.run(["lsblk", "--help"])
         launch.assert_not_called()
         self.assertEqual(runner.local_io("Finalize evidence", lambda: "synchronized"), "synchronized")
 
     def test_termination_skips_optional_investigation_without_changing_ordinary_cancellation(self):
-        cases = ((dc.SessionStopped("Input ended"), "", False),
-                 (dc.TerminationRequested("SIGHUP requested an orderly stop", signal.SIGHUP), "", False),
-                 (dc.Cancelled("Native command interrupted"), "SIGTERM requested an orderly stop", False),
-                 (dc.Cancelled("Self-test deadline reached without proven completion"), "", True))
+        cases = ((runtime_errors.SessionStopped("Input ended"), "", False),
+                 (runtime_errors.TerminationRequested("SIGHUP requested an orderly stop", signal.SIGHUP), "", False),
+                 (runtime_errors.Cancelled("Native command interrupted"), "SIGTERM requested an orderly stop", False),
+                 (runtime_errors.Cancelled("Self-test deadline reached without proven completion"), "", True))
         for error, stop_reason, investigate_expected in cases:
             with self.subTest(error=error, terminal=stop_reason):
                 ex, runner, _probe = execution()
@@ -223,7 +235,7 @@ class ConfirmedQuitPropagationTests(unittest.TestCase):
                     if fixture.runner.quit_confirmed:
                         # Reuse the real entry guard before the fixture backend;
                         # no command may reach the backend after confirmation.
-                        return dc.Runner.run(fixture.runner, argv, **kwargs)
+                        return command_runner.Runner.run(fixture.runner, argv, **kwargs)
                     result = original(argv, **kwargs)
                     if argv[0] == interrupted_tool:
                         fixture.runner.quit_confirmed = True
@@ -231,27 +243,27 @@ class ConfirmedQuitPropagationTests(unittest.TestCase):
                         commands_after_quit.append(len(fixture.runner.history))
                     return result
                 fixture.runner.run = stopped
-                with self.assertRaises(dc.OperatorQuit):
+                with self.assertRaises(runtime_errors.OperatorQuit):
                     fixture.probe.discover("sdz", verbose=False)
                 self.assertEqual(commands_after_quit, [len(fixture.runner.history)])
                 self.assertEqual(fixture.runner.history[-1][0], interrupted_tool)
 
     def test_discovery_surfaces_quit_even_when_backend_returns_or_relabels_it(self):
-        for failure in (None, dc.CheckError("Inventory incomplete")):
+        for failure in (None, runtime_errors.CheckError("Inventory incomplete")):
             with self.subTest(failure=failure):
-                runner = dc.Runner(dc.UI("never", io.StringIO()))
-                probe = dc.Probe(runner)
+                runner = command_runner.Runner(terminal_ui.UI("never", io.StringIO()))
+                probe = linux_discovery.Probe(runner)
                 def discover(*args, **kwargs):
                     runner.quit_confirmed = True
                     if failure is not None:
                         raise failure
                     return disk()
                 with mock.patch.object(probe, "_discover", side_effect=discover), \
-                        self.assertRaises(dc.OperatorQuit):
+                        self.assertRaises(runtime_errors.OperatorQuit):
                     probe.discover("sdz", verbose=False)
 
     def test_main_does_not_offer_retry_after_a_swallowed_native_quit(self):
-        for failure in (None, dc.CheckError("Inventory incomplete")):
+        for failure in (None, runtime_errors.CheckError("Inventory incomplete")):
             with self.subTest(failure=failure):
                 output = io.StringIO()
                 def discover(probe, *args, **kwargs):
@@ -259,11 +271,11 @@ class ConfirmedQuitPropagationTests(unittest.TestCase):
                     if failure is not None:
                         raise failure
                     return probe.runner.device
-                with mock.patch.object(dc.SimProbe, "discover", discover), \
-                        mock.patch.object(dc.sys.stdin, "isatty", return_value=True), \
+                with mock.patch.object(simulation.SimProbe, "discover", discover), \
+                        mock.patch.object(sys.stdin, "isatty", return_value=True), \
                         mock.patch("builtins.input", side_effect=[""]) as entered, \
                         contextlib.redirect_stdout(output):
-                    code = dc.main(["--simulate", "sata-hdd", "--interactive", "--no-log", "--color", "never"])
+                    code = engine.main(["--simulate", "sata-hdd", "--interactive", "--no-log", "--color", "never"])
                 self.assertEqual(code, 130)
                 self.assertEqual(entered.call_count, 1)
                 self.assertNotIn("Select the device again", output.getvalue())
@@ -294,7 +306,7 @@ class CoolingAndRetryDecisionTests(unittest.TestCase):
         self.assertTrue(all(prompts[i] == "Wait for cooling before this step [No]: " for i in (0, 2, 4)))
         self.assertTrue(all(prompts[i].startswith("Quit this run?") for i in (1, 3)))
         revalidate.assert_called_once()
-        self.assertEqual(runner.history, [dc.smart_command(ex.device)])
+        self.assertEqual(runner.history, [command_builders.smart_command(ex.device)])
         self.assertFalse(ex.outcome.thermal_fault)
         self.assertEqual(ex.outcome.peak_temperature, 65)
 
@@ -304,7 +316,7 @@ class CoolingAndRetryDecisionTests(unittest.TestCase):
                 ex, runner, probe = self.hot_execution()
                 with mock.patch("builtins.input", side_effect=[answer, "yes"]), \
                         mock.patch.object(probe, "revalidate") as revalidate, \
-                        self.assertRaises(dc.OperatorQuit):
+                        self.assertRaises(runtime_errors.OperatorQuit):
                     ex.temperature_ready(ex.device)
                 revalidate.assert_not_called()
                 self.assertTrue(ex.outcome.thermal_fault)
@@ -314,11 +326,11 @@ class CoolingAndRetryDecisionTests(unittest.TestCase):
 
     def test_repeated_enter_at_retry_returns_until_quit_is_explicit(self):
         output = io.StringIO()
-        with mock.patch.object(dc.SimProbe, "discover", side_effect=dc.CheckError("Synthetic discovery fault")) as discover, \
-                mock.patch.object(dc.sys.stdin, "isatty", return_value=True), \
+        with mock.patch.object(simulation.SimProbe, "discover", side_effect=runtime_errors.CheckError("Synthetic discovery fault")) as discover, \
+                mock.patch.object(sys.stdin, "isatty", return_value=True), \
                 mock.patch("builtins.input", side_effect=["", "", "", "", "", "no", "yes"]) as entered, \
                 contextlib.redirect_stdout(output):
-            code = dc.main(["--simulate", "sata-hdd", "--interactive", "--no-log", "--color", "never"])
+            code = engine.main(["--simulate", "sata-hdd", "--interactive", "--no-log", "--color", "never"])
         prompts = [call.args[0] for call in entered.call_args_list]
         self.assertEqual(code, 130)
         discover.assert_called_once()
@@ -337,7 +349,7 @@ class IdleWaitSignalTests(unittest.TestCase):
         # All commands still use ModelRunner; only the idle waiting branch is
         # enabled. No native utility, device open or host inventory is possible.
         runner.simulated = False
-        runner.pause_point = mock.Mock(side_effect=dc.OperatorQuit("Confirmed quit while waiting"))
+        runner.pause_point = mock.Mock(side_effect=runtime_errors.OperatorQuit("Confirmed quit while waiting"))
         ex.watch_target = mock.Mock()
         ex.gate = mock.Mock(return_value=device)
         ex.checked_smart = mock.Mock(side_effect=lambda: probe.capture_smart(probe.smart_object)[0])
@@ -357,17 +369,17 @@ class IdleWaitSignalTests(unittest.TestCase):
                 def interrupt(delay):
                     delays.append(delay)
                     os.kill(os.getpid(), signal.SIGINT)
-                with mock.patch.object(dc.sys.stdin, "isatty", return_value=True), \
-                        mock.patch.object(dc.time, "sleep", side_effect=interrupt), \
-                        mock.patch.object(dc, "_main", side_effect=lambda argv: wait()), \
+                with mock.patch.object(sys.stdin, "isatty", return_value=True), \
+                        mock.patch.object(time, "sleep", side_effect=interrupt), \
+                        mock.patch.object(engine, "_main", side_effect=lambda argv: wait()), \
                         contextlib.redirect_stdout(io.StringIO()):
-                    self.assertEqual(dc.main([]), 130)
+                    self.assertEqual(engine.main([]), 130)
                 self.assertEqual(len(delays), 1)
                 self.assertGreater(delays[0], 0)
                 self.assertLessEqual(delays[0], 0.25)
                 runner.pause_point.assert_called_once()
                 self.assertEqual(runner.pause_point.call_args.kwargs, {"autonomous": autonomous})
-                self.assertFalse(dc.CONTROL_MAILBOX.pause_pending)
+                self.assertFalse(control_state.CONTROL_MAILBOX.pause_pending)
 
     def test_termination_in_each_idle_wait_never_opens_resumable_controls(self):
         for kind in ("cooling", "existing", "new-selftest"):
@@ -377,11 +389,11 @@ class IdleWaitSignalTests(unittest.TestCase):
                     output = io.StringIO()
                     def terminate(delay):
                         os.kill(os.getpid(), stop_signal)
-                    with mock.patch.object(dc.sys.stdin, "isatty", return_value=True), \
-                            mock.patch.object(dc.time, "sleep", side_effect=terminate), \
-                            mock.patch.object(dc, "_main", side_effect=lambda argv: wait()), \
+                    with mock.patch.object(sys.stdin, "isatty", return_value=True), \
+                            mock.patch.object(time, "sleep", side_effect=terminate), \
+                            mock.patch.object(engine, "_main", side_effect=lambda argv: wait()), \
                             contextlib.redirect_stdout(output):
-                        self.assertEqual(dc.main([]), 130)
+                        self.assertEqual(engine.main([]), 130)
                     runner.pause_point.assert_not_called()
                     self.assertIn(signal.Signals(stop_signal).name, output.getvalue())
                     self.assertIn("autonomous hardware work may still be active", " ".join(output.getvalue().split()))
@@ -424,8 +436,8 @@ class LiveInterruptControlsTests(unittest.TestCase):
         self.assertEqual(session.counter.read_text(), before)
         self.assertNotIn("Cancel requested", session.text)
         self.assertNotIn("Resuming the same worker", session.text)
-        with self.assertRaises(dc.CheckError):
-            dc.Ownership("fixture", str(session.path / "locks"), require_root=False).acquire()
+        with self.assertRaises(runtime_errors.CheckError):
+            ownership_locks.Ownership("fixture", str(session.path / "locks"), require_root=False).acquire()
         session.answer("yes")
         result = session.result()
         self.assertEqual(result["returncode"], 0)
@@ -451,7 +463,7 @@ class LiveInterruptControlsTests(unittest.TestCase):
         result = session.result()
         self.assertTrue(result["interrupted"])
         self.assertFalse(result["skipped"])
-        self.assertFalse(dc.owned_group_states(pid))
+        self.assertFalse(process_supervision.owned_group_states(pid))
         self.assertNotIn("WORKER_DONE", result["stdout"])
         self.assertIn("QUIT_CONFIRMED True", session.text)
         self.assertTrue(result["provenance"]["finished_utc"])
@@ -471,7 +483,7 @@ class LiveInterruptControlsTests(unittest.TestCase):
                 result = session.result()
                 self.assertTrue(result["interrupted"])
                 self.assertFalse(result["skipped"])
-                self.assertFalse(dc.owned_group_states(pid))
+                self.assertFalse(process_supervision.owned_group_states(pid))
                 self.assertTrue(result["provenance"]["finished_utc"])
                 self.assertIn("POST_STOP_BLOCKED " + signal.Signals(stop_signal).name, session.text)
                 self.assertNotIn("UNEXPECTED_FOLLOWUP", session.text)

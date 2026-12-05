@@ -8,7 +8,16 @@ import tempfile
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+import sys
+from disktest_core import engine
+from disktest_core import execution_flow
+from disktest_core import models
+from disktest_core import process_supervision
+from disktest_core import result_model
+from disktest_core import saved_settings
+from disktest_core import simulation
+from disktest_core import terminal_ui
+
 from test_recovery_085 import encode_record
 
 
@@ -17,17 +26,17 @@ class RecoveryFlow085(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix="disktest-recovery-flow-")
         self.addCleanup(self.temp.cleanup)
         self.directory = Path(self.temp.name)
-        log = dc.EvidenceLog(isolated=False)
-        ui = dc.UI("never", io.StringIO(), log=log)
-        runner = dc.SimRunner("sata-hdd", ui)
-        device = dc.SimProbe(runner, ui).discover(runner.device.path, verbose=False)
+        log = process_supervision.EvidenceLog(isolated=False)
+        ui = terminal_ui.UI("never", io.StringIO(), log=log)
+        runner = simulation.SimRunner("sata-hdd", ui)
+        device = simulation.SimProbe(runner, ui).discover(runner.device.path, verbose=False)
         self.device = device
-        config = dc.Config(simulate="sata-hdd", device=device.path, audited=True,
+        config = models.Config(simulate="sata-hdd", device=device.path, audited=True,
                            job_check="yes", allow_destructive=True, self_test="both",
                            full_read_required=True, audit_output="readable")
         log.open(self.directory / "previous.log.txt", lambda fd, info: stat.S_ISDIR(info.st_mode))
-        journal = dc.RecoveryJournal(log, runner, device, config)
-        outcome = dc.Outcome(verdict="HOLD INCOMPLETE — INTERRUPTED", completed=["baseline"],
+        journal = saved_settings.RecoveryJournal(log, runner, device, config)
+        outcome = result_model.Outcome(verdict="HOLD INCOMPLETE — INTERRUPTED", completed=["baseline"],
             mutation_attempted=True, partial_io_unknown=True,
             stage_results=[{"key": "baseline", "title": "Baseline", "status": "COMPLETE", "elapsed": 1.0}])
         self.assertTrue(journal.checkpoint("interrupted", "zero", outcome, "Previous process interrupted"))
@@ -53,18 +62,18 @@ class RecoveryFlow085(unittest.TestCase):
             args += ["--recover", str(self.record_path)]
         args += list(extra)
         with contextlib.redirect_stdout(output), mock.patch("builtins.input", side_effect=answer), \
-                mock.patch.object(dc.sys.stdin, "isatty", return_value=True):
+                mock.patch.object(sys.stdin, "isatty", return_value=True):
             if execute is None:
-                result = dc.main(args)
+                result = engine.main(args)
             else:
-                with mock.patch.object(dc, "execute", side_effect=execute):
-                    result = dc.main(args)
+                with mock.patch.object(execution_flow, "execute", side_effect=execute):
+                    result = engine.main(args)
         return result, prompts, output.getvalue()
 
     def test_auto_recovery_restarts_with_empty_ledger_and_fresh_approval(self):
         observed = {}
         def run(device, config, runner, probe, ui):
-            session = dc.Execution(device, config, runner, probe, ui)
+            session = execution_flow.Execution(device, config, runner, probe, ui)
             observed["config"] = config
             observed["initial"] = (list(session.outcome.completed), dict(session.outcome.coverage), session.outcome.full_written_bytes)
             observed["outcome"] = session.execute()
@@ -92,7 +101,7 @@ class RecoveryFlow085(unittest.TestCase):
         self.assertEqual(self.record_path.read_bytes(), self.original_bytes)
         new = [p for p in self.directory.glob("*.recovery.json") if p != self.record_path]
         self.assertEqual(len(new), 1)
-        record = dc.parse_recovery_record(new[0].read_bytes(), self.device)
+        record = saved_settings.parse_recovery_record(new[0].read_bytes(), self.device)
         self.assertEqual(record["status"], "finished")
         self.assertTrue(record["stages"])
 
@@ -100,7 +109,7 @@ class RecoveryFlow085(unittest.TestCase):
         observed = []
         def run(device, config, runner, probe, ui):
             observed.append(config)
-            return dc.Outcome(verdict="PASS")
+            return result_model.Outcome(verdict="PASS")
         code, prompts, output = self.invoke(reuse="", execute=run)
         self.assertEqual(code, 0, output)
         self.assertEqual(len(observed), 1)
@@ -119,7 +128,7 @@ class RecoveryFlow085(unittest.TestCase):
         self.assertEqual(len(list(self.directory.glob("*.recovery.json"))), 1)
 
     def test_crash_after_pre_stage_snapshot_does_not_imply_no_changes(self):
-        record = dc.parse_recovery_record(self.original_bytes, self.device)
+        record = saved_settings.parse_recovery_record(self.original_bytes, self.device)
         record["status"] = "running"
         record["summary"].update(mutation_attempted=False, partial_io_unknown=False, message="", verdict="")
         self.record_path.write_bytes(encode_record(record))
@@ -139,9 +148,9 @@ class RecoveryFlow085(unittest.TestCase):
 
     def test_explicit_recovery_requires_interactive_fresh_review(self):
         output = io.StringIO()
-        with contextlib.redirect_stdout(output), mock.patch.object(dc.sys.stdin, "isatty", return_value=False), \
-                mock.patch.object(dc, "execute", side_effect=AssertionError("Unreviewed recovery executed")):
-            code = dc.main(["--simulate", "sata-hdd", "--recover", str(self.record_path), "--yes", "--no-log"])
+        with contextlib.redirect_stdout(output), mock.patch.object(sys.stdin, "isatty", return_value=False), \
+                mock.patch.object(execution_flow, "execute", side_effect=AssertionError("Unreviewed recovery executed")):
+            code = engine.main(["--simulate", "sata-hdd", "--recover", str(self.record_path), "--yes", "--no-log"])
         self.assertEqual(code, 2)
         self.assertIn("--recover needs an interactive terminal", output.getvalue())
         self.assertIn("Next:", output.getvalue())
@@ -150,7 +159,7 @@ class RecoveryFlow085(unittest.TestCase):
         destination = self.directory / "cancelled.log.txt"
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
-            code = dc.main(["--simulate", "cancel", "--job-checked", "--allow-destructive", "--yes",
+            code = engine.main(["--simulate", "cancel", "--job-checked", "--allow-destructive", "--yes",
                             "--log", str(destination), "--color", "never", "--output", "readable"])
         self.assertEqual(code, 130, output.getvalue())
         records = [json.loads(path.read_text())["record"] for path in self.directory.glob("*.recovery.json")

@@ -14,7 +14,18 @@ import tempfile
 import unittest
 from unittest import mock
 
-from test_foundation import ROOT, dc
+from disktest_core import engine
+from disktest_core import execution_flow
+from disktest_core import host
+from disktest_core import log_backing
+from disktest_core import models
+from disktest_core import process_supervision
+from disktest_core import provenance
+from disktest_core import reporting
+from disktest_core import result_model
+from disktest_core import runtime_errors
+from disktest_core import terminal_ui
+from test_foundation import ROOT
 from test_ui_09 import QuestionPTY
 
 
@@ -25,12 +36,12 @@ class QualificationReports(unittest.TestCase):
         self.base = Path(self.temp.name)
 
     def run_fixture(self, scenario='nvme-4kn', extra=()):
-        stream, log = io.StringIO(), dc.EvidenceLog()
-        ui = dc.UI('never', stream, output='readable', log=log)
+        stream, log = io.StringIO(), process_supervision.EvidenceLog()
+        ui = terminal_ui.UI('never', stream, output='readable', log=log)
         self.addCleanup(log.close)
         args = ['--simulate', scenario, '--job-checked', '--allow-destructive', '--yes',
                 '--no-log', '--color', 'never', '--output', 'readable'] + list(extra)
-        code = dc._run_main(args, ui)
+        code = engine._run_main(args, ui)
         return code, ui, getattr(ui, 'completed_execution', None)
 
     def test_new_private_report_matches_assessment_source_and_exact_coverage(self):
@@ -38,7 +49,7 @@ class QualificationReports(unittest.TestCase):
         code, ui, execution = self.run_fixture(extra=('--report', str(destination)))
         data = json.loads(destination.read_text())
         self.assertEqual((code, data['assessment']['exit_code']), (0, 0))
-        self.assertEqual(data['assessment']['disposition'], dc.outcome_assessment(execution.outcome).disposition)
+        self.assertEqual(data['assessment']['disposition'], result_model.outcome_assessment(execution.outcome).disposition)
         self.assertEqual(data['document_type'], 'disktest-qualification')
         self.assertEqual(data['schema_version'], 1)
         self.assertTrue(data['simulated'])
@@ -94,8 +105,8 @@ class QualificationReports(unittest.TestCase):
             print(json.dumps({'document_type': 'existing-doctor-contract'}))
             return 0
         out = io.StringIO()
-        with contextlib.redirect_stdout(out), mock.patch.object(dc, 'doctor_report', side_effect=doctor):
-            status = dc.main(['--doctor-json', '--report', str(path)])
+        with contextlib.redirect_stdout(out), mock.patch.object(host, 'doctor_report', side_effect=doctor):
+            status = engine.main(['--doctor-json', '--report', str(path)])
         self.assertEqual(status, 0)
         self.assertEqual(json.loads(out.getvalue()), {'document_type': 'existing-doctor-contract'})
         self.assertFalse(path.exists())
@@ -120,15 +131,15 @@ class QualificationReports(unittest.TestCase):
 
     def test_late_collision_keeps_cli_assessment_exit_and_the_existing_bytes(self):
         path = self.base / 'raced.json'
-        original = dc.execute
+        original = execution_flow.execute
         def execute_then_collide(*args, **kwargs):
             outcome = original(*args, **kwargs)
             path.write_bytes(b'ARRIVED AFTER PREFLIGHT')
             return outcome
-        with mock.patch.object(dc, 'execute', side_effect=execute_then_collide):
+        with mock.patch.object(execution_flow, 'execute', side_effect=execute_then_collide):
             code, ui, execution = self.run_fixture(extra=('--report', str(path)))
         self.assertEqual(code, 0)
-        self.assertEqual(dc.outcome_assessment(execution.outcome).disposition, 'pass')
+        self.assertEqual(result_model.outcome_assessment(execution.outcome).disposition, 'pass')
         self.assertEqual(ui.report_delivery['status'], 'failed')
         self.assertEqual(path.read_bytes(), b'ARRIVED AFTER PREFLIGHT')
         self.assertIn('assessed drive result is unchanged', ' '.join(ui.stream.getvalue().split()))
@@ -137,30 +148,30 @@ class QualificationReports(unittest.TestCase):
         _, ui, execution = self.run_fixture()
         path = self.base / 'changed-source.json'
         execution.base_config.report_path = str(path)
-        dc.prepare_report_destination(execution.base_config, execution.device, execution.runner)
-        observed = dc.report_source_identity()
+        reporting.prepare_report_destination(execution.base_config, execution.device, execution.runner)
+        observed = provenance.source_identity()
         changed = dict(observed, sha256='0' * 64)
-        with mock.patch.object(dc, 'report_source_identity', return_value=changed):
-            delivery = dc.save_qualification_report(execution, str(path))
+        with mock.patch.object(provenance, 'source_identity', return_value=changed):
+            delivery = reporting.save_qualification_report(execution, str(path))
         self.assertEqual(delivery['status'], 'saved')
         self.assertIs(json.loads(path.read_text())['runtime']['source_sha256_unchanged_since_preflight'], False)
         self.assertIn('source continuity is unverified', ' '.join(ui.stream.getvalue().split()))
-        self.assertEqual(dc.outcome_exit(execution.outcome), 0)
+        self.assertEqual(result_model.outcome_exit(execution.outcome), 0)
 
     def test_late_save_cannot_recreate_raw_output_or_query_again(self):
         _, ui, execution = self.run_fixture()
         history = copy.deepcopy(execution.runner.history)
-        assessment = dc.outcome_assessment(execution.outcome)
+        assessment = result_model.outcome_assessment(execution.outcome)
         path = self.base / 'late.json'
         with mock.patch.object(execution.runner, 'run', side_effect=AssertionError('A save issued a native query')):
-            delivery = dc.save_qualification_report(execution, str(path), late=True)
+            delivery = reporting.save_qualification_report(execution, str(path), late=True)
         self.assertEqual(delivery['status'], 'saved')
         report = json.loads(path.read_text())
         self.assertTrue(report['retention']['late_save'])
         self.assertTrue(report['retention']['earlier_native_detail_unavailable'])
         self.assertIsNone(report['runtime']['source_before_execution'])
         self.assertEqual(execution.runner.history, history)
-        self.assertIs(dc.outcome_assessment(execution.outcome), assessment)
+        self.assertIs(result_model.outcome_assessment(execution.outcome), assessment)
 
     def test_collision_and_symlink_destinations_never_overwrite(self):
         _, _, execution = self.run_fixture()
@@ -176,21 +187,21 @@ class QualificationReports(unittest.TestCase):
         alias.symlink_to(child, target_is_directory=True)
         for destination in (existing, linked, hard, alias / 'new.json'):
             with self.subTest(path=str(destination)):
-                status = dc.save_qualification_report(execution, str(destination), late=True)
+                status = reporting.save_qualification_report(execution, str(destination), late=True)
                 self.assertEqual(status['status'], 'failed')
                 self.assertEqual(existing.read_bytes(), b'KEEP')
                 self.assertFalse((child / 'new.json').exists())
-        self.assertEqual(dc.outcome_exit(execution.outcome), 0)
+        self.assertEqual(result_model.outcome_exit(execution.outcome), 0)
 
     def test_target_storage_rejection_precedes_file_creation(self):
         _, _, execution = self.run_fixture()
         path = self.base / 'target-storage.json'
-        with mock.patch.object(dc, 'log_directory_guard', return_value=False):
-            delivery = dc.save_qualification_report(execution, str(path))
+        with mock.patch.object(log_backing, 'log_directory_guard', return_value=False):
+            delivery = reporting.save_qualification_report(execution, str(path))
         self.assertEqual(delivery['status'], 'failed')
         self.assertFalse(path.exists())
         self.assertIn('not established separate', delivery['reason'])
-        self.assertEqual(dc.outcome_exit(execution.outcome), 0)
+        self.assertEqual(result_model.outcome_exit(execution.outcome), 0)
 
     def test_changed_parent_after_preflight_cannot_receive_the_old_request(self):
         _, _, execution = self.run_fixture()
@@ -198,10 +209,10 @@ class QualificationReports(unittest.TestCase):
         directory.mkdir()
         path = directory / 'report.json'
         execution.base_config.report_path = str(path)
-        dc.prepare_report_destination(execution.base_config, execution.device, execution.runner)
+        reporting.prepare_report_destination(execution.base_config, execution.device, execution.runner)
         directory.rename(self.base / 'old-parent')
         directory.mkdir()
-        delivery = dc.save_qualification_report(execution, str(path))
+        delivery = reporting.save_qualification_report(execution, str(path))
         self.assertEqual(delivery['status'], 'failed')
         self.assertFalse(path.exists())
         self.assertFalse((self.base / 'old-parent' / 'report.json').exists())
@@ -211,55 +222,55 @@ class QualificationReports(unittest.TestCase):
         _, _, execution = self.run_fixture()
         execution.runner.active = object()
         path = self.base / 'pending.json'
-        before = dc.outcome_assessment(execution.outcome)
-        with mock.patch.object(dc, 'supervised_io', side_effect=AssertionError('Export overlapped a worker')):
-            delivery = dc.save_qualification_report(execution, str(path))
+        before = result_model.outcome_assessment(execution.outcome)
+        with mock.patch.object(process_supervision, 'supervised_io', side_effect=AssertionError('Export overlapped a worker')):
+            delivery = reporting.save_qualification_report(execution, str(path))
         self.assertEqual(delivery['status'], 'failed')
         self.assertFalse(path.exists())
-        self.assertIs(dc.outcome_assessment(execution.outcome), before)
+        self.assertIs(result_model.outcome_assessment(execution.outcome), before)
 
     def test_partial_write_and_sync_failure_are_delivery_failures_not_drive_failures(self):
         _, ui, execution = self.run_fixture()
-        before = dc.outcome_assessment(execution.outcome)
-        original = dc.EvidenceLog._write_bytes_direct
+        before = result_model.outcome_assessment(execution.outcome)
+        original = process_supervision.EvidenceLog._write_bytes_direct
         def partial(writer, data):
             original(writer, data[:32])
             raise OSError(errno.ENOSPC, 'synthetic report storage full')
         partial_path = self.base / 'partial.json'
-        with mock.patch.object(dc.QualificationFile, '_write_bytes_direct', partial):
-            delivery = dc.save_qualification_report(execution, str(partial_path))
+        with mock.patch.object(reporting.QualificationFile, '_write_bytes_direct', partial):
+            delivery = reporting.save_qualification_report(execution, str(partial_path))
         self.assertEqual(delivery['status'], 'failed')
         self.assertEqual(partial_path.stat().st_size, 32)
-        self.assertIs(dc.outcome_assessment(execution.outcome), before)
+        self.assertIs(result_model.outcome_assessment(execution.outcome), before)
         sync_path = self.base / 'unsynced.json'
-        with mock.patch.object(dc.os, 'fsync', side_effect=OSError(errno.EIO, 'synthetic report sync failure')):
-            delivery = dc.save_qualification_report(execution, str(sync_path))
+        with mock.patch.object(os, 'fsync', side_effect=OSError(errno.EIO, 'synthetic report sync failure')):
+            delivery = reporting.save_qualification_report(execution, str(sync_path))
         self.assertEqual(delivery['status'], 'failed')
         self.assertTrue(sync_path.exists())
-        self.assertEqual(dc.outcome_exit(execution.outcome), 0)
+        self.assertEqual(result_model.outcome_exit(execution.outcome), 0)
         self.assertFalse(ui.log_failed)
         self.assertIn('assessed drive result is unchanged', ' '.join(ui.stream.getvalue().split()))
 
     def test_projection_uses_stable_assessment_and_rejects_fractional_coverage(self):
         _, _, execution = self.run_fixture()
-        assessment = dc.outcome_assessment(execution.outcome)
+        assessment = result_model.outcome_assessment(execution.outcome)
         execution.outcome.verdict = 'FAIL — unrelated friendly text change'
-        report = dc.qualification_report(execution, dc.report_source_identity())
+        report = reporting.qualification_report(execution, provenance.source_identity())
         self.assertEqual(report['assessment']['disposition'], 'pass')
         self.assertEqual(report['assessment']['exit_code'], 0)
-        self.assertIs(dc.outcome_assessment(execution.outcome), assessment)
+        self.assertIs(result_model.outcome_assessment(execution.outcome), assessment)
         execution.outcome.read_bytes = 1.5
-        with self.assertRaisesRegex(dc.CheckError, 'exact nonnegative integer'):
-            dc.qualification_report(execution, dc.report_source_identity())
+        with self.assertRaisesRegex(runtime_errors.CheckError, 'exact nonnegative integer'):
+            reporting.qualification_report(execution, provenance.source_identity())
 
     def test_change_drive_resets_report_destination_and_retained_export_context(self):
-        config = dc.Config(simulate='sata-hdd', report_path=str(self.base / 'first.json'))
-        ui = dc.UI('never', io.StringIO(), log=dc.EvidenceLog())
-        runner, probe = dc.new_target_runtime(config, ui)
+        config = models.Config(simulate='sata-hdd', report_path=str(self.base / 'first.json'))
+        ui = terminal_ui.UI('never', io.StringIO(), log=process_supervision.EvidenceLog())
+        runner, probe = engine.new_target_runtime(config, ui)
         old = config._target_session_id
-        dc.prepare_report_destination(config, runner.device, runner)
+        reporting.prepare_report_destination(config, runner.device, runner)
         ui.completed_execution = object()
-        new_runner, _probe = dc.change_target_session(config, ui, runner, probe)
+        new_runner, _probe = engine.change_target_session(config, ui, runner, probe)
         self.addCleanup(ui.log.close)
         self.assertIsNone(config.report_path)
         self.assertIsNone(config._report_preflight)

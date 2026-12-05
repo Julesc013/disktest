@@ -18,7 +18,25 @@ import copy
 import unittest
 from unittest import mock
 
-from test_foundation import ROOT, dc
+from pathlib import Path
+import shutil
+import subprocess
+from disktest_core import command_output
+from disktest_core import control_state
+from disktest_core import engine
+from disktest_core import journal_setup
+from disktest_core import linux_discovery
+from disktest_core import log_backing
+from disktest_core import models
+from disktest_core import operator_review
+from disktest_core import plan_model
+from disktest_core import process_supervision
+from disktest_core import reporting
+from disktest_core import result_model
+from disktest_core import runtime_errors
+from disktest_core import simulation
+from disktest_core import terminal_ui
+from test_foundation import ROOT
 from test_runner_07 import PtySession
 from runner_fixtures import fixture_runner
 
@@ -29,8 +47,7 @@ class QuestionPTY:
         self.test, self.buffer, self.reaped = test, b'', False
         source = '\n'.join([
             'import importlib.util,sys,termios,json,signal',
-            'spec=importlib.util.spec_from_file_location("ui_fixture",%r)' % str(ROOT / 'disktest_core/engine.py'),
-            'd=importlib.util.module_from_spec(spec);sys.modules[spec.name]=d;spec.loader.exec_module(d)',
+            'sys.path.insert(0,%r);sys.path.insert(0,%r);import runtime_fixture as d' % (str(ROOT),str(ROOT / 'tests')),
             'before=termios.tcgetattr(0)',
             'ui=d.UI("never",input_mode=%r)' % mode,
             'def stop(sig,frame): raise d.TerminationRequested("SIGTERM requested an orderly stop", sig)',
@@ -87,7 +104,7 @@ class QuestionPTY:
 class TerminalDecoderTests(unittest.TestCase):
     def test_split_escape_sequences_are_one_navigation_event(self):
         for sequence, expected in ((b'\x1b[A', 'previous'), (b'\x1bOB', 'next'), (b'\x1b[Z', 'previous')):
-            decoder = dc.TerminalInputDecoder()
+            decoder = terminal_ui.TerminalInputDecoder()
             events = []
             for index, byte in enumerate(sequence):
                 events.extend(decoder.feed(bytes([byte]), index * .04))
@@ -95,27 +112,27 @@ class TerminalDecoderTests(unittest.TestCase):
 
     def test_lone_escape_and_incomplete_csi_expire_boundedly(self):
         for sequence, expected in ((b'\x1b', 'escape'), (b'\x1b[', 'discard')):
-            decoder = dc.TerminalInputDecoder()
+            decoder = terminal_ui.TerminalInputDecoder()
             self.assertEqual(decoder.feed(sequence, 0), [])
             self.assertEqual([event.kind for event in decoder.feed(b'', .3)], [expected])
 
     def test_fragmented_utf8_survives_and_invalid_utf8_is_not_a_choice(self):
-        decoder = dc.TerminalInputDecoder()
+        decoder = terminal_ui.TerminalInputDecoder()
         encoded = '界'.encode('utf-8')
         self.assertEqual(decoder.feed(encoded[:1], 0), [])
         self.assertEqual(decoder.feed(encoded[1:2], .1), [])
-        self.assertEqual(decoder.feed(encoded[2:], .2), [dc.InputEvent('text', '界')])
+        self.assertEqual(decoder.feed(encoded[2:], .2), [terminal_ui.InputEvent('text', '界')])
         self.assertEqual(decoder.feed(b'\xe7', 1), [])
         self.assertEqual(decoder.feed(b'', 1.6)[0].kind, 'discard')
 
     def test_bracketed_paste_is_data_not_enter_events(self):
-        decoder = dc.TerminalInputDecoder()
+        decoder = terminal_ui.TerminalInputDecoder()
         self.assertEqual(decoder.feed(b'\x1b[200~yes\nno', 0), [])
-        self.assertEqual(decoder.feed(b'\x1b[201~', .1), [dc.InputEvent('paste', 'yes\nno')])
-        self.assertEqual(decoder.feed(b'\t', .2), [dc.InputEvent('next')])
+        self.assertEqual(decoder.feed(b'\x1b[201~', .1), [terminal_ui.InputEvent('paste', 'yes\nno')])
+        self.assertEqual(decoder.feed(b'\t', .2), [terminal_ui.InputEvent('next')])
 
     def test_unterminated_paste_is_bounded(self):
-        decoder = dc.TerminalInputDecoder()
+        decoder = terminal_ui.TerminalInputDecoder()
         decoder.feed(b'\x1b[200~' + b'x'*9000, 0)
         self.assertLessEqual(len(decoder.pending), 8192)
         self.assertEqual(decoder.feed(b'', 4)[0].kind, 'discard')
@@ -308,8 +325,8 @@ class ExactCommands(unittest.TestCase):
         for width in (40, 60, 80, 100):
             with self.subTest(width=width):
                 out = io.StringIO()
-                with mock.patch.object(dc.shutil, 'get_terminal_size', return_value=os.terminal_size((width, 24))):
-                    dc.UI('never', out).command(argv, label='Exact command')
+                with mock.patch.object(shutil, 'get_terminal_size', return_value=os.terminal_size((width, 24))):
+                    terminal_ui.UI('never', out).command(argv, label='Exact command')
                 lines = out.getvalue().splitlines()
                 rendered = next(line[2:] for line in lines if line.startswith('$ '))
                 self.assertEqual(shlex.split(rendered), argv)
@@ -318,13 +335,13 @@ class ExactCommands(unittest.TestCase):
     def test_command_stream_retains_one_logical_line(self):
         out = io.StringIO()
         argv = ['fio', '--filename=/tmp/' + 'verylong' * 30, '--name=test with spaces']
-        ui = dc.UI('never', out)
+        ui = terminal_ui.UI('never', out)
         ui.say('$ ' + shlex.join(argv))
         self.assertEqual(shlex.split(out.getvalue().split('$ ', 1)[1]), argv)
 
     def test_control_bytes_are_not_claimed_to_be_copyable_commands(self):
         out = io.StringIO()
-        dc.UI('never', out).command(['tool', 'unsafe\x1b[31m'])
+        terminal_ui.UI('never', out).command(['tool', 'unsafe\x1b[31m'])
         self.assertNotIn('\x1b', out.getvalue())
         self.assertNotIn('$ ', out.getvalue())
         self.assertIn('Contains control characters', out.getvalue())
@@ -332,9 +349,9 @@ class ExactCommands(unittest.TestCase):
     def test_nonroot_result_round_trips_the_actual_reinvocation(self):
         out = io.StringIO()
         args = ['nvme0n1', '--order-ref', 'QO 123', '--color', 'never']
-        with mock.patch.object(dc.os, 'geteuid', return_value=1000), \
-                mock.patch.object(dc.sys, 'stdout', out), mock.patch('builtins.input') as question:
-            code = dc.main(args)
+        with mock.patch.object(os, 'geteuid', return_value=1000), \
+                mock.patch.object(sys, 'stdout', out), mock.patch('builtins.input') as question:
+            code = engine.main(args)
         self.assertEqual(code, 2)
         question.assert_not_called()
         command = next(line[2:] for line in out.getvalue().splitlines() if line.startswith('$ '))
@@ -343,50 +360,50 @@ class ExactCommands(unittest.TestCase):
 
 class EffectiveSettings(unittest.TestCase):
     def test_hpe_required_read_is_effective_and_cannot_be_disabled_by_ineffective_preference(self):
-        config = dc.Config(job_check='yes', allow_destructive=True, approved_plan_digest='kept')
-        device = dc.simulated_device('hpe-hdd')
+        config = models.Config(job_check='yes', allow_destructive=True, approved_plan_digest='kept')
+        device = simulation.simulated_device('hpe-hdd')
         out = io.StringIO()
-        ui = dc.UI('never', out)
-        row = next(row for row in dc.settings_rows(config, device, ui)['coverage'] if row.key == 'read')
+        ui = terminal_ui.UI('never', out)
+        row = next(row for row in operator_review.settings_rows(config, device, ui)['coverage'] if row.key == 'read')
         self.assertFalse(row.editable)
         self.assertEqual(row.preference, 'additional read off')
         self.assertEqual(row.effective, 'Required by this procedure')
         with mock.patch('builtins.input', side_effect=['1', '4', '0', '0']) as questions:
-            dc.settings_menu(config, device, ui)
+            operator_review.settings_menu(config, device, ui)
         self.assertFalse(any('Require an additional' in call.args[0] for call in questions.call_args_list))
         self.assertEqual(config.approved_plan_digest, 'kept')
         self.assertIn('No setting changed', out.getvalue())
-        self.assertTrue(next(step for step in dc.operation_states(device, config) if step.key == 'read').required)
+        self.assertTrue(next(step for step in plan_model.operation_states(device, config) if step.key == 'read').required)
 
     def test_unbound_recording_choice_cannot_open_a_file(self):
-        config = dc.Config(log_level='debug')
-        log = dc.EvidenceLog()
+        config = models.Config(log_level='debug')
+        log = process_supervision.EvidenceLog()
         log.discard()
-        ui = dc.UI('never', io.StringIO(), log=log)
+        ui = terminal_ui.UI('never', io.StringIO(), log=log)
         with mock.patch.object(log, 'open') as open_log, mock.patch('builtins.input', side_effect=['3', '2', '0', '0']) as questions:
-            dc.settings_menu(config, dc.simulated_device('sata-ssd'), ui)
+            operator_review.settings_menu(config, simulation.simulated_device('sata-ssd'), ui)
         open_log.assert_not_called()
         self.assertEqual(config.log_level, 'debug')
         self.assertFalse(any(call.args[0].startswith('Log detail') for call in questions.call_args_list))
         self.assertIn('no file was created', ' '.join(ui.stream.getvalue().split()))
 
     def test_rows_are_consecutive_snapshot_choices_without_an_hdd_discard_alias(self):
-        device, config = dc.simulated_device('sata-hdd'), dc.Config()
-        ui = dc.UI('never', io.StringIO())
-        rows = dc.settings_rows(config, device, ui)['coverage']
+        device, config = simulation.simulated_device('sata-hdd'), models.Config()
+        ui = terminal_ui.UI('never', io.StringIO())
+        rows = operator_review.settings_rows(config, device, ui)['coverage']
         self.assertEqual([row.key for row in rows], ['self_test', 'sample_bytes', 'scratch_bytes', 'read', 'steps'])
         with mock.patch('builtins.input', side_effect=['1', '6', '0', '0']) as questions, \
-                mock.patch.object(dc, 'edit_boolean_setting') as edit:
-            dc.settings_menu(config, device, ui)
+                mock.patch.object(operator_review, 'edit_boolean_setting') as edit:
+            operator_review.settings_menu(config, device, ui)
         edit.assert_not_called()
         self.assertFalse(config.discard)
         self.assertEqual(len(questions.call_args_list), 4)
 
     def test_parent_context_and_changed_history_return_after_a_field_edit(self):
-        config, device = dc.Config(job_check='yes', approved_plan_digest='old'), dc.simulated_device('sata-hdd')
-        ui = dc.UI('never', io.StringIO())
+        config, device = models.Config(job_check='yes', approved_plan_digest='old'), simulation.simulated_device('sata-hdd')
+        ui = terminal_ui.UI('never', io.StringIO())
         with mock.patch('builtins.input', side_effect=['1', '2', '32MiB', '0', '0']):
-            dc.settings_menu(config, device, ui)
+            operator_review.settings_menu(config, device, ui)
         output = ui.stream.getvalue()
         change = output.index('Changed Maximum bytes per verified sample')
         self.assertIn('Options > Test coverage', output[change:])
@@ -395,11 +412,11 @@ class EffectiveSettings(unittest.TestCase):
         self.assertEqual(config.approved_plan_digest, '')
 
     def test_presentation_choices_preserve_approval_and_never_call_a_probe(self):
-        config = dc.Config(job_check='yes', allow_destructive=True, approved_plan_digest='kept')
-        ui = dc.UI('never', io.StringIO())
-        with mock.patch.object(dc.Probe, 'discover') as discover, \
+        config = models.Config(job_check='yes', allow_destructive=True, approved_plan_digest='kept')
+        ui = terminal_ui.UI('never', io.StringIO())
+        with mock.patch.object(linux_discovery.Probe, 'discover') as discover, \
                 mock.patch('builtins.input', side_effect=['3', '5', 'line', '4', 'never', '0', '0']):
-            dc.settings_menu(config, dc.simulated_device('sata-ssd'), ui)
+            operator_review.settings_menu(config, simulation.simulated_device('sata-ssd'), ui)
         discover.assert_not_called()
         self.assertEqual((config.input_mode, ui.input_mode), ('line', 'line'))
         self.assertEqual(config.approved_plan_digest, 'kept')
@@ -408,16 +425,16 @@ class EffectiveSettings(unittest.TestCase):
 
 class TargetSessions(unittest.TestCase):
     def test_internal_index_is_bound_to_visible_snapshot_and_rechecked(self):
-        config = dc.Config()
-        ui = dc.UI('never', io.StringIO())
-        runner = dc.SimRunner('sata-ssd', ui)
+        config = models.Config()
+        ui = terminal_ui.UI('never', io.StringIO())
+        runner = simulation.SimRunner('sata-ssd', ui)
         with mock.patch('builtins.input', side_effect=['2', 'filter SIM-SATA', '1']):
-            path, snapshot = dc.select_target(config, runner, ui)
+            path, snapshot = operator_review.select_target(config, runner, ui)
         self.assertEqual(path, runner.device.path)
         self.assertEqual(snapshot['serial'], runner.device.serial)
         self.assertIn('row number actually shown', ui.stream.getvalue())
         self.assertEqual(runner.history, [])
-        dc.check_target_selection(runner.device, snapshot)
+        operator_review.check_target_selection(runner.device, snapshot)
         for name, changed in (('serial', 'REPLACED'), ('size', runner.device.size + 512), ('diskseq', 'different')):
             with self.subTest(name=name):
                 device = copy.deepcopy(runner.device)
@@ -425,25 +442,25 @@ class TargetSessions(unittest.TestCase):
                 if name == 'diskseq':
                     selected['diskseq'] = '111'
                 setattr(device, name, changed)
-                with self.assertRaises(dc.IdentityConflict):
-                    dc.check_target_selection(device, selected)
+                with self.assertRaises(runtime_errors.IdentityConflict):
+                    operator_review.check_target_selection(device, selected)
 
     def test_direct_stable_path_is_not_inferred_from_display_text(self):
-        ui = dc.UI('never', io.StringIO())
-        runner = dc.SimRunner('sata-ssd', ui)
+        ui = terminal_ui.UI('never', io.StringIO())
+        runner = simulation.SimRunner('sata-ssd', ui)
         with mock.patch('builtins.input', return_value='/dev/disk/by-id/explicit-operator-choice'):
-            path, snapshot = dc.select_target(dc.Config(), runner, ui)
+            path, snapshot = operator_review.select_target(models.Config(), runner, ui)
         self.assertEqual(path, '/dev/disk/by-id/explicit-operator-choice')
         self.assertIsNone(snapshot)
 
     def test_change_target_resets_authority_and_uses_fresh_runtime_state(self):
-        ui = dc.UI('never', io.StringIO(), log=dc.EvidenceLog())
-        config = dc.Config(simulate='sata-ssd', device='/dev/sdz', expect_serial='old', job_check='yes',
+        ui = terminal_ui.UI('never', io.StringIO(), log=process_supervision.EvidenceLog())
+        config = models.Config(simulate='sata-ssd', device='/dev/sdz', expect_serial='old', job_check='yes',
                            allow_destructive=True, approved_plan_digest='old', exceptions=[{'old': True}],
                            step_overrides={'short': 'off'}, no_log=True, input_mode='line')
-        runner, probe = dc.new_target_runtime(config, ui)
+        runner, probe = engine.new_target_runtime(config, ui)
         old_id, old_log = ui.target_session_id, ui.log
-        fresh, fresh_probe = dc.change_target_session(config, ui, runner, probe)
+        fresh, fresh_probe = engine.change_target_session(config, ui, runner, probe)
         self.assertIsNot(fresh, runner)
         self.assertIsNot(fresh_probe, probe)
         self.assertIs(ui.log, old_log)
@@ -459,29 +476,29 @@ class TargetSessions(unittest.TestCase):
 
     def test_pending_worker_or_started_work_cannot_change_target(self):
         for pending, started in ((object(), False), (None, True)):
-            ui = dc.UI('never', io.StringIO(), log=dc.EvidenceLog())
-            config = dc.Config(simulate='sata-ssd', approved_plan_digest='unchanged')
-            runner, probe = dc.new_target_runtime(config, ui)
+            ui = terminal_ui.UI('never', io.StringIO(), log=process_supervision.EvidenceLog())
+            config = models.Config(simulate='sata-ssd', approved_plan_digest='unchanged')
+            runner, probe = engine.new_target_runtime(config, ui)
             runner.active = pending
             with self.subTest(started=started), mock.patch.object(probe, 'release') as release, \
-                    self.assertRaisesRegex(dc.CheckError, 'custody is unresolved'):
-                dc.change_target_session(config, ui, runner, probe, started)
+                    self.assertRaisesRegex(runtime_errors.CheckError, 'custody is unresolved'):
+                engine.change_target_session(config, ui, runner, probe, started)
             release.assert_not_called()
             self.assertEqual(config.approved_plan_digest, 'unchanged')
             ui.log.close()
 
     def test_failed_journal_checkpoint_blocks_new_session_and_retains_authority_boundary(self):
-        ui = dc.UI('never', io.StringIO(), log=dc.EvidenceLog())
-        config = dc.Config(simulate='sata-ssd')
-        runner, probe = dc.new_target_runtime(config, ui)
+        ui = terminal_ui.UI('never', io.StringIO(), log=process_supervision.EvidenceLog())
+        config = models.Config(simulate='sata-ssd')
+        runner, probe = engine.new_target_runtime(config, ui)
         old_id = ui.target_session_id
         with tempfile.TemporaryDirectory() as directory:
-            ui.log.open(str(dc.Path(directory) / 'activity.jsonl'), lambda fd, st: True)
-            with mock.patch.object(ui.log, 'checkpoint', side_effect=dc.CheckError('synthetic checkpoint failure')), \
+            ui.log.open(str(Path(directory) / 'activity.jsonl'), lambda fd, st: True)
+            with mock.patch.object(ui.log, 'checkpoint', side_effect=runtime_errors.CheckError('synthetic checkpoint failure')), \
                 mock.patch.object(probe, 'release') as release, \
-                mock.patch.object(dc, 'new_target_runtime') as create, \
-                mock.patch.object(ui, '_fallback'), self.assertRaisesRegex(dc.CheckError, 'checkpoint/location failed'):
-                dc.change_target_session(config, ui, runner, probe)
+                mock.patch.object(engine, 'new_target_runtime') as create, \
+                mock.patch.object(ui, '_fallback'), self.assertRaisesRegex(runtime_errors.CheckError, 'checkpoint/location failed'):
+                engine.change_target_session(config, ui, runner, probe)
             ui.log.close()
         release.assert_not_called()
         create.assert_not_called()
@@ -490,14 +507,14 @@ class TargetSessions(unittest.TestCase):
 
     def test_late_recording_creates_only_the_selected_guarded_file_and_discloses_gap(self):
         with tempfile.TemporaryDirectory() as directory:
-            target = dc.Path(directory) / 'later.log.txt'
-            ui = dc.UI('never', io.StringIO(), log=dc.EvidenceLog())
+            target = Path(directory) / 'later.log.txt'
+            ui = terminal_ui.UI('never', io.StringIO(), log=process_supervision.EvidenceLog())
             ui.log.discard()
-            config = dc.Config(simulate='sata-ssd', interactive=True, no_log=True, log_level='none', log_setup_done=True)
-            runner = dc.SimRunner('sata-ssd', ui)
+            config = models.Config(simulate='sata-ssd', interactive=True, no_log=True, log_level='none', log_setup_done=True)
+            runner = simulation.SimRunner('sata-ssd', ui)
             with mock.patch('builtins.input', side_effect=['debug', str(target)]), \
-                    mock.patch.object(dc, 'log_directory_guard', return_value={'fstype': 'simulation', 'volatile': False}):
-                dc.enable_recording(config, runner.device, ui, runner)
+                    mock.patch.object(log_backing, 'log_directory_guard', return_value={'fstype': 'simulation', 'volatile': False}):
+                journal_setup.enable_recording(config, runner.device, ui, runner)
             self.assertTrue(ui.log.active)
             self.assertEqual(ui.log.path, str(target))
             ui.log.close()
@@ -563,12 +580,12 @@ class SupervisedKeyboardControls(unittest.TestCase):
         self.assertIn('TTY_RESTORED True', session.text)
 
     def test_signal_at_final_wait_is_forwarded_to_the_outer_boundary(self):
-        runner = fixture_runner(dc, dc.UI('never', io.StringIO()), heartbeat=0)
+        runner = fixture_runner(terminal_ui.UI('never', io.StringIO()), heartbeat=0)
         read_fd, write_fd = os.pipe()
         self.addCleanup(os.close, read_fd)
         self.addCleanup(os.close, write_fd)
         runner._interactive_input = lambda: read_fd
-        original_wait = dc.subprocess.Popen.wait
+        original_wait = subprocess.Popen.wait
         delivered = []
         def late_signal(process, *args, **kwargs):
             code = original_wait(process, *args, **kwargs)
@@ -576,10 +593,10 @@ class SupervisedKeyboardControls(unittest.TestCase):
                 delivered.append(True)
                 os.kill(os.getpid(), signal.SIGINT)
             return code
-        with mock.patch.object(dc, 'CONTROL_MAILBOX', dc.ControlMailbox()), \
-                mock.patch.object(dc.subprocess.Popen, 'wait', late_signal):
+        with mock.patch.object(control_state, 'CONTROL_MAILBOX', control_state.ControlMailbox()), \
+                mock.patch.object(subprocess.Popen, 'wait', late_signal):
             result = runner.run([sys.executable, '-c', 'print("owned fixture completed")'])
-            self.assertTrue(dc.CONTROL_MAILBOX.pause_pending)
+            self.assertTrue(control_state.CONTROL_MAILBOX.pause_pending)
             self.assertTrue(result.pause_requested)
             self.assertEqual(result.actor_state, 'terminated')
         self.assertEqual(len(delivered), 1)
@@ -587,9 +604,9 @@ class SupervisedKeyboardControls(unittest.TestCase):
 
 class ResultProjectionTests(unittest.TestCase):
     def test_guidance_uses_canonical_assessment_even_if_friendly_text_changes(self):
-        device = dc.simulated_device('sata-ssd')
-        config = dc.Config()
-        policy = dc.derive_policy(device, config)
+        device = simulation.simulated_device('sata-ssd')
+        config = models.Config()
+        policy = plan_model.derive_policy(device, config)
         cases = (('pass', 'Required tests completed', 0),
                  ('fail-drive', 'Drive failed required checks', 2),
                  ('stopped-unsafe', 'target safety needs attention', 2),
@@ -598,13 +615,13 @@ class ResultProjectionTests(unittest.TestCase):
                  ('interrupted', 'Testing interrupted', 130))
         for code, expected, status in cases:
             with self.subTest(code=code):
-                out = dc.Outcome(verdict='PASS — deliberately misleading display text',
+                out = result_model.Outcome(verdict='PASS — deliberately misleading display text',
                                  failures=['Synthetic exact cause'], required_missing=['read'])
-                out.assessment = dc.OutcomeAssessment('Changed friendly label', ('read',), (), (), code, status)
-                title, reason, action = dc.result_guidance(device, config, policy, out)
+                out.assessment = result_model.OutcomeAssessment('Changed friendly label', ('read',), (), (), code, status)
+                title, reason, action = reporting.result_guidance(device, config, policy, out)
                 self.assertIn(expected, title)
-                self.assertEqual(dc.outcome_exit(out), status)
-                self.assertIs(out.assessment, dc.outcome_assessment(out))
+                self.assertEqual(result_model.outcome_exit(out), status)
+                self.assertIs(out.assessment, result_model.outcome_assessment(out))
                 if code != 'pass':
                     self.assertEqual(reason, 'Synthetic exact cause')
 
@@ -617,7 +634,7 @@ class ResultProjectionTests(unittest.TestCase):
         out.partial_io_unknown = True
         out.mutation_attempted = True
         out.final_state = 'temporary metadata may remain'
-        out.assessment = dc.OutcomeAssessment('HOLD INCOMPLETE — INTERRUPTED', ('read',), (), (), 'interrupted', 130)
+        out.assessment = result_model.OutcomeAssessment('HOLD INCOMPLETE — INTERRUPTED', ('read',), (), (), 'interrupted', 130)
         out.stage_results = [{'key': 'short', 'status': 'INTERRUPTED', 'elapsed': 2.0}]
         exe.summary()
         text = exe.ui.stream.getvalue()
@@ -659,13 +676,13 @@ class ResultProjectionTests(unittest.TestCase):
 
     def test_sample_aggregate_progress_is_provisional_not_coverage_credit(self):
         argv = ['fio', '--rw=write', '--size=4096', '--verify=crc32c', '--do_verify=1']
-        label = dc.transfer_work_label(argv)
+        label = command_output.transfer_work_label(argv)
         self.assertEqual(label, 'Sample write + read')
-        self.assertEqual(dc.fio_progress_total(argv), 8192)
+        self.assertEqual(command_output.fio_progress_total(argv), 8192)
         from test_display_05 import MemoryLog
         log, stream = MemoryLog(), io.StringIO()
-        ui = dc.UI('never', stream, log=log)
-        out = dc.Outcome()
+        ui = terminal_ui.UI('never', stream, log=log)
+        out = result_model.Outcome()
         ui.transfer(8192, 8192, 1, label=label, final=True)
         record = ''.join(value for _, value in log.rows)
         self.assertIn('Sample write + read: reported=8192 bytes; total=8192 bytes', record)
@@ -673,11 +690,11 @@ class ResultProjectionTests(unittest.TestCase):
         self.assertEqual((out.written_bytes, out.compared_bytes, out.persisted_bytes), (0, 0, 0))
 
     def test_plan_labels_are_required_conditional_optional_not_completion(self):
-        device = dc.simulated_device('sata-ssd')
-        config = dc.Config()
-        policy = dc.derive_policy(device, config)
+        device = simulation.simulated_device('sata-ssd')
+        config = models.Config()
+        policy = plan_model.derive_policy(device, config)
         stream = io.StringIO()
-        dc.print_plan(device, config, policy, dc.build_plan(device, config, policy), dc.UI('never', stream))
+        operator_review.print_plan(device, config, policy, plan_model.build_plan(device, config, policy), terminal_ui.UI('never', stream))
         text = ' '.join(stream.getvalue().split())
         self.assertIn('Required:', text)
         self.assertIn('Conditional:', text)

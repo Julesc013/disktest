@@ -9,7 +9,14 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from test_foundation import dc
+from disktest_core import constants
+from disktest_core import models
+from disktest_core import operator_review
+from disktest_core import plan_model
+from disktest_core import simulation
+from disktest_core import terminal_ui
+from disktest_core import text_formatting
+
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,9 +24,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class StartupTests(unittest.TestCase):
     def menu(self, answers, config=None, width=80, color="never", scenario="sata-hdd"):
-        config = config or dc.Config()
+        config = config or models.Config()
         stream = io.StringIO()
-        ui = dc.UI(color=color, stream=stream)
+        ui = terminal_ui.UI(color=color, stream=stream)
         prompts = []
         supplied = iter(answers)
 
@@ -29,11 +36,11 @@ class StartupTests(unittest.TestCase):
 
         with mock.patch.dict(os.environ, {"COLUMNS": str(width), "LINES": "24"}), \
                 mock.patch("builtins.input", side_effect=answer):
-            dc.settings_menu(config, dc.SimRunner(scenario).device, ui)
+            operator_review.settings_menu(config, simulation.SimRunner(scenario).device, ui)
         return config, stream.getvalue(), prompts
 
     def test_enter_returns_to_plan_without_changing_any_setting_or_authority(self):
-        config = dc.Config(job_check="yes", allow_destructive=True,
+        config = models.Config(job_check="yes", allow_destructive=True,
                            approved_plan_digest="existing-approval")
         original = copy.deepcopy(config)
         config, output, prompts = self.menu([""], config)
@@ -54,17 +61,17 @@ class StartupTests(unittest.TestCase):
                 self.assertLessEqual(len(output.splitlines()) + len(prompts), 24)
 
     def test_coverage_change_requires_a_fresh_order_check_and_start_approval(self):
-        config = dc.Config(job_check="yes", allow_destructive=True,
+        config = models.Config(job_check="yes", allow_destructive=True,
                            approved_plan_digest="existing-approval")
         config, output, _ = self.menu(["1", "2", "32MiB", "0", "0"], config)
-        self.assertEqual(config.sample_bytes, 32 * dc.MIB)
+        self.assertEqual(config.sample_bytes, 32 * constants.MIB)
         self.assertEqual(config.job_check, "unknown")
         self.assertFalse(config.allow_destructive)
         self.assertEqual(config.approved_plan_digest, "")
         self.assertIn("Procedure changed", output)
 
     def test_presentation_change_preserves_the_same_confirmed_procedure(self):
-        config = dc.Config(job_check="yes", allow_destructive=True,
+        config = models.Config(job_check="yes", allow_destructive=True,
                            approved_plan_digest="existing-approval")
         config, _, _ = self.menu(["3", "1", "concise", "0", "0"], config)
         self.assertEqual(config.audit_output, "concise")
@@ -83,7 +90,7 @@ class StartupTests(unittest.TestCase):
                 with self.subTest(width=width, color=color):
                     _, output, _ = self.menu(["0"], width=width, color=color)
                     plain = re.sub(r"\x1b\[[0-9;]*m", "", output)
-                    self.assertTrue(all(dc.display_cells(line) <= width
+                    self.assertTrue(all(text_formatting.display_cells(line) <= width
                                         for line in plain.splitlines()))
                     if color == "always":
                         self.assertIn("\x1b[1;36m", output)
@@ -91,12 +98,12 @@ class StartupTests(unittest.TestCase):
                         self.assertNotIn("\x1b", output)
 
     def test_work_order_uses_labels_and_empty_answer_requires_confirmed_quit(self):
-        config = dc.Config()
-        device = dc.SimRunner("sata-hdd").device
+        config = models.Config()
+        device = simulation.SimRunner("sata-hdd").device
         stream = io.StringIO()
         with mock.patch("builtins.input", side_effect=["", "yes"]) as questions:
-            accepted = dc.audit_job(config, device, dc.derive_policy(device, config),
-                                    dc.UI("never", stream))
+            accepted = operator_review.audit_job(config, device, plan_model.derive_policy(device, config),
+                                    terminal_ui.UI("never", stream))
         output = stream.getvalue()
         self.assertFalse(accepted)
         self.assertEqual(config.job_check, "no")
@@ -107,12 +114,12 @@ class StartupTests(unittest.TestCase):
         self.assertTrue(questions.call_args_list[-1].args[0].startswith("Quit this run? [No]"))
 
     def test_compact_plan_keeps_erasure_scope_and_missing_evidence_visible(self):
-        device = dc.SimRunner("sata-hdd").device
-        config = dc.Config(step_overrides={"front": "off"})
-        policy = dc.derive_policy(device, config)
+        device = simulation.SimRunner("sata-hdd").device
+        config = models.Config(step_overrides={"front": "off"})
+        policy = plan_model.derive_policy(device, config)
         stream = io.StringIO()
-        dc.print_plan(device, config, policy, dc.build_plan(device, config, policy),
-                      dc.UI("never", stream))
+        operator_review.print_plan(device, config, policy, plan_model.build_plan(device, config, policy),
+                      terminal_ui.UI("never", stream))
         output = stream.getvalue()
         self.assertIn("Erases existing partitions and data", output)
         self.assertIn("full readback off", output)
@@ -133,19 +140,19 @@ class StartupTests(unittest.TestCase):
         self.assertNotIn("CMD [SYNTHETIC]", run.stdout)
 
     def test_ssd_finish_summary_tracks_selected_tail_and_discard_operations(self):
-        device = dc.SimRunner("sata-ssd").device
+        device = simulation.SimRunner("sata-ssd").device
         cases = (
-            (dc.Config(), True),
-            (dc.Config(step_overrides={"tail": "off"}), False),
-            (dc.Config(discard=True), False),
-            (dc.Config(discard=True, step_overrides={"discard": "off"}), True),
+            (models.Config(), True),
+            (models.Config(step_overrides={"tail": "off"}), False),
+            (models.Config(discard=True), False),
+            (models.Config(discard=True, step_overrides={"discard": "off"}), True),
         )
         for config, residue_warning in cases:
             with self.subTest(discard=config.discard, overrides=config.step_overrides):
-                policy = dc.derive_policy(device, config)
+                policy = plan_model.derive_policy(device, config)
                 stream = io.StringIO()
-                dc.print_plan(device, config, policy, dc.build_plan(device, config, policy),
-                              dc.UI("never", stream))
+                operator_review.print_plan(device, config, policy, plan_model.build_plan(device, config, policy),
+                              terminal_ui.UI("never", stream))
                 self.assertEqual("verified tail sample remains" in " ".join(stream.getvalue().split()),
                                  residue_warning)
 

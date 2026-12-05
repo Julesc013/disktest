@@ -5,14 +5,19 @@ import re
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+import shutil
+from disktest_core import events
+from disktest_core import runtime_errors
+from disktest_core import terminal_ui
+from disktest_core import text_formatting
+
 
 
 class MemoryLog:
     def __init__(self):
         self.rows = []
         self.failed = False
-        self.events = dc.EventStream(self.accept_event)
+        self.events = events.EventStream(self.accept_event)
 
     def accept_event(self, event):
         record = event.as_dict()
@@ -33,9 +38,9 @@ class ConsistentPromptTests(unittest.TestCase):
             prompts.append(prompt)
             return next(pending)
 
-        with mock.patch.object(dc.shutil, "get_terminal_size", return_value=os.terminal_size((width, 24))), \
+        with mock.patch.object(shutil, "get_terminal_size", return_value=os.terminal_size((width, 24))), \
                 mock.patch("builtins.input", side_effect=answer):
-            ui = dc.UI(color, output, log=log)
+            ui = terminal_ui.UI(color, output, log=log)
             value = ui.question(label, default, choices, show_choices=show_choices)
         return value, output.getvalue(), prompts, log.rows
 
@@ -63,7 +68,7 @@ class ConsistentPromptTests(unittest.TestCase):
 
     def test_interrupt_starts_status_on_a_new_line_at_primary_and_quit_prompts(self):
         output = io.StringIO()
-        ui = dc.UI("never", output)
+        ui = terminal_ui.UI("never", output)
         calls = []
         def answer(prompt):
             calls.append(prompt)
@@ -73,7 +78,7 @@ class ConsistentPromptTests(unittest.TestCase):
                 raise KeyboardInterrupt()
             output.write("yes\n")
             return "yes"
-        with mock.patch("builtins.input", side_effect=answer), self.assertRaises(dc.OperatorQuit):
+        with mock.patch("builtins.input", side_effect=answer), self.assertRaises(runtime_errors.OperatorQuit):
             ui.question("Start this procedure", "no", ("yes", "no"))
         visible = output.getvalue()
         self.assertIn("[No]: ^C\nPaused at this question.", visible)
@@ -86,7 +91,7 @@ class ConsistentPromptTests(unittest.TestCase):
             with self.subTest(width=width):
                 value, output, prompts, _ = self.question([""], width=width, label=label)
                 self.assertEqual(value, "no")
-                self.assertTrue(all(dc.display_cells(line) <= width
+                self.assertTrue(all(text_formatting.display_cells(line) <= width
                                     for line in output.splitlines() + prompts), (width, output, prompts))
                 visible = output + "\n".join(prompts)
                 compact = "".join(visible.split())
@@ -119,21 +124,21 @@ class ConsistentPromptTests(unittest.TestCase):
         self.assertEqual(output, "Compact | Normal | Debug\n")
         self.assertEqual(prompts, ["Continue [Normal]: "])
         for value in ("y", "n"):
-            ui = dc.UI("never", io.StringIO())
+            ui = terminal_ui.UI("never", io.StringIO())
             with mock.patch("builtins.input", return_value=value):
                 self.assertEqual(ui.question("Identifier"), value)
 
 
 class ApprovedStepPauseTests(unittest.TestCase):
     def test_enter_alone_resumes_without_an_authorization_question(self):
-        ui = dc.UI("never", io.StringIO())
+        ui = terminal_ui.UI("never", io.StringIO())
         with mock.patch("builtins.input", return_value="") as question:
             self.assertIsNone(ui.pause())
         question.assert_called_once_with("Next action [Continue]: ")
 
     def test_pause_does_not_treat_yes_or_no_as_a_new_authorization(self):
         output = io.StringIO()
-        ui = dc.UI("never", output)
+        ui = terminal_ui.UI("never", output)
         with mock.patch("builtins.input", side_effect=["yes", "no", ""]) as question:
             self.assertIsNone(ui.pause())
         self.assertEqual(question.call_count, 3)
@@ -143,22 +148,22 @@ class ApprovedStepPauseTests(unittest.TestCase):
         for answer in ("q", "quit", "stop", "exit", KeyboardInterrupt(), EOFError()):
             with self.subTest(answer=answer):
                 log = MemoryLog()
-                ui = dc.UI("never", io.StringIO(), log=log)
+                ui = terminal_ui.UI("never", io.StringIO(), log=log)
                 answers = [answer] if isinstance(answer, EOFError) else [answer, "yes"]
-                with mock.patch("builtins.input", side_effect=answers) as question, self.assertRaises(dc.Cancelled):
+                with mock.patch("builtins.input", side_effect=answers) as question, self.assertRaises(runtime_errors.Cancelled):
                     ui.pause()
                 self.assertEqual(question.call_count, len(answers))
                 self.assertTrue(any("Quit this run?" in prompt.args[0] for prompt in question.call_args_list)
                                 or isinstance(answer, EOFError))
 
     def test_pause_back_returns_to_review_without_resuming(self):
-        ui = dc.UI("never", io.StringIO())
-        with mock.patch("builtins.input", return_value="back"), self.assertRaises(dc.Back):
+        ui = terminal_ui.UI("never", io.StringIO())
+        with mock.patch("builtins.input", return_value="back"), self.assertRaises(runtime_errors.Back):
             ui.pause()
 
     def test_pause_help_still_requires_enter(self):
         output = io.StringIO()
-        ui = dc.UI("never", output)
+        ui = terminal_ui.UI("never", output)
         with mock.patch("builtins.input", side_effect=["?", ""]) as question:
             ui.pause(help_text="Completed work stays recorded; Enter resumes after fresh checks.")
         self.assertEqual(question.call_count, 2)

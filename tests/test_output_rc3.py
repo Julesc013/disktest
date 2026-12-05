@@ -5,7 +5,14 @@ import textwrap
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+import unicodedata
+from disktest_core import command_output
+from disktest_core import process_supervision
+from disktest_core import runtime_errors
+from disktest_core import terminal_ui
+from disktest_core import text_formatting
+from disktest_core import value_parsing
+
 
 
 class IncrementalFramingRC3Tests(unittest.TestCase):
@@ -15,7 +22,7 @@ class IncrementalFramingRC3Tests(unittest.TestCase):
         raw_size = len(document.encode('utf-8'))
         rng = random.Random(903)
         for trial in range(60):
-            parser = dc.FioJSONStream(limit=raw_size)
+            parser = command_output.FioJSONStream(limit=raw_size)
             at = 0
             while at < len(document):
                 end = min(len(document), at + rng.randrange(1, 15))
@@ -23,22 +30,22 @@ class IncrementalFramingRC3Tests(unittest.TestCase):
                 at = end
             self.assertEqual(parser.finish(), expected)
             self.assertEqual(parser.frames, 1)
-        parser = dc.FioJSONStream(limit=raw_size - 1)
+        parser = command_output.FioJSONStream(limit=raw_size - 1)
         parser.feed(document)
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             parser.finish()
 
     def test_framing_and_depth_work_is_linear_for_small_fragments(self):
         document = json.dumps({'jobs': [{'padding': 'x' * (64 * 1024)}]})
-        original = dc.bounded_json_text
+        original = value_parsing.bounded_json_text
         scanned = []
         def counted(text):
             scanned.append(len(text))
             return original(text)
         for width in (1, 17, 1024, len(document)):
-            with self.subTest(width=width), mock.patch.object(dc, 'bounded_json_text', counted):
+            with self.subTest(width=width), mock.patch.object(value_parsing, 'bounded_json_text', counted):
                 scanned.clear()
-                parser = dc.FioJSONStream()
+                parser = command_output.FioJSONStream()
                 for at in range(0, len(document), width):
                     parser.feed(document[at:at + width])
                 self.assertEqual(parser.finish(), json.loads(document))
@@ -50,15 +57,15 @@ class IncrementalFramingRC3Tests(unittest.TestCase):
         invalid = ('{"jobs":[{"a":1,"a":2}]}', '{"jobs":[{"a":NaN}]}',
                    '{"jobs":[' + '[' * 128, '{"jobs":["' + 'x' * 300)
         for document in invalid:
-            parser = dc.FioJSONStream(limit=256)
+            parser = command_output.FioJSONStream(limit=256)
             parser.feed(document)
             parser.feed(valid)
-            with self.subTest(document=document), self.assertRaises(dc.CheckError):
+            with self.subTest(document=document), self.assertRaises(runtime_errors.CheckError):
                 parser.finish()
-        parser = dc.FioJSONStream()
+        parser = command_output.FioJSONStream()
         parser.feed(valid + '{"jobs":[')
         self.assertEqual(parser.frames, 1)
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             parser.finish()
 
 
@@ -69,18 +76,18 @@ class LinearWrappingRC3Tests(unittest.TestCase):
         for width in (5, 9, 18, 40, 80, 160):
             with self.subTest(width=width):
                 expected = textwrap.wrap(normalized, width=width, break_on_hyphens=False)
-                self.assertEqual(dc.wrap_cells(text, width), expected)
+                self.assertEqual(text_formatting.wrap_cells(text, width), expected)
 
     def test_long_token_character_work_is_linear(self):
-        original = dc.unicodedata.combining
+        original = unicodedata.combining
         for width in (1, 20, 80, 160):
             token = 'x' * (64 * 1024)
             calls = [0]
             def counted(char):
                 calls[0] += 1
                 return original(char)
-            with mock.patch.object(dc.unicodedata, 'combining', counted):
-                rows = dc.wrap_cells(token, width)
+            with mock.patch.object(unicodedata, 'combining', counted):
+                rows = text_formatting.wrap_cells(token, width)
             self.assertEqual(''.join(rows), token)
             self.assertTrue(all(len(row) <= width for row in rows))
             self.assertLessEqual(calls[0], 2 * len(token) + 64)
@@ -88,10 +95,10 @@ class LinearWrappingRC3Tests(unittest.TestCase):
     def test_combining_wide_and_narrow_rows_preserve_order(self):
         token = ('界e\u0301Ω' * 30)
         for width in (1, 2, 3, 8, 40):
-            rows = dc.wrap_cells(token, width)
+            rows = text_formatting.wrap_cells(token, width)
             self.assertEqual(''.join(rows), token)
-            self.assertTrue(all(dc.display_cells(row) <= max(2, width) for row in rows))
-        rows = dc.wrap_cells('abcd' * 30, 10, '> ', '  ')
+            self.assertTrue(all(text_formatting.display_cells(row) <= max(2, width) for row in rows))
+        rows = text_formatting.wrap_cells('abcd' * 30, 10, '> ', '  ')
         self.assertEqual(rows[0][:2], '> ')
         self.assertTrue(all(row.startswith('  ') for row in rows[1:]))
         self.assertEqual(''.join(row[2:] for row in rows), 'abcd' * 30)
@@ -132,9 +139,9 @@ class EventProjectionRC3Tests(unittest.TestCase):
         for level in ('concise', 'normal', 'verbose', 'debug'):
             with tempfile.TemporaryDirectory() as directory:
                 path = Path(directory) / 'selected.log'
-                log = dc.EvidenceLog(level=level, isolated=False)
+                log = process_supervision.EvidenceLog(level=level, isolated=False)
                 output = io.StringIO()
-                ui = dc.UI('never', output, output='debug', log=log)
+                ui = terminal_ui.UI('never', output, output='debug', log=log)
                 ui.text('startup')
                 log.open(path, lambda fd, status: {'fstype': 'synthetic', 'volatile': False})
                 ui.events.start_command('C1', ['tool'])
@@ -163,17 +170,17 @@ class EventProjectionRC3Tests(unittest.TestCase):
         import sys
         from runner_fixtures import fixture_runner
         output = io.StringIO()
-        ui = dc.UI('never', output, output='debug', progress='plain')
-        runner = fixture_runner(dc, ui, heartbeat=0)
+        ui = terminal_ui.UI('never', output, output='debug', progress='plain')
+        runner = fixture_runner(ui, heartbeat=0)
         argv = [sys.executable, '-c', "import os; os.write(1,b'A\\x00\\xff' * 30000); os.write(2,b'error\\r\\n')"]
-        original = dc.CommandOutputCapture.feed
+        original = command_output.CommandOutputCapture.feed
         called = [False]
         def fail_once(capture, stream, data):
             if not called[0]:
                 called[0] = True
                 raise ValueError('synthetic decoder failure')
             return original(capture, stream, data)
-        with mock.patch.object(dc.CommandOutputCapture, 'feed', fail_once), self.assertRaises(dc.CheckError):
+        with mock.patch.object(command_output.CommandOutputCapture, 'feed', fail_once), self.assertRaises(runtime_errors.CheckError):
             runner.run(argv)
         self.assertIsNone(runner.active)
         records = [json.loads(line) for line in output.getvalue().splitlines()]
@@ -198,7 +205,7 @@ class EventProjectionRC3Tests(unittest.TestCase):
         read_fd, write_fd = os.pipe()
         try:
             previous = fcntl.fcntl(write_fd, fcntl.F_GETFL)
-            ui = dc.UI('never', io.StringIO())
+            ui = terminal_ui.UI('never', io.StringIO())
             ui.sink_timeout = 0.05
             with os.fdopen(os.dup(write_fd), 'w', buffering=1) as stream:
                 started = time.monotonic()

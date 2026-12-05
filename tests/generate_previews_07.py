@@ -67,8 +67,8 @@ def load_runtime():
     if SCRIPT == ROOT / 'disktest.py':
         if str(ROOT) not in sys.path:
             sys.path.insert(0, str(ROOT))
-        from disktest_core import engine
-        return engine
+        import runtime_fixture
+        return runtime_fixture
     spec = importlib.util.spec_from_file_location('preview_disktest07', str(SCRIPT))
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module

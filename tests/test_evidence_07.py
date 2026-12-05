@@ -7,21 +7,29 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from disktest_core import engine as d
+from disktest_core import command_contracts
+from disktest_core import execution_flow
+from disktest_core import models
+from disktest_core import plan_model
+from disktest_core import result_model
+from disktest_core import runtime_errors
+from disktest_core import simulation
+from disktest_core import terminal_ui
 
 
-def session(scenario="sata-hdd", runner_class=d.SimRunner, **options):
+
+def session(scenario="sata-hdd", runner_class=simulation.SimRunner, **options):
     output = io.StringIO()
     with contextlib.redirect_stdout(output):
-        ui = d.UI(color="never")
+        ui = terminal_ui.UI(color="never")
         runner = runner_class(scenario, ui)
-        probe = d.SimProbe(runner, ui)
+        probe = simulation.SimProbe(runner, ui)
         device = probe.discover(runner.device.path)
-        cfg = d.Config(simulate=scenario, allow_destructive=True, job_check="yes", audited=True, **options)
-        d.snapshot_tool_availability(cfg, device, runner)
-        policy = d.derive_policy(device, cfg)
-        d.approve_plan(device, cfg, policy)
-        engine = d.Execution(device, cfg, runner, probe, ui)
+        cfg = models.Config(simulate=scenario, allow_destructive=True, job_check="yes", audited=True, **options)
+        plan_model.snapshot_tool_availability(cfg, device, runner)
+        policy = plan_model.derive_policy(device, cfg)
+        plan_model.approve_plan(device, cfg, policy)
+        engine = execution_flow.Execution(device, cfg, runner, probe, ui)
         outcome = engine.execute()
     return outcome, runner, output.getvalue(), engine
 
@@ -35,29 +43,29 @@ class RangeProperties(unittest.TestCase):
             for _ in range(120):
                 start = rng.randrange(capacity)
                 length = rng.randrange(1, capacity - start + 1)
-                ranges = d.merge_ranges(ranges, start, length, capacity)
+                ranges = result_model.merge_ranges(ranges, start, length, capacity)
                 covered.update(range(start, start + length))
-                self.assertEqual(d.coverage_bytes(ranges), len(covered))
+                self.assertEqual(result_model.coverage_bytes(ranges), len(covered))
                 self.assertTrue(all(a < b for a, b in ranges))
                 self.assertTrue(all(ranges[i][1] < ranges[i+1][0] for i in range(len(ranges)-1)))
 
     def test_retries_and_adjacent_ranges_do_not_duplicate_bytes(self):
-        ranges = d.merge_ranges([], 0, 4096, 8192)
-        ranges = d.merge_ranges(ranges, 0, 4096, 8192)
+        ranges = result_model.merge_ranges([], 0, 4096, 8192)
+        ranges = result_model.merge_ranges(ranges, 0, 4096, 8192)
         self.assertEqual(ranges, [(0, 4096)])
-        self.assertEqual(d.merge_ranges(ranges, 4096, 4096, 8192), [(0, 8192)])
+        self.assertEqual(result_model.merge_ranges(ranges, 4096, 4096, 8192), [(0, 8192)])
 
     def test_huge_integer_ranges_are_exact(self):
         size = 2**62 + 8192
-        ranges = d.merge_ranges([], size - 8192, 8192, size)
+        ranges = result_model.merge_ranges([], size - 8192, 8192, size)
         self.assertEqual(ranges, [(size - 8192, size)])
 
     def test_invalid_types_endpoints_and_existing_intervals_are_rejected(self):
         for args in (([], True, 1, 2), ([], 0, False, 2), ([], -1, 1, 2),
                      ([], 0, 0, 2), ([], 1, 2, 2), ([], 0, 1, 0),
                      ([(0, 4)], 0, 1, 2), ([(1, 0)], 0, 1, 2)):
-            with self.subTest(args=args), self.assertRaises(d.CheckError):
-                d.merge_ranges(*args)
+            with self.subTest(args=args), self.assertRaises(runtime_errors.CheckError):
+                result_model.merge_ranges(*args)
 
 
 class EvidenceEndToEnd(unittest.TestCase):
@@ -101,7 +109,7 @@ class EvidenceEndToEnd(unittest.TestCase):
     def test_unchanged_pending_fails_without_payload_test(self):
         out, runner, _text, _engine = session("ata-pending")
         self.assertEqual(out.verdict, "FAIL DRIVE")
-        self.assertFalse(any(d.command_effect(a) == "payload-write" for a in runner.history))
+        self.assertFalse(any(command_contracts.command_effect(a) == "payload-write" for a in runner.history))
 
     def test_worn_and_historical_devices_are_not_silently_passed(self):
         for scenario in ("nvme-worn", "scsi-history"):
@@ -175,10 +183,10 @@ class EvidenceEndToEnd(unittest.TestCase):
             out, runner, _t, _e = session(scenario)
             with self.subTest(scenario=scenario):
                 self.assertTrue(out.verdict.startswith("TRANSFER"))
-                self.assertFalse(any(d.command_effect(a) != "observe" for a in runner.history))
+                self.assertFalse(any(command_contracts.command_effect(a) != "observe" for a in runner.history))
 
     def test_runtime_skip_preserves_required_gap_and_allows_safe_cleanup(self):
-        class SkipFront(d.SimRunner):
+        class SkipFront(simulation.SimRunner):
             def run(self, argv, *args, **kwargs):
                 result = super().run(argv, *args, **kwargs)
                 if argv[0] == "fio" and "--rw=write" in argv:

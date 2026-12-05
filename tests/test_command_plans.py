@@ -20,7 +20,7 @@ if os.environ.get('DISKTEST_COMMAND_TEST_SOURCE'):
     sys.modules[spec.name] = dc
     spec.loader.exec_module(dc)
 else:
-    from test_foundation import dc
+    import runtime_fixture as dc
 
 
 def synthetic_config(profile='auto', **kwargs):

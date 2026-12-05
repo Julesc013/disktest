@@ -1,0 +1,266 @@
+"""Protected invocation log setup and explicit recording changes."""
+import os
+import pwd
+import re
+import stat
+from pathlib import Path
+
+from . import events as events_module
+from . import log_backing
+from . import process_supervision
+from . import runtime_errors
+
+
+def enable_recording(config, device, ui, runner):
+    """Change the single log choice only at a settled, reviewable boundary."""
+    if runner is None:
+        ui.text('Logging can be configured once a target context is available; no file was created.')
+        return
+    if runner.active is not None or getattr(runner, 'blocked_reason', ''):
+        raise runtime_errors.CheckError('Logging cannot change while activity or custody is unresolved')
+    old_log = ui.log
+    try:
+        selected = ui.question('Log level', config.log_level, events_module.LOG_LEVELS,
+            help_text='Concise/normal are summaries; verbose/debug cover complete application events. A new segment cannot reconstruct earlier omitted history.')
+        if selected == config.log_level and ((old_log is not None and old_log.active) or selected == 'none'):
+            ui.text('Log choice unchanged.', role='secondary')
+            return
+        destination = None
+        if selected != 'none':
+            identity = log_operator_identity()
+            proposed = default_log_destination(selected, identity, ui.events.session_id + '-%06d' % ui.events.sequence)
+            destination = ui.question('New log destination', proposed,
+                hint='A new exact path is required. Back preserves the existing log and settings; earlier files remain retained.')
+    except runtime_errors.Back:
+        ui.text('Log choice unchanged.', role='secondary')
+        return
+    if old_log is not None and old_log.active:
+        ui.event('journal.segment_change', {'old_path': old_log.path, 'old_level': old_log.level,
+                 'new_level': selected, 'reason': 'explicit operator choice at settled boundary'})
+        old_log.close()
+        if not old_log.closed_cleanly:
+            raise runtime_errors.CheckError('Previous journal did not finalize; no new segment or work is permitted')
+    ui.log = None
+    if old_log is not None and old_log.path:
+        ui.text('Previous segment saved: ' + old_log.path + '. Its earlier writes and coverage remain unchanged.')
+    config.log_level, config.log_origin, config.log_explicit = selected, 'explicit settled-boundary choice', True
+    config.log_path, config.log_setup_done, config.no_log = destination, False, selected == 'none'
+    ui.log = process_supervision.EvidenceLog(level=selected)
+    ui.event('journal.capture_boundary', {'meaning': 'Recording begins here; earlier discarded or filtered output is unavailable'})
+    interactive = config.interactive
+    config.interactive = False  # The exact level/path were just reviewed once.
+    try:
+        configure_logging(config, device, ui, runner)
+    finally:
+        config.interactive = interactive
+
+
+def unused_log_name(path):
+    """Suggest a name; O_EXCL at open remains the actual collision guard."""
+    path = os.path.abspath(os.path.expanduser(str(path)))
+    if not os.path.lexists(path):
+        return path
+    base = path[:-8] if path.endswith(".log.txt") else path
+    for number in range(2, 10002):
+        candidate = base + "_" + str(number) + ".log.txt"
+        if not os.path.lexists(candidate):
+            return candidate
+    raise runtime_errors.CheckError("Too many existing log names; choose an explicit new destination")
+
+
+def log_operator_identity(environ=None, euid=None, pwd_lookup=None):
+    """Resolve a caller from account data; malformed claimed sudo identity fails."""
+    environ = os.environ if environ is None else environ
+    euid = os.geteuid() if euid is None else euid
+    lookup = pwd.getpwuid if pwd_lookup is None else pwd_lookup
+    claims = [environ.get(name, '') for name in ('SUDO_UID', 'SUDO_GID', 'SUDO_USER')]
+    if euid == 0 and any(claims):
+        uid_text, gid_text, name = claims
+        if (not isinstance(uid_text, str) or not isinstance(gid_text, str) or
+                not re.fullmatch(r'[0-9]{1,10}', uid_text) or
+                not re.fullmatch(r'[0-9]{1,10}', gid_text) or not isinstance(name, str) or not name):
+            raise runtime_errors.CheckError('Claimed sudo operator identity is malformed; correct SUDO_UID/GID/USER or use an explicit verified invocation')
+        uid, gid = int(uid_text), int(gid_text)
+        if not 0 < uid < 2 ** 32 - 1 or not 0 < gid < 2 ** 32 - 1:
+            raise runtime_errors.CheckError('Claimed sudo operator identity is outside the supported account range')
+        try:
+            account = lookup(uid)
+        except (KeyError, OSError, ValueError, OverflowError) as exc:
+            raise runtime_errors.CheckError('Claimed sudo operator has no verified account') from exc
+        if (account.pw_uid, account.pw_gid, account.pw_name) != (uid, gid, name):
+            raise runtime_errors.CheckError('Claimed sudo operator does not match the account database')
+        route = 'verified-sudo-operator'
+    else:
+        try:
+            account = lookup(euid)
+        except (KeyError, OSError, ValueError, OverflowError) as exc:
+            raise runtime_errors.CheckError('Current account has no verified state-storage identity') from exc
+        uid, gid = account.pw_uid, account.pw_gid
+        route = 'direct-root' if euid == 0 else 'ordinary-user'
+    home = account.pw_dir
+    if not isinstance(home, str) or not os.path.isabs(home) or any(not char.isprintable() for char in home):
+        raise runtime_errors.CheckError('Verified account home is not a valid absolute path')
+    return {'uid': uid, 'gid': gid, 'home': home, 'route': route}
+
+
+def default_log_destination(level, identity, session_id, environ=None):
+    environ = os.environ if environ is None else environ
+    if identity['route'] == 'direct-root':
+        directory = Path('/var/log/disktest')
+    else:
+        state = environ.get('XDG_STATE_HOME', '') if identity['route'] == 'ordinary-user' else ''
+        if state and (not os.path.isabs(state) or any(not c.isprintable() for c in state)):
+            raise runtime_errors.CheckError('XDG_STATE_HOME must be an absolute path without control characters')
+        directory = (Path(state) if state else Path(identity['home']) / '.local' / 'state') / 'disktest' / 'logs'
+    extension = '.jsonl' if level == 'debug' else '.log.txt'
+    return str(directory / ('session-' + str(session_id) + extension))
+
+
+def prepare_default_log_directory(destination, identity, runner):
+    """Create only private missing parents, under the verified intended owner.
+
+    Each creation follows a positive backing proof on its held parent. Existing
+    directories are never chowned or chmodded. A supervised child drops authority
+    before creating an operator's directories; root-owned fallbacks are forbidden.
+    """
+    directory = str(Path(destination).parent)
+    def prepare():
+        if os.geteuid() == 0 and identity['uid'] != 0:
+            os.setgroups([])
+            os.setgid(identity['gid'])
+            os.setuid(identity['uid'])
+        fd = os.open('/', os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+        try:
+            for component in Path(directory).parts[1:]:
+                try:
+                    child = os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=fd)
+                except FileNotFoundError:
+                    parent = os.fstat(fd)
+                    if parent.st_uid != identity['uid']:
+                        raise runtime_errors.CheckError('Missing log directory has no parent owned by the verified account')
+                    log_backing.log_directory_guard(fd, parent, None, simulated=runner.simulated)
+                    os.mkdir(component, 0o700, dir_fd=fd)
+                    child = os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=fd)
+                os.close(fd)
+                fd = child
+            status = os.fstat(fd)
+            if status.st_uid != identity['uid'] or stat.S_IMODE(status.st_mode) & 0o077:
+                raise runtime_errors.CheckError('Default log directory must already be private and owned by the verified account; existing permissions are not changed automatically')
+            return log_backing.log_directory_guard(fd, status, None, simulated=runner.simulated)
+        finally:
+            os.close(fd)
+    return runner.local_io('Prepare private log state directory', prepare)
+
+
+def verify_log_operator_access(log, identity, runner):
+    """Verify actual account traversal/read access rather than just file UID."""
+    expected = log._file_identity
+    def verify():
+        if os.geteuid() == 0 and identity['uid'] != 0:
+            os.setgroups([])
+            os.setgid(identity['gid'])
+            os.setuid(identity['uid'])
+        fd = os.open('/', os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+        try:
+            for component in Path(log.path).parts[1:-1]:
+                child = os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=fd)
+                os.close(fd)
+                fd = child
+            file_fd = os.open(Path(log.path).name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=fd)
+            try:
+                value = os.fstat(file_fd)
+                if (value.st_dev, value.st_ino) != expected or value.st_uid != identity['uid']:
+                    raise runtime_errors.CheckError('Operator read check did not reach the created private log')
+            finally:
+                os.close(file_fd)
+        finally:
+            os.close(fd)
+        return True
+    return runner.local_io('Verify log access for its intended account', verify)
+
+
+def configure_logging(config, device, ui, runner, diagnostic=False):
+    """Establish one protected invocation journal before bulk target inventory."""
+    log = ui.log
+    if log is None:
+        raise runtime_errors.CheckError('Evidence logger was not initialized')
+    if config.log_setup_done:
+        if device is not None:
+            log_backing.checkpoint_log(ui, device, runner)
+        return
+    if config.interactive and not config.log_explicit:
+        ui.text('Activity files can include device serials and local paths. Concise/normal retain summaries; verbose/debug retain complete application events. Nothing is uploaded.')
+        config.log_level = ui.question('Log level', config.log_level, events_module.LOG_LEVELS,
+            help_text='none creates no activity file or automatic recovery companion. Logging starts before inventory; its backing is protected from target work. Display level remains independent.')
+        config.log_origin = 'interactive choice'
+        config.log_explicit = True
+    config.no_log = config.log_level == 'none'  # Read-only compatibility spelling; level owns behavior.
+    log.level = config.log_level
+    if config.log_level == 'none':
+        log.discard()
+        config.log_setup_done = True
+        ui.text('Activity logging: none; no automatic recovery companion. Save the terminal buffer if needed.', role='secondary')
+        return
+    identity = log_operator_identity()
+    explicit_path = bool(config.log_path)
+    suggested = config.log_path or default_log_destination(config.log_level, identity,
+                    ui.events.session_id + '-%06d' % ui.events.sequence)
+    if suggested.startswith('~/'):
+        suggested = str(Path(identity['home']) / suggested[2:])
+    suggested = os.path.abspath(suggested)
+    ui.text('A private activity journal is created before drive selection. These setup writes remain even if a later target is rejected.', role='secondary')
+    while True:
+        destination = ui.question('Log destination', suggested,
+            hint='A new private file is required on proven storage. Existing files are never overwritten or appended.') if config.interactive else suggested
+        if destination.startswith('~/'):
+            destination = str(Path(identity['home']) / destination[2:])
+        destination = os.path.abspath(destination)
+        try:
+            if not explicit_path and destination == suggested:
+                prepare_default_log_directory(destination, identity, runner)
+            def inspect_parent():
+                parent = os.stat(str(Path(destination).parent), follow_symlinks=False)
+                if parent.st_uid != identity['uid']:
+                    raise runtime_errors.CheckError('Log parent is not owned by the verified intended account; choose an account-owned private destination')
+                return {'device': parent.st_dev, 'inode': parent.st_ino}
+            parent = runner.local_io('Checking the selected log directory', inspect_parent)
+            def guard(fd, opened_parent):
+                if (opened_parent.st_dev, opened_parent.st_ino) != (parent['device'], parent['inode']):
+                    raise runtime_errors.CheckError('Log parent directory changed during selection')
+                return log_backing.log_directory_guard(fd, opened_parent, device, simulated=runner.simulated)
+            log.open(destination, directory_guard=guard, owner=(identity['uid'], identity['gid']))
+            verify_log_operator_access(log, identity, runner)
+            config.log_path, config.log_setup_done = log.path, True
+            ui.event('logging.selection', {'path': log.path, 'level': log.level, 'origin': config.log_origin,
+                     'owner_uid': identity['uid'], 'owner_gid': identity['gid'], 'owner_route': identity['route'],
+                     'operator_access_verified': True, 'backing': log.directory_observation})
+            if device is not None:
+                ui.event('target.identity', {'path': device.path, 'serial': device.serial, 'model': device.model,
+                         'wwn': device.wwn, 'size': device.size})
+            ui.field('Log', log.path)
+            ui.field('Log level', log.level + ' (' + config.log_origin + '; independent of display)')
+            if identity['route'] == 'direct-root':
+                ui.text('This is a root-only private log. Use a deliberate privileged copy when sharing it.', role='secondary')
+            if log.directory_observation.get('volatile'):
+                ui.say('This journal is on volatile memory storage. Copy it to persistent storage before shutdown; synchronization does not provide reboot persistence.', 'WARN')
+            return
+        except (runtime_errors.Cancelled, KeyboardInterrupt):
+            raise
+        except (runtime_errors.CheckError, OSError, ValueError) as exc:
+            if log.failed or log.active or log.prelude_truncated:
+                ui.log_failed = ui.output_failed = True
+                raise runtime_errors.CheckError('Requested evidence log could not be established: ' + str(exc)) from exc
+            if not config.interactive:
+                raise runtime_errors.CheckError(str(exc) + '; choose an explicit proven --log PATH, --log-level none, or correct the destination') from exc
+            ui.say(str(exc), 'WARN')
+            action = ui.question('Logging setup', 'change', ('change', 'none', 'cancel'),
+                                 hint='Change chooses another exact path. None is an explicit opt-out. Cancel closes setup.')
+            if action == 'none':
+                config.log_level, config.log_origin, config.no_log = 'none', 'explicit setup opt-out', True
+                log.level = 'none'
+                log.discard()
+                config.log_path, config.log_setup_done = None, True
+                return
+            if action == 'cancel':
+                raise runtime_errors.OperatorQuit('Operator cancelled protected journal setup')
+            suggested, explicit_path = destination, True

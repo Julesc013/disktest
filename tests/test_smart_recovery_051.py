@@ -11,7 +11,16 @@ import json
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+from disktest_core import command_builders
+from disktest_core import disk_health
+from disktest_core import execution_flow
+from disktest_core import linux_discovery
+from disktest_core import models
+from disktest_core import operator_review
+from disktest_core import plan_model
+from disktest_core import runtime_errors
+from disktest_core import terminal_ui
+
 from test_probe import LinuxFixture
 from test_workflow import ModelProbe, ModelRunner
 
@@ -66,7 +75,7 @@ def evidence(status=0, diagnostics=()):
 def result(obj=None, status=None, stderr="", **flags):
     obj = evidence() if obj is None else copy.deepcopy(obj)
     code = obj.get("smartctl", {}).get("exit_status", 0) if status is None else status
-    return dc.CommandResult(["smartctl", "--json=o", "-x", PATH], code,
+    return models.CommandResult(["smartctl", "--json=o", "-x", PATH], code,
                             json.dumps(obj), stderr, **flags)
 
 
@@ -76,15 +85,15 @@ def synthetic_device(**changes):
                   protocol="ata", transport="sas", media="ssd", rpm=0,
                   logical=512, physical=4096, size=67108864, diskseq="7",
                   smart_type="sat", selftest_supported=True,
-                  health=dc.decode_health(evidence()))
+                  health=disk_health.decode_health(evidence()))
     values.update(changes)
-    return dc.Device(**values)
+    return models.Device(**values)
 
 
 class QueueRunner:
     """Run only queued fabricated smartctl replies; reject any other command."""
     def __init__(self, replies):
-        self.ui = dc.UI("never", io.StringIO())
+        self.ui = terminal_ui.UI("never", io.StringIO())
         self.simulated = True
         self.pass_fds = []
         self.replies = list(replies)
@@ -109,7 +118,7 @@ class OptionalSmartCauseTests(unittest.TestCase):
         for message in OPTIONAL_MESSAGES:
             with self.subTest(message=message):
                 obj = evidence(4, [message])
-                self.assertIn(message, dc.optional_smart_cause(obj, result(obj)))
+                self.assertIn(message, disk_health.optional_smart_cause(obj, result(obj)))
 
     def test_known_secondary_sct_messages_need_a_primary_cause(self):
         companions = ["Read SCT Temperature History failed",
@@ -117,26 +126,26 @@ class OptionalSmartCauseTests(unittest.TestCase):
         for lines, accepted in ((companions, False), ([CAUSE] + companions, True)):
             with self.subTest(lines=lines):
                 obj = evidence(4, lines)
-                self.assertEqual(bool(dc.optional_smart_cause(obj, result(obj))), accepted)
+                self.assertEqual(bool(disk_health.optional_smart_cause(obj, result(obj))), accepted)
 
     def test_status_four_is_required_and_health_failure_bits_never_clear(self):
         for code in (0, 1, 2, 5, 6, 8, 12, 20, 36, 68, 132, -2):
             with self.subTest(code=code):
                 obj = evidence(code, [CAUSE])
-                self.assertFalse(dc.optional_smart_cause(obj, result(obj)))
+                self.assertFalse(disk_health.optional_smart_cause(obj, result(obj)))
 
     def test_other_or_malformed_protocols_are_not_recoverable(self):
         for protocol in ("SCSI", "NVMe", "unknown", None, 0, [], {}):
             with self.subTest(protocol=protocol):
                 obj = evidence(4, [CAUSE])
                 obj["device"]["protocol"] = protocol
-                self.assertFalse(dc.optional_smart_cause(obj, result(obj)))
+                self.assertFalse(disk_health.optional_smart_cause(obj, result(obj)))
 
     def test_interrupted_timeout_and_truncated_reports_never_classify(self):
         for flag in ("interrupted", "timed_out", "truncated"):
             with self.subTest(flag=flag):
                 obj = evidence(4, [CAUSE])
-                self.assertFalse(dc.optional_smart_cause(obj, result(obj, **{flag: True})))
+                self.assertFalse(disk_health.optional_smart_cause(obj, result(obj, **{flag: True})))
 
     def test_unknown_checksum_and_mixed_transport_errors_never_classify(self):
         errors = [
@@ -158,7 +167,7 @@ class OptionalSmartCauseTests(unittest.TestCase):
                         obj["smartctl"]["messages"].append({"string": error, "severity": "error"})
                     else:
                         stderr = error
-                    self.assertFalse(dc.optional_smart_cause(obj, result(obj, stderr=stderr)))
+                    self.assertFalse(disk_health.optional_smart_cause(obj, result(obj, stderr=stderr)))
 
     def test_empty_generic_or_mandatory_failure_is_not_a_known_optional_cause(self):
         for message in ("", "Command failed", "SMART support is: Unavailable",
@@ -166,21 +175,21 @@ class OptionalSmartCauseTests(unittest.TestCase):
                         "Read SCT Status failed: unsupported", "Read SCT Temperature History failed"):
             with self.subTest(message=message):
                 obj = evidence(4, [message])
-                self.assertFalse(dc.optional_smart_cause(obj, result(obj)))
+                self.assertFalse(disk_health.optional_smart_cause(obj, result(obj)))
 
     def test_normal_counter_headings_are_not_diagnostics(self):
         obj = evidence(4, [CAUSE])
         obj["smartctl"]["output"] += ["  5 Reallocated_Sector_Ct 0", "199 UDMA_CRC_Error_Count 0",
                                       "SMART Extended Comprehensive Error Log Version: 1",
                                       "No Errors Logged", "No self-tests have been logged."]
-        self.assertTrue(dc.optional_smart_cause(obj, result(obj)))
+        self.assertTrue(disk_health.optional_smart_cause(obj, result(obj)))
 
 
 class SmartResponseValidationTests(unittest.TestCase):
     def test_valid_response_retains_native_evidence_but_drops_private_witness(self):
         obj = evidence()
         obj["_disktest_scsi_sense"] = {"trusted": True, "idle": True}
-        parsed = dc.smart_response(result(obj))
+        parsed = disk_health.smart_response(result(obj))
         self.assertEqual(parsed["smartctl"], obj["smartctl"])
         self.assertNotIn("_disktest_scsi_sense", parsed)
         self.assertIn("_disktest_scsi_sense", obj)
@@ -190,31 +199,31 @@ class SmartResponseValidationTests(unittest.TestCase):
             with self.subTest(code=code):
                 obj = evidence()
                 obj["smartctl"]["exit_status"] = code
-                with self.assertRaises(dc.CheckError):
-                    dc.smart_response(result(obj, status=0))
+                with self.assertRaises(runtime_errors.CheckError):
+                    disk_health.smart_response(result(obj, status=0))
 
     def test_native_output_metadata_must_have_its_declared_shape(self):
         for value in (None, "PASSED", {}, ["PASSED", None], ["PASSED", 1]):
             with self.subTest(value=value):
                 obj = evidence()
                 obj["smartctl"]["output"] = value
-                with self.assertRaises(dc.CheckError):
-                    dc.smart_response(result(obj))
+                with self.assertRaises(runtime_errors.CheckError):
+                    disk_health.smart_response(result(obj))
 
     def test_malformed_messages_cannot_hide_an_extra_diagnostic(self):
         for value in (None, "ERROR", {}, [None], [{"string": 4}], [{"severity": "error"}]):
             with self.subTest(value=value):
                 obj = evidence()
                 obj["smartctl"]["messages"] = value
-                with self.assertRaises(dc.CheckError):
-                    dc.smart_response(result(obj))
+                with self.assertRaises(runtime_errors.CheckError):
+                    disk_health.smart_response(result(obj))
 
     def test_truncated_duplicate_or_nonfinite_json_is_rejected(self):
-        with self.assertRaises(dc.CheckError):
-            dc.smart_response(result(evidence(), truncated=True))
+        with self.assertRaises(runtime_errors.CheckError):
+            disk_health.smart_response(result(evidence(), truncated=True))
         for text in ('{"smartctl":{},"smartctl":{}}', '{"temperature":NaN}', '[]', '{'):
-            with self.subTest(text=text), self.assertRaises(dc.CheckError):
-                dc.smart_response(dc.CommandResult(["smartctl"], 0, text))
+            with self.subTest(text=text), self.assertRaises(runtime_errors.CheckError):
+                disk_health.smart_response(models.CommandResult(["smartctl"], 0, text))
 
 
 class CoreSmartEvidenceTests(unittest.TestCase):
@@ -226,7 +235,7 @@ class CoreSmartEvidenceTests(unittest.TestCase):
                 if old_names:
                     current["ata_smart_error_log"]["summary"] = current["ata_smart_error_log"].pop("extended")
                     current["ata_smart_self_test_log"]["standard"] = current["ata_smart_self_test_log"].pop("extended")
-                self.assertEqual(dc.core_smart_evidence_error(original, current), "")
+                self.assertEqual(disk_health.core_smart_evidence_error(original, current), "")
 
     def test_identity_geometry_and_wwn_change_or_loss_keep_hold(self):
         changes = (("model_name", "OTHER MODEL"), ("serial_number", "OTHER SERIAL"),
@@ -241,7 +250,7 @@ class CoreSmartEvidenceTests(unittest.TestCase):
                         current.pop(key)
                     else:
                         current[key] = value
-                    self.assertTrue(dc.core_smart_evidence_error(evidence(4, [CAUSE]), current))
+                    self.assertTrue(disk_health.core_smart_evidence_error(evidence(4, [CAUSE]), current))
 
     def test_both_geometry_observations_must_be_exact_numeric_values(self):
         for side in ("original", "current"):
@@ -250,7 +259,7 @@ class CoreSmartEvidenceTests(unittest.TestCase):
                 with self.subTest(side=side, key=key):
                     original, current = evidence(4, [CAUSE]), evidence()
                     (original if side == "original" else current)[key] = value
-                    self.assertTrue(dc.core_smart_evidence_error(original, current))
+                    self.assertTrue(disk_health.core_smart_evidence_error(original, current))
 
     def test_unavailable_disabled_or_unknown_health_is_not_recovered(self):
         for section, key in (("smart_support", "available"), ("smart_support", "enabled"),
@@ -259,7 +268,7 @@ class CoreSmartEvidenceTests(unittest.TestCase):
                 with self.subTest(section=section, key=key, value=value):
                     current = evidence()
                     current[section][key] = value
-                    self.assertTrue(dc.core_smart_evidence_error(evidence(4, [CAUSE]), current))
+                    self.assertTrue(disk_health.core_smart_evidence_error(evidence(4, [CAUSE]), current))
 
     def test_missing_malformed_or_lost_attributes_keep_hold(self):
         for change in ("missing", "empty", "malformed", "lost", "invalid", "duplicate"):
@@ -277,14 +286,14 @@ class CoreSmartEvidenceTests(unittest.TestCase):
                     current["ata_smart_attributes"]["table"][0]["raw"]["value"] = False
                 else:
                     current["ata_smart_attributes"]["table"].append(copy.deepcopy(current["ata_smart_attributes"]["table"][0]))
-                self.assertTrue(dc.core_smart_evidence_error(original, current))
+                self.assertTrue(disk_health.core_smart_evidence_error(original, current))
 
     def test_new_error_counters_or_malformed_original_cannot_be_cleared(self):
         original, current = evidence(4, [CAUSE]), evidence()
         current["ata_smart_attributes"]["table"][0]["raw"]["value"] = 1
-        self.assertTrue(dc.core_smart_evidence_error(original, current))
+        self.assertTrue(disk_health.core_smart_evidence_error(original, current))
         original["ata_smart_attributes"]["table"][0]["raw"]["value"] = "0"
-        self.assertTrue(dc.core_smart_evidence_error(original, evidence()))
+        self.assertTrue(disk_health.core_smart_evidence_error(original, evidence()))
 
     def test_unknown_capability_or_test_activity_keep_hold(self):
         for change in ("capability", "state"):
@@ -294,7 +303,7 @@ class CoreSmartEvidenceTests(unittest.TestCase):
                     current["ata_smart_data"]["capabilities"].pop("self_tests_supported")
                 else:
                     current["ata_smart_data"].pop("self_test")
-                self.assertTrue(dc.core_smart_evidence_error(evidence(4, [CAUSE]), current))
+                self.assertTrue(disk_health.core_smart_evidence_error(evidence(4, [CAUSE]), current))
 
     def test_each_required_log_needs_explicit_revision_and_count(self):
         for name in ("ata_smart_error_log", "ata_smart_self_test_log"):
@@ -313,12 +322,12 @@ class CoreSmartEvidenceTests(unittest.TestCase):
                         current[name]["extended"]["count"] = 0.0
                     else:
                         current[name]["extended"].update(count=1, table=[])
-                    self.assertTrue(dc.core_smart_evidence_error(evidence(4, [CAUSE]), current))
+                    self.assertTrue(disk_health.core_smart_evidence_error(evidence(4, [CAUSE]), current))
 
     def test_reported_error_history_is_not_made_healthy_by_zero_process_status(self):
         current = evidence()
         current["ata_smart_error_log"]["extended"].update(count=1, table=[{"error_number": 1}])
-        self.assertTrue(dc.core_smart_evidence_error(evidence(4, [CAUSE]), current))
+        self.assertTrue(disk_health.core_smart_evidence_error(evidence(4, [CAUSE]), current))
 
     def test_existing_error_or_selftest_history_cannot_disappear_in_fallback(self):
         for name in ("ata_smart_error_log", "ata_smart_self_test_log"):
@@ -328,7 +337,7 @@ class CoreSmartEvidenceTests(unittest.TestCase):
                     "num": 1, "type": {"value": 2, "string": "Extended offline"},
                     "status": {"value": 0, "passed": True}, "lifetime_hours": 10,
                 }])
-                self.assertTrue(dc.core_smart_evidence_error(original, evidence()))
+                self.assertTrue(disk_health.core_smart_evidence_error(original, evidence()))
 
     def test_selftest_failure_record_is_not_healthy_even_with_zero_process_status(self):
         original, current = evidence(4, [CAUSE]), evidence()
@@ -337,12 +346,12 @@ class CoreSmartEvidenceTests(unittest.TestCase):
                  "lifetime_hours": 10}
         for obj in (original, current):
             obj["ata_smart_self_test_log"]["extended"].update(count=1, table=[copy.deepcopy(entry)])
-        self.assertTrue(dc.core_smart_evidence_error(original, current))
+        self.assertTrue(disk_health.core_smart_evidence_error(original, current))
 
     def test_original_rotational_media_conflict_is_not_erased_by_fallback(self):
         original = evidence(4, [CAUSE])
         original["rotation_rate"] = 7200
-        self.assertTrue(dc.core_smart_evidence_error(original, evidence()))
+        self.assertTrue(disk_health.core_smart_evidence_error(original, evidence()))
 
     def test_reported_oem_vendor_cannot_disappear_or_change_in_fallback(self):
         for vendor in ("HP", "DGC", "SUN"):
@@ -352,20 +361,20 @@ class CoreSmartEvidenceTests(unittest.TestCase):
                     original["vendor"] = vendor
                     if replacement is not None:
                         current["vendor"] = replacement
-                    self.assertTrue(dc.core_smart_evidence_error(original, current))
+                    self.assertTrue(disk_health.core_smart_evidence_error(original, current))
 
     def test_malformed_top_level_objects_return_a_hold_reason(self):
         for bad in (None, [], "PASSED", 0):
             with self.subTest(value=bad):
-                self.assertTrue(dc.core_smart_evidence_error(evidence(), bad))
-                self.assertTrue(dc.core_smart_evidence_error(bad, evidence()))
+                self.assertTrue(disk_health.core_smart_evidence_error(evidence(), bad))
+                self.assertTrue(disk_health.core_smart_evidence_error(bad, evidence()))
 
 
 class SmartProbeRecoveryTests(unittest.TestCase):
     def test_one_same_endpoint_read_only_alternative_retains_original_evidence(self):
         original = evidence(4, [CAUSE])
         runner = QueueRunner([result(original), result(evidence())])
-        probe = dc.Probe(runner)
+        probe = linux_discovery.Probe(runner)
         obj, issues = probe.smart(synthetic_device(smart_type="sat,12"))
         self.assertEqual(obj["smartctl"]["exit_status"], 0)
         self.assertNotIn("a command failed", issues)
@@ -383,7 +392,7 @@ class SmartProbeRecoveryTests(unittest.TestCase):
 
     def test_clean_extended_response_never_runs_an_alternative(self):
         runner = QueueRunner([result(evidence())])
-        probe = dc.Probe(runner)
+        probe = linux_discovery.Probe(runner)
         obj, issues = probe.smart(synthetic_device())
         self.assertEqual(len(runner.history), 1)
         self.assertFalse(issues)
@@ -394,7 +403,7 @@ class SmartProbeRecoveryTests(unittest.TestCase):
         for diagnostics in (["Read SMART Data failed: I/O error"], [CAUSE, "Input/output error"]):
             with self.subTest(diagnostics=diagnostics):
                 runner = QueueRunner([result(evidence(4, diagnostics))])
-                probe = dc.Probe(runner)
+                probe = linux_discovery.Probe(runner)
                 _obj, issues = probe.smart(synthetic_device())
                 self.assertEqual(len(runner.history), 1)
                 self.assertIn("a command failed", issues)
@@ -419,7 +428,7 @@ class SmartProbeRecoveryTests(unittest.TestCase):
                     core["smartctl"]["exit_status"] = 4
                 reply = result(core, status=0 if problem == "status-mismatch" else None, stderr=stderr, **flags)
                 runner = QueueRunner([result(evidence(4, [CAUSE])), reply])
-                probe = dc.Probe(runner)
+                probe = linux_discovery.Probe(runner)
                 obj, issues = probe.smart(synthetic_device())
                 self.assertEqual(len(runner.history), 2)
                 self.assertIn("a command failed", issues)
@@ -430,15 +439,15 @@ class SmartProbeRecoveryTests(unittest.TestCase):
         for flags in ({"interrupted": True}, {"timed_out": True}):
             with self.subTest(flags=flags):
                 runner = QueueRunner([result(evidence(4, [CAUSE])), result(evidence(), **flags)])
-                probe = dc.Probe(runner)
-                with self.assertRaises(dc.Cancelled):
+                probe = linux_discovery.Probe(runner)
+                with self.assertRaises(runtime_errors.Cancelled):
                     probe.smart(synthetic_device())
                 self.assertEqual(len(runner.history), 2)
                 self.assertFalse(probe.last_smart_limitations)
 
     def test_a_new_device_instance_does_not_inherit_recovery_state(self):
         runner = QueueRunner([result(evidence(4, [CAUSE])), result(evidence()), result(evidence())])
-        probe = dc.Probe(runner)
+        probe = linux_discovery.Probe(runner)
         probe.smart(synthetic_device())
         self.assertTrue(probe.last_smart_recovered)
         probe.smart(synthetic_device(diskseq="8"))
@@ -459,7 +468,7 @@ class SmartProbeRecoveryTests(unittest.TestCase):
             self.assertTrue(dev.identity_notes)
             self.assertFalse(dev.telemetry_limitations)
             self.assertTrue(dev.recovered_diagnostics)
-            policy = dc.derive_policy(dev, dc.Config())
+            policy = plan_model.derive_policy(dev, models.Config())
             self.assertEqual(policy.profile, "ssd")
             self.assertFalse(any("SMART" in limitation for limitation in policy.limitations))
 
@@ -468,7 +477,7 @@ class OptionalSmartApprovalTests(unittest.TestCase):
     def make_execution(self, accepted, initial_gap=True):
         gap = "Optional extended SMART report unavailable: " + CAUSE
         dev = synthetic_device(telemetry_limitations=[gap] if initial_gap else [])
-        cfg = dc.Config(profile="read", job_check="yes", audited=True,
+        cfg = models.Config(profile="read", job_check="yes", audited=True,
                         accept_optional_smart_gap=accepted, self_test="none")
         runner = ModelRunner(dev)
         probe = ModelProbe(dev, runner)
@@ -477,12 +486,12 @@ class OptionalSmartApprovalTests(unittest.TestCase):
         probe.last_smart_limitations = [gap] if initial_gap else []
         probe.last_smart_recovered = []
         probe.revalidate = mock.Mock(return_value=dev)
-        ex = dc.Execution(dev, cfg, runner, probe)
+        ex = execution_flow.Execution(dev, cfg, runner, probe)
         ex.target = mock.Mock(return_value="/SYNTHETIC-VERIFIED-TARGET")
         return ex, runner, probe, gap
 
     def test_gap_acceptance_defaults_false(self):
-        self.assertFalse(dc.Config().accept_optional_smart_gap)
+        self.assertFalse(models.Config().accept_optional_smart_gap)
 
     def test_optional_gap_does_not_block_safe_read_only_target_use(self):
         # 0.8: a recorded optional report gap does not veto independent reads.
@@ -495,7 +504,7 @@ class OptionalSmartApprovalTests(unittest.TestCase):
         self.assertIn(gap, ex.outcome.limitations)
         self.assertFalse(ex.config.accept_optional_smart_gap)
         # Retain the baseline SMART command, without starting any workload.
-        self.assertEqual(runner.history, [dc.smart_command(ex.device)])
+        self.assertEqual(runner.history, [command_builders.smart_command(ex.device)])
         self.assertTrue(ex.conclude().startswith("HOLD"))
 
     def test_explicit_acceptance_keeps_the_limitation_and_all_other_gates(self):
@@ -504,7 +513,7 @@ class OptionalSmartApprovalTests(unittest.TestCase):
         probe.revalidate.assert_called()
         ex.target.assert_called_once()
         self.assertIn(gap, ex.outcome.limitations)
-        self.assertEqual(runner.history, [dc.smart_command(ex.device)])
+        self.assertEqual(runner.history, [command_builders.smart_command(ex.device)])
 
     def test_fresh_gap_on_read_only_step_is_recorded_without_suppressing_reads(self):
         ex, runner, probe, gap = self.make_execution(False, initial_gap=False)
@@ -518,14 +527,14 @@ class OptionalSmartApprovalTests(unittest.TestCase):
     def test_fresh_gap_cannot_broaden_existing_mutation_permission(self):
         ex, runner, probe, gap = self.make_execution(False, initial_gap=False)
         probe.revalidate.return_value = dataclasses.replace(ex.device, telemetry_limitations=[gap])
-        ex.active_step = dc.Step("zero", "Full write", mutation=True, effect="payload")
-        with self.assertRaises(dc.CheckError):
+        ex.active_step = models.Step("zero", "Full write", mutation=True, effect="payload")
+        with self.assertRaises(runtime_errors.CheckError):
             ex.gate()
         self.assertFalse(runner.history)
 
     def test_plan_explains_limited_conclusion_before_approval(self):
         ex, _runner, _probe, gap = self.make_execution(False)
-        dc.print_plan(ex.device, ex.config, ex.policy, ex.plan, ex.ui)
+        operator_review.print_plan(ex.device, ex.config, ex.policy, ex.plan, ex.ui)
         shown = " ".join(ex.ui.stream.getvalue().split())
         self.assertIn(" ".join(gap.split()), shown)
         self.assertIn("Required telemetry gaps prevent PASS", shown)

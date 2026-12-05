@@ -302,6 +302,47 @@ class Config:
     _exception_activation: Dict[str, Any] = field(default_factory=dict, repr=False)
 
 
+class FrozenSettingsMap(dict):
+    """An immutable dict-shaped snapshot for existing pure validation consumers."""
+    def _immutable(self, *args, **kwargs):
+        raise TypeError("Effective operation settings are immutable")
+
+    __setitem__ = __delitem__ = clear = pop = popitem = setdefault = update = _immutable
+    __ior__ = _immutable
+
+    def __deepcopy__(self, memo):
+        return self
+
+
+def _freeze_settings_value(value):
+    if isinstance(value, dict):
+        return FrozenSettingsMap({key: _freeze_settings_value(item) for key, item in value.items()})
+    if isinstance(value, (list, tuple)):
+        return tuple(_freeze_settings_value(item) for item in value)
+    if isinstance(value, (set, frozenset)):
+        return frozenset(_freeze_settings_value(item) for item in value)
+    return copy.deepcopy(value)
+
+
+@dataclass
+class EffectiveOperationSettings(Config):
+    """Detached immutable compatibility view for one evaluated operation.
+
+    Only declared input/snapshot fields are copied. Live resources and dynamic
+    coordinator attributes stay with the session. Existing independent approval
+    validators may read frozen authority bindings; this view cannot alter them.
+    """
+    def __post_init__(self):
+        for item in dataclasses.fields(self):
+            object.__setattr__(self, item.name, _freeze_settings_value(getattr(self, item.name)))
+        object.__setattr__(self, "_sealed", True)
+
+    def __setattr__(self, name, value):
+        if getattr(self, "_sealed", False):
+            raise dataclasses.FrozenInstanceError("Effective operation settings are immutable")
+        object.__setattr__(self, name, value)
+
+
 @dataclass(frozen=True)
 class TargetContext:
     """Immutable attribution snapshot; observing it does not grant authority."""
@@ -2236,6 +2277,28 @@ RECOVERY_BOOLEAN_SETTINGS = ("step", "full_read_required", "full_compare", "disc
 RECOVERY_085_SETTINGS = frozenset(("self_test", "sample_bytes", "scratch_bytes", "read_engine", "read_depth",
     "timeout", "selftest_timeout", "poll_seconds", "heartbeat", "watch_seconds", "stall_seconds",
     "cooldown_seconds", "max_temperature", "recovery", "retries", "audit_output", "log_level", "progress", "color"))
+RECOVERY_VERSION_SEMANTICS = {
+    "0.8.5": "settings-085",
+    "0.9.0-rc.1": "settings-rc1-rc2",
+    "0.9.0-rc.2": "settings-rc1-rc2",
+    "0.9.0-rc.3": "settings-rc3",
+}
+# Explicit reviewed reader/source pairs. Unknown versions are not assumed
+# compatible merely because a release string has the same prefix or shape.
+RECOVERY_COMPATIBILITY = {
+    "0.8.5": frozenset(("0.8.5",)),
+    "0.9.0-rc.1": frozenset(("0.8.5", "0.9.0-rc.1")),
+    "0.9.0-rc.2": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2")),
+    "0.9.0-rc.3": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3")),
+}
+
+
+def recovery_settings_semantics(program_version, reader_version=None):
+    reader_version = VERSION if reader_version is None else reader_version
+    if program_version not in RECOVERY_COMPATIBILITY.get(reader_version, ()):
+        raise CheckError("Recovery settings from DiskTest %s are not supported by %s; keep the old evidence and select settings afresh" %
+                         (safe_text(str(program_version)), reader_version))
+    return RECOVERY_VERSION_SEMANTICS[program_version]
 
 
 def recovery_identity(device):
@@ -2267,17 +2330,12 @@ def recovery_settings(config):
 
 def _validated_recovery_settings(settings, program_version=None):
     program_version = VERSION if program_version is None else program_version
-    # RC1 and RC2 have the same reviewed settings schema and retry semantics.
-    # This exception is deliberately tied to RC2, not all future candidates.
-    rc1_to_rc2 = program_version == "0.9.0-rc.1" and VERSION == "0.9.0-rc.2"
-    if program_version not in (VERSION, "0.8.5") and not rc1_to_rc2:
-        raise CheckError("Recovery settings from DiskTest %s are not supported by %s; keep the old evidence and select settings afresh" %
-                         (safe_text(str(program_version)), VERSION))
+    semantics = recovery_settings_semantics(program_version)
     if not isinstance(settings, dict) or set(settings) != {"values", "step_overrides", "step_parameters"}:
         raise CheckError("Recovery settings have an unsupported shape")
     values, overrides, parameters = (settings[name] for name in
                                      ("values", "step_overrides", "step_parameters"))
-    legacy = program_version == "0.8.5" and program_version != VERSION
+    legacy = semantics == "settings-085" and program_version != VERSION
     allowed = (set(RECOVERY_085_SETTINGS) if legacy else set(SETTING_BY_NAME)) | set(RECOVERY_BOOLEAN_SETTINGS)
     if not isinstance(values, dict) or set(values) != allowed:
         raise CheckError("Recovery contains missing, unknown or authority settings")
@@ -11124,14 +11182,16 @@ def validate_parameter_canonical(name, value):
 
 
 def step_config(config, key):
-    """An operation-local immutable preference view; no permission changes."""
+    """Resolve one operation into detached immutable settings and snapshots."""
     values = {}
     if key in ("prepare", "front", "filesystem", "teardown"):
         prepare = config.step_parameters.get("prepare", {})
         if "scratch_bytes" in prepare:
             values["scratch_bytes"] = prepare["scratch_bytes"]
     values.update(config.step_parameters.get(key, {}))
-    return dataclasses.replace(config, **values) if values else config
+    fields = {item.name: getattr(config, item.name) for item in dataclasses.fields(Config)}
+    fields.update(values)
+    return EffectiveOperationSettings(**fields)
 
 
 def parse_step_selection(value):
@@ -15089,12 +15149,13 @@ def offer_session_recovery(config, device, runner, ui, explicit_path=""):
     if record["summary"]["message"]:
         ui.field("Earlier stop", record["summary"]["message"][:240])
     ui.text("Reuse its settings, then review and approve a fresh procedure. Completed stages are not carried over.")
-    if record["program_version"] == "0.8.5" and VERSION != "0.8.5":
+    recovered_semantics = recovery_settings_semantics(record["program_version"])
+    if recovered_semantics == "settings-085" and record["program_version"] != VERSION:
         ui.text("0.8.5 settings migration: existing values are preserved; new input mode defaults to Auto. "
                 "Retries remain additional attempts (0–5); every optional recovery route now shares the "
                 "current min(16, 8 × retries) allowance and Auto/Ask/Stop rules.")
-    elif record["program_version"] == "0.9.0-rc.1" and VERSION == "0.9.0-rc.2":
-        ui.text("0.9.0 RC 1 settings migration: selections and retry limits are preserved. "
+    elif record["program_version"] != VERSION:
+        ui.text("DiskTest " + record["program_version"] + " settings migration: selections and retry limits are preserved. "
                 "Approval, coverage and recovery usage start fresh; no earlier authority is restored.")
     unclosed_mutation = record["status"] == "running" and record["stage"] in MUTATING_OPERATIONS
     if record["summary"]["mutation_attempted"] or record["summary"]["partial_io_unknown"] or unclosed_mutation:

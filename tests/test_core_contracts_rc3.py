@@ -2,6 +2,7 @@
 import argparse
 import dataclasses
 import unittest
+from unittest import mock
 
 from test_foundation import dc
 from test_plan_07 import fixture
@@ -66,6 +67,67 @@ class CanonicalSettingsRC3Tests(unittest.TestCase):
         selected = {step.key for step in dc.build_plan(device, dc.Config(brand="HPE"))}
         self.assertIn("read", selected)
         self.assertNotIn("zero", selected)
+
+
+class SettingsOwnershipRC3Tests(unittest.TestCase):
+    def make_config(self, overrides=False):
+        return dc.Config(tool_snapshot={"fio": True}, command_backends={"read": "fio"},
+            tool_features={"fio": {"engines": ["psync", "libaio"]}},
+            policy_data={"rules": [{"effect": "restrict"}]},
+            exceptions=[{"code": "fixture", "evidence": ["original"]}],
+            _exception_activation={"binding": {"state": "original"}},
+            step_parameters={"prepare": {"scratch_bytes": 64 * dc.MIB},
+                             "read": {"timeout": 12}} if overrides else {})
+
+    def test_no_override_and_override_views_are_detached_and_immutable(self):
+        for overrides in (False, True):
+            config = self.make_config(overrides)
+            view = dc.step_config(config, "read")
+            with self.subTest(overrides=overrides):
+                self.assertIsNot(config, view)
+                with self.assertRaises(dataclasses.FrozenInstanceError):
+                    view.allow_destructive = True
+                for mutation in (lambda: view.command_backends.update(read="dd"),
+                                 lambda: view.tool_features["fio"].update(engines=[]),
+                                 lambda: view._exception_activation["binding"].update(state="changed"),
+                                 lambda: view.policy_data["rules"][0].update(effect="allow")):
+                    with self.assertRaises(TypeError):
+                        mutation()
+                with self.assertRaises(AttributeError):
+                    view.exceptions.append({"code": "forged"})
+                config.tool_features["fio"]["engines"].append("NEW")
+                config._exception_activation["binding"]["state"] = "new-parent-state"
+                self.assertEqual(view.tool_features["fio"]["engines"], ("psync", "libaio"))
+                self.assertEqual(view._exception_activation["binding"]["state"], "original")
+                self.assertEqual(view.timeout, 12 if overrides else 0)
+
+    def test_effective_scratch_inheritance_and_nested_replacement_are_valid(self):
+        config = self.make_config(True)
+        for key in ("prepare", "front", "filesystem", "teardown"):
+            view = dc.step_config(config, key)
+            self.assertEqual(view.scratch_bytes, 64 * dc.MIB)
+            dc.validate_config(view)
+            replaced = dataclasses.replace(view, profile="inventory")
+            self.assertEqual(replaced.profile, "inventory")
+            with self.assertRaises(TypeError):
+                replaced.step_parameters["prepare"].clear()
+        self.assertEqual(config.scratch_bytes, dc.GIB)
+
+    def test_declared_recovery_versions_preserve_values_without_granting_authority(self):
+        record = dc.recovery_settings(dc.Config(retries=0, recovery="stop"))
+        for source in ("0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3"):
+            with self.subTest(source=source), mock.patch.object(dc, "VERSION", "0.9.0-rc.3"):
+                values, overrides, parameters = dc._validated_recovery_settings(record, source)
+                self.assertEqual((values["retries"], values["recovery"]), (0, "stop"))
+                self.assertNotIn("allow_destructive", values)
+                self.assertNotIn("approved_plan_digest", values)
+                self.assertEqual(overrides, {})
+                self.assertEqual(parameters, {})
+        for source in ("0.9.0-rc.0", "0.9.0-rc.4", "0.9.0", "0.9.0-rc.2-custom"):
+            with self.subTest(source=source), mock.patch.object(dc, "VERSION", "0.9.0-rc.3"), self.assertRaises(dc.CheckError):
+                dc._validated_recovery_settings(record, source)
+        with mock.patch.object(dc, "VERSION", "0.9.0-rc.2"), self.assertRaises(dc.CheckError):
+            dc._validated_recovery_settings(record, "0.9.0-rc.3")
 
 
 if __name__ == "__main__":

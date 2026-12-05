@@ -312,7 +312,9 @@ class RC1SettingsMigrationTests(unittest.TestCase):
             with self.subTest(change=change), mock.patch.object(dc, "VERSION", "0.9.0-rc.2"), \
                     self.assertRaisesRegex(dc.CheckError, "missing, unknown or authority"):
                 dc.parse_recovery_record(encode_record(record), self.device, now=120)
-        with mock.patch.object(dc, "VERSION", "0.9.0-rc.3"), self.assertRaisesRegex(dc.CheckError, "not supported"):
+        # RC3 now has an explicit reviewed migration contract. An unknown next
+        # reader still cannot inherit compatibility from its version spelling.
+        with mock.patch.object(dc, "VERSION", "0.9.0-rc.4"), self.assertRaisesRegex(dc.CheckError, "not supported"):
             dc.parse_recovery_record(encode_record(self.record), self.device, now=120)
 
 

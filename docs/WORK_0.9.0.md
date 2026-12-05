@@ -2,6 +2,14 @@
 
 Updated 5 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## Active RC3 implementation — 5 December 2026
+
+The owner has authorized the full RC3 implementation and prerelease. Continue from
+[the implementation checkpoint](0.9.0/rc3/IMPLEMENTATION-WORK.md), which records
+current contracts, parallel ownership and pending exact-source gates. Amendment 02
+remains the product specification; its original planning-only status is historical.
+No RC3 release or software qualification is claimed by this opening checkpoint.
+
 ## Active RC3 amendment 02 — 5 December 2026
 
 The latest direction changes the earlier follow-up: Linux-only through 0.9/1.0;

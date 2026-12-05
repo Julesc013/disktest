@@ -257,7 +257,7 @@ class NativeAsyncRuntime090Tests(unittest.TestCase):
             target.write_bytes(bytes(512 * 1024))
             locks = root / 'locks'
             source = ('import importlib.util,sys,os,io,json,time\n'
-                'spec=importlib.util.spec_from_file_location("owned_fixture",%r)\n' % str(ROOT / 'disktest.py') +
+                'spec=importlib.util.spec_from_file_location("owned_fixture",%r)\n' % str(ROOT / 'disktest_core/engine.py') +
                 'd=importlib.util.module_from_spec(spec);sys.modules[spec.name]=d;spec.loader.exec_module(d)\n'
                 'lock=d.Ownership("native-controller-loss",%r,require_root=False);lock.acquire()\n' % str(locks) +
                 'fd=os.open(%r,os.O_RDONLY)\n' % str(target) +

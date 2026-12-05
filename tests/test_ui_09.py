@@ -29,7 +29,7 @@ class QuestionPTY:
         self.test, self.buffer, self.reaped = test, b'', False
         source = '\n'.join([
             'import importlib.util,sys,termios,json,signal',
-            'spec=importlib.util.spec_from_file_location("ui_fixture",%r)' % str(ROOT / 'disktest.py'),
+            'spec=importlib.util.spec_from_file_location("ui_fixture",%r)' % str(ROOT / 'disktest_core/engine.py'),
             'd=importlib.util.module_from_spec(spec);sys.modules[spec.name]=d;spec.loader.exec_module(d)',
             'before=termios.tcgetattr(0)',
             'ui=d.UI("never",input_mode=%r)' % mode,

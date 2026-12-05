@@ -10,9 +10,7 @@ def make_package(root):
     root = Path(root)
     package = root / "disktest_core"
     package.mkdir(parents=True)
-    entry = ROOT / "tools/source_entry.py.in"
-    if not entry.is_file():
-        entry = ROOT / "disktest.py"
+    entry = ROOT / "disktest.py"
     shutil.copyfile(entry, root / "disktest.py")
     for name in ("__init__.py", "bootstrap.py", "provenance.py"):
         shutil.copyfile(ROOT / "disktest_core" / name, package / name)

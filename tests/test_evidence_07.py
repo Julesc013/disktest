@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import disktest as d
+from disktest_core import engine as d
 
 
 def session(scenario="sata-hdd", runner_class=d.SimRunner, **options):

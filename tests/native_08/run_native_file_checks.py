@@ -30,10 +30,11 @@ ROOT = options.tool_root.resolve() if options.tool_root else None
 OUTPUT = options.output_dir.resolve()
 OUTPUT.mkdir(parents=True, exist_ok=True)
 PROJECT = BASE.parent.parent
+sys.path.insert(0, str(PROJECT))
 sys.path.insert(0, str(PROJECT / "tools"))
 from source_metadata import runtime_binding
 RUNTIME_BINDING = runtime_binding(PROJECT)
-spec = importlib.util.spec_from_file_location("disktest", str(PROJECT / "disktest.py"))
+spec = importlib.util.spec_from_file_location("disktest", str(PROJECT / "disktest_core/engine.py"))
 disk = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = disk
 spec.loader.exec_module(disk)

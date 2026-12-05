@@ -21,7 +21,7 @@ from unittest import mock
 from runner_fixtures import fixture_runner
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = importlib.util.spec_from_file_location("disktest", str(ROOT / "disktest.py"))
+SPEC = importlib.util.spec_from_file_location("disktest", str(ROOT / "disktest_core/engine.py"))
 dc = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = dc
 SPEC.loader.exec_module(dc)
@@ -289,7 +289,7 @@ class OwnershipTests(unittest.TestCase):
 
     def test_sigkill_of_parent_does_not_release_surviving_child_lock(self):
         code = (
-            "import os,signal,subprocess,sys; sys.path.insert(0,sys.argv[1]); import disktest; "
+            "import os,signal,subprocess,sys; sys.path.insert(0,sys.argv[1]); from disktest_core import engine as disktest; "
             "o=disktest.Ownership('physical:WWN-A',sys.argv[2],require_root=False); f=o.acquire(); "
             "p=subprocess.Popen([sys.executable,'-c','import time; time.sleep(30)'],pass_fds=(f,),"
             "stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True); "

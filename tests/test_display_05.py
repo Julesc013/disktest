@@ -15,7 +15,7 @@ from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = importlib.util.spec_from_file_location("disktest_display_05", ROOT / "disktest.py")
+SPEC = importlib.util.spec_from_file_location("disktest_display_05", ROOT / "disktest_core/engine.py")
 dc = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = dc
 SPEC.loader.exec_module(dc)

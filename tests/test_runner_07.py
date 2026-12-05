@@ -23,7 +23,7 @@ from runner_fixtures import fixture_runner
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = importlib.util.spec_from_file_location('disktest_runner07', str(ROOT / 'disktest.py'))
+SPEC = importlib.util.spec_from_file_location('disktest_runner07', str(ROOT / 'disktest_core/engine.py'))
 dc = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = dc
 SPEC.loader.exec_module(dc)
@@ -89,7 +89,7 @@ class PtySession:
 
         code = "\n".join([
             'import sys,importlib.util,dataclasses,json,contextlib',
-            's=importlib.util.spec_from_file_location("fixture_disktest",%r)' % str(ROOT / 'disktest.py'),
+            's=importlib.util.spec_from_file_location("fixture_disktest",%r)' % str(ROOT / 'disktest_core/engine.py'),
             'd=importlib.util.module_from_spec(s);sys.modules[s.name]=d;s.loader.exec_module(d)',
             'r=d.Runner(d.UI(%r,output="native"),heartbeat=.2)' % color,
             'r.process_model=lambda argv: d.command_process_model(argv) if d.Path(argv[0]).name in d.NATIVE_PROCESS_MODELS else "same-session"',

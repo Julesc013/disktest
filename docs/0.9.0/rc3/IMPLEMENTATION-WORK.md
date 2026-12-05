@@ -85,3 +85,18 @@ probe methods and 40 existing admission methods passed, zero failures/errors/ski
 These are synthetic observations and logic checks, not physical qualification.
 Next: typed command requests and bounded inspect/plan/helper behavior, followed
 by integrated logging/bootstrap and the exact-source full matrix.
+
+## Typed request integration
+
+`disktest_core/requests.py` now owns a closed wizard/inspect/plan/run/doctor/catalog
+vocabulary and normalizes retained flag spellings into the same request. Run
+never inserts approval; inspect rejects workload/effect selectors and finishes
+after bounded discovery and target/log checks; plan returns before execution.
+Helper/device and contradictory workflow scopes reject before discovery.
+
+Ten independent request methods and ten existing startup methods passed on
+CPython 3.12.16 without failures/errors/skips. The initial inspect-output assertion
+was corrected to check the real rendered result and explicit no-workload statement;
+its mocked forbidden-dispatch witness remains. Core scalar/immutable-settings,
+linear parser/wrapper and checksum/batch-read commits are integrated. Full source
+qualification remains pending the logging and packaging changes.

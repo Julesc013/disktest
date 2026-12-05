@@ -39,6 +39,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from disktest_core.usage import UsageEvidence, UsageAssessment, LayoutSummary, assess_usage, summarize_layout
+from disktest_core.requests import CommandRequest, RequestError, normalize_request
 
 VERSION = "0.9.0-rc.2"
 MIB = 1024 ** 2
@@ -219,6 +220,7 @@ class Device:
 @dataclass
 class Config:
     device: str = ""
+    command: str = "wizard"
     # Executor scope is derived automatically for every public invocation.
     # Explicit narrower scopes remain internal for policy/engine regression tests.
     profile: str = "auto"
@@ -14905,7 +14907,7 @@ def parse_temperature_limit(value):
 
 
 def argument_parser():
-    parser = argparse.ArgumentParser(description="One automatic Linux disk-testing procedure with integrated workshop rules. Python 3.8+; optional independent evidence logging.", allow_abbrev=False,
+    parser = argparse.ArgumentParser(usage="%(prog)s [wizard|inspect|plan|run|doctor|catalog] [options] [device]", description="One automatic Linux disk-testing procedure with integrated workshop rules. Python 3.8+; optional independent evidence logging.", allow_abbrev=False,
                                      epilog="No arguments starts the audited wizard. Logging is opt-in; saved recovery restores settings for a fresh run, never prior test completion. --simulate uses no hardware commands.")
     parser.add_argument("device_ref", nargs="?", help="Exact /dev reference or kernel name, e.g. sda or nvme0n1; never guessed")
     parser.add_argument("--device", default="", help="Same as positional device; do not provide both")
@@ -15427,7 +15429,14 @@ def _run_main(argv=None, ui=None):
         option = argument.split("=", 1)[0]
         if option in removed:
             parser.exit(2, "disktest: " + removed[option] + "\nNo device was accessed.\n")
+    try:
+        request = normalize_request(arguments)
+    except RequestError as exc:
+        parser.error(str(exc))
+    arguments = list(request.arguments)
     args = parser.parse_args(arguments)
+    if request.helper and args.device_ref:
+        parser.error("Device-free helpers do not accept a target reference")
     if args.doctor or args.doctor_json:
         return doctor_report(ui or UI(), machine=args.doctor_json)
     if args.list_steps:
@@ -15442,6 +15451,7 @@ def _run_main(argv=None, ui=None):
     if args.device_ref and args.device:
         parser.error("Use either the positional device or --device, not both")
     values = vars(args).copy()
+    values["command"] = request.verb
     values["device"] = values.pop("device_ref") or values["device"]
     values.pop("list_scenarios")
     values.pop("doctor")
@@ -15477,7 +15487,7 @@ def _run_main(argv=None, ui=None):
                 "Correct the preferences file or omit --preferences-file, then run DiskTest again. No device command was issued.",
                 verdict="PREFERENCES HOLD", role="danger")
             return 2
-    config.interactive = config.interactive or bool(recover_path) or config.advanced or not arguments or (not config.device and not config.simulate) or (sys.stdin.isatty() and not config.yes and not config.plan_only)
+    config.interactive = config.interactive or request.verb == "wizard" or bool(recover_path) or config.advanced or not arguments or (not config.device and not config.simulate) or (sys.stdin.isatty() and not config.yes and not config.plan_only)
     if recover_path:
         config.yes = False  # Explicit recovery always reaches fresh Start review.
     if ui is None:
@@ -15550,6 +15560,14 @@ def _run_main(argv=None, ui=None):
                         ui.text("Verified core evidence from this completed read-only query:")
                         ui.command(source, label="Completed query (captured evidence)")
                 expect_identity(device, config)
+                if config.command == "inspect":
+                    configure_logging(config, device, ui, runner, diagnostic=True)
+                    usage, layout = target_facts(device)
+                    ui.result("Inspection complete",
+                              "Bounded identity, health, current-use and layout observations were collected. No qualification workload was started.",
+                              "Review the observations with plan; an active procedure needs a fresh evaluated plan and deliberate approval.",
+                              verdict="INSPECTED / NOT QUALIFIED")
+                    return 0
                 # Every discovered target reaches a reviewable scoped plan.
                 # Actual hazards still prohibit dependent operations at their gates.
                 if config.interactive:

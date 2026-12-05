@@ -52,7 +52,7 @@ jobs:
         run: python -B tests/native_08/run_native_file_checks.py --output-dir evidence/native
       - name: Profile software workflows against the immutable previous release
         if: matrix.python == '3.12'
-        run: python -B tools/profile_release083.py --output evidence/performance.json --baseline-ref v0.8.5 --repeats 5
+        run: python -B tools/profile_release083.py --output evidence/performance.json --baseline-ref v0.9.0-rc.2 --repeats 10 --apply-gates
       - name: Verify reproducible historical source archives
         if: matrix.python == '3.12'
         run: python -B tools/build_historical.py --all --output-dir "$RUNNER_TEMP/disktest-history"

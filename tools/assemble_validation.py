@@ -217,7 +217,7 @@ def assemble(root, evidence_root, versions, archive_path, commit, workflow_url):
     receipt["native_regular_files"] = native
     from profile_release083 import verify_report
     performance = read_json(evidence_root / "validation-3.12/performance.json")
-    verify_report(root, performance)
+    verify_report(root, performance, require_applied=True)
     require(performance.get("interpreter", {}).get("version", "").startswith("3.12."),
             "Software profile interpreter does not match the required CI job")
     receipt["software_performance"] = performance

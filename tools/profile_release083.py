@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Measure fresh synthetic CLI processes against immutable 0.8.5 source.
+"""Measure fresh synthetic CLI processes against an immutable published source.
 
 Linux only. Every measured DiskTest invocation contains --simulate. This tool
-does not accept a target, run --doctor, measure storage throughput or assert a
-performance threshold. Temporary source/output copies are removed on exit.
+does not accept a target, run --doctor or measure storage throughput. Optional
+explicit gates enforce declared software wall/RSS budgets. Temporary copies are removed.
 """
 import argparse
 import ast
@@ -29,6 +29,16 @@ from source_metadata import metadata_sources, runtime_files, runtime_binding, ve
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE_COMMIT = "bb5dda89f516231fb27edff3dd56f7c3e63a52c2"
 BASELINE_SHA256 = "61a7d7aa81a37c7b22acb08caec9528f7530038594e5dc3457b4ea46d7151109"
+REFERENCE_BASELINES = {
+    "0.8.5": (BASELINE_COMMIT, BASELINE_SHA256),
+    "0.9.0-rc.2": ("78ca6ece36e40464babc7e9bd76958fb7a380866",
+        "13d0681c807627d29d5c6b451ff1ba04b4b43f02c069164e7301db27922b4feb"),
+}
+GATE_RULES = {
+    "wall_seconds": {"relative_increase": 0.15, "absolute_increase": 0.025},
+    "peak_rss_kib": {"relative_increase": 0.10, "absolute_increase": 8192},
+}
+MIN_GATE_REPEATS = 10
 CAPTURE_LIMIT = 2 * 1024 * 1024
 CASES = (
     {"id": "hdd-default", "scenario": "sata-hdd", "exit": 0,
@@ -89,17 +99,18 @@ def baseline_source(root, reference):
         source = subprocess.check_output(["git", "show", commit + ":disktest.py"],
             cwd=str(root), stderr=subprocess.PIPE, timeout=10)
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError) as exc:
-        raise ProfileError("Cannot read baseline from local Git. Fetch the published v0.8.5 tag first: "
-                           "git fetch origin refs/tags/v0.8.5:refs/tags/v0.8.5") from exc
-    if literal_version(source) != "0.8.5":
-        raise ProfileError("The comparison baseline must actually declare VERSION 0.8.5")
-    if commit != BASELINE_COMMIT or digest(source) != BASELINE_SHA256:
-        raise ProfileError("The comparison baseline must match the reviewed immutable 0.8.5 commit and runtime bytes")
+        raise ProfileError("Cannot read baseline from local Git. Fetch the selected published tag first; RC3 uses "
+                           "git fetch origin refs/tags/v0.9.0-rc.2:refs/tags/v0.9.0-rc.2") from exc
+    version = literal_version(source)
+    if version not in REFERENCE_BASELINES:
+        raise ProfileError("The comparison baseline must declare an approved published version: 0.8.5 or 0.9.0-rc.2")
+    if (commit, digest(source)) != REFERENCE_BASELINES[version]:
+        raise ProfileError("The comparison baseline must match its reviewed immutable commit and runtime bytes")
     return commit, source
 
 
 def command_for(script, case):
-    argv = [sys.executable, "-I", "-B", str(script), "--simulate", case["scenario"],
+    argv = [sys.executable, "-I", "-B", "-S", str(script), "--simulate", case["scenario"],
             "--yes", "--job-checked", "--allow-destructive", "--no-log",
             "--accept-optional-smart-gap", "--output", "normal", "--color", "never", "--progress", "plain"]
     if case["plan_only"]:
@@ -264,15 +275,42 @@ def summarize(samples):
     return result
 
 
-def verify_report(root, report):
+def evaluate_performance_gates(rows, repeats, applied):
+    """Recompute gates from measurements; no retry/discard or mutable thresholds."""
+    if type(applied) is not bool:
+        raise ProfileError("Gate application must be an explicit Boolean")
+    result = {"schema": 1, "contract": "rc3-p04-v1", "applied": applied,
+              "status": "not-configured", "minimum_repeats": MIN_GATE_REPEATS,
+              "rules": {metric: dict(limits) for metric, limits in GATE_RULES.items()}, "failures": [],
+              "noise_policy": "One retained alternating paired run; no automatic rerun or discarded sample"}
+    if not applied:
+        return result
+    if type(repeats) is not int or repeats < MIN_GATE_REPEATS:
+        result["status"] = "unavailable"
+        result["reason"] = "At least ten measured samples per source and case are required"
+        return result
+    for row in rows:
+        for metric, limits in GATE_RULES.items():
+            old = row["summary"]["baseline"][metric]["median"]
+            new = row["summary"]["current"][metric]["median"]
+            if (new - old > limits["absolute_increase"] and
+                    new > old * (1 + limits["relative_increase"])):
+                result["failures"].append({"case": row["id"], "metric": metric,
+                    "baseline_median": old, "current_median": new,
+                    "difference": new - old, "ratio": new / old if old else None})
+    result["status"] = "failed" if result["failures"] else "passed"
+    return result
+
+
+def verify_report(root, report, require_applied=False):
     """Reject stale or contradictory measurements before release aggregation."""
     root = Path(root).resolve()
     def require(condition, message):
         if not condition:
             raise ProfileError(message)
-    require(isinstance(report, dict) and report.get("schema_version") == 1 and
+    require(isinstance(report, dict) and report.get("schema_version") == 2 and
             report.get("report_type") == "synthetic_process_performance" and report.get("status") == "passed",
-            "Expected a passed schema-1 performance receipt")
+            "Expected a passed schema-2 performance receipt")
     current = (root / "disktest.py").read_bytes()
     require(report.get("version") == literal_version(metadata_sources(root / "disktest.py")[0].read_bytes()),
             "Performance receipt version differs from the runtime")
@@ -281,12 +319,14 @@ def verify_report(root, report):
     require(report.get("harness_sha256") == digest(Path(__file__).read_bytes()), "Profiler changed since execution")
     require(all(report.get(key) is True for key in ("source_unchanged", "harness_unchanged", "temporary_source_copies_unchanged")),
             "Profile inputs were not unchanged")
-    require(all(report.get(key) is False for key in ("performance_gate_applied", "physical_qualification_performed",
-                "native_disk_commands_run", "hardware_throughput_measured")), "Profile claims unsupported physical/performance scope")
+    require(all(report.get(key) is False for key in ("physical_qualification_performed",
+                "native_disk_commands_run", "hardware_throughput_measured")), "Profile claims unsupported physical scope")
+    require(type(report.get("performance_gate_applied")) is bool, "Performance gate application is not explicit")
+    require(not require_applied or report["performance_gate_applied"], "Release requires applied performance gates")
     base = report.get("baseline", {})
     require(isinstance(base, dict) and isinstance(base.get("requested_ref"), str), "Baseline reference is missing")
     commit, source = baseline_source(root, base["requested_ref"])
-    require(base.get("version") == "0.8.5" and base.get("commit") == commit and
+    require(base.get("version") == literal_version(source) and base.get("commit") == commit and
             base.get("source_sha256") == digest(source), "Baseline source/commit does not match Git")
     measurement = report.get("measurement", {})
     count = measurement.get("repeats_per_source_and_case")
@@ -300,7 +340,7 @@ def verify_report(root, report):
     for row, expected in zip(rows, CASES):
         require(isinstance(row, dict) and row.get("id") == expected["id"] and
                 row.get("synthetic_scenario") == expected["scenario"] and
-                row.get("arguments") == command_for(Path("disktest.py"), expected)[4:] and
+                row.get("arguments") == command_for(Path("disktest.py"), expected)[5:] and
                 row.get("expected_exit") == expected["exit"] and row.get("expected_text") == list(expected["required"]),
                 "Performance case arguments/expectation changed")
         expected_checks = set(validate_output(expected, {"actual_exit": expected["exit"],
@@ -336,16 +376,22 @@ def verify_report(root, report):
             old, new = (row["summary"][label][metric]["median"] for label in ("baseline", "current"))
             require(row.get("comparison", {}).get(metric) == {"median_difference": new - old,
                 "current_to_baseline_median_ratio": new / old if old else None}, "Comparison does not match measured samples")
+    gates = evaluate_performance_gates(rows, count, report["performance_gate_applied"])
+    require(report.get("performance_gates") == gates, "Performance gate result differs from measured samples and fixed rules")
+    require(gates["status"] == ("passed" if report["performance_gate_applied"] else "not-configured"),
+            "Performance budget is failed or unavailable")
     return {"status": "passed", "case_count": len(rows), "measured_processes": len(rows) * count * 2,
             "source_sha256": report["source_sha256"], "baseline_commit": commit}
 
 
-def profile(root, reference="v0.8.5", repeats=5, timeout=30):
+def profile(root, reference="v0.9.0-rc.2", repeats=10, timeout=30, apply_gates=False):
     root = Path(root).resolve()
     if type(repeats) is not int or not 1 <= repeats <= 15:
         raise ProfileError("Repeat count must be an integer from 1 through 15")
     if type(timeout) not in (int, float) or not math.isfinite(timeout) or not 1 <= timeout <= 120:
         raise ProfileError("Per-process timeout must be from 1 through 120 seconds")
+    if apply_gates and repeats < MIN_GATE_REPEATS:
+        raise ProfileError("Applied performance gates require at least ten repetitions")
     current = (root / "disktest.py").read_bytes()
     version = literal_version(metadata_sources(root / "disktest.py")[0].read_bytes())
     runtime_before = runtime_binding(root)
@@ -396,7 +442,7 @@ def profile(root, reference="v0.8.5", repeats=5, timeout=30):
             # Actual commands refer to removed temporary paths. Preserve portable
             # source roles plus their exact hashes instead of stale path names.
             rows.append({"id": case["id"], "synthetic_scenario": case["scenario"],
-                "arguments": command_for(Path("disktest.py"), case)[4:],
+                "arguments": command_for(Path("disktest.py"), case)[5:],
                 "expected_exit": case["exit"], "expected_text": list(case["required"]),
                 "warmups": warmups, "samples": samples, "summary": summary, "comparison": comparison})
         copies_unchanged = (digest(paths["baseline"].read_bytes()) == digest(baseline)
@@ -406,17 +452,19 @@ def profile(root, reference="v0.8.5", repeats=5, timeout=30):
     harness_unchanged = digest(harness_path.read_bytes()) == harness_hash
     success = source_unchanged and harness_unchanged and copies_unchanged and all(
         sample["status"] == "passed" for row in rows for values in row["samples"].values() for sample in values)
-    return {"schema_version": 1, **runtime_before,
+    gates = evaluate_performance_gates(rows, repeats, apply_gates)
+    success = success and gates["status"] in ("passed", "not-configured")
+    return {"schema_version": 2, **runtime_before,
         "report_type": "synthetic_process_performance", "version": version,
         "status": "passed" if success else "failed", "started_utc": started,
         "finished_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
         "source_sha256": digest(current), "source_unchanged": source_unchanged,
         "harness_sha256": harness_hash, "harness_unchanged": harness_unchanged,
         "temporary_source_copies_unchanged": copies_unchanged,
-        "baseline": {"version": "0.8.5", "requested_ref": reference, "commit": commit,
+        "baseline": {"version": literal_version(baseline), "requested_ref": reference, "commit": commit,
                      "source_sha256": digest(baseline)},
         "interpreter": {"path": sys.executable, "version": platform.python_version(),
-                        "implementation": platform.python_implementation(), "flags": ["-I", "-B"]},
+                        "implementation": platform.python_implementation(), "flags": ["-I", "-B", "-S"]},
         "host": {"platform": platform.platform(), "machine": platform.machine(),
                  "logical_cpu_count": os.cpu_count(), "load_average_before": load_before,
                  "load_average_after": list(os.getloadavg())},
@@ -429,13 +477,13 @@ def profile(root, reference="v0.8.5", repeats=5, timeout=30):
             "output": "Regular temporary files; digests retained, buffers removed",
             "environment": {"TERM": "dumb", "NO_COLOR": "1", "COLUMNS": "80", "LINES": "50", "LC_ALL": "C", "TZ": "UTC"}},
         "scope": "Actual fresh Python CLI processes using built-in synthetic backends; software startup/planning/presentation/execution overhead only",
-        "performance_gate_applied": False, "physical_qualification_performed": False,
+        "performance_gate_applied": apply_gates, "performance_gates": gates, "physical_qualification_performed": False,
         "native_disk_commands_run": False, "hardware_throughput_measured": False,
         "limitations": ["Not a physical drive, controller, native utility or I/O throughput benchmark",
             "Child RSS includes its lightweight collector's pre-exec footprint; that footprint is recorded separately and never subtracted",
             "Small samples on a shared host; no CPU affinity, cache isolation or statistical significance claim",
             "Version changes include added validation/provenance; a longer software run is not a storage throughput regression",
-            "Passed means source binding and expected software outcomes held, not that performance improved"],
+            "A passed applied gate meets the declared software wall/RSS limits; it makes no storage throughput claim"],
         "cases": rows}
 
 
@@ -444,8 +492,9 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--output", type=Path)
     mode.add_argument("--verify", type=Path, help="Verify a retained receipt against current source/tool and local Git baseline")
-    parser.add_argument("--baseline-ref", default="v0.8.5")
-    parser.add_argument("--repeats", type=int, default=5)
+    parser.add_argument("--baseline-ref", default="v0.9.0-rc.2")
+    parser.add_argument("--repeats", type=int, default=10)
+    parser.add_argument("--apply-gates", action="store_true", help="Enforce rc3-p04-v1 with >=10 samples; required by release aggregation")
     parser.add_argument("--timeout", type=float, default=30)
     options = parser.parse_args()
     try:
@@ -453,7 +502,7 @@ def main():
             result = verify_report(ROOT, json.loads(options.verify.read_text(encoding="utf-8")))
             print(json.dumps(result, sort_keys=True))
             return 0
-        report = profile(ROOT, options.baseline_ref, options.repeats, options.timeout)
+        report = profile(ROOT, options.baseline_ref, options.repeats, options.timeout, options.apply_gates)
         options.output.parent.mkdir(parents=True, exist_ok=True)
         temporary = options.output.with_name(options.output.name + ".tmp")
         try:

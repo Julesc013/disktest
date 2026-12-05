@@ -78,7 +78,7 @@ class ProfileBoundaryTests(unittest.TestCase):
         for version in ("0.8.3", "0.8.4-dev.1", "0.8.4"):
             with self.subTest(version=version), mock.patch.object(profile.subprocess, "check_output",
                     side_effect=[("a" * 40 + "\n").encode(), ('VERSION = %r\n' % version).encode()]):
-                with self.assertRaisesRegex(profile.ProfileError, "baseline must actually declare VERSION 0.8.5"):
+                with self.assertRaisesRegex(profile.ProfileError, "baseline must declare an approved published version"):
                     profile.baseline_source(ROOT, "v0.8.5")
 
     def test_same_version_cannot_substitute_another_baseline_commit_or_bytes(self):
@@ -128,7 +128,7 @@ class ProfileReceiptTests(unittest.TestCase):
         scenario = argv[argv.index("--simulate") + 1]
         case = next(item for item in profile.CASES if item["scenario"] == scenario and
                     item["plan_only"] == ("--plan-only" in argv))
-        required = case.get("baseline_required", case["required"]) if Path(argv[3]).parent.name == "baseline" else case["required"]
+        required = case.get("baseline_required", case["required"]) if Path(argv[4]).parent.name == "baseline" else case["required"]
         stdout = "SYNTHETIC " + " ".join(required)
         row = {"actual_exit": case["exit"], "timed_out": False, "output_complete": True,
                "wall_seconds": .75, "user_cpu_seconds": .25, "system_cpu_seconds": .25,

@@ -9,49 +9,63 @@ import io
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+import json
+import subprocess
+from disktest_core import admission
+from disktest_core import constants
+from disktest_core import disk_health
+from disktest_core import execution_flow
+from disktest_core import models
+from disktest_core import operation_catalog
+from disktest_core import operator_review
+from disktest_core import plan_model
+from disktest_core import runtime_errors
+from disktest_core import simulation
+from disktest_core import terminal_ui
+from disktest_core import text_formatting
 
 
-class NativeShapeProbe(dc.SimProbe):
+
+class NativeShapeProbe(simulation.SimProbe):
     def _discover(self, reference, verbose=True):
         current = copy.deepcopy(self.runner.device)
         current.protocol, current.smart_type, current.sys_path = "unknown", "", ""
         self._enrich(current, verbose)
-        return dc.scope_admission_findings(current)
+        return admission.normalize_admission_findings(current)
 
 
 def setup(scenario="diagnostic-gap", telemetry=None, query_transform=None, **settings):
-    ui = dc.UI("never", io.StringIO(), output="readable")
-    runner = dc.SimRunner(scenario, ui)
+    ui = terminal_ui.UI("never", io.StringIO(), output="concise")
+    runner = simulation.SimRunner(scenario, ui)
     if telemetry is not None:
         native = runner.telemetry
         runner.telemetry = lambda advance=True: telemetry(native(advance))
     if query_transform is not None:
-        native_run = runner.run
-        def transformed_query(argv, **kwargs):
-            result = native_run(argv, **kwargs)
+        native_finish = runner.command_finished
+        def transformed_query(result, provenance):
+            argv = result.argv
             if argv[0] == "smartctl" and "--json=o" in argv:
-                obj = query_transform(argv, dc.json.loads(result.stdout), runner)
-                result.stdout = dc.json.dumps(obj)
-            return result
-        runner.run = transformed_query
+                obj = query_transform(argv, json.loads(result.stdout), runner)
+                result.stdout = json.dumps(obj)
+            return native_finish(result, provenance)
+        runner.command_finished = transformed_query
     probe = NativeShapeProbe(runner, ui)
     device = probe.discover(runner.device.path, verbose=False)
-    config = dc.Config(simulate=scenario, device=device.path, job_check="yes", audited=True,
-                       no_log=True, expect_serial=device.serial, **settings)
-    dc.snapshot_tool_availability(config, device, runner)
+    config = models.Config(simulate=scenario, device=device.path, job_check="yes", audited=True,
+                       log_level="none", expect_serial=device.serial, **settings)
+    plan_model.snapshot_tool_availability(config, device, runner)
     return device, config, runner, probe, ui
 
 
 def grant(device, config, now=None):
-    return dc.grant_exception(device, config, dc.DIAGNOSTIC_EXCEPTION, "QO-SYNTHETIC-084",
+    return admission.grant_exception(device, config, operation_catalog.DIAGNOSTIC_EXCEPTION, "QO-SYNTHETIC-084",
         "Synthetic operator authorizes host work with unavailable health evidence", True,
         device.serial + " QO-SYNTHETIC-084", now=now)
 
 
 class DiagnosticException084(unittest.TestCase):
     def setUp(self):
-        self.native = mock.patch.object(dc.subprocess, "Popen", side_effect=AssertionError("Native subprocess forbidden"))
+        self.native = mock.patch.object(subprocess, "Popen", side_effect=AssertionError("Native subprocess forbidden"))
         self.native.start()
         self.addCleanup(self.native.stop)
 
@@ -64,15 +78,15 @@ class DiagnosticException084(unittest.TestCase):
             device, config, runner, probe, ui = setup("diagnostic-command-gap", query_transform=wrapped)
             with self.subTest(separator=repr(separator)):
                 self.assertIn(message, device.diagnostic_gap["diagnostics"])
-                preview = dc.exception_preview(device, config)
+                preview = operator_review.exception_preview(device, config)
                 self.assertIsNotNone(preview)
-                approved = dc.accept_exception_preview(device, config, preview, ui, answer="yes")
+                approved = operator_review.accept_exception_preview(device, config, preview, ui, answer="yes")
                 self.assertFalse(config.exceptions)
                 record = approved.exceptions[0]
                 self.assertTrue(record["reason"].isprintable())
-                self.assertIn(dc.safe_text(message), record["reason"])
+                self.assertIn(text_formatting.safe_text(message), record["reason"])
                 self.assertEqual(record["confirmation_method"], "yes-no")
-                result = dc.Execution(device, approved, runner, probe, ui).execute()
+                result = execution_flow.Execution(device, approved, runner, probe, ui).execute()
                 self.assertEqual(result.full_written_bytes, device.size)
                 self.assertEqual(result.verdict, "HOLD INCOMPLETE")
 
@@ -85,12 +99,12 @@ class DiagnosticException084(unittest.TestCase):
                 self.assertTrue(device.diagnostic_gap)
                 self.assertEqual([a[0] for a in runner.history].count("smartctl"), smart_queries)
                 self.assertIn("sg_requests", [a[0] for a in runner.history])
-                self.assertEqual([f.code for f in dc.exception_candidates(device, config)], [dc.DIAGNOSTIC_EXCEPTION])
+                self.assertEqual([f.code for f in admission.exception_candidates(device, config)], [operation_catalog.DIAGNOSTIC_EXCEPTION])
                 self.assertTrue(probe.last_smart_issues if scenario.endswith("command-gap") else not probe.last_smart_issues)
 
     def test_unchanged_missing_health_alone_allows_full_read_without_exception(self):
         device, config, runner, probe, ui = setup()
-        result = dc.Execution(device, config, runner, probe, ui).execute()
+        result = execution_flow.Execution(device, config, runner, probe, ui).execute()
         self.assertEqual(result.read_bytes, device.size, ui.stream.getvalue())
         self.assertEqual(result.written_bytes, 0)
         self.assertEqual(runner.payload_mutations, 0)
@@ -101,7 +115,7 @@ class DiagnosticException084(unittest.TestCase):
 
     def test_unknown_command_gap_does_not_silently_authorize_read_or_write(self):
         device, config, runner, probe, ui = setup("diagnostic-command-gap", allow_destructive=True, yes=True)
-        result = dc.Execution(device, config, runner, probe, ui).execute()
+        result = execution_flow.Execution(device, config, runner, probe, ui).execute()
         self.assertEqual(result.read_bytes, 0)
         self.assertEqual(result.written_bytes, 0)
         self.assertEqual(runner.payload_mutations, 0)
@@ -112,11 +126,11 @@ class DiagnosticException084(unittest.TestCase):
             with self.subTest(scenario=scenario):
                 device, config, runner, probe, ui = setup(scenario, allow_destructive=True)
                 grant(device, config)
-                dc.approve_plan(device, config)
-                result = dc.Execution(device, config, runner, probe, ui).execute()
+                plan_model.approve_plan(device, config)
+                result = execution_flow.Execution(device, config, runner, probe, ui).execute()
                 self.assertEqual(result.full_written_bytes, device.size, ui.stream.getvalue())
                 self.assertEqual(result.persisted_bytes, device.size)
-                self.assertEqual(result.compared_bytes, dc.GIB)
+                self.assertEqual(result.compared_bytes, constants.GIB)
                 self.assertEqual(result.verdict, "HOLD INCOMPLETE")
                 self.assertIn("short", result.required_missing)
                 self.assertTrue(result.limitations)
@@ -128,17 +142,17 @@ class DiagnosticException084(unittest.TestCase):
             obj.pop("smart_status", None)
             return obj
         device, config, runner, probe, ui = setup("sata-ssd", missing, allow_destructive=True)
-        limited = dc.build_plan(device, config)
-        self.assertEqual(dc.plan_name(dc.derive_policy(device, config).profile, device, limited),
+        limited = plan_model.build_plan(device, config)
+        self.assertEqual(plan_model.plan_name(plan_model.derive_policy(device, config).profile, device, limited),
                          "SSD procedure - limited coverage")
         grant(device, config)
-        dc.approve_plan(device, config)
-        result = dc.Execution(device, config, runner, probe, ui).execute()
+        plan_model.approve_plan(device, config)
+        result = execution_flow.Execution(device, config, runner, probe, ui).execute()
         self.assertEqual(result.read_bytes, device.size, ui.stream.getvalue())
         # On this deliberately tiny disk the two samples overlap. Coverage is
         # the unique union, leaving only the initial one-MiB prefix untouched.
-        self.assertEqual(result.written_bytes, device.size - dc.MIB)
-        self.assertEqual(result.compared_bytes, device.size - dc.MIB)
+        self.assertEqual(result.written_bytes, device.size - constants.MIB)
+        self.assertEqual(result.compared_bytes, device.size - constants.MIB)
         self.assertEqual(result.verdict, "HOLD INCOMPLETE")
         self.assertNotIn("short", result.completed)
         self.assertIn("SSD procedure - verified sample writes and full read", " ".join(ui.stream.getvalue().split()))
@@ -146,18 +160,18 @@ class DiagnosticException084(unittest.TestCase):
     def test_no_generic_yes_or_wrong_second_confirmation_grants_scope(self):
         device, config, _, _, _ = setup(yes=True, allow_destructive=True)
         for acknowledged, confirmation in ((False, device.serial + " QO-X"), (True, ""), (True, "WRONG QO-X")):
-            with self.subTest(acknowledged=acknowledged, confirmation=confirmation), self.assertRaises(dc.CheckError):
-                dc.grant_exception(device, config, dc.DIAGNOSTIC_EXCEPTION, "QO-X", "Synthetic reason",
+            with self.subTest(acknowledged=acknowledged, confirmation=confirmation), self.assertRaises(runtime_errors.CheckError):
+                admission.grant_exception(device, config, operation_catalog.DIAGNOSTIC_EXCEPTION, "QO-X", "Synthetic reason",
                                    acknowledged, confirmation)
         self.assertEqual(config.exceptions, [])
 
     def test_hpe_exception_keeps_missing_health_selftest_detach_and_discard_checks(self):
         device, config, runner, probe, ui = setup(brand="HPE", allow_destructive=True, discard=True, remove="scsi")
         grant(device, config)
-        keys = {step.key for step in dc.build_plan(device, config)}
+        keys = {step.key for step in plan_model.build_plan(device, config)}
         self.assertTrue({"prepare", "front", "tail", "read", "teardown"} <= keys)
         self.assertTrue(keys.isdisjoint({"zero", "short", "long", "discard", "remove"}))
-        result = dc.Execution(device, config, runner, probe, ui).execute()
+        result = execution_flow.Execution(device, config, runner, probe, ui).execute()
         self.assertEqual(result.read_bytes, device.size, ui.stream.getvalue())
         self.assertGreater(result.written_bytes, 0)
         self.assertEqual(result.full_written_bytes, 0)
@@ -165,32 +179,32 @@ class DiagnosticException084(unittest.TestCase):
 
     def test_unknown_or_active_sense_never_becomes_an_override(self):
         for state in ("active", "unknown"):
-            ui = dc.UI("never", io.StringIO())
-            runner = dc.SimRunner("diagnostic-gap", ui)
+            ui = terminal_ui.UI("never", io.StringIO())
+            runner = simulation.SimRunner("diagnostic-gap", ui)
             original = runner.run
             def respond(argv, **kwargs):
                 if argv[0] == "sg_requests":
                     if state == "active":
                         runner.selftest_active = True
                         return original(argv, **kwargs)
-                    return dc.CommandResult(argv, 0, "SYNTHETIC malformed sense")
+                    return models.CommandResult(argv, 0, "SYNTHETIC malformed sense")
                 return original(argv, **kwargs)
             runner.run = respond
             probe = NativeShapeProbe(runner, ui)
             device = probe.discover(runner.device.path, False)
             with self.subTest(state=state):
                 self.assertFalse(device.diagnostic_gap)
-                self.assertEqual(dc.exception_candidates(device, dc.Config()), [])
+                self.assertEqual(admission.exception_candidates(device, models.Config()), [])
 
     def test_missing_smart_program_cannot_infer_native_protocol_from_transport(self):
-        ui = dc.UI("never", io.StringIO())
-        runner = dc.SimRunner("diagnostic-gap", ui)
+        ui = terminal_ui.UI("never", io.StringIO())
+        runner = simulation.SimRunner("diagnostic-gap", ui)
         runner.available = lambda name: name != "smartctl"
         probe = NativeShapeProbe(runner, ui)
         device = probe.discover(runner.device.path, False)
         self.assertEqual(device.protocol, "unknown")
         self.assertFalse(device.diagnostic_gap)
-        self.assertEqual(dc.exception_candidates(device, dc.Config()), [])
+        self.assertEqual(admission.exception_candidates(device, models.Config()), [])
         self.assertFalse(any(a[0] == "sg_requests" for a in runner.history))
 
     def test_identity_or_geometry_contradiction_never_gets_activity_or_override(self):
@@ -202,7 +216,7 @@ class DiagnosticException084(unittest.TestCase):
             device, config, runner, _, _ = setup(telemetry=mismatch)
             with self.subTest(changed=changed):
                 self.assertFalse(device.diagnostic_gap)
-                self.assertEqual(dc.exception_candidates(device, config), [])
+                self.assertEqual(admission.exception_candidates(device, config), [])
                 self.assertFalse(any(a[0] == "sg_requests" for a in runner.history))
 
     def test_duplicate_adverse_or_contradictory_health_is_never_waivable(self):
@@ -224,37 +238,37 @@ class DiagnosticException084(unittest.TestCase):
             device, config, _, probe, _ = setup("sas-hdd" if damage == "numeric-conflict" else "sata-hdd",
                                                contradictory, allow_destructive=True)
             with self.subTest(damage=damage):
-                self.assertTrue(dc.decode_health(probe.last_smart).get("invalid"))
+                self.assertTrue(disk_health.decode_health(probe.last_smart).get("invalid"))
                 self.assertFalse(device.diagnostic_gap)
-                self.assertEqual(dc.exception_candidates(device, config), [])
-                self.assertEqual(dc.diagnostic_gap_evidence(device, probe.last_smart,
+                self.assertEqual(admission.exception_candidates(device, config), [])
+                self.assertEqual(admission.diagnostic_gap_evidence(device, probe.last_smart,
                     probe.last_smart_issues, probe.last_smart_query), {})
-                self.assertTrue(dc.operation_gate_reasons(device, config, "zero"))
+                self.assertTrue(plan_model.operation_gate_reasons(device, config, "zero"))
 
     def test_alternate_access_media_identity_and_evidence_faults_cannot_be_hidden(self):
         faults = ("permission denied", "Sense Key: Medium Error", "Sense Key: Hardware Error",
                   "Device not ready", "Invalid SMART checksum", "truncated", "identity", "duplicate-health",
                   "unknown-protocol", "changed-protocol")
         for fault in faults:
-            ui = dc.UI("never", io.StringIO())
-            runner = dc.SimRunner("diagnostic-command-gap", ui)
+            ui = terminal_ui.UI("never", io.StringIO())
+            runner = simulation.SimRunner("diagnostic-command-gap", ui)
             original = runner.run
             def respond(argv, **kwargs):
                 result = original(argv, **kwargs)
                 if argv[0] == "smartctl" and "-a" in argv:
                     if fault == "truncated": result.truncated = True
                     elif fault in ("identity", "duplicate-health", "unknown-protocol", "changed-protocol"):
-                        obj = dc.json.loads(result.stdout)
+                        obj = json.loads(result.stdout)
                         if fault == "identity": obj["serial_number"] = "OTHER-TARGET"
                         elif fault == "duplicate-health": obj["scsi_pending_defects"] = {"count": "invalid"}
                         else:
                             obj["device"]["protocol"] = "UNKNOWN" if fault == "unknown-protocol" else "ATA"
                             obj["smartctl"]["exit_status"] = result.returncode = 0
-                        result.stdout = dc.json.dumps(obj)
+                        result.stdout = json.dumps(obj)
                     elif fault.startswith("Sense Key"):
-                        obj = dc.json.loads(result.stdout)
+                        obj = json.loads(result.stdout)
                         obj["smartctl"]["output"].append(fault)
-                        result.stdout = dc.json.dumps(obj)
+                        result.stdout = json.dumps(obj)
                     else: result.stderr = fault + "\n"
                 return result
             runner.run = respond
@@ -263,22 +277,22 @@ class DiagnosticException084(unittest.TestCase):
             with self.subTest(fault=fault):
                 self.assertEqual(len(probe.last_smart_query["attempts"]), 2)
                 self.assertFalse(device.diagnostic_gap)
-                self.assertEqual(dc.exception_candidates(device, dc.Config()), [])
+                self.assertEqual(admission.exception_candidates(device, models.Config()), [])
 
     def test_expanded_trace_preserves_unsafe_faults_after_a_clean_core_snapshot(self):
         for fault in ("permission denied", "Sense Key: Hardware Error", "Device not ready"):
-            ui = dc.UI("never", io.StringIO())
-            runner = dc.SimRunner("diagnostic-command-gap", ui)
+            ui = terminal_ui.UI("never", io.StringIO())
+            runner = simulation.SimRunner("diagnostic-command-gap", ui)
             original = runner.run
             def respond(argv, **kwargs):
                 result = original(argv, **kwargs)
                 if argv[0] == "smartctl" and "--json=o" in argv:
-                    obj = dc.json.loads(result.stdout)
+                    obj = json.loads(result.stdout)
                     obj.update(vendor=runner.device.vendor, product=runner.device.model,
                                revision=runner.device.firmware, smart_support={"available": True, "enabled": True})
                     if "-a" in argv:
                         obj["smartctl"]["exit_status"] = result.returncode = 0
-                    result.stdout = dc.json.dumps(obj)
+                    result.stdout = json.dumps(obj)
                 if argv[0] == "smartctl" and "-r" in argv:
                     result.stderr = fault + "\n"
                 return result
@@ -289,20 +303,20 @@ class DiagnosticException084(unittest.TestCase):
                 self.assertEqual(len(probe.last_smart_query["attempts"]), 3)
                 self.assertIn(fault, probe.last_smart_query["attempts"][-1]["diagnostics"])
                 self.assertFalse(device.diagnostic_gap)
-                self.assertEqual(dc.exception_candidates(device, dc.Config()), [])
+                self.assertEqual(admission.exception_candidates(device, models.Config()), [])
 
     def test_attempts_rebind_native_fields_missing_from_initial_linux_identity(self):
         for field, native_key in (("model", "model_name"), ("firmware", "firmware_version")):
-            ui = dc.UI("never", io.StringIO())
-            runner = dc.SimRunner("diagnostic-command-gap", ui)
+            ui = terminal_ui.UI("never", io.StringIO())
+            runner = simulation.SimRunner("diagnostic-command-gap", ui)
             setattr(runner.device, field, "")
             original = runner.run
             def respond(argv, **kwargs):
                 result = original(argv, **kwargs)
                 if argv[0] == "smartctl" and "--json=o" in argv:
-                    obj = dc.json.loads(result.stdout)
+                    obj = json.loads(result.stdout)
                     obj[native_key] = "OTHER-NATIVE-VALUE" if "-a" in argv else "PRIMARY-NATIVE-VALUE"
-                    result.stdout = dc.json.dumps(obj)
+                    result.stdout = json.dumps(obj)
                 return result
             runner.run = respond
             probe = NativeShapeProbe(runner, ui)
@@ -311,7 +325,7 @@ class DiagnosticException084(unittest.TestCase):
                 self.assertEqual(getattr(device, field), "PRIMARY-NATIVE-VALUE")
                 self.assertEqual(len(probe.last_smart_query["attempts"]), 2)
                 self.assertFalse(device.diagnostic_gap)
-                self.assertEqual(dc.exception_candidates(device, dc.Config()), [])
+                self.assertEqual(admission.exception_candidates(device, models.Config()), [])
 
     def test_changed_alternate_cause_invalidates_existing_scope(self):
         device, config, runner, probe, ui = setup("diagnostic-command-gap", allow_destructive=True)
@@ -323,7 +337,7 @@ class DiagnosticException084(unittest.TestCase):
                 result.stderr = "Warning: another unavailable diagnostic report [SYNTHETIC]\n"
             return result
         runner.run = changed
-        result = dc.Execution(device, config, runner, probe, ui).execute()
+        result = execution_flow.Execution(device, config, runner, probe, ui).execute()
         self.assertEqual(result.full_written_bytes, 0, ui.stream.getvalue())
         self.assertFalse(result.verdict.startswith("PASS"))
         self.assertTrue(any("Diagnostic evidence changed" in message for message in result.warnings))
@@ -335,9 +349,9 @@ class DiagnosticException084(unittest.TestCase):
                 return obj
             device, config, _, probe, _ = setup("diagnostic-command-gap", query_transform=conflicting)
             with self.subTest(primary=primary, fallback=fallback):
-                self.assertTrue(dc.diagnostic_health_conflicts(probe.last_smart_query["attempts"]))
+                self.assertTrue(admission.diagnostic_health_conflicts(probe.last_smart_query["attempts"]))
                 self.assertFalse(device.diagnostic_gap)
-                self.assertEqual(dc.exception_candidates(device, config), [])
+                self.assertEqual(admission.exception_candidates(device, config), [])
                 self.assertTrue(any("contradictory health" in reason for reason in device.reasons))
 
     def test_fallback_health_growth_stops_before_full_write_and_retains_observation(self):
@@ -353,7 +367,7 @@ class DiagnosticException084(unittest.TestCase):
             device, config, runner, probe, ui = setup("diagnostic-command-gap", query_transform=worsening,
                                                      allow_destructive=True)
             grant(device, config)
-            result = dc.Execution(device, config, runner, probe, ui).execute()
+            result = execution_flow.Execution(device, config, runner, probe, ui).execute()
             with self.subTest(field=field):
                 self.assertEqual(result.full_written_bytes, 0, ui.stream.getvalue())
                 self.assertFalse(result.verdict.startswith("PASS"))
@@ -377,7 +391,7 @@ class DiagnosticException084(unittest.TestCase):
                                                      allow_destructive=True)
             self.assertTrue(device.diagnostic_gap)
             grant(device, config)
-            result = dc.Execution(device, config, runner, probe, ui).execute()
+            result = execution_flow.Execution(device, config, runner, probe, ui).execute()
             with self.subTest(change=change):
                 self.assertEqual(result.full_written_bytes, 0, ui.stream.getvalue())
                 self.assertTrue(any(item["category"] == "diagnostic-health" for item in result.findings))
@@ -394,9 +408,9 @@ class DiagnosticException084(unittest.TestCase):
             return obj
         device, config, runner, probe, ui = setup("diagnostic-command-gap", query_transform=complementary,
                                                  allow_destructive=True)
-        self.assertFalse(dc.diagnostic_health_conflicts(probe.last_smart_query["attempts"]))
+        self.assertFalse(admission.diagnostic_health_conflicts(probe.last_smart_query["attempts"]))
         grant(device, config)
-        result = dc.Execution(device, config, runner, probe, ui).execute()
+        result = execution_flow.Execution(device, config, runner, probe, ui).execute()
         self.assertEqual(result.full_written_bytes, device.size, ui.stream.getvalue())
         self.assertFalse(result.verdict.startswith("PASS"))
         self.assertTrue(any("scsi_grown_defect_list=5" in message for message in result.warnings))
@@ -413,7 +427,7 @@ class DiagnosticException084(unittest.TestCase):
         device, config, runner, probe, ui = setup("diagnostic-command-gap", query_transform=normal_movement,
                                                  allow_destructive=True)
         grant(device, config)
-        result = dc.Execution(device, config, runner, probe, ui).execute()
+        result = execution_flow.Execution(device, config, runner, probe, ui).execute()
         self.assertEqual(result.full_written_bytes, device.size, ui.stream.getvalue())
         self.assertEqual(result.verdict, "HOLD INCOMPLETE")
         self.assertFalse(any(item["category"] == "diagnostic-health" for item in result.findings))
@@ -426,7 +440,7 @@ class DiagnosticException084(unittest.TestCase):
                 return obj
             device, config, runner, probe, ui = setup("sata-hdd", telemetry=sat, allow_destructive=True)
             grant(device, config)
-            result = dc.Execution(device, config, runner, probe, ui).execute()
+            result = execution_flow.Execution(device, config, runner, probe, ui).execute()
             with self.subTest(native_type=native_type):
                 self.assertEqual(result.full_written_bytes, device.size, ui.stream.getvalue())
                 self.assertEqual(result.verdict, "HOLD INCOMPLETE")
@@ -442,11 +456,11 @@ class DiagnosticException084(unittest.TestCase):
         device, config, runner, probe, ui = setup("diagnostic-command-gap", query_transform=during_cooling,
                                                  allow_destructive=True, max_temperature=50, cooldown_seconds=10)
         grant(device, config)
-        execution = dc.Execution(device, config, runner, probe, ui)
+        execution = execution_flow.Execution(device, config, runner, probe, ui)
         hot = copy.deepcopy(device)
         hot.health["temperature"] = 55
         cooling[0] = True
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             execution.temperature_ready(hot)
         self.assertEqual(runner.payload_mutations, 0)
         self.assertTrue(execution.outcome.media_failed)
@@ -465,14 +479,14 @@ class DiagnosticException084(unittest.TestCase):
             record = grant(device, config)
             original = copy.deepcopy(record["diagnostic_health"])
             changed[0] = True
-            refreshed = dc.investigate_setup(device, config, probe, ui)
-            finding = dc.exception_candidates(refreshed, config)[0]
+            refreshed = operator_review.investigate_setup(device, config, probe, ui)
+            finding = admission.exception_candidates(refreshed, config)[0]
             with self.subTest(route=route):
-                self.assertFalse(dc.validate_exception(refreshed, config, finding))
+                self.assertFalse(admission.validate_exception(refreshed, config, finding))
                 self.assertEqual(config.exceptions[0]["diagnostic_health"], original)
-                with self.assertRaises(dc.CheckError):
-                    dc.approve_plan(refreshed, config)
-                result = dc.Execution(refreshed, config, runner, probe, ui).execute()
+                with self.assertRaises(runtime_errors.CheckError):
+                    plan_model.approve_plan(refreshed, config)
+                result = execution_flow.Execution(refreshed, config, runner, probe, ui).execute()
                 self.assertEqual(result.full_written_bytes, 0, ui.stream.getvalue())
                 self.assertEqual(runner.payload_mutations, 0)
 
@@ -487,12 +501,12 @@ class DiagnosticException084(unittest.TestCase):
         record = grant(device, config)
         original = copy.deepcopy(record["diagnostic_health"])
         changed[0] = True
-        refreshed = dc.investigate_setup(device, config, probe, ui)
-        finding = dc.exception_candidates(refreshed, config)[0]
-        self.assertTrue(dc.validate_exception(refreshed, config, finding))
+        refreshed = operator_review.investigate_setup(device, config, probe, ui)
+        finding = admission.exception_candidates(refreshed, config)[0]
+        self.assertTrue(admission.validate_exception(refreshed, config, finding))
         self.assertEqual(config.exceptions[0]["diagnostic_health"], original)
-        dc.approve_plan(refreshed, config)
-        result = dc.Execution(refreshed, config, runner, probe, ui).execute()
+        plan_model.approve_plan(refreshed, config)
+        result = execution_flow.Execution(refreshed, config, runner, probe, ui).execute()
         self.assertEqual(result.full_written_bytes, refreshed.size, ui.stream.getvalue())
         self.assertEqual(result.verdict, "HOLD INCOMPLETE")
 
@@ -508,13 +522,13 @@ class DiagnosticException084(unittest.TestCase):
             device, config, runner, probe, ui = setup("diagnostic-command-gap", query_transform=observed,
                                                      allow_destructive=True)
             grant(device, config)
-            execution = dc.Execution(device, config, runner, probe, ui)
+            execution = execution_flow.Execution(device, config, runner, probe, ui)
             dirty_once[0] = True
             with self.subTest(operation=operation):
                 if operation == "investigate":
                     execution.investigate()  # Bounded diagnostics remain available after the stop.
                 else:
-                    with self.assertRaises(dc.CheckError):
+                    with self.assertRaises(runtime_errors.CheckError):
                         getattr(execution, operation)()
                 self.assertEqual(runner.payload_mutations, 0)
                 self.assertTrue(execution.outcome.media_failed)
@@ -533,7 +547,7 @@ class DiagnosticException084(unittest.TestCase):
                 next(row for row in obj["ata_smart_attributes"]["table"] if row["id"] == 197)["raw"]["value"] = 4
             return obj
         runner.telemetry = changed
-        result = dc.Execution(device, config, runner, probe, ui).execute()
+        result = execution_flow.Execution(device, config, runner, probe, ui).execute()
         self.assertEqual(result.written_bytes, 0, ui.stream.getvalue())
         self.assertEqual(result.full_written_bytes, 0)
         self.assertFalse(result.verdict.startswith("PASS"))
@@ -548,7 +562,7 @@ class DiagnosticException084(unittest.TestCase):
                 obj["smart_status"] = {"passed": True}
             return obj
         runner.telemetry = restored
-        execution = dc.Execution(device, config, runner, probe, ui)
+        execution = execution_flow.Execution(device, config, runner, probe, ui)
         result = execution.execute()
         self.assertEqual(result.full_written_bytes, 0, ui.stream.getvalue())
         self.assertIsNone(execution.baseline["passed"])
@@ -557,27 +571,27 @@ class DiagnosticException084(unittest.TestCase):
 
     def test_access_checksum_transport_and_malformed_query_evidence_are_ineligible(self):
         device, _, _, probe, _ = setup()
-        self.assertTrue(dc.diagnostic_gap_evidence(device, probe.last_smart, [], probe.last_smart_query))
+        self.assertTrue(admission.diagnostic_gap_evidence(device, probe.last_smart, [], probe.last_smart_query))
         for issue in ("device not ready", "Invalid SMART checksum", "Input/output error", "permission denied",
                       "SCSI idle state unresolved: unknown", "identity changed", "malformed response"):
             with self.subTest(issue=issue):
                 query = copy.deepcopy(probe.last_smart_query)
                 query["diagnostics"] = [issue]
-                self.assertEqual(dc.diagnostic_gap_evidence(device, probe.last_smart, ["a command failed"], query), {})
+                self.assertEqual(admission.diagnostic_gap_evidence(device, probe.last_smart, ["a command failed"], query), {})
         for status in (False, True, None, -1, 2, 8, 12, 256, "4"):
             with self.subTest(status=status):
                 query = copy.deepcopy(probe.last_smart_query)
                 query["status"] = status
-                self.assertEqual(dc.diagnostic_gap_evidence(device, probe.last_smart, [], query), {})
+                self.assertEqual(admission.diagnostic_gap_evidence(device, probe.last_smart, [], query), {})
         for diagnostics in ("checksum", None, [1]):
             query = copy.deepcopy(probe.last_smart_query)
             query["diagnostics"] = diagnostics
-            self.assertEqual(dc.diagnostic_gap_evidence(device, probe.last_smart, [], query), {})
+            self.assertEqual(admission.diagnostic_gap_evidence(device, probe.last_smart, [], query), {})
 
     def test_material_target_plan_and_cause_changes_invalidate_attestation(self):
         device, config, _, _, _ = setup()
         grant(device, config, now=1000)
-        finding = dc.exception_candidates(device, config)[0]
+        finding = admission.exception_candidates(device, config)[0]
         for changed in ("serial", "diskseq", "geometry", "sample", "cause"):
             target, settings = copy.deepcopy(device), copy.deepcopy(config)
             if changed == "serial": target.serial += "-OTHER"
@@ -586,14 +600,14 @@ class DiagnosticException084(unittest.TestCase):
             elif changed == "sample": settings.sample_bytes //= 2
             else: target.diagnostic_gap["issues"].append("another unavailable observation")
             with self.subTest(changed=changed):
-                self.assertFalse(dc.validate_exception(target, settings, finding, now=1001))
-        self.assertTrue(dc.validate_exception(device, config, finding, now=1001))
-        self.assertFalse(dc.validate_exception(device, config, finding, now=1000 + 4 * 3600))
+                self.assertFalse(admission.validate_exception(target, settings, finding, now=1001))
+        self.assertTrue(admission.validate_exception(device, config, finding, now=1001))
+        self.assertFalse(admission.validate_exception(device, config, finding, now=1000 + 4 * 3600))
 
     def test_new_diagnostic_cause_stops_further_work_after_start(self):
         device, config, runner, probe, ui = setup(allow_destructive=True)
         grant(device, config)
-        dc.approve_plan(device, config)
+        plan_model.approve_plan(device, config)
         original = runner.telemetry
         def changed(advance=True):
             obj = original(advance)
@@ -601,7 +615,7 @@ class DiagnosticException084(unittest.TestCase):
                 obj["smartctl"]["output"].append("Warning: additional unavailable report [SYNTHETIC]")
             return obj
         runner.telemetry = changed
-        result = dc.Execution(device, config, runner, probe, ui).execute()
+        result = execution_flow.Execution(device, config, runner, probe, ui).execute()
         self.assertEqual(result.full_written_bytes, 0, ui.stream.getvalue())
         self.assertFalse(result.verdict.startswith("PASS"))
         self.assertTrue(any("Diagnostic evidence changed" in message for message in result.warnings))
@@ -617,7 +631,7 @@ class DiagnosticException084(unittest.TestCase):
             return result
         probe.smart = smart
         grant(device, config)
-        result = dc.Execution(device, config, runner, probe, ui).execute()
+        result = execution_flow.Execution(device, config, runner, probe, ui).execute()
         self.assertEqual(result.full_written_bytes, device.size, ui.stream.getvalue())
         self.assertIn(limitation, result.limitations)
         self.assertEqual(result.verdict, "HOLD INCOMPLETE")
@@ -633,7 +647,7 @@ class DiagnosticException084(unittest.TestCase):
             obj["temperature"]["current"] = 30 + count[0] % 3
             return obj
         runner.telemetry = varied
-        result = dc.Execution(device, config, runner, probe, ui).execute()
+        result = execution_flow.Execution(device, config, runner, probe, ui).execute()
         self.assertEqual(result.full_written_bytes, device.size, ui.stream.getvalue())
         self.assertEqual(result.verdict, "HOLD INCOMPLETE")
 

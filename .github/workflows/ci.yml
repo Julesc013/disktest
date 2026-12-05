@@ -52,18 +52,18 @@ jobs:
         run: python -B tests/native_08/run_native_file_checks.py --output-dir evidence/native
       - name: Profile software workflows against the immutable previous release
         if: matrix.python == '3.12'
-        run: python -B tools/profile_release083.py --output evidence/performance.json --baseline-ref v0.8.2 --repeats 5
+        run: python -B tools/profile_release083.py --output evidence/performance.json --baseline-ref v0.9.0-rc.3 --repeats 10 --apply-gates
       - name: Verify reproducible historical source archives
         if: matrix.python == '3.12'
         run: python -B tools/build_historical.py --all --output-dir "$RUNNER_TEMP/disktest-history"
       - name: Verify public source and packaged CLI
         run: python -B tools/verify_release08.py --root . --suite-report evidence/suite-${{ matrix.python }}.json --output evidence/verification-${{ matrix.python }}.json
       - name: Build reproducible release package
-        run: python -B tools/build_release.py --output-dir dist
+        run: python -B tools/build_formats.py --output-dir dist
       - name: Verify the extracted release package
         run: |
           set -euo pipefail
-          version=$(python -I -B disktest.py --version | cut -d ' ' -f 2)
+          version=$(python -I -S -B disktest.py --version | cut -d ' ' -f 2)
           python -m zipfile -e "dist/DiskTest-${version}-python.zip" "$RUNNER_TEMP/disktest-package"
           python -B tools/verify_release08.py \
             --root "$RUNNER_TEMP/disktest-package/DiskTest-${version}-python" \
@@ -77,9 +77,39 @@ jobs:
           path: evidence/
           retention-days: 7
           if-no-files-found: error
+  linux-userspace:
+    name: Linux userspace · ${{ matrix.lane }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [debian, ubuntu, arch, fedora, rocky, alpine, systemrescue]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Build the committed delivery assets
+        run: python3 -B tools/build_formats.py --output-dir dist
+      - name: Install ISO readers for the verified rescue userspace
+        if: matrix.lane == 'systemrescue'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xorriso squashfs-tools
+      - name: Exercise source, pyz, managed install and host inventory offline
+        env:
+          LANE: ${{ matrix.lane }}
+        run: bash tools/qualify_linux_image.sh "$LANE" dist "$RUNNER_TEMP/$LANE.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: linux-${{ matrix.lane }}
+          path: ${{ runner.temp }}/${{ matrix.lane }}.json
+          if-no-files-found: error
+          retention-days: 7
   assemble:
     name: Complete release evidence
-    needs: offline
+    needs: [offline, linux-userspace]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
@@ -100,11 +130,14 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          python -B tools/build_release.py --output-dir dist
+          python -B tools/build_formats.py --output-dir dist
           for version in 3.8 3.12 3.15; do
             gh run download "$GITHUB_RUN_ID" --name "validation-$version" --dir "$RUNNER_TEMP/validation-$version"
           done
-          version=$(python -I -B disktest.py --version | cut -d ' ' -f 2)
+          version=$(python -I -S -B disktest.py --version | cut -d ' ' -f 2)
+          for lane in debian ubuntu arch fedora rocky alpine systemrescue; do
+            gh run download "$GITHUB_RUN_ID" --name "linux-$lane" --dir "$RUNNER_TEMP/linux-userspace"
+          done
           python -B tools/assemble_validation.py \
             --evidence-root "$RUNNER_TEMP" \
             --python 3.8 --python 3.12 --python 3.15 \
@@ -112,7 +145,7 @@ jobs:
             --commit "$GITHUB_SHA" \
             --workflow-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
             --output dist/VALIDATION.json
-          (cd dist && sha256sum VALIDATION.json >> SHA256SUMS)
+          (cd dist && sha256sum VALIDATION.json >> SHA256SUMS && LC_ALL=C sort -k2,2 -o SHA256SUMS SHA256SUMS)
           python -B - <<'PY'
           import os
           from pathlib import Path

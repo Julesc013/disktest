@@ -1,0 +1,1386 @@
+"""Native command lifecycle, supervision and attributed observations."""
+import contextlib
+import copy
+import dataclasses
+import datetime
+import hashlib
+import json
+import math
+import os
+import re
+import selectors
+import shlex
+import shutil
+import signal
+import subprocess
+import sys
+import time
+import weakref
+from pathlib import Path
+
+from . import command_contracts
+from . import command_output
+from . import constants
+from . import control_state
+from . import disk_health
+from . import evidence_ledger
+from . import models
+from . import process_supervision
+from . import recovery_control
+from . import runtime_errors
+from . import terminal_ui
+from . import text_formatting
+
+
+class Runner:
+    """One supervisor for commands, output, deadlines and interactive pauses.
+
+    Workers have a private session and inherit ownership FDs. Cancellation and
+    skipping never return while a managed worker can still issue I/O. A kernel
+    blocked task may survive every signal; its ownership remains held.
+    """
+    simulated = False
+
+    def __init__(self, ui=None, heartbeat=15.0):
+        self.ui = ui or terminal_ui.UI()
+        self.heartbeat = heartbeat
+        self.pass_fds = []
+        self.history = []
+        self.command_seconds = 0.0
+        self.paused_seconds = 0.0
+        self.last_result = None
+        self.dispatch_reservation = None
+        self.recovery_controller = None
+        self.capture_limit = 16 * constants.MIB
+        self.active = None
+        self._active_observer_control = None
+        self._active_observer_can_pause = False
+        self.pending_diagnostics = []
+        self.diagnostics_evicted = 0
+        self.last_visible_argv = None
+        self.interactive = False
+        self.pause_mode = 'boundary'
+        self.resume_check = None
+        self.blocked_reason = ""
+        self.operation_label = ''
+        self.target_label = ''
+        self.cancel_grace = 10.0
+        self.kill_grace = 30.0
+        self.tick_check = None
+        self.tick_interval = 30.0
+        self.stall_seconds = 300.0
+        self.state = 'quiescent'
+        self.control = control_state.CONTROL_MAILBOX if control_state.CONTROL_ACTIVE else control_state.ControlMailbox()
+        self.quit_confirmed = False
+        self.stop_reason = ''
+        self.tool_versions = {}
+        self.tool_bindings = {}
+        self.invocation_id = os.urandom(8).hex()
+        self.command_sequence = 0
+        self.diagnostic_sequence = 0
+        self.target_context = None
+        self.observations = []
+        self.observation_events = []
+        self._observation_ids = set()
+        self._terminal_observations = {}
+        self._observation_views = {}
+        self._terminal_sources = weakref.WeakValueDictionary()
+        self._observation_target_bindings = {}
+        self._presented_diagnostics = set()
+
+    def set_target_context(self, device=None, reference=""):
+        """Attach the observed target scope without any extra probe or command."""
+        if device is None:
+            payload = {"reference": str(reference)}
+            fields = {"path": str(reference)}
+        else:
+            payload = {"path": device.path, "identity": device.identity(), "sys_path": device.sys_path}
+            fields = {"path": device.path, "identity": tuple(device.identity()),
+                      "binding": "observed-device", "major_minor": device.major_minor,
+                      "diskseq": device.diskseq, "sys_path": device.sys_path,
+                      "controller": device.controller, "nsid": device.nsid, "sg": device.sg, "protocol": device.protocol,
+                      "size": device.size, "logical": device.logical, "physical": device.physical,
+                      "readonly": device.readonly, "mounts": tuple(device.mounts), "holders": tuple(device.holders)}
+        epoch = hashlib.sha256((self.invocation_id + json.dumps(payload, sort_keys=True)).encode("utf-8")).hexdigest()[:24]
+        self.target_context = models.TargetContext(epoch=epoch, **fields)
+        self.ui.events.bind_target(epoch, dataclasses.asdict(self.target_context))
+        return self.target_context
+
+    def observation_record(self, result):
+        provenance = result.provenance
+        source = dataclasses.asdict(provenance) if provenance is not None else {}
+        command_id = source.get("command_id", "")
+        token = command_id or getattr(result, "_diagnostic_id", "")
+        if not token:
+            self.diagnostic_sequence += 1
+            token = "D%s-%06d" % (self.invocation_id, self.diagnostic_sequence)
+            result._diagnostic_id = token
+        raw = json.dumps({"stdout": result.stdout, "stderr": result.stderr}, sort_keys=True, ensure_ascii=False).encode("utf-8")
+        log = getattr(self.ui, "log", None)
+        logged = bool(log and log.active and not log.failed and log.level in ('verbose', 'debug'))
+        return {"id": token, "command_id": command_id, "kind": "synthetic" if source.get("simulated") else "captured",
+                "argv": list(result.argv), "status": result.returncode,
+                "captured_start_utc": source.get("started_utc", ""),
+                "captured_end_utc": source.get("finished_utc", ""),
+                "target_context": source.get("target_context"),
+                "complete": bool(source.get("finished_utc")) and not (result.truncated or result.interrupted or result.timed_out or result.skipped or result.stop_kind),
+                "capture_truncated": result.truncated, "stop_kind": result.stop_kind,
+                "stop_details": copy.deepcopy(result.stop_details), "cleanup_causes": copy.deepcopy(result.cleanup_causes),
+                "causes": list(command_contracts.command_failure_causes(result)) if result.returncode or result.stop_kind else [],
+                "actor_state": result.actor_state, "provenance": source or None,
+                "process_model": result.process_model, "elapsed_seconds": result.elapsed,
+                "paused_seconds": result.pause_seconds,
+                "raw_reference": {"sha256": hashlib.sha256(raw).hexdigest(),
+                    "retention": "complete-event-log-and-result" if logged else "bounded-result-only",
+                    "log_path": str(log.path) if logged else ""}}
+
+    def record_observation(self, result):
+        record = self.observation_record(result)
+        if not record["command_id"] or record["command_id"] in self._observation_ids:
+            raise runtime_errors.CheckError("A terminal observation needs one unique command identity")
+        self._observation_ids.add(record["command_id"])
+        self._terminal_observations[record["command_id"]] = copy.deepcopy(record)
+        self._terminal_sources[record["command_id"]] = result
+        view = copy.deepcopy(record)
+        self.observations.append(view)
+        self._observation_views[record["id"]] = view
+        self.ui.event('observation.terminal', record, 'debug', record['command_id'])
+        for entry in self.pending_diagnostics:
+            if entry.get("source_result") is result:
+                entry["observation"] = copy.deepcopy(record)
+
+    def annotate_observation(self, result):
+        """Retain a later output/cleanup failure without inventing a second command."""
+        record = self.observation_record(result)
+        identifier = record["command_id"]
+        if self._terminal_sources.get(identifier) is not result:
+            raise runtime_errors.CheckError("Terminal annotation does not belong to this invocation")
+        self._terminal_observations[identifier] = copy.deepcopy(record)
+        prior = self._observation_views.get(record["id"])
+        if prior is not None and prior != record:
+            self.observation_events.append({"observation_id": record["id"], "state": "terminal-annotation",
+                                            "stop_kind": result.stop_kind, "time": evidence_ledger.EvidenceLedger.timestamp()})
+            prior.update(copy.deepcopy(record))
+            for entry in self.pending_diagnostics:
+                if entry.get("source_result") is result:
+                    entry["observation"] = copy.deepcopy(record)
+
+    def terminal_observation(self, source, target=None, successful=False, since=None):
+        """Validate a retained terminal source, not a mutable report dictionary."""
+        identifier = source if isinstance(source, str) else getattr(getattr(source, "provenance", None), "command_id", "")
+        record = self._terminal_observations.get(identifier)
+        if record is None:
+            raise runtime_errors.CheckError("Completion needs a terminal observation owned by this invocation")
+        if not isinstance(source, str):
+            if self._terminal_sources.get(identifier) is not source:
+                raise runtime_errors.CheckError("Completion source is a copied or foreign command result")
+            current = self.observation_record(source)
+            fields = ("argv", "status", "complete", "capture_truncated", "stop_kind", "stop_details",
+                      "cleanup_causes", "causes", "actor_state", "provenance", "process_model")
+            if any(current[name] != record[name] for name in fields) or current["raw_reference"]["sha256"] != record["raw_reference"]["sha256"]:
+                raise runtime_errors.CheckError("Completion source changed after terminal evidence was retained")
+        provenance = record.get("provenance") or {}
+        if not provenance or tuple(record["argv"]) != tuple(provenance.get("requested_argv", ())):
+            raise runtime_errors.CheckError("Terminal command and provenance disagree")
+        if target is not None:
+            context = record.get("target_context") or {}
+            expected = dataclasses.asdict(target)
+            fields = ("epoch", "identity", "binding", "path", "major_minor", "diskseq", "sys_path",
+                      "controller", "nsid", "sg", "protocol", "size", "logical", "physical")
+            original_matches = all(context.get(name) == expected[name] for name in fields)
+            verified = self._observation_target_bindings.get(identifier, {})
+            verified_matches = all(verified.get(name) == expected[name] for name in fields)
+            if expected["binding"] != "observed-device" or not (original_matches or verified_matches):
+                raise runtime_errors.CheckError("Completion belongs to another target epoch, scope or geometry")
+        start, end = provenance.get("started_monotonic"), provenance.get("finished_monotonic")
+        if (type(start) not in (int, float) or type(end) not in (int, float) or
+                not math.isfinite(start) or not math.isfinite(end) or start > end):
+            raise runtime_errors.CheckError("Completion observation has no valid monotonic capture interval")
+        if since is not None and start < since:
+            raise runtime_errors.CheckError("Completion observation is stale for this operation")
+        if successful and (type(record["status"]) is not int or record["status"] != 0 or
+                not record["complete"] or record["actor_state"] != "terminated" or record["cleanup_causes"]):
+            raise runtime_errors.CheckError("Completion needs successful, complete evidence after established termination")
+        return copy.deepcopy(record)
+
+    def confirm_discovery_observation(self, source, device):
+        """Retain later verified attribution without rewriting the captured context.
+
+        Native discovery learns protocol and identity from its SMART response.
+        After revalidation establishes that device, bind the original response
+        through its unchanged kernel instance/scope and native identity fields.
+        This adds no command, freshness, completed work or execution authority.
+        """
+        record = self.terminal_observation(source)
+        captured = record.get("target_context") or {}
+        fields = ("path", "major_minor", "diskseq", "sys_path", "controller", "nsid", "sg", "size", "logical", "physical")
+        if (captured.get("binding") != "observed-device" or
+                any(captured.get(name) != getattr(device, name) for name in fields) or
+                captured.get("protocol") not in ("", "unknown", device.protocol)):
+            raise runtime_errors.CheckError("Discovery attribution has a changed kernel target, scope or geometry")
+        if (not record["complete"] or record["actor_state"] != "terminated" or record["cleanup_causes"] or
+                Path(source.argv[0]).name != "smartctl" or "--json=o" not in source.argv or source.argv[-1] != device.path):
+            raise runtime_errors.CheckError("Discovery attribution needs the complete matching native SMART observation")
+        disk_health.validate_smart_binding(device, disk_health.smart_response(source))
+        context = dataclasses.asdict(self.set_target_context(device))
+        if context == captured:
+            return
+        identifier = record["command_id"]
+        previous = self._observation_target_bindings.get(identifier)
+        if previous is not None and previous != context:
+            raise runtime_errors.CheckError("A captured observation cannot be attributed to another verified target")
+        if previous is None:
+            self._observation_target_bindings[identifier] = copy.deepcopy(context)
+            self.observation_events.append({"observation_id": identifier, "state": "target-attribution-verified",
+                "captured_target_context": copy.deepcopy(captured), "verified_target_context": copy.deepcopy(context),
+                "time": evidence_ledger.EvidenceLedger.timestamp()})
+
+    def mark_diagnostic_recovered(self, original, equivalent, reason):
+        before, after = self.observation_record(original), self.observation_record(equivalent)
+        event = {"observation_id": before["id"], "state": "recovered-optional",
+                 "equivalent_observation_id": after["id"], "reason": str(reason), "time": evidence_ledger.EvidenceLedger.timestamp()}
+        self.observation_events.append(event)
+        self.ui.event('observation.recovery', event, 'debug', before['command_id'])
+        for entry in self.pending_diagnostics:
+            if entry.get("source_result") is original:
+                entry["recovery"] = copy.deepcopy(event)
+
+    def process_model(self, argv):
+        return command_contracts.command_process_model(argv)
+
+    def dispatch_entered(self, argv, command_id=""):
+        """Record the charge boundary before announcement and native spawn."""
+        reservation = self.dispatch_reservation
+        if reservation is None:
+            return
+        if reservation.argv != tuple(argv):
+            raise runtime_errors.AuthorityConflict("Recovery dispatch does not match its reserved command")
+        if reservation.entered and reservation.command_id != command_id:
+            raise runtime_errors.AuthorityConflict("A recovery reservation cannot launch a second command")
+        reservation.entered = True
+        reservation.command_id = command_id
+        reservation.simulated = self.simulated
+
+    def command_started(self, argv, executable=""):
+        """Snapshot provenance without running another utility or target probe."""
+        identity = ()
+        version, version_state = "", "not-observed"
+        if self.simulated:
+            executable, version_state = "", "synthetic"
+        elif executable:
+            try:
+                observed = os.stat(executable)
+                identity = (observed.st_dev, observed.st_ino, observed.st_size,
+                            observed.st_mtime_ns, observed.st_ctime_ns)
+            except OSError:
+                pass  # Launch still fails through the supervised Popen path.
+            cached = self.tool_versions.get(executable)
+            if identity and cached is not None and cached[0] == identity:
+                version, version_state = cached[1], "reported"
+        self.command_sequence += 1
+        provenance = models.CommandProvenance(tuple(argv), executable, identity, version, version_state,
+            datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="microseconds"),
+            simulated=self.simulated, command_id="C%s-%06d" % (self.invocation_id, self.command_sequence),
+            target_context=self.target_context, started_monotonic=time.monotonic())
+        self.ui.events.start_command(provenance.command_id, argv, executable=executable,
+                                     supplied_input=None, simulated=self.simulated)
+        return provenance
+
+    def command_finished(self, result, provenance):
+        """Attach immutable provenance and retain version observations by file."""
+        version, state = provenance.reported_version, provenance.version_state
+        arguments = provenance.requested_argv[1:]
+        name = Path(provenance.requested_argv[0]).name
+        known_query = next((query for tool, _category, query in command_contracts.HOST_TOOL_QUERIES if tool == name), None)
+        version_query = arguments == ("--version",) or arguments == known_query
+        if (version_query
+                and result.returncode == 0 and not (result.interrupted or result.timed_out or
+                    result.truncated or result.skipped)):
+            lines = [line.strip() for line in (result.stdout + "\n" + result.stderr).splitlines()
+                     if line.strip()]
+            if lines:
+                version = text_formatting.safe_text(lines[0])[:512]
+                if not provenance.simulated and provenance.executable_identity:
+                    state = "reported"
+                    self.tool_versions[provenance.resolved_executable] = (
+                        provenance.executable_identity, version)
+                    self.tool_bindings[provenance.requested_argv[0]] = (
+                        provenance.resolved_executable, provenance.executable_identity)
+        result.provenance = dataclasses.replace(provenance, reported_version=version,
+            version_state=state,
+            finished_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="microseconds"),
+            finished_monotonic=time.monotonic())
+        self.last_result = result
+        if self.simulated and result.actor_state == "unobserved":
+            result.actor_state = "terminated"
+        self.record_observation(result)
+        if self.simulated:
+            for stream in ('stdout', 'stderr'):
+                if self.ui.events.has_open_stream(provenance.command_id, stream):
+                    self.ui.events.native_bytes(provenance.command_id, stream,
+                                                getattr(result, stream).encode('utf-8', 'surrogatepass'))
+                    self.ui.events.close_stream(provenance.command_id, stream, complete=True)
+        if not any(arg.startswith("--json") or arg == "--output-format=json" for arg in provenance.requested_argv):
+            body = result.stderr or result.stdout
+            excerpt = body[:512]
+            if excerpt:
+                self.ui.event("command.excerpt", {"stream": "stderr" if result.stderr else "stdout",
+                              "decoded_characters": len(excerpt), "truncated": result.truncated or len(body) > 512},
+                              "native", provenance.command_id, summary_text=text_formatting.safe_output(excerpt))
+        self.ui.events.finish_command(provenance.command_id, {
+            'status': result.returncode, 'interrupted': result.interrupted,
+            'timed_out': result.timed_out, 'stop_kind': result.stop_kind,
+            'actor_state': result.actor_state, 'elapsed_seconds': result.elapsed,
+            'capture_truncated': result.truncated, 'cleanup_causes': result.cleanup_causes,
+            'skipped': result.skipped, 'paused_seconds': result.pause_seconds,
+            'simulated': provenance.simulated})
+        return result
+
+    def validate_tool_binding(self, provenance):
+        """A changed executable cannot inherit an earlier capability decision."""
+        if provenance.simulated:
+            return
+        binding = self.tool_bindings.get(provenance.requested_argv[0])
+        if binding is not None and binding != (provenance.resolved_executable,
+                                                provenance.executable_identity):
+            raise runtime_errors.CheckError("Executable changed after its capability observation: " +
+                             provenance.requested_argv[0] +
+                             "; start a new invocation and review the tools and plan again")
+
+    @property
+    def active_pid(self):
+        return self.active.pid if self.active is not None else None
+
+    @property
+    def active_pgid(self):
+        return self.active_pid
+
+    def available(self, name):
+        return shutil.which(name, path=constants.SAFE_PATH) is not None
+
+    def local_io(self, label, callback, timeout=30.0, descriptor_count=0,
+                 allow_active=False, pass_fds=()):
+        """Supervise an internal blocking observation or descriptor open.
+
+        allow_active is reserved for read-only monitoring of the currently owned
+        target. It does not replace or mutate the active native-worker record.
+        """
+        if self.active is not None and not allow_active:
+            raise runtime_errors.CheckError('Nested local I/O requires an explicit read-only monitoring boundary')
+        if self.simulated:
+            return callback()
+        owner = self.active if allow_active else None
+        if owner is not None and not callable(self._active_observer_control):
+            raise runtime_errors.SupervisionError('Active observation lacks its native control contract')
+        def notice(message):
+            quiet = self.ui.quiet_depth
+            self.ui.quiet_depth = 0
+            try:
+                self.ui.say(message, 'WARN' if 'stop pending' in message else 'STEP')
+            finally:
+                self.ui.quiet_depth = quiet
+        try:
+            options = dict(timeout=timeout, heartbeat=min(max(self.heartbeat, 0.1), 5.0),
+                           pass_fds=tuple(self.pass_fds) + tuple(pass_fds),
+                           descriptor_count=descriptor_count, notice=notice)
+            if owner is not None:
+                options['control'] = self._active_observer_control
+                options['pause_allowed'] = self._active_observer_can_pause
+            return process_supervision.supervised_io(label, callback, **options)
+        except runtime_errors.SessionStopped as exc:
+            self.stop_reason = str(exc)
+            raise
+        except (runtime_errors.TargetStateStop, runtime_errors.SupervisionError, runtime_errors.Cancelled):
+            raise
+        except (runtime_errors.CheckError, OSError, UnicodeError) as exc:
+            if allow_active:
+                raise runtime_errors.TargetStateStop('observer-unavailable', str(exc),
+                    dict(getattr(exc, 'stop_details', {}), exception_type=type(exc).__name__)) from exc
+            raise
+
+    def present_native_result(self, result, requested=True):
+        """Normal mode shows a completed excerpt instead of an unbounded stream."""
+        argv = result.argv
+        machine = any(str(x).startswith('--json') or str(x) == '--output-format=json' for x in argv)
+        command = Path(str(argv[0])).name
+        if (self.ui.output != 'normal' or not requested or machine
+                or command in ('nvme', 'lspci', 'sg_logs', 'sg_vpd', 'sg_inq', 'hdparm', 'journalctl')
+                or (command == 'dd' and 'status=progress' in argv)):
+            return False
+        text = result.stdout + ('\n' if result.stdout and result.stderr and not result.stdout.endswith('\n') else '') + result.stderr
+        if text:
+            self.ui.native_report(text, log=False)
+        return bool(text)
+
+    def remember_diagnostic(self, result, reason=''):
+        """Keep bounded failure context while a routine probe is quiet."""
+        lines = result.stderr.splitlines()
+        if result.stdout:
+            if result.stdout.lstrip().startswith('{'):
+                try:
+                    data = json.loads(result.stdout)
+                    metadata = data.get('smartctl', {}) if isinstance(data, dict) else {}
+                    messages = metadata.get('messages', []) if isinstance(metadata, dict) else []
+                    lines += [message['string'] for message in messages if isinstance(message, dict) and isinstance(message.get('string'), str)] if isinstance(messages, list) else []
+                    lines += command_output.smart_diagnostic_lines(data, result)
+                    native = command_output.extract_smart_native(data)
+                    if native:
+                        lines += native.splitlines()
+                    lines = list(dict.fromkeys(lines))
+                except (ValueError, TypeError, RecursionError):
+                    pass
+                if not lines:
+                    lines = ['Machine response did not establish a usable result; --output debug shows the raw body.']
+            else:
+                lines += result.stdout.splitlines()
+        selected, shortened = command_output.diagnostic_excerpt(lines)
+        observation = self.observation_record(result)
+        if observation["id"] in self._presented_diagnostics:
+            return
+        entry = next((entry for entry in self.pending_diagnostics if entry.get("source_result") is result), None)
+        if entry is None:
+            entry = {"source_result": result}
+            self.pending_diagnostics.append(entry)
+        entry.update(observation=observation, reason=str(reason), lines=selected, shortened=shortened)
+        self.ui.event('diagnostic.retained', {'observation': observation, 'reason': str(reason),
+                      'excerpt': selected, 'excerpt_shortened': shortened}, 'debug')
+        evicted = max(0, len(self.pending_diagnostics) - 16)
+        if evicted:
+            self.diagnostics_evicted += evicted
+            self.ui.event('diagnostic.excerpt_evicted', {'count': evicted,
+                          'total': self.diagnostics_evicted, 'retained': 16,
+                          'meaning': 'Only the bounded display queue; full selected events remain governed by the sink contract'}, 'display')
+            self.pending_diagnostics = self.pending_diagnostics[-16:]
+
+    def show_diagnostics(self):
+        pending, self.pending_diagnostics = self.pending_diagnostics, []
+        if self.diagnostics_evicted:
+            self.ui.text('%s earlier diagnostic excerpts were evicted from the bounded display queue. '
+                         'This display is incomplete; only a healthy complete log retains all observed events.' % self.diagnostics_evicted,
+                         role='warning')
+            self.diagnostics_evicted = 0
+        for entry in pending:
+            observation = entry["observation"]
+            argv, status = observation["argv"], observation["status"]
+            reason, lines, shortened = entry["reason"], entry["lines"], entry["shortened"]
+            self._presented_diagnostics.add(observation["id"])
+            capture = observation["captured_end_utc"] or observation["captured_start_utc"]
+            self.ui.text("Captured diagnostic %s | %s" % (observation["id"], capture or "capture time not recorded"), role="secondary")
+            context = observation.get("target_context") or {}
+            if context:
+                self.ui.text("Captured target: %s | epoch %s" % (context.get("path", "unknown"), context.get("epoch", "unknown")), role="secondary")
+            self.ui.text("Captured source: " + shlex.join(argv))
+            self.ui.text('Diagnostic status %s%s%s' % (status, ': ' + reason if reason else '',
+                         '; incomplete capture/operation' if not observation["complete"] else '; completed capture'))
+            recovery = entry.get("recovery")
+            if recovery and not self.ui.debug:
+                self.ui.text("Recovered optional query: %s. Equivalent observation %s; original status retained." %
+                             (recovery["reason"], recovery["equivalent_observation_id"]), role="recovery")
+                continue
+            if argv and Path(argv[0]).name == 'smartctl' and status:
+                self.ui.text('SMART status: ' + '; '.join(disk_health.smart_exit_bits(status)))
+            if self.ui.output == 'normal':
+                self.ui.native_report('\n'.join(lines) + '\n', log=False, omitted=shortened)
+            else:
+                for line in lines:
+                    self.ui.text(line, '  ')
+            if shortened and self.ui.output != 'normal':
+                self.ui.text('Selected diagnostic context shown; --output debug or a debug log retains the complete response.')
+        return bool(pending)
+
+    def report_suppressed_error(self, result, displayed):
+        if not result.returncode:
+            notices = command_output.native_warning_lines(result)
+            if notices and not displayed:
+                if self.ui.quiet_depth and not self.ui.debug:
+                    self.remember_diagnostic(result, 'Native warning requires review')
+                else:
+                    if self.ui.output == 'normal':
+                        self.ui.native_report('\n'.join(notices) + '\n', log=False)
+                    else:
+                        for line in notices:
+                            self.ui.say(line, 'WARN')
+            return
+        if Path(result.argv[0]).name == 'fuser' and result.returncode == 1 and not result.stderr.strip():
+            return
+        if self.ui.quiet_depth and not self.ui.debug:
+            self.remember_diagnostic(result)
+        elif not displayed:
+            self.remember_diagnostic(result)
+            self.show_diagnostics()
+
+    def _interactive_input(self):
+        try:
+            fd = sys.stdin.fileno()
+            return fd if self.interactive and sys.stdin.isatty() and os.isatty(fd) else None
+        except (AttributeError, OSError, ValueError):
+            return None
+
+    def _pause_display(self, state, command='', progress='', elapsed=0.0, autonomous=False, controls=True):
+        self.ui.finish_progress()
+        self.ui.section('Procedure paused' if state == 'paused' else 'Pause requested')
+        if self.target_label:
+            self.ui.field('Target', self.target_label)
+        self.ui.field('Activity', self.operation_label or 'Current command')
+        self.ui.field('State', state)
+        if command:
+            self.ui.say('$ ' + command)
+        self.ui.field('Elapsed', '%.1fs wall time; ownership retained' % elapsed)
+        if progress:
+            self.ui.text(progress)
+        if autonomous:
+            self.ui.text('Firmware activity continues. Only progression to the next operation is paused.')
+        elif state in ('paused', 'pause requested', 'kernel-blocked'):
+            self.ui.text('Suspending userspace does not cancel queued I/O or prove persistence.')
+        else:
+            self.ui.text('This command finishes at its safe boundary; no next command starts while this menu is open.')
+        if controls:
+            self._pause_controls()
+
+    def _pause_controls(self, quitting=False, control=None):
+        if quitting:
+            self.ui.text('No returns to Resume; no work restarts.', role='secondary')
+        else:
+            self.ui.text('Ctrl+C keeps these controls open.', role='secondary')
+        panel = self.ui.panel('Quit this run?' if quitting else 'Resume this run',
+                              ('yes', 'no') if quitting else ('yes', 'no', 'skip'), 'no', 'no')
+        if control is not None:
+            control.reset(panel.label, panel.actions, panel.default, panel.escape)
+        else:
+            self.ui.text(self.ui.choice_text(panel), role='strong')
+            self.ui.text(self.ui.prompt_text(panel), role='strong')
+
+    @staticmethod
+    def _pause_choice(choice, quitting=False):
+        if choice == '\x1b':
+            choice = 'no'
+        if quitting:
+            if choice in ('y', 'yes'):
+                return 'quit'
+            if choice in ('', 'n', 'no', 'b', 'back'):
+                return 'review'
+            return 'invalid'
+        if choice in ('y', 'yes', 'r', 'resume'):
+            return 'resume'
+        if choice in ('', 'n', 'no', 'c', 'cancel', 'q', 'quit', 'stop', 'exit'):
+            return 'confirm'
+        return 'skip' if choice in ('s', 'skip') else 'invalid'
+
+    def pause_point(self, label='', autonomous=False):
+        """Interactive hold at an existing safe boundary, e.g. a firmware wait.
+
+        Consume a deferred request in ordinary code, never a signal handler. SIGTERM,
+        SIGHUP and EOF cancel without an unanswered prompt.
+        """
+        fd = self._interactive_input()
+        if fd is None:
+            self.stop_reason = 'Interrupted without an interactive terminal'
+            raise runtime_errors.SessionStopped(self.stop_reason)
+        old_label = self.operation_label
+        old_quiet = self.ui.quiet_depth
+        self.ui.quiet_depth = 0
+        if label:
+            self.operation_label = label
+        old_handlers = {s: signal.getsignal(s) for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
+        pending = [False, False]
+        def request(signum, _frame):
+            pending[0 if signum == signal.SIGINT else 1] = True
+            if signum != signal.SIGINT and not self.stop_reason:
+                self.stop_reason = signal.Signals(signum).name + ' requested an orderly stop'
+        selector = None
+        control = None
+        started = time.monotonic()
+        last_check = started
+        try:
+            for signum in old_handlers:
+                signal.signal(signum, request)
+            selector = selectors.DefaultSelector()
+            selector.register(fd, selectors.EVENT_READ)
+            self.state = 'waiting' if autonomous else 'paused'
+            self._pause_display(self.state, autonomous=autonomous, controls=False)
+            control = self.ui.control_input('Resume this run', ('yes', 'no', 'skip'), default='no', escape='no', fd=fd)
+            quitting = False
+            while True:
+                now = time.monotonic()
+                if control_state.CONTROL_MAILBOX.consume_pause():
+                    pending[0] = True
+                if self.tick_check and now - last_check >= self.tick_interval:
+                    self.tick_check()
+                    last_check = now
+                if pending[1]:
+                    raise runtime_errors.SessionStopped(self.stop_reason or 'Termination requested while paused')
+                if pending[0]:
+                    pending[0] = False
+                    self.ui.text('Still paused.')
+                    self._pause_controls(quitting, control)
+                answers = []
+                for _key, _event in selector.select(0.25):
+                    data = os.read(fd, 4096)
+                    if not data:
+                        self.stop_reason = 'Terminal input ended while paused'
+                        raise runtime_errors.SessionStopped(self.stop_reason)
+                    try:
+                        answer = control.feed(data)
+                    except EOFError:
+                        self.stop_reason = 'Terminal input ended while paused'
+                        raise runtime_errors.SessionStopped(self.stop_reason)
+                    except KeyboardInterrupt:
+                        pending[0] = True
+                        continue
+                    if answer is not None:
+                        answers.append(answer)
+                if not answers:
+                    answer = control.poll()
+                    if answer is not None:
+                        answers.append(answer)
+                for answer in answers[:1]:
+                    choice = answer.strip().lower()
+                    self.ui.record('Pause action%s: %s\n' % (' (quit confirmation)' if quitting else '', text_formatting.safe_text(choice) or 'no'))
+                    action = self._pause_choice(choice, quitting)
+                    if action == 'resume':
+                        if self.resume_check:
+                            self.resume_check()
+                        if pending[0] or pending[1] or control_state.CONTROL_MAILBOX.pause_pending:
+                            continue
+                        self.ui.say('Resuming at the existing boundary; completed work is retained.')
+                        return time.monotonic() - started
+                    if action == 'skip':
+                        raise runtime_errors.SkipStep('Operator skipped this step at a safe boundary')
+                    if action == 'quit':
+                        raise runtime_errors.OperatorQuit('Operator confirmed quit at a safe boundary')
+                    if action in ('confirm', 'review'):
+                        quitting = action == 'confirm'
+                    else:
+                        self.ui.text('Choose a displayed action.', role='warning')
+                    self._pause_controls(quitting, control)
+        finally:
+            original_error = sys.exc_info()[1]
+            close_error = None
+            try:
+                if control is not None:
+                    control.close()
+            except Exception as exc:
+                close_error = exc
+            finally:
+                if selector:
+                    selector.close()
+                for signum, handler in old_handlers.items():
+                    signal.signal(signum, handler)
+                if pending[0]:
+                    control_state.CONTROL_MAILBOX.request_pause()
+                self.operation_label = old_label
+                self.ui.quiet_depth = old_quiet
+                self.state = 'quiescent'
+            if close_error is not None:
+                if original_error is None:
+                    raise close_error
+                self.ui._fallback('Terminal cleanup also failed after the original stop: ' + text_formatting.safe_text(close_error) + '\n')
+
+    def run(self, argv, timeout=0.0, display=True, announce=True):
+        control_state._raise_if_session_stopped(self)
+        controller = vars(self).get("recovery_controller")
+        if isinstance(controller, recovery_control.RecoveryController) and controller.dispatch_route is not None:
+            timeout = controller.timeout(controller.dispatch_route, timeout)
+        if isinstance(controller, recovery_control.RecoveryController) and controller.active_route is not None and not controller.dispatch_depth:
+            return controller.dispatch(controller.active_route, argv,
+                lambda: self._run(argv, timeout=controller.timeout(controller.active_route, timeout), display=display, announce=announce))
+        return self._run(argv, timeout=timeout, display=display, announce=announce)
+
+    def _run(self, argv, timeout=0.0, display=True, announce=True):
+        control_state._raise_if_session_stopped(self)
+        if getattr(self, 'blocked_reason', '') or self.ui.audit_failed:
+            raise runtime_errors.CheckError('Native commands disabled after audit/supervision failure; start a newly audited invocation')
+        if self.active is not None:
+            raise runtime_errors.CheckError('Nested command launch during active supervision is prohibited')
+        argv = [str(x) for x in argv]
+        command_contracts.validate_command_contract(argv)
+        process_model = self.process_model(argv)
+        if process_model not in ("same-session", "threaded-session"):
+            raise runtime_errors.CheckError("Native backend returned an unqualified process model")
+        if not argv or not self.available(argv[0]):
+            raise runtime_errors.CheckError('Required executable unavailable: ' + (argv[0] if argv else '<empty>'))
+        requested_display = display
+        display = self.ui.detailed
+        announce = announce or self.ui.debug
+        machine = any(x.startswith('--json') or x == '--output-format=json' for x in argv)
+        native_progress = Path(argv[0]).name == 'dd' and 'status=progress' in argv
+        capture = command_output.CommandOutputCapture(self.capture_limit,
+            fio_json=Path(argv[0]).name == 'fio' and '--output-format=json' in argv)
+        fio_stream = capture.fio
+        progress_interval = 1.0 if native_progress else None
+        if fio_stream:
+            interval = next((part.split('=', 1)[1] for part in argv
+                             if part.startswith('--status-interval=')), '')
+            if interval.isdecimal() and int(interval) > 0:
+                progress_interval = float(interval)
+        # Do not turn a short preference into a timeout before the next native
+        # status report is due. No watchdog is inferred for quiet commands.
+        watchdog_limit = (max(self.stall_seconds, 2 * progress_interval)
+                          if self.stall_seconds > 0 and progress_interval else 0.0)
+        fio_frames_seen = 0
+        real_argv = [shutil.which(argv[0], path=constants.SAFE_PATH)] + argv[1:]
+        provenance = self.command_started(argv, real_argv[0])
+        self.validate_tool_binding(provenance)
+        self.dispatch_entered(argv, provenance.command_id)
+        self.history.append(list(argv))
+        if announce:
+            # The command.start event is the single logged/presented invocation
+            # in verbose/debug projections. Lower display levels still need the
+            # direct terminal prompt, but it must not create a duplicate event.
+            if self.ui.output != 'verbose':
+                self.ui.say('$ ' + shlex.join(argv), log=False)
+            if not self.ui.quiet_depth or self.ui.debug:
+                self.last_visible_argv = tuple(argv)
+        started = time.monotonic()
+        # Utility execution must not inherit Python injection, shell startup,
+        # dynamic loader or application-specific override variables.
+        env = dict(PATH=constants.SAFE_PATH, LC_ALL='C', LANG='C', PAGER='cat',
+                   SYSTEMD_PAGER='cat', TERM=os.environ.get('TERM', 'dumb'))
+        proc = sel = None
+        last_output = last_heartbeat = last_progress = last_check = started
+        progress_tail = ''
+        progress_total = progress_measurement = None
+        progress_high_water = 0
+        progress_active_at = None
+        stall_reason = ''
+        if native_progress and any(part.startswith('iflag=') and 'count_bytes' in part for part in argv):
+            count_arg = next((part[6:] for part in argv if part.startswith('count=')), '')
+            if count_arg.isdecimal():
+                progress_total = int(count_arg)
+        if fio_stream:
+            progress_total = command_output.fio_progress_total(argv)
+        progress_label = command_output.transfer_work_label(argv)
+        if progress_total is not None and announce:
+            self.ui.field("Progress", progress_label + "; reported bytes await command completion and coverage/persistence validation.")
+        interrupted = timed_out = skipped = ever_paused = False
+        failure = original_failure = None
+        cleanup_causes = []
+        code = None
+        stopping = None
+        sent_term = sent_kill = False
+        pause_pending = cancel_pending = False
+        pause_seconds = 0.0
+        paused_at = None
+        menu = False
+        quitting = False
+        menu_quiet = None
+        stdin_registered = False
+        control = None
+        stdin_fd = self._interactive_input()
+        pause_capable = self.pause_mode == 'worker'
+        last_pause_state = ''
+        old_handlers = {s: signal.getsignal(s) for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
+
+        def signal_child(signum):
+            if proc is not None:
+                try:
+                    os.killpg(proc.pid, signum)
+                    return True
+                except OSError:
+                    pass
+            return False
+
+        def worker_alive():
+            # Do not reap the leader until its whole group and output have
+            # settled. Holding the waitable PID prevents numeric PID/group
+            # reuse from transferring later signals to an unrelated process.
+            if proc.returncode is not None:
+                return False
+            result = os.waitid(os.P_PID, proc.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT)
+            return result is None or result.si_pid == 0
+
+        def secondary(exc, phase):
+            item = {'phase': phase, 'exception_type': type(exc).__name__,
+                    'message': text_formatting.safe_text(str(exc))[:4096]}
+            try:
+                self.ui.event('command.cleanup_failure', item, 'debug', provenance.command_id)
+            except Exception:
+                pass  # The failed delivery is itself a held session condition.
+            if item not in cleanup_causes:
+                if len(cleanup_causes) < 32:
+                    cleanup_causes.append(item)
+                else:
+                    cleanup_causes[-1]['later_causes_omitted'] = cleanup_causes[-1].get('later_causes_omitted', 0) + 1
+
+        def classify_stop(exc):
+            if self.ui.audit_failed:
+                return 'output-failure'
+            if getattr(exc, 'stop_kind', ''):
+                return exc.stop_kind
+            if isinstance(exc, runtime_errors.SkipStep):
+                return 'operator-skip'
+            if isinstance(exc, (runtime_errors.Cancelled, KeyboardInterrupt, SystemExit)):
+                return 'operator-interruption'
+            return 'guard-stop' if isinstance(exc, runtime_errors.CheckError) else 'supervisor-error'
+
+        def retain_failure(exc):
+            nonlocal failure, original_failure
+            kind = classify_stop(exc)
+            if failure is not None:
+                secondary(exc, 'additional-stop')
+                return
+            original_failure = exc
+            failure = exc if isinstance(exc, (runtime_errors.CheckError, KeyboardInterrupt, SystemExit)) else runtime_errors.SupervisionError(
+                'Command supervision failed: ' + str(exc), {'exception_type': type(exc).__name__})
+            failure.stop_kind = kind
+            failure.stop_details = dict(getattr(exc, 'stop_details', {}))
+            failure.stop_details.setdefault('exception_type', type(exc).__name__)
+            prefix = ('Target safety stop: ' if kind in runtime_errors.TARGET_STOP_KINDS or kind == 'guard-stop' else
+                      'Command output failed: ' if kind == 'output-failure' else 'Command supervision failed: ')
+            self.blocked_reason = prefix + str(exc)
+
+        def emergency_notice(message):
+            # A renderer/logger may be the failed component. Terminate any
+            # open progress line before this independent bounded fallback.
+            try:
+                sys.stderr.write('\nDISKTEST: ' + text_formatting.safe_text(message)[:4096] + '\n')
+                sys.stderr.flush()
+            except (OSError, ValueError):
+                pass
+
+        def request(signum, _frame):
+            # Flags only: no UI, logging, locks, process inspection or signals.
+            nonlocal pause_pending, cancel_pending
+            if signum == signal.SIGINT and stdin_fd is not None and stopping is None:
+                pause_pending = True
+            else:
+                cancel_pending = True
+                if not self.stop_reason:
+                    self.stop_reason = signal.Signals(signum).name + ' requested an orderly stop'
+
+        def finish_pause(now):
+            nonlocal paused_at, pause_seconds
+            if paused_at is not None:
+                pause_seconds += max(0.0, now - paused_at)
+                paused_at = None
+
+        def stop(now, skip=False):
+            nonlocal interrupted, skipped, stopping, menu, stdin_registered, control
+            interrupted = True
+            skipped = skipped or skip
+            finish_pause(now)
+            if stopping is None:
+                stopping = now
+                # Queue termination before continuing a suspended worker so its
+                # signal handler can finish. No further operation is authorized.
+                signal_child(signal.SIGINT)
+                signal_child(signal.SIGCONT)
+            menu = False
+            if stdin_registered:
+                sel.unregister(stdin_fd)
+                stdin_registered = False
+            if control is not None:
+                control.close()
+                control = None
+            self.state = 'skip requested' if skipped else 'cancelling'
+            self.ui.say(('Skip' if skipped else 'Cancel') + ' requested; waiting for actual worker exit. Ownership retained; partial work is not a pass.', 'WARN')
+
+        def observation_control(event):
+            # A local required observer may still be settling. Keep one native
+            # stop clock and pause accounting while its parent forwards control
+            # requests; no renderer or new command is involved here.
+            nonlocal pause_pending, ever_paused, interrupted, stopping, sent_term, sent_kill
+            now = time.monotonic()
+            if event == 'pause' and stopping is None:
+                pause_pending = ever_paused = True
+                if pause_capable:
+                    signal_child(signal.SIGSTOP)
+                    self.state = 'pause requested'
+                return
+            if event == 'stop':
+                interrupted = True
+                finish_pause(now)
+                if stopping is None:
+                    stopping = now
+                    signal_child(signal.SIGINT)
+                    signal_child(signal.SIGCONT)
+                self.state = 'stop pending'
+            if stopping is not None:
+                if now - stopping >= self.cancel_grace and not sent_term:
+                    sent_term = True
+                    signal_child(signal.SIGTERM)
+                    signal_child(signal.SIGCONT)
+                if now - stopping >= self.kill_grace and not sent_kill:
+                    sent_kill = True
+                    signal_child(signal.SIGKILL)
+
+        def choose_pause_action(choice):
+            nonlocal menu, quitting, stdin_registered, menu_quiet, control
+            self.ui.record('Pause action%s: %s\n' % (' (quit confirmation)' if quitting else '', text_formatting.safe_text(choice) or 'no'))
+            action = self._pause_choice(choice.strip().lower(), quitting)
+            if action == 'resume':
+                if self.resume_check:
+                    self.resume_check()  # Preserve the typed guard failure in cleanup.
+                if pause_pending or cancel_pending or control_state.CONTROL_MAILBOX.pause_pending:
+                    self._pause_controls(quitting, control)
+                    return
+                finish_pause(time.monotonic())
+                if control is not None:
+                    control.close()
+                    control = None
+                if pause_capable:
+                    signal_child(signal.SIGCONT)
+                menu = False
+                sel.unregister(stdin_fd)
+                stdin_registered = False
+                self.state = 'running' if worker_alive() else 'completed'
+                self.ui.say('Resuming the same worker; completed progress is retained.')
+                if menu_quiet is not None:
+                    self.ui.quiet_depth = menu_quiet
+                    menu_quiet = None
+            elif action == 'skip':
+                stop(time.monotonic(), skip=True)
+            elif action == 'quit':
+                self.quit_confirmed = True
+                stop(time.monotonic())
+            else:
+                if action in ('confirm', 'review'):
+                    quitting = action == 'confirm'
+                else:
+                    self.ui.text('Choose a displayed action.', role='warning')
+                self._pause_controls(quitting, control)
+
+        def finish_after_failure():
+            """Drain/reap even when selector creation or audit output failed."""
+            stop_started = stopping if stopping is not None else time.monotonic()
+            signal_child(signal.SIGINT)
+            signal_child(signal.SIGCONT)
+            pipes = []
+            for stream, pipe in (('stdout', proc.stdout), ('stderr', proc.stderr)):
+                if pipe is not None and not pipe.closed:
+                    try:
+                        os.set_blocking(pipe.fileno(), False)
+                        pipes.append((stream, pipe))
+                    except (OSError, ValueError) as exc:
+                        secondary(exc, 'prepare-output-drain')
+                        with contextlib.suppress(OSError, ValueError):
+                            pipe.close()
+            term_sent, kill_sent = sent_term, sent_kill
+            disabled_capture = set()
+            last_notice = stop_started
+            while True:
+                try:
+                    active = worker_alive() or bool(process_supervision.owned_group_states(proc.pid))
+                except Exception as exc:
+                    secondary(exc, 'observe-worker-exit')
+                    active = True
+                if not (active or pipes):
+                    return proc.wait()
+                self.state = 'stop pending'
+                duration = time.monotonic() - stop_started
+                if duration >= self.cancel_grace and not term_sent:
+                    term_sent = True
+                    signal_child(signal.SIGTERM)
+                    signal_child(signal.SIGCONT)
+                if duration >= self.kill_grace and not kill_sent:
+                    kill_sent = True
+                    signal_child(signal.SIGKILL)
+                had_data = False
+                for stream, pipe in list(pipes):
+                    try:
+                        data = os.read(pipe.fileno(), 65536)
+                    except BlockingIOError:
+                        continue
+                    except (OSError, ValueError) as exc:
+                        secondary(exc, 'drain-' + stream)
+                        data = b''
+                    if data:
+                        had_data = True
+                        try:
+                            self.ui.events.native_bytes(provenance.command_id, stream, data)
+                        except Exception as exc:
+                            secondary(exc, 'raw-event-' + stream)
+                        if stream not in disabled_capture:
+                            try:
+                                capture.feed(stream, data)
+                            except Exception as exc:
+                                secondary(exc, 'capture-' + stream)
+                                disabled_capture.add(stream)
+                                capture.truncated = True
+                    else:
+                        try:
+                            self.ui.events.close_stream(provenance.command_id, stream, complete=True)
+                        except Exception as exc:
+                            secondary(exc, 'raw-close-' + stream)
+                        if stream not in capture.closed and stream not in disabled_capture:
+                            try:
+                                capture.close(stream)
+                            except Exception as exc:
+                                secondary(exc, 'capture-close-' + stream)
+                                capture.truncated = True
+                        with contextlib.suppress(OSError, ValueError):
+                            pipe.close()
+                        pipes.remove((stream, pipe))
+                if time.monotonic() - last_notice >= max(1.0, min(self.heartbeat, 5.0)):
+                    emergency_notice('stop pending; ownership retained until all supported worker tasks exit')
+                    last_notice = time.monotonic()
+                if not had_data:
+                    time.sleep(0.05)
+
+        # A non-main-thread caller fails here before creating any worker.
+        signal.signal(signal.SIGINT, request)
+        try:
+            for signum in (signal.SIGTERM, signal.SIGHUP):
+                signal.signal(signum, request)
+            if control_state.CONTROL_MAILBOX.consume_pause():
+                if stdin_fd is not None:
+                    pause_pending = True
+                else:
+                    cancel_pending = True
+                    self.stop_reason = 'Interrupted without an interactive terminal'
+            if cancel_pending:
+                raise runtime_errors.SessionStopped(self.stop_reason or 'Stopped before command launch')
+            while pause_pending or control_state.CONTROL_MAILBOX.pause_pending:
+                control_state.CONTROL_MAILBOX.clear_pause()
+                pause_pending = False
+                ever_paused = True
+                pause_seconds += self.pause_point('Before command launch')
+                if cancel_pending:
+                    raise runtime_errors.SessionStopped(self.stop_reason or 'Stopped before command launch')
+            self.state = 'preparing'
+            if self.dispatch_reservation is not None:
+                self.dispatch_reservation.spawn_attempted = True
+            proc = subprocess.Popen(real_argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                    stderr=subprocess.PIPE, env=env, shell=False,
+                                    start_new_session=True, pass_fds=tuple(self.pass_fds))
+            self.active = proc
+            if self.dispatch_reservation is not None:
+                self.dispatch_reservation.launched = True
+                self.dispatch_reservation.pid = proc.pid
+            self._active_observer_control = observation_control
+            self._active_observer_can_pause = stdin_fd is not None
+            self.state = 'running'
+            sel = selectors.DefaultSelector()
+            sel.register(proc.stdout, selectors.EVENT_READ, 'stdout')
+            sel.register(proc.stderr, selectors.EVENT_READ, 'stderr')
+            while True:
+                now = time.monotonic()
+                if control_state.CONTROL_MAILBOX.consume_pause():
+                    if stdin_fd is not None:
+                        pause_pending = True
+                    else:
+                        cancel_pending = True
+                        self.stop_reason = 'Interrupted without an interactive terminal'
+                if self.tick_check and stopping is None and now - last_check >= self.tick_interval:
+                    self.tick_check()
+                    last_check = now
+                leader_running = worker_alive()
+                group_states = process_supervision.owned_group_states(proc.pid) if menu or not leader_running else ['?']
+                group_running = leader_running or bool(group_states)
+                output_open = any(key.data != 'input' for key in sel.get_map().values())
+                if not (group_running or output_open or menu or pause_pending or cancel_pending):
+                    break
+                if cancel_pending:
+                    cancel_pending = False
+                    stop(now)
+                if pause_pending:
+                    pause_pending = False
+                    ever_paused = True
+                    if stopping is None:
+                        if not menu:
+                            menu = True
+                            quitting = False
+                            menu_quiet = self.ui.quiet_depth
+                            self.ui.quiet_depth = 0
+                            if pause_capable and group_running:
+                                signal_child(signal.SIGSTOP)
+                            sel.register(stdin_fd, selectors.EVENT_READ, 'input')
+                            stdin_registered = True
+                            self.state = 'pause requested' if pause_capable and group_running else 'waiting' if group_running else 'completed'
+                            last_pause_state = self.state
+                            progress = text_formatting.progress_text(progress_measurement[0], progress_total, progress_measurement[1]) if progress_measurement else 'No completed byte count reported; ETA unknown.'
+                            self._pause_display(self.state, shlex.join(argv), progress, now - started, controls=False)
+                            control = self.ui.control_input('Resume this run', ('yes', 'no', 'skip'), default='no', escape='no', fd=stdin_fd)
+                        else:
+                            self.ui.text('Still paused.')
+                            self._pause_controls(quitting, control)
+                if menu:
+                    if pause_capable and group_running:
+                        state = ('paused' if group_states and all(s in ('T', 't') for s in group_states) else
+                                 'kernel-blocked' if 'D' in group_states else 'pause requested')
+                    else:
+                        state = 'waiting' if group_running else 'completed'
+                    if state == 'paused' and paused_at is None:
+                        paused_at = now
+                    elif state != 'paused':
+                        finish_pause(now)
+                    if state != last_pause_state:
+                        self.state = last_pause_state = state
+                        self.ui.say('Worker state: %s. %s' % (state, 'Userspace suspended; queued I/O may still complete.' if state == 'paused' else 'Command finished; its result is retained.' if state == 'completed' else 'Ownership retained; hardware quiescence is not established.'))
+                active_elapsed = now - started - pause_seconds - (now - paused_at if paused_at is not None else 0)
+                if timeout and active_elapsed >= timeout and stopping is None and group_running:
+                    timed_out = True
+                    stop(now)
+                    self.ui.say('Command deadline exceeded; requesting stop, not claiming quiescence.', 'WARN')
+                if stopping is not None:
+                    if now - stopping >= self.cancel_grace and not sent_term:
+                        sent_term = True
+                        signal_child(signal.SIGTERM)
+                        signal_child(signal.SIGCONT)
+                        self.ui.say('Termination grace expired; SIGTERM sent to the owned worker group.', 'WARN')
+                    if now - stopping >= self.kill_grace and not sent_kill:
+                        sent_kill = True
+                        signal_child(signal.SIGKILL)
+                        self.ui.say('SIGKILL requested for the owned group; kernel-blocked I/O may remain. Waiting with ownership retained.', 'WARN')
+                if menu and control is not None:
+                    choice = control.poll(now)
+                    if choice is not None:
+                        choose_pause_action(choice)
+                for key, _mask in sel.select(0.1):
+                    if key.data == 'input':
+                        data = os.read(stdin_fd, 4096)
+                        if not data:
+                            self.stop_reason = 'Terminal input ended while paused'
+                            stop(time.monotonic())
+                            continue
+                        try:
+                            choice = control.feed(data)
+                        except EOFError:
+                            self.stop_reason = 'Terminal input ended while paused'
+                            stop(time.monotonic())
+                            continue
+                        except KeyboardInterrupt:
+                            pause_pending = True
+                            continue
+                        if choice is not None:
+                            choose_pause_action(choice)
+                        continue
+                    data = os.read(key.fileobj.fileno(), 65536)
+                    if not data:
+                        self.ui.events.close_stream(provenance.command_id, key.data, complete=True)
+                        tail = capture.close(key.data)
+                        sel.unregister(key.fileobj)
+                        key.fileobj.close()
+                        continue
+                    last_output = now
+                    try:
+                        self.ui.events.native_bytes(provenance.command_id, key.data, data)
+                    except BaseException:
+                        # The bytes were observed before delivery failed. Preserve
+                        # the owned result and the original failure independently.
+                        try:
+                            capture.feed(key.data, data)
+                        except Exception as capture_error:
+                            secondary(capture_error, 'capture-after-delivery-' + key.data)
+                            capture.truncated = True
+                        raise
+                    decoded = capture.feed(key.data, data)
+                    if fio_stream and key.data == 'stdout':
+                        if fio_stream.frames > fio_frames_seen and progress_total is not None:
+                            fio_frames_seen = fio_stream.frames
+                            jobs = fio_stream.last_data.get('jobs', [])
+                            counts = [job.get(direction, {}).get('io_bytes') for job in jobs if isinstance(job, dict) for direction in ('read', 'write') if isinstance(job.get(direction), dict)]
+                            if len(counts) == 2 * len(jobs) and all(type(n) is int and n >= 0 for n in counts):
+                                transferred = sum(counts)
+                                seconds = max(.001, now - started - pause_seconds - (now - paused_at if paused_at is not None else 0))
+                                progress_measurement = (transferred, seconds)
+                                if transferred > progress_high_water:
+                                    progress_high_water = transferred
+                                    progress_active_at = seconds
+                                if not menu:
+                                    self.ui.transfer(transferred, progress_total, seconds, label=progress_label)
+                                    last_progress = now
+                    if native_progress and progress_total is not None and key.data == 'stderr':
+                        progress_tail = (progress_tail + decoded)[-8192:]
+                        measurements = re.findall(r'(?:^|[\r\n])(\d+) bytes[^\r\n]*copied,\s*([0-9.]+)\s*s', progress_tail)
+                        if measurements:
+                            transferred, native_seconds = int(measurements[-1][0]), float(measurements[-1][1])
+                            if math.isfinite(native_seconds) and native_seconds > 0:
+                                progress_measurement = (transferred, native_seconds)
+                                if transferred > progress_high_water:
+                                    progress_high_water = transferred
+                                    progress_active_at = max(0.0, now - started - pause_seconds -
+                                                            (now - paused_at if paused_at is not None else 0))
+                                if not menu and (now - last_progress >= 1 or transferred >= progress_total):
+                                    self.ui.transfer(transferred, progress_total, native_seconds, label=progress_label)
+                                    last_progress = now
+                                    progress_tail = ''
+                # Drain available progress before judging it stale. A bounded
+                # target observation may have occupied the controller while a
+                # healthy native worker continued to report bytes into its pipe.
+                now = time.monotonic()
+                active_elapsed = now - started - pause_seconds - (now - paused_at if paused_at is not None else 0)
+                if (stopping is None and group_running and progress_active_at is not None and
+                        progress_total is not None and progress_high_water < progress_total and
+                        watchdog_limit and active_elapsed - progress_active_at >= watchdog_limit):
+                    timed_out = True
+                    stall_reason = ('No increase in reported transfer bytes for %.1fs at %s of %s bytes; '
+                                    'the transfer is incomplete, not proof of a defective drive.' %
+                                    (active_elapsed - progress_active_at, progress_high_water, progress_total))
+                    stop(now)
+                    self.ui.say(stall_reason + ' Stopping the owned worker before further investigation.', 'WARN')
+                if self.heartbeat > 0 and (not display or now - last_output >= self.heartbeat) and now - last_progress >= self.heartbeat and now - last_heartbeat >= self.heartbeat:
+                    detail = 'stop pending, lock retained' if stopping is not None else 'paused; ownership retained' if menu else 'waiting for native result'
+                    if stopping is None and not menu and progress_measurement is not None and progress_total is not None and progress_measurement[0] >= progress_total:
+                        detail = 'all transfer bytes reported; awaiting native completion / required persistence; ETA unknown'
+                    self.ui.heartbeat('%s still active; elapsed %.0fs; %s' % (Path(argv[0]).name, now - started, detail))
+                    last_heartbeat = now
+            code = proc.wait()
+        except BaseException as exc:
+            if isinstance(exc, runtime_errors.SkipStep) and proc is None:
+                raise  # No worker was launched; independent approved work remains eligible.
+            retain_failure(exc)
+            interrupted = True
+            finish_pause(time.monotonic())
+            if proc is not None:
+                self.state = 'stop pending'
+                emergency_notice(self.blocked_reason + '; requesting stop and retaining ownership until the supported worker tasks exit')
+                while code is None:
+                    try:
+                        code = finish_after_failure()
+                    except BaseException as cleanup_error:
+                        # A second internal failure cannot unwind ownership
+                        # while the first worker's exit is still unestablished.
+                        secondary(cleanup_error, 'worker-settlement')
+                        self.state = 'stop pending'
+                        emergency_notice('worker settlement remains unconfirmed; retaining custody and retrying exit observation')
+                        time.sleep(0.1)
+        finally:
+            if control is not None:
+                try:
+                    control.close()
+                except Exception as exc:
+                    secondary(exc, 'restore-terminal-input')
+            for signum, handler in old_handlers.items():
+                try:
+                    signal.signal(signum, handler)
+                except (OSError, ValueError) as exc:
+                    secondary(exc, 'restore-signal-handler')
+            if pause_pending:
+                # A late SIGINT after the loop's final exit decision still
+                # belongs to the pending outer boundary, not a new command.
+                control_state.CONTROL_MAILBOX.request_pause()
+                ever_paused = True
+            if sel is not None:
+                try:
+                    sel.close()
+                except Exception as exc:
+                    secondary(exc, 'close-selector')
+            if proc is not None:
+                for pipe in (proc.stdout, proc.stderr):
+                    if pipe is not None and not pipe.closed:
+                        try:
+                            pipe.close()
+                        except (OSError, ValueError) as exc:
+                            secondary(exc, 'close-output-pipe')
+            # Both normal completion and failure cleanup reach this boundary
+            # only after actual wait/reap and complete supported-group exit.
+            self.active = None
+            self._active_observer_control = None
+            self._active_observer_can_pause = False
+            if menu_quiet is not None:
+                self.ui.quiet_depth = menu_quiet
+            self.state = 'quiescent'
+        if proc is None:
+            if failure is not None:
+                if failure is original_failure:
+                    raise failure
+                raise failure from original_failure
+            raise runtime_errors.SupervisionError('Command launch ended without a worker or result')
+        elapsed = time.monotonic() - started
+        try:
+            stdout, stderr, truncated, frames_omitted = capture.materialize()
+        except BaseException as exc:
+            if failure is not None:
+                secondary(exc, 'finalize-capture')
+            else:
+                retain_failure(exc if isinstance(exc, (KeyboardInterrupt, SystemExit)) else
+                    runtime_errors.SupervisionError('Command capture finalization failed: ' + str(exc),
+                                     {'exception_type': type(exc).__name__}))
+            # Recover only already-bounded bytes; no final JSON frame or
+            # completed coverage is inferred after failed materialization.
+            try:
+                stdout = bytes(capture.buffers['stdout']).decode('utf-8', 'backslashreplace')
+                stderr = bytes(capture.buffers['stderr']).decode('utf-8', 'backslashreplace')
+            except Exception as recovery_error:
+                secondary(recovery_error, 'recover-capture')
+                stdout = stderr = ''
+            truncated, frames_omitted = True, 0
+        result = models.CommandResult(argv, code, stdout, stderr, elapsed,
+                               interrupted, timed_out, truncated, pause_seconds, skipped, ever_paused, frames_omitted)
+        result.stalled = bool(stall_reason)
+        result.stall_reason = stall_reason
+        result.process_model = process_model
+        result.actor_state = 'terminated'
+        result.stop_kind = (getattr(failure, 'stop_kind', '') if failure is not None else
+                            'operator-skip' if skipped else 'timeout' if timed_out else
+                            'operator-interruption' if interrupted else '')
+        result.stop_details = dict(getattr(failure, 'stop_details', {}))
+        result.cleanup_causes = cleanup_causes
+        self.command_seconds += max(0.0, elapsed - pause_seconds)
+        self.paused_seconds += max(0.0, pause_seconds)
+        self.last_result = result
+
+        def update_failure_result(terminal=False):
+            result.interrupted = True
+            result.stop_kind = failure.stop_kind
+            result.stop_details = dict(failure.stop_details)
+            failure.command_result = result
+            failure.cleanup_causes = result.cleanup_causes
+            if terminal:
+                if result.provenance is None:
+                    result.provenance = dataclasses.replace(provenance,
+                        finished_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="microseconds"),
+                        finished_monotonic=time.monotonic())
+                if result.provenance.command_id not in self._observation_ids:
+                    # A failed terminal callback may have raised before its
+                    # in-memory capture. Keep one owned record without calling
+                    # that callback again or discarding the original stop.
+                    self.record_observation(result)
+                else:
+                    self.annotate_observation(result)
+
+        if cleanup_causes and failure is None:
+            retain_failure(runtime_errors.SupervisionError('Command cleanup did not finish cleanly',
+                                           {'cleanup_causes': list(cleanup_causes)}))
+        if failure is not None:
+            update_failure_result()
+        # Exactly one terminal callback follows every launched and settled
+        # command, before optional display. Provenance is attached in memory
+        # before this callback attempts its potentially failed output sink.
+        try:
+            self.command_finished(result, provenance)
+        except BaseException as exc:
+            if failure is not None:
+                secondary(exc, 'terminal-evidence-output')
+            else:
+                retain_failure(exc)
+            update_failure_result(terminal=True)
+        if failure is not None:
+            if failure is original_failure:
+                raise failure
+            raise failure from original_failure
+        try:
+            if frames_omitted:
+                self.ui.record('fio progress: %s intermediate native JSON snapshots were rendered as progress; the complete final object is retained for validation.\n' % frames_omitted, 'debug')
+            if progress_measurement is not None:
+                self.ui.transfer(progress_measurement[0], progress_total, progress_measurement[1], label=progress_label, final=True)
+            else:
+                self.ui.finish_progress()
+            if native_progress and not display:
+                footer = command_output.dd_completion_text(result.stderr)
+                if footer:
+                    self.ui.record(footer, 'native')
+                    if self.ui.show_native:
+                        self.ui.native_report(footer, log=False)
+            presented = self.present_native_result(result, requested_display)
+            self.report_suppressed_error(result, display or presented)
+            suffix = ', skipped' if skipped else ', cancelled/deadline' if interrupted or timed_out else ''
+            if pause_seconds:
+                suffix += ', paused=%.2fs' % pause_seconds
+            if announce:
+                # command.terminal carries the same result to every log and
+                # renders the verbose line; retain only the direct lower-level
+                # terminal presentation here.
+                if self.ui.output != 'verbose':
+                    self.ui.say('Command ended: status=%s, elapsed=%.2fs%s' % (code, elapsed, suffix),
+                                'INFO' if code == 0 and not interrupted and not timed_out else 'WARN',
+                                log=False)
+        except BaseException as exc:
+            retain_failure(exc)
+            update_failure_result(terminal=True)
+            emergency_notice(self.blocked_reason + '; terminal command evidence retained in memory')
+            if failure is original_failure:
+                raise failure
+            raise failure from original_failure
+        return result

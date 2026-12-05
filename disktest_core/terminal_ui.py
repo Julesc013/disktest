@@ -1,0 +1,1229 @@
+"""Semantic terminal actions, input and event presentation."""
+import argparse
+import contextlib
+import copy
+import datetime
+import errno
+import fcntl
+import io
+import json
+import math
+import os
+import re
+import selectors
+import shlex
+import shutil
+import signal
+import sys
+import termios
+import threading
+import time
+from dataclasses import dataclass
+from typing import Tuple
+
+from . import command_output
+from . import control_state
+from . import events as events_module
+from . import runtime_errors
+from . import text_formatting
+
+
+# ANSI SGR roles are presentation only. Keep default foreground for important
+# values so the user's light/dark terminal palette remains authoritative.
+# Reference: https://invisible-island.net/xterm/ctlseqs/ctlseqs.html (SGR).
+UI_PALETTE = {
+    "normal": "", "strong": "1", "section": "1;36", "command": "1;36",
+    "success": "1;32", "warning": "1;33", "danger": "1;31",
+    "recovery": "1;35", "activity": "1;36", "secondary": "2",
+}
+
+
+UI_LEVEL_ROLES = {"PASS": "success", "WARN": "warning", "FAIL": "danger",
+                  "STEP": "strong", "RECOVERY": "recovery", "WAIT": "activity"}
+
+
+UI_STATE_ROLES = {"ON": "strong", "AUTO": "strong", "REQUIRED": "strong",
+                  "OFF": "secondary", "UNSUPPORTED": "warning", "PROHIBITED": "danger",
+                  "BLOCKED": "warning", "AVAILABLE": "strong", "RESOLVED": "success",
+                  "COMPLETE": "success", "PASS": "success", "FAILED": "danger",
+                  "SKIPPED": "warning", "INCOMPLETE": "warning", "RUNNING": "activity"}
+
+
+DISPLAY_MAX_COLUMNS = 100
+
+
+NORMAL_NATIVE_LINES = 8
+
+
+@dataclass(frozen=True)
+class UIAction:
+    """A displayed action identifier, never an execution capability."""
+    key: str
+    label: str
+    mnemonic: str = ""
+    aliases: Tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class UIPanel:
+    """One question projected into either keyboard or line interaction."""
+    label: str
+    actions: Tuple[UIAction, ...] = ()
+    default: str = ""
+    escape: str = "back"
+    show_choices: bool = True
+    input_hint: str = ""
+
+
+@dataclass(frozen=True)
+class InputEvent:
+    kind: str
+    text: str = ""
+
+
+class TerminalInputDecoder:
+    """Bounded byte decoder; partial escape/UTF-8 bytes never become Yes.
+
+    This distinguishes advertised bracketed paste. Unbracketed paste cannot
+    universally be distinguished from typing, so fresh input generations and
+    protected defaults remain necessary independent boundaries.
+    """
+    ESCAPE_WAIT = 0.20
+    UTF8_WAIT = 0.50
+    PASTE_WAIT = 3.0
+    LIMIT = 8192
+    KEYS = {
+        b'\x1b[A': 'previous', b'\x1b[B': 'next', b'\x1b[C': 'next', b'\x1b[D': 'previous',
+        b'\x1bOA': 'previous', b'\x1bOB': 'next', b'\x1bOC': 'next', b'\x1bOD': 'previous',
+        b'\x1b[Z': 'previous', b'\x1b[H': 'home', b'\x1b[F': 'end',
+        b'\x1bOH': 'home', b'\x1bOF': 'end', b'\x1b[1~': 'home', b'\x1b[4~': 'end',
+        b'\x1b[3~': 'delete',
+    }
+
+    def __init__(self):
+        self.clear()
+
+    def clear(self):
+        self.pending = b''
+        self.since = None
+        self.pasting = False
+        self.paste_rejected = False
+        self.last_cr = False
+
+    def feed(self, data=b'', now=None):
+        now = time.monotonic() if now is None else now
+        if data and not self.pending:
+            self.since = now
+        self.pending += data
+        events = []
+        while self.pending or self.pasting:
+            age = now - (self.since if self.since is not None else now)
+            if self.pasting:
+                end = self.pending.find(b'\x1b[201~')
+                if end >= 0:
+                    if not self.paste_rejected:
+                        events.append(InputEvent('paste', self.pending[:end].decode('utf-8', 'replace')))
+                    self.pending = self.pending[end + 6:]
+                    self.pasting = self.paste_rejected = False
+                    self.since = now
+                    continue
+                if len(self.pending) > self.LIMIT:
+                    self.pending = self.pending[-5:]
+                    self.paste_rejected = True
+                    events.append(InputEvent('discard', 'Paste exceeds the input limit'))
+                if age >= self.PASTE_WAIT:
+                    self.clear()
+                    events.append(InputEvent('discard', 'Incomplete paste discarded'))
+                break
+            if self.pending.startswith(b'\x1b[200~'):
+                self.pending = self.pending[6:]
+                self.pasting = True
+                self.since = now
+                continue
+            if len(self.pending) > self.LIMIT:
+                self.clear()
+                events.append(InputEvent('discard', 'Queued input exceeds the input limit'))
+                break
+            if self.pending.startswith(b'\x1b'):
+                matched = next((key for key in self.KEYS if self.pending.startswith(key)), None)
+                if matched:
+                    events.append(InputEvent(self.KEYS[matched]))
+                    self.pending = self.pending[len(matched):]
+                    self.since = now
+                    continue
+                prefixes = tuple(self.KEYS) + (b'\x1b[200~', b'\x1b[201~')
+                if any(key.startswith(self.pending) for key in prefixes) and age < self.ESCAPE_WAIT:
+                    break
+                if self.pending == b'\x1b':
+                    events.append(InputEvent('escape'))
+                    self.pending = b''
+                elif self.pending.startswith(b'\x1b['):
+                    final = next((index for index in range(2, len(self.pending))
+                                  if 0x40 <= self.pending[index] <= 0x7e), None)
+                    if final is None and age < self.ESCAPE_WAIT and len(self.pending) < 64:
+                        break
+                    self.pending = self.pending[final + 1:] if final is not None else b''
+                    events.append(InputEvent('discard', 'Unsupported or incomplete key sequence'))
+                else:
+                    count = 3 if self.pending.startswith(b'\x1bO') else 2
+                    if len(self.pending) < count and age < self.ESCAPE_WAIT:
+                        break
+                    self.pending = self.pending[count:]
+                    events.append(InputEvent('discard', 'Unsupported key sequence'))
+                self.since = now
+                continue
+            byte = self.pending[0]
+            if byte < 128:
+                self.pending = self.pending[1:]
+                if byte == 10 and self.last_cr:
+                    self.last_cr = False
+                    continue
+                self.last_cr = byte == 13
+                if byte in (10, 13):
+                    events.append(InputEvent('enter'))
+                elif byte == 9:
+                    events.append(InputEvent('next'))
+                elif byte in (8, 127):
+                    events.append(InputEvent('backspace'))
+                elif byte == 21:
+                    events.append(InputEvent('clear'))
+                elif byte == 3:
+                    events.append(InputEvent('interrupt'))
+                elif byte == 4:
+                    events.append(InputEvent('eof'))
+                elif byte >= 32:
+                    events.append(InputEvent('text', chr(byte)))
+                self.since = now
+                continue
+            length = 2 if 0xc2 <= byte <= 0xdf else 3 if 0xe0 <= byte <= 0xef else 4 if 0xf0 <= byte <= 0xf4 else 1
+            if len(self.pending) < length and age < self.UTF8_WAIT:
+                break
+            try:
+                text = self.pending[:length].decode('utf-8', 'strict')
+                if len(self.pending) < length:
+                    raise UnicodeError('Incomplete UTF-8')
+            except UnicodeError:
+                events.append(InputEvent('discard', 'Invalid or incomplete UTF-8 input'))
+                self.pending = self.pending[length:]
+            else:
+                events.append(InputEvent('text', text))
+                self.pending = self.pending[length:]
+            self.since = now
+        if not self.pending and not self.pasting:
+            self.since = None
+        return events
+
+
+class ControlInput:
+    """Own a prompt's terminal mode and translate bytes into semantic choices.
+
+    Runner may feed bytes from its own selector; this class never owns a
+    process, grants authority, or blocks in feed/poll. Each reset starts a new
+    input generation with a safe default and discards old queued responses.
+    """
+    def __init__(self, ui, panel, fd, keyboard):
+        self.ui, self.fd, self.keyboard = ui, fd, keyboard
+        self.saved_termios = None
+        self.closed = False
+        self.rows = 0
+        self.size = None
+        self.decoder = TerminalInputDecoder()
+        self.line_buffer = b''
+        try:
+            if keyboard:
+                self.saved_termios = termios.tcgetattr(fd)
+                mode = copy.deepcopy(self.saved_termios)
+                mode[0] &= ~(termios.ICRNL | termios.INLCR | termios.IGNCR | termios.IXON)
+                mode[3] &= ~(termios.ICANON | termios.ECHO)
+                mode[6][termios.VMIN], mode[6][termios.VTIME] = 1, 0
+                # Ctrl+C remains a signal. Suspend is not an untracked escape
+                # from the terminal restoration/worker-custody boundary.
+                mode[6][termios.VSUSP] = b'\x00'
+                termios.tcsetattr(fd, termios.TCSANOW, mode)
+                ui._emit('\x1b[?2004h')
+            ui._control = self
+            self.reset(panel.label, panel.actions, panel.default, panel.escape, panel.show_choices, panel.input_hint)
+        except BaseException:
+            self.close()
+            raise
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        self.close()
+
+    def reset(self, label, choices, default='no', escape='back', show_choices=True, input_hint=''):
+        self.end_region()
+        self.panel = self.ui.panel(label, choices, default, escape, show_choices, input_hint)
+        self.decoder.clear()
+        self.line_buffer = b''
+        self.text, self.cursor = '', 0
+        keys = [action.key for action in self.panel.actions]
+        self.focus = keys.index(default) if default in keys else 0
+        self.notice = ''
+        self.ui._input_generation += 1
+        self.generation = self.ui._input_generation
+        try:
+            termios.tcflush(self.fd, termios.TCIFLUSH)
+        except (OSError, termios.error):
+            pass
+        self.render()
+
+    def end_region(self):
+        if self.rows:
+            self.ui._emit('\n')
+        self.rows = 0
+
+    def render(self):
+        if self.closed:
+            return
+        if self.ui._progress_active:
+            self.ui.finish_progress()
+        self.ui._refresh_terminal()
+        if not self.keyboard:
+            if not self.rows:
+                if self.panel.input_hint:
+                    self.ui.text(self.panel.input_hint, role='secondary')
+                if self.panel.show_choices and self.panel.actions:
+                    self.ui.text(self.ui.choice_text(self.panel), role='strong')
+                prompt = self.ui.prompt_text(self.panel)
+                rows = text_formatting.wrap_cells(text_formatting.safe_text(prompt), self.ui.width)
+                if text_formatting.display_cells(rows[-1]) < self.ui.width:
+                    rows[-1] += ' '
+                self.ui._emit(self.ui._role('\n'.join(rows), 'section'))
+                self.rows = 1
+            return
+        width = self.ui.width
+        rows = []
+        escape = ('stay here' if self.panel.escape == 'stay' else
+                  'No' if self.panel.escape == 'no' else 'Back')
+        if self.notice:
+            rows.extend(text_formatting.wrap_cells(self.notice, width))
+        if self.panel.actions:
+            help_line = 'Arrows/Tab: focus | Enter: select | Esc: ' + escape
+            rows.extend(text_formatting.wrap_cells(help_line, width))
+            if self.panel.show_choices:
+                rows.extend(text_formatting.wrap_cells(text_formatting.safe_text(self.ui.choice_text(self.panel, self.focus)), width))
+            selected = self.panel.actions[self.focus].key
+        else:
+            rows.extend(text_formatting.wrap_cells('Enter: accept | Esc: ' + escape, width))
+            selected = self.panel.default
+        if self.panel.input_hint:
+            rows.extend(text_formatting.wrap_cells(text_formatting.safe_text(self.panel.input_hint), width))
+        rows.extend(text_formatting.wrap_cells(text_formatting.safe_text(self.ui.prompt_text(self.panel, selected) + self.text), width))
+        if not self.text and text_formatting.display_cells(rows[-1]) < width:
+            rows[-1] += ' '
+        size = (width, self.ui.height)
+        if self.rows and self.size != size:
+            # Reflow makes old cursor coordinates unreliable. Retain history
+            # and begin a new owned region, never clear the terminal screen.
+            self.end_region()
+        old_rows = self.rows
+        if old_rows:
+            self.ui._emit('\r' + '\x1b[1A' * (old_rows - 1))
+        total = max(old_rows, len(rows))
+        for index in range(total):
+            self.ui._emit('\r\x1b[2K' + (rows[index] if index < len(rows) else '') + ('\n' if index + 1 < total else ''))
+        if total > len(rows):
+            self.ui._emit('\x1b[1A' * (total - len(rows)))
+        self.rows, self.size = len(rows), size
+
+    def _lookup(self, value):
+        value = value.lower()
+        return next((action.key for action in self.panel.actions
+                     if value in (action.key.lower(), action.label.lower(), action.mnemonic.lower()) + action.aliases and value), None)
+
+    def _discard(self, message):
+        self.text, self.cursor = '', 0
+        keys = [action.key for action in self.panel.actions]
+        self.focus = keys.index(self.panel.default) if self.panel.default in keys else 0
+        self.notice = message + '; choose again.'
+        self.render()
+
+    def feed(self, data, now=None):
+        if self.closed or self.generation != self.ui._input_generation:
+            return None
+        if not self.keyboard:
+            self.line_buffer = (self.line_buffer + data)[-TerminalInputDecoder.LIMIT:]
+            if b'\n' not in self.line_buffer:
+                return None
+            answer, tail = self.line_buffer.split(b'\n', 1)
+            self.line_buffer = b''
+            if b'\n' in tail or b'\x1b[200~' in answer:
+                self.end_region()
+                self.ui.text('Queued or pasted choices discarded; enter one fresh response.', role='warning')
+                self.render()
+                return None
+            self.end_region()
+            value = answer.decode('utf-8', 'replace').strip()
+            matched = self._lookup(value)
+            return matched if matched is not None else value
+        events = self.decoder.feed(data, now)
+        if sum(event.kind == 'enter' for event in events) > 1:
+            self.decoder.clear()
+            self._discard('Multiple queued submissions discarded')
+            return None
+        pasted = any(event.kind == 'paste' for event in events)
+        for event in events:
+            kind = event.kind
+            if kind == 'interrupt':
+                raise KeyboardInterrupt()
+            if kind == 'eof':
+                raise EOFError()
+            if kind == 'escape':
+                self.end_region()
+                return '\x1b'
+            if kind == 'enter':
+                if pasted:
+                    continue
+                value = (self._lookup(self.text) or self.text) if self.text else (self.panel.actions[self.focus].key if self.panel.actions else self.panel.default)
+                self.decoder.clear()
+                self.end_region()
+                return value
+            if kind == 'paste':
+                if self.panel.actions:
+                    self._discard('Pasted text cannot select an action')
+                else:
+                    clean = ''.join(char for char in event.text if char.isprintable())
+                    self.text = (self.text[:self.cursor] + clean + self.text[self.cursor:])[:TerminalInputDecoder.LIMIT]
+                    self.cursor = min(len(self.text), self.cursor + len(clean))
+                continue
+            if kind == 'discard':
+                self._discard(event.text)
+                self.decoder.clear()
+                return None
+            if kind in ('next', 'previous') and self.panel.actions:
+                self.focus = (self.focus + (1 if kind == 'next' else -1)) % len(self.panel.actions)
+                self.text, self.cursor = '', 0
+                self.notice = ''
+            elif kind == 'text':
+                self.text = (self.text[:self.cursor] + event.text + self.text[self.cursor:])[:TerminalInputDecoder.LIMIT]
+                self.cursor = min(len(self.text), self.cursor + len(event.text))
+                match = self._lookup(self.text)
+                if match:
+                    self.focus = next(index for index, action in enumerate(self.panel.actions) if action.key == match)
+                self.notice = ''
+            elif kind == 'backspace' and self.cursor:
+                self.text = self.text[:self.cursor - 1] + self.text[self.cursor:]
+                self.cursor -= 1
+            elif kind == 'clear':
+                self.text, self.cursor = '', 0
+            elif kind == 'home':
+                self.cursor = 0
+            elif kind == 'end':
+                self.cursor = len(self.text)
+            elif kind == 'delete':
+                self.text = self.text[:self.cursor] + self.text[self.cursor + 1:]
+        if events or not self.rows or self.size != (self.ui.width, self.ui.height):
+            self.render()
+        return None
+
+    def poll(self, now=None):
+        self.ui._refresh_terminal()
+        if not self.rows:
+            self.render()
+        return self.feed(b'', now)
+
+    def read(self):
+        with selectors.DefaultSelector() as selector:
+            selector.register(self.fd, selectors.EVENT_READ)
+            while True:
+                for _key, _mask in selector.select(0.05):
+                    try:
+                        data = os.read(self.fd, 4096)
+                    except OSError as exc:
+                        if exc.errno == errno.EIO:
+                            raise EOFError() from exc
+                        raise
+                    if not data:
+                        raise EOFError()
+                    value = self.feed(data)
+                    if value is not None:
+                        return value
+                value = self.poll()
+                if value is not None:
+                    return value
+
+    def close(self):
+        if self.closed:
+            return
+        self.closed = True
+        try:
+            self.end_region()
+        finally:
+            if self.saved_termios is not None:
+                try:
+                    termios.tcsetattr(self.fd, termios.TCSANOW, self.saved_termios)
+                except (OSError, termios.error):
+                    self.ui._fallback('Terminal input ended; saved terminal mode could not be restored.\n')
+                self.ui._emit('\x1b[?2004l')
+            if getattr(self.ui, '_control', None) is self:
+                self.ui._control = None
+
+
+class UI:
+    """Readable evidence with one optional live row and an independent plain log."""
+    def __init__(self, color="auto", stream=None, output="normal", progress="auto", log=None, input_mode="auto"):
+        self.stream = stream if stream is not None else sys.stdout
+        self.output_failed = False
+        self.log_failed = False
+        self._log = log
+        self.events = log.events if log is not None else events_module.EventStream()
+        self.events.add_sink(self._display_event)
+        self.machine_stream = self.stream
+        self.control_stream = None
+        self.completed_execution = None
+        self.report_delivery = None
+        self.target_session_id = ""
+        self.sink_timeout = 2.0
+        self.output = output
+        self.quiet_depth = 0
+        self.color_mode = color
+        self.progress_mode = progress
+        self.input_mode = input_mode
+        self._control = None
+        self._input_generation = 0
+        self.width = 80
+        self.height = 24
+        self.color = False
+        self.live = False
+        self._line_open = False
+        self._progress_active = False
+        self._progress_width = None
+        self._progress_last = ""
+        self._progress_log_last = ""
+        self._progress_last_shown = None
+        self._progress_last_logged = None
+        self._last_transfer_at = None
+        self._native_log_open = False
+        self._native_log_category = "native"
+        self._refresh_terminal()
+
+    @property
+    def log(self):
+        return self._log
+
+    @log.setter
+    def log(self, value):
+        previous = getattr(self, '_log', None)
+        if hasattr(self, 'events'):
+            if previous is not None:
+                self.events.remove_sink(previous.accept_event)
+            if value is not None:
+                value.events = self.events
+                self.events.add_sink(value.accept_event)
+        self._log = value
+
+    def event(self, kind, payload=None, category='display', command_id='', summary_text=''):
+        try:
+            return self.events.emit(kind, payload, category, command_id, summary_text)
+        except (runtime_errors.CheckError, OSError, ValueError) as exc:
+            self.log_failed = bool(self.log is not None and self.log.failed)
+            if not self.log_failed:
+                self.output_failed = True
+            self._fallback(('AUDIT LOG FAILED' if self.log_failed else 'AUDIT DELIVERY FAILED') + ': no new work is permitted; settle current custody.\n')
+            raise runtime_errors.CheckError('Application event delivery failed: ' + str(exc)) from exc
+
+    @property
+    def audit_failed(self):
+        return self.output_failed or self.log_failed or bool(self.log and getattr(self.log, "failed", False))
+
+    def _display_event(self, event):
+        if self.output_failed:
+            return
+        try:
+            if self.output == 'debug':
+                self._write_stream(self.machine_stream, event.json_line)
+            elif self.output == 'verbose':
+                data = event.as_dict()
+                if data['kind'] != 'message':
+                    self._write_stream(self.stream, events_module.render_event(event, 'verbose'))
+                elif data['category'] == 'debug':
+                    value = events_module.render_event(event, 'verbose')
+                    for line in value.splitlines(keepends=True):
+                        body = line.rstrip('\n')
+                        if not body.startswith('$ '):
+                            body = '\n'.join(text_formatting.wrap_cells(body, self.width))
+                        self._write_stream(self.stream, body + ('\n' if line.endswith('\n') else ''))
+        except (OSError, ValueError) as exc:
+            self.output_failed = True
+            self._fallback("AUDIT OUTPUT FAILED: stopping active work; no later command is permitted.\n")
+            raise runtime_errors.CheckError("Terminal event delivery failed: " + str(exc)) from exc
+
+    def _write_stream(self, stream, text):
+        """Bound pipe/terminal backpressure without a writer thread or spool."""
+        try:
+            fd = stream.fileno()
+        except (AttributeError, OSError, ValueError, io.UnsupportedOperation):
+            stream.write(text)
+            stream.flush()
+            return
+        encoding = getattr(stream, 'encoding', None) or 'utf-8'
+        data = text.encode(encoding, 'backslashreplace')
+        previous = fcntl.fcntl(fd, fcntl.F_GETFL)
+        selector = selectors.SelectSelector()
+        deadline = time.monotonic() + self.sink_timeout
+        try:
+            fcntl.fcntl(fd, fcntl.F_SETFL, previous | os.O_NONBLOCK)
+            selector.register(fd, selectors.EVENT_WRITE)
+            offset = 0
+            while offset < len(data):
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise OSError(errno.ETIMEDOUT, 'terminal/pipe sink did not accept its bounded record')
+                try:
+                    count = os.write(fd, data[offset:])
+                    if count <= 0:
+                        raise OSError(errno.EIO, 'terminal/pipe sink made no progress')
+                    offset += count
+                except (BlockingIOError, InterruptedError):
+                    selector.select(min(0.05, remaining))
+        finally:
+            selector.close()
+            fcntl.fcntl(fd, fcntl.F_SETFL, previous)
+
+    @property
+    def output(self):
+        return self._output
+
+    @output.setter
+    def output(self, value):
+        if value not in events_module.DISPLAY_LEVELS:
+            raise runtime_errors.CheckError("Unknown display level: " + str(value))
+        self._output = value
+
+    @property
+    def debug(self):
+        return self.output == "debug"
+
+    @property
+    def show_native(self):
+        return self.output in ("normal", "verbose", "debug")
+
+    @property
+    def detailed(self):
+        return self.output in ("verbose", "debug")
+
+    def _refresh_terminal(self):
+        try:
+            tty = bool(self.stream.isatty())
+        except (AttributeError, OSError, ValueError):
+            tty = False
+        try:
+            size = os.get_terminal_size(self.stream.fileno()) if tty else shutil.get_terminal_size((80, 24))
+        except (AttributeError, OSError, ValueError):
+            size = shutil.get_terminal_size((80, 24))
+        self.width = max(1, min(DISPLAY_MAX_COLUMNS, size.columns if size.columns > 0 else 80))
+        self.height = max(1, size.lines if size.lines > 0 else 24)
+        term = os.environ.get("TERM", "").lower()
+        known_ansi = term.startswith(("xterm", "screen", "tmux", "rxvt", "linux", "ansi", "vt100", "vt102", "vt220", "cygwin", "foot", "alacritty", "wezterm", "kitty", "st-"))
+        self.keyboard_available = tty and known_ansi and self.input_mode != 'line' and self.width >= 32 and self.height >= 4
+        auto_color = tty and known_ansi and not term.startswith(("vt100", "vt102", "vt220")) and "NO_COLOR" not in os.environ
+        self.color = self.color_mode == "always" or (self.color_mode == "auto" and auto_color)
+        self.live = tty and known_ansi and self.progress_mode != "plain" and self.width >= 32 and self.height >= 3
+
+    def _terminal_text(self, text):
+        encoding = getattr(self.stream, "encoding", None) or "utf-8"
+        try:
+            return str(text).encode(encoding, "backslashreplace").decode(encoding)
+        except LookupError:
+            return str(text).encode("ascii", "backslashreplace").decode("ascii")
+
+    def _style(self, value, code):
+        return "\033[" + code + "m" + value + "\033[0m" if self.color and code else value
+
+    def _role(self, value, role=None):
+        """Apply an explicit semantic role after measurement; never classify data."""
+        return self._style(value, UI_PALETTE[role or "normal"])
+
+    @contextlib.contextmanager
+    def inspection(self):
+        self.quiet_depth += 1
+        try:
+            yield
+        finally:
+            self.quiet_depth -= 1
+
+    def _fallback(self, text):
+        try:
+            stream = sys.stderr
+            encoding = getattr(stream, "encoding", None) or "utf-8"
+            clean = text_formatting.safe_output(text).encode(encoding, "backslashreplace").decode(encoding)
+            stream.write(clean)
+            stream.flush()
+        except (AttributeError, OSError, ValueError, LookupError):
+            pass
+
+    def _emit(self, text):
+        if self.output == 'debug' and self.control_stream is None:
+            return
+        if self.output_failed:
+            self._fallback(text)
+            return
+        try:
+            text = self._terminal_text(text)
+            self._write_stream(self.control_stream if self.output == 'debug' else self.stream, text)
+            if text:
+                self._line_open = not text.endswith("\n")
+        except (OSError, ValueError) as exc:
+            self.output_failed = True
+            self._progress_active = False
+            self._fallback("AUDIT OUTPUT FAILED: stopping the active command; no later command is permitted.\n")
+            raise runtime_errors.CheckError("Terminal audit output failed: " + str(exc)) from exc
+
+    def record(self, text, category="display", _native=False, event_fields=None):
+        """One semantic message before terminal wrapping or log projection."""
+        if self.log_failed or self.output_failed:
+            return None  # Further work is blocked; the emergency summary goes to stderr.
+        if self.quiet_depth and category in ("display", "native"):
+            category = "debug"
+        clean = text_formatting.safe_output(text)
+        result = None
+        for offset in range(0, len(clean), 65536):
+            payload = {'text': clean[offset:offset + 65536]}
+            if offset == 0 and event_fields:
+                payload.update(event_fields)
+            result = self.event('message', payload, category)
+        return result
+
+    def log_native(self, text, machine=False, stream="stdout"):
+        # Standalone reports have no native command stream of their own.
+        self.record(text, 'debug' if machine else 'native')
+
+    def finish_progress(self, log=True):
+        if log and self._progress_last and self._progress_last != self._progress_log_last:
+            self.record(self._stamp() + " progress " + self._progress_last + "\n", "progress")
+            self._progress_log_last = self._progress_last
+        if self._progress_active:
+            self._emit("\n")
+        self._progress_active = False
+        self._progress_width = None
+        self._progress_last = ""
+        self._progress_last_shown = None
+        self._progress_last_logged = None
+        self._progress_log_last = ""
+        self._last_transfer_at = None
+
+    def _begin_output(self):
+        if self._control is not None:
+            self._control.end_region()
+        self.finish_progress()
+        self._refresh_terminal()
+        if self._line_open:
+            self._emit("\n")
+
+    def _stamp(self):
+        return "[" + datetime.datetime.now().astimezone().strftime("%H:%M:%S") + "]"
+
+    def text(self, text="", indent="", role=None, log=True):
+        clean_lines = [text_formatting.safe_text(line) for line in str(text).splitlines()] or [""]
+        visible = not self.quiet_depth or self.debug
+        if visible:
+            self._begin_output()
+        if log:
+            self.record("\n".join(indent + line for line in clean_lines) + "\n")
+        if not visible:
+            return
+        for clean in clean_lines:
+            clean = self._terminal_text(clean)
+            list_prefix = re.match(r"\s*\d+\.\s+", clean)
+            continuation = indent + (" " * len(list_prefix.group(0)) if list_prefix else "")
+            if text_formatting.display_cells(continuation) >= self.width - 2:
+                continuation = ""
+            initial = indent if text_formatting.display_cells(indent) < self.width - 1 else ""
+            self._emit(self._role("\n".join(text_formatting.wrap_cells(clean, self.width, initial, continuation)), role) + "\n")
+
+    def section(self, title, role="section", log=True):
+        clean = text_formatting.safe_text(title)
+        visible = not self.quiet_depth or self.debug
+        if visible:
+            self._begin_output()
+        if log:
+            self.record("\n" + clean + "\n" + "-" * min(80, max(12, text_formatting.display_cells(clean))) + "\n")
+        if not visible:
+            return
+        clean = self._terminal_text(clean)
+        lines = text_formatting.wrap_cells(clean, self.width)
+        self._emit("\n" + self._role("\n".join(lines), role) + "\n")
+        self._emit(self._role("-" * min(self.width, max(12, text_formatting.display_cells(clean))), "secondary") + "\n")
+
+    def subheading(self, title):
+        """A compact, unnumbered group label; never an editable menu item."""
+        self.text(title, role="section")
+
+    def menu_item(self, key, label, value="", role="strong"):
+        """Align a setting and its value without relying on colour or width."""
+        key, label, value = (text_formatting.safe_text(str(part)) for part in (key, label, value))
+        visible = not self.quiet_depth or self.debug
+        if visible:
+            self._begin_output()
+        self.record("  %s  %s%s\n" % (key, label, ": " + value if value else ""))
+        if not visible:
+            return
+        key, label, value = (self._terminal_text(part) for part in (key, label, value))
+        prefix = "  " + key.rjust(2) + "  "
+        label_width = max(27, text_formatting.display_cells(label))
+        if value and self.width >= label_width + text_formatting.display_cells(prefix) + 18:
+            lead = prefix + label + " " * (label_width - text_formatting.display_cells(label) + 2)
+            rows = text_formatting.wrap_cells(value, self.width, lead, " " * text_formatting.display_cells(lead))
+            self._emit(self._role(prefix, "section") + label +
+                       " " * (label_width - text_formatting.display_cells(label) + 2) +
+                       self._role(rows[0][len(lead):], role) + "\n")
+            for row in rows[1:]:
+                self._emit(self._role(row, role) + "\n")
+        else:
+            # Narrow terminals use a hanging label/value row, not a table
+            # whose columns push the value off screen.
+            body = label + (": " + value if value else "")
+            initial = prefix if text_formatting.display_cells(prefix) < self.width - 4 else ""
+            continuation = " " * text_formatting.display_cells(initial)
+            rows = text_formatting.wrap_cells(body, self.width, initial, continuation)
+            first = rows[0]
+            self._emit(self._role(first[:len(initial)], "section") +
+                       self._role(first[len(initial):], role) + "\n")
+            for row in rows[1:]:
+                self._emit(self._role(row, role) + "\n")
+
+    def field(self, name, value, role=None, log=True):
+        label, text = text_formatting.safe_text(name) + ":", text_formatting.safe_text(value)
+        visible = not self.quiet_depth or self.debug
+        if visible:
+            self._begin_output()
+        if log:
+            self.record("  " + label + " " + text + "\n")
+        if not visible:
+            return
+        label, text = self._terminal_text(label), self._terminal_text(text)
+        prefix = "  " + label.ljust(10) + " "
+        if text_formatting.display_cells(prefix) >= self.width // 2:
+            for line in text_formatting.wrap_cells(label, self.width, "  " if self.width > 4 else "", ""):
+                self._emit(self._role(line, "section") + "\n")
+            self._emit(self._role("\n".join(text_formatting.wrap_cells(text, self.width, "    " if self.width > 8 else "", "    " if self.width > 8 else "")), role) + "\n")
+        else:
+            continuation = "  " if self.width < 60 else " " * text_formatting.display_cells(prefix)
+            lines = text_formatting.wrap_cells(text, self.width, prefix, continuation)
+            first = lines[0]
+            self._emit(self._role(first[:len(prefix)], "section") + self._role(first[len(prefix):], role) + "\n")
+            if len(lines) > 1:
+                self._emit(self._role("\n".join(lines[1:]), role) + "\n")
+
+    def command(self, argv, label="", log=True):
+        """Render exact shell arguments without inserting prose line breaks.
+
+        Terminal soft wrapping is harmless; adding a newline inside a path or
+        an unquoted argument changes the command. Exact commands are therefore
+        an explicit exception to the ordinary 100-column prose limit.
+        """
+        if not isinstance(argv, (list, tuple)) or not argv or not all(isinstance(arg, str) for arg in argv):
+            raise runtime_errors.CheckError("Command display requires a nonempty argument vector")
+        command = shlex.join(argv)
+        if any(ord(char) < 32 or ord(char) == 127 for char in command):
+            # Never turn a terminal-control character into executable output
+            # while labelling its escaped representation an exact command.
+            self.field(label or "Command", "Contains control characters; see the escaped argument list below.", role="warning")
+            self.text(json.dumps(list(argv), ensure_ascii=True), role="command", log=log)
+            return
+        if label:
+            self.text(label + ":", role="strong", log=log)
+        visible = not self.quiet_depth or self.debug
+        if visible:
+            self._begin_output()
+        if log:
+            self.record("$ " + command + "\n")
+        if visible:
+            self._emit(self._role("$ " + command, "command") + "\n")
+
+    def operation(self, number, state, title, required=False, reason=""):
+        """Selection is never green success: ON means planned, not verified."""
+        state = text_formatting.safe_text(state).upper()
+        self.text("%2d. %-11s %s%s" % (number, state, title, " *" if required else ""),
+                  role=UI_STATE_ROLES.get(state, "normal"))
+        if reason:
+            self.text(reason, "    ", role="warning" if state in ("UNSUPPORTED", "PROHIBITED", "BLOCKED") else "secondary")
+
+    def verdict(self, text, role):
+        """The evidence evaluator supplies both text and semantic disposition."""
+        self.say("FINAL CONCLUSION — " + str(text), role=role)
+
+    def result(self, result, why, next_action, verdict="", role="warning", target="", next_command=None, facts=()):
+        """A plain final decision; the canonical assessment stays in the audit log."""
+        guidance = {"result": str(result), "why": str(why), "next": str(next_action),
+                    "target": str(target), "verdict": str(verdict), "facts": list(facts)}
+        if next_command:
+            guidance["next_argv"] = list(next_command)
+        # Persist the whole decision before the first potentially failing
+        # terminal write. Render the same card without recording its body twice.
+        rows = []
+        if verdict:
+            rows.append(self._stamp() + " FINAL CONCLUSION — " + str(verdict))
+        rows.extend(("", "Result", "------------", str(result)))
+        if target:
+            rows.append("  Target: " + str(target))
+        rows.append("  Why: " + str(why))
+        rows.extend("  %s: %s" % (label, value) for label, value in facts)
+        rows.append("  Next: " + str(next_action))
+        self.record("\n".join(rows) + "\n", event_fields={"result_guidance": guidance})
+        self.section("Result", role=role, log=False)
+        self.text(result, role=role, log=False)
+        if target:
+            self.field("Target", target, role="strong", log=False)
+        self.field("Why", why, log=False)
+        for label, value in facts:
+            self.field(label, value, log=False)
+        self.field("Next", next_action, role="strong", log=False)
+        if next_command:
+            self.command(next_command)
+
+    def result_footer(self, result, next_action, role="warning"):
+        """Keep the outcome actionable after detail without a second report."""
+        self.field("Result", result, role=role)
+        self.field("Next", next_action, role="strong")
+
+    def say(self, text, level="INFO", role=None, log=True):
+        clean = text_formatting.safe_text(text)
+        label = {"INFO": "", "PASS": "OK", "WARN": "NOTE", "FAIL": "STOP", "STEP": "STEP"}.get(level, level)
+        prefix = self._stamp() + " " + ((label + "  ") if label else "")
+        visible = not self.quiet_depth or self.debug
+        if visible:
+            self._begin_output()
+        if log:
+            self.record(prefix + clean + "\n")
+        if not visible:
+            return
+        clean = self._terminal_text(clean)
+        body_role = role or UI_LEVEL_ROLES.get(level, "normal")
+        stamp = prefix[:11]
+        rendered_prefix = self._role(stamp, "secondary") + self._role(prefix[11:], body_role)
+        if clean.startswith("$ ") or clean.startswith("CMD "):
+            body_role = "command"
+            marker = "$ " if clean.startswith("$ ") else "CMD [SYNTHETIC] " if clean.startswith("CMD [SYNTHETIC] ") else "CMD "
+            prefix += marker
+            clean = clean[len(marker):]
+            rendered_prefix += self._role(marker, "command")
+            self._emit(rendered_prefix + self._role(clean, body_role) + "\n")
+            return
+        if text_formatting.display_cells(prefix) >= self.width - 8:
+            self._emit(self._role("\n".join(text_formatting.wrap_cells(prefix.rstrip(), self.width)), body_role) + "\n")
+            self._emit(self._role("\n".join(text_formatting.wrap_cells(clean, self.width)), body_role) + "\n")
+            return
+        continuation = "  " if self.width < 60 else " " * text_formatting.display_cells(prefix)
+        lines = text_formatting.wrap_cells(clean, self.width, prefix, continuation)
+        self._emit(rendered_prefix + self._role(lines[0][len(prefix):], body_role) + "\n")
+        if len(lines) > 1:
+            self._emit(self._role("\n".join(lines[1:]), body_role) + "\n")
+
+    def raw(self, text, log=True, category="native"):
+        clean = text_formatting.safe_output(text)
+        if not clean:
+            return
+        visible = not self.quiet_depth or self.debug
+        if visible:
+            if self._control is not None:
+                self._control.end_region()
+            self.finish_progress()
+        if log:
+            self.record(clean, category)
+        if not visible:
+            return
+        self._emit(clean)
+
+    def native_report(self, text, log=True, omitted=False, captured=False):
+        """Bound the normal display; preserve the original response in the log."""
+        if log:
+            self.record(text, "native")
+        if captured and self.detailed:
+            return  # Already delivered by the original command's byte events.
+        if not self.show_native:
+            return
+        if self.detailed:
+            self.raw(text, log=False)
+            return
+        self._refresh_terminal()
+        selected, shortened = command_output.diagnostic_excerpt(str(text).splitlines(), NORMAL_NATIVE_LINES,
+                                                 line_limit=max(55, self.width * 2 - 25))
+        shortened = shortened or omitted
+        for line in selected:
+            clean = text_formatting.safe_text(line)
+            bound = max(80, self.width * 2)
+            if text_formatting.display_cells(clean) > bound:
+                clean = text_formatting.clip_cells(clean, bound - 18) + " [line shortened]"
+                shortened = True
+            self.text(clean, log=False)
+        if shortened:
+            log = self.log
+            retained = bool(log is not None and getattr(log, "active", False)
+                            and getattr(log, "level", "") in ("verbose", "debug")
+                            and not self.log_failed and not getattr(log, "failed", False))
+            self.text("Native detail omitted from this display; " +
+                      ("the complete response is retained in the log." if retained else
+                       "no complete file log is active. Use --output verbose to show full reports."),
+                      role="secondary")
+
+    def progress(self, value, force=False, final=False, category="progress", log_text=None):
+        now = time.monotonic()
+        clean = text_formatting.safe_text(value)
+        recorded = text_formatting.safe_text(log_text if log_text is not None else value)
+        self._progress_last = recorded
+        if final or self._progress_last_logged is None or now - self._progress_last_logged >= 15:
+            self.record(self._stamp() + " progress " + recorded + "\n", category)
+            self._progress_last_logged = now
+            self._progress_log_last = recorded
+        if self.quiet_depth and not self.debug:
+            return
+        self._refresh_terminal()
+        if self._progress_active and (not self.live or self._progress_width != self.width):
+            # A resize may have reflowed the old row. Never erase earlier rows
+            # speculatively; start a new bounded row at the current cursor.
+            self._emit("\n")
+            self._progress_active = False
+            self._progress_last_shown = None
+        interval = 1.0 if self.live else 15.0
+        if not (force or final or self._progress_last_shown is None or now - self._progress_last_shown >= interval):
+            return
+        if self._control is not None:
+            self._control.end_region()
+        if self.live:
+            if not self._progress_active and self._line_open:
+                self._emit("\n")
+            row = text_formatting.clip_cells(self._terminal_text(clean), self.width - 1)
+            self._emit("\r\033[K" + self._role(row, "activity"))
+            self._progress_active = True
+            self._progress_width = self.width
+        else:
+            if self._line_open:
+                self._emit("\n")
+            self._emit("\n".join(text_formatting.wrap_cells(self._stamp() + " " + self._terminal_text(clean), self.width)) + "\n")
+        self._progress_last_shown = now
+        if final:
+            self.finish_progress(log=False)
+
+    def transfer(self, done, total, elapsed=None, label="Transfer", force=False, final=False):
+        self._refresh_terminal()
+        if type(done) is not int or type(total) is not int or done < 0 or total <= 0:
+            self.progress(label + ": transfer progress unavailable", force=force, final=final)
+            return
+        row = text_formatting.compact_transfer(done, total, elapsed, max(1, self.width - 1), text_formatting.safe_text(label))
+        valid_time = isinstance(elapsed, (int, float)) and math.isfinite(elapsed) and elapsed >= 0
+        record = "%s: reported=%s bytes; total=%s bytes; elapsed=%s seconds; provisional until command/coverage validation; %s" % (
+            label, done, total, "%.3f" % elapsed if valid_time else "unknown", row)
+        self.progress(row, force=force, final=final, log_text=record)
+        if not final:
+            self._last_transfer_at = time.monotonic()
+
+    def heartbeat(self, value, force=False):
+        if not force and self._last_transfer_at is not None and time.monotonic() - self._last_transfer_at < 15:
+            return
+        self.progress(value, force=force)
+
+    @staticmethod
+    def panel(label, choices=(), default="", escape="back", show_choices=True, input_hint=""):
+        labels = {"yes": "Yes", "no": "No", "options": "Options", "details": "Details",
+                  "change": "Change drive", "help": "Help", "quit": "Quit", "back": "Back",
+                  "skip": "Skip step", "limited": "Keep original scope", "0": "Back"}
+        mnemonics = {"yes": "y", "no": "n", "options": "o", "details": "d", "change": "c",
+                     "help": "h", "quit": "q", "back": "b", "skip": "s", "0": "0"}
+        actions = tuple(choice if isinstance(choice, UIAction) else UIAction(
+            str(choice), labels.get(str(choice), str(choice).replace('_', ' ').capitalize()),
+            mnemonics.get(str(choice), str(choice) if str(choice).isdigit() else "")) for choice in (choices or ()))
+        return UIPanel(str(label), actions, str(default), str(escape), show_choices, str(input_hint))
+
+    @staticmethod
+    def prompt_text(panel, selected=None):
+        """Only the question and the action/value Enter will currently accept."""
+        selected = panel.default if selected is None else selected
+        label = next((action.label for action in panel.actions if action.key == selected), selected)
+        return panel.label + (" [" + str(label) + "]" if label != "" else "") + ": "
+
+    @staticmethod
+    def choice_text(panel, focus=None):
+        """One complete visible action strip, separate from the input line."""
+        choices = []
+        for index, action in enumerate(panel.actions):
+            shortcut = action.mnemonic or (action.key if action.key.lower() != action.label.lower() else "")
+            label = action.label + (" [" + shortcut + "]" if shortcut else "")
+            choices.append("> " + label + " <" if index == focus else label)
+        return " | ".join(choices)
+
+    def control_input(self, label, choices=(), default="no", escape="back", fd=None, show_choices=True, input_hint=""):
+        """A nonblocking semantic adapter shared by questions and Runner."""
+        try:
+            if fd is None:
+                fd = sys.stdin.fileno()
+                if not sys.stdin.isatty() or not os.isatty(fd):
+                    return None
+        except (AttributeError, OSError, ValueError):
+            return None
+        self._refresh_terminal()
+        return ControlInput(self, self.panel(label, choices, default, escape, show_choices, input_hint), fd, self.keyboard_available and os.isatty(fd))
+
+    def question(self, label, default="", choices=None, hint="", validator=None, help_text="", show_choices=True, back_value=None,
+                 quit_on_no=False, _quit_confirmation=False, escape_value=None, aliases=None, actions=None, focus=None):
+        self._begin_output()
+        if hint:
+            self.text(hint)
+        # Freeform metadata keeps accepted formats and ranges, but the input
+        # line needs only its short label and default. Render the guidance
+        # beside every fresh decision, after keyboard help and any warning.
+        input_hint = ""
+        formats = re.fullmatch(r"(.+?)\s+\(([^()]*)\)", str(label)) if not choices else None
+        if formats:
+            label, accepted = formats.groups()
+            input_hint = "Input: " + accepted
+        def confirm_quit():
+            return self.question("Quit this run?", "no", ("yes", "no"),
+                hint="No returns to the pending decision; no work starts.",
+                help_text="Yes ends this run safely. No returns to the pending decision without approving it.",
+                _quit_confirmation=True) == "yes"
+        binary = bool(choices and default in ("yes", "no") and "yes" in choices and "no" in choices)
+        panel = self.panel(label, actions if actions is not None else choices, default,
+                           "no" if _quit_confirmation else escape_value or "back", show_choices, input_hint)
+        while True:
+            if control_state.CONTROL_MAILBOX.consume_pause():
+                self.text("Paused at this question. No new work has been approved.", role="warning")
+                if not _quit_confirmation and confirm_quit():
+                    raise runtime_errors.OperatorQuit("Operator confirmed quit")
+                continue
+            self._refresh_terminal()
+            plain_prompt = text_formatting.safe_text(self.prompt_text(panel))
+            try:
+                previous_interrupt = None
+                if threading.current_thread() is threading.main_thread():
+                    previous_interrupt = signal.signal(signal.SIGINT, signal.default_int_handler)
+                try:
+                    # A pause queued during rendering must not be lost when
+                    # input temporarily takes ownership of interactive Ctrl+C.
+                    if control_state.CONTROL_MAILBOX.consume_pause():
+                        raise KeyboardInterrupt()
+                    control = self.control_input(label, panel.actions, default, panel.escape,
+                                                 show_choices=show_choices, input_hint=panel.input_hint)
+                    if control is None:
+                        if panel.input_hint:
+                            self.text(panel.input_hint, role="secondary")
+                        if panel.show_choices and panel.actions:
+                            self.text(self.choice_text(panel), role="strong")
+                        rows = text_formatting.wrap_cells(self._terminal_text(plain_prompt), self.width)
+                        if len(rows) > 1:
+                            self._emit(self._role("\n".join(rows[:-1]) + "\n", "section"))
+                        if text_formatting.display_cells(rows[-1]) < self.width:
+                            rows[-1] += " "
+                        rendered_prompt = self._role(rows[-1], "section")
+                        if self.control_stream is not None:
+                            self._emit(rendered_prompt)
+                            answer = input().strip()
+                        else:
+                            answer = input(rendered_prompt).strip()
+                    else:
+                        with control:
+                            keys = [item.key for item in control.panel.actions]
+                            if focus in keys and control.keyboard and not binary:
+                                control.focus = keys.index(focus)
+                                control.render()
+                            answer = control.read().strip()
+                finally:
+                    if previous_interrupt is not None:
+                        signal.signal(signal.SIGINT, previous_interrupt)
+            except EOFError:
+                self.record(plain_prompt + "<end of input>\n")
+                raise runtime_errors.SessionStopped("Input ended; no further work was approved")
+            except KeyboardInterrupt as exc:
+                # input() owns this terminal line; its interrupted prompt and
+                # echoed ^C are not tracked by ordinary UI output bookkeeping.
+                self._emit("\n")
+                self.record(plain_prompt + "<interrupted>\n")
+                # SIGTERM's orderly-stop handler supplies a reason. A normal
+                # Ctrl+C has none and opens controls without losing this input.
+                if isinstance(exc, runtime_errors.TerminationRequested):
+                    raise runtime_errors.SessionStopped(str(exc))
+                self.text("Still paused. No returns to the pending decision." if _quit_confirmation
+                          else "Paused at this question. No new work has been approved.", role="warning")
+                if not _quit_confirmation and confirm_quit():
+                    raise runtime_errors.OperatorQuit("Operator confirmed quit")
+                continue
+            self.event('message', {'text': plain_prompt + text_formatting.safe_text(answer) + "\n",
+                'dialogue': {'label': str(label), 'default': str(default),
+                             'choices': [item.key for item in panel.actions],
+                             'submitted': text_formatting.safe_text(answer),
+                             'entered_default': not bool(answer)}})
+            if control_state.CONTROL_MAILBOX.pause_pending:
+                # A pause during durable prompt recording must be reviewed
+                # before the entered answer can approve or end this run.
+                continue
+            lowered = answer.lower()
+            if lowered == '\x1b':
+                if _quit_confirmation:
+                    return "no"
+                if escape_value == "stay":
+                    self.text("Review remains open. Choose an action; nothing was approved.")
+                    continue
+                if escape_value is not None:
+                    return escape_value
+                if back_value is not None:
+                    return back_value
+                raise runtime_errors.Back()
+            if aliases and lowered in aliases:
+                answer = lowered = aliases[lowered]
+            # Displayed labels and shortcuts have identical meanings in line
+            # and keyboard modes. Merely rendering an action grants no authority.
+            matched = next((item.key for item in panel.actions if lowered and lowered in
+                            (item.key.lower(), item.label.lower(), item.mnemonic.lower()) + item.aliases), None)
+            if matched is not None:
+                answer = lowered = matched
+            if lowered in ("back", "b"):
+                if _quit_confirmation:
+                    return "no"
+                if escape_value == "stay":
+                    self.text("This view has no parent. Choose an action; nothing was approved.")
+                    continue
+                if back_value is not None:
+                    return back_value
+                raise runtime_errors.Back()
+            if lowered in ("quit", "q", "exit", "stop") and (not choices or lowered not in choices):
+                if _quit_confirmation:
+                    self.text("Choose Yes to quit. No returns to the pending decision.")
+                elif confirm_quit():
+                    raise runtime_errors.OperatorQuit("Operator confirmed quit")
+                continue
+            if choices and "commands" in choices and lowered not in choices and any(word in lowered for word in ("command", "what steps", "show the plan")):
+                return "commands"
+            if lowered in ("help", "?") and choices and "help" in choices:
+                return "help"
+            if lowered in ("help", "?") or (choices and lowered not in choices and answer and ("?" in answer or any(word in lowered for word in ("what ", "don't know", "dont know", "no idea", "do not know", "understand", "meaning")))):
+                if choices and "commands" in choices and "command" in lowered:
+                    return "commands"
+                fallback = ("Enter selects the bracketed choice. Back returns; q asks to quit."
+                            if binary else "Enter accepts the value in brackets; back returns, q asks to quit.")
+                self.text(help_text or hint or fallback)
+                continue
+            answer = answer or str(default)
+            if choices:
+                alias = {"y": "yes", "n": "no"}.get(answer.lower())
+                if alias in choices:
+                    answer = alias
+            if choices and answer.lower() not in choices:
+                self.text("Choose a displayed option; ? for help.", role="warning")
+                continue
+            if choices:
+                answer = answer.lower()
+            if quit_on_no and answer == "no" and not confirm_quit():
+                continue
+            if validator:
+                try:
+                    return validator(answer)
+                except runtime_errors.Cancelled:
+                    raise
+                except (ValueError, runtime_errors.CheckError, argparse.ArgumentTypeError) as exc:
+                    self.text(str(exc))
+                    continue
+            return answer.lower() if choices else answer
+
+    def pause(self, label="Next action", help_text=""):
+        """Resume an already approved procedure; this never grants new authority."""
+        def entered(value):
+            if value:
+                raise runtime_errors.CheckError("Press Enter to continue; q or Ctrl+C opens quit controls.")
+            return None
+        return self.question(label, validator=entered,
+                             actions=(UIAction("", "Continue", "Enter"), UIAction("back", "Back", "b"),
+                                      UIAction("quit", "Quit", "q")),
+                             help_text=help_text or "Enter resumes the approved procedure; back reviews it, q or Ctrl+C opens quit controls.")

@@ -1,22 +1,34 @@
-# Settings, policy and authorization — 0.8.5
+# Settings, policy and authorization — 0.9.0 candidate
 
 There is one public workflow. The internal `inventory`, `read`, `metadata`, `hdd` and `ssd` scopes are implementation details, not a menu of competing procedures.
 
 ## Optional settings navigation
 
-Settings are grouped under unnumbered **Test coverage**, **Run controls** and **Output** headings. Only selectable entries carry numbers. **0 — Return to plan** is separate and is the default when Enter is pressed. Each row shows its current value. Explanations and parameter prompts appear after selecting the relevant setting.
+Open **Options** from Review. Its three numbered entries open short setting groups; the separate **Advanced** action opens individual steps and parameters. **0 — Back to Review** returns without approving the procedure. Each group has **0 — Back to Options**. In line mode, Enter chooses that safe Back action; keyboard mode highlights the focused action and Enter selects it.
 
-| Group | Entries |
+| Options action | Settings shown inside the group |
 |---|---|
-| Test coverage | 1 Self-tests; 2 Verified sample size; 3 Temporary partition; 4 Coverage / read performance; 5 Final SSD discard; 6 Individual steps |
-| Run controls | 7 Pause after stages; 8 Timing / deadlines; 9 Automatic investigation; 10 Temperature safeguards |
-| Output | 11 Display detail; 12 Log detail; 13 Progress display |
+| 1 — Test coverage | Self-tests; verified sample size; temporary partition; applicable full-read controls; final SSD discard where applicable; individual steps |
+| 2 — Run behaviour | Pause after stages; timing / deadlines; automatic investigation; temperature safeguards |
+| 3 — Display and recording | Display detail; activity log; progress display; terminal colour; input mode; qualification report |
+| A — Advanced | Individual operation selections and typed parameters |
 
-The root numbers remain stable across device classes. Entry 4 is **Additional full reads** for an HDD and **Full-read performance** for an SSD. Entry 5 appears only for the SSD procedure; HDD and restricted procedures omit the inapplicable discard control without renumbering the other settings. Entry 8 opens a timing and diagnostic limits submenu: select one field rather than answering a sequence of unrelated questions. SSD read-engine/depth settings also use a submenu. Submenus use **0 / Enter / back** to return one level; the individual-step editor also accepts the retained `done` alias.
+Each group's selectable numbers are generated from its currently visible rows. Follow the displayed label rather than a remembered global number. An inapplicable HDD discard row is absent, with no hidden selectable index. Required coverage shows its effective value and reason; for example, HPE's required full read cannot be disabled by an ineffective preference. Timing / deadlines and SSD full-read performance open their own field menus. Nested Back or Escape returns one level; the individual-step editor also accepts the retained `done` alias. Escape at root Review remains in Review, and Escape at Quit declines quitting.
 
-Binary decisions consistently show **Yes / No**, identify the Enter default and accept `y` / `n`. The scoped continuation question is **Continue with these changes**; its No default is shown as **No (Enter)**. Work-order confirmation uses No when any check is unresolved; it does not offer a separate Unsure action with the same outcome. Approval questions default to No. Declining work-order, Start or continuation approval asks **Quit this run?**, also default No: declining to quit returns to the pending decision without approving work. Preference editors retain their current value as the default. Optional stage pauses are acknowledgements: press Enter when ready to resume; q or Ctrl+C opens quit controls.
+Each decision presents its details and relevant warnings before its available choices. The choices appear once, either in the printed menu or directly above the prompt. The prompt contains a short question and the default in brackets. Numbered menus retain their descriptive rows without repeating all numbers in the question. This layout applies at every display-detail level.
 
-After one edit, the menu echoes the changed setting instead of flooding the screen with every setting again. Type `menu` to show the full list. Leaving settings unchanged does not repeat the complete plan; the Start prompt accepts `plan` when it is useful to see it again. Each parameter has contextual help and is validated before applying the change, including cross-field and step-local combinations.
+For example, the line-mode quit decision ends with these two lines after its explanation:
+
+```text
+Yes [y] | No [n]
+Quit this run? [No]:
+```
+
+Binary decisions show **Yes / No** and accept `y` / `n`. Approval questions start at the bracketed **No** default. Work-order confirmation uses No when any check is unresolved; it does not offer a separate Unsure action with the same outcome. Declining work-order, Start or continuation approval asks **Quit this run?**, also default No: declining to quit returns to the pending decision without approving work. Preference editors retain their current value as the default. Optional stage pauses are acknowledgements: press Enter when ready to resume; q or Ctrl+C opens quit controls.
+
+After one edit, a concise before/after message remains in the terminal history and the caller's group returns with focus on the edited row. **Details** exposes the plan, exact commands and captured observations; retained expert aliases include `settings`, `edit`, `plan` and `commands`. Each parameter has contextual help and is validated before applying the change, including cross-field and step-local combinations. Browsing inactive Log detail explains that recording is off and creates no file. Recording and qualification-report destinations require explicit selection.
+
+`--input-mode auto|keyboard|line` selects input presentation. Supported interactive terminals accept arrows and Tab to move focus; mnemonic keys focus a choice, the brackets identify that focused choice, and Enter selects it. Plain line mode accepts the displayed choices; a blank Enter uses the bracketed default. References to **No or Enter** below mean the initial No default: after deliberate keyboard navigation, Enter selects the focused choice. New consequential decisions reset to their safe default and discard queued TTY submissions; bracketed paste cannot approve a later question. `--color never` disables colour without disabling otherwise supported keyboard controls.
 
 A test-setting change refreshes the plan and invalidates applicable approval; a display-only change does not grant authority or enable logging. Required checks and cleanup remain enforced by the planner and executor. The frozen `SettingSpec` registry shares non-authority setting defaults, parsing, choices, preference eligibility and help across CLI and simple interactive editors. Authorization and conditional procedure selection remain explicit controls.
 
@@ -28,8 +40,8 @@ A test-setting change refreshes the plan and invalidates applicable approval; a 
 | Quit this run? | `no` | Yes quits safely; No or Enter returns to the pending decision or Resume controls. |
 | Reuse saved settings | `no` | Yes restores validated selections for a fresh procedure; No or Enter keeps current selections. Neither answer starts a test. |
 | Pause after stages | Off | When enabled, Enter resumes the already approved plan after a completed stage; no additional Yes is needed. |
-| File logging | Off / ask in wizard | No log or saved recovery without selection. Enabled logging also permits a private settings-recovery record beside the log. |
-| Display detail | `normal` | Bounded native evidence, compact decisions and progress; program-composed output fits within 100 columns. |
+| File logging | Debug for operational runs in 0.9 and none for helpers/simulation | None disables automatic activity and recovery files. Enabled logging also permits a private settings-recovery record beside the log. |
+| Display detail | `normal` | Bounded native evidence, compact decisions and progress; ordinary prose fits within 100 columns. Exact commands preserve their copyable arguments. |
 | File detail when logging | `debug` | Structured evidence and repeated probes retained independently of display. |
 | Color / progress | `auto` | Semantic ANSI foreground emphasis and one live progress row on supported terminals; readable plain fallback. |
 | Self-test | `short` with conditional long fallback | Include a supported extended fallback in the reviewed scope; run it only if no full host pass completes and continued testing is permitted. Successful host coverage makes it Not needed. |
@@ -39,7 +51,7 @@ A test-setting change refreshes the plan and invalidates applicable approval; a 
 | Maximum sample / scratch | 1 GiB each | Clamped/aligned to the actual verified target/partition range. |
 | Final discard / detach | Off | Must be explicitly selected and independently eligible. |
 | Diagnostic recovery | `auto` | Known alternatives and finite safe investigation; no reset, unlock, repair or ambiguous write retry. Distinct from saved-run `--recover PATH`. |
-| Diagnostic additional retries | 2, allowed 0–5 | Applies only where the code has a safe retry contract. |
+| Diagnostic additional retries | 2, allowed 0–5 | Per-route ceiling, further capped by that route's declared limit; one invocation also shares `min(16, 8 × retries)` additional launches. Zero admits no optional recovery. |
 | SSD read engine | `auto` | Available validated `libaio`, otherwise synchronous `psync`; `io_uring` is explicit. |
 | Read queue depth | 0 = derive conservatively | Bounded to 1–64; synchronous path uses 1. Not an arbitrary multi-worker splitter. |
 | Heartbeat / live target observation | 15 s / 15 s | Status remains visible while the operation is monitored. Observation interval is bounded to 1–60 s. |
@@ -54,7 +66,7 @@ The conditional long fallback is part of the plan approved at Start, so a safely
 
 ## Temperature configuration
 
-Use **settings → 10 Temperature safeguards** directly from plan review. Enter accepts the displayed setting. `off` leaves temperature control disabled and skips the cooling-budget question. `auto` or a positive Celsius number enables the guard and exposes the cumulative cooling budget. A settings change is included in the reviewed plan fingerprint.
+Use **Options → Run behaviour → Temperature safeguards** from Review. The field retains its current value until an edit is accepted. `off` leaves temperature control disabled and skips the cooling-budget question. `auto` or a positive Celsius number enables the guard and exposes the cumulative cooling budget. A settings change is included in the reviewed plan fingerprint.
 
 The CLI equivalents are `--max-temperature off`, `--max-temperature auto`, and `--max-temperature 65`. The last number is an example operator limit, not a recommendation for every model. `--cooldown-seconds 0` suppresses idle waiting when an enabled guard trips; it does not disable the threshold. The guard does not change drive firmware thresholds, cooling, PI, encryption or security settings.
 
@@ -76,9 +88,9 @@ Only the exact decoded NVMe temperature-only critical flag follows this setting;
 
 These are native ANSI foreground roles, not hard-coded RGB backgrounds; the terminal chooses its palette. Every state also has text. Program emphasis does not rewrite the native SMART values. Native control bytes are escaped before display/logging, so a device string cannot inject terminal commands. The preview gallery supplies a dark terminal palette for illustration and records actual emitted colors.
 
-Program-composed output adapts to the terminal and is capped at 100 columns, including on wider terminals. `readable` is the shortest display; `normal` is the default and uses bounded native excerpts, retaining diagnostic context and stating when detail is omitted. `native` adds complete human-oriented diagnostic reports; `debug` adds structured replies and repeated probes. File levels are independent. `normal` and `native` file levels have the same human-output scope because files are not filtered by the terminal's compact diagnostic presentation.
+Ordinary prose is bounded to 100 columns. Exact command arguments remain copyable. Display levels are concise, normal, verbose and debug. Normal displays bounded excerpts. Verbose covers complete application events and represents each native chunk once, retaining exact text line-ending state or a reversible byte literal; it omits duplicate display-only excerpts. Debug stdout is strict JSONL. The independent activity log adds none. Concise/normal files are summaries. Verbose/debug files retain reversible native bytes, per-stream offsets and close digests.
 
-Final screens end with **Result / Why / Next**, after the detailed evidence, so the actionable conclusion remains visible. The cause and next action depend on the actual missing evidence, fault or specialist requirement. This presentation does not alter coverage, canonical audit dispositions or exit codes. When a settings-recovery record was saved, the conclusion names its path and states that fresh procedure approval is required; otherwise it states that recovery is off or unavailable.
+Final screens lead with **Result / Why / Next**, including possible changes and current activity. If detail follows, a compact final footer repeats the same outcome and action so they remain visible. Concise display keeps the end short; Details and an enabled evidence log retain the available deeper record. The cause and next action depend on the actual missing evidence, fault or specialist requirement. This presentation does not alter coverage, canonical audit dispositions or exit codes. When a settings-recovery record was saved, the conclusion names its path and states that fresh procedure approval is required; otherwise it states that recovery is off or unavailable.
 
 ## Interruption and saved-run settings
 
@@ -94,7 +106,7 @@ With logging off, no recovery record is created and there is no automatic saved-
 
 ## Individual steps
 
-Use `--list-steps` for the registry and the interactive **edit** screen for applicability and typed parameters. IDs are stable:
+Use `--list-steps` for the registry and **Options → Advanced** (or the retained `edit` action) for applicability and typed parameters. IDs are stable:
 
 | Step | Effect / purpose | Adjustable local parameters |
 |---|---|---|
@@ -118,7 +130,7 @@ python3 -I disktest.py --simulate sata-ssd --plan-only --step-param read.read_de
 
 ## Preferences are convenience, never authority
 
-`preferences.example.json` uses schema 1 and is opt-in through `--preferences-file PATH`. Explicit CLI values override preferences. The allowed keys cover display/log detail, color, progress, recovery, timing, temperature safeguards, retries and read engine/depth. Use `"max_temperature": "off"`, `"auto"`, or a positive Celsius number. JSON null/Booleans are invalid. They cannot store a target, erasure permission, job approval, exception, step skip or identity override.
+`preferences.example.json` uses schema 2 and is opt-in through `--preferences-file PATH`. Explicit CLI values override preferences. The allowed keys cover display/log detail, color, progress, recovery, timing, temperature safeguards, retries and read engine/depth. Use `"max_temperature": "off"`, `"auto"`, or a positive Celsius number. JSON null/Booleans are invalid. They cannot store a target, erasure permission, job approval, exception, step skip or identity override.
 
 Unknown fields, invalid ranges, duplicate JSON keys, non-finite values and unsupported schemas are rejected before device work. This is intentional; a typo must not silently select a different policy. Preference files are bounded regular files and checked for changes during reading.
 
@@ -167,4 +179,4 @@ There is no general policy/acceptance waiver engine and no `--force`. Version 0.
 
 `--doctor` reports the host/tool environment without target I/O. The ordinary families are smartmontools, util-linux/lsblk/blockdev/wipefs, GNU dd, fio, sg3_utils, nvme-cli, hdparm, parted/partprobe, e2fsprogs and udev utilities; only operations needing an available validated tool are enabled. Missing `partprobe` may use the validated `blockdev` refresh path; `mkfs.ext4` may use `mke2fs` with the same restricted semantics. Known read-only diagnostic option incompatibilities may use supported alternatives. No tool is downloaded or installed by the runtime.
 
-Record actual command versions and results during qualification. Current release validation is described in [the release notes](RELEASE_0.8.5.md); historical receipts do not qualify later source or utility versions. Availability is not proof that every legacy/newer version has the same options. Runtime capability probes and closed argv contracts do not replace physical validation or a published supported-host matrix.
+Record actual command versions and results during qualification. Current candidate validation is described in [the candidate notes](RELEASE_0.9.0-rc.4.md) and [qualification status](0.9.0/QUALIFICATION-STATUS.md); historical receipts do not qualify later source or utility versions. Availability is not proof that every legacy/newer version has the same options. Runtime capability probes and closed argv contracts do not replace physical validation or a published supported-host matrix.

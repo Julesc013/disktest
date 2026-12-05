@@ -1,0 +1,378 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "--simulate",
+        "sata-hdd",
+        "--yes",
+        "--job-checked",
+        "--allow-destructive",
+        "--output",
+        "debug",
+        "--color",
+        "never",
+        "--progress",
+        "plain",
+        "--report",
+        "<private-temporary-directory>/result.json",
+        "--no-log"
+      ],
+      "exit_code": 0,
+      "export_matches_retained_observation_events": true,
+      "export_matches_retained_observations": true,
+      "export_matches_retained_recovery_events": true,
+      "exported_observations": 61,
+      "exported_recovery_events": 0,
+      "file_log_bytes": 0,
+      "file_log_sha256": null,
+      "first_observation_id": "Cf4525e7d9ed0f9a9-000001",
+      "full_native_json_visible": true,
+      "prefix_counts": {
+        "Approved plan SHA256:": {
+          "file_log": 0,
+          "terminal": 0
+        },
+        "Command provenance:": {
+          "file_log": 0,
+          "terminal": 0
+        },
+        "Finding closure:": {
+          "file_log": 0,
+          "terminal": 0
+        },
+        "Finding:": {
+          "file_log": 0,
+          "terminal": 0
+        },
+        "Runtime: Python": {
+          "file_log": 0,
+          "terminal": 0
+        },
+        "Target observation:": {
+          "file_log": 0,
+          "terminal": 0
+        }
+      },
+      "recovery_route_ids": [],
+      "recovery_route_ids_visible_in_file_log": [],
+      "recovery_route_ids_visible_in_terminal": [],
+      "recovery_states": [],
+      "report_created": true,
+      "report_sha256": "7a2cf53c3c382c5dded65453a7236080add167570c79d313837846f90bccabb0",
+      "retained_observation_events": 0,
+      "retained_observations": 61,
+      "retained_recovery_events": 0,
+      "scenario": "sata-hdd",
+      "stderr": "",
+      "terminal_bytes": 71196,
+      "terminal_sha256": "22924fee7b2485a5aabccaec15cdc5e093543286e7d6cf79fa73f906605e80d9",
+      "with_debug_file_log": false
+    },
+    {
+      "argv": [
+        "--simulate",
+        "async-fallback",
+        "--yes",
+        "--job-checked",
+        "--allow-destructive",
+        "--output",
+        "debug",
+        "--color",
+        "never",
+        "--progress",
+        "plain",
+        "--report",
+        "<private-temporary-directory>/result.json",
+        "--no-log"
+      ],
+      "exit_code": 0,
+      "export_matches_retained_observation_events": true,
+      "export_matches_retained_observations": true,
+      "export_matches_retained_recovery_events": true,
+      "exported_observations": 67,
+      "exported_recovery_events": 4,
+      "file_log_bytes": 0,
+      "file_log_sha256": null,
+      "first_observation_id": "C77fd480884d01c20-000001",
+      "full_native_json_visible": true,
+      "prefix_counts": {
+        "Approved plan SHA256:": {
+          "file_log": 0,
+          "terminal": 0
+        },
+        "Command provenance:": {
+          "file_log": 0,
+          "terminal": 0
+        },
+        "Finding closure:": {
+          "file_log": 0,
+          "terminal": 0
+        },
+        "Finding:": {
+          "file_log": 0,
+          "terminal": 0
+        },
+        "Runtime: Python": {
+          "file_log": 0,
+          "terminal": 0
+        },
+        "Target observation:": {
+          "file_log": 0,
+          "terminal": 0
+        }
+      },
+      "recovery_route_ids": [
+        "R001"
+      ],
+      "recovery_route_ids_visible_in_file_log": [],
+      "recovery_route_ids_visible_in_terminal": [],
+      "recovery_states": [
+        "proposed",
+        "accepted",
+        "reserved",
+        "attempted"
+      ],
+      "report_created": true,
+      "report_sha256": "f1b86146d7b8b90d02e25070320c40a6b4fcfb6a0552cd8853fcb868801199f8",
+      "retained_observation_events": 0,
+      "retained_observations": 67,
+      "retained_recovery_events": 4,
+      "scenario": "async-fallback",
+      "stderr": "",
+      "terminal_bytes": 68582,
+      "terminal_sha256": "691abd0ed009522782ae70731128ee8266b4c7d672a251f05a0ce522af0d2282",
+      "with_debug_file_log": false
+    },
+    {
+      "argv": [
+        "--simulate",
+        "async-fallback",
+        "--yes",
+        "--job-checked",
+        "--allow-destructive",
+        "--output",
+        "debug",
+        "--color",
+        "never",
+        "--progress",
+        "plain",
+        "--report",
+        "<private-temporary-directory>/result.json",
+        "--log",
+        "<private-temporary-directory>/evidence.txt",
+        "--log-level",
+        "debug"
+      ],
+      "exit_code": 0,
+      "export_matches_retained_observation_events": true,
+      "export_matches_retained_observations": true,
+      "export_matches_retained_recovery_events": true,
+      "exported_observations": 67,
+      "exported_recovery_events": 4,
+      "file_log_bytes": 144580,
+      "file_log_sha256": "a31248107165ac74b942f6d86995056048b41a304786b03184ed6b77d7b3f47e",
+      "first_observation_id": "C22080031f5afc1c1-000001",
+      "full_native_json_visible": true,
+      "prefix_counts": {
+        "Approved plan SHA256:": {
+          "file_log": 1,
+          "terminal": 0
+        },
+        "Command provenance:": {
+          "file_log": 67,
+          "terminal": 0
+        },
+        "Finding closure:": {
+          "file_log": 1,
+          "terminal": 0
+        },
+        "Finding:": {
+          "file_log": 1,
+          "terminal": 0
+        },
+        "Runtime: Python": {
+          "file_log": 1,
+          "terminal": 0
+        },
+        "Target observation:": {
+          "file_log": 0,
+          "terminal": 0
+        }
+      },
+      "recovery_route_ids": [
+        "R001"
+      ],
+      "recovery_route_ids_visible_in_file_log": [],
+      "recovery_route_ids_visible_in_terminal": [],
+      "recovery_states": [
+        "proposed",
+        "accepted",
+        "reserved",
+        "attempted"
+      ],
+      "report_created": true,
+      "report_sha256": "f37998b16157817a36c53459174a9748c7edd78684744d1bf79de73b05b5a578",
+      "retained_observation_events": 0,
+      "retained_observations": 67,
+      "retained_recovery_events": 4,
+      "scenario": "async-fallback",
+      "stderr": "",
+      "terminal_bytes": 68912,
+      "terminal_sha256": "fff5d4239f5a56f29f748fc96ba63627e3529354fb1d1aba740708b64c995443",
+      "with_debug_file_log": true
+    },
+    {
+      "argv": [
+        "--simulate",
+        "sata-hdd",
+        "--yes",
+        "--job-checked",
+        "--allow-destructive",
+        "--output",
+        "debug",
+        "--color",
+        "never",
+        "--progress",
+        "plain",
+        "--report",
+        "<private-temporary-directory>/result.json",
+        "--no-log"
+      ],
+      "exit_code": 3,
+      "export_matches_retained_observation_events": true,
+      "export_matches_retained_observations": true,
+      "export_matches_retained_recovery_events": true,
+      "exported_observations": 8,
+      "exported_recovery_events": 7,
+      "file_log_bytes": 0,
+      "file_log_sha256": null,
+      "first_observation_id": "Cbff62a009c06a8c1-000001",
+      "full_native_json_visible": true,
+      "injected_fault": {
+        "failures": [
+          "synthetic internal audit failure"
+        ],
+        "injected": true,
+        "later_synthetic_commands": [
+          [
+            "smartctl",
+            "--json=o",
+            "-x",
+            "/dev/sdz"
+          ],
+          [
+            "smartctl",
+            "--json=o",
+            "-x",
+            "/dev/sdz"
+          ],
+          [
+            "hdparm",
+            "-I",
+            "/dev/sdz"
+          ]
+        ],
+        "observation_count_before": 5,
+        "report_contains_original_cause": false,
+        "step": "baseline",
+        "stopped_unsafe": false,
+        "terminal_contains_exception_type": false,
+        "terminal_contains_message": true,
+        "terminal_contains_original_cause": false,
+        "verdict": "HOLD INCOMPLETE"
+      },
+      "prefix_counts": {
+        "Approved plan SHA256:": {
+          "file_log": 0,
+          "terminal": 0
+        },
+        "Command provenance:": {
+          "file_log": 0,
+          "terminal": 0
+        },
+        "Finding closure:": {
+          "file_log": 0,
+          "terminal": 0
+        },
+        "Finding:": {
+          "file_log": 0,
+          "terminal": 0
+        },
+        "Runtime: Python": {
+          "file_log": 0,
+          "terminal": 0
+        },
+        "Target observation:": {
+          "file_log": 0,
+          "terminal": 0
+        }
+      },
+      "recovery_route_ids": [
+        "R001"
+      ],
+      "recovery_route_ids_visible_in_file_log": [],
+      "recovery_route_ids_visible_in_terminal": [],
+      "recovery_states": [
+        "proposed",
+        "accepted",
+        "reserved",
+        "attempted",
+        "reserved",
+        "attempted",
+        "not-admitted"
+      ],
+      "report_created": true,
+      "report_sha256": "5a7dd3dd4c7cb443ca47c22d03afb2b9042dee10e2794a6bdd15c2c2aaa0fb33",
+      "retained_observation_events": 0,
+      "retained_observations": 8,
+      "retained_recovery_events": 7,
+      "scenario": "sata-hdd",
+      "stderr": "",
+      "terminal_bytes": 21619,
+      "terminal_sha256": "59d6e8ce9b119e828008cf2bcd13300fcf47e8ec90810d90b404470c33838bd7",
+      "with_debug_file_log": false
+    }
+  ],
+  "diagnostic_eviction": {
+    "eviction_counter_attributes": [],
+    "first_excerpt_present": false,
+    "last_excerpt_present": true,
+    "notice_of_queue_eviction": false,
+    "queued_excerpts_before_show": 16,
+    "retained_observations": 17,
+    "synthetic_failures": 17,
+    "terminal_sha256": "713a49251036cec97b3d80322e83a49c42754c2c6a32ff86ec4e08f173c5eeb0"
+  },
+  "finalization_fault": {
+    "final_checkpoint_attempted": false,
+    "injected_exception": "synthetic descriptor close failure",
+    "native_worker_active": false,
+    "second_descriptor_still_in_runner_pass_fds": true,
+    "second_regular_file_descriptor_still_open": true,
+    "summary_called": false
+  },
+  "measured_utc": "2026-12-04T14:46:56+00:00",
+  "measurement": "RC2 control/debug visibility; synthetic observations only",
+  "no_native_subprocesses_permitted": true,
+  "no_physical_targets_accessed": true,
+  "observation_event_projection": {
+    "event": {
+      "equivalent_observation_id": "Cd4bf9fc4e7f4bda1-000002",
+      "observation_id": "Cd4bf9fc4e7f4bda1-000001",
+      "reason": "synthetic projection audit",
+      "state": "recovered-optional",
+      "time": "2026-12-04T14:46:57.860285+00:00"
+    },
+    "event_marker_visible_in_debug_file_sink": false,
+    "event_marker_visible_in_terminal": false,
+    "export_matches_retained_events": true,
+    "provenance_records_in_debug_file_sink": 2,
+    "retained_event_count": 1
+  },
+  "probe_sha256": "bd37d81b9100aa40ab2dee4a3888eafa4fc8af21d58e9a92be7422c7d055307e",
+  "python_version": "3.12.16",
+  "runtime_version": "0.9.0-rc.2",
+  "source_name": "disktest.py",
+  "source_sha256": "13d0681c807627d29d5c6b451ff1ba04b4b43f02c069164e7301db27922b4feb",
+  "source_unchanged": true
+}

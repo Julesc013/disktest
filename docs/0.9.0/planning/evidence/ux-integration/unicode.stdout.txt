@@ -1,0 +1,4 @@
+PASS: embedded and sample defaults preserve original column definitions and presentation settings
+PASS: default_format_controls (10000 widths)
+PASS: format_controls_with_existing_truncation (10000 widths)
+2/2 fixture configurations passed; 20000 widths compared

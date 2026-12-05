@@ -27,7 +27,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "disktest.py"
 DEST = ROOT / "mock_buffers"
 SOURCE_SHA256 = hashlib.sha256(SCRIPT.read_bytes()).hexdigest()
-PROGRAM_VERSION = re.search(r'^VERSION = "([^"]+)"', SCRIPT.read_text(), re.M).group(1)
+sys.path.insert(0, str(ROOT / "tools"))
+from source_metadata import runtime_declarations
+PROGRAM_VERSION = runtime_declarations(SCRIPT)["VERSION"]
 COMPANIONS = []
 CAPTURE_COUNTS = {"pty": 0, "pipe": 0}
 
@@ -119,7 +121,7 @@ def require_evidence(title, text, required):
             raise RuntimeError("%s: expected branch evidence missing: %s" % (title, evidence))
 
 
-ANSI = re.compile(r"\x1b\[([0-9;]*)([A-Za-z])")
+ANSI = re.compile(r"\x1b\[([?0-9;]*)([A-Za-z])")
 PROMPT_LABEL = re.compile(
     r"Device \(for example sda or nvme0n1\)|Does this model and serial match your drive|"
     r"Brand/OEM on the physical label|Save a log file|Save diagnostic evidence|Log destination|"
@@ -138,7 +140,7 @@ def printable_terminal(text):
     automatic physical-line wrapping, or resize reflow. Native application
     controls have already been escaped by UI; only our own known controls act.
     """
-    lines, row, column, index = [], [], 0, 0
+    lines, line, column, index = [[]], 0, 0, 0
     while index < len(text):
         char = text[index]
         if char == "\x1b":
@@ -149,9 +151,13 @@ def printable_terminal(text):
             if command == "m":
                 pass
             elif command == "K" and parameters in ("", "0"):
-                del row[column:]
+                del lines[line][column:]
             elif command == "K" and parameters == "2":
-                row = []
+                lines[line] = []
+            elif command == "A" and (not parameters or parameters.isdecimal()):
+                line = max(0, line - max(1, int(parameters or 1)))
+            elif command in ("h", "l") and parameters == "?2004":
+                pass
             else:
                 raise RuntimeError("Unexpected cursor/screen control in captured UI: " + repr(match.group()))
             index = match.end()
@@ -159,14 +165,17 @@ def printable_terminal(text):
         if char == "\r":
             column = 0
         elif char == "\n":
-            lines.append("".join(row))
-            row, column = [], 0
+            line += 1
+            if line == len(lines):
+                lines.append([])
+            column = 0
         else:
             if char == "\t":
                 chars = " " * (8 - column % 8)
             else:
                 chars = char
             for item in chars:
+                row = lines[line]
                 if column >= len(row):
                     row.extend(" " * (column - len(row)))
                     row.append(item)
@@ -174,15 +183,15 @@ def printable_terminal(text):
                     row[column] = item
                 column += 1
         index += 1
-    return "\n".join(lines) + ("\n" if lines else "") + "".join(row)
+    return "\n".join("".join(row) for row in lines)
 
 
 def displayed_prompt(buffer):
     """Recognize wrapped/color prompts, including the narrow-window '> ' form."""
-    if not ANSI.sub("", buffer[-256:]).endswith((": ", "> ")):
+    if not ANSI.sub("", buffer[-256:]).endswith((": ", "> ", ":")):
         return None
     plain = printable_terminal(buffer)
-    if not plain.endswith((": ", "> ")):
+    if not plain.endswith((": ", "> ", ":")):
         return None
     flat = normalize(plain)
     candidates = list(PROMPT_LABEL.finditer(flat))

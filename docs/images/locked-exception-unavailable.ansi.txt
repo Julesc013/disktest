@@ -1,10 +1,27 @@
 
-[1;36mDISKTEST 0.8.5 | SIMULATION - no real device access[0m
-[2m---------------------------------------------------[0m
-[2m2026-12-04 11:03:56 AEDT[0m
+[1;36mDISKTEST 0.9.0-rc.4 | SIMULATION - no real device access[0m
+[2m--------------------------------------------------------[0m
+[2m2026-12-05 13:43:33 UTC[0m
 SYNTHETIC: ATA security enabled and locked; never unlock, erase or change keys
-[1;36mDevice (for example sda or nvme0n1) [/dev/sdz]: [0m
-[2m[11:03:56] [0mChecking identity, sector format, health and whether the drive is in
+Activity files can include device serials and local paths. Concise/normal retain
+summaries; verbose/debug retain complete application events. Nothing is
+uploaded.
+[1mNone | Concise | Normal | Verbose | Debug[0m
+[1;36mLog level [None]: [0mnone
+
+[2mActivity logging: none; no automatic recovery companion. Save the terminal
+buffer if needed.[0m
+
+[1;36mSelect the physical drive[0m
+[2m-------------------------[0m
+This compact list is a snapshot. Match the physical label; the selected drive is
+checked again before approval.
+[1;36m   1  [0m/dev/sdz | 2 GiB             [1mSIMULATED WORKSHOP SSD | sata[0m
+      ID: SIM-SED-LOCKED | SYNTHETIC; no physical device access
+[1mPath or row number | filter TEXT | list | refresh | Help [?] | Quit [q][0m
+[1;36mDevice [/dev/sdz]: [0m1
+
+[2m[13:43:33] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -16,7 +33,9 @@ SYNTHETIC: ATA security enabled and locked; never unlock, erase or change keys
 [1;36m  Capacity:  [0m[1m2 GiB (2,147,484,160 bytes)[0m
 [1;36m  Sectors:   [0m512 logical / 4096 physical bytes
 [1;36m  Firmware:  [0m[2mSIM1[0m
-[1;36m  In use:    [0m[2mNo mounts/holders; rechecked before work[0m
+[1;36m  In use:    [0m[2mNo active use observed; rechecked before work[0m
+[1;36m  Layout:    [0m[2mNo recognized signatures; this does not establish an empty or[0m
+[2m             erased disk[0m
 [1;36m  Self-tests: [0msupported
 [1;36m  Health:    [0mdevice reports passed
 [2m  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
@@ -25,11 +44,12 @@ SYNTHETIC: ATA security enabled and locked; never unlock, erase or change keys
 [1mATA access-control state does not establish TCG encryption/key state; all
 security configuration is preserved[0m
 Check model and serial against the physical drive.
-[1mDoes this model and serial match your drive[0m[1;36m [Yes / No (Enter)]: [0myes
+[1mYes [y] | No [n][0m
+[1;36mDoes this model and serial match your drive [No]: [0myes
+
 Use the carrier/label brand; Enter keeps the detected value.
 [1;36mBrand/OEM on the physical label [SIMVENDOR]: [0m
-[1mSave a log file[0m[1;36m [Yes / No (Enter)]: [0mno
-[2mFile logging off; no saved recovery. Save the terminal buffer if needed.[0m
+
 
 [1;33mAvailable diagnostics and testing restrictions[0m
 [2m----------------------------------------------[0m
@@ -44,21 +64,28 @@ verdict is established.[0m
 [1mInformation collection only. This will not qualify the disk.[0m
 [1;36m  Preserve:  [0m[2mSector format, PI and security/encryption configuration[0m
 [1;33mReview: ATA security is enabled and locked; no automatic unlock or erasure[0m
-1. Collect supported identity, capacity and diagnostics *
-2. Report restrictions and observed health; no qualification *
-[2m* Required evidence. Listed steps are planned, not yet verified.[0m
-[2mReview: settings / edit / commands / plan / investigate / back[0m
+1. * Required: Collect supported identity, capacity and diagnostics
+2. * Required: Report restrictions and observed health; no qualification
+[2m* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP SSD | SIM-SED-LOCKED[0m
 [1mThis plan does not write host payload or change the drive format.[0m
-[1mCollect the diagnostic information above[0m[1;36m [Yes / No (Enter)]: [0mexceptions
+[1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q][0m
+[1;36mCollect these diagnostics [No]: [0mexceptions
+
 [1;33mNo eligible exception changes this plan. Already-permitted reads need no
 override; identity, active-use, security and OEM restrictions still apply.[0m
-[2mReview: settings / edit / commands / plan / investigate / back[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP SSD | SIM-SED-LOCKED[0m
 [1mThis plan does not write host payload or change the drive format.[0m
-[1mCollect the diagnostic information above[0m[1;36m [Yes / No (Enter)]: [0mno
-No or Enter returns to the pending decision; no work starts.
-[1mQuit this run?[0m[1;36m [Yes / No (Enter)]: [0myes
+[1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q][0m
+[1;36mCollect these diagnostics [No]: [0mno
+
+No returns to the pending decision; no work starts.
+[1mYes [y] | No [n][0m
+[1;36mQuit this run? [No]: [0myes
+
 
 [1;33mResult[0m
 [2m------------[0m

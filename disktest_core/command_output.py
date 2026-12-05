@@ -1,0 +1,381 @@
+"""Native result parsing, stream capture and diagnostic excerpts."""
+import codecs
+import io
+import re
+from pathlib import Path
+
+from . import constants
+from . import runtime_errors
+from . import text_formatting
+from . import value_parsing
+
+
+def diagnostic_context_line(line):
+    """Exclude explicit identity/history/example/zero-counter context from faults."""
+    return bool(re.match(r"^\s*(?:Device Model|Model(?: Number| Family)?|Product|Vendor|Serial(?: Number)?|WWN|Example|Usage|Historical(?: error)?|History)\s*:", line, re.I)
+                # This SCSI SMART field is a lifetime cumulative counter. Its
+                # change is assessed by compare_health; the word 'medium'
+                # inside 'Non-medium' is not a current native read failure.
+                or re.fullmatch(r"\s*Non-medium error count\s*:\s*\d+\s*", line, re.I)
+                or re.fullmatch(r"\s*[A-Za-z /_-]*(?:error|failure)(?:s| count| counter)*\s*[:=]\s*0\s*", line, re.I)
+                or re.fullmatch(r"\s*No (?:medium|media|I/O|transport|connection) errors?(?: (?:reported|observed|recorded|detected))?[.!]?\s*", line, re.I))
+
+
+def native_warning_lines(result):
+    """Recognize explicit tool warnings; do not infer faults from counter headings."""
+    pattern = re.compile(r"^\s*(?:[A-Za-z0-9_.-]+:\s+)?(?:warning|error|fatal):\s*\S", re.I)
+    return [line for line in (result.stdout + "\n" + result.stderr).splitlines() if pattern.search(line)]
+
+
+def diagnostic_excerpt(lines, limit=16, line_limit=1000):
+    """Select presentation context, never classify a command as safe or healthy.
+
+    Error text is often near the beginning or middle of an extended report.
+    Keep matching lines with adjacent context instead of an unrelated tail.
+    Full native bytes remain in the command result and the optional debug log.
+    """
+    lines = [str(line) for line in lines]
+    pattern = re.compile(r"(?:\b(?:failed|failure|unsupported|denied|checksum|malformed|"
+                         r"unavailable|invalid|mismatch)\b|\b(?:cannot|unable to|not supported|does not support|"
+                         r"not available|not found|too short|timed? out|unknown option|scsi error|"
+                         r"input/output error|I/O error)\b|"
+                         r"\b(?:warning|error|fatal):)", re.I)
+    matches = [i for i, line in enumerate(lines) if pattern.search(line)]
+    if matches:
+        critical = re.compile(r"\b(?:fatal|checksum|mismatch|denied|input/output error|I/O error)\b", re.I)
+        priority = sorted(matches, key=lambda index: (not bool(critical.search(lines[index])), index))
+        chosen = set(priority[:limit])
+        for index in matches:
+            for neighbor in (index - 1, index + 1):
+                if len(chosen) < limit and 0 <= neighbor < len(lines) and lines[neighbor].strip():
+                    chosen.add(neighbor)
+        selected = [lines[i] for i in sorted(chosen)]
+    elif len(lines) > limit:
+        selected = (lines[:1] if limit == 1 else lines[:limit // 2]
+                    + ["... middle of response omitted ..."] + lines[-max(1, limit - limit // 2 - 1):])
+    else:
+        selected = lines
+    shortened = len(selected) < len(lines) or any(len(line) > line_limit for line in selected)
+    def shorten(line):
+        if len(line) <= line_limit:
+            return line
+        match = pattern.search(line)
+        start = max(0, match.start() - line_limit // 3) if match else 0
+        return ("... " if start else "") + line[start:start + line_limit] + " [line shortened]"
+    return tuple(shorten(line) for line in selected), shortened
+
+
+def progress_log_chunk(text, after_cr=False):
+    """Normalize known native progress CRs across chunks, for logging only."""
+    value = str(text)
+    if not value:
+        return value, after_cr
+    ends_cr = value.endswith("\r")
+    if after_cr and value.startswith("\n"):
+        value = value[1:]
+    return value.replace("\r\n", "\n").replace("\r", "\n"), ends_cr
+
+
+def dd_completion_text(text):
+    """Select native final record/byte lines without inventing completion."""
+    lines = str(text).replace("\r", "\n").splitlines()
+    selected = {}
+    for index, line in enumerate(lines):
+        match = re.search(r"records (in|out)$", line)
+        if match:
+            selected[match.group(1)] = index
+        elif re.match(r"^\d+ bytes.*copied,", line):
+            selected["bytes"] = index
+    return "".join(lines[index] + "\n" for index in sorted(selected.values()))
+
+
+def extract_smart_native(obj):
+    """Return the already captured smartctl --json=o body, never query a device.
+
+    This is presentation, not health evidence validation.  The caller must still
+    apply Probe.smart/health gates to the original result.  None means the native
+    body is absent or malformed; it does not mean healthy, empty, or unsupported.
+    """
+    if not isinstance(obj, dict) or not isinstance(obj.get("smartctl"), dict):
+        return None
+    lines = obj["smartctl"].get("output")
+    if (not isinstance(lines, list) or not lines or
+            any(not isinstance(line, str) for line in lines) or
+            not any(line.strip() for line in lines)):
+        return None
+    return text_formatting.safe_output("\n".join(lines) + "\n")
+
+
+def fio_result_lines(obj):
+    """Render useful fio JSON fields without establishing verification success.
+
+    Exact byte/error checks belong to Execution.fio.  Missing, malformed, or
+    nonfinite optional presentation fields are explicitly unavailable or omitted;
+    no absent field is silently converted to a successful zero.
+    """
+    unavailable = ["fio result details unavailable: unrecognized job result; no verification conclusion from this display."]
+    if not isinstance(obj, dict):
+        return unavailable
+    jobs = obj.get("jobs")
+    if not isinstance(jobs, list) or len(jobs) != 1 or not isinstance(jobs[0], dict):
+        return unavailable
+    job = jobs[0]
+    name = job.get("jobname")
+    error = value_parsing.exact_int(job.get("error"))
+    lines = ["fio job: %s; reported error code: %s" %
+             (text_formatting.safe_text(name) if isinstance(name, str) and name else "not supplied",
+              str(error) if error is not None else "unavailable")]
+    for direction in ("read", "write"):
+        stats = job.get(direction)
+        if not isinstance(stats, dict):
+            lines.append("  %s: result fields unavailable" % direction)
+            continue
+        count = value_parsing.exact_int(stats.get("io_bytes"))
+        detail = ["%s bytes" % format(count, ",") if count is not None else "byte count unavailable"]
+        bandwidth = value_parsing.exact_int(stats.get("bw_bytes"))
+        if bandwidth is not None:
+            detail.append("%s bytes/s" % format(bandwidth, ","))
+        runtime = value_parsing.exact_int(stats.get("runtime"))
+        if runtime is not None:
+            detail.append("runtime %s ms" % format(runtime, ","))
+        ios = value_parsing.exact_int(stats.get("total_ios"))
+        if ios is not None:
+            detail.append("%s completed I/Os" % format(ios, ","))
+        for key, label in (("short_ios", "short I/Os"), ("drop_ios", "dropped I/Os")):
+            value = value_parsing.exact_int(stats.get(key))
+            if value:
+                detail.append("%s %s REPORTED" % (format(value, ","), label))
+        lines.append("  %s: %s" % (direction, "; ".join(detail)))
+    lines.append("  Verification verdict uses the checked error code and exact planned read/write byte counts.")
+    return lines
+
+
+class FioJSONStream:
+    """Bounded, linear framing for fio's concatenated JSON snapshots.
+
+    Framing visits each supplied character once and decodes only complete
+    objects. Strict semantic parsing remains independent of framing; progress
+    never establishes completed work. UTF-8 bytes, nesting and incomplete EOF
+    are bounded separately. A sticky failure cannot be healed by a later frame.
+    """
+    def __init__(self, limit=2 * constants.MIB):
+        self.limit = max(1, limit)
+        self._text = io.StringIO()
+        self._bytes = 0
+        self._depth = 0
+        self._quoted = False
+        self._escaped = False
+        self.last_text = ''
+        self.last_data = None
+        self.frames = 0
+        self.error = ''
+        self.framing_character_visits = 0
+
+    @property
+    def buffer(self):
+        """A diagnostic snapshot; the streaming loop never copies its prefix."""
+        return self._text.getvalue()
+
+    def feed(self, text):
+        if self.error:
+            return
+        if not isinstance(text, str):
+            raise TypeError('fio stream fragments must be decoded text')
+        start = 0 if self._depth else None
+        for index, char in enumerate(text):
+            self.framing_character_visits += 1
+            if not self._depth:
+                if char.isspace():
+                    continue
+                if char != '{':
+                    self.error = 'Unexpected non-JSON text in fio result stream'
+                    break
+                start = index
+            scalar = ord(char)
+            if 0xD800 <= scalar <= 0xDFFF:
+                self.error = 'Invalid Unicode scalar in fio JSON document'
+                break
+            self._bytes += 1 if scalar < 128 else 2 if scalar < 2048 else 3 if scalar < 65536 else 4
+            if self._bytes > self.limit:
+                self.error = 'fio JSON document exceeds the bounded capture limit'
+                break
+            if self._quoted:
+                if self._escaped:
+                    self._escaped = False
+                elif char == '\\':
+                    self._escaped = True
+                elif char == '"':
+                    self._quoted = False
+            elif char == '"':
+                self._quoted = True
+            elif char in '[{':
+                self._depth += 1
+                if self._depth > constants.MAX_JSON_NESTING:
+                    self.error = 'Invalid fio JSON document: maximum nesting depth exceeded'
+                    break
+            elif char in ']}':
+                self._depth -= 1
+                if not self._depth:
+                    self._text.write(text[start:index + 1])
+                    frame = self._text.getvalue()
+                    try:
+                        obj = value_parsing.strict_json_loads(frame)
+                    except (ValueError, TypeError, RecursionError):
+                        self.error = 'Ambiguous or malformed fio JSON document'
+                        break
+                    if not isinstance(obj, dict) or not isinstance(obj.get('jobs'), list):
+                        self.error = 'fio JSON document has no job results'
+                        break
+                    self.last_text, self.last_data = frame, obj
+                    self.frames += 1
+                    self._text = io.StringIO()
+                    self._bytes = 0
+                    start = None
+        if not self.error and start is not None:
+            self._text.write(text[start:])
+        elif self.error:
+            # Already retained fragments are bounded. The failing fragment is
+            # deliberately not copied; terminal validation reports the failure.
+            self._text = io.StringIO(self._text.getvalue()[:self.limit])
+
+    def finish(self):
+        if self.error:
+            raise runtime_errors.CheckError(self.error)
+        if self._depth or self.last_data is None or not self.last_data.get('jobs'):
+            raise runtime_errors.CheckError('Missing or incomplete terminal fio JSON result')
+        return self.last_data
+
+
+class CommandOutputCapture:
+    """Bounded byte capture and incremental decoding, independent of process I/O.
+
+    Draining a pipe and retaining evidence are separate responsibilities. This
+    object never runs a command, grants coverage or treats a progress frame as
+    completion. The supervisor owns those decisions.
+    """
+    def __init__(self, limit, fio_json=False):
+        if type(limit) is not int or limit <= 0:
+            raise runtime_errors.CheckError("Command capture limit must be a positive byte count")
+        self.limit = limit
+        self.buffers = {name: bytearray() for name in ("stdout", "stderr")}
+        self.decoders = {name: codecs.getincrementaldecoder("utf-8")("backslashreplace")
+                         for name in self.buffers}
+        self.closed = set()
+        self.truncated = False
+        self.fio_raw_omitted = False
+        self.fio = FioJSONStream(min(limit, 2 * constants.MIB)) if fio_json else None
+
+    def feed(self, stream, data):
+        if stream not in self.buffers or stream in self.closed:
+            raise runtime_errors.CheckError("Output arrived for an unknown or closed command stream")
+        if not isinstance(data, bytes):
+            raise runtime_errors.CheckError("Command output capture requires bytes")
+        target = self.buffers[stream]
+        target.extend(data)
+        limit = min(self.limit, 2 * constants.MIB) if self.fio and stream == "stdout" else self.limit
+        if len(target) > limit:
+            del target[:-limit]
+            if self.fio and stream == "stdout":
+                self.fio_raw_omitted = True
+            else:
+                self.truncated = True
+        text = self.decoders[stream].decode(data, final=False)
+        if self.fio and stream == "stdout":
+            self.fio.feed(text)
+        return text
+
+    def close(self, stream):
+        if stream not in self.buffers or stream in self.closed:
+            raise runtime_errors.CheckError("Command stream was closed more than once or is unknown")
+        self.closed.add(stream)
+        text = self.decoders[stream].decode(b"", final=True)
+        if self.fio and stream == "stdout":
+            self.fio.feed(text)
+        return text
+
+    def materialize(self):
+        stdout = self.buffers["stdout"].decode("utf-8", "backslashreplace")
+        stderr = self.buffers["stderr"].decode("utf-8", "backslashreplace")
+        truncated, frames_omitted = self.truncated, 0
+        if self.fio:
+            try:
+                self.fio.finish()
+                stdout = self.fio.last_text + "\n"
+                frames_omitted = max(0, self.fio.frames - 1)
+            except runtime_errors.CheckError:
+                truncated = truncated or self.fio_raw_omitted
+        return stdout, stderr, truncated, frames_omitted
+
+
+def parse_fio_result(result):
+    """Require supervised completion before accepting the last native object.
+
+    Call fio_coverage afterwards for exact bytes, job status and read-only proof.
+    Early/periodic objects are never promoted after interruption or a nonzero exit.
+    """
+    if (result.returncode != 0 or result.interrupted or result.timed_out or
+            getattr(result, 'skipped', False) or result.truncated):
+        raise runtime_errors.CheckError('fio did not establish an uninterrupted complete command result')
+    parser = FioJSONStream()
+    parser.feed(result.stdout)
+    return parser.finish()
+
+
+def fio_progress_total(argv):
+    """Presentation-only byte total for a single explicit finite fio job."""
+    values = {}
+    for arg in argv[1:]:
+        if arg.startswith('--') and '=' in arg:
+            key, value = arg[2:].split('=', 1)
+            values[key] = value
+    if not values.get('size', '').isdecimal() or values.get('numjobs', '1') != '1':
+        return None
+    total = int(values['size'])
+    if total <= 0 or values.get('rw') not in ('read', 'write'):
+        return None
+    if (values.get('rw') == 'write' and values.get('do_verify', '1') == '1' and
+            values.get('verify', '0') not in ('0', 'none')):
+        total *= 2
+    return total
+
+
+def transfer_work_label(argv):
+    """Name a command's reported work, never its accepted evidence credit."""
+    if argv and Path(argv[0]).name == "fio":
+        values = dict(part[2:].split("=", 1) for part in argv[1:] if part.startswith("--") and "=" in part)
+        if (values.get("rw") == "write" and values.get("do_verify", "1") == "1"
+                and values.get("verify", "0") not in ("0", "none")):
+            return "Sample write + read"
+        return "Host read" if values.get("rw") == "read" else "Host write"
+    if argv and Path(argv[0]).name == "dd":
+        return "Host write" if "if=/dev/zero" in argv else "Host read"
+    return "Transfer"
+
+
+def parse_json(result):
+    if result.truncated:
+        raise runtime_errors.CheckError("Machine response exceeded in-memory limit; cannot audit it reliably")
+    try:
+        obj = value_parsing.strict_json_loads(result.stdout)
+    except (ValueError, TypeError, RecursionError) as exc:
+        raise runtime_errors.CheckError("Missing/malformed JSON from " + (result.argv[0] if result.argv else "<unknown>")) from exc
+    if not isinstance(obj, dict):
+        raise runtime_errors.CheckError("Expected a JSON object from " + (result.argv[0] if result.argv else "<unknown>"))
+    return obj
+
+
+def smart_diagnostic_lines(obj, result):
+    """Native table rows are evidence; structured diagnostics are never discarded."""
+    metadata = obj.get("smartctl", {}) if isinstance(obj, dict) else {}
+    if not isinstance(metadata, dict):
+        return []
+    body = metadata.get("output", [])
+    native = [line for line in body if isinstance(line, str)] if isinstance(body, list) else []
+    lines = [line for line in native if not re.match(r"^\s*#\s*\d+\s+(?:Extended|Short|Conveyance|Selective|Vendor|Offline|Background)\b", line, re.I)
+             and not re.match(r"^\s*(?:No Errors Logged|SMART .*Log (?:Version|Structure)|Error counter log:)", line, re.I)]
+    messages = metadata.get("messages", [])
+    if isinstance(messages, list):
+        lines += [item["string"] for item in messages if isinstance(item, dict) and isinstance(item.get("string"), str)]
+    lines += result.stderr.splitlines()
+    signal = re.compile(r"\bfailed\b|\bfailure\b|\bchecksum\b|\bunsupported\b|\bnot supported\b|\bdoes not support\b|\bI/O\b|input/output|transport error|connection reset|medium error|unrecovered read|permission denied|operation not permitted|no such device|timed? out|timeout|device.{0,20}busy|page mismatch|too short|log truncated|^\s*(?:warning|error|fatal)[:!]", re.I)
+    return list(dict.fromkeys(line.strip() for line in lines if signal.search(line) and not diagnostic_context_line(line)))

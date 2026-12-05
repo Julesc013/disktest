@@ -1,0 +1,671 @@
+{
+  "scope": "Synthetic optional-query compatibility counterexamples and positive/negative controls; no native execution or physical devices",
+  "runtime_sha256": "61a7d7aa81a37c7b22acb08caec9528f7530038594e5dc3457b4ea46d7151109",
+  "input_bytes_unchanged": true,
+  "cases": [
+    {
+      "case": "pure_flag_rejection",
+      "injected": [
+        {
+          "argv": [
+            "nvme",
+            "id-ctrl",
+            "/dev/nvme7",
+            "-H"
+          ],
+          "returncode": 1,
+          "stdout": "",
+          "stderr": "id-ctrl: unknown option -H\n",
+          "classified_cause": "capability",
+          "fallback_proposal": [
+            [
+              "nvme",
+              "id-ctrl",
+              "/dev/nvme7"
+            ],
+            "This tool rejected/deprecated its display-only flag; repeat the same read-only query without that formatting option."
+          ]
+        }
+      ],
+      "id_ctrl_commands": [
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7",
+          "-H"
+        ],
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7"
+        ],
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7",
+          "-H"
+        ]
+      ],
+      "fallback_taken": true,
+      "verdict": "PASS \u2014 PROCEDURE COMPLETED",
+      "exit_status": 0,
+      "path_fault": false,
+      "media_failed": false,
+      "required_missing": [],
+      "findings": [
+        {
+          "id": "F001",
+          "category": "capability",
+          "step": "baseline",
+          "summary": "Additional report failed; checking a compatible alternative",
+          "state": "resolved",
+          "resolution": "Equivalent compatible read-only report completed successfully",
+          "evidence": {
+            "argv": [
+              "nvme",
+              "id-ctrl",
+              "/dev/nvme7",
+              "-H"
+            ],
+            "status": 1
+          },
+          "requirement": "baseline",
+          "events": [
+            {
+              "state": "investigating",
+              "resolution": "",
+              "time": "2026-12-04T02:45:23.649872+00:00"
+            },
+            {
+              "state": "resolved",
+              "resolution": "Equivalent compatible read-only report completed successfully",
+              "evidence": {
+                "argv": [
+                  "nvme",
+                  "id-ctrl",
+                  "/dev/nvme7"
+                ],
+                "status": 0
+              },
+              "time": "2026-12-04T02:45:23.650482+00:00"
+            }
+          ],
+          "time": "2026-12-04T02:45:23.649872+00:00"
+        }
+      ],
+      "completed": [
+        "baseline",
+        "short",
+        "prepare",
+        "front",
+        "filesystem",
+        "teardown",
+        "tail",
+        "read",
+        "post"
+      ]
+    },
+    {
+      "case": "connection_reset",
+      "injected": [
+        {
+          "argv": [
+            "nvme",
+            "id-ctrl",
+            "/dev/nvme7",
+            "-H"
+          ],
+          "returncode": 1,
+          "stdout": "",
+          "stderr": "id-ctrl: unknown option -H\nConnection reset\n",
+          "classified_cause": "path-or-media",
+          "fallback_proposal": [
+            [
+              "nvme",
+              "id-ctrl",
+              "/dev/nvme7"
+            ],
+            "This tool rejected/deprecated its display-only flag; repeat the same read-only query without that formatting option."
+          ]
+        }
+      ],
+      "id_ctrl_commands": [
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7",
+          "-H"
+        ],
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7"
+        ],
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7",
+          "-H"
+        ]
+      ],
+      "fallback_taken": true,
+      "verdict": "PASS \u2014 PROCEDURE COMPLETED",
+      "exit_status": 0,
+      "path_fault": false,
+      "media_failed": false,
+      "required_missing": [],
+      "findings": [
+        {
+          "id": "F001",
+          "category": "path-or-media",
+          "step": "baseline",
+          "summary": "Additional report failed; checking a compatible alternative",
+          "state": "resolved",
+          "resolution": "Equivalent compatible read-only report completed successfully",
+          "evidence": {
+            "argv": [
+              "nvme",
+              "id-ctrl",
+              "/dev/nvme7",
+              "-H"
+            ],
+            "status": 1
+          },
+          "requirement": "baseline",
+          "events": [
+            {
+              "state": "investigating",
+              "resolution": "",
+              "time": "2026-12-04T02:45:23.729978+00:00"
+            },
+            {
+              "state": "resolved",
+              "resolution": "Equivalent compatible read-only report completed successfully",
+              "evidence": {
+                "argv": [
+                  "nvme",
+                  "id-ctrl",
+                  "/dev/nvme7"
+                ],
+                "status": 0
+              },
+              "time": "2026-12-04T02:45:23.730920+00:00"
+            }
+          ],
+          "time": "2026-12-04T02:45:23.729978+00:00"
+        }
+      ],
+      "completed": [
+        "baseline",
+        "short",
+        "prepare",
+        "front",
+        "filesystem",
+        "teardown",
+        "tail",
+        "read",
+        "post"
+      ]
+    },
+    {
+      "case": "transport_error",
+      "injected": [
+        {
+          "argv": [
+            "nvme",
+            "id-ctrl",
+            "/dev/nvme7",
+            "-H"
+          ],
+          "returncode": 1,
+          "stdout": "",
+          "stderr": "id-ctrl: unknown option -H\nTransport error\n",
+          "classified_cause": "path-or-media",
+          "fallback_proposal": [
+            [
+              "nvme",
+              "id-ctrl",
+              "/dev/nvme7"
+            ],
+            "This tool rejected/deprecated its display-only flag; repeat the same read-only query without that formatting option."
+          ]
+        }
+      ],
+      "id_ctrl_commands": [
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7",
+          "-H"
+        ],
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7"
+        ],
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7",
+          "-H"
+        ]
+      ],
+      "fallback_taken": true,
+      "verdict": "PASS \u2014 PROCEDURE COMPLETED",
+      "exit_status": 0,
+      "path_fault": false,
+      "media_failed": false,
+      "required_missing": [],
+      "findings": [
+        {
+          "id": "F001",
+          "category": "path-or-media",
+          "step": "baseline",
+          "summary": "Additional report failed; checking a compatible alternative",
+          "state": "resolved",
+          "resolution": "Equivalent compatible read-only report completed successfully",
+          "evidence": {
+            "argv": [
+              "nvme",
+              "id-ctrl",
+              "/dev/nvme7",
+              "-H"
+            ],
+            "status": 1
+          },
+          "requirement": "baseline",
+          "events": [
+            {
+              "state": "investigating",
+              "resolution": "",
+              "time": "2026-12-04T02:45:23.808199+00:00"
+            },
+            {
+              "state": "resolved",
+              "resolution": "Equivalent compatible read-only report completed successfully",
+              "evidence": {
+                "argv": [
+                  "nvme",
+                  "id-ctrl",
+                  "/dev/nvme7"
+                ],
+                "status": 0
+              },
+              "time": "2026-12-04T02:45:23.808908+00:00"
+            }
+          ],
+          "time": "2026-12-04T02:45:23.808199+00:00"
+        }
+      ],
+      "completed": [
+        "baseline",
+        "short",
+        "prepare",
+        "front",
+        "filesystem",
+        "teardown",
+        "tail",
+        "read",
+        "post"
+      ]
+    },
+    {
+      "case": "medium_error",
+      "injected": [
+        {
+          "argv": [
+            "nvme",
+            "id-ctrl",
+            "/dev/nvme7",
+            "-H"
+          ],
+          "returncode": 1,
+          "stdout": "",
+          "stderr": "id-ctrl: unknown option -H\nMedium error\n",
+          "classified_cause": "path-or-media",
+          "fallback_proposal": [
+            [
+              "nvme",
+              "id-ctrl",
+              "/dev/nvme7"
+            ],
+            "This tool rejected/deprecated its display-only flag; repeat the same read-only query without that formatting option."
+          ]
+        }
+      ],
+      "id_ctrl_commands": [
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7",
+          "-H"
+        ],
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7"
+        ],
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7",
+          "-H"
+        ]
+      ],
+      "fallback_taken": true,
+      "verdict": "PASS \u2014 PROCEDURE COMPLETED",
+      "exit_status": 0,
+      "path_fault": false,
+      "media_failed": false,
+      "required_missing": [],
+      "findings": [
+        {
+          "id": "F001",
+          "category": "path-or-media",
+          "step": "baseline",
+          "summary": "Additional report failed; checking a compatible alternative",
+          "state": "resolved",
+          "resolution": "Equivalent compatible read-only report completed successfully",
+          "evidence": {
+            "argv": [
+              "nvme",
+              "id-ctrl",
+              "/dev/nvme7",
+              "-H"
+            ],
+            "status": 1
+          },
+          "requirement": "baseline",
+          "events": [
+            {
+              "state": "investigating",
+              "resolution": "",
+              "time": "2026-12-04T02:45:23.884990+00:00"
+            },
+            {
+              "state": "resolved",
+              "resolution": "Equivalent compatible read-only report completed successfully",
+              "evidence": {
+                "argv": [
+                  "nvme",
+                  "id-ctrl",
+                  "/dev/nvme7"
+                ],
+                "status": 0
+              },
+              "time": "2026-12-04T02:45:23.885776+00:00"
+            }
+          ],
+          "time": "2026-12-04T02:45:23.884990+00:00"
+        }
+      ],
+      "completed": [
+        "baseline",
+        "short",
+        "prepare",
+        "front",
+        "filesystem",
+        "teardown",
+        "tail",
+        "read",
+        "post"
+      ]
+    },
+    {
+      "case": "unrecovered_read",
+      "injected": [
+        {
+          "argv": [
+            "nvme",
+            "id-ctrl",
+            "/dev/nvme7",
+            "-H"
+          ],
+          "returncode": 1,
+          "stdout": "",
+          "stderr": "id-ctrl: unknown option -H\nUnrecovered read\n",
+          "classified_cause": "path-or-media",
+          "fallback_proposal": [
+            [
+              "nvme",
+              "id-ctrl",
+              "/dev/nvme7"
+            ],
+            "This tool rejected/deprecated its display-only flag; repeat the same read-only query without that formatting option."
+          ]
+        }
+      ],
+      "id_ctrl_commands": [
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7",
+          "-H"
+        ],
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7"
+        ],
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7",
+          "-H"
+        ]
+      ],
+      "fallback_taken": true,
+      "verdict": "PASS \u2014 PROCEDURE COMPLETED",
+      "exit_status": 0,
+      "path_fault": false,
+      "media_failed": false,
+      "required_missing": [],
+      "findings": [
+        {
+          "id": "F001",
+          "category": "path-or-media",
+          "step": "baseline",
+          "summary": "Additional report failed; checking a compatible alternative",
+          "state": "resolved",
+          "resolution": "Equivalent compatible read-only report completed successfully",
+          "evidence": {
+            "argv": [
+              "nvme",
+              "id-ctrl",
+              "/dev/nvme7",
+              "-H"
+            ],
+            "status": 1
+          },
+          "requirement": "baseline",
+          "events": [
+            {
+              "state": "investigating",
+              "resolution": "",
+              "time": "2026-12-04T02:45:23.963531+00:00"
+            },
+            {
+              "state": "resolved",
+              "resolution": "Equivalent compatible read-only report completed successfully",
+              "evidence": {
+                "argv": [
+                  "nvme",
+                  "id-ctrl",
+                  "/dev/nvme7"
+                ],
+                "status": 0
+              },
+              "time": "2026-12-04T02:45:23.964252+00:00"
+            }
+          ],
+          "time": "2026-12-04T02:45:23.963531+00:00"
+        }
+      ],
+      "completed": [
+        "baseline",
+        "short",
+        "prepare",
+        "front",
+        "filesystem",
+        "teardown",
+        "tail",
+        "read",
+        "post"
+      ]
+    },
+    {
+      "case": "input_output_error_control",
+      "injected": [
+        {
+          "argv": [
+            "nvme",
+            "id-ctrl",
+            "/dev/nvme7",
+            "-H"
+          ],
+          "returncode": 1,
+          "stdout": "",
+          "stderr": "id-ctrl: unknown option -H\nInput/output error\n",
+          "classified_cause": "path-or-media",
+          "fallback_proposal": null
+        }
+      ],
+      "id_ctrl_commands": [
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7",
+          "-H"
+        ],
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7",
+          "-H"
+        ]
+      ],
+      "fallback_taken": false,
+      "verdict": "HOLD CONNECTION",
+      "exit_status": 3,
+      "path_fault": true,
+      "media_failed": false,
+      "required_missing": [
+        "baseline",
+        "filesystem",
+        "front",
+        "post",
+        "prepare",
+        "read",
+        "short",
+        "tail",
+        "teardown"
+      ],
+      "findings": [
+        {
+          "id": "F001",
+          "category": "path-or-media",
+          "step": "baseline",
+          "summary": "Additional report failed; checking a compatible alternative",
+          "state": "unresolved",
+          "resolution": "",
+          "evidence": {
+            "argv": [
+              "nvme",
+              "id-ctrl",
+              "/dev/nvme7",
+              "-H"
+            ],
+            "status": 1
+          },
+          "requirement": "baseline",
+          "events": [
+            {
+              "state": "investigating",
+              "resolution": "",
+              "time": "2026-12-04T02:45:24.038766+00:00"
+            }
+          ],
+          "time": "2026-12-04T02:45:24.038766+00:00"
+        }
+      ],
+      "completed": []
+    },
+    {
+      "case": "permission_control",
+      "injected": [
+        {
+          "argv": [
+            "nvme",
+            "id-ctrl",
+            "/dev/nvme7",
+            "-H"
+          ],
+          "returncode": 1,
+          "stdout": "",
+          "stderr": "id-ctrl: unknown option -H\nOperation not permitted\n",
+          "classified_cause": "access",
+          "fallback_proposal": null
+        }
+      ],
+      "id_ctrl_commands": [
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7",
+          "-H"
+        ],
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7",
+          "-H"
+        ]
+      ],
+      "fallback_taken": false,
+      "verdict": "HOLD INCOMPLETE",
+      "exit_status": 3,
+      "path_fault": false,
+      "media_failed": false,
+      "required_missing": [
+        "baseline",
+        "filesystem",
+        "front",
+        "post",
+        "prepare",
+        "read",
+        "short",
+        "tail",
+        "teardown"
+      ],
+      "findings": [
+        {
+          "id": "F001",
+          "category": "access",
+          "step": "baseline",
+          "summary": "Additional report failed; checking a compatible alternative",
+          "state": "unresolved",
+          "resolution": "",
+          "evidence": {
+            "argv": [
+              "nvme",
+              "id-ctrl",
+              "/dev/nvme7",
+              "-H"
+            ],
+            "status": 1
+          },
+          "requirement": "baseline",
+          "events": [
+            {
+              "state": "investigating",
+              "resolution": "",
+              "time": "2026-12-04T02:45:24.070297+00:00"
+            }
+          ],
+          "time": "2026-12-04T02:45:24.070297+00:00"
+        }
+      ],
+      "completed": []
+    }
+  ]
+}

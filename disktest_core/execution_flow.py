@@ -1,0 +1,1920 @@
+"""Operation coordinator, live target authority, stage execution and settlement."""
+import copy
+import dataclasses
+import datetime
+import hashlib
+import json
+import math
+import os
+import re
+import shlex
+import stat
+import sys
+import time
+from pathlib import Path
+
+from . import admission
+from . import command_builders
+from . import command_contracts
+from . import command_output
+from . import constants
+from . import control_state
+from . import disk_health
+from . import dispatch
+from . import evidence_ledger
+from . import linux_discovery
+from . import log_backing
+from . import models
+from . import operation_catalog
+from . import operator_review
+from . import ownership_locks
+from . import plan_model
+from . import policy_rules
+from . import recovery_control
+from . import reporting
+from . import result_model
+from . import runtime_errors
+from . import saved_settings
+from . import settings as settings_module
+from . import storage_state
+from . import value_parsing
+
+
+class Execution:
+    def __init__(self, device, config, runner, probe, ui=None):
+        self.device, self.config, self.runner, self.probe = device, config, runner, probe
+        self.base_config = config
+        self.ui = ui or runner.ui
+        self.policy = plan_model.derive_policy(device, config)
+        self.plan = plan_model.build_plan(device, config, self.policy)
+        self.outcome = result_model.Outcome(limitations=list(dict.fromkeys(list(self.policy.limitations) + list(getattr(self.policy, "acceptance_gaps", [])))),
+                               diagnostic_notes=list(getattr(device, "recovered_diagnostics", [])) + plan_model.backend_notes(config) + list(getattr(self.policy, "notes", [])))
+        self.evidence = evidence_ledger.EvidenceLedger(self.outcome, device.size, runner=runner)
+        self.baseline = copy.deepcopy(device.health)
+        query = getattr(probe, "last_smart_query", {})
+        diagnostic_baseline = device.diagnostic_health or (query.get("attempts", []) if isinstance(query, dict) else [])
+        for record in config.exceptions:
+            if isinstance(record, dict) and record.get("code") == operation_catalog.DIAGNOSTIC_EXCEPTION:
+                diagnostic_baseline = record.get("diagnostic_health", [])
+                break
+        self.diagnostic_baselines = {admission.diagnostic_health_key(attempt): copy.deepcopy(attempt["health"])
+            for attempt in diagnostic_baseline
+            if isinstance(attempt, dict) and isinstance(attempt.get("health"), dict)}
+        self.outcome.thermal_fault = disk_health.thermal_warning(device.health)
+        self.baseline_obj = getattr(probe, "last_smart", {})
+        self.fds = []
+        self.pinned = {}
+        self.partition = None
+        self._topology_pending = False
+        self.lock = None
+        self.started = time.monotonic()
+        self.started_utc = evidence_ledger.EvidenceLedger.timestamp()
+        self.kernel_since = datetime.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S")
+        self.kernel_context = {}
+        self.kernel_epoch = self.device.identity()
+        self.kernel_seen = set()
+        self.optional_unavailable = {}
+        self.recovery = recovery_control.recovery_controller(runner, config)
+        self.outcome.recovery_events = self.recovery.events
+        self.active_step = None
+        self._stage_sources = []
+        self._stage_proof = None
+        self.recovery_journal = None
+        self._recovery_notice = ""
+        self.finalization = runtime_errors.FinalizationReport()
+        self.required_steps = set(plan_model.plan_requirements(device, config, self.policy))
+        self.runner.interactive = bool(sys.stdin.isatty())
+        self._previous_observer_ports = (self.runner.resume_check, self.runner.tick_check)
+        self.runner.resume_check = self.resume_guard
+        self.runner.tick_check = self.watch_target
+        self.runner.tick_interval = min(30.0, config.watch_seconds)
+        self.runner.stall_seconds = config.stall_seconds
+        self.runner.target_label = "%s | %s | %s" % (device.path, device.model, device.serial)
+        if hasattr(self.runner, "set_target_context"):
+            self.runner.set_target_context(device)
+        self.evidence.bind(runner, getattr(runner, "target_context", None))
+        self._last_watch = 0.0
+        self._owner_pid = os.getpid()
+        self._cooling = False
+        self._cooldown_used = 0.0
+        self._temperature_stopped = False
+        self._firmware_thermal_finding = None
+        self.record_thermal_health(device.health)
+        self._live_temperatures = []
+        self.observe_temperatures([device.health.get("temperature")])
+        self.read_backend_fallback = False
+        self._hwmon_paths = []
+        if config.max_temperature != 0 and not runner.simulated and device.sys_path:
+            for parent in (Path(device.sys_path), Path(device.sys_path) / "device"):
+                self._hwmon_paths += list(parent.glob("hwmon/hwmon*/temp1_input"))
+        limit, reason = disk_health.temperature_limit(device, config)
+        self._temperature_ceiling = limit
+        if limit is None and config.max_temperature != 0:
+            self.outcome.optional_gaps.append("Temperature guard: " + reason + "; no continuous thermal protection is claimed")
+        elif limit is not None and not runner.simulated and not self._hwmon_paths:
+            self.outcome.optional_gaps.append("Temperature checked at operation boundaries; no mapped non-conflicting live sensor is exposed for continuous monitoring")
+
+    def finding(self, category, summary, state="unresolved", resolution="", evidence=None):
+        item = self.evidence.finding(category, summary, state, resolution, evidence,
+            step=self.active_step.key if self.active_step else "setup",
+            requirement=self.active_step.key if self.active_step and self.active_step.required else "")
+        return item
+
+    @property
+    def recovery_remaining(self):
+        return self.recovery.remaining
+
+    @recovery_remaining.setter
+    def recovery_remaining(self, value):
+        self.recovery.remaining = value
+
+    def recovery_observe(self, route, callback):
+        if isinstance(self.probe, linux_discovery.Probe):
+            with self.probe.recovery_observation(route):
+                return callback()
+        # Synthetic fixture probes may supply already captured objects without
+        # issuing commands. They still obey mode/consent/zero allowance.
+        with self.recovery.context(route):
+            return callback()
+
+    def resolve_finding(self, finding, resolution, evidence=None, state="resolved"):
+        """Close one observed issue with specific evidence; never erase its event."""
+        if finding.get("category") in ("temperature", "firmware-temperature", "existing-operation"):
+            source = getattr(self.probe, "last_smart_result", None)
+            if source is None:
+                raise runtime_errors.CheckError("Current-state closure has no captured matching observation")
+            evidence = dict(command_contracts.command_evidence(source), **(evidence or {}))
+            sense = getattr(self.probe, "last_sense_result", None)
+            if sense is not None and sense.provenance is not None:
+                evidence["sense_observation_id"] = sense.provenance.command_id
+        self.evidence.resolve(finding, resolution, evidence, state)
+
+    def open_findings(self):
+        return self.evidence.open_findings()
+
+    def record_range(self, kind, start, length, source, target=None, dependencies=()):
+        endpoint = target or self.target()
+        base, extent = (self.partition.start, self.partition.size) if self.partition is not None and endpoint == self.part_target() else (0, self.device.size)
+        scope = {"endpoint": endpoint, "parent_endpoint": self.target(), "base_offset": base, "extent": extent}
+        return self.evidence.record_range(kind, start, length, source=source,
+            step=self.active_step.key if self.active_step else "direct-operation", scope=scope, dependencies=dependencies)
+
+    def operation_proof(self, key, predicate, details=None, sources=()):
+        self._stage_proof = {"key": key, "predicate": predicate, "details": copy.deepcopy(details or {}), "sources": list(sources)}
+
+    def complete_stage(self, step, limited, started):
+        proof = self._stage_proof
+        if proof is None or proof["key"] != step.key:
+            raise runtime_errors.CheckError("Operation returned without its validated completion predicate: " + step.key)
+        sources = self._stage_sources + proof["sources"]
+        unique = []
+        for source in sources:
+            if not any(item is source for item in unique):
+                unique.append(source)
+        return self.evidence.record_stage(step.key, proof["predicate"], unique, proof["details"], limited, started)
+
+    def smart_source(self, obj):
+        result = getattr(self.probe, "last_smart_result", None)
+        identifier = (obj.get("_disktest_observation") or {}).get("command_id") if isinstance(obj, dict) else None
+        if result is not None and getattr(getattr(result, "provenance", None), "command_id", "") == identifier:
+            self.evidence.source(result, successful=False)
+            return result
+        if self.policy.profile == "inventory":
+            return None
+        raise runtime_errors.CheckError("Health completion has no matching retained command observation")
+
+    def record_thermal_health(self, health, final=False, complete=True):
+        """Preserve a firmware thermal event and close only on fresh clear proof.
+
+        Numeric guard interruptions remain latched independently. A cool
+        aggregate sensor cannot clear a firmware critical flag, and an omitted
+        final flag is not interpreted as zero.
+        """
+        note = health.get("temperature_note")
+        if note and note not in self.outcome.optional_gaps:
+            self.outcome.optional_gaps.append(note)
+        if disk_health.thermal_warning(health):
+            self.outcome.thermal_fault = True
+            if disk_health.thermal_only_health(health):
+                if (self._firmware_thermal_finding is None or
+                        self._firmware_thermal_finding.get("state") == "resolved"):
+                    self._firmware_thermal_finding = self.finding("firmware-temperature", disk_health.THERMAL_WARNING_NOTICE,
+                        evidence={"critical_warning": 2, "notice": disk_health.THERMAL_WARNING_NOTICE,
+                                  "safeguard_enabled": self.config.max_temperature != 0})
+                if disk_health.THERMAL_WARNING_NOTICE not in self.outcome.warnings:
+                    self.outcome.warnings.append(disk_health.THERMAL_WARNING_NOTICE)
+            return
+        finding = self._firmware_thermal_finding
+        if (final and complete and finding is not None and finding.get("state") != "resolved"
+                and type(health.get("critical_warning")) is int and health["critical_warning"] == 0
+                and health.get("passed") is True and not health.get("invalid")):
+            self.resolve_finding(finding,
+                "Fresh identity-bound final health reports critical_warning=0 and overall health passed; the earlier thermal-only event remains recorded",
+                {"critical_warning": 0, "passed": True, "notice": disk_health.THERMAL_WARNING_NOTICE})
+            self.outcome.thermal_fault = self._temperature_stopped
+        elif final and finding is not None and finding.get("state") != "resolved":
+            self.outcome.thermal_fault = True
+
+    def observe_temperatures(self, values):
+        for value in values:
+            if type(value) in (int, float) and math.isfinite(value):
+                self.outcome.temperature_samples += 1
+                previous = self.outcome.peak_temperature
+                self.outcome.peak_temperature = value if previous is None else max(previous, value)
+
+    def watch_target(self, force=False):
+        """Bounded, read-only observation of this target during long workloads.
+
+        A snapshot is not an atomic reservation against an unrelated privileged
+        program. Cooperative locks plus repeated consumer checks detect conflicts;
+        a changed or unreadable target ends progression without crediting coverage.
+        """
+        if self.runner.simulated or self.device.peripheral == "generic":
+            return
+        now = time.monotonic()
+        if not force and self._last_watch and now - self._last_watch < self.config.watch_seconds:
+            return
+        owner_pid, owned_pgid = self._owner_pid, self.runner.active_pgid
+        def observe():
+            # Off mode keeps required identity/consumer checks independent of
+            # optional hwmon reads, which can disappear or block on a driver.
+            # SMART observations at normal health boundaries remain visible.
+            options = {"sensor_paths": self._hwmon_paths if self.config.max_temperature != 0 else ()}
+            if self.partition is not None and not self._topology_pending:
+                options["expected_child"] = self.partition
+            return storage_state.collect_target_state(self.device, self.pinned, (owner_pid,), owned_pgid, **options)
+        try:
+            state = self.runner.local_io("Rechecking target identity and consumers", observe,
+                                         timeout=30.0, allow_active=True)
+        except (runtime_errors.TargetStateStop, runtime_errors.SupervisionError, runtime_errors.Cancelled):
+            raise
+        except (runtime_errors.CheckError, OSError, UnicodeError) as exc:
+            raise runtime_errors.TargetStateStop("observer-unavailable", str(exc),
+                                  {"exception_type": type(exc).__name__}) from exc
+        self._last_watch = time.monotonic()
+        self._live_temperatures = state["temperatures"]
+        self.observe_temperatures(state["temperatures"])
+        limit, _ = disk_health.temperature_limit(self.device, self.config)
+        if limit is not None and self._temperature_ceiling is not None:
+            limit = min(limit, self._temperature_ceiling)
+        if not self._cooling and limit is not None and any(value >= limit for value in state["temperatures"]):
+            self.outcome.thermal_fault = True
+            self._temperature_stopped = True
+            raise runtime_errors.TargetStateStop("thermal-stop", "Live temperature %.1fC reached the %.1fC workshop stop threshold" %
+                             (max(state["temperatures"]), limit),
+                             {"temperature_celsius": max(state["temperatures"]), "limit_celsius": limit})
+        self.ui.record("Target observation: " + json.dumps(state, sort_keys=True) + "\n", "debug")
+
+    def resume_guard(self):
+        """The same full target observation is mandatory before worker resume."""
+        self.watch_target(force=True)
+
+    def pin(self, path, expected_major, write=False):
+        if self.runner.simulated:
+            return path
+        if path in self.pinned:
+            return self.pinned[path]
+        flags = (os.O_RDWR if write else os.O_RDONLY) | os.O_NONBLOCK | getattr(os, "O_CLOEXEC", 0)
+        def open_verified():
+            fd = os.open(path, flags)
+            try:
+                info = os.fstat(fd)
+                major = "%s:%s" % (os.major(info.st_rdev), os.minor(info.st_rdev))
+                if not stat.S_ISBLK(info.st_mode) or major != expected_major:
+                    raise runtime_errors.IdentityConflict("Opened target is not the verified block device")
+                return {"major_minor": major}, (fd,)
+            except BaseException:
+                os.close(fd)
+                raise
+        metadata, descriptors = self.runner.local_io("Opening the verified target", open_verified,
+                                                      timeout=30.0, descriptor_count=1)
+        fd = descriptors[0]
+        self.fds.append(fd)
+        self.runner.pass_fds.append(fd)
+        name = "/proc/self/fd/%s" % fd
+        self.pinned[path] = name
+        self.ui.say("Pinned descriptor %s -> %s (%s). Native tools reopen this descriptor path; immediate identity checks remain required." %
+                    (name, path, metadata["major_minor"]))
+        return name
+
+    def target(self):
+        return self.pin(self.device.path, self.device.major_minor,
+                        any(step.mutation for step in self.plan))
+
+    def part_target(self):
+        if self.partition is None or self._topology_pending:
+            raise runtime_errors.CheckError("No verified test partition outside an incomplete topology transition")
+        return self.pin(self.partition.path, self.partition.major_minor, True)
+
+    def gate(self):
+        if self._topology_pending:
+            raise runtime_errors.CheckError("Scratch topology transition is incomplete; no next workload is authorized")
+        log_backing.checkpoint_log(self.ui, self.device, self.runner)
+        if self.base_config.approved_plan_digest:
+            plan_model.validate_approved_plan(self.device, self.base_config, self.policy, self.plan)
+        if self.ui.debug:
+            self.ui.say("Revalidating identity, geometry, instance, mounts, holders and process users before this operation")
+        current = self.revalidate()
+        storage_state.validate_scratch_binding(self.partition, current.children)
+        if (any(record.get("code") == operation_catalog.DIAGNOSTIC_EXCEPTION for record in self.base_config.exceptions
+                if isinstance(record, dict)) and current.diagnostic_gap != self.device.diagnostic_gap):
+            raise runtime_errors.ReviewRequired("Diagnostic evidence changed; review a new scoped exception and plan before further work")
+        self.outcome.diagnostic_notes += [note for note in getattr(current, "recovered_diagnostics", [])
+                                         if note not in self.outcome.diagnostic_notes]
+        admission.expect_identity(current, self.config)
+        key = self.active_step.key if self.active_step else ""
+        reasons = plan_model.operation_gate_reasons(current, self.base_config, key)
+        if reasons:
+            raise runtime_errors.ReviewRequired("Operation held: " + "; ".join(str(item) for item in reasons))
+        new_gaps = [note for note in current.telemetry_limitations if note not in self.device.telemetry_limitations]
+        if new_gaps and ((self.active_step is not None and self.active_step.mutation) or
+                         (self.active_step is None and any(step.mutation for step in self.plan))):
+            raise runtime_errors.ReviewRequired("New required telemetry limitation needs a revised mutation plan: " + "; ".join(new_gaps))
+        for note in current.telemetry_limitations:
+            if note not in self.outcome.limitations:
+                self.outcome.limitations.append(note)
+        self.check_health_delta(current.health)
+        return self.temperature_ready(current)
+
+    def idle_wait(self, seconds, label, autonomous=False):
+        """Wait with bounded pause latency; termination never becomes resumable."""
+        deadline = time.monotonic() + max(0.0, seconds)
+        while True:
+            try:
+                if control_state.CONTROL_MAILBOX.consume_pause():
+                    self.runner.pause_point(label, autonomous=autonomous)
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    return
+                time.sleep(min(0.25, remaining))
+            except KeyboardInterrupt as exc:
+                if isinstance(exc, runtime_errors.TerminationRequested):
+                    self.runner.stop_reason = str(exc)
+                    raise  # SIGTERM/SIGHUP or noninteractive cancellation.
+                self.runner.pause_point(label, autonomous=autonomous)
+
+    def temperature_ready(self, current):
+        """Bounded cooling at an idle boundary; never restart an interrupted write.
+
+        The cumulative wait is shared by every stage. Cooling can resolve an
+        ordinary measured stop temperature, but cannot clear media findings or
+        a firmware critical warning. Fresh identity and health are revalidated.
+        """
+        value = current.health.get("temperature")
+        self.observe_temperatures([value])
+        limit, _ = disk_health.temperature_limit(self.device, self.config)
+        trip = current.health.get("temperature_trip")
+        if self.config.max_temperature is None and type(trip) in (int, float) and math.isfinite(trip) and 0 < trip < (limit or 0):
+            limit = trip
+        if limit is not None and self._temperature_ceiling is not None:
+            limit = min(limit, self._temperature_ceiling)
+        self._temperature_ceiling = limit
+        self.record_thermal_health(current.health)
+        if disk_health.thermal_warning(current.health) and self.config.max_temperature != 0:
+            self.outcome.thermal_fault = self._temperature_stopped = True
+            raise runtime_errors.ReviewRequired("Firmware temperature-critical warning needs investigation; idle cooling alone cannot clear it")
+        try:
+            disk_health.temperature_guard(self.device, self.config, current.health)
+            if limit is not None and value >= limit:
+                raise runtime_errors.CheckError("Temperature %.1fC reached the retained %.1fC stop threshold" % (value, limit))
+            return current
+        except runtime_errors.CheckError:
+            if limit is None or type(value) not in (int, float) or not math.isfinite(value) or value < limit:
+                raise
+            remaining = self.config.cooldown_seconds - self._cooldown_used
+            if self.config.recovery == "stop" or remaining <= 0 or getattr(self.runner, "active", None) is not None:
+                self.outcome.thermal_fault = self._temperature_stopped = True
+                raise
+        route = self.recovery.route("cooling", target_epoch=repr(self.device.identity()),
+            reason="Wait at this idle boundary for cooling, with bounded fresh health rechecks before any workload.")
+        try:
+            self.recovery.authorize(route)
+        except (dispatch.RecoveryDenied, runtime_errors.OperatorQuit) as exc:
+            self.outcome.thermal_fault = self._temperature_stopped = True
+            if isinstance(exc, runtime_errors.OperatorQuit):
+                raise
+            raise runtime_errors.ReviewRequired(str(exc)) from exc
+        finding = self.finding("temperature", "Waiting at a safe boundary for the measured temperature to fall", "investigating",
+                               evidence={"temperature": value, "threshold": limit, "budget_seconds": remaining})
+        self.ui.say("Temperature %.1fC reached %.1fC. No workload is running. Waiting for at least 3C of margin, within the %.0fs remaining cooling budget." %
+                    (value, limit, remaining), "RECOVERY")
+        started, interval = time.monotonic(), max(1.0, min(15.0, self.config.poll_seconds))
+        maximum_polls = max(1, int(math.ceil(remaining / interval)))
+        self._cooling = True
+        try:
+            for _ in range(maximum_polls):
+                elapsed = time.monotonic() - started
+                if elapsed >= remaining:
+                    break
+                self.ui.progress("Cooling: %.1fC | target below %.1fC | remaining wait %.0fs; cooling ETA unavailable" %
+                                 (value, limit - 3.0, max(0, remaining - elapsed)))
+                if not self.runner.simulated:
+                    self.idle_wait(min(interval, remaining - elapsed), "Cooling at an idle stage boundary")
+                self.watch_target(force=True)
+                try:
+                    current = self.recovery_observe(route, self.revalidate)
+                except dispatch.RecoveryDenied as exc:
+                    self.outcome.thermal_fault = self._temperature_stopped = True
+                    raise runtime_errors.ReviewRequired(str(exc)) from exc
+                storage_state.validate_scratch_binding(self.partition, current.children)
+                admission.expect_identity(current, self.config)
+                key = self.active_step.key if self.active_step else ""
+                reasons = plan_model.operation_gate_reasons(current, self.base_config, key)
+                if reasons:
+                    raise runtime_errors.ReviewRequired("Operation eligibility changed during cooling: " + "; ".join(reasons))
+                self.check_health_delta(current.health)
+                value = current.health.get("temperature")
+                self.observe_temperatures([value])
+                if type(value) not in (int, float) or not math.isfinite(value):
+                    raise runtime_errors.ReviewRequired("Temperature evidence became unavailable during cooling")
+                trip = current.health.get("temperature_trip")
+                if self.config.max_temperature is None and type(trip) in (int, float) and math.isfinite(trip) and 0 < trip < limit:
+                    limit = trip
+                    self._temperature_ceiling = limit
+                if value < limit - 3.0 and all(sample < limit - 3.0 for sample in self._live_temperatures):
+                    disk_health.temperature_guard(self.device, self.config, current.health)
+                    self.resolve_finding(finding, "Temperature fell to %.1fC; identity, consumers and current health revalidated before the step" % value,
+                                         {"temperature": value, "threshold": limit, "identity": list(current.identity())})
+                    self.ui.say(finding["resolution"], "RECOVERY")
+                    return current
+            self.outcome.thermal_fault = self._temperature_stopped = True
+            raise runtime_errors.ReviewRequired("Bounded cooling did not establish sufficient thermal margin; further workload is held")
+        finally:
+            self._cooldown_used += min(remaining, max(0.0, time.monotonic() - started))
+            self._cooling = False
+            self.ui.finish_progress()
+
+    def revalidate(self):
+        try:
+            current = self.probe.revalidate(self.device)
+        except runtime_errors.CheckError:
+            # Discovery may already hold contradictory snapshots. Retain the
+            # actual health findings before the generic admission error, but
+            # never attribute an unbound/replaced target's counters to ours.
+            self.check_diagnostic_health(retain_prior_error=True)
+            raise
+        source = vars(self.probe).get("last_smart_result")
+        if isinstance(source, models.CommandResult):
+            self.runner.confirm_discovery_observation(source, current)
+        self.check_diagnostic_health()
+        return current
+
+    def check_diagnostic_health(self, retain_prior_error=False):
+        """No alternative can conceal new health evidence behind the primary.
+
+        An eligible diagnostic exception retains every observed query route.
+        Compare its fresh snapshot with that route's original observation, not
+        a narrower primary response that may never have supplied the counter.
+        """
+        if not self.device.diagnostic_gap:
+            return
+        attempts = getattr(self.probe, "last_smart_query", {}).get("attempts", [])
+        try:
+            for attempt in attempts:
+                disk_health.validate_smart_binding(self.device, attempt.get("binding"))
+        except (runtime_errors.CheckError, AttributeError):
+            if retain_prior_error:
+                return
+            raise runtime_errors.IdentityConflict("Diagnostic health response has changed or unbound target identity")
+        if {admission.diagnostic_health_key(attempt) for attempt in attempts} != set(self.diagnostic_baselines):
+            raise runtime_errors.ReviewRequired("Diagnostic health query routes changed or disappeared; review is required")
+        for attempt in attempts:
+            if not isinstance(attempt, dict) or not isinstance(attempt.get("health"), dict):
+                raise runtime_errors.ReviewRequired("Diagnostic query lost its health observation; review is required")
+            baseline = self.diagnostic_baselines.get(admission.diagnostic_health_key(attempt))
+            if baseline is None:
+                raise runtime_errors.ReviewRequired("Diagnostic health query route changed; review is required")
+            health = attempt["health"]
+            failures, warnings = disk_health.compare_health(baseline, health)
+            existing = set(disk_health.compare_health(baseline, baseline)[1])
+            if failures or any(message not in existing for message in warnings):
+                self.finding("diagnostic-health", "Diagnostic query reports changed health evidence",
+                    evidence={"request": attempt["request"], "selected_type": attempt["selected_type"],
+                              "before": baseline, "after": health})
+            self.check_health_delta(health, baseline=baseline)
+
+    def check_health_delta(self, health, baseline=None):
+        baseline = self.baseline if baseline is None else baseline
+        failures, warnings = disk_health.compare_health(baseline, health)
+        old_crc = baseline.get("attributes", {}).get("199")
+        new_crc = health.get("attributes", {}).get("199")
+        if type(old_crc) is int and type(new_crc) is int and new_crc > old_crc and disk_health.ata_counter_known(baseline, "199") and disk_health.ata_counter_known(health, "199"):
+            self.outcome.path_fault = True
+        # Repeated polls retain the same finding without flooding the terminal
+        # or growing an unbounded list of duplicate warnings. Native reports
+        # and the independent evidence log still retain their observations.
+        for bucket, messages in ((self.outcome.failures, failures), (self.outcome.warnings, warnings)):
+            for message in messages:
+                if message not in bucket:
+                    self.ui.say("Health finding: " + message, "WARN")
+                    bucket.append(message)
+        self.record_thermal_health(health)
+        if failures:
+            self.outcome.media_failed = True
+            raise runtime_errors.CheckError("New health/error evidence requires investigation before any further workload")
+        if disk_health.thermal_warning(health) and self.config.max_temperature != 0:
+            self.outcome.thermal_fault = self._temperature_stopped = True
+            raise runtime_errors.ReviewRequired("Active NVMe temperature-critical warning requires thermal investigation; no further workload is authorized")
+        if warnings:
+            # An unchanged pre-existing gap is retained evidence, not a new
+            # fault. Admission separately controls which operations it permits.
+            existing = set(disk_health.compare_health(baseline, baseline)[1])
+            if self.config.max_temperature == 0 and disk_health.thermal_only_health(health):
+                existing.add(disk_health.THERMAL_WARNING_NOTICE)
+            if any(item not in existing for item in warnings):
+                raise runtime_errors.ReviewRequired("New or uncomparable health/counter evidence requires review before progression")
+
+    def required(self, argv, timeout=None, display=True):
+        command, effect = Path(argv[0]).name, command_contracts.command_effect(argv)
+        mutates = effect in ("metadata", "payload-write", "deallocate")
+        if mutates and self.active_step is not None and not self.active_step.mutation:
+            raise runtime_errors.AuthorityConflict("Backend effects exceed the approved operation: " + self.active_step.key)
+        if mutates:
+            self.outcome.mutation_attempted = True
+            self.outcome.final_state = "mutation attempted; previous contents may have changed; completion/cleanup not yet established"
+        workload = command in ("dd", "fio") and not any(x in argv for x in ("--version", "--help", "--enghelp"))
+        self.runner.pause_mode = "worker" if workload else "boundary"
+        self.runner.operation_label = self.active_step.title if self.active_step else "Preflight / diagnostic command"
+        if timeout is None:
+            timeout = self.config.timeout or (max(600.0, min(604800.0, self.device.size / float(constants.MIB) + 600.0)) if workload else 120.0)
+        try:
+            result = self.runner.run(argv, timeout=timeout, display=display)
+        except BaseException as exc:
+            # A callback/observer/output stop still has an actual terminal
+            # result. Never leave an earlier successful command as the latest
+            # evidence for the interrupted operation.
+            terminal = getattr(exc, 'command_result', None)
+            if terminal is not None:
+                self.last_result = terminal
+            raise
+        self.last_result = result
+        if getattr(result, "skipped", False):
+            self.outcome.partial_io_unknown = True
+            self.finding("operator", "Operator skipped an incomplete operation", "unresolved", evidence={"argv": argv, "status": result.returncode})
+            raise runtime_errors.SkipStep("Current operation skipped after worker quiescence; incomplete evidence retained")
+        if result.interrupted or result.timed_out:
+            cause = getattr(result, "stall_reason", "") or "Command stopped or deadline reached; its stage is incomplete"
+            self.finding("stall" if getattr(result, "stalled", False) else "operator" if result.interrupted else "timeout", cause,
+                         evidence={"argv": argv, "status": result.returncode})
+            raise runtime_errors.Cancelled(cause)
+        if result.truncated:
+            raise runtime_errors.ReviewRequired("Native result exceeded the bounded capture; complete evidence was not established")
+        if result.returncode != 0:
+            kind = command_contracts.command_failure_kind(result)
+            finding = self.finding(kind, "Native command failed", evidence=command_contracts.command_evidence(result))
+            if "path-or-media" in command_contracts.command_failure_causes(result):
+                self.outcome.path_fault = True
+            error = runtime_errors.CheckError("Command failed with status %s: %s" % (result.returncode, shlex.join(argv)))
+            error.command_result, error.finding_id = result, finding["id"]
+            raise error
+        notices = command_output.native_warning_lines(result)
+        if notices:
+            raise runtime_errors.ReviewRequired("Command reported a warning despite status zero: " + "; ".join(notices))
+        self._stage_sources.append(result)
+        return result
+
+    def optional(self, argv):
+        key = tuple(argv)
+        if key in self.optional_unavailable:
+            self.ui.record("Optional report remains unsupported for this verified invocation: " + shlex.join(argv) + "\n", "debug")
+            return None
+        if not self.runner.available(argv[0]):
+            self.ui.say("Additional report unavailable: " + argv[0] + "; required evidence is collected separately.")
+            self.outcome.optional_gaps.append("Optional diagnostic executable unavailable: " + argv[0])
+            return None
+        original = list(argv)
+        self.runner.pause_mode = "boundary"
+        result = self.runner.run(argv, timeout=45)
+        finding = None
+        if result.returncode:
+            finding = self.finding(command_contracts.command_failure_kind(result), "Additional report failed; checking a compatible alternative",
+                                   "investigating", evidence=command_contracts.command_evidence(result))
+        self.outcome.path_fault = self.outcome.path_fault or bool(result.returncode and "path-or-media" in command_contracts.command_failure_causes(result))
+        route = None
+        for _attempt in range(2):
+            if command_contracts.compatibility_rejection(result, argv, runner=self.runner):
+                break
+            alternative = command_contracts.readonly_diagnostic_fallback(argv, result)
+            if alternative is None:
+                break
+            if route is None:
+                route = self.recovery.route("optional-syntax", result, repr(self.device.identity()),
+                    "Repeat the same optional read-only report using its supported syntax.", cap=2)
+            candidate, reason = alternative
+            try:
+                replacement = self.recovery.run(route, candidate,
+                    before_launch=self.gate if self.active_step is not None else None, timeout=45)
+            except dispatch.RecoveryDenied as exc:
+                self.outcome.diagnostic_notes.append(str(exc))
+                break
+            argv, result = candidate, replacement
+            self.ui.say("Read-only diagnostic compatibility: " + reason, "RECOVERY")
+            self.outcome.diagnostic_notes.append("Retried optional diagnostic syntax: " + shlex.join(original) + "; " + reason)
+            self.outcome.path_fault = self.outcome.path_fault or bool(result.returncode and "path-or-media" in command_contracts.command_failure_causes(result))
+        if result.interrupted or result.timed_out or result.returncode < 0:
+            raise runtime_errors.Cancelled("Diagnostic command did not complete normally")
+        if getattr(result, "skipped", False):
+            self.outcome.optional_gaps.append("Operator skipped supplementary report: " + shlex.join(argv))
+            return None
+        if result.truncated:
+            self.outcome.limitations.append("Optional diagnostic output truncated in memory; evidence incomplete: " + shlex.join(argv))
+            self.ui.say("Optional diagnostic capture exceeded the in-memory limit; no complete diagnostic conclusion is established.", "WARN")
+        if command_contracts.optional_diagnostic_unsupported(result):
+            note = "Optional report unsupported: " + shlex.join(argv) + "; required checks and test coverage remain unchanged"
+            self.optional_unavailable[key] = note
+            self.outcome.optional_gaps.append(note)
+            if finding:
+                self.resolve_finding(finding, note, dict(command_contracts.command_evidence(result), remedy="unsupported-optional"), state="unsupported-optional")
+            self.ui.say(note)
+            return result
+        if result.returncode:
+            self.ui.say("Diagnostic unavailable/failed; preserved status and output above, not considered healthy", "WARN")
+            kind = command_contracts.command_failure_kind(result)
+            if finding:
+                self.evidence.transition(finding, "unresolved", "Compatible report did not close the original failure", command_contracts.command_evidence(result))
+                if kind != finding["category"]:
+                    self.finding(kind, "Alternative diagnostic failed", evidence=command_contracts.command_evidence(result))
+            self.outcome.warnings.append("Supplementary diagnostic unresolved: " + shlex.join(argv))
+            if kind in ("path-or-media", "timeout", "access"):
+                self.outcome.path_fault = self.outcome.path_fault or kind == "path-or-media"
+                raise runtime_errors.ReviewRequired("Diagnostic indicates a possible path/access fault; further workload is held: " + shlex.join(argv))
+            self.ui.say("Independent permitted tests can continue; this unresolved report prevents an unconditional PASS.", "WARN")
+            return result
+        notices = command_output.native_warning_lines(result)
+        if notices:
+            raise runtime_errors.ReviewRequired("Native diagnostic warning requires review before further work: " + "; ".join(notices))
+        if finding:
+            self.resolve_finding(finding, "Equivalent compatible read-only report completed successfully",
+                                 dict(command_contracts.command_evidence(result), remedy="compatibility"))
+            self.ui.say("Resolved: compatible report succeeded; original command/status remain in the record.", "RECOVERY")
+        return result
+
+    def present_smart(self, obj, title):
+        """Present evidence already queried, without an extra device command."""
+        native = command_output.extract_smart_native(obj)
+        self.ui.section(title)
+        if not obj:
+            self.ui.text("No complete SMART response was available; health remains unverified.", role="warning")
+            return
+        if not obj.get("device"):
+            self.ui.text("Partial SMART response: target binding and health remain unverified.", role="warning")
+        actual = obj.get("_disktest_smart_argv", command_builders.smart_command(self.device)) if isinstance(obj, dict) else command_builders.smart_command(self.device)
+        self.ui.command(actual, label="Source: captured response from this earlier query")
+        observation = obj.get("_disktest_observation", {})
+        if isinstance(observation, dict) and observation:
+            self.ui.text("Observation %s | captured %s | %s" % (observation.get("id", "unknown"),
+                observation.get("captured_end_utc") or "time not recorded",
+                "complete" if observation.get("complete") else "incomplete"), role="secondary")
+        if native is not None:
+            self.ui.native_report(native)
+        else:
+            self.ui.say("The native SMART text is unavailable in this response; the structured fields below are all that can be displayed.", "WARN")
+        for line in disk_health.health_lines(disk_health.decode_health(obj)):
+            self.ui.text(line, "  ")
+
+    def diagnostics(self):
+        self.ui.say("Collecting additional native reports; missing optional reports are recorded separately from required test coverage.")
+        if self.ui.output == "normal":
+            self.ui.text("Deep controller/inquiry output is available with --output verbose. Its full command responses are retained when debug logging is enabled.")
+        for argv in command_builders.diagnostic_commands(self.device):
+            self.optional(argv)
+        if self.device.protocol == "nvme" and self.device.selftest_supported is False:
+            self.ui.say("NVMe self-test log skipped: controller capability explicitly reports unsupported.")
+
+    def checked_smart(self, final=False):
+        """The fresh query after a gate is evidence too, not an unchecked retry."""
+        obj, issues = self.probe.smart(self.device)
+        self.check_diagnostic_health()
+        permitted = disk_health.runtime_smart_issues_allowed(disk_health.decode_health(obj), self.config, final=final)
+        gap = admission.diagnostic_gap_evidence(self.device, obj, issues, getattr(self.probe, "last_smart_query", {}))
+        same_gap = bool(gap and gap == self.device.diagnostic_gap)
+        finding = next((item for item in admission.admission_findings(self.device) if item.code == operation_catalog.DIAGNOSTIC_EXCEPTION), None)
+        authorized_gap = same_gap and finding is not None and admission.validate_exception(self.device, self.base_config, finding)
+        safe_read_gap = same_gap and not gap["command_gap"] and not any(step.mutation or step.effect == "self-test" for step in self.plan)
+        continued_gap = authorized_gap or safe_read_gap
+        if not obj or any(issue not in permitted for issue in issues):
+            if not continued_gap:
+                raise runtime_errors.CheckError("Fresh SMART safety query failed: " + "; ".join(issues))
+        if self.device.diagnostic_gap and not same_gap:
+            raise runtime_errors.ReviewRequired("Diagnostic evidence changed; the prior limited plan or exception cannot authorize changed observations")
+        gaps = getattr(self.probe, "last_smart_limitations", [])
+        for limitation in gaps:
+            if limitation not in self.outcome.limitations:
+                self.outcome.limitations.append(limitation)
+        if gaps and self.active_step and self.active_step.mutation:
+            reasons = plan_model.operation_gate_reasons(self.device, self.base_config, self.active_step.key)
+            if reasons:
+                raise runtime_errors.ReviewRequired("Required SMART evidence for this mutation is unavailable: " + "; ".join(reasons))
+        if any(note in issues for note in ("historical threshold failure", "historical error records", "self-test failure records")):
+            self.outcome.warnings.append("SMART history requires interpretation: " + "; ".join(issues))
+        disk_health.validate_smart_binding(self.device, obj)
+        for note in getattr(self.probe, "last_smart_recovered", []):
+            if note not in self.outcome.diagnostic_notes:
+                self.outcome.diagnostic_notes.append(note)
+        if not final:
+            self.check_health_delta(disk_health.decode_health(obj))
+        return obj
+
+    def run_selftest(self, kind):
+        self.gate()
+        obj = self.checked_smart()
+        running, previous, summary = disk_health.selftest_state(obj, self.device.protocol)
+        if running:
+            raise runtime_errors.CheckError("A self-test is already active; do not overwrite or abort it")
+        if disk_health.selftest_skip_reason(self.device, self.config):
+            why = kind + " self-test: " + disk_health.selftest_skip_reason(self.device, self.config)
+            self.outcome.limitations.append(why)
+            self.ui.say("UNAVAILABLE: " + why, "WARN")
+            self.operation_proof(kind, "fresh-firmware-result", {"unavailable": why})
+            return
+        if not obj or running is None:
+            self.outcome.limitations.append(kind + " self-test status cannot be interpreted safely")
+            self.ui.say("UNAVAILABLE: self-test status parser has no supported result; no test started", "WARN")
+            self.operation_proof(kind, "fresh-firmware-result", {"unavailable": "Uninterpretable current status"})
+            return
+        before_source = self.smart_source(obj)
+        argv = command_builders.selftest_command(self.device, kind)
+        wait_limit = disk_health.selftest_wait_seconds(self.device, self.config, kind)
+        self.ui.text(disk_health.selftest_wait_description(self.device, self.config, kind))
+        result = self.runner.run(argv, timeout=45)
+        self.last_result = result
+        if result.interrupted or result.timed_out:
+            raise runtime_errors.Cancelled("Self-test start outcome uncertain; do not start another operation")
+        acceptable = result.returncode == 0 or (self.device.protocol != "nvme" and result.returncode >= 0 and not result.returncode & 7)
+        if not acceptable:
+            raise runtime_errors.CheckError("Self-test start failed; unsupported cannot be inferred from every failure")
+        notices = command_output.native_warning_lines(result)
+        if notices:
+            raise runtime_errors.ReviewRequired("Self-test start reported a warning; autonomous test may already be active: " + "; ".join(notices))
+        start = time.monotonic()
+        seen_running = False
+        execution_witness = False
+        witness_source = None
+        wanted = 1 if kind == "short" else 2
+        while True:
+            if time.monotonic() - start > wait_limit:
+                raise runtime_errors.Cancelled("Self-test deadline reached without proven completion; autonomous test may still be active")
+            if not self.runner.simulated:
+                try:
+                    poll_deadline = time.monotonic() + self.config.poll_seconds
+                    while time.monotonic() < poll_deadline:
+                        self.ui.progress("%s self-test active; elapsed %.0fs; next status in %.0fs; device continues independently" %
+                                         (kind, time.monotonic() - start, max(0, poll_deadline - time.monotonic())))
+                        self.idle_wait(min(1.0, max(0, poll_deadline - time.monotonic())),
+                                       "%s self-test polling" % kind, autonomous=True)
+                except runtime_errors.SkipStep:
+                    # Autonomous firmware cannot be suspended by SIGSTOP.
+                    # Do not start host I/O against a possibly active test.
+                    raise runtime_errors.Cancelled("Skip requested while autonomous self-test may still be active; procedure stopped safely. Inspect the firmware result before a new run")
+            if self.ui.debug:
+                self.ui.say("Polling %s self-test via smartctl --json=o -x (read-only status query)" % kind)
+            self.watch_target()
+            current, issues = self.probe.smart(self.device, announce=False)
+            disk_health.validate_smart_binding(self.device, current)
+            if any(note not in self.device.telemetry_limitations for note in getattr(self.probe, "last_smart_limitations", [])):
+                raise runtime_errors.CheckError("Self-test polling found a new unapproved SMART telemetry limitation")
+            self.check_health_delta(disk_health.decode_health(current))
+            disk_health.temperature_guard(self.device, self.config, disk_health.decode_health(current))
+            running, record, summary = disk_health.selftest_state(current, self.device.protocol)
+            allowed = disk_health.runtime_smart_issues_allowed(disk_health.decode_health(current), self.config)
+            if running is None or any(x not in allowed for x in issues):
+                raise runtime_errors.CheckError("Self-test polling failed; completion cannot be inferred")
+            if running:
+                seen_running = True
+                if self.device.protocol == "ata":
+                    raw = current.get("ata_smart_data", {}).get("self_test", {}).get("status", {}).get("value")
+                    execution_witness = execution_witness or (value_parsing.exact_int(raw) is not None and raw <= 255 and raw >> 4 == 15)
+                elif self.device.protocol == "nvme":
+                    op = current.get("nvme_self_test_log", {}).get("current_self_test_operation", {}).get("value")
+                    execution_witness = execution_witness or (value_parsing.exact_int(op) == wanted)
+                elif self.device.protocol == "scsi":
+                    entry = current.get("scsi_self_test_0", {})
+                    execution_witness = execution_witness or (value_parsing.exact_int(entry.get("result", {}).get("value")) == 15 and value_parsing.exact_int(entry.get("code", {}).get("value")) == wanted)
+                if execution_witness and witness_source is None:
+                    witness_source = self.smart_source(current)
+                percent = disk_health.selftest_percent(current, self.device.protocol)
+                progress = ("%s%% complete; ETA unknown" % percent) if percent is not None else "progress unavailable; ETA unknown"
+                self.ui.progress("%s self-test RUNNING; elapsed %.0fs; %s" % (kind, time.monotonic() - start, progress))
+                continue
+            if self.device.protocol == "ata":
+                execution = current.get("ata_smart_data", {}).get("self_test", {}).get("status", {}).get("value")
+                if value_parsing.exact_int(execution) is None or execution > 255 or execution >> 4 != 0:
+                    raise runtime_errors.CheckError("ATA execution status does not report successful completion")
+            fresh = bool(record and (previous is None or record[2] != previous[2] or execution_witness))
+            if not record or not fresh:
+                # Mere disappearance of a native SCSI progress line is not a completion witness.
+                raise runtime_errors.CheckError("Self-test is idle but no fresh result was established; %s" % summary)
+            if record[1] != wanted:
+                raise runtime_errors.CheckError("Newest self-test result does not match requested short/extended test")
+            if self.ui.debug or self.ui.output == "verbose":
+                self.ui.say("Audited completion record: " + record[2])
+            else:
+                self.ui.say("Self-test result: " + summary)
+            native_result = disk_health.native_selftest_result(current)
+            if native_result:
+                if self.ui.show_native:
+                    self.ui.native_report(native_result)
+                else:
+                    self.ui.record(native_result, "native")
+            elif self.ui.show_native:
+                self.ui.native_report("Captured self-test entry (structured native response): " + record[2] + "\n")
+            if not record[0]:
+                raise runtime_errors.CheckError("Self-test completed unsuccessfully: " + summary)
+            source = self.smart_source(current)
+            sense_source = getattr(self.probe, "last_sense_result", None)
+            self.operation_proof(kind, "fresh-firmware-result",
+                {"requested_kind": kind, "record": list(record), "previous": list(previous) if previous else None,
+                 "matching_execution_witness": execution_witness, "seen_running": seen_running},
+                [before_source, result] + ([witness_source] if witness_source is not None else []) + [source] +
+                ([sense_source] if sense_source is not None else []))
+            self.ui.say("Fresh %s self-test completed successfully%s" % (kind, " after observed running state" if seen_running else ""), "PASS")
+            return
+
+    def flush(self, target=None):
+        target = target or self.target()
+        results = []
+        for argv in command_builders.flush_commands(self.device, target, self.target()):
+            results.append(self.required(argv, timeout=120))
+        return results
+
+    def refresh_partitions(self):
+        commands = command_builders.partition_refresh_commands(self.target(), self.config)
+        self.required(commands[0], timeout=30)
+        self.required(commands[1], timeout=25)
+        current = self.probe.discover(self.device.path, verbose=False)
+        if current.identity() != self.device.identity() or current.sg != self.device.sg:
+            raise runtime_errors.IdentityConflict("Target identity changed during partition refresh")
+        self.check_diagnostic_health()
+        return current
+
+    def prepare(self):
+        current = self.gate()
+        for child in current.children:
+            target = self.pin(child.path, child.major_minor, True)
+            self.gate()
+            self.required(command_builders.wipe_command(target), timeout=120)
+            self.flush(target)
+        self.close_child_pins()
+        self.gate()
+        start, size = command_builders.scratch_layout(self.device, self.config.scratch_bytes)
+        commands = command_builders.partition_commands(self.target(), start, size)
+        self.required(commands[0], timeout=120)
+        self.gate()
+        self.required(commands[1], timeout=120)
+        current = self.refresh_partitions()
+        children = [x for x in current.children if x.start == start and x.size == size]
+        if len(children) != 1 or len(current.children) != 1:
+            raise runtime_errors.CheckError("New partition topology/start/length differs from planned range")
+        self.partition = children[0]
+        self.ui.say("Verified scratch partition %s: offset=%s length=%s" % (self.partition.path, start, size))
+        self.outcome.final_state = "temporary GPT/partition exists; cleanup not yet verified"
+        self.operation_proof("prepare", "scratch-topology-verified", {"child": dataclasses.asdict(self.partition)})
+
+    def fio(self, target, offset, size, mode):
+        # Large whole-device sizes need an exact aligned remainder. fio direct sizes must be checked.
+        total_read = total_write = 0
+        for argv, length in command_builders.fio_commands(self.device, target, offset, size, mode, self.config):
+            self.gate()
+            result = self.required(argv)
+            data = command_output.parse_fio_result(result)
+            read_bytes, write_bytes = command_builders.fio_coverage(data, length, mode)
+            for line in command_output.fio_result_lines(data):
+                if self.ui.show_native:
+                    self.ui.native_report(line + "\n")
+                else:
+                    self.ui.record(line + "\n", "native")
+            total_read += read_bytes
+            total_write += write_bytes
+            native_offset = int(next(item.split("=", 1)[1] for item in argv if item.startswith("--offset=")))
+            absolute = native_offset + (self.partition.start if self.partition is not None and target == self.part_target() else 0)
+            self.record_range("compare", absolute, read_bytes, result, target)
+            self.record_range("read", absolute, read_bytes, result, target)
+            if write_bytes:
+                write = self.record_range("write", absolute, write_bytes, result, target)
+                barriers = self.flush(target)
+                self.record_range("persist", absolute, write_bytes, barriers, target, dependencies=(write["id"],))
+        self.ui.say("Exact verification complete: read/compared=%s bytes, written=%s bytes" % (total_read, total_write), "PASS")
+
+    def filesystem(self):
+        self.gate()
+        part = self.part_target()
+        self.required(command_builders.mkfs_command(part, self.config), timeout=300)
+        self.flush(part)
+        self.required(command_builders.fsck_command(part), timeout=300)
+        self.operation_proof("filesystem", "filesystem-checked", {"endpoint": part, "parent_endpoint": self.target(), "filesystem": "ext4"})
+
+    def teardown(self):
+        self.gate()
+        part = self.part_target()
+        self.flush(part)
+        self.required(command_builders.wipe_command(part), timeout=120)
+        self.flush(part)
+        self.close_child_pins()
+        self.gate()
+        # Only this reviewed parent-cleanup transition may remove the expected
+        # scratch node. Live identity/consumer checks continue throughout; any
+        # error retains the pending state and prevents another workload gate.
+        self._topology_pending = True
+        self.required(command_builders.wipe_command(self.target()), timeout=120)
+        self.flush()
+        current = self.refresh_partitions()
+        if current.children:
+            raise runtime_errors.CheckError("Partition children remain after requested cleanup")
+        result = self.required(command_builders.wipe_command(self.target(), True), timeout=30)
+        signatures = command_output.parse_json(result).get("signatures")
+        if not isinstance(signatures, list):
+            raise runtime_errors.CheckError("Cleanup signature response missing/malformed; absence of signatures not established")
+        if signatures:
+            raise runtime_errors.CheckError("Recognized parent signatures remain after cleanup")
+        self.partition = None
+        self._topology_pending = False
+        self.outcome.final_state = "unpartitioned; no recognized signatures (payload may remain)"
+        self.operation_proof("teardown", "cleanup-observed", {"children": [], "signatures": []})
+
+    def close_child_pins(self):
+        # A child block FD can keep a partition in use during BLKRRPART.
+        # Close it AFTER writeback and BEFORE replacing the parent table.
+        for path, fdpath in list(self.pinned.items()):
+            if path != self.device.path:
+                fd = int(fdpath.rsplit("/", 1)[-1])
+                self.runner.pass_fds.remove(fd)
+                self.fds.remove(fd)
+                os.close(fd)
+                del self.pinned[path]
+
+    def dd_read(self, target, size, count_full=True):
+        completed_offset = 0
+        for argv, length in command_builders.read_commands(self.device, self.config, target, size):
+            recovered_finding = None
+            if self.read_backend_fallback and Path(argv[0]).name == "fio":
+                argv = ["--ioengine=psync" if x.startswith("--ioengine=") else "--iodepth=1" if x.startswith("--iodepth=") else x for x in argv]
+            self.gate()
+            try:
+                result = self.required(argv)
+            except runtime_errors.CheckError as exc:
+                failed = getattr(exc, "command_result", None)
+                if not command_contracts.fio_read_initialization_rejected(argv, failed, self.runner):
+                    raise
+                recovered_finding = next((finding for finding in self.outcome.findings
+                                          if finding["id"] == getattr(exc, "finding_id", None)), None)
+                if recovered_finding is None:
+                    raise
+                alternative = ["--ioengine=psync" if x.startswith("--ioengine=") else "--iodepth=1" if x.startswith("--iodepth=") else x for x in argv]
+                route = self.recovery.route("read-engine", failed, repr(self.device.identity()),
+                    "Async initialization was rejected. Retry the same read-only range with psync/depth 1; no writes are added.", cap=1)
+                try:
+                    result = self.recovery.dispatch(route, alternative, lambda: self.required(alternative), before_launch=self.gate)
+                except dispatch.RecoveryDenied as denied:
+                    self.outcome.diagnostic_notes.append(str(denied))
+                    raise exc
+                self.ui.say("Async read initialization was rejected. Retried the same read-only range with psync/depth 1; no writes were added.", "RECOVERY")
+                argv = alternative
+                self.read_backend_fallback = True
+            if argv[0] == "fio":
+                data = command_output.parse_fio_result(result)
+                command_builders.fio_coverage(data, length, "read")
+                for line in command_output.fio_result_lines(data):
+                    if self.ui.show_native:
+                        self.ui.native_report(line + "\n")
+                    else:
+                        self.ui.record(line + "\n", "native")
+            else:
+                matches = re.findall(r"(?:^|[\r\n])(\d+) bytes[^\r\n]*copied", result.stderr + result.stdout)
+                if not matches or int(matches[-1]) != length:
+                    raise runtime_errors.CheckError("dd did not prove exact requested byte coverage")
+            if recovered_finding is not None:
+                self.resolve_finding(recovered_finding, "Equivalent synchronous read proved the exact approved range after asynchronous initialization was rejected",
+                                     dict(command_contracts.command_evidence(result), remedy="compatibility", range_start=completed_offset, range_bytes=length))
+            if count_full:
+                self.record_range("read", completed_offset, length, result, target)
+            completed_offset += length
+        self.ui.say("Exact direct-read coverage: %s bytes" % size, "PASS")
+
+    def zero(self):
+        self.gate()
+        result = self.required(command_builders.zero_command(self.target(), self.device.size, self.device, self.config))
+        matches = re.findall(r"(?:^|[\r\n])(\d+) bytes[^\r\n]*copied", result.stderr + result.stdout)
+        if not matches or int(matches[-1]) != self.device.size:
+            raise runtime_errors.CheckError("Zero write did not prove exact full-capacity coverage")
+        write = self.record_range("write", 0, self.device.size, result)
+        barriers = self.flush()
+        self.record_range("persist", 0, self.device.size, barriers, dependencies=(write["id"],))
+        self.outcome.full_written_bytes = self.device.size
+        self.outcome.final_state = "unpartitioned; full exposed range zero-written and persistence barriers completed; no full readback claimed"
+        self.operation_proof("zero", "full-write-persisted")
+
+    def post(self):
+        if self.policy.profile != "inventory":
+            current = self.probe.discover(self.device.path, verbose=False)
+            if current.identity() != self.device.identity() or current.sg != self.device.sg:
+                raise runtime_errors.CheckError("Final diagnostics cannot be attributed to a changed target")
+            self.check_diagnostic_health()
+            obj = self.checked_smart(final=True)
+            issues = getattr(self.probe, "last_smart_issues", [])
+        else:
+            obj, issues = self.probe.smart(self.device)
+        final_source = self.smart_source(obj)
+        if (issues or not obj) and hasattr(self.runner, "show_diagnostics"):
+            self.runner.show_diagnostics()
+        if not obj:
+            self.outcome.limitations.append("Final health telemetry unavailable")
+        if any(x in issues for x in ("invalid invocation", "device open/identity failed", "a command failed")):
+            bucket = self.outcome.limitations if self.policy.profile == "inventory" else self.outcome.failures
+            bucket.append("Final SMART evidence has command/identity errors: " + "; ".join(issues))
+        final = disk_health.decode_health(obj)
+        if ("current attribute threshold failure" in issues or
+                "current health failure" in issues and not disk_health.thermal_only_health(final)):
+            self.outcome.failures.append("Final SMART status reports current failure")
+        if any(x in issues for x in ("historical threshold failure", "historical error records", "self-test failure records")):
+            self.outcome.warnings.append("SMART history requires interpretation: " + "; ".join(issues))
+        self.outcome.final_health = final
+        self.observe_temperatures([final.get("temperature")])
+        self.present_smart(obj, "Final SMART / health evidence")
+        failures, warnings = disk_health.compare_health(self.baseline, final)
+        self.outcome.failures += failures
+        self.outcome.media_failed = self.outcome.media_failed or bool(failures)
+        old_crc, new_crc = self.baseline.get("attributes", {}).get("199"), final.get("attributes", {}).get("199")
+        if type(old_crc) is int and type(new_crc) is int and new_crc > old_crc and disk_health.ata_counter_known(self.baseline, "199") and disk_health.ata_counter_known(final, "199"):
+            self.outcome.path_fault = True
+        self.outcome.warnings += warnings
+        self.record_thermal_health(final, final=True,
+            complete=bool(obj) and not any(issue not in disk_health.runtime_smart_issues_allowed(final, self.config)
+                                          or issue == "current health failure" for issue in issues))
+        if self.ui.debug:
+            self.ui.say("Health delta: " + json.dumps({"before": self.baseline, "after": final,
+                                                     "failures": failures, "warnings": warnings}, sort_keys=True))
+        else:
+            self.ui.say("Health comparison: " + ("; ".join(failures + warnings) if failures or warnings else "no new issue found in the checked fields"))
+        self.diagnostics()
+        self.kernel_evidence()
+        self.operation_proof("post", "health-delta-assessed", {"health_available": bool(obj), "issues": list(issues)},
+                             [final_source] if final_source is not None else [])
+
+    def capture_kernel_context(self):
+        """Capture host-only journal boundaries; never clear the shared kernel log."""
+        if self.runner.simulated or self.kernel_context:
+            return
+        try:
+            def host_context():
+                boot = value_parsing.read_text("/proc/sys/kernel/random/boot_id").strip().replace("-", "")
+                if not re.fullmatch(r"[0-9a-f]{32}", boot):
+                    raise runtime_errors.CheckError("Host boot identifier unavailable")
+                clock = getattr(time, "CLOCK_MONOTONIC", None)
+                stamp = int(time.clock_gettime(clock) * 1000000) if clock is not None else None
+                return {"boot_id": boot, "start_us": stamp, "cursor": ""}
+            self.kernel_context = self.runner.local_io("Recording kernel evidence boundary", host_context, timeout=15)
+            if self.config.command_backends.get("kernel", "journalctl") == "journalctl" and self.runner.available("journalctl"):
+                result = self.runner.run(["journalctl", "--dmesg", "--no-pager", "--show-cursor", "-n", "0", "-o", "json"], timeout=15, display=False)
+                if result.interrupted or result.timed_out:
+                    raise runtime_errors.Cancelled("Kernel boundary query interrupted; no workload started")
+                if result.returncode == 0 and not result.truncated:
+                    match = re.search(r"^-- cursor: (\S+)\s*$", result.stdout, re.M)
+                    if match:
+                        self.kernel_context["cursor"] = match[1]
+            if not self.kernel_context.get("cursor"):
+                self.outcome.optional_gaps.append("Kernel cursor unavailable; the bounded time-window fallback may omit events after wall-clock changes")
+        except runtime_errors.Cancelled:
+            raise
+        except (runtime_errors.CheckError, OSError, ValueError, AttributeError) as exc:
+            self.outcome.optional_gaps.append("Kernel interval boundary unavailable: " + str(exc))
+
+    def kernel_evidence(self):
+        backend = self.config.command_backends.get("kernel", "journalctl")
+        if self.runner.simulated:
+            return
+        if not self.runner.available(backend):
+            self.outcome.optional_gaps.append("Supplementary kernel interval evidence unavailable through " + backend)
+            return
+        if self.device.identity() != self.kernel_epoch:
+            self.outcome.stopped_unsafe = True
+            raise runtime_errors.IdentityConflict("Target identity changed; kernel events cannot be attributed to the approved epoch")
+        context = self.kernel_context
+        structured = backend == "journalctl" and bool(context.get("cursor"))
+        argv = (["journalctl", "--dmesg", "--boot=" + context["boot_id"],
+                 "--after-cursor=" + context["cursor"], "--no-pager", "-o", "json"] if structured
+                else command_builders.kernel_interval_command(self.kernel_since, backend))
+        result = self.optional(argv)
+        if (structured and result and result.returncode != 0
+                and not command_contracts.compatibility_rejection(result, argv, runner=self.runner)):
+            original = argv
+            argv = command_builders.kernel_interval_command(self.kernel_since, backend)
+            route = self.recovery.route("kernel-syntax", result, repr(self.device.identity()),
+                "Collect the bounded kernel time interval after cursor syntax was rejected; clock-change limits remain explicit.", cap=1)
+            try:
+                result = self.recovery.dispatch(route, argv, lambda: self.optional(argv))
+            except dispatch.RecoveryDenied as exc:
+                self.outcome.diagnostic_notes.append(str(exc))
+                return
+            self.ui.say("Journal cursor query was rejected. Using the bounded time interval; event coverage may be incomplete after clock changes.", "RECOVERY")
+            structured = False
+            self.outcome.optional_gaps.append("Kernel cursor query unavailable; time-window fallback used with explicitly limited interval evidence")
+            if result and result.returncode == 0:
+                for finding in self.outcome.findings:
+                    if finding.get("evidence", {}).get("argv") == original and finding.get("state") in ("unresolved", "investigating"):
+                        self.resolve_finding(finding, "Equivalent bounded kernel report collected; cursor-specific limitation remains supplementary",
+                            dict(command_contracts.command_evidence(result), remedy="compatibility", notice="Supplementary diagnostic unresolved: " + shlex.join(original)))
+        if not result or result.returncode != 0:
+            return
+        records, gaps = storage_state.kernel_records(result.stdout, context.get("boot_id", ""), context.get("start_us"), structured)
+        self.outcome.optional_gaps += gaps
+        if not records:
+            self.outcome.optional_gaps.append("No attributable retained kernel entries in this interval; absence is not proof no transport event occurred")
+        count_other = 0
+        for record in records:
+            # A journal record is one event; multiline sense/CDB text keeps its
+            # own endpoint context. Never join interleaved messages from drives.
+            faults = [line for line in record["message"].splitlines() if storage_state.kernel_fault_line(line)]
+            if not faults:
+                continue
+            key = record["cursor"] or hashlib.sha256(record["message"].encode("utf-8", "replace")).hexdigest()
+            if key in self.kernel_seen:
+                continue
+            self.kernel_seen.add(key)
+            scope = storage_state.kernel_event_scope(record["message"], self.device)
+            if scope == "other":
+                count_other += 1
+                self.finding("kernel-context", "Kernel event identifies another device/path", "not-applicable",
+                             "Preserved for audit; not attributed to the selected drive", record)
+                continue
+            if scope == "boilerplate":
+                continue
+            if scope in ("target", "shared"):
+                self.outcome.path_fault = True
+                message = "Target/path kernel fault requires investigation" if scope == "target" else "Shared-controller kernel fault requires investigation"
+                self.finding("connection", message, "open-required", evidence=dict(record, scope=scope))
+                self.ui.say(message + ": " + " | ".join(faults), "WARN")
+            else:
+                self.finding("kernel-attribution", "Kernel fault cannot be reliably assigned to a device/path", "open-required", evidence=record)
+                self.ui.say("Unattributed kernel event: " + " | ".join(faults), "WARN")
+        if count_other:
+            self.outcome.diagnostic_notes.append("%s kernel fault/reset event(s) identify another device/path; retained as context, not attributed to this disk" % count_other)
+
+    def detach(self):
+        if self.config.remove != "scsi":
+            raise runtime_errors.CheckError("Automatic USB/PCI/NVMe removal is not implemented without verified shared-unit ownership; use platform removal procedure")
+        if not self.config.hotplug_confirmed or not self.config.slot or self.device.protocol == "nvme" or not self.device.sg:
+            raise runtime_errors.CheckError("SCSI removal requires explicit hotplug confirmation, recorded slot and mapped generic endpoint")
+        self.gate()
+        self.flush()
+        if self.device.media == "hdd":
+            self.required(command_builders.stop_command(self.device), timeout=120)
+        if not self.runner.simulated and value_parsing.read_text(Path(self.device.sys_path) / "diskseq") != self.device.diskseq:
+            raise runtime_errors.IdentityConflict("Device instance changed before detach; no removal performed")
+        # Clear inherited data descriptors only after all work and flushes completed.
+        for fd in self.fds:
+            self.runner.pass_fds.remove(fd)
+            os.close(fd)
+        self.fds = []
+        self.pinned = {}
+        if not self.runner.simulated:
+            target = Path(command_builders.detach_path(self.device))
+            self.ui.say("Internal sysfs operation: write '1' to " + str(target))
+            def detach_request():
+                with target.open("w") as stream:
+                    stream.write("1\n")
+                return {"request_written": True}
+            self.runner.local_io("Requesting approved local SCSI detach", detach_request, timeout=30.0)
+            deadline = time.monotonic() + 15
+            while Path(self.device.sys_path).exists() and time.monotonic() < deadline:
+                time.sleep(0.25)
+            if Path(self.device.sys_path).exists():
+                raise runtime_errors.CheckError("Detach did not remove the established device instance")
+        self.ui.say("OS detach complete for recorded slot %s; physical removal is allowed only by the confirmed platform hotplug procedure" % self.config.slot, "PASS")
+        self.outcome.final_state += "; OS detached"
+        self.operation_proof("remove", "local-detach-observed", {"instance_absent": True, "diskseq": self.device.diskseq,
+                             "slot": self.config.slot, "simulated": self.runner.simulated})
+
+    def preflight(self):
+        log_backing.checkpoint_log(self.ui, self.device, self.runner)
+        self.capture_kernel_context()
+        profile = self.policy.profile
+        if profile == "inventory":
+            return
+        if self.config.job_check != "yes":
+            raise runtime_errors.JobNotReady("Work-order and intended-system checks are unconfirmed. Review the displayed procedure; interactive confirmation or --job-checked is required before any test.")
+        for gap in self.device.telemetry_limitations:
+            if gap not in self.outcome.limitations:
+                self.outcome.limitations.append(gap)
+        admission.expect_identity(self.device, self.config)
+        if not self.runner.simulated and os.geteuid() != 0:
+            raise runtime_errors.CheckError("Live qualification requires root; run it deliberately with appropriate privileges")
+        if any(step.mutation for step in self.plan):
+            if not self.config.allow_destructive:
+                raise runtime_errors.CheckError("This procedure erases data: explicit --allow-destructive or interactive start authorization is required")
+            if not self.runner.simulated and not self.config.audited and not (self.config.expect_serial or self.config.expect_id):
+                raise runtime_errors.CheckError("Argument-mode mutation requires --expect-serial or --expect-id matching this target")
+        tools_needed = plan_model.required_tools(self.device, self.config, profile)
+        if any(step.key == "remove" for step in self.plan) and (self.config.remove != "scsi" or not self.config.hotplug_confirmed or not self.config.slot):
+            raise runtime_errors.CheckError("Only explicit confirmed local SCSI hotplug removal is automated")
+        missing = sorted(t for t in tools_needed if not self.runner.available(t))
+        if missing:
+            raise runtime_errors.CheckError("Required programs missing: " + ", ".join(missing) + "; no automatic installation")
+        if "fio" in tools_needed:
+            result = self.required(["fio", "--version"], timeout=15)
+            if not re.match(r"fio-\d", result.stdout.strip()):
+                raise runtime_errors.CheckError("Executable named fio is not the expected Flexible I/O Tester")
+        if not self.runner.simulated:
+            lease = getattr(self.probe, "ownership", None)
+            if lease is not None:
+                lease.claim(self.device, stable=True)
+            else:
+                self.lock = ownership_locks.Ownership(self.device.lock_key())
+                self.runner.pass_fds.append(self.lock.acquire())
+        self.wait_existing_selftest()
+        self.gate()
+        obj = self.checked_smart()
+        self.baseline_obj = obj
+        self._baseline_source = self.smart_source(obj)
+        running, _record, _summary = disk_health.selftest_state(obj, self.device.protocol)
+        if running:
+            raise runtime_errors.CheckError("An autonomous self-test is already running, even though this plan may omit self-tests")
+        if running is None and self.device.selftest_supported is not False:
+            raise runtime_errors.CheckError("Cannot prove autonomous self-test idle; this plan cannot start a workload")
+        if self.config.step and not sys.stdin.isatty():
+            raise runtime_errors.CheckError("--step requires an interactive terminal; no unattended pause can be answered")
+        self.target()
+
+    def wait_existing_selftest(self):
+        """Wait for observed firmware work, never abort somebody else's test."""
+        if self.device.selftest_active is not True:
+            return
+        route = self.recovery.route("existing-firmware-wait", target_epoch=repr(self.device.identity()),
+            reason="Wait for the previously active firmware test using bounded read-only state queries; do not abort or credit that earlier test.")
+        self.recovery.authorize(route)
+        deadline = time.monotonic() + disk_health.selftest_wait_seconds(self.device, self.config, "long")
+        self.ui.say("A firmware self-test is already running. Waiting for it to become idle before any host test; it will not be aborted or credited as our own test.", "RECOVERY")
+        finding = self.finding("existing-operation", "Firmware test already active", "investigating")
+        while True:
+            self.watch_target()
+            obj, issues = self.recovery_observe(route, lambda: self.probe.smart(self.device, announce=False))
+            disk_health.validate_smart_binding(self.device, obj)
+            health = disk_health.decode_health(obj)
+            allowed = disk_health.runtime_smart_issues_allowed(health, self.config)
+            if any(issue not in allowed for issue in issues):
+                raise runtime_errors.ReviewRequired("Existing self-test state cannot be safely observed: " + "; ".join(issues))
+            self.record_thermal_health(health)
+            running, _record, summary = disk_health.selftest_state(obj, self.device.protocol)
+            if running is False:
+                self.resolve_finding(finding, "Firmware now reports idle; full eligibility is revalidated before any workload",
+                                     {"identity": list(self.device.identity()), "selftest_running": False, "state_summary": summary})
+                self.device.selftest_active = False
+                self.ui.say("Existing test is idle. Rechecking target and required health before continuing.", "RECOVERY")
+                return
+            if running is None:
+                raise runtime_errors.ReviewRequired("Existing self-test state is unknown; no host workload started")
+            disk_health.temperature_guard(self.device, self.config, disk_health.decode_health(obj))
+            if time.monotonic() >= deadline:
+                raise runtime_errors.Cancelled("Existing self-test wait reached its deadline; firmware may still be active")
+            self.ui.progress("Waiting for existing firmware test: %s; ETA unavailable; remaining wait budget %.0fs" % (summary, max(0, deadline - time.monotonic())))
+            if not self.runner.simulated:
+                try:
+                    self.idle_wait(min(self.config.poll_seconds, max(0, deadline - time.monotonic())),
+                                   "Waiting for an existing firmware test", autonomous=True)
+                except runtime_errors.SkipStep:
+                    raise runtime_errors.Cancelled("Wait skipped; no overlap with the existing firmware test was permitted")
+
+    def run_operation(self, step):
+        """The code-owned registry is the only dispatch map; data cannot add code."""
+        spec = operation_catalog.OPERATION_BY_KEY.get("baseline" if step.key == "inventory" else step.key)
+        if spec is None or not spec.handler:
+            raise runtime_errors.CheckError("No validated executor for operation " + step.key)
+        handler = getattr(self, spec.handler, None)
+        if not callable(handler):
+            raise runtime_errors.CheckError("Registered operation has no callable executor: " + step.key)
+        handler(*spec.arguments)
+
+    def baseline_evidence(self):
+        self.present_smart(self.baseline_obj, "Initial SMART / health evidence")
+        self.diagnostics()
+        key = "inventory" if self.policy.profile == "inventory" else "baseline"
+        source = getattr(self, "_baseline_source", None)
+        self.operation_proof(key, "diagnostics-retained", {"health_available": bool(self.baseline_obj)},
+                             [source] if source is not None else [])
+
+    def front_sample(self):
+        if self.partition is None:
+            raise runtime_errors.CheckError("Front sample requires the verified scratch partition")
+        self.fio(self.part_target(), 0, min(self.config.sample_bytes, self.partition.size) // self.device.logical * self.device.logical, "sample")
+        self.operation_proof("front", "sample-integrity")
+
+    def compare_full_zero(self):
+        self.fio(self.target(), 0, self.device.size, "compare")
+        self.outcome.full_compared_bytes = self.device.size
+        self.outcome.final_state = "unpartitioned; entire exposed logical range independently compared equal to zero"
+        self.operation_proof("compare", "full-expected-data-comparison")
+
+    def tail_sample(self):
+        length = min(self.config.sample_bytes, self.device.size) // self.device.logical * self.device.logical
+        self.fio(self.target(), self.device.size - length, length, "sample")
+        self.outcome.final_state = "unpartitioned; verified tail sample payload remains; no sanitization claim"
+        self.operation_proof("tail", "sample-integrity")
+
+    def full_read(self):
+        self.dd_read(self.target(), self.device.size)
+        self.operation_proof("read", "full-host-read")
+
+    def final_discard(self):
+        self.gate()
+        try:
+            result = self.required(command_builders.discard_command(self.target(), self.device), timeout=self.config.timeout or 600)
+        except runtime_errors.CheckError:
+            result = getattr(self, "last_result", None)
+            if (result is None or result.interrupted or result.timed_out or getattr(result, "skipped", False)
+                    or not re.search(r"(?:operation |discard.*)not supported|does not support discard", result.stdout + result.stderr, re.I)):
+                raise
+            self.outcome.limitations.append("Selected final discard is unsupported or incomplete on this path; no alternate mutation was attempted")
+            self.outcome.final_state = "deallocation not established; partial effects cannot be excluded; preceding test evidence retained"
+            self.ui.say("Discard unavailable. Keeping the completed tests and collecting final health; this does not demonstrate a media failure.", "WARN")
+            self.operation_proof("discard", "deallocation-completed", {"unavailable": "Selected deallocation unsupported or incomplete"})
+            return
+        barriers = self.flush()
+        self.record_range("deallocate", 0, self.device.size, [result] + barriers)
+        self.outcome.final_state = "unpartitioned; deallocation completed; read values unspecified; not sanitization"
+        self.operation_proof("discard", "deallocation-completed")
+
+    def approved_detach(self):
+        if (self.outcome.stopped_unsafe or self.outcome.media_failed or self.outcome.thermal_fault or self.outcome.path_fault
+                or self.open_notices() or self.open_findings() or self.missing_requirements(ignore_remove=True)):
+            raise runtime_errors.CheckError("Unresolved qualification prevents automatic removal; retain the target for diagnosis")
+        self.detach()
+
+    def missing_requirements(self, ignore_remove=False):
+        return self.evidence.missing_requirements(self.required_steps, ignore_remove)
+
+    def open_notices(self):
+        """Retain readable history; only exact, evidenced closures cease to hold."""
+        return self.evidence.open_notices()
+
+    def conclude(self):
+        assessment = self.evidence.assess(self.required_steps, self.policy.profile,
+                                          transfer_required=self.policy.transfer_required)
+        self.outcome.required_missing = list(assessment.required_missing)
+        self.outcome.disposition = assessment.disposition
+        self.outcome.assessment = assessment
+        self.outcome.operation_states = reporting.operation_evidence_projection(self.device, self.base_config, self.policy, self.outcome)
+        return assessment.verdict
+
+    def continue_independent_after(self, step, error):
+        """An unavailable read backend blocks its evidence, not unrelated work.
+
+        Only an explicit pre-execution capability rejection qualifies. Timeouts,
+        access/identity/path faults, possible mutations and firmware-start
+        uncertainty still stop progression. This does not mark the failed step
+        complete or remove its original requirement.
+        """
+        if (isinstance(error, runtime_errors.Cancelled) or getattr(self.runner, "quit_confirmed", False)
+                or getattr(self.runner, "stop_reason", "")):
+            return False
+        result = getattr(error, "command_result", None)
+        if (step.mutation or step.effect not in ("observe", "read")
+                or result is None or result.returncode <= 0 or result.interrupted or result.timed_out or result.truncated
+                or result.skipped or command_contracts.compatibility_rejection(result, result.argv, runner=self.runner)
+                or self.outcome.media_failed or self.outcome.path_fault
+                or (self.outcome.thermal_fault and self.config.max_temperature != 0) or self.outcome.stopped_unsafe
+                or self.ui.output_failed or getattr(self.runner, "active", None) is not None or getattr(self.runner, "blocked_reason", "")):
+            return False
+        route = self.recovery.route("independent-continuation", result, repr(self.device.identity()),
+            reason=step.title + " is unavailable. Leave its requirement incomplete and continue only independent steps already approved.")
+        if self.recovery.available(route):
+            return False
+        with self.recovery.safety():
+            current = self.revalidate()
+        admission.expect_identity(current, self.config)
+        if current.identity() != self.device.identity():
+            self.outcome.stopped_unsafe = True
+            raise runtime_errors.IdentityConflict("Target identity changed during compatibility investigation")
+        disk_health.temperature_guard(self.device, self.config, current.health)
+        self.check_health_delta(current.health)
+        reasons = plan_model.operation_gate_reasons(current, self.base_config, "")
+        if reasons:
+            return False
+        try:
+            self.recovery.authorize(route)
+        except dispatch.RecoveryDenied:
+            return False
+        self.recovery.event(route, "initial-selection", step=step.key,
+            reason="Remaining independent approved operations are initial selections; no optional replacement command was launched",
+            requirement_preserved=step.required)
+        native, _ = command_output.diagnostic_excerpt((result.stderr or result.stdout).splitlines(), limit=1, line_limit=160)
+        cause = native[0] if native else Path(result.argv[0]).name + " rejected the requested operation"
+        self.finding("required-capability" if step.required else "optional-capability", step.title + " could not start: " + cause,
+                     "open-required" if step.required else "unsupported-optional",
+                     "Known read-only command capability rejection; target revalidated; independent permitted steps may continue",
+                     {"argv": result.argv, "status": result.returncode, "error": str(error), "requirement_preserved": step.required})
+        # Close the command-cause finding into the scoped missing requirement.
+        for finding in self.outcome.findings[:-1]:
+            if finding.get("id") == getattr(error, "finding_id", None) and finding.get("state") == "unresolved":
+                self.resolve_finding(finding, "Command capability rejection classified; coverage requirement remains open",
+                    dict(command_contracts.command_evidence(result), step=step.key, requirement_preserved=True, remedy="classified-capability"))
+        self.ui.say("This read-only command is unavailable on this host. The step remains incomplete; continuing independent approved steps after target revalidation.", "RECOVERY")
+        return True
+
+    def checkpoint_session(self, status="running", stage="", message=""):
+        """Save restart selections after the primary evidence is synchronized."""
+        journal = self.recovery_journal
+        if journal is not None and journal.enabled:
+            journal.checkpoint(status=status, stage=stage, outcome=self.outcome, message=message)
+        else:
+            log_backing.checkpoint_log(self.ui, self.device, self.runner)
+        if journal is not None and not journal.enabled and journal.path and journal.failure_reason != self._recovery_notice:
+            self._recovery_notice = journal.failure_reason
+            self.ui.text(journal.failure_reason + "; keep the primary log and review a new procedure manually.", role="warning")
+
+    def internal_failure(self, error, phase="execution"):
+        record = dict(runtime_errors.bounded_exception_context(error), phase=phase)
+        self.outcome.internal_errors.append(record)
+        first = record["chain"][0]
+        message = "Internal %s failure: %s: %s" % (phase, first["type"], first["message"])
+        self.outcome.failures.append(message)
+        self.runner.blocked_reason = message
+        self.outcome.diagnostic_notes.append(
+            "An internal application defect stopped progression. No optional device investigation was started; existing evidence and worker custody are retained.")
+        try:
+            self.ui.record("Internal fault: " + json.dumps(record, sort_keys=True) + "\n", "debug")
+        except BaseException as secondary:
+            self.outcome.session_failures.append("Internal-fault projection failed: " + type(secondary).__name__)
+
+    def finalize_action(self, name, action):
+        """Attempt one eligible action exactly once and retain any secondary error."""
+        try:
+            action()
+            result = runtime_errors.FinalizationAction(name, "completed")
+        except BaseException as exc:
+            detail = runtime_errors.bounded_exception_context(exc)
+            if isinstance(exc, runtime_errors.FinalizationError):
+                detail["independent_causes"] = [runtime_errors.bounded_exception_context(item) for item in exc.causes]
+            result = runtime_errors.FinalizationAction(name, "failed", detail)
+            first = detail["chain"][0]
+            self.outcome.session_failures.append("%s: %s: %s" % (name, first["type"], first["message"]))
+            self.outcome.session_interrupted |= isinstance(exc, (runtime_errors.Cancelled, KeyboardInterrupt))
+        self.finalization.actions.append(result)
+        self.outcome.finalization_report = [dataclasses.asdict(item) for item in self.finalization.actions]
+        return result.status == "completed"
+
+    def finalize_execution(self, procedure_finished, active_step):
+        """Settle independent resources only after native worker custody is known."""
+        if getattr(self.runner, "active", None) is not None:
+            detail = {"reason": "Native worker custody remains unresolved; descriptors and leases remain held"}
+            self.finalization.actions.append(runtime_errors.FinalizationAction("resource release", "held", detail))
+            self.outcome.session_failures.append(detail["reason"])
+            self.outcome.finalization_report = [dataclasses.asdict(item) for item in self.finalization.actions]
+        else:
+            descriptors, self.fds = list(dict.fromkeys(self.fds)), []
+            for index, fd in enumerate(descriptors):
+                if fd in self.runner.pass_fds:
+                    self.runner.pass_fds.remove(fd)
+                self.finalize_action("close target descriptor %s" % (index + 1), lambda fd=fd: os.close(fd))
+            lock, self.lock = self.lock, None
+            if lock is not None and lock.fd is not None:
+                if lock.fd in self.runner.pass_fds:
+                    self.runner.pass_fds.remove(lock.fd)
+                self.finalize_action("release operation lease", lock.close)
+            if getattr(self.probe, "ownership", None) is not None:
+                self.finalize_action("release discovery leases", self.probe.release)
+        status = "finished" if procedure_finished else "interrupted" if self.outcome.disposition == "interrupted" else "stopped"
+        self.finalize_action("final evidence checkpoint", lambda: self.checkpoint_session(
+            status=status, stage=active_step.key if active_step is not None else "",
+            message=self.outcome.failures[-1] if self.outcome.failures else ""))
+        self.finished_monotonic = time.monotonic()
+        self.finished_utc = evidence_ledger.EvidenceLedger.timestamp()
+        self.finalize_action("final summary", self.summary)
+        # Retire only this execution's ports. Never overwrite an independently
+        # installed later owner while settling an older execution.
+        if self.runner.active is None and self.runner.resume_check == self.resume_guard:
+            self.runner.resume_check = self._previous_observer_ports[0]
+        if self.runner.active is None and self.runner.tick_check == self.watch_target:
+            self.runner.tick_check = self._previous_observer_ports[1]
+
+    def execute(self):
+        active_step = None
+        stage_started = None
+        procedure_finished = False
+        try:
+            self.recovery_journal = saved_settings.RecoveryJournal(getattr(self.ui, "log", None), self.runner, self.device, self.base_config)
+            self.checkpoint_session()
+            self.preflight()
+            for index, step in enumerate(self.plan, 1):
+                plan_model.validate_approved_plan(self.device, self.base_config, self.policy, self.plan)
+                if step.condition:
+                    if step.key != "long" or step.condition != "host-coverage-incomplete":
+                        raise runtime_errors.CheckError("Unknown conditional operation; review a fresh procedure")
+                    if self.evidence.completed_host_pass():
+                        self.outcome.stage_results.append({"key": step.key, "title": step.title,
+                                                          "status": "NOT NEEDED", "elapsed": 0.0})
+                        self.ui.text("Extended self-test not needed: a full host pass completed.", role="secondary")
+                        self.checkpoint_session()
+                        continue
+                    self.ui.text("No full host pass completed. Running the reviewed extended self-test fallback; missing host checks remain incomplete.", role="warning")
+                self.config = settings_module.step_config(self.base_config, step.key)
+                self.active_step = active_step = step
+                stage_started = time.monotonic()
+                self.runner.operation_label = step.title
+                self.checkpoint_session(stage=step.key)
+                self.ui.section("Step %s of %s - %s" % (index, len(self.plan), operator_review.stage_description(step, self.device, self.config)))
+                complete = {key.split(":", 1)[0] for key in self.outcome.completed}
+                unavailable = [key for key in step.depends_on if key not in complete]
+                if unavailable:
+                    self.outcome.stage_results.append({"key": step.key, "title": step.title, "status": "NOT RUN", "elapsed": 0.0})
+                    self.outcome.skipped.append(step.key)
+                    self.ui.say("Not run: prerequisite incomplete: " + ", ".join(unavailable), "WARN")
+                    active_step = None
+                    self.checkpoint_session()
+                    continue
+                prior_limitations = len(self.outcome.limitations)
+                self.last_result = None
+                self._stage_sources = []
+                self._stage_proof = None
+                try:
+                    self.run_operation(step)
+                except runtime_errors.SkipStep as exc:
+                    self.outcome.skipped.append(step.key)
+                    self.finding("operator", str(exc))
+                    self.outcome.stage_results.append({"key": step.key, "title": step.title, "status": "SKIPPED", "elapsed": time.monotonic() - stage_started})
+                    active_step = None
+                    self.ui.say("Step skipped. Its required evidence remains missing; completed work is retained.", "WARN")
+                    if step.key in ("prepare", "teardown", "filesystem"):
+                        raise runtime_errors.Cancelled("Temporary layout/cleanup was interrupted; later workload is held until its actual state is re-audited")
+                    if step.mutation:
+                        self.ui.say("The worker has exited. Revalidating and completing device-scoped persistence barriers before any later operation.")
+                        current = self.gate()
+                        if self.partition is not None and not any(c.path == self.partition.path and c.major_minor == self.partition.major_minor and c.start == self.partition.start and c.size == self.partition.size for c in current.children):
+                            raise runtime_errors.IdentityConflict("Scratch partition binding changed after skip; no later mutation is authorized")
+                        self.flush(self.part_target() if step.key == "front" else self.target())
+                        self.outcome.final_state += "; skipped worker settled with persistence barriers, but incomplete coverage is not credited"
+                    self.checkpoint_session()
+                    continue
+                except (runtime_errors.ReviewRequired, runtime_errors.CheckError) as exc:
+                    if not self.continue_independent_after(step, exc):
+                        raise
+                    self.outcome.stage_results.append({"key": step.key, "title": step.title, "status": "UNAVAILABLE", "elapsed": time.monotonic() - stage_started})
+                    active_step = None
+                    self.checkpoint_session()
+                    continue
+                limited = len(self.outcome.limitations) > prior_limitations
+                self.complete_stage(step, limited, stage_started)
+                self.outcome.stage_results.append({"key": step.key, "title": step.title,
+                                                   "status": "LIMITED" if limited else "COMPLETE",
+                                                   "elapsed": time.monotonic() - stage_started})
+                active_step = None
+                self.ui.say("Stage %s/%s %s." % (index, len(self.plan), "finished with a limitation" if limited else "complete"), "WARN" if limited else "PASS")
+                self.checkpoint_session()
+                self.config = self.base_config
+                if self.config.step and index < len(self.plan):
+                    self.boundary(step.key)
+            if self.policy.profile == "inventory":
+                self.outcome.limitations += self.policy.reasons
+            procedure_finished = True
+        except runtime_errors.JobNotReady as exc:
+            self.outcome.failures.append(str(exc))
+        except (runtime_errors.Cancelled, KeyboardInterrupt) as exc:
+            # Preflight and completed-stage pauses do not transfer payload.
+            # Preserve uncertainty from any actually interrupted earlier step.
+            self.outcome.partial_io_unknown |= active_step is not None
+            if self.outcome.mutation_attempted and self.outcome.partial_io_unknown:
+                self.outcome.final_state += "; interrupted operation: partial changes possible; no rollback"
+            self.outcome.verdict = "HOLD INCOMPLETE — INTERRUPTED"
+            self.outcome.disposition = "interrupted"
+            self.outcome.failures.append(getattr(self.runner, "stop_reason", "") or str(exc) or "Operator interruption")
+            if isinstance(exc, runtime_errors.OperatorQuit) or getattr(self.runner, "quit_confirmed", False):
+                self.outcome.diagnostic_notes.append("Quit confirmed; no additional optional investigation was started. Completed evidence is retained.")
+            elif (isinstance(exc, runtime_errors.SessionStopped) or getattr(self.runner, "stop_reason", "")
+                  or isinstance(exc, runtime_errors.TerminationRequested)):
+                self.outcome.diagnostic_notes.append("Session stop requested; no additional optional investigation was started. Completed evidence is retained.")
+            else:
+                self.investigate()
+        except runtime_errors.ReviewRequired as exc:
+            self.outcome.warnings.append(str(exc))
+            self.investigate()
+        except runtime_errors.SupervisionError as exc:
+            self.outcome.partial_io_unknown |= active_step is not None
+            self.internal_failure(exc, "supervision")
+        except (runtime_errors.CheckError, OSError) as exc:
+            self.outcome.partial_io_unknown |= active_step is not None
+            message = str(exc)
+            terminal = getattr(exc, 'command_result', None)
+            if terminal is not None:
+                self.last_result = terminal
+            stop_kind = getattr(exc, 'stop_kind', '')
+            if stop_kind in runtime_errors.TARGET_STOP_KINDS - {'thermal-stop'} or stop_kind == "authority-conflict":
+                self.outcome.stopped_unsafe = True
+            if stop_kind == 'thermal-stop':
+                self.outcome.thermal_fault = True
+            if self.outcome.mutation_attempted and self.outcome.partial_io_unknown:
+                self.outcome.final_state += "; incomplete operation: partial changes possible; no rollback"
+            self.outcome.failures.append(message)
+            self.investigate()
+        except Exception as exc:
+            self.outcome.partial_io_unknown |= active_step is not None
+            if self.outcome.mutation_attempted and self.outcome.partial_io_unknown:
+                self.outcome.final_state += "; internal failure during operation: partial changes possible; no rollback"
+            self.internal_failure(exc)
+        finally:
+            self.config = self.base_config
+            self.base_config._exception_activation = {}
+            if active_step is not None:
+                self.outcome.stage_results.append({"key": active_step.key, "title": active_step.title,
+                                                   "status": "INTERRUPTED" if "INTERRUPTED" in self.outcome.verdict else "STOPPED",
+                                                   "elapsed": time.monotonic() - stage_started})
+            try:
+                self.outcome.verdict = self.conclude()
+            except Exception as exc:
+                self.internal_failure(exc, "assessment")
+                # An unsuccessful assessment cannot manufacture a device PASS.
+                self.outcome.verdict = "HOLD INCOMPLETE — INTERNAL ERROR"
+                self.outcome.disposition = "hold-incomplete"
+                self.outcome.assessment = result_model.OutcomeAssessment(self.outcome.verdict,
+                    tuple(self.outcome.required_missing), (), tuple(self.outcome.failures),
+                    "hold-incomplete", 3)
+            self.finalize_execution(procedure_finished, active_step)
+        return self.outcome
+
+    def boundary(self, stage):
+        """Pause only after the native child and the complete stage have finished."""
+        while True:
+            try:
+                self.ui.text("Stage complete: " + stage, role="strong")
+                self.ui.pause(
+                    help_text="This step is complete and ownership remains held. Enter resumes the approved plan after fresh safety checks; q or Ctrl+C opens quit controls; back reviews the plan.")
+                if self.policy.profile != "inventory":
+                    self.gate()
+                return
+            except runtime_errors.Back:
+                operator_review.print_plan(self.device, self.config, self.policy, self.plan, self.ui)
+                self.ui.say("Already completed work cannot be undone; back reviews the existing plan only.", "WARN")
+
+    def investigate(self):
+        if self.outcome.internal_errors:
+            return
+        try:
+            self._investigate()
+        except Exception as exc:
+            self.internal_failure(exc, "investigation")
+
+    def _investigate(self):
+        self.ui.say("Progression stopped. No automatic cleanup, reset, format or write retry.", "WARN")
+        if hasattr(self.runner, "show_diagnostics"):
+            self.runner.show_diagnostics()
+        for problem in self.outcome.failures:
+            self.ui.say(problem, "FAIL")
+        if self.ui.output_failed or getattr(self.runner, "blocked_reason", ""):
+            self.outcome.limitations.append("Further diagnostics stopped because the output/log or command supervision failed; no unrecorded commands were issued")
+            return
+        if self.outcome.stopped_unsafe:
+            self.outcome.limitations.append("Current target/ownership is unresolved; prior evidence retained without optional investigation")
+            return
+        original = getattr(self, "last_result", None)
+        route = self.recovery.route("investigation", original, repr(self.device.identity()),
+            "Collect a bounded read-only investigation. The original failure remains; no writes, reset or cleanup retry is authorized.")
+        try:
+            self.recovery.authorize(route)
+        except dispatch.RecoveryDenied as exc:
+            self.outcome.limitations.append(str(exc) + "; prior evidence and failure retained")
+            return
+        # One finite pass, not a retry loop. Preserve the first failure even when
+        # a subsequent query succeeds. Recheck binding before each optional read.
+        def recheck():
+            current = self.recovery_observe(route, lambda: self.probe.discover(self.device.path, verbose=False))
+            if current.identity() != self.device.identity() or current.sg != self.device.sg:
+                raise runtime_errors.IdentityConflict("Original target binding changed; replacement-device evidence is not attributed to this test")
+            try:
+                self.check_diagnostic_health()
+            except runtime_errors.CheckError as exc:
+                self.outcome.limitations.append("Investigation diagnostic-health observation: " + str(exc))
+            obj = getattr(self.probe, "last_smart", {})
+            disk_health.validate_smart_binding(self.device, obj)
+            permitted = {"historical threshold failure", "historical error records", "self-test failure records",
+                         "current health failure", "current attribute threshold failure"}
+            unresolved = [issue for issue in getattr(self.probe, "last_smart_issues", []) if issue not in permitted]
+            for reason in current.reasons:
+                note = "Investigation observation: " + reason
+                if note not in self.outcome.limitations:
+                    self.outcome.limitations.append(note)
+            if unresolved:
+                self.outcome.limitations.append("Investigation SMART evidence remains incomplete: " + "; ".join(unresolved))
+                self.present_smart(obj, "Read-only investigation evidence (incomplete; not final health)")
+            else:
+                self.outcome.final_health = disk_health.decode_health(obj)
+                self.present_smart(obj, "Read-only investigation evidence")
+                failures, warnings = disk_health.compare_health(self.baseline, self.outcome.final_health)
+                self.outcome.failures += failures
+                self.outcome.warnings += warnings
+                self.outcome.media_failed = self.outcome.media_failed or bool(failures)
+                self.record_thermal_health(self.outcome.final_health, final=True,
+                    complete=not any(issue not in disk_health.runtime_smart_issues_allowed(self.outcome.final_health, self.config)
+                                     or issue == "current health failure" for issue in getattr(self.probe, "last_smart_issues", [])))
+            for argv in command_builders.diagnostic_commands(self.device):
+                self.recovery.authorize(route)
+                with self.recovery.safety():
+                    current = self.probe.discover(self.device.path, verbose=False)
+                if current.identity() != self.device.identity() or current.sg != self.device.sg:
+                    raise runtime_errors.IdentityConflict("Target changed during investigation; no more queries are attributed to it")
+                try:
+                    self.check_diagnostic_health()
+                except runtime_errors.CheckError as exc:
+                    self.outcome.limitations.append("Investigation diagnostic-health observation: " + str(exc))
+                try:
+                    self.optional(argv)
+                except runtime_errors.ReviewRequired as exc:
+                    self.outcome.warnings.append(str(exc))
+                    self.ui.say(str(exc), "WARN")
+            self.kernel_evidence()
+            self.investigate_range()
+            self.outcome.diagnostic_notes.append("One bounded read-only investigation completed; its findings do not erase the original stopped stage")
+        try:
+            with self.recovery.context(route):
+                self.ui.say("Read-only investigation: optional native queries share the remaining recovery allowance.")
+                recheck()
+        except (runtime_errors.CheckError, OSError, KeyboardInterrupt, runtime_errors.Cancelled) as exc:
+            self.outcome.limitations.append("Investigation incomplete: " + str(exc))
+        if hasattr(self.runner, "show_diagnostics"):
+            self.runner.show_diagnostics()
+        self.ui.say("Disposition: preserve this record, inspect the recorded status/sense evidence, and re-audit before a new run. Partial destructive stages are never automatically resumed.", "WARN")
+
+    def investigate_range(self):
+        """At most two small exact read-only follow-ups; never erase the first error."""
+        result = getattr(self, "last_result", None)
+        if (not self.active_step or self.active_step.key not in ("read", "compare")
+                or result is None or result.interrupted or result.timed_out or result.truncated or result.returncode == 0
+                or self.outcome.media_failed or command_contracts.command_failure_kind(result) != "path-or-media"):
+            return
+        matches = re.findall(r"read offset=(\d+)", result.stderr)
+        if not matches and Path(result.argv[0]).name == "dd":
+            matches = re.findall(r"(?:^|[\r\n])(\d+) bytes[^\r\n]*copied", result.stderr + result.stdout)
+        if not matches:
+            self.outcome.diagnostic_notes.append("No exact failing byte range was reported; speculative rereads were omitted")
+            return
+        offset = int(matches[-1]) // self.device.logical * self.device.logical
+        length = min(4 * constants.MIB, self.device.size - offset)
+        length = length // self.device.logical * self.device.logical
+        if offset < 0 or length <= 0 or offset + length > self.device.size or not self.runner.available("dd"):
+            return
+        self.ui.say("Investigating the reported read error: at most two %s-byte direct rereads at byte %s; no full-disk retry." % (length, offset), "RECOVERY")
+        route = self.recovery.route("diagnostic-range", result, repr(self.device.identity()),
+            "Reread only the exact reported failing range, at most twice; retain the original fault and grant no qualification coverage.", cap=2)
+        for attempt in range(2):
+            try:
+                self.recovery.authorize(route)
+            except dispatch.RecoveryDenied as exc:
+                self.outcome.diagnostic_notes.append(str(exc))
+                return
+            with self.recovery.safety():
+                current = self.revalidate()
+            if current.identity() != self.device.identity() or current.sg != self.device.sg:
+                raise runtime_errors.IdentityConflict("Targeted reread binding changed; no further workload is authorized")
+            admission.expect_identity(current, self.base_config)
+            reasons = plan_model.diagnostic_read_reasons(current, self.base_config)
+            if reasons:
+                self.outcome.diagnostic_notes.append("Targeted reread stopped: " + "; ".join(reasons))
+                return
+            disk_health.temperature_guard(self.device, self.config, current.health)
+            self.check_health_delta(current.health)
+            argv = ["dd", "if=" + self.target(), "of=/dev/null", "bs=%s" % self.device.logical,
+                    "iflag=direct,fullblock,count_bytes,skip_bytes", "skip=%s" % offset, "count=%s" % length, "status=progress"]
+            self.runner.pause_mode = "worker"
+            self.runner.operation_label = "Bounded diagnostic reread"
+            followup = self.recovery.run(route, argv, timeout=60)
+            counts = re.findall(r"(?:^|[\r\n])(\d+) bytes[^\r\n]*copied", followup.stderr + followup.stdout)
+            verified = followup.returncode == 0 and not followup.interrupted and not followup.timed_out and not followup.truncated and not getattr(followup, "skipped", False) and counts and int(counts[-1]) == length
+            self.finding("diagnostic", "Targeted reread %s: %s" % (attempt + 1, "completed" if verified else "did not complete"),
+                         "observed" if verified else "unresolved", "Original read fault remains recorded and is not cleared",
+                         dict(command_contracts.command_evidence(followup), offset=offset, length=length, qualification_credit=False))
+            if followup.interrupted or followup.timed_out or getattr(followup, "skipped", False):
+                return
+
+    def summary(self, details=False):
+        out = self.outcome
+        assessment = result_model.outcome_assessment(out)
+        role = "success" if assessment.disposition == "pass" else "danger" if assessment.disposition in ("fail-drive", "stopped-unsafe", "failure") else "warning"
+        out.paused_seconds = getattr(self.runner, "paused_seconds", 0.0)
+        out.command_seconds = getattr(self.runner, "command_seconds", 0.0)
+        result, reason, next_action = reporting.result_guidance(self.device, self.base_config, self.policy, out,
+                                                     getattr(self, "last_result", None))
+        activity = result_model.result_activity(out, self.runner, getattr(self, "last_result", None))
+        missing = "; ".join(operation_catalog.OPERATION_BY_KEY[key].title if key in operation_catalog.OPERATION_BY_KEY else key
+                            for key in assessment.required_missing) or "none in this assessed procedure"
+        changes = out.final_state if out.mutation_attempted else "No host mutation attempted. " + out.final_state
+        if out.partial_io_unknown:
+            if "partial changes possible; no rollback" not in changes:
+                changes += "; additional partial changes possible; no rollback"
+            changes += "; unconfirmed bytes receive no coverage credit"
+        facts = (("Procedure", plan_model.plan_name(self.policy.profile, self.device, self.plan, self.required_steps)),
+                 ("Activity", activity["native"]), ("Changes", changes),
+                 ("Coverage", "%s unique bytes read; %s written; %s compared; %s persisted" %
+                  tuple(format(value, ",") for value in (out.read_bytes, out.written_bytes, out.compared_bytes, out.persisted_bytes))),
+                 ("Full readback", reporting.readback_description(out, self.device, self.required_steps)),
+                 ("Still required", missing))
+        if out.session_failures:
+            facts += (("Session finalization", "; ".join(out.session_failures)),)
+        if any(row.get("key") in ("short", "long") and row.get("status") not in ("COMPLETE", "NOT RUN", "NOT NEEDED")
+               for row in out.stage_results):
+            facts += (("Firmware", activity["firmware"]),)
+        self.ui.result(result, reason, next_action, verdict=assessment.verdict, role=role,
+                       target="%s | %s" % (self.device.path, self.device.serial or self.device.wwn or "unverified"), facts=facts)
+        if self.ui.output == "concise" and not details:
+            # Keep the full existing summary in any selected log. The compact
+            # screen leads with the same assessment and retains exact facts.
+            with self.ui.inspection():
+                self._summary_details(assessment)
+            self.ui.field("Stages", "%s completed / %s planned; elapsed %.1fs" %
+                          (len([key for key in out.completed if ":" not in key]), len(self.plan), getattr(self, "finished_monotonic", time.monotonic()) - self.started))
+            log = getattr(self.ui, "log", None)
+            self.ui.field("Evidence", "Selected log; final synchronization pending: " + log.path
+                          if log is not None and log.active else "File logging off; retained structured evidence can be saved explicitly")
+            self.ui.text("Details: use --output normal/verbose, or Details after an interactive run.", role="secondary")
+            self.ui.text("Logical-address coverage does not certify future reliability, inaccessible media or sanitization.", role="secondary")
+        else:
+            self._summary_details(assessment)
+            # Expanded evidence may scroll the initial decision away. The
+            # concise view already keeps Result and Next with its short facts.
+            self.ui.result_footer(result, next_action, role=role)
+
+    def _summary_details(self, assessment):
+        """Render retained facts without creating observations or changing credit."""
+        out = self.outcome
+        self.ui.section("Completed work")
+        self.ui.field("Device", self.device.path + (" | SYNTHETIC SIMULATION" if self.runner.simulated else ""))
+        self.ui.field("Identity", "%s | %s" % (self.device.model, self.device.serial or self.device.wwn or "unverified"), role="strong")
+        if assessment.disposition == "transfer-diagnostics":
+            route = policy_rules.routing_decision(self.device, self.base_config)
+            catalog = policy_rules.platform_catalog(self.base_config)
+            for identifier in route["routes"]:
+                entry = catalog.get(identifier, catalog["unknown"])
+                self.ui.field("Continue on", entry["station_hint"])
+                for requirement in entry["requirements"]:
+                    self.ui.text(requirement)
+        complete = len([key for key in out.completed if ":" not in key])
+        not_needed = sum(row.get("status") == "NOT NEEDED" for row in out.stage_results)
+        self.ui.field("Steps", "%s complete / %s planned%s | elapsed %.1fs" % (
+            complete, len(self.plan), "; %s not needed" % not_needed if not_needed else "", getattr(self, "finished_monotonic", time.monotonic()) - self.started))
+        self.ui.field("Native time", "%.1fs summed subprocess wall time; %.1fs controlled pauses (including discovery). Firmware/device active time is not measured by this sum." % (out.command_seconds, out.paused_seconds))
+        self.ui.field("Temperature guard", disk_health.temperature_setting(self.base_config) +
+                      (" — temperatures recorded; no thermal pauses/stops" if self.base_config.max_temperature == 0 else " — configured safeguards enabled"))
+        if out.peak_temperature is not None:
+            self.ui.field("Temperature", "peak observed %.1fC across %s readings; %.1fs cooling wait" %
+                          (out.peak_temperature, out.temperature_samples, self._cooldown_used))
+        self.ui.text("Verified coverage and condition", role="strong")
+        self.ui.field("Full zero write", "COMPLETE — %s bytes; persistence barriers completed" % format(out.full_written_bytes, ",")
+                      if out.full_written_bytes == self.device.size and self.device.size > 0 else "not completed" if "zero" in self.required_steps else "not required by this procedure")
+        self.ui.field("Logical reads", "%s / %s unique bytes" % (format(out.read_bytes, ","), format(self.device.size, ",")))
+        tests = [key for key in ("short", "long") if key in out.completed]
+        self.ui.field("Internal tests", ", ".join(tests) + " fresh completion verified" if tests else "no fresh successful completion credited")
+        if out.final_health:
+            self.ui.section("Health: before → after")
+            health_rows = disk_health.health_comparison_rows(self.baseline, out.final_health, self.ui.detailed)
+            shown = [row for index, row in enumerate(health_rows) if index < 2 or row[1] != row[2] or self.ui.detailed]
+            for label, before, after in shown:
+                self.ui.field(label, "%s → %s" % (before, after))
+            if len(shown) < len(health_rows):
+                self.ui.text("Other reported counters unchanged. Existing defects remain findings below.", role="secondary")
+        else:
+            self.ui.field("Final health", "not established; baseline is not a final condition report")
+        self.ui.section("Stage results")
+        rows = {item["key"]: item for item in out.stage_results}
+        for step in self.plan:
+            row = rows.get(step.key, {})
+            state = row.get("status", "NOT RUN")
+            text = "%-11s %-10s %6.1fs  %s" % (state, step.key, row.get("elapsed", 0.0), step.title)
+            if state == "COMPLETE" and not self.ui.detailed:
+                self.ui.record(text + "\n")
+            else:
+                self.ui.text(text, role="success" if state == "COMPLETE" else "warning"
+                             if state in ("LIMITED", "SKIPPED", "INTERRUPTED", "STOPPED") else "secondary")
+        if complete and not self.ui.detailed:
+            self.ui.text("%s stages completed; --output verbose shows individual stage timings." % complete,
+                         role="secondary")
+        for category, items in (("Failure", out.failures), ("Review", out.warnings), ("Limitation", out.limitations)):
+            for item in dict.fromkeys(items):
+                self.ui.say(category + ": " + item, "WARN")
+        for finding in out.findings:
+            self.ui.text("%s %s [%s]: %s%s" % (finding["id"], finding["state"].upper(), finding["category"], finding["summary"],
+                                              " — " + finding["resolution"] if finding["resolution"] else ""))
+        for note in dict.fromkeys(out.diagnostic_notes):
+            if self.ui.detailed:
+                self.ui.text("Procedure note: " + note)
+            else:
+                self.ui.record("Procedure note: " + note + "\n")
+        for gap in dict.fromkeys(out.optional_gaps):
+            self.ui.text("Supplementary: " + gap)
+        for line in disk_health.protection_lines(self.device.protection):
+            self.ui.text(line)
+        if out.partial_io_unknown:
+            self.ui.say("An incomplete operation may have transferred additional bytes. Those bytes are not credited; partial changes have no automatic rollback.", "WARN")
+        self.ui.field("Work order", "checked by operator; technical result and company acceptance remain distinct" if self.config.job_check == "yes" else "unconfirmed; no qualification authorization")
+        log = getattr(self.ui, "log", None)
+        self.ui.field("Evidence", ("%s | %s | %s" % (log.path, log.level, "FAILED / incomplete" if self.ui.log_failed or log.failed else "final synchronization pending"))
+                      if log is not None and log.active else "File logging off; retained structured evidence can be saved explicitly")
+        journal = getattr(self, "recovery_journal", None)
+        if journal is not None and journal.enabled:
+            self.ui.field("Recovery", "%s | settings only; fresh procedure approval required" % journal.path)
+        elif (journal is not None and journal.failure_reason
+              and journal.failure_reason != "Recovery unavailable: file logging is off"):
+            self.ui.field("Recovery", journal.failure_reason, role="warning")
+        else:
+            self.ui.field("Recovery", "Off; no saved recovery", role="secondary")
+        self.ui.text("Coverage refers to exposed logical addresses. It does not certify future reliability, inaccessible media, sanitization or end-to-end protection tags.")
+
+
+def execute(device, config, runner, probe, ui=None):
+    execution = Execution(device, config, runner, probe, ui)
+    execution.ui.completed_execution = execution
+    return execution.execute()

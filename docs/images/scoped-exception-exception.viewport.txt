@@ -1,20 +1,18 @@
-Save a log file [Yes / No (Enter)]: no
-File logging off; no saved recovery. Save the terminal buffer if needed.
-
-Procedure for this drive
-------------------------
-  Procedure: HDD procedure - limited coverage
-  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-INACTIVE-MEMBER
+  Existing layout: signatures: linux_raid_member; contents have not been
+                   inspected
 No host data writes are planned.
   Preserve:  Sector format, PI and security/encryption configuration
 Review: Existing storage-member metadata may belong to retained data or an
 offline array; preserve it unless its destruction is explicitly authorized
-1. Initial identity and health evidence *
-2. Short internal self-test *
-3. One full logical read
-4. Extended self-test if no full host pass completes
-5. Final health, coverage and conclusion *
-* Required evidence. Listed steps are planned, not yet verified.
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+3. Optional: One full logical read
+4. Conditional: Extended self-test if no full host pass completes
+    Only if no complete host pass was recorded; missing host checks remain
+    required.
+5. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
 Required steps not available: Temporary GPT and scratch partition; Front sample
 write and comparison; Temporary ext4 creation and read-only check; Required
 temporary metadata cleanup; One full zero write with persistence.
@@ -32,9 +30,10 @@ Work-order check
   System:    This bench is allowed; SAN parts use their specified system.
   Coverage:  All QO tests included; unavailable/skipped checks remain
              outstanding.
-Are all these work-order checks complete [Yes / No (Enter)]: yes
+Yes [y] | No [n]
+Are all these work-order checks complete [No]: yes
+
 Work order confirmed for this procedure.
-Review: settings / edit / commands / plan / investigate / back
 
 Scoped continuation
 -------------------
@@ -46,5 +45,6 @@ Scoped continuation
   Result:    Required tests and all other safety checks still apply.
   Target:    /dev/sdz | SIM-INACTIVE-MEMBER
   Data:      Erases existing partitions and data on this drive.
-limited: keep original scope | ? help
-Continue with these changes [Yes / No (Enter)]: 
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q] | Keep original scope [limited]
+Continue with these changes [No]: 

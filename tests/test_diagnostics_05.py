@@ -4,17 +4,20 @@ Native shapes are based on documented command outputs.  Names, models and serial
 numbers below are invented.  These fixtures do not claim hardware validation.
 """
 import unittest
-from test_foundation import dc
+from disktest_core import command_contracts
+from disktest_core import command_output
+from disktest_core import models
 
 
-helpers = dc
+
+
 
 
 class SmartNativeEvidenceTests(unittest.TestCase):
     def test_native_body_reused_exactly_including_blank_lines(self):
         lines = ["smartctl 7.4", "", "Model Number: WORKSHOP NVME FIXTURE", "Serial Number: EXAMPLE-ONLY-001", "Temperature: 35 Celsius"]
         obj = {"smartctl": {"output": lines}, "smart_status": {"passed": True}}
-        self.assertEqual(helpers.extract_smart_native(obj), "\n".join(lines) + "\n")
+        self.assertEqual(command_output.extract_smart_native(obj), "\n".join(lines) + "\n")
         self.assertEqual(obj["smartctl"]["output"], lines)
 
     def test_missing_native_body_does_not_invent_health_or_empty_success(self):
@@ -28,10 +31,10 @@ class SmartNativeEvidenceTests(unittest.TestCase):
                     {"smartctl": {"output": ["OK", False]}},
                     {"smartctl": {"output": ["OK", {}]}}):
             with self.subTest(obj=obj):
-                self.assertIsNone(helpers.extract_smart_native(obj))
+                self.assertIsNone(command_output.extract_smart_native(obj))
 
     def test_native_body_never_controls_terminal_or_hides_failed_fields(self):
-        body = helpers.extract_smart_native({"smartctl": {"output": [
+        body = command_output.extract_smart_native({"smartctl": {"output": [
             "Model: \x1b[2J\rHIDDEN\x00\u202e", "SMART overall-health self-assessment test result: FAILED!"]}})
         self.assertNotIn("\x1b", body)
         self.assertNotIn("\r", body)
@@ -50,7 +53,7 @@ class FioEvidenceDisplayTests(unittest.TestCase):
                       "total_ios": 1024, "short_ios": 0, "drop_ios": 0}}]}
 
     def test_units_and_exact_counts_not_rounded_into_pass(self):
-        lines = "\n".join(helpers.fio_result_lines(self.fixture()))
+        lines = "\n".join(command_output.fio_result_lines(self.fixture()))
         for expected in ("reported error code: 0", "1,073,741,824 bytes", "536,870,912 bytes/s",
                          "runtime 2,000 ms", "1,024 completed I/Os", "exact planned read/write byte counts"):
             self.assertIn(expected, lines)
@@ -60,7 +63,7 @@ class FioEvidenceDisplayTests(unittest.TestCase):
         obj = self.fixture()
         obj["jobs"][0]["error"] = 84
         obj["jobs"][0]["read"].update(io_bytes=1073741312, short_ios=1, drop_ios=2)
-        lines = "\n".join(helpers.fio_result_lines(obj))
+        lines = "\n".join(command_output.fio_result_lines(obj))
         self.assertIn("reported error code: 84", lines)
         self.assertIn("1,073,741,312 bytes", lines)
         self.assertIn("1 short I/Os REPORTED", lines)
@@ -73,7 +76,7 @@ class FioEvidenceDisplayTests(unittest.TestCase):
                 obj = self.fixture()
                 obj["jobs"][0]["error"] = value
                 obj["jobs"][0]["read"] = {"io_bytes": value, "bw_bytes": value, "runtime": value}
-                lines = "\n".join(helpers.fio_result_lines(obj))
+                lines = "\n".join(command_output.fio_result_lines(obj))
                 self.assertIn("reported error code: unavailable", lines)
                 self.assertIn("read: byte count unavailable", lines)
                 self.assertNotIn("read: 0 bytes", lines)
@@ -82,14 +85,14 @@ class FioEvidenceDisplayTests(unittest.TestCase):
         for obj in (None, [], {}, {"jobs": None}, {"jobs": []}, {"jobs": [None]},
                     {"jobs": [{}, {}]}):
             with self.subTest(obj=obj):
-                lines = "\n".join(helpers.fio_result_lines(obj))
+                lines = "\n".join(command_output.fio_result_lines(obj))
                 self.assertIn("unavailable", lines)
                 self.assertIn("no verification conclusion", lines)
 
     def test_job_name_is_terminal_safe(self):
         obj = self.fixture()
         obj["jobs"][0]["jobname"] = "test\x1b[2J\r\nFAKE PASS"
-        lines = helpers.fio_result_lines(obj)
+        lines = command_output.fio_result_lines(obj)
         self.assertNotIn("\x1b", lines[0])
         self.assertNotIn("\r", lines[0])
         self.assertNotIn("\n", lines[0])
@@ -97,10 +100,10 @@ class FioEvidenceDisplayTests(unittest.TestCase):
 
 class ReadonlyDiagnosticFallbackTests(unittest.TestCase):
     def result(self, argv, message, code=1, **kwargs):
-        return dc.CommandResult(argv, code, stderr=message, **kwargs)
+        return models.CommandResult(argv, code, stderr=message, **kwargs)
 
     def fallback(self, argv, message, code=1, **kwargs):
-        return helpers.readonly_diagnostic_fallback(argv, self.result(argv, message, code, **kwargs))
+        return command_contracts.readonly_diagnostic_fallback(argv, self.result(argv, message, code, **kwargs))
 
     def test_specific_rejected_display_flag_only_is_removed(self):
         argv = ["nvme", "id-ctrl", "/dev/nvme999", "-H"]

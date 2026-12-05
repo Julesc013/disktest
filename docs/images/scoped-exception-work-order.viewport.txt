@@ -1,35 +1,34 @@
-  Type:      HDD / ATA / SATA | 7200 rpm
-  Capacity:  2 GiB (2,147,484,160 bytes)
-  Sectors:   512 logical / 4096 physical bytes
-  Firmware:  SIM1
-  In use:    No mounts/holders; rechecked before work
-  Self-tests: supported
-  Health:    device reports passed
   Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
   uncorrectable: 0 | Interface CRC errors: 0
 Security/encryption configuration: unreported; no unlock, key change or erase is
 performed
 Check model and serial against the physical drive.
-Does this model and serial match your drive [Yes / No (Enter)]: yes
+Yes [y] | No [n]
+Does this model and serial match your drive [No]: yes
+
 Use the carrier/label brand; Enter keeps the detected value.
 Brand/OEM on the physical label [SIMVENDOR]: 
-Save a log file [Yes / No (Enter)]: no
-File logging off; no saved recovery. Save the terminal buffer if needed.
+
 
 Procedure for this drive
 ------------------------
   Procedure: HDD procedure - limited coverage
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-INACTIVE-MEMBER
+  Existing layout: signatures: linux_raid_member; contents have not been
+                   inspected
 No host data writes are planned.
   Preserve:  Sector format, PI and security/encryption configuration
 Review: Existing storage-member metadata may belong to retained data or an
 offline array; preserve it unless its destruction is explicitly authorized
-1. Initial identity and health evidence *
-2. Short internal self-test *
-3. One full logical read
-4. Extended self-test if no full host pass completes
-5. Final health, coverage and conclusion *
-* Required evidence. Listed steps are planned, not yet verified.
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+3. Optional: One full logical read
+4. Conditional: Extended self-test if no full host pass completes
+    Only if no complete host pass was recorded; missing host checks remain
+    required.
+5. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
 Required steps not available: Temporary GPT and scratch partition; Front sample
 write and comparison; Temporary ext4 creation and read-only check; Required
 temporary metadata cleanup; One full zero write with persistence.
@@ -47,4 +46,5 @@ Work-order check
   System:    This bench is allowed; SAN parts use their specified system.
   Coverage:  All QO tests included; unavailable/skipped checks remain
              outstanding.
-Are all these work-order checks complete [Yes / No (Enter)]: 
+Yes [y] | No [n]
+Are all these work-order checks complete [No]: 

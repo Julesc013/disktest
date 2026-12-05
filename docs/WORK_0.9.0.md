@@ -1,0 +1,205 @@
+# DiskTest 0.9.0 development and crash-recovery checkpoint
+
+Updated 6 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
+
+## Current checkpoint — RC 4 published; postpublication fix is on `dev`
+
+RC 4 was published as an immutable prerelease from commit `ab611498f3c0c3a3e660eca3ac373bc44a391170` (tree `e12c6ea34178b0be5bbcc413da8ce5cbb8d5854d`). The exact-source software matrix passed on Python 3.8.18, 3.12.16 and 3.15.2; all seven named Linux userspace lanes passed. The source decomposition, typed findings/results, canonical request and logging contracts, target-selection holds, indexed evidence, shared material parameter projection, delivery formats and requirement map are in the candidate. RC 3 remains the immutable performance/comparison baseline. See the [RC4 residual audit and plan](0.9.0/rc4/REPORT-AND-PLAN.md), [publication verification](0.9.0/rc4/PUBLICATION-VERIFICATION.md), [RC4 operator notes](RELEASE_0.9.0-rc.4.md), and [current qualification status](0.9.0/QUALIFICATION-STATUS.md).
+
+The public RC4 `VALIDATION.json` records 1,871 methods per actual interpreter with zero failures/errors/skips, 43 synthetic CLI scenarios, 4,833 package checks per interpreter, 61 native regular-file checks, the paired RC3 performance gate and seven Linux userspaces. All six checksum-listed public assets passed `sha256sum -c SHA256SUMS`; the source archive's extracted-package verifier passed 4,829 local checks.
+
+RC4 is **not** stable 0.9.0; GitHub latest stable remains v0.8.5. Postpublication code review found duplicated command-start and completion presentation in verbose/debug output. The correction is in local source commit `9e76123740c31b073ab707c156e7e2000402b1c5` and mirrored on GitHub `dev` at `6e165a40fce00bacbceb692f8640660899826933` with identical source tree `645cb687113b05928d6e371f8e4c9e64d5673303`; it keeps exact argument/status data in one structured lifecycle event and renders one human projection. The exact patched source passed 1,874 local methods with 13 fio-dependent skips and a byte-stability check; full candidate matrix, new version/build, package receipts and refreshed gallery are still required. The detailed [postpublication report](0.9.0/rc4/PUBLICATION-VERIFICATION.md) and [suite receipt](0.9.0/receipts/dev-command-lifecycle-followup.json) identify its scope. RC4 remains immutable.
+
+The remaining release gates include the authorized workshop evidence: named expendable drives and controllers/firmware, actual physical outcomes and unassisted operator tasks; booted SystemRescue and security-policy qualification also remain outside the userspace tests. After G5, qualify a distinct stable source. The 1.0 verbose-default rule is implemented, but no 1.0 package has been released or qualified. Windows, macOS, BSD and other Unix ports remain 2.0 investigations.
+
+The exact code correction is in local commit `9e76123740c31b073ab707c156e7e2000402b1c5` and mirrored GitHub commit `6e165a40fce00bacbceb692f8640660899826933` (identical source tree `645cb687113b05928d6e371f8e4c9e64d5673303`). This checkpoint and the publication report are a documentation-only follow-up after that commit. The public RC4 tag and assets remain unchanged. A future candidate must have its own immutable version and full qualification.
+
+## RC 3 release checkpoint — 5 December 2026
+
+**DiskTest 0.9.0 RC 3 is published and independently verified.** The release branch and tag identify `d1015f08dddd9c60c0c54335c12881382d926b56`. All seven public downloads matched their expected digests. A fresh exact-source build reproduced every distribution format. The latest stable release is **v0.8.5**. The remaining qualification concerns physical benches, booted rescue media and unassisted operators. [Publication report](0.9.0/RC3-PUBLICATION-VERIFICATION.md) · [Independent verification receipt](0.9.0/rc3/receipts/publication-verification.json)
+
+For recovery, inspect the dev and candidate heads, Actions jobs, the release tag and the release’s public assets. Never infer publication from a branch, tag or draft alone. [RC 3 release evidence](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.3) · [Implemented scope and residuals](0.9.0/rc3/IMPLEMENTATION-WORK.md) · [Operator changes](RELEASE_0.9.0-rc.3.md)
+
+## Archived RC3 amendment 02 — 5 December 2026
+
+The latest direction changes the earlier follow-up: Linux-only through 0.9/1.0;
+non-Linux ports become 2.0 investigation; log selection is
+none/concise/normal/verbose/debug and defaults on (debug 0.9, verbose 1.0);
+Python 3.8 is preferred when safe/practical; source/portable/user/system use and
+target-selection warnings need deeper design. Read the
+[active amendment](0.9.0/rc3/amendment-02/README.md),
+[integrated report](0.9.0/rc3/amendment-02/AMENDMENT.md),
+[implementation plan](0.9.0/rc3/amendment-02/PLAN.md) and
+[fresh-chat handoff](0.9.0/rc3/amendment-02/HANDOFF.md). Investigation/design and
+the active plan are complete; this turn contains documentation/dev commits,
+not runtime implementation. Starting dev/remote is
+`0cefc93d0e34281c8881c023d78790d67ad118c3`; runtime remains published RC2.
+The charter remote commit is `6a8a1cd643805cb75c0aa1ecd2d7ef0b472e1fa7`;
+audits are `3e401c8bd3ad58f553a5157b52be169345047d2d`, and report/plan integration
+is `b70f99d92dfe321ad0dbf7d2f57319f337b6e7a6`. The final validation checkpoint
+follows it. Inspect the actual remote ref and
+[documentation receipt](0.9.0/rc3/amendment-02/VALIDATION.json) when resuming.
+The next development action is **A-WP-00/A-WP-01**: integrated contracts and
+small protected-journal/privileged-entry proofs, plus reproduced-defect repairs
+with independent regressions. No new runtime/distro/hardware pass or release is
+claimed. Do not resume the old Windows/opt-in-log programme.
+
+## Completed RC3 first follow-up — 5 December 2026
+
+Historical direction for this completed first follow-up authorized necessary breaking changes and requested a second report
+and plan covering a four-mode output proposal, complete independent human/machine
+logs, CLI/interface redesign, other Linux distributions, mandatory Windows 10
+support as a target, desirable Windows 7, Intel macOS and BSD feasibility. Read
+[the follow-up entry point](0.9.0/rc3/followup/README.md),
+[decisions](0.9.0/rc3/followup/DECISIONS.md),
+[historical plan](0.9.0/rc3/followup/PLAN.md) and
+[historical handoff](0.9.0/rc3/followup/HANDOFF.md). Report/design/plan and independent
+documentation/source checks are complete; the
+[receipt](0.9.0/rc3/followup/VALIDATION.json) records their exact scope/hashes.
+The known report-integration remote commit is
+`e254676b0b76d236ef9315340a68b646c4cafe79`; this final checkpoint follows it.
+Inspect actual local/remote HEAD and status when resuming.
+No runtime port or refactor has begun. The follow-up supersedes old output names,
+retention/build assumptions and ordering, while original measured evidence stays
+unchanged. Its former next action was F00/F01; the active amendment above now
+starts A-WP-00/A-WP-01 and supersedes the conflicting product scope.
+
+## Completed first RC3 architecture review — 5 December 2026
+
+The owner requested a comprehensive review and RC3 design/implementation plan
+covering data definitions, reuse, decomposition, exceptions/callbacks, state,
+compatibility, performance, debug visibility, testing and hardening. The audited
+baseline is dev `510379f6a7bea72c06e3ef858600e8952b6e4f15`, whose runtime is the
+published RC2 source. Follow [the RC3 review package](0.9.0/rc3/README.md) and
+[its recovery checkpoint](0.9.0/rc3/WORK.md) for current review ownership,
+evidence and the next concrete action. The review package now contains the full
+report, 22-item findings register, nine architecture decisions, fourteen work
+packages and explicit validation gates, with reproduced synthetic measurements.
+RC3 runtime changes are proposed, not implemented; the runtime remains RC2.
+Independent final documentation/source/receipt validation passed after two
+specific citation/dispatch-contract corrections. The next implementation action
+was RC3-WP-01; amendment 02 now starts A-WP-00/A-WP-01. The RC2 publication record below
+remains the immutable delivered baseline.
+
+## Current RC2 publication checkpoint — 4 December 2026
+
+**DiskTest 0.9.0 RC 2 is published and independently verified.** The requested short prompts, complete nonduplicated choices, related output fixes, current guides and full regenerated captures are delivered. The immutable tag `v0.9.0-rc.2` and candidate branch identify commit `78ca6ece36e40464babc7e9bd76958fb7a380866`; runtime SHA-256 is `13d0681c807627d29d5c6b451ff1ba04b4b43f02c069164e7301db27922b4feb`. All three actual Python 3.8/3.12/3.15 CI jobs passed, and fresh public downloads matched an independent build. The release includes 27 detailed preparation commits; a subsequent documentation checkpoint records publication verification.
+
+Read [RC2-WORK.md](0.9.0/RC2-WORK.md) and [RC2 publication verification](0.9.0/RC2-PUBLICATION-VERIFICATION.md) first. This supersedes the RC1-only source and next action below. Stable 0.8.5, RC1 and the companion assets remain unchanged. The requested RC2 work is complete; G5 physical-device/controller and unassisted-operator qualification remain open before distinct stable 0.9.0 promotion. Preserve the RC2 tag/assets; later runtime changes require a new candidate and fresh evidence.
+
+## RC1 publication checkpoint
+
+- Stage: **0.9.0-rc.1 is published and its public downloads are independently verified**. The candidate workflow completed successfully at 17:49:43 AEDT on 4 December 2026. The independent Adaptive LSBLK distribution was published at 17:43:57 AEDT. See the [publication verification report](0.9.0/PUBLICATION-VERIFICATION.md) and [machine-readable receipt](0.9.0/receipts/publication-verification.json).
+- Published source: both products use commit `257e718aa019cae839d88c14adf098da449c8e70`, tree `ca0db26deec018fd2236ea23132e4496171a7b1a`. The original documentation/plan commit is `dc0117619f7166b33929b17ec4bb6906f1b13c5a`; the published candidate contains 55 commits after 0.8.5. New documentation-only recovery commits continue on `dev`; inspect actual remote refs before treating a local commit as durable.
+- Candidate runtime: **0.9.0-rc.1**, SHA-256 `ce840803ca88d1757f99c7f19de1782fc64bf2d0396de3d81032a0d0a5d61d42`. The [published ZIP](https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.1/DiskTest-0.9.0-rc.1-python.zip) has SHA-256 `ecdcf02fdf6260d3d593833d70988aa80c25083ff066c446942f3564bf4c6366`.
+- Baseline/stable: `main` and latest stable remain at 0.8.5, commit `bb5dda89f516231fb27edff3dd56f7c3e63a52c2`, runtime SHA-256 `61a7d7aa81a37c7b22acb08caec9528f7530038594e5dc3457b4ea46d7151109`. No stable 0.9.0 promotion has occurred.
+- Authority: the repository owner requested the initial plan commit on dev, full 0.9 implementation with frequent detailed commits, testing, polish, merge and release when the applicable specification gates pass. Routine steps within that scope do not need repeated confirmation. No physical target has been identified for this session.
+- Plan: [R3 master specification](0.9.0/planning/DiskTest-0.9.0-Master-Specification.md), [work packages](0.9.0/planning/R3-WORK-PACKAGES.md), [129 requirements](0.9.0/planning/requirements.csv), and [current requirement/evidence map](0.9.0/REQUIREMENT-STATUS.md).
+- Published verification: the [VALIDATION.json attachment](https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.1/VALIDATION.json) records 1,755 passing methods and 43 passing CLI scenarios on each actual CPython 3.8.18, 3.12.16 and 3.15.2 interpreter, with zero suite failures/errors/skips and unchanged inputs. It also records 61 native disposable-file checks and 3,821 extracted-package checks per interpreter. Public-download verification independently reproduced the exact ZIP and passed a fresh 3,821-check extracted-package run, verifying 674 payload files. The companion's separate receipt records 120/120 methods and exact original ZIP/30-member preservation. Historical local and failed receipts retain their original source and scope.
+- Release routes: `release/disktest-0.9.0-rc.1` / `v0.9.0-rc.1` and `release/adaptive-lsblk-2.0.0` / `adaptive-lsblk-v2.0.0` retain the published source. Both publishers used `make_latest=false`; the latest-release endpoint was checked after publication. Do not update these tags/assets to fold in later documentation.
+- Next action: **G5 named physical-media/controller and unassisted operator qualification** using the published candidate and retained procedure. Record actual observations, resolve demonstrated defects on dev, and only then prepare and validate a distinct stable 0.9.0 source for the main publication route. Software implementation, candidate CI, packaging and public-asset verification are complete for this release; no synthetic result can close G5.
+
+## Recovery procedure
+
+1. Read AGENTS.md, CONTRIBUTING.md, this checkpoint and the applicable R3 work packages.
+2. Inspect git status, branch, HEAD, recent commits, remotes and current remote refs. Preserve uncommitted or intervening work. Never reset to this historical baseline merely because it is recorded here.
+3. Compare the requirement status and named acceptance receipts with actual source hashes. Historical passes do not validate changed code.
+4. Inspect outstanding worktrees and commits before duplicating work. Integrate reviewed commits in dependency order.
+5. Continue the next unfinished increment. Record its source, tests, failures/skips, exact gate state and next action in a new coherent commit.
+6. Before merge/publication, validate the exact committed candidate and resulting source, package contents and product routing. Missing physical/operator evidence remains explicit.
+
+A checkpoint cannot truthfully contain its own eventual commit SHA. Record its parent/current source identity and use Git history or an external receipt to bind the containing commit.
+
+## Work-package status
+
+"Publication-source checks passed" below refers to exact release commit `257e718` and the verified public validation attachments. Later documentation commits do not change that identity. Historical local runs remain in their original receipts; G5 is still separate.
+
+| Increment | Status | Evidence / next boundary |
+| --- | --- | --- |
+| R3-01 | regression corpus passed at publication source | Complete 1,755-method source-bound suite passed on all three interpreters; historical red receipts and positive/disqualifying witnesses remain preserved. |
+| R3-02 | implemented; publication-source checks passed | Mixed-cause admission and cause-specific closure retain original faults and reject uncertain effects. |
+| R3-03 | implemented; publication-source checks passed | Explicit fio thread jobs, finite process admission, measured submission pause and native custody passed with the actual native-tool prerequisite. The published native-file harness passed 61 checks. |
+| R3-04 | implemented; publication-source checks passed | Typed guard IPC, exactly-one terminal accounting, worker-task custody, retained leader identity and exceptional terminal-finalization controls passed. |
+| R3-05 | implemented; publication-source checks passed | Captured command/target/time identity, immutable observations, truthful cache replay and recovery links passed. |
+| R3-06 | implemented; publication-source checks passed | Optional routes share Auto/Ask/Stop admission and bounded allowance, including the SCSI historical-counter negative control. |
+| R3-07 | implemented; publication-source checks passed | Strict owned-source completion, exact coverage, ordered persistence and finding closure passed after the exceptional-finalization and captured-fixture repairs. |
+| R3-08 | implemented and mapped; publication-source checks passed | Common procedure, policy, acceptance and effective settings are mapped in the live 129-row requirement register. |
+| R3-09 | implemented and scoped; publication-source checks passed | Exact command/adapter/tool contracts remain; every conditional extension has an explicit retained, disabled or measured disposition. |
+| R3-10 | implemented; publication-source checks passed | Bounded remedies and diagnostic rereads retain execution witnesses, admission, original faults and zero qualification credit. |
+| R3-11 | implemented; publication-source checks passed | Identity/custody/session controls and exact-current/0.8.5 settings migration passed; unsupported versions cannot restore authority or coverage. |
+| R3-12 | implemented; publication-source checks passed | Optional canonical report export, separate delivery failures and final assessment projection passed in the complete current suite. |
+| R3-13 | implemented; publication-source checks and gallery passed | Real keyboard/line and interrupt controls, terminal restoration and active-observer paths passed; the current gallery retains exact source/generator identities. |
+| R3-14 | implemented; publication-source checks and gallery passed | Exact command semantics, settings dependencies, target-session lifecycle, readable output and result-first presentation passed. |
+| R3-15 | implemented; publication-source checks passed | Launcher trust, pidfd custody, Bash/Zsh forwarding and interactive shell adoption passed. |
+| R3-16 | implemented; publication-source checks passed | Independent installation transactions, permission/path edit conflicts, rollback and external ownership controls passed. |
+| R3-17 | independently qualified and published | Companion qualification passed 120 methods at exact `257e718`; public archives independently rebuilt and all 30 original members/original ZIP verified byte-exact. |
+| R3-18 | publication-source software qualification passed | Full 1,755-method suite and 43 CLI scenarios on each actual 3.8/3.12/3.15 interpreter, 61 native-file checks, source-bound gallery, paired profile and 3,821 package checks per interpreter are retained in the published receipt. |
+| R3-19 | software mapping and final evidence recorded; G5 open | All 129 dispositions and historical receipts retained; final public attachments and independent checks bind completed software. Named hardware and unassisted operator work remains unperformed. |
+| R3-20 | candidate and companion published and independently verified | Public tags, source, archive bytes, checksums, receipts and latest-product routing agree. Main/stable promotion remains pending G5 and a separately validated stable source. |
+
+## Gates
+
+G0 intake and G1–G4 software gates are complete for published candidate `257e718`. The final attachment records actual CPython 3.8.18/3.12.16/3.15.2 execution, native disposable-file checks, current capture provenance, independent product qualification and extracted packages. The earlier 1,124-check source-tree verifier is still only a local preparation record; the final packages and the fresh downloaded package each passed 3,821 checks.
+
+**G5 is open and unperformed:** no authorized named hardware or unassisted operator qualification occurred. **Candidate G6 is complete:** both public products were independently downloaded, their archives reproduced from exact source, receipts and checksums validated, and tags/latest routing confirmed. The [publication report](0.9.0/PUBLICATION-VERIFICATION.md) records exact identities and scope. Stable 0.9.0 has not been merged or released. [Qualification status](0.9.0/QUALIFICATION-STATUS.md) records the remaining boundary; earlier checkpoints below retain their original dates, identities and failures.
+
+## Commit discipline
+
+Explain the concrete problem, behavior changed, relevant boundary, exact checks and known limitations. Keep ordinary prose in natural paragraphs. Preserve deliberate red regression checkpoints as explicitly unreleasable. Do not change test expectations to hide an uncorrected defect, remove a required gate or present mocks as physical evidence.
+
+## Integrated checkpoints
+
+The first source-bound mixed-fault regression commit was prepared from docs commit dc0117619f7166b33929b17ec4bb6906f1b13c5a. Its focused receipt is retained with the tests. It intentionally fails corrected-behavior expectations and must not be released. Production runtime hash remains the baseline hash. Local preparation commit fd54e4d3742421cc0d7f5423d1953824f5c86758 is integrated here with this root checkpoint.
+
+Isolated work streams: evidence/recovery, runtime/process control and UI. UI changes may develop independently, but broader UI/autonomy integration waits for G1. Root owns launcher/installer/publication and shared requirement progress. Preserve outstanding worktree commits before resuming or recreating work.
+
+The native/process/terminal-accounting R3-01 corpus is integrated from local preparation commit 5f437ad2ecaee3f9fc851ef94bac9d31b6c7af06: six methods failed with 11 assertions/subtests, zero errors/skips. Callback invocation is witnessed; production source remains unchanged. See RUNTIME-WORK.md for exact commands and limits. Previous remote checkpoint: 8edffc357c71aa3561c283407c90072c78691d88.
+
+Independent companion foundation: copied the original archive and all 30 members without modification; outer metadata explicitly distinguishes distribution 2.0.0 and runtime 2.0. Four integrity tests cover changed ZIP/member/version, missing/extra members and symlinks. Command: python3 -B -m unittest discover -s companions/tests -v (CPython 3.12.16). Current runtime gates remain red; no companion release was published.
+
+R3-02 integrated from 4b7f246000134c3d3710006f0834e531ba33828a. It preserves all material original causes, uses a shared compatibility guard, binds failed command/finding identity and closes only the supported cause after exact evidence. Source-bound focused validation: 102 passed, zero errors/skips; root separately ran tests/test_remedies_09.py after integration. Runtime SHA-256: 01b92609469b4f750cfe9b38e75f0bbedde54d8a6e4ba316fec3b550163c5888. Ask/budget/provenance and native worker/typed-stop changes remain unfinished. Previous remote checkpoint: be3d2a69e981232524bb470c879710b00592c098.
+
+R3-03 integrated from c39f104e24cfdad0638385b22bf302a72d8df0b9. All code-owned fio workloads now use an explicit validated thread job and require native capability evidence. Unsupported production process contracts are rejected before launch; synthetic subprocess test contracts are declared only in tests. Native pinned-descriptor O_DIRECT read/compare/sample verification and measured pause/resume were exercised. Runtime preparation reports 375 affected methods and 15 focused methods plus four capability subcases passed. New libaio-enabled native qualification is being completed separately. Combined runtime SHA-256: 44f765716d9ad48b463b4c862c734748a0378da6cb9ba54f3163d4f7111f305e. R3-04 remains red and G1 is still open. Previous remote checkpoint: 1ae06436b25030d3c694b65a8629aa1c4bb89ad6.
+
+Launcher foundation: twelve focused methods pass under Python 3.12.16, including actual detached closed-pipe child timeout/natural-completion, literal argv/stdin/status and elevated-provider refusal. A failed initial experiment revealed the optional proc children interface was absent; the implementation now uses kernel waitpid state for completion with bounded PPID observations for signals. This is a local process guarantee, not service/remote activity containment. Shell hooks, adoption and real cancellation input remain the next integration boundary.
+
+Canonical assessment interface integrated from 1a9019b9092fd74f1190b1d58806ad00ec7f3c11: immutable disposition and exit_code, one saved final assessment, explicit legacy fixture adapter. Friendly heading changes cannot alter an executed result. The source-bound preparation ran 33 assessment/runtime tests without failures/skips. This is an integration interface extraction; remaining R3-07 evidence validation is still open.
+
+R3-04 integrated from fedaf19844d8d1cb8a62e16121b7ba37081f9cf0. Typed target/observer causes survive local-I/O workers; exceptional output/cleanup paths retain terminal status, timing and causes after supported tasks settle. Thread-aware process observation and retained waitable leader identity prevent premature completion and PID reuse. Preparation: final 20 focused and 21 local-I/O methods passed; an obsolete older PTY expectation was corrected to assert the typed failure and attached result. The combined G1 run is next and no whole-suite green claim is made.
+
+Recovery controller foundation integrated from 4e12c9cedfef33fc5629500c044a52a11dddbd15. Auto/Ask/Stop and zero/exhausted allowance apply to both demonstrated fallback routes; reservations distinguish prelaunch refusal from attempted native work. Recovery decisions/debits are explicit outcome events. Thirty-one focused methods passed in preparation. Remaining discovery and other recovery routes are still being integrated, with no scope reclassification to evade the optional budget.
+
+Capture-finalization correction integrated from 1827b683118036e861d54ede8e60d6971284c5eb: actual native exit 7, bounded raw bytes and exactly one terminal record survive a final decoding exception. Observation identity integrated from 4dd857d5a5fe409e311233e053cd9bcbe62fd0ad. Native qualification/frozen reviewed delta integrated from 41e9e654c4ad5dbd37337815db470277bdfb624a. Root reran all 33 *_090.py methods with the selected real libaio fio build: passed, no errors/skips, 12.578 seconds. These exercise disposable files, not physical devices.
+
+First complete combined run at remote 0a8ab9d6a70782a44150c9038ddf9b0e849f4777: 1,581 methods, 1,578 passed / 3 failed, 9 failure entries, zero errors/skips, unchanged source/test/fixture inputs. The retained summary identifies every failed method and exact source hashes. Two failures expected a display status before the now-required provenance event; the third contained seven subcases omitting the reviewed fio --thread=1 delta. Specific corrections are now integrated; historical frozen fixture bytes remain unchanged. This old failing receipt is not relabelled green. G1 is held open for the subsequently found active-observer stop-propagation defect.
+
+G1 checkpoint at remote 46c221091dc1e89c891c93ffa68a98cf641ab37f: all named mixed-cause, closure, process custody, observer-control, typed-stop and terminal-accounting methods passed with actual libaio native controls. The complete source-bound run executed 1,619 methods: 1,618 passed / one failed, zero errors/skips, unchanged inputs, 129.041 seconds recorded end-to-end. The only failure is readable transcript density (301 lines versus the inherited less-than-300 limit); this remains a G3 issue, not a whole-suite green claim. Source SHA-256 98f06d4a17e7e2e068c8956b81b62863fb0d476c08a7f5c7e3868a7d00f9aded. See receipts/core-g1-summary.json. New core changes still require regression checks.
+
+Installer transaction/product commits are published. Twenty-two installer and seven optional companion tests pass, including exact frozen installed members/archive, independent uninstall/rollback and real Bash/Zsh literal noninteractive forwarding. Launcher review found lexical-symlink elevated trust and numeric PID signal races; fixes and actual interactive adoption/cancellation are assigned to the runtime stream. No hardware or operator qualification was performed.
+
+UI integration from 386b4d9/f82fea7/0b9a905/eeb15c9/70fd1e9/a58d8dd and all-route recovery from 6f321acc4a61bfb3ff408862f2f9384b8297091a is complete. The one overlapping Runner insertion was resolved by retaining both observation_control and choose_pause_action; neither control path was discarded. Root validation: all five actual native active-observer methods pass (5.769 seconds), all 40 UI methods pass (9.377 seconds), no errors/skips. Optional report export and strict completion provenance remain active separate increments. The complete final suite/CI/capture/package gates have not yet been rerun on this source.
+
+Candidate identity is now 0.9.0-rc.1, with release notes and explicit qualification status. Hardware/operator G5 has not been performed, so the intended deliverable after G1–G4 pass is a software prerelease retaining the stable latest release. The next integrated run (1,689 methods) retained 16 failing assertions/subtests and one error across ten methods, no skips, unchanged inputs; its interrupted SCSI cache regression is under correction and UI/fixture repairs are separately tested. Optional report export is integrated and all 16 report methods pass on an actual CPython 3.8.20 build (5.875 seconds); final source/matrix qualification remains pending.
+
+Integrated report export, explicit candidate/product publication, exact 0.8.5 profiling, compact readable output and launcher lexical-link/pidfd fixes. Actual Python 3.8.20 path in this workspace is review/runtime-python38/install/bin/python3.8; recorded interpreter hash ba84d383e752bbdd0bf6021e7f654a60d82730d84fd6b7d1209b6d7cf675d173. Runtime preparation reports 27 launcher +22 installer +9 actual PTY methods (each shell method uses Bash and Zsh) passed on both 3.8.20 and 3.12.16. Hook/adoption commit b86e32c01e62d13fd04cb17a949de1c4757ea726 is integrated. Permission-only rollback conflict handling is the next installer correction; strict completion/provenance and known-settings migration remain active core work.
+
+UI integration repair260258c is integrated: 198 focused methods passed in preparation, retaining exact default-No consent/signal boundaries and truthful read versus comparison facts. The earlier failed 1,689-method source-bound integration summary is preserved with all ten nonpassing methods; it is not a current candidate pass. Final source-bound captures, full matrix, CLI/native/profile/package receipts and publication remain pending.
+
+## Interrupted-session recovery, 4 December 2026
+
+The new integration checkout is `/workspace/scratch/5a88f8bffca5/disktest`. The previous worktrees remain intact under `/workspace/scratch/1bb0f35b12b0/`. Fresh remote inspection found dev at 36a5e2dbfc8b2ce83bfd8880b9635af77c365214. Its complete Git tree equals the previous local candidate-identity commit 0f4df38; the three subsequent unpublished commits were replayed onto that actual remote ancestry, preserving their changes. The outstanding installer correction 1567015 was integrated as 7f9641a. Root reran all 30 installer methods and nine interactive shell methods (each exercises Bash and Zsh) successfully under Python 3.12.16, with no skips.
+
+The evidence worktree's uncommitted strict-completion patch and red receipt were recovered rather than recreated. Its 508-method receipt reports 491 passed, nine failed and eight error methods with no skips. It is being repaired in that isolated worktree, including explicit supported-version migration. The four surviving capture-generator edits are being completed separately. Documentation audit is producing a live requirement-to-implementation/evidence map while preserving the original planning inventory.
+
+Git reads work directly; direct push lacks a configured Git credential in this environment. The authorized GitHub connector remains available for exact-tree commits with expected-head updates. Never treat a local commit as remotely durable until the remote ref and tree are verified. Existing helper receipts remain outside the repository, and the old worktrees are not reset or deleted.
+
+
+The completed strict-core repair from 5b933d4 was integrated at 034c1ca. Both actual Python 3.8.20 and 3.12.16 ran 558 focused methods successfully at the preparation source. The first combined root run then executed 1,753 methods at runtime SHA-256 7f7218c163b38cc2e4ea0304969c7e34a566a2b1e47d025387917662458ceaf3: 1,718 passed, five failed, 17 error methods and 13 skips, unchanged inputs. See INTEGRATION-WORK.md and its exact-manifest failed receipt. The principal runtime regression is exceptional terminal annotation before capture; its isolated repair is undergoing actual native checks. Remaining fixture updates preserve their original behavioral assertions. Historical text assessments now explicitly use a pure, nonexecuting fixture and cannot supply live completion authority.
+
+The final native test environment must set `DISKTEST_NATIVE_TOOL_ROOT=/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/native_aio_tools`; ordinary PATH is deliberately ignored by native test discovery's trusted tool lookup. Missing native tools in the first run explain its skips and do not qualify those cases. The real Python 3.8 executable is `/workspace/scratch/1bb0f35b12b0/review/runtime-python38/install/bin/python3.8`. CI separately installs its native prerequisites and runs 3.8/3.12/3.15.
+
+Capture tooling now covers real keyboard and line modes, narrow root/nested questions, 60/80/100-column 24-row review frames, light/no-colour modes and immutable baseline controls. The Ctrl+C witness uses actual PTY line-discipline delivery and atomic signal waiting under default/ignored/blocked inherited states. The final 65-session gallery must be regenerated from the final integrated runtime; preparation images are not copied into final qualification.
+
+## Post-publication recovery, 4 December 2026
+
+A further recovery checked remote `dev` at `257e718` and found that the candidate and companion workflows had completed after the prior transcript stopped. Both products were already published, so no release was repeated. The new checkout is `/workspace/scratch/c636b71a5387/disktest`; earlier worktrees remain preserved. The public downloads passed exact-source independent rebuild/receipt checks, and the downloaded DiskTest package passed fresh synthetic verification. The current gallery guide was corrected to match its already-published 0.9 captures; runtime, generators, images, tags and release assets were unchanged. The persistent entry points are this checkpoint and the committed publication receipts, not any transient workspace path.

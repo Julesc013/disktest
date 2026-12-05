@@ -13,9 +13,18 @@ import sys
 import tempfile
 import time
 import unittest
+from runner_fixtures import fixture_runner
 from unittest import mock
 
-from test_foundation import dc
+import threading
+import runtime_fixture
+from disktest_core import constants
+from disktest_core import control_state
+from disktest_core import journal as journal_store
+from disktest_core import process_supervision
+from disktest_core import runtime_errors
+from disktest_core import terminal_ui
+
 
 
 def allowed_directory(_fd, status):
@@ -27,20 +36,20 @@ class LocalIOSupervision071(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix='disktest-io071-')
         self.root = Path(self.temp.name)
         self.notices = []
-        self.pause = dc.LOCAL_IO_PAUSE_REQUESTED
-        dc.LOCAL_IO_PAUSE_REQUESTED = False
+        self.pause = control_state.CONTROL_MAILBOX
+        control_state.CONTROL_MAILBOX = control_state.ControlMailbox()
         self.handlers = {sig: signal.getsignal(sig) for sig in
                          (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
 
     def tearDown(self):
         self.assertEqual(self.handlers, {sig: signal.getsignal(sig) for sig in self.handlers})
-        dc.LOCAL_IO_PAUSE_REQUESTED = self.pause
+        control_state.CONTROL_MAILBOX = self.pause
         self.temp.cleanup()
 
     def run_io(self, callback, **kwargs):
         options = dict(timeout=2.0, heartbeat=0.05, notice=self.notices.append)
         options.update(kwargs)
-        return dc.supervised_io('Disposable observation', callback, **options)
+        return process_supervision.supervised_io('Disposable observation', callback, **options)
 
     def assert_gone(self, pid):
         with self.assertRaises(ProcessLookupError):
@@ -71,28 +80,28 @@ class LocalIOSupervision071(unittest.TestCase):
 
     def test_nonserializable_and_nonfinite_values_cannot_be_results(self):
         for value in (float('nan'), float('inf'), set([1])):
-            with self.subTest(value=value), self.assertRaises(dc.CheckError):
+            with self.subTest(value=value), self.assertRaises(runtime_errors.CheckError):
                 self.run_io(lambda: value)
 
     def test_oversized_result_is_rejected_without_descriptor_leak(self):
         before = len(list(Path('/proc/self/fd').iterdir()))
-        with self.assertRaisesRegex(dc.CheckError, 'bounded message'):
-            self.run_io(lambda: 'x' * (3 * dc.MIB))
+        with self.assertRaisesRegex(runtime_errors.CheckError, 'bounded message'):
+            self.run_io(lambda: 'x' * (3 * constants.MIB))
         self.assertEqual(before, len(list(Path('/proc/self/fd').iterdir())))
 
     def test_uncaught_exit_never_becomes_a_successful_observation(self):
         for status in (0, 17):
-            with self.subTest(status=status), self.assertRaises(dc.CheckError):
+            with self.subTest(status=status), self.assertRaises(runtime_errors.CheckError):
                 self.run_io(lambda: os._exit(status))
 
     def test_systemexit_is_reported_without_exiting_controller(self):
         def fail():
             raise SystemExit('fixture failed')
-        with self.assertRaisesRegex(dc.CheckError, 'fixture failed'):
+        with self.assertRaisesRegex(runtime_errors.CheckError, 'fixture failed'):
             self.run_io(fail)
 
     def test_operation_cancellation_keeps_its_control_flow_type(self):
-        for error_type in (dc.Cancelled, dc.SessionStopped):
+        for error_type in (runtime_errors.Cancelled, runtime_errors.SessionStopped):
             def cancel():
                 raise error_type('fixture operation was cancelled')
             with self.subTest(error=error_type), self.assertRaisesRegex(error_type, 'operation was cancelled') as caught:
@@ -118,7 +127,7 @@ class LocalIOSupervision071(unittest.TestCase):
 
     def test_wrong_descriptor_count_and_invalid_descriptors_fail_closed(self):
         for values in ((), (-1,), (True,), (1234567,), (1, 2)):
-            with self.subTest(values=values), self.assertRaises((dc.CheckError, OSError)):
+            with self.subTest(values=values), self.assertRaises((runtime_errors.CheckError, OSError)):
                 self.run_io(lambda: ({'ok': True}, values), descriptor_count=1)
 
     def test_explicit_inheritance_and_closing_unrelated_descriptors(self):
@@ -151,7 +160,7 @@ class LocalIOSupervision071(unittest.TestCase):
             marker.write_text(str(os.getpid()))
             return {}, (os.open(str(fifo), os.O_RDONLY),)
         started = time.monotonic()
-        with self.assertRaisesRegex(dc.CheckError, 'no result/completion'):
+        with self.assertRaisesRegex(runtime_errors.CheckError, 'no result/completion'):
             self.run_io(blocked, timeout=0.18, heartbeat=0.03, descriptor_count=1)
         self.assertLess(time.monotonic() - started, 3)
         self.assert_gone(int(marker.read_text()))
@@ -164,7 +173,7 @@ class LocalIOSupervision071(unittest.TestCase):
             marker.write_text(str(os.getpid()))
             time.sleep(15)
         started = time.monotonic()
-        with self.assertRaisesRegex(dc.CheckError, 'exceeded'):
+        with self.assertRaisesRegex(runtime_errors.CheckError, 'exceeded'):
             self.run_io(blocked, timeout=0.12, heartbeat=0.08)
         self.assertLess(time.monotonic() - started, 4)
         self.assert_gone(int(marker.read_text()))
@@ -179,8 +188,8 @@ class LocalIOSupervision071(unittest.TestCase):
                 os.kill(parent, signum)
                 time.sleep(3)
                 return 'must not be accepted'
-            with self.subTest(signum=signum), mock.patch.object(dc.sys.stdin, 'isatty', return_value=False):
-                with self.assertRaisesRegex(dc.SessionStopped, signal.Signals(signum).name):
+            with self.subTest(signum=signum), mock.patch.object(sys.stdin, 'isatty', return_value=False):
+                with self.assertRaisesRegex(runtime_errors.SessionStopped, signal.Signals(signum).name):
                     self.run_io(signal_parent)
             self.assert_gone(int(marker.read_text()))
 
@@ -190,10 +199,10 @@ class LocalIOSupervision071(unittest.TestCase):
             os.kill(parent, signal.SIGINT)
             time.sleep(0.08)
             return {'completed': True}
-        with mock.patch.object(dc.sys.stdin, 'isatty', return_value=True):
+        with mock.patch.object(sys.stdin, 'isatty', return_value=True):
             result = self.run_io(signal_parent)
         self.assertEqual(result, {'completed': True})
-        self.assertTrue(dc.LOCAL_IO_PAUSE_REQUESTED)
+        self.assertTrue(control_state.CONTROL_MAILBOX.pause_pending)
         self.assertTrue(any('pause requested' in line for line in self.notices))
 
     def test_broken_notice_callback_still_reaps_blocked_worker(self):
@@ -224,7 +233,7 @@ class LocalIOSupervision071(unittest.TestCase):
             return {'descendant': pid}
         result = self.run_io(observed)
         self.assertTrue(marker.exists())
-        self.assertEqual(dc.owned_group_states(result['descendant']), [])
+        self.assertEqual(process_supervision.owned_group_states(result['descendant']), [])
 
     def test_no_result_accepted_while_owned_descendant_remains_active(self):
         marker = self.root / 'group'
@@ -237,32 +246,35 @@ class LocalIOSupervision071(unittest.TestCase):
                 os._exit(0)
             marker.write_text(str(group))
             return 'leader finished but child continues'
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             self.run_io(observed, timeout=0.15)
-        self.assertEqual(dc.owned_group_states(int(marker.read_text())), [])
+        self.assertEqual(process_supervision.owned_group_states(int(marker.read_text())), [])
 
     def test_invalid_contracts_rejected_before_fork(self):
         cases = [dict(timeout=0), dict(timeout=float('nan')), dict(timeout=True),
                  dict(heartbeat=0), dict(descriptor_count=True), dict(descriptor_count=9),
                  dict(pass_fds=(0, 'bad')), dict(pass_fds=(-1,))]
         for options in cases:
-            with self.subTest(options=options), mock.patch.object(dc.os, 'fork') as forked:
-                with self.assertRaises(dc.CheckError):
+            with self.subTest(options=options), mock.patch.object(os, 'fork') as forked:
+                with self.assertRaises(runtime_errors.CheckError):
                     self.run_io(lambda: 'unused', **options)
                 forked.assert_not_called()
 
     def test_multithreaded_fork_is_refused_before_launch(self):
-        with mock.patch.object(dc.threading, 'active_count', return_value=2), mock.patch.object(dc.os, 'fork') as forked:
-            with self.assertRaisesRegex(dc.CheckError, 'single-threaded'):
+        with mock.patch.object(threading, 'active_count', return_value=2), mock.patch.object(os, 'fork') as forked:
+            with self.assertRaisesRegex(runtime_errors.CheckError, 'single-threaded'):
                 self.run_io(lambda: 'unused')
             forked.assert_not_called()
 
     def test_runner_observation_preserves_active_native_record(self):
-        runner = dc.Runner(dc.UI('never', io.StringIO()))
+        runner = fixture_runner(terminal_ui.UI('never', io.StringIO()))
         token = object()
         runner.active = token
+        # This synthetic active record has no process. Production run() binds
+        # its real control callback before allowing an active observation.
+        runner._active_observer_control = lambda event: None
         runner.state = 'running'
-        with self.assertRaisesRegex(dc.CheckError, 'Nested local I/O'):
+        with self.assertRaisesRegex(runtime_errors.CheckError, 'Nested local I/O'):
             runner.local_io('not an observation', lambda: 1)
         self.assertEqual(runner.local_io('Read-only observation', lambda: 7, allow_active=True), 7)
         self.assertIs(runner.active, token)
@@ -272,8 +284,7 @@ class LocalIOSupervision071(unittest.TestCase):
         lock_path, marker = self.root / 'ownership', self.root / 'worker-pid'
         code = '\n'.join([
             'import importlib.util,sys,os,fcntl,time,pathlib',
-            'spec=importlib.util.spec_from_file_location("helper_fixture",%r)' % dc.__file__,
-            'd=importlib.util.module_from_spec(spec);sys.modules[spec.name]=d;spec.loader.exec_module(d)',
+            'sys.path.insert(0,%r);sys.path.insert(0,%r);import runtime_fixture as d' % (str(Path(runtime_fixture.__file__).resolve().parents[1]),str(Path(runtime_fixture.__file__).resolve().parent)),
             'fd=os.open(%r,os.O_RDWR|os.O_CREAT,0o600)' % str(lock_path),
             'fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)',
             'def callback():',
@@ -301,9 +312,9 @@ class LocalIOSupervision071(unittest.TestCase):
                 fcntl.flock(competitor, fcntl.LOCK_EX | fcntl.LOCK_NB)
             os.kill(child, signal.SIGTERM)
             deadline = time.monotonic() + 3
-            while dc.owned_group_states(child) and time.monotonic() < deadline:
+            while process_supervision.owned_group_states(child) and time.monotonic() < deadline:
                 time.sleep(0.01)
-            self.assertEqual(dc.owned_group_states(child), [])
+            self.assertEqual(process_supervision.owned_group_states(child), [])
             fcntl.flock(competitor, fcntl.LOCK_EX | fcntl.LOCK_NB)
         finally:
             if child:
@@ -322,20 +333,20 @@ class SecureLogOpen071(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix='disktest-logopen071-')
         self.root = Path(self.temp.name)
-        self.log = dc.EvidenceLog()
+        self.log = journal_store.EvidenceLog()
         self.log.io_timeout = 0.2
         self.log.io_heartbeat = 0.03
         self.notices = []
         self.log._io_notice = self.notices.append
 
     def tearDown(self):
-        with contextlib.suppress(dc.CheckError, OSError):
+        with contextlib.suppress(runtime_errors.CheckError, OSError):
             self.log.close()
         self.temp.cleanup()
 
     def test_guard_refusal_creates_nothing_and_allows_new_destination(self):
         forbidden = self.root / 'forbidden.txt'
-        with self.assertRaisesRegex(dc.CheckError, 'No log file was created'):
+        with self.assertRaisesRegex(runtime_errors.CheckError, 'No log file was created'):
             self.log.open(forbidden, lambda _fd, _status: False)
         self.assertFalse(forbidden.exists())
         self.assertFalse(self.log.failed)
@@ -361,8 +372,8 @@ class SecureLogOpen071(unittest.TestCase):
                 os.kill(os.getpid(), signal.SIGTERM)
             return pid
         handlers = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
-        with mock.patch.object(dc.os, 'fork', interrupt_after_fork):
-            with self.assertRaisesRegex(dc.SessionStopped, 'SIGTERM'):
+        with mock.patch.object(os, 'fork', interrupt_after_fork):
+            with self.assertRaisesRegex(runtime_errors.SessionStopped, 'SIGTERM'):
                 self.log._start_worker()
         self.assertEqual(handlers, {sig: signal.getsignal(sig) for sig in handlers})
         self.assertEqual(len(children), 1)
@@ -378,7 +389,7 @@ class SecureLogOpen071(unittest.TestCase):
             marker.write_text(str(os.getpid()))
             time.sleep(10)
             return True
-        with self.assertRaisesRegex(dc.CheckError, 'exceeded'):
+        with self.assertRaisesRegex(runtime_errors.CheckError, 'exceeded'):
             self.log.open(destination, guard)
         self.assertFalse(destination.exists())
         self.assertFalse(self.log.active)
@@ -391,8 +402,8 @@ class SecureLogOpen071(unittest.TestCase):
         destination = self.root / 'partial.txt'
         def blocked_sync(_fd):
             time.sleep(10)
-        with mock.patch.object(dc.os, 'fsync', blocked_sync):
-            with self.assertRaisesRegex(dc.CheckError, 'exceeded'):
+        with mock.patch.object(os, 'fsync', blocked_sync):
+            with self.assertRaisesRegex(runtime_errors.CheckError, 'exceeded'):
                 self.log.open(destination, allowed_directory)
         self.assertTrue(destination.exists())
         self.assertTrue(self.log.failed)
@@ -402,10 +413,10 @@ class SecureLogOpen071(unittest.TestCase):
 
     def test_backing_validation_stall_blocks_further_logging(self):
         self.log.open(self.root / 'audit.txt', allowed_directory)
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             self.log.validate_location(lambda _fd, _status: time.sleep(10))
         self.assertTrue(self.log.failed)
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             self.log.write('must remain uncredited')
 
 
@@ -414,7 +425,7 @@ class TransferStall071(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix='disktest-stall071-')
         self.root = Path(self.temp.name)
         self.stream = io.StringIO()
-        self.runner = dc.Runner(dc.UI('never', self.stream), heartbeat=0.04)
+        self.runner = fixture_runner(terminal_ui.UI('never', self.stream), heartbeat=0.04)
         self.runner.stall_seconds = 0.16
         self.runner.cancel_grace = 0.04
         self.runner.kill_grace = 0.12
@@ -470,7 +481,7 @@ class TransferStall071(unittest.TestCase):
     def test_fio_without_periodic_status_has_no_invented_progress_watchdog(self):
         frame = {'jobs': [{'error': 0, 'read': {'io_bytes': 512}, 'write': {'io_bytes': 0}}]}
         worker = self.worker('fio', 'print(json.dumps(%r),flush=True)\ntime.sleep(.3)' % frame)
-        result = self.runner.run([worker, '--readonly', '--filename=/SYNTHETIC-ONLY', '--name=fixture', '--size=4096', '--rw=read',
+        result = self.runner.run([worker, '--readonly', '--thread=1', '--filename=/SYNTHETIC-ONLY', '--name=fixture', '--size=4096', '--rw=read',
                                   '--output-format=json'], timeout=2)
         self.assertFalse(result.stalled)
         self.assertEqual(result.returncode, 0)
@@ -486,7 +497,7 @@ class TransferStall071(unittest.TestCase):
     def test_fio_repeated_verified_json_progress_stalls(self):
         frame = {'jobs': [{'error': 0, 'read': {'io_bytes': 512}, 'write': {'io_bytes': 0}}]}
         worker = self.worker('fio', "for _ in range(100):\n print(json.dumps(%r),flush=True)\n time.sleep(.025)" % frame)
-        result = self.runner.run([worker, '--readonly', '--filename=/SYNTHETIC-ONLY', '--name=fixture', '--size=4096', '--numjobs=1', '--rw=read',
+        result = self.runner.run([worker, '--readonly', '--thread=1', '--filename=/SYNTHETIC-ONLY', '--name=fixture', '--size=4096', '--numjobs=1', '--rw=read',
                                   '--output-format=json', '--status-interval=1'], timeout=3)
         self.assertTrue(result.stalled)
         self.assertLess(result.elapsed, 3)

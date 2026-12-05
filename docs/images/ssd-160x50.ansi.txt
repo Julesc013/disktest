@@ -1,10 +1,25 @@
 
-[1;36mDISKTEST 0.8.5 | SIMULATION - no real device access[0m
-[2m---------------------------------------------------[0m
-[2m2026-12-04 11:03:21 AEDT[0m
+[1;36mDISKTEST 0.9.0-rc.4 | SIMULATION - no real device access[0m
+[2m--------------------------------------------------------[0m
+[2m2026-12-05 13:43:02 UTC[0m
 SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
-[1;36mDevice (for example sda or nvme0n1) [/dev/sdz]: [0m
-[2m[11:03:21] [0mChecking identity, sector format, health and whether the drive is in use...
+Activity files can include device serials and local paths. Concise/normal retain summaries;
+verbose/debug retain complete application events. Nothing is uploaded.
+[1mNone | Concise | Normal | Verbose | Debug[0m
+[1;36mLog level [None]: [0mnone
+
+[2mActivity logging: none; no automatic recovery companion. Save the terminal buffer if needed.[0m
+
+[1;36mSelect the physical drive[0m
+[2m-------------------------[0m
+This compact list is a snapshot. Match the physical label; the selected drive is checked again
+before approval.
+[1;36m   1  [0m/dev/sdz | 2 GiB             [1mSIMULATED WORKSHOP SSD | sata[0m
+      ID: SIM-SATA-SSD | SYNTHETIC; no physical device access
+[1mPath or row number | filter TEXT | list | refresh | Help [?] | Quit [q][0m
+[1;36mDevice [/dev/sdz]: [0m1
+
+[2m[13:43:02] [0mChecking identity, sector format, health and whether the drive is in use...
 
 [1;36mSelected drive[0m
 [2m--------------[0m
@@ -15,18 +30,20 @@ SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
 [1;36m  Capacity:  [0m[1m2 GiB (2,147,484,160 bytes)[0m
 [1;36m  Sectors:   [0m512 logical / 4096 physical bytes
 [1;36m  Firmware:  [0m[2mSIM1[0m
-[1;36m  In use:    [0m[2mNo mounts/holders; rechecked before work[0m
+[1;36m  In use:    [0m[2mNo active use observed; rechecked before work[0m
+[1;36m  Layout:    [0m[2mNo recognized signatures; this does not establish an empty or erased disk[0m
 [1;36m  Self-tests: [0msupported
 [1;36m  Health:    [0mdevice reports passed
 [2m  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline uncorrectable: 0 |
   Interface CRC errors: 0[0m
 [1mSecurity/encryption configuration: unreported; no unlock, key change or erase is performed[0m
 Check model and serial against the physical drive.
-[1mDoes this model and serial match your drive[0m[1;36m [Yes / No (Enter)]: [0myes
+[1mYes [y] | No [n][0m
+[1;36mDoes this model and serial match your drive [No]: [0myes
+
 Use the carrier/label brand; Enter keeps the detected value.
 [1;36mBrand/OEM on the physical label [SIMVENDOR]: [0m
-[1mSave a log file[0m[1;36m [Yes / No (Enter)]: [0mno
-[2mFile logging off; no saved recovery. Save the terminal buffer if needed.[0m
+
 
 [1;36mProcedure for this drive[0m
 [2m------------------------[0m
@@ -34,17 +51,19 @@ Use the carrier/label brand; Enter keeps the detected value.
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP SSD | serial SIM-SATA-SSD[0m
 [1;31mErases existing partitions and data on this drive.[0m
 [1;36m  Preserve:  [0m[2mSector format, PI and security/encryption configuration[0m
-1. Initial identity and health evidence *
-2. Short internal self-test *
-[1m3. Temporary GPT and scratch partition *[0m
-[1m4. Front sample write and comparison *[0m
-[1m5. Temporary ext4 creation and read-only check *[0m
-[1m6. Required temporary metadata cleanup *[0m
-[1m7. Tail sample write and comparison *[0m
-8. One full logical read *
-9. Extended self-test if no full host pass completes
-10. Final health, coverage and conclusion *
-[2m* Required evidence. Listed steps are planned, not yet verified.[0m
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+[1m3. * Required: Temporary GPT and scratch partition[0m
+[1m4. * Required: Front sample write and comparison[0m
+[1m5. * Required: Temporary ext4 creation and read-only check[0m
+[1m6. * Required: Required temporary metadata cleanup[0m
+[1m7. * Required: Tail sample write and comparison[0m
+8. * Required: One full logical read
+9. Conditional: Extended self-test if no full host pass completes
+[2m    Only if no complete host pass was recorded; missing host checks remain required.[0m
+10. * Required: Final health, coverage and conclusion
+[2m* Required evidence. Listed steps are planned, not yet verified. Conditional and optional steps do
+not replace missing requirements.[0m
 [1;36m  Coverage:  [0m[1mRequires verified samples + full read; not a full-capacity write.[0m
 [1;36m  Finish:    [0mNo recognized partition/filesystem signatures; verified tail sample remains
 [1;36m  Temperature: [0m[2moff; reported values are still recorded[0m
@@ -57,41 +76,57 @@ the exact command. A compiled async engine can still be unavailable on this kern
 [1;36m  Part:      [0mDrive/carrier and compatibility match the order.
 [1;36m  System:    [0mThis bench is allowed; SAN parts use their specified system.
 [1;36m  Coverage:  [0mAll QO tests included; unavailable/skipped checks remain outstanding.
-[1mAre all these work-order checks complete[0m[1;36m [Yes / No (Enter)]: [0myes
+[1mYes [y] | No [n][0m
+[1;36mAre all these work-order checks complete [No]: [0myes
+
 [2mWork order confirmed for this procedure.[0m
-[2mReview: settings / edit / commands / plan / investigate / back[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP SSD | SIM-SATA-SSD[0m
 [1;31mErases existing partitions and data on this drive.[0m
-[1mStart this procedure[0m[1;36m [Yes / No (Enter)]: [0msettings
+[1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q][0m
+[1;36mStart this procedure [No]: [0moptions
 
-[1;36mOptional test settings[0m
-[2m----------------------[0m
-[1;36mTEST COVERAGE[0m
-[1;36m   1  [0mSelf-tests                   [1mshort[0m
-[1;36m   2  [0mVerified sample size         [1m1 GiB[0m
-[1;36m   3  [0mTemporary partition          [1m1 GiB[0m
-[1;36m   4  [0mFull-read performance        [1mengine auto; depth auto[0m
+
+[1;36mOptions[0m
+[2m------------[0m
+[1;36m   1  [0mTest coverage                [1mtests, ranges and required work[0m
+[1;36m   2  [0mRun behaviour                [1mpauses, timing and investigation[0m
+[1;36m   3  [0mDisplay and recording        [1mscreen, input and optional evidence file[0m
+[1;36m   a  [0mAdvanced                     [1mindividual steps and parameters[0m
+[1;36m   0  [0m[1mBack to Review[0m
+[1;36mOption group [Back]: [0m1
+
+
+[1;36mOptions > Test coverage[0m
+[2m-----------------------[0m
+[1;36m   1  [0mSelf-tests                   [1mshort selected, long conditional[0m
+[1;36m   2  [0mVerified sample size         [1m1 GiB maximum per sample[0m
+[1;36m   3  [0mTemporary partition          [1m1 GiB maximum[0m
+[1;36m   4  [0mFull-read performance        [1mrequired read; engine auto; depth auto[0m
 [1;36m   5  [0mFinal SSD discard            [1moff[0m
-[1;36m   6  [0mIndividual steps             [1medit selections and parameters[0m
-[1;36mRUN CONTROLS[0m
-[1;36m   7  [0mPause after stages           [1moff[0m
-[1;36m   8  [0mTiming / deadlines           [1madjust waits and intervals[0m
-[1;36m   9  [0mAutomatic investigation      [1mauto[0m
-[1;36m  10  [0mTemperature safeguards       [1moff[0m
-[1;36mOUTPUT[0m
-[1;36m  11  [0mDisplay detail               [1mnormal[0m
-[1;36m  12  [0mLog detail                   [1mdebug; logging off[0m
-[1;36m  13  [0mProgress display             [1mauto[0m
+[1;36m   6  [0mIndividual steps             [1mselections and parameters[0m
+[1;36m   0  [0m[1mBack to Options[0m
+[1;36mSetting [Back]: [0m0
 
-[1;36m   0  [0mReturn to plan               [1mEnter[0m
-[1;36mSetting [0]: [0m
+
+[1;36mOptions[0m
+[2m------------[0m
+[1;36m   1  [0mTest coverage                [1mtests, ranges and required work[0m
+[1;36m   2  [0mRun behaviour                [1mpauses, timing and investigation[0m
+[1;36m   3  [0mDisplay and recording        [1mscreen, input and optional evidence file[0m
+[1;36m   a  [0mAdvanced                     [1mindividual steps and parameters[0m
+[1;36m   0  [0m[1mBack to Review[0m
+[1;36mOption group [Back]: [0m0
+
 [2mPlan unchanged. Type plan to display it again.[0m
-[2mReview: settings / edit / commands / plan / investigate / back[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP SSD | SIM-SATA-SSD[0m
 [1;31mErases existing partitions and data on this drive.[0m
-[1mStart this procedure[0m[1;36m [Yes / No (Enter)]: [0mno
-No or Enter returns to the pending decision; no work starts.
-[1mQuit this run?[0m[1;36m [Yes / No (Enter)]: [0myes
+[1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q][0m
+[1;36mStart this procedure [No]: [0mno
+
+No returns to the pending decision; no work starts.
+[1mYes [y] | No [n][0m
+[1;36mQuit this run? [No]: [0myes
+
 
 [1;33mResult[0m
 [2m------------[0m

@@ -1,0 +1,14 @@
+{
+  "scope": "Final v2.0 native metadata/capability check; not live hardware inventory",
+  "candidate_sha256": "7353784acbc85ce30788566a76e894ba18839371aa3825c3ba74110a260803ad",
+  "command": [
+    "python3",
+    "/workspace/scratch/99d4ef9b9805/lsblk-v2.0/lsblk-auto.py",
+    "--auto-check"
+  ],
+  "backend": "/workspace/scratch/99d4ef9b9805/lsblk-legacy-work/util-linux-2.27/lsblk",
+  "config": "/workspace/scratch/99d4ef9b9805/lsblk-v2.0/lsblk-auto.example.conf",
+  "returncode": 1,
+  "stdout": "System lsblk: /workspace/scratch/99d4ef9b9805/lsblk-legacy-work/util-linux-2.27/lsblk\nVersion: lsblk from util-linux 2.27\nConfig: /workspace/scratch/99d4ef9b9805/lsblk-v2.0/lsblk-auto.example.conf\nFields: 38 configured, 28 supported\nUnsupported: PTTYPE, FSVER, MOUNTPOINTS, FSUSE%, FSAVAIL, FSSIZE, FSUSED, PARTTYPENAME, ZONED, PTUUID\n",
+  "stderr": ""
+}

@@ -1,0 +1,400 @@
+{
+  "audited_base_commit": "510379f6a7bea72c06e3ef858600e8952b6e4f15",
+  "finished_utc": "2026-12-04T14:43:42+00:00",
+  "native_disk_commands_run": false,
+  "observations": {
+    "errors": 0,
+    "failures": 0,
+    "input_sha256": {
+      "disktest.py": "13d0681c807627d29d5c6b451ff1ba04b4b43f02c069164e7301db27922b4feb",
+      "docs/PHYSICAL_QUALIFICATION_TEMPLATE.json": "6c2752f6528d9e829b4f2c8d94cbbc9483e614ae6a6f1703217043f2b08cd505",
+      "install.py": "2ab80c57a0f798f826fda482a66fdff34d682c7034d4a3ef84a2e9daf055a67b",
+      "policy.example.json": "ec0f56f3ad9ae2636ac62852ffff51f11011b04c3d9ca48c5e30b071072934ec",
+      "preferences.example.json": "e882c0eb37f6559e5ed833cf301a4d2bc0fcede3ac267481b98ccb941ac30f6f",
+      "tests/fixtures/field_06/PROVENANCE.json": "8f0d64e9a6905cfa33f80a88fe4de200586c06200d368d090de17068e68d7933",
+      "tests/fixtures/field_06/README.md": "69de8634094c2f8c7cf025f4b7e14cbd0e2bae66ffda361e552653e9325e9152",
+      "tests/fixtures/field_06/ata_hdd_a_initial.json": "ea6bd1e8fc50a09dad918da2030b78f0459c57626a4f3b386bd1c461ce328af9",
+      "tests/fixtures/field_06/ata_hdd_a_latest.json": "49162f5d0340450fb02ecbd62dceacb58f83e710a7e436532e11fb46e3ea2f55",
+      "tests/fixtures/field_06/ata_hdd_b_initial.json": "e29bbeb7dae8170f1f4bb5d67d8925559c6a2a8ea9155f1516af5d67b517fabd",
+      "tests/fixtures/field_06/ata_hdd_b_latest.json": "901fe4f5edb8195aa2650ecd7943fbbdda293832de860e3615a7f240f2e94b22",
+      "tests/fixtures/field_06/ata_ssd_a_initial.json": "a2dd52953a6068ecca8c5c891f88ed0b264bc66efca12abc3ab1b7283213fb7f",
+      "tests/fixtures/field_06/ata_ssd_a_latest.json": "698bd4bab118bae2a72af68ac8a63b4d337902cda0ffe051bbfe1f030e7deb8a",
+      "tests/fixtures/field_06/ata_ssd_b_initial.json": "8e66f100ba9d1e30f949c5c7d3f6d392d5517903831cba152c3a22cad5180cab",
+      "tests/fixtures/field_06/ata_ssd_b_latest.json": "9195aaae28cd9722e50e919abaca719ad615e1eb92c54ec054dce2e6ba347ffc",
+      "tests/fixtures/field_06/blocked_scsi_excerpt.txt": "4c429802a1a503549cd5afb81247e5473965e2451797b12ab5fe522c4fc803a3",
+      "tests/fixtures/field_06/scsi_hdd_pi_initial.json": "3e193c927d2c07222251c804810eb6f76830f57cb447b78487764d1b8fceda07",
+      "tests/fixtures/field_06/scsi_hdd_pi_latest.json": "3d23e22c58f31c8ce033d0ed648cb0e817afde29734a217d8233e2fdeb8975e0",
+      "tests/fixtures/field_06/scsi_hdd_pi_requestsense.txt": "5800a5c037b160565829dff8b36a2289f77dfb55e38f1d69acbb9b9d0808e18d",
+      "tests/fixtures/field_08/DRIVE_CASES.json": "7ad77f16529a3b69e0612f578fcefdc4887a004b93b267db310076ef41dd72e6",
+      "tests/fixtures/field_08/FIELD_REPLAY.json": "5b620d42f90553c266eb225b128b3c9b675f6f3fed5a67bedec385c68098e28c",
+      "tests/fixtures/field_08/README.md": "87930dc04dd87ae494047d0b80a6e76f6e5e95c9a8d8f1fa02b97e8ad0d4493c",
+      "tests/fixtures/field_08/completed/FIELD08-005.terminal.txt": "17f796f79ba1d76dba3d39918378eb5db45ed819fc72498814df4b6180d2fbf6",
+      "tests/fixtures/field_08/completed/FIELD08-013.terminal.txt": "eba59896b1b6c4a04bf317794d5b19015de758a72285811921e49b06a30d50f0",
+      "tests/fixtures/field_08/completed/FIELD08-014.terminal.txt": "21be44e480c7fc8684f4d9a120c250805b6686e435cd9262fd1caf8556958788",
+      "tests/fixtures/field_08/completed/PROVENANCE.json": "6c3ec1ee9496778b25e172f15171a94be319738adf9b3549c1881c7a11cd0467",
+      "tests/fixtures/field_08/completed/README.md": "e88707b8563bc048e30871bf093d3da6ff61a793a1c6b6074c1f59bc86823e3d",
+      "tests/fixtures/field_084/scsi_optional_statistics.json": "b681e96bd1aef10c8ba131bc8dad5ab8c617b07cb1e3cef90e01488800ee6110",
+      "tests/fixtures/workload_0_2_0.json": "098ae8718d3f78b261584edd6ed35254df49e3e8b4559351adf7f223d19d6b30",
+      "tests/generate_discovery_examples.py": "3f1472eac301d68cf3c13f2f0c339385fd541d4a3e1ec5eea37e9e7c507e3f6d",
+      "tests/generate_mock_buffers.py": "d42f251d55c7791dc84edecb0523abf3b3c45d3196d6f7c3281d6aef20d88e53",
+      "tests/generate_previews_06.py": "e9061bfd79bfaf06ad1b2d4f6aceb2038d05d17aa3b3e438411e35e1df53d87b",
+      "tests/generate_previews_07.py": "f755ef4c5b0bec46df7902771b0112a722b018b085abf2e27d4333b7b10d6c98",
+      "tests/generate_previews_071.py": "6d481b4f37998dae7142354db983e158b9dc5925339e1c3620052d5a58e86dd5",
+      "tests/generate_previews_08.py": "26cf3ef2cd22a5c05ef8e71ece7f32c3ec2f6a929ce76f12b1cabf16343f0bac",
+      "tests/native_08/run_native_file_checks.py": "36355fff13149f3937f23f4c3b7a7b611ab0e575f5dfbb51e5ca3acacae8d53b",
+      "tests/run_suite_07.py": "e9167a29dd7fba154e2228e425af47be321cfbcba1c4ac82df20f8f1e69d73a5",
+      "tests/run_suite_071.py": "110b8d67ca5e4e9515068ab611de2919cf64663048089f3e13c8fbf130c83e2c",
+      "tests/run_suite_08.py": "5f2dfe48456eafbd9ad05af2cfa1784c4ef952cd308b69864106d0491b3a855f",
+      "tests/runner_fixtures.py": "5d30e13d4323f8cd5fe02bc2ca1c018c8a9967547ca781e54b8c1bb5884a9c5e",
+      "tests/test_active_observation_090.py": "5944069ec587b9e9eb36756659dd5c97f5126dd1a51591a0dedef5455af9ec71",
+      "tests/test_admission_08.py": "d7e90391324e201bc0108d6a1f144385f94a0d6ee2ede7b77da8af05077f8dfd",
+      "tests/test_admission_execution_08.py": "77b82affae049959837a83d11d22e150d208e9a3be7d3bb27bdb6494c86f7365",
+      "tests/test_adversarial_07.py": "afeafe7d15d71ca8200938bf062f2e977583ea4414f38953bec722d7d4a8bc9f",
+      "tests/test_assessment_09.py": "130272445329016d9bc0b2b96accf526bcc946f5852e3b561272f83071bd95dc",
+      "tests/test_capabilities_05.py": "9075124c48616419eb877676f009cd717114ea5f655d110589648109daddf963",
+      "tests/test_cli.py": "cb4c2287c40d9505136aae39dffaebd413bf2bbe19473ec06a7f3a3bf346dd84",
+      "tests/test_cli_logging_05.py": "615982d8155fc8fe069d699673adec3161b1f59e3c0359eebb2e57d56b0379e9",
+      "tests/test_command_plans.py": "bd288c288083ca30af52deb274da836099a8c3302715855a6275234d5744a4fc",
+      "tests/test_command_polish_081.py": "2e2a952744d94667590f811a1be740bbe099d41fcdb077afda36f3e90035c340",
+      "tests/test_completion_071.py": "299d1204b163150c0b02789f5711416430d437d330793bdd051e6e41122725fc",
+      "tests/test_completion_09.py": "32cbf56c3a79e139d5dc2ee48863d11032979e9cf355be5e54bc30bda1ea606f",
+      "tests/test_core_hardening.py": "7bd13876f9e306b1283a0972b51442fca9eb9efbbf4b3c2724f23d304f9fcf91",
+      "tests/test_current_publication_083.py": "d1c2d8f1423cc94075f64962c13cadd030bcbc7e50067717662ee083806c444b",
+      "tests/test_defaults_06.py": "86ce004911ca40d69ca8f40b2a44313aa9da1afc81aee0ca9e643cef802a0aca",
+      "tests/test_diagnostics_05.py": "8ff2bcf97c7ef159cc62eb4a68503704d12d4f73b7a3830d653ea1c8a6010d5e",
+      "tests/test_diagnostics_08.py": "074a3d5d75af7bc76522d6eb65a116457be4929c59b3d412cf18765e59bd63e6",
+      "tests/test_display_05.py": "61c05f8d0ea6dfc3876086b410cc9bbf079b2b3849b248b49ca73d8932861ff9",
+      "tests/test_display_06.py": "db85ed1641d7018c0c53453871fafac046c27f07f94b26edeefa26ac15f88273",
+      "tests/test_display_071.py": "a7fc2d0e327af25f13bb792ef85862a44f315466337fc8b3519eed1262a887b4",
+      "tests/test_disposition_084.py": "a598b8820261c2cdddbcf9cef7b6659b3aae990eecf391f3e4ea83cdb4c8fcf5",
+      "tests/test_doctor_083.py": "987079a8154f45c07b3160193d129fef0c94014a057dcb0742780af5bbff8416",
+      "tests/test_enterprise_071.py": "72438b6f05c4825ba5902fab86571039a96fe4459320087fe3f582cc9b94d192",
+      "tests/test_evidence_07.py": "6c2f6a3f72c58360cce497c7f5450757ec0893d8b30b5170cd9e851aebfa9d5f",
+      "tests/test_exception_ui_084.py": "94769001bad37dbf91b7f35855aba29767dfd6b7756699c83d9b9456a212af9b",
+      "tests/test_exceptions_084.py": "63ff5053fb3a792dbb132c8f77524448d0447859ef2d28ce12ab7d7882dec75d",
+      "tests/test_execution_05.py": "46ea5cb152eea3bef70901632efd72bfc6e7741681c7b4827ba05b1e0b66f108",
+      "tests/test_execution_06.py": "3432870fc9a9bf8836a974969cf4ff4b819c33c5cf0aab2b67cee03595b42e7d",
+      "tests/test_field_06.py": "166d8f5c1ed5586de34492edb38b027186c64c756ff4401d7543015f7036f3ff",
+      "tests/test_field_08.py": "208635ef6bb0b23805b377bd30b249135d450f66665408591fc9e77de3a3fa30",
+      "tests/test_field_final_08.py": "6aa4645376c9cd21fa08c7c66a5beeae16eb7299a3d1902cacaa499ccc932d72",
+      "tests/test_foundation.py": "c4d646dc2277b1b0951c89b28f88d97039a020de9d36b01c2e41a1d59d09303b",
+      "tests/test_health_continuity_081.py": "a6f2274df739ee02fe32aabd7fa8e115ff0c4baf4db51ecdae482a26dc63159c",
+      "tests/test_historical_packaging_083.py": "6aafe863719befabbccf6e35914ea12e1e7bc0c4f53e403c2d9d9c78b2befbe4",
+      "tests/test_historical_publishing_083.py": "b642eb93d248c419744c170fb6d05e565090976892dad575c3d62d518a1ca361",
+      "tests/test_identity_051.py": "55bb3827c4b5ba96e7b1bb0ff644867ecd800ea1de561151de560d239387d5c5",
+      "tests/test_install_090.py": "26860ac82a6f64f39aeac24fb1e10cbde823c111f10d3b1673d24739db4e9067",
+      "tests/test_interrupt_085.py": "610721967155c6734355c3d50cb52d20164b5050a2d991a23118c31ab8b4ac98",
+      "tests/test_late_admission_08.py": "d9e7f27c24aed237356367a818c7f14795f964f01390ebc05c56bce6fde0e7f5",
+      "tests/test_launcher_090.py": "1a8291112c511d488a9ee543d59cd65ab416a5ab5918732c80e1c92ef4a7daed",
+      "tests/test_log_guard_05.py": "69cc2ea5288c4d6b9c964e2a492a1f9e16a3ad168ec9f4c2bdc9538ac3c4c29b",
+      "tests/test_logging_05.py": "01d5d24a71f742582dc9703983a42cc06a0503489dbde3c9101cbbe1670d6bc1",
+      "tests/test_logging_07.py": "64c1c7ae176393492a841dcab0645ccbc08163194143dc3538c2499f9c58fba5",
+      "tests/test_native_runtime_090.py": "30121b62d57ce11786ee3c2fa6267d8fb66646dff0ecfc921be1f4d3448e9a7f",
+      "tests/test_observations_09.py": "c8eddfc0a4bce08a5b27713ff123bb2481085583674f3ca38895d34a6485356b",
+      "tests/test_one_procedure.py": "51947a7fbd2d52214cdcd7a1ce6e2ffda1cd2541d77795b2796113f74a4d63d0",
+      "tests/test_output_polish_081.py": "b104be3817bd5e6f471255be13d73ffeebaf010ff29d19f12a872588ae97a869",
+      "tests/test_performance_tooling_083.py": "6c0c5d03b44c57808c0ffee0a3c86d1245097a9c4ace634616c920b1b7d950f3",
+      "tests/test_plan_07.py": "bb6119fa125b67bc01cdfe8cabd15fdc98ae88a3a8ddda93211069ee8ad0510f",
+      "tests/test_policy_audit.py": "62143ec21ead7c7e8829f102b5af67412a386ab1e5d6d31a42d06aba8763d17c",
+      "tests/test_preservation_08.py": "8b73b5020319295f11ffb9fbc5dc79fecb7f0bfc548ebb030c30e7e363143b9a",
+      "tests/test_previews_06.py": "a76677cb21425435a5d9250db03a978aeca2a96336bc79382c632311fa379357",
+      "tests/test_probe.py": "6ef5e3f9f1d9aca318cc11e5585cc6f355dab13352a946b14c0ce64b95513411",
+      "tests/test_product_publication_090.py": "933c8862fe4158b7b98cff873573b31d11d828b8193e2357611bed1d039c9053",
+      "tests/test_prompts_085.py": "ce37c8a633d402b8faed1877c0e761f3a8319fa5437256ef63df0fbd8669666a",
+      "tests/test_prompts_rc2.py": "5788bcf6883ce243c111d7d0b48a13f13c9fe7b166fb7b299f9ffb796910c32b",
+      "tests/test_protection_06.py": "90203655b6784cb0d3d7d359613c175b40a9e8b47ccc8ed6c396da0c08e81fe5",
+      "tests/test_qualification_083.py": "014f2fb3dcd56274c769c7003628a52a44b2680040fc51eaf82a4c72b3684a56",
+      "tests/test_qualification_09.py": "9aadb8abdc292e769c2c6a13b87ab421ca3e52796f282c36075ab7c5a7beb1fc",
+      "tests/test_qualification_tooling_083.py": "ac8b3cfd6292b387b05f93a679a6f94ecb584084c196144e7f56f3109151aed7",
+      "tests/test_readability_085.py": "61306887071d2fe26835b8783b244eafb89fecc81040a6a36345d7f2efcebcc6",
+      "tests/test_recovery_06.py": "ccaf51c72f2f1388295a6247ac461e86cedb0ba2290c968152f5790268669be7",
+      "tests/test_recovery_085.py": "7ab231e74f2b636dafe4e3720c7470175ab25b95ec749790ee546fbb430b471a",
+      "tests/test_recovery_09.py": "19678a4604a07d555242ddbade56e342bdb1904673373fcda8e8592ee81f5da8",
+      "tests/test_recovery_flow_085.py": "dfd1f95b5995d42fddd80536d6330f39af2f51464d705091fe750640ad056eb0",
+      "tests/test_release_packaging_082.py": "c46c522d65e266029d2068441f55e1862fc5387e6522d1fdf7e25994bb4d5b84",
+      "tests/test_release_tooling_081.py": "51b627453ae256a27af7591cfd46236d1829d5605cd29bffe0e62bf91f932752",
+      "tests/test_remedies_09.py": "f0be4bdf47933891f8c536fab16597a36e1841367111b26b904c09806059f453",
+      "tests/test_review_08.py": "a2b78b85a76b6c8dd294628dbf4f317ac2badad373c50513d6326bae700e32d5",
+      "tests/test_review_ui_051.py": "2b8055f39ef7c94003af0f83b65c4981ea44383f6587f9e729a6d4a0a3a0b8f6",
+      "tests/test_routing.py": "56e8f9c84768959c6ee58ebed568b1d6eeec986eadb4268d7758c88881dc9870",
+      "tests/test_runner_07.py": "883f66e8c1207cb8840f9240afc3f73e55624edcf7a10296a325c4d34ee37e1f",
+      "tests/test_runtime_081.py": "2357fff84d0d4dfa5912c924a5454385093581f7eb4af653a9dfffe86defcf77",
+      "tests/test_runtime_083.py": "49b528f9f3fb16d9a8a6153981d7f0f317972422b51c30ec89db000cc9391c5e",
+      "tests/test_runtime_090.py": "4de7bdea97eb8ab5e3108b79e9343dfc717ba18ce52f6b55edc9beb9f0a24a04",
+      "tests/test_scratch_binding_08.py": "b9840ca8d47f7f948a238b3e90f5fb46c84fb91b07dd54f954d4d0a82fd02159",
+      "tests/test_scsi_sense_051.py": "d9a1036841a7fe7f6888208474f6d352e77447992f4916236ead21c2f72f6546",
+      "tests/test_selftest_timing_051.py": "2c8f6a14573cb6838b78067d064365e02acd3e993c3b7acfe2c084efbd630c94",
+      "tests/test_session_085.py": "b58b226c4cc58029bae1b4008c82269d12351fac5111b3afd8c7405532896f95",
+      "tests/test_settings_083.py": "f562fea133c5e9fb93347f66eca4c195ba86e417ca383e7a70b317ebbd4f5f6e",
+      "tests/test_shell_adoption_090.py": "8f65e73edd4902c59c972c75c702cbca2758d36b71411e46756d92ed1e539a58",
+      "tests/test_smart_field_084.py": "cdb97820c030bc4e14f5d2e13a715d37d607968bb26b8ab81c562731db567328",
+      "tests/test_smart_recovery_051.py": "508ae349a18fa49fa2547bc0454158d1594712f78447612b1a977fa7415f5656",
+      "tests/test_startup_082.py": "acea1faa95b051f5f70e0c08217c66926461977cb173fc6ee5d797650c1552c2",
+      "tests/test_supervision_071.py": "a51887d901d60f4eded2bc954d1571aa2177aca0da2d3678d5b03e72863cd846",
+      "tests/test_temperature_core_081.py": "75d4d239079ec23751a94619627d3886ead23809c014cbe3e8897c03c4c7aae8",
+      "tests/test_temperature_settings_081.py": "392d62f123e9cda7271a65512972830e5d2f6e639cc83a46ece9037101912fe9",
+      "tests/test_terminal_capture_083.py": "4906067d7cc0b3cf4affed338741ff7872d3614e05c27b9e410b0c6621d36164",
+      "tests/test_ui_09.py": "c352bfc70e2bc7eac5219bf884c43f94edef83001c977ac2b00283e0c8638da2",
+      "tests/test_unified_085.py": "1b3818ee6ec13eb57c0be1dd2a724e0db90150df836ec4d05ce6cbc15a8b7dab",
+      "tests/test_ux_audit.py": "c0b70337dcea538af0290b107f598d5da6a0733899d5de3f1a09ad4b0e4c8913",
+      "tests/test_ux_regressions.py": "64fc12b76bf843ce03133507287e5f41cfffffe7cef6db810b3a6ea6916db141",
+      "tests/test_validation_receipts_083.py": "6e552b979c140c294aa4429f58ad56e412ae3591e59f5b627b10ac6e71dd562c",
+      "tests/test_workflow.py": "e935912e6dd758779d829bb2eaa83433fe66cc63c146dd562cb799a4b22cf3de",
+      "tools/assemble_validation.py": "4f9cb4579fbeac5ae9a70f3babf33546fa7ea7ca9032af0de946c9286def2838",
+      "tools/build_companion.py": "4d18f54241bd45cdce092995d65172f236c4e8507faac35dedee4881dd7f770b",
+      "tools/build_historical.py": "e9fa6a22726efa7b5271712135704517f86371b4533c100b0281a90fa7c671cb",
+      "tools/build_release.py": "2ed316118eedb46bc668b3cc4dbdb17f4a9506e7cb1eaff56d4b5f536d3b3864",
+      "tools/capture_startup.py": "225442fbb53ade809e7e0daee77f62f2071a1f1a7892aca62ec66f4d8c99bc1f",
+      "tools/disktest_launcher.py": "7eadbaeb5d17270f23e8b28c455c2872b03a8eacbb24a599b75668fa5858ef10",
+      "tools/profile_release083.py": "a190b7b2316d7e5fdc08dbf0dc01b86ffd2549b63e3151d438abcc1cdf6b34c9",
+      "tools/publish_companion.py": "ef6948c2ae7cc0d5f0edf5948718728e816b9234011f0eb9c6cdf1ad8f0e2ffd",
+      "tools/publish_historical.py": "85b6f3f2debd1151a6d452d4edba198922770c05b9b7ede144cdf0a29ea07d0b",
+      "tools/publish_release.py": "220efa4208d4f761ce73ca4ad0a0fb336772687253a5a314539dd8a8e2f2a66e",
+      "tools/qualification_catalog.py": "862fca3fd1b00795c32de13b6db35134213b5c75f99cf25c7ed5e3437b2ce222",
+      "tools/qualify_companion.py": "6602c819963d0a6e0fe2c054d9b01a87e9b5fc2e32913166b9c3050d598162bc",
+      "tools/qualify_software083.py": "38a4ae27a28e4bbf8962f068dab586de12a2dd588067464317cd16326f2f45b8",
+      "tools/replay_field08.py": "f93d23a3ad1cb4c35aaf4e989601275f4b99c12fb08bbd9bb9599e0dc2b58a7d",
+      "tools/validate_cli08.py": "457d305ec6f4e61a768a20f23370cab081782da6c7a2ec2041024deecfa225bb",
+      "tools/verify_companion.py": "db55d752f69ad888d4a9e40b788c8131e9e2455b834bb249ae85e6afee41d756",
+      "tools/verify_release08.py": "b80a09a72d01e93d0928a1ed2e5a6a29422bfd35bd55c622968fe4106df9e1ac"
+    },
+    "outcomes": [
+      {
+        "duration_seconds": 0.000304,
+        "status": "passed",
+        "test_id": "test_runner_07.FioFramesTests.test_ambiguous_or_nonjson_document_is_rejected"
+      },
+      {
+        "duration_seconds": 0.000101,
+        "status": "passed",
+        "test_id": "test_runner_07.FioFramesTests.test_empty_intermediate_jobs_can_precede_complete_final"
+      },
+      {
+        "duration_seconds": 0.003468,
+        "status": "passed",
+        "test_id": "test_runner_07.FioFramesTests.test_every_small_chunk_boundary_preserves_final_document"
+      },
+      {
+        "duration_seconds": 0.00025,
+        "status": "passed",
+        "test_id": "test_runner_07.FioFramesTests.test_interrupt_timeout_nonzero_skip_and_truncation_reject_full_snapshot"
+      },
+      {
+        "duration_seconds": 0.000175,
+        "status": "passed",
+        "test_id": "test_runner_07.FioFramesTests.test_long_whitespace_stream_does_not_accumulate"
+      },
+      {
+        "duration_seconds": 5.2e-05,
+        "status": "passed",
+        "test_id": "test_runner_07.FioFramesTests.test_nonempty_trailing_partial_cannot_be_a_terminal_result"
+      },
+      {
+        "duration_seconds": 0.000316,
+        "status": "passed",
+        "test_id": "test_runner_07.FioFramesTests.test_partial_oversized_document_has_bounded_buffer"
+      },
+      {
+        "duration_seconds": 6e-05,
+        "status": "passed",
+        "test_id": "test_runner_07.FioFramesTests.test_quotes_braces_and_unicode_in_json_are_not_frame_boundaries"
+      },
+      {
+        "duration_seconds": 0.053176,
+        "status": "passed",
+        "test_id": "test_runner_07.FioFramesTests.test_streaming_runner_keeps_malformed_tail_and_stderr_truncation_invalid"
+      },
+      {
+        "duration_seconds": 0.02906,
+        "status": "passed",
+        "test_id": "test_runner_07.FioFramesTests.test_streaming_runner_retains_final_without_false_truncation"
+      },
+      {
+        "duration_seconds": 0.000102,
+        "status": "passed",
+        "test_id": "test_runner_07.FioFramesTests.test_valid_frames_are_not_summed_as_coverage"
+      },
+      {
+        "duration_seconds": 5.2e-05,
+        "status": "passed",
+        "test_id": "test_runner_07.FioFramesTests.test_zero_exit_with_short_last_snapshot_fails_coverage"
+      },
+      {
+        "duration_seconds": 0.00672,
+        "status": "passed",
+        "test_id": "test_core_hardening.StrictEvidenceTests.test_cleanup_requires_explicit_empty_signature_list"
+      },
+      {
+        "duration_seconds": 0.000138,
+        "status": "passed",
+        "test_id": "test_core_hardening.StrictEvidenceTests.test_cumulative_counter_decreases_preserve_uncertainty"
+      },
+      {
+        "duration_seconds": 0.000341,
+        "status": "passed",
+        "test_id": "test_core_hardening.StrictEvidenceTests.test_deep_partial_or_final_fio_frame_cannot_reuse_valid_progress"
+      },
+      {
+        "duration_seconds": 9e-05,
+        "status": "passed",
+        "test_id": "test_core_hardening.StrictEvidenceTests.test_duplicate_keys_rejected_at_every_depth"
+      },
+      {
+        "duration_seconds": 3.9e-05,
+        "status": "passed",
+        "test_id": "test_core_hardening.StrictEvidenceTests.test_excessive_nesting_has_structured_failure"
+      },
+      {
+        "duration_seconds": 0.000124,
+        "status": "passed",
+        "test_id": "test_core_hardening.StrictEvidenceTests.test_explicit_nesting_boundary_is_independent_of_python_parser"
+      },
+      {
+        "duration_seconds": 0.00802,
+        "status": "passed",
+        "test_id": "test_core_hardening.StrictEvidenceTests.test_fio_invalid_structures_never_count_compared_bytes"
+      },
+      {
+        "duration_seconds": 0.001815,
+        "status": "passed",
+        "test_id": "test_core_hardening.StrictEvidenceTests.test_malformed_smartctl_metadata_cannot_crash_or_establish_health"
+      },
+      {
+        "duration_seconds": 0.008989,
+        "status": "passed",
+        "test_id": "test_core_hardening.StrictEvidenceTests.test_nesting_guard_preserves_supported_json_byte_encodings"
+      },
+      {
+        "duration_seconds": 0.000186,
+        "status": "passed",
+        "test_id": "test_core_hardening.StrictEvidenceTests.test_nonfinite_constants_and_overflowed_floats_rejected"
+      },
+      {
+        "duration_seconds": 0.000127,
+        "status": "passed",
+        "test_id": "test_core_hardening.StrictEvidenceTests.test_pending_reassessment_differs_from_cumulative_reset"
+      },
+      {
+        "duration_seconds": 0.000161,
+        "status": "passed",
+        "test_id": "test_core_hardening.StrictEvidenceTests.test_string_delimiters_and_escaped_quotes_do_not_count_as_nesting"
+      },
+      {
+        "duration_seconds": 0.093392,
+        "status": "passed",
+        "test_id": "test_performance_tooling_083.ProfileBoundaryTests.test_actual_fresh_python_child_has_individual_cpu_rss_and_output_receipt"
+      },
+      {
+        "duration_seconds": 0.000212,
+        "status": "passed",
+        "test_id": "test_performance_tooling_083.ProfileBoundaryTests.test_baseline_and_current_use_their_own_explicit_result_contracts"
+      },
+      {
+        "duration_seconds": 0.003056,
+        "status": "passed",
+        "test_id": "test_performance_tooling_083.ProfileBoundaryTests.test_baseline_ref_cannot_inject_git_options_or_revision_paths"
+      },
+      {
+        "duration_seconds": 0.001132,
+        "status": "passed",
+        "test_id": "test_performance_tooling_083.ProfileBoundaryTests.test_baseline_still_requires_published_version_085"
+      },
+      {
+        "duration_seconds": 0.000513,
+        "status": "passed",
+        "test_id": "test_performance_tooling_083.ProfileBoundaryTests.test_current_version_requires_one_literal_semantic_version"
+      },
+      {
+        "duration_seconds": 0.00013,
+        "status": "passed",
+        "test_id": "test_performance_tooling_083.ProfileBoundaryTests.test_every_case_uses_a_synthetic_fixture_and_no_target_or_doctor"
+      },
+      {
+        "duration_seconds": 0.334495,
+        "status": "passed",
+        "test_id": "test_performance_tooling_083.ProfileBoundaryTests.test_large_parent_allocation_does_not_become_the_trivial_childs_peak_rss"
+      },
+      {
+        "duration_seconds": 9.7e-05,
+        "status": "passed",
+        "test_id": "test_performance_tooling_083.ProfileBoundaryTests.test_pass_word_alone_cannot_replace_expected_coverage"
+      },
+      {
+        "duration_seconds": 2.9e-05,
+        "status": "passed",
+        "test_id": "test_performance_tooling_083.ProfileBoundaryTests.test_plan_preview_is_rejected_if_it_executes_a_synthetic_command"
+      },
+      {
+        "duration_seconds": 0.002785,
+        "status": "passed",
+        "test_id": "test_performance_tooling_083.ProfileBoundaryTests.test_same_version_cannot_substitute_another_baseline_commit_or_bytes"
+      },
+      {
+        "duration_seconds": 0.122692,
+        "status": "passed",
+        "test_id": "test_performance_tooling_083.ProfileBoundaryTests.test_timed_out_child_is_killed_reaped_and_cannot_supply_success"
+      },
+      {
+        "duration_seconds": 0.032581,
+        "status": "passed",
+        "test_id": "test_release_packaging_082.ReleasePackagingTests.test_dirty_unstaged_and_staged_changes_are_rejected"
+      },
+      {
+        "duration_seconds": 0.047681,
+        "status": "passed",
+        "test_id": "test_release_packaging_082.ReleasePackagingTests.test_expected_release_version_must_match"
+      },
+      {
+        "duration_seconds": 0.183073,
+        "status": "passed",
+        "test_id": "test_release_packaging_082.ReleasePackagingTests.test_invalid_or_executable_version_is_rejected_without_execution"
+      },
+      {
+        "duration_seconds": 0.063788,
+        "status": "passed",
+        "test_id": "test_release_packaging_082.ReleasePackagingTests.test_manifest_checksums_commit_time_and_executable_modes"
+      },
+      {
+        "duration_seconds": 0.05312,
+        "status": "passed",
+        "test_id": "test_release_packaging_082.ReleasePackagingTests.test_output_cannot_overwrite_tracked_file"
+      },
+      {
+        "duration_seconds": 0.097467,
+        "status": "passed",
+        "test_id": "test_release_packaging_082.ReleasePackagingTests.test_reproducible_despite_mtimes_enumeration_and_untracked_files"
+      },
+      {
+        "duration_seconds": 0.050484,
+        "status": "passed",
+        "test_id": "test_release_packaging_082.ReleasePackagingTests.test_submodule_mode_is_rejected"
+      },
+      {
+        "duration_seconds": 0.077798,
+        "status": "passed",
+        "test_id": "test_release_packaging_082.ReleasePackagingTests.test_symlink_is_rejected_even_outside_payload_allowlist"
+      }
+    ],
+    "scope": "Existing targeted regression tests; no full-suite result or new performance gate claimed.",
+    "selected_classes": [
+      "test_runner_07.FioFramesTests",
+      "test_core_hardening.StrictEvidenceTests",
+      "test_performance_tooling_083.ProfileBoundaryTests",
+      "test_release_packaging_082.ReleasePackagingTests"
+    ],
+    "skips": [],
+    "source_tests_and_fixtures_unchanged": true,
+    "test_methods_run": 43,
+    "transcript_sha256": "676678c77269127c771a1b71fb25ba9485d57946ba76ac770281edf2c640c9f0"
+  },
+  "physical_qualification_performed": false,
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "probe_sha256": "ad3fd095879f4419e7945c066279c162b7099186f539d1486b2fa8fa3d706ecc",
+  "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]",
+  "report_type": "rc3_targeted_validation_probe",
+  "runtime_sha256": "13d0681c807627d29d5c6b451ff1ba04b4b43f02c069164e7301db27922b4feb",
+  "runtime_unchanged": true,
+  "schema_version": 1,
+  "section": "tests",
+  "started_utc": "2026-12-04T14:43:40+00:00"
+}

@@ -1,17 +1,20 @@
-  Native time: 0.0s active; 0.0s paused (including discovery commands)
+             Completed host coverage remains recorded.
+
+Completed work
+--------------
+  Device:    /dev/sdz | SYNTHETIC SIMULATION
+  Identity:  SIMULATED WORKSHOP HDD | SIM-DIAGNOSTIC-COMMAND-GAP
+  Steps:     7 complete / 7 planned | elapsed 0.1s
+  Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
+               (including discovery). Firmware/device active time is not
+               measured by this sum.
   Temperature guard: off — temperatures recorded; no thermal pauses/stops
   Temperature: peak observed 32.0C across 11 readings; 0.0s cooling wait
-  Still required: Short internal self-test
 Verified coverage and condition
   Full zero write: COMPLETE — 2,147,484,160 bytes; persistence barriers
                    completed
   Logical reads: 1,073,741,824 / 2,147,484,160 unique bytes
-  Full readback: not selected; a zero write does not prove readback
-  Payload:   2,147,484,160 unique bytes written; 1,073,741,824 compared;
-             2,147,484,160 persisted
   Internal tests: no fresh successful completion credited
-  Final state: unpartitioned; full exposed range zero-written and persistence
-               barriers completed; no full readback claimed
 
 Health: before → after
 ----------------------
@@ -21,30 +24,27 @@ Other reported counters unchanged. Existing defects remain findings below.
 
 Stage results
 -------------
-7 stages completed; --output native shows individual stage timings.
-[11:03:53] NOTE  Failure: Final SMART evidence has command/identity errors: a
+7 stages completed; --output verbose shows individual stage timings.
+[13:43:31] NOTE  Failure: Final SMART evidence has command/identity errors: a
                  command failed; core SMART fallback did not establish complete
                  required evidence: Core SMART query reported an error or
                  unresolved diagnostic
-[11:03:53] NOTE  Limitation: Required diagnostic evidence is incomplete: a
+[13:43:31] NOTE  Limitation: Required diagnostic evidence is incomplete: a
                  command failed; core SMART fallback did not establish complete
                  required evidence: Core SMART query reported an error or
                  unresolved diagnostic
   Work order: checked by operator; technical result and company acceptance
               remain distinct
-  Evidence:  Logging off; save the terminal buffer if required
+  Evidence:  File logging off; retained structured evidence can be saved
+             explicitly
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
-
-Result
-------------
-  Target:    /dev/sdz | SIM-DIAGNOSTIC-COMMAND-GAP
-Not qualified for release
-  Why:       Final SMART evidence has command/identity errors: a command failed;
-             core SMART fallback did not establish complete required evidence:
-             Core SMART query reported an error or unresolved diagnostic
+  Result:    Not qualified for release
   Next:      Check smartctl access and controller passthrough on this bench,
              then rerun discovery to obtain the missing health evidence.
              Completed host coverage remains recorded.
+Done [e] | Details [d] | Save report [s]
+Completed run [Done]: done
+
 

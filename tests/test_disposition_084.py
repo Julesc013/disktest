@@ -6,7 +6,16 @@ import dataclasses
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+import os
+from disktest_core import command_contracts
+from disktest_core import constants
+from disktest_core import evidence_ledger
+from disktest_core import models
+from disktest_core import plan_model
+from disktest_core import policy_rules
+from disktest_core import result_model
+from disktest_core import simulation
+
 from test_evidence_07 import session
 
 
@@ -16,10 +25,10 @@ class DiagnosticDispositionTests(unittest.TestCase):
             with self.subTest(scenario=scenario):
                 out, runner, text, engine = session(scenario)
                 self.assertEqual(out.verdict, "HOLD — DIAGNOSTICS ONLY")
-                self.assertEqual(dc.outcome_exit(out), 3)
+                self.assertEqual(result_model.outcome_exit(out), 3)
                 self.assertFalse(engine.policy.transfer_required)
                 self.assertNotIn("Testing needs a compatible system", text)
-                self.assertFalse(any(dc.command_effect(argv) != "observe" for argv in runner.history))
+                self.assertFalse(any(command_contracts.command_effect(argv) != "observe" for argv in runner.history))
                 self.assertEqual(out.written_bytes, 0)
                 self.assertEqual(out.read_bytes, 0)
 
@@ -29,7 +38,7 @@ class DiagnosticDispositionTests(unittest.TestCase):
                 out, runner, text, engine = session(scenario)
                 self.assertEqual(out.verdict, "TRANSFER — DIAGNOSTICS ONLY")
                 self.assertTrue(engine.policy.transfer_required)
-                self.assertEqual(dc.outcome_exit(out), 4)
+                self.assertEqual(result_model.outcome_exit(out), 4)
                 self.assertIn("Testing needs a compatible system", text)
                 self.assertIn("Why:", text)
                 self.assertIn("Next:", text)
@@ -37,77 +46,77 @@ class DiagnosticDispositionTests(unittest.TestCase):
                          "sun-disk": "Identify the applicable Solaris or storage fixture",
                          "scsi-8k-native": "validated native 8192-byte logical-sector backend"}[scenario]
                 self.assertIn(route, " ".join(text.split()))
-                self.assertFalse(any(dc.command_effect(argv) != "observe" for argv in runner.history))
+                self.assertFalse(any(command_contracts.command_effect(argv) != "observe" for argv in runner.history))
 
     def test_unresolved_smart_command_is_not_a_specialist_route(self):
-        device = dc.simulated_device("sas-hdd")
+        device = simulation.simulated_device("sas-hdd")
         device.reasons.append("One or more health/identity commands failed; inspect before active qualification")
-        policy = dc.derive_policy(device, dc.Config())
+        policy = plan_model.derive_policy(device, models.Config())
         self.assertEqual(policy.profile, "inventory")
         self.assertFalse(policy.transfer_required)
-        result = dc.EvidenceLedger(dc.Outcome(), device.size).assess(
+        result = evidence_ledger.EvidenceLedger(result_model.Outcome(), device.size).assess(
             policy.required_keys, policy.profile, policy.transfer_required)
         self.assertEqual(result.verdict, "HOLD — DIAGNOSTICS ONLY")
         self.assertTrue(result.required_missing)
 
     def test_server_acceptance_requirement_does_not_reclassify_local_query_failure(self):
-        device = dc.simulated_device("sata-hdd")
+        device = simulation.simulated_device("sata-hdd")
         device.reasons.append("One or more health/identity commands failed; inspect before active qualification")
         for platform in ("generic-linux", "dell-poweredge", "hp-proliant", "ibm-system-x"):
             with self.subTest(platform=platform):
-                policy = dc.derive_policy(device, dc.Config(platform=platform))
+                policy = plan_model.derive_policy(device, models.Config(platform=platform))
                 self.assertEqual(policy.profile, "inventory")
                 self.assertFalse(policy.transfer_required)
-        policy = dc.derive_policy(device, dc.Config(platform="netapp"))
+        policy = plan_model.derive_policy(device, models.Config(platform="netapp"))
         self.assertTrue(policy.transfer_required)
 
     def test_work_order_conflicts_require_local_resolution(self):
-        device = dc.simulated_device("sata-hdd")
+        device = simulation.simulated_device("sata-hdd")
         for changes in ({"part_match": "no"}, {"system_match": "no"}, {"order_reviewed": "no"}):
             with self.subTest(changes=changes):
-                policy = dc.derive_policy(device, dc.Config(**changes))
+                policy = plan_model.derive_policy(device, models.Config(**changes))
                 self.assertEqual(policy.profile, "inventory")
                 self.assertFalse(policy.transfer_required)
 
     def test_unknown_capacity_does_not_invent_a_specialist_format(self):
-        device = dataclasses.replace(dc.simulated_device("sas-hdd"), size=0)
-        policy = dc.derive_policy(device, dc.Config())
+        device = dataclasses.replace(simulation.simulated_device("sas-hdd"), size=0)
+        policy = plan_model.derive_policy(device, models.Config())
         self.assertEqual(policy.profile, "inventory")
         self.assertFalse(policy.transfer_required)
 
     def test_missing_or_malformed_logical_size_needs_evidence_not_transfer(self):
         for logical in (None, 0, -1, False, True, "512", 512.0):
             with self.subTest(logical=logical):
-                device = dataclasses.replace(dc.simulated_device("sas-hdd"), logical=logical)
-                policy = dc.derive_policy(device, dc.Config())
+                device = dataclasses.replace(simulation.simulated_device("sas-hdd"), logical=logical)
+                policy = plan_model.derive_policy(device, models.Config())
                 self.assertEqual(policy.profile, "inventory")
                 self.assertFalse(policy.transfer_required)
 
     def test_large_block_transfer_depends_on_the_actual_geometry_issue(self):
-        size, logical = 8 * dc.GIB, 8192
-        device = dataclasses.replace(dc.simulated_device("sas-hdd"), logical=logical, size=size,
+        size, logical = 8 * constants.GIB, 8192
+        device = dataclasses.replace(simulation.simulated_device("sas-hdd"), logical=logical, size=size,
             block_geometry={"logical": logical, "size": size, "ioctl_verified": True})
-        with mock.patch.object(dc.os, "sysconf", return_value=4096):
-            supported = dc.derive_policy(device, dc.Config())
+        with mock.patch.object(os, "sysconf", return_value=4096):
+            supported = plan_model.derive_policy(device, models.Config())
             self.assertEqual(supported.profile, "hdd")
             self.assertFalse(supported.transfer_required)
             for changes in ({"size": 0}, {"size": size + 512},
                             {"block_geometry": {"logical": logical, "size": size + logical,
                                                 "ioctl_verified": True}}):
                 with self.subTest(changes=changes):
-                    policy = dc.derive_policy(dataclasses.replace(device, **changes), dc.Config())
+                    policy = plan_model.derive_policy(dataclasses.replace(device, **changes), models.Config())
                     self.assertEqual(policy.profile, "inventory")
                     self.assertFalse(policy.transfer_required)
             unverified = dataclasses.replace(device,
                 block_geometry={"logical": logical, "size": size, "ioctl_verified": False})
-            policy = dc.derive_policy(unverified, dc.Config())
+            policy = plan_model.derive_policy(unverified, models.Config())
             self.assertEqual(policy.profile, "inventory")
             self.assertTrue(policy.transfer_required)
 
     def test_supported_data_lengths_and_separate_pi_do_not_require_transfer(self):
         for scenario in ("sata-hdd-1k", "sata-hdd-2k", "sas-4kn-pi2"):
             with self.subTest(scenario=scenario):
-                policy = dc.derive_policy(dc.simulated_device(scenario), dc.Config())
+                policy = plan_model.derive_policy(simulation.simulated_device(scenario), models.Config())
                 self.assertEqual(policy.profile, "hdd")
                 self.assertFalse(policy.transfer_required)
 
@@ -115,7 +124,7 @@ class DiagnosticDispositionTests(unittest.TestCase):
         for options in ({"platform": "unknown"}, {"target_system": "unknown"},
                         {"target_system": "Unresolved intended deployment"}):
             with self.subTest(options=options):
-                policy = dc.derive_policy(dc.simulated_device("sas-hdd"), dc.Config(**options))
+                policy = plan_model.derive_policy(simulation.simulated_device("sas-hdd"), models.Config(**options))
                 self.assertEqual(policy.profile, "inventory")
                 self.assertFalse(policy.transfer_required)
 
@@ -131,8 +140,8 @@ class DiagnosticDispositionTests(unittest.TestCase):
                         "sources": ["project"]}],
                     "rules": [{"id": "disposition", "match": {}, "effect": effect,
                         "reason": "Synthetic policy restriction", "sources": ["project"]}]}
-                config = dc.Config(policy_data=dc.validate_policy_document(document))
-                policy = dc.derive_policy(dc.simulated_device("sas-hdd"), config)
+                config = models.Config(policy_data=policy_rules.validate_policy_document(document))
+                policy = plan_model.derive_policy(simulation.simulated_device("sas-hdd"), config)
                 self.assertEqual(policy.profile, "inventory")
                 self.assertIs(policy.transfer_required, transfer)
 
@@ -143,9 +152,9 @@ class DiagnosticDispositionTests(unittest.TestCase):
                                 ("path_fault", "HOLD CONNECTION")):
             for transfer in (True, False):
                 with self.subTest(field=field, transfer=transfer):
-                    out = dc.Outcome()
+                    out = result_model.Outcome()
                     setattr(out, field, True)
-                    self.assertEqual(dc.EvidenceLedger(out, 4096).assess(
+                    self.assertEqual(evidence_ledger.EvidenceLedger(out, 4096).assess(
                         (), "inventory", transfer).verdict, expected)
 
 

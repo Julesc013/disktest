@@ -1,27 +1,31 @@
-[11:04:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:16] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[11:04:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:16] OK  Stage 9/9 complete.
+  Target:    /dev/sdz | SIM-SATA-8K-PHYSICAL
+  Why:       Every required check in this procedure completed successfully.
+  Procedure: HDD procedure - one full zero write with persistence
+  Activity:  synthetic commands only; no real device accessed
+  Changes:   unpartitioned; full exposed range zero-written and persistence
+             barriers completed; no full readback claimed
+  Coverage:  1,073,741,824 unique bytes read; 2,147,484,160 written;
+             1,073,741,824 compared; 2,147,484,160 persisted
+  Full readback: not selected; a zero write does not prove readback
+  Still required: none in this assessed procedure
+  Next:      Use the recorded work order to complete any deployment or company
+             acceptance checks.
 
 Completed work
 --------------
   Device:    /dev/sdz | SYNTHETIC SIMULATION
   Identity:  SIMULATED WORKSHOP HDD | SIM-SATA-8K-PHYSICAL
-  Procedure: HDD procedure - one full zero write with persistence
   Steps:     8 complete / 9 planned; 1 not needed | elapsed 0.1s
-  Native time: 0.0s active; 0.0s paused (including discovery commands)
+  Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
+               (including discovery). Firmware/device active time is not
+               measured by this sum.
   Temperature guard: off — temperatures recorded; no thermal pauses/stops
   Temperature: peak observed 32.0C across 12 readings; 0.0s cooling wait
 Verified coverage and condition
   Full zero write: COMPLETE — 2,147,484,160 bytes; persistence barriers
                    completed
   Logical reads: 1,073,741,824 / 2,147,484,160 unique bytes
-  Full readback: not selected; a zero write does not prove readback
-  Payload:   2,147,484,160 unique bytes written; 1,073,741,824 compared;
-             2,147,484,160 persisted
   Internal tests: short fresh completion verified
-  Final state: unpartitioned; full exposed range zero-written and persistence
-               barriers completed; no full readback claimed
 
 Health: before → after
 ----------------------
@@ -32,19 +36,15 @@ Other reported counters unchanged. Existing defects remain findings below.
 Stage results
 -------------
 NOT NEEDED long 0.0s Extended self-test if no full host pass completes
-8 stages completed; --output native shows individual stage timings.
+8 stages completed; --output verbose shows individual stage timings.
   Work order: checked by operator; technical result and company acceptance
               remain distinct
-  Evidence:  Logging off; save the terminal buffer if required
+  Evidence:  File logging off; retained structured evidence can be saved
+             explicitly
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
-
-Result
-------------
-  Target:    /dev/sdz | SIM-SATA-8K-PHYSICAL
-PASS — Required tests completed
-  Why:       Every required check in this procedure completed successfully.
+  Result:    PASS — Required tests completed
   Next:      Use the recorded work order to complete any deployment or company
              acceptance checks.
 

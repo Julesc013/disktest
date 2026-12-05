@@ -1,0 +1,74 @@
+{
+  "runtime_sha256": "7353784acbc85ce30788566a76e894ba18839371aa3825c3ba74110a260803ad",
+  "scope": "README/notes links; actual Bash/Zsh alias and optional function with unavailable adaptive config; commands parsed after definitions to model a new interactive input; shell profiles untouched",
+  "checks": [
+    {
+      "relative_links": "README.md",
+      "status": "pass"
+    },
+    {
+      "relative_links": "docs/NOTES.md",
+      "status": "pass"
+    },
+    {
+      "relative_links": "compatibility/COMPATIBILITY.md",
+      "status": "pass"
+    },
+    {
+      "shell": "bash",
+      "setup": "alias",
+      "invocation": "lsblk --version",
+      "status": 0,
+      "first_line": "lsblk from util-linux 2.41.5"
+    },
+    {
+      "shell": "bash",
+      "setup": "alias",
+      "invocation": "lsblk --auto-help",
+      "status": 0,
+      "first_line": "lsblk-auto 2.0: your adaptive table, with optional live updates"
+    },
+    {
+      "shell": "bash",
+      "setup": "optional function",
+      "invocation": "lsblk --version",
+      "status": 0,
+      "first_line": "lsblk from util-linux 2.41.5"
+    },
+    {
+      "shell": "bash",
+      "setup": "optional function",
+      "invocation": "lsblk --auto-help",
+      "status": 0,
+      "first_line": "lsblk-auto 2.0: your adaptive table, with optional live updates"
+    },
+    {
+      "shell": "zsh",
+      "setup": "alias",
+      "invocation": "lsblk --version",
+      "status": 0,
+      "first_line": "lsblk from util-linux 2.41.5"
+    },
+    {
+      "shell": "zsh",
+      "setup": "alias",
+      "invocation": "lsblk --auto-help",
+      "status": 0,
+      "first_line": "lsblk-auto 2.0: your adaptive table, with optional live updates"
+    },
+    {
+      "shell": "zsh",
+      "setup": "optional function",
+      "invocation": "lsblk --version",
+      "status": 0,
+      "first_line": "lsblk from util-linux 2.41.5"
+    },
+    {
+      "shell": "zsh",
+      "setup": "optional function",
+      "invocation": "lsblk --auto-help",
+      "status": 0,
+      "first_line": "lsblk-auto 2.0: your adaptive table, with optional live updates"
+    }
+  ]
+}

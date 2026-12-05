@@ -1,124 +1,13 @@
-DISKTEST EVIDENCE LOG
-Created: 2026-12-04 11:03:30 AEDT
-Detail: debug
-Plain UTF-8; terminal controls are escaped. Native transfer progress uses separate lines instead of carriage-return rewrites. Buffered setup records follow in their original order.
-
-[11:03:30] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
-
---- stdout [SYNTHETIC] ---
-{
-  "smartctl": {
-    "output": [
-      "smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]",
-      "=== START OF INFORMATION SECTION ===",
-      "Device Model: SIMULATED WORKSHOP HDD",
-      "Serial Number: SIM-SATA-HDD",
-      "Firmware Version: SIM1",
-      "User Capacity: 2,147,484,160 bytes",
-      "Sector Sizes: 512 bytes logical, 4096 bytes physical",
-      "Rotation Rate: 7200 rpm",
-      "SMART overall-health self-assessment test result: PASSED",
-      "ID# ATTRIBUTE_NAME          RAW_VALUE",
-      "  5 Reallocated_Sector_Ct   0",
-      "187 Reported_Uncorrect      0",
-      "197 Current_Pending_Sector  0",
-      "198 Offline_Uncorrectable   0",
-      "199 UDMA_CRC_Error_Count    0",
-      "Self-test idle; newest completed result sequence 10"
-    ],
-    "exit_status": 0
-  },
-  "device": {
-    "protocol": "ATA"
-  },
-  "model_name": "SIMULATED WORKSHOP HDD",
-  "serial_number": "SIM-SATA-HDD",
-  "firmware_version": "SIM1",
-  "smart_status": {
-    "passed": true
-  },
-  "user_capacity": {
-    "bytes": 2147484160
-  },
-  "logical_block_size": 512,
-  "physical_block_size": 4096,
-  "rotation_rate": 7200,
-  "temperature": {
-    "current": 32
-  },
-  "ata_smart_attributes": {
-    "table": [
-      {
-        "id": 5,
-        "name": "Reallocated_Sector_Ct",
-        "raw": {
-          "value": 0
-        }
-      },
-      {
-        "id": 187,
-        "name": "Reported_Uncorrect",
-        "raw": {
-          "value": 0
-        }
-      },
-      {
-        "id": 197,
-        "name": "Current_Pending_Sector",
-        "raw": {
-          "value": 0
-        }
-      },
-      {
-        "id": 198,
-        "name": "Offline_Uncorrectable",
-        "raw": {
-          "value": 0
-        }
-      },
-      {
-        "id": 199,
-        "name": "UDMA_CRC_Error_Count",
-        "raw": {
-          "value": 0
-        }
-      }
-    ]
-  },
-  "ata_smart_data": {
-    "capabilities": {
-      "self_tests_supported": true
-    },
-    "self_test": {
-      "status": {
-        "value": 0,
-        "remaining_percent": 0
-      }
-    }
-  },
-  "ata_smart_self_test_log": {
-    "standard": {
-      "table": [
-        {
-          "num": 1,
-          "type": {
-            "value": 1,
-            "string": "Short offline"
-          },
-          "status": {
-            "value": 0,
-            "string": "Completed without error"
-          },
-          "lifetime_hours": 1010,
-          "remaining_percent": 0
-        }
-      ]
-    }
-  }
-}
-[11:03:30] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-Command provenance: {"executable_identity": [], "finished_utc": "2026-12-04T00:03:30.524543+00:00", "reported_version": "", "requested_argv": ["smartctl", "--json=o", "-x", "/dev/sdz"], "resolved_executable": "", "simulated": true, "started_utc": "2026-12-04T00:03:30.523608+00:00", "version_state": "synthetic"}
-
-[2026-12-04 11:03:30 AEDT] LOG OPENED: /tmp/disktest-captures-ywjhw7e_/recovery-settings-declined/prior-session/previous.log.txt
-
-[2026-12-04 11:03:30 AEDT] LOG CLOSED. Qualification outcome and limitations are reported above.
+{"category":"display","command_id":"","kind":"target.context","payload":{"binding":"unverified-reference","controller":"","diskseq":"","epoch":"04473bbd4352a45399c7a0fb","holders":[],"identity":[],"logical":0,"major_minor":"","mounts":[],"nsid":0,"path":"/dev/sdz","physical":0,"protocol":"","readonly":false,"sg":"","size":0,"sys_path":""},"schema":1,"sequence":1,"session":"449fd167196cdb99c831feca3e1daa18","target_epoch":"04473bbd4352a45399c7a0fb","time_utc":"2026-12-05T13:43:18.651840+00:00"}
+{"category":"display","command_id":"","kind":"target.context","payload":{"binding":"observed-device","controller":"","diskseq":"7701","epoch":"6a9a1439463c7dcd7bc56766","holders":[],"identity":["SIM-SATA-HDD","SIMULATED WORKSHOP HDD","sim-wwn-sata-hdd",2147484160,512,4096,"8:240","7701","",0,null,null,[],[]],"logical":512,"major_minor":"8:240","mounts":[],"nsid":0,"path":"/dev/sdz","physical":4096,"protocol":"ata","readonly":false,"sg":"/dev/sg77","size":2147484160,"sys_path":"/sys/devices/SYNTHETIC/0000:00:07.0/sdz"},"schema":1,"sequence":2,"session":"449fd167196cdb99c831feca3e1daa18","target_epoch":"6a9a1439463c7dcd7bc56766","time_utc":"2026-12-05T13:43:18.652033+00:00"}
+{"category":"debug","command_id":"C1919f2da35668851-000001","kind":"command.start","payload":{"argv":["smartctl","--json=o","-x","/dev/sdz"],"executable":"","input":null,"input_encoding":"base64","simulated":true},"schema":1,"sequence":3,"session":"449fd167196cdb99c831feca3e1daa18","target_epoch":"6a9a1439463c7dcd7bc56766","time_utc":"2026-12-05T13:43:18.652143+00:00"}
+{"category":"debug","command_id":"","kind":"message","payload":{"text":"[13:43:18] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz\n"},"schema":1,"sequence":4,"session":"449fd167196cdb99c831feca3e1daa18","target_epoch":"6a9a1439463c7dcd7bc56766","time_utc":"2026-12-05T13:43:18.652199+00:00"}
+{"category":"debug","command_id":"","kind":"message","payload":{"text":"[13:43:18] EXIT [SYNTHETIC] status=0 elapsed=0.001s\n"},"schema":1,"sequence":5,"session":"449fd167196cdb99c831feca3e1daa18","target_epoch":"6a9a1439463c7dcd7bc56766","time_utc":"2026-12-05T13:43:18.652433+00:00"}
+{"category":"debug","command_id":"C1919f2da35668851-000001","kind":"observation.terminal","payload":{"actor_state":"terminated","argv":["smartctl","--json=o","-x","/dev/sdz"],"capture_truncated":false,"captured_end_utc":"2026-12-05T13:43:18.652458+00:00","captured_start_utc":"2026-12-05T13:43:18.652120+00:00","causes":[],"cleanup_causes":[],"command_id":"C1919f2da35668851-000001","complete":true,"elapsed_seconds":0.001,"id":"C1919f2da35668851-000001","kind":"synthetic","paused_seconds":0.0,"process_model":"","provenance":{"command_id":"C1919f2da35668851-000001","executable_identity":[],"finished_monotonic":113.578237299,"finished_utc":"2026-12-05T13:43:18.652458+00:00","reported_version":"","requested_argv":["smartctl","--json=o","-x","/dev/sdz"],"resolved_executable":"","simulated":true,"started_monotonic":113.577904443,"started_utc":"2026-12-05T13:43:18.652120+00:00","target_context":{"binding":"observed-device","controller":"","diskseq":"7701","epoch":"6a9a1439463c7dcd7bc56766","holders":[],"identity":["SIM-SATA-HDD","SIMULATED WORKSHOP HDD","sim-wwn-sata-hdd",2147484160,512,4096,"8:240","7701","",0,null,null,[],[]],"logical":512,"major_minor":"8:240","mounts":[],"nsid":0,"path":"/dev/sdz","physical":4096,"protocol":"ata","readonly":false,"sg":"/dev/sg77","size":2147484160,"sys_path":"/sys/devices/SYNTHETIC/0000:00:07.0/sdz"},"version_state":"synthetic"},"raw_reference":{"log_path":"","retention":"bounded-result-only","sha256":"c29dee9d94813bbd9c78feb9c9089e5f4e9196e053aa8433fed609b283894efa"},"status":0,"stop_details":{},"stop_kind":"","target_context":{"binding":"observed-device","controller":"","diskseq":"7701","epoch":"6a9a1439463c7dcd7bc56766","holders":[],"identity":["SIM-SATA-HDD","SIMULATED WORKSHOP HDD","sim-wwn-sata-hdd",2147484160,512,4096,"8:240","7701","",0,null,null,[],[]],"logical":512,"major_minor":"8:240","mounts":[],"nsid":0,"path":"/dev/sdz","physical":4096,"protocol":"ata","readonly":false,"sg":"/dev/sg77","size":2147484160,"sys_path":"/sys/devices/SYNTHETIC/0000:00:07.0/sdz"}},"schema":1,"sequence":6,"session":"449fd167196cdb99c831feca3e1daa18","target_epoch":"6a9a1439463c7dcd7bc56766","time_utc":"2026-12-05T13:43:18.652612+00:00"}
+{"category":"native","command_id":"C1919f2da35668851-000001","kind":"command.output","payload":{"bytes":2428,"data":"ewogICJzbWFydGN0bCI6IHsKICAgICJvdXRwdXQiOiBbCiAgICAgICJzbWFydGN0bCA3LjQgW1NZTlRIRVRJQyBGSVhUVVJFOyBOTyBIQVJEV0FSRSBRVUVSSUVEXSIsCiAgICAgICI9PT0gU1RBUlQgT0YgSU5GT1JNQVRJT04gU0VDVElPTiA9PT0iLAogICAgICAiRGV2aWNlIE1vZGVsOiBTSU1VTEFURUQgV09SS1NIT1AgSEREIiwKICAgICAgIlNlcmlhbCBOdW1iZXI6IFNJTS1TQVRBLUhERCIsCiAgICAgICJGaXJtd2FyZSBWZXJzaW9uOiBTSU0xIiwKICAgICAgIlVzZXIgQ2FwYWNpdHk6IDIsMTQ3LDQ4NCwxNjAgYnl0ZXMiLAogICAgICAiU2VjdG9yIFNpemVzOiA1MTIgYnl0ZXMgbG9naWNhbCwgNDA5NiBieXRlcyBwaHlzaWNhbCIsCiAgICAgICJSb3RhdGlvbiBSYXRlOiA3MjAwIHJwbSIsCiAgICAgICJTTUFSVCBvdmVyYWxsLWhlYWx0aCBzZWxmLWFzc2Vzc21lbnQgdGVzdCByZXN1bHQ6IFBBU1NFRCIsCiAgICAgICJJRCMgQVRUUklCVVRFX05BTUUgICAgICAgICAgUkFXX1ZBTFVFIiwKICAgICAgIiAgNSBSZWFsbG9jYXRlZF9TZWN0b3JfQ3QgICAwIiwKICAgICAgIjE4NyBSZXBvcnRlZF9VbmNvcnJlY3QgICAgICAwIiwKICAgICAgIjE5NyBDdXJyZW50X1BlbmRpbmdfU2VjdG9yICAwIiwKICAgICAgIjE5OCBPZmZsaW5lX1VuY29ycmVjdGFibGUgICAwIiwKICAgICAgIjE5OSBVRE1BX0NSQ19FcnJvcl9Db3VudCAgICAwIiwKICAgICAgIlNlbGYtdGVzdCBpZGxlOyBuZXdlc3QgY29tcGxldGVkIHJlc3VsdCBzZXF1ZW5jZSAxMCIKICAgIF0sCiAgICAiZXhpdF9zdGF0dXMiOiAwCiAgfSwKICAiZGV2aWNlIjogewogICAgInByb3RvY29sIjogIkFUQSIKICB9LAogICJtb2RlbF9uYW1lIjogIlNJTVVMQVRFRCBXT1JLU0hPUCBIREQiLAogICJzZXJpYWxfbnVtYmVyIjogIlNJTS1TQVRBLUhERCIsCiAgImZpcm13YXJlX3ZlcnNpb24iOiAiU0lNMSIsCiAgInNtYXJ0X3N0YXR1cyI6IHsKICAgICJwYXNzZWQiOiB0cnVlCiAgfSwKICAidXNlcl9jYXBhY2l0eSI6IHsKICAgICJieXRlcyI6IDIxNDc0ODQxNjAKICB9LAogICJsb2dpY2FsX2Jsb2NrX3NpemUiOiA1MTIsCiAgInBoeXNpY2FsX2Jsb2NrX3NpemUiOiA0MDk2LAogICJyb3RhdGlvbl9yYXRlIjogNzIwMCwKICAidGVtcGVyYXR1cmUiOiB7CiAgICAiY3VycmVudCI6IDMyCiAgfSwKICAiYXRhX3NtYXJ0X2F0dHJpYnV0ZXMiOiB7CiAgICAidGFibGUiOiBbCiAgICAgIHsKICAgICAgICAiaWQiOiA1LAogICAgICAgICJuYW1lIjogIlJlYWxsb2NhdGVkX1NlY3Rvcl9DdCIsCiAgICAgICAgInJhdyI6IHsKICAgICAgICAgICJ2YWx1ZSI6IDAKICAgICAgICB9CiAgICAgIH0sCiAgICAgIHsKICAgICAgICAiaWQiOiAxODcsCiAgICAgICAgIm5hbWUiOiAiUmVwb3J0ZWRfVW5jb3JyZWN0IiwKICAgICAgICAicmF3IjogewogICAgICAgICAgInZhbHVlIjogMAogICAgICAgIH0KICAgICAgfSwKICAgICAgewogICAgICAgICJpZCI6IDE5NywKICAgICAgICAibmFtZSI6ICJDdXJyZW50X1BlbmRpbmdfU2VjdG9yIiwKICAgICAgICAicmF3IjogewogICAgICAgICAgInZhbHVlIjogMAogICAgICAgIH0KICAgICAgfSwKICAgICAgewogICAgICAgICJpZCI6IDE5OCwKICAgICAgICAibmFtZSI6ICJPZmZsaW5lX1VuY29ycmVjdGFibGUiLAogICAgICAgICJyYXciOiB7CiAgICAgICAgICAidmFsdWUiOiAwCiAgICAgICAgfQogICAgICB9LAogICAgICB7CiAgICAgICAgImlkIjogMTk5LAogICAgICAgICJuYW1lIjogIlVETUFfQ1JDX0Vycm9yX0NvdW50IiwKICAgICAgICAicmF3IjogewogICAgICAgICAgInZhbHVlIjogMAogICAgICAgIH0KICAgICAgfQogICAgXQogIH0sCiAgImF0YV9zbWFydF9kYXRhIjogewogICAgImNhcGFiaWxpdGllcyI6IHsKICAgICAgInNlbGZfdGVzdHNfc3VwcG9ydGVkIjogdHJ1ZQogICAgfSwKICAgICJzZWxmX3Rlc3QiOiB7CiAgICAgICJzdGF0dXMiOiB7CiAgICAgICAgInZhbHVlIjogMCwKICAgICAgICAicmVtYWluaW5nX3BlcmNlbnQiOiAwCiAgICAgIH0KICAgIH0KICB9LAogICJhdGFfc21hcnRfc2VsZl90ZXN0X2xvZyI6IHsKICAgICJzdGFuZGFyZCI6IHsKICAgICAgInRhYmxlIjogWwogICAgICAgIHsKICAgICAgICAgICJudW0iOiAxLAogICAgICAgICAgInR5cGUiOiB7CiAgICAgICAgICAgICJ2YWx1ZSI6IDEsCiAgICAgICAgICAgICJzdHJpbmciOiAiU2hvcnQgb2ZmbGluZSIKICAgICAgICAgIH0sCiAgICAgICAgICAic3RhdHVzIjogewogICAgICAgICAgICAidmFsdWUiOiAwLAogICAgICAgICAgICAic3RyaW5nIjogIkNvbXBsZXRlZCB3aXRob3V0IGVycm9yIgogICAgICAgICAgfSwKICAgICAgICAgICJsaWZldGltZV9ob3VycyI6IDEwMTAsCiAgICAgICAgICAicmVtYWluaW5nX3BlcmNlbnQiOiAwCiAgICAgICAgfQogICAgICBdCiAgICB9CiAgfQp9Cg==","encoding":"base64","offset":0,"stream":"stdout"},"schema":1,"sequence":7,"session":"449fd167196cdb99c831feca3e1daa18","target_epoch":"6a9a1439463c7dcd7bc56766","time_utc":"2026-12-05T13:43:18.652671+00:00"}
+{"category":"debug","command_id":"C1919f2da35668851-000001","kind":"command.stream_close","payload":{"bytes":2428,"observed_eof":true,"sha256":"b7ee43ae2ad8dd333555ff8c76c4e0bee04a2fa581e9516567e7bd0bf8138a5e","stream":"stdout"},"schema":1,"sequence":8,"session":"449fd167196cdb99c831feca3e1daa18","target_epoch":"6a9a1439463c7dcd7bc56766","time_utc":"2026-12-05T13:43:18.652691+00:00"}
+{"category":"debug","command_id":"C1919f2da35668851-000001","kind":"command.stream_close","payload":{"bytes":0,"observed_eof":true,"sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","stream":"stderr"},"schema":1,"sequence":9,"session":"449fd167196cdb99c831feca3e1daa18","target_epoch":"6a9a1439463c7dcd7bc56766","time_utc":"2026-12-05T13:43:18.652702+00:00"}
+{"category":"display","command_id":"C1919f2da35668851-000001","kind":"command.terminal","payload":{"actor_state":"terminated","capture_truncated":false,"cleanup_causes":[],"elapsed_seconds":0.001,"interrupted":false,"status":0,"stop_kind":"","timed_out":false},"schema":1,"sequence":10,"session":"449fd167196cdb99c831feca3e1daa18","target_epoch":"6a9a1439463c7dcd7bc56766","time_utc":"2026-12-05T13:43:18.652714+00:00"}
+{"category":"display","command_id":"","kind":"target.context","payload":{"binding":"observed-device","controller":"","diskseq":"7701","epoch":"6a9a1439463c7dcd7bc56766","holders":[],"identity":["SIM-SATA-HDD","SIMULATED WORKSHOP HDD","sim-wwn-sata-hdd",2147484160,512,4096,"8:240","7701","",0,null,null,[],[]],"logical":512,"major_minor":"8:240","mounts":[],"nsid":0,"path":"/dev/sdz","physical":4096,"protocol":"ata","readonly":false,"sg":"/dev/sg77","size":2147484160,"sys_path":"/sys/devices/SYNTHETIC/0000:00:07.0/sdz"},"schema":1,"sequence":11,"session":"449fd167196cdb99c831feca3e1daa18","target_epoch":"6a9a1439463c7dcd7bc56766","time_utc":"2026-12-05T13:43:18.653924+00:00"}
+{"category":"display","command_id":"","kind":"journal.open","payload":{"coverage":"complete-application-events","level":"debug","native_bytes":"base64 chunks in JSONL; reversible bytes literals in verbose","path":"/tmp/disktest-captures-0ctfu_21/recovery-settings-declined/prior-session/previous.log.txt","persistence":"local-filesystem","prelude":"bounded application observations; interpreter/pre-sink failures are outside coverage","prior_target_writes":"Journal setup writes precede target admission and are not undone by reselection","representation":"jsonl"},"schema":1,"sequence":12,"session":"449fd167196cdb99c831feca3e1daa18","target_epoch":"6a9a1439463c7dcd7bc56766","time_utc":"2026-12-05T13:43:18.654355+00:00"}
+{"category":"display","command_id":"","kind":"journal.close","payload":{"last_synchronized_sequence":12,"last_written_sequence":12,"level":"debug","path":"/tmp/disktest-captures-0ctfu_21/recovery-settings-declined/prior-session/previous.log.txt","status":"close requested; synchronization follows this event"},"schema":1,"sequence":13,"session":"449fd167196cdb99c831feca3e1daa18","target_epoch":"6a9a1439463c7dcd7bc56766","time_utc":"2026-12-05T13:43:18.656083+00:00"}

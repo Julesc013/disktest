@@ -9,7 +9,11 @@ import json
 from pathlib import Path
 import unittest
 
-from test_foundation import dc
+from disktest_core import command_contracts
+from disktest_core import disk_health
+from disktest_core import models
+from disktest_core import plan_model
+
 from test_probe import LinuxFixture
 
 
@@ -23,7 +27,7 @@ def project_case(row):
     protocol = row["protocol"]
     size = row["observed_capacity_bytes"]
     logical, physical = row["logical_bytes"], row["physical_bytes"]
-    dev = dc.Device("/dev/nvme7n1" if protocol == "nvme" else "/dev/sdz",
+    dev = models.Device("/dev/nvme7n1" if protocol == "nvme" else "/dev/sdz",
                     kname="nvme7n1" if protocol == "nvme" else "sdz",
                     major_minor="240:0", diskseq="FIELD-SYNTHETIC-1",
                     sys_path="/sys/devices/FIELD-SYNTHETIC/block/sdz",
@@ -38,11 +42,11 @@ def project_case(row):
     dev.block_geometry = {"logical": logical, "physical": physical, "size": size,
                           "ioctl_verified": True, "source": "SYNTHETIC bench assumption"}
     if row["serial"] == "FIELD08-007":
-        dev.protection = dc.protection_observation({"scsi_protection_type": 2,
+        dev.protection = disk_health.protection_observation({"scsi_protection_type": 2,
                                                     "scsi_protection_interval_bytes_per_lb": 8})
-    cfg = dc.Config(brand=row["brand_label_or_QO"], job_check="yes")
-    policy = dc.derive_policy(dev, cfg)
-    return dev, cfg, policy, dc.build_plan(dev, cfg, policy)
+    cfg = models.Config(brand=row["brand_label_or_QO"], job_check="yes")
+    policy = plan_model.derive_policy(dev, cfg)
+    return dev, cfg, policy, plan_model.build_plan(dev, cfg, policy)
 
 
 def replay_capture(row):
@@ -69,17 +73,17 @@ def replay_capture(row):
                     raise AssertionError("No captured REQUEST SENSE for this serial")
                 fixture.runner.history.append(list(argv))
                 text = (ROOT.parent / "field_06" / "scsi_hdd_pi_requestsense.txt").read_text()
-                return dc.CommandResult(argv, 0, text)
+                return models.CommandResult(argv, 0, text)
             return old_run(argv, **kwargs)
         fixture.runner.run = run
         device = fixture.probe.discover("sdz")
-        cfg = dc.Config()
-        policy = dc.derive_policy(device, cfg)
-        steps = dc.build_plan(device, cfg, policy)
+        cfg = models.Config()
+        policy = plan_model.derive_policy(device, cfg)
+        steps = plan_model.build_plan(device, cfg, policy)
         return {"serial": device.serial, "model": device.model,
                 "profile": policy.profile, "reasons": policy.reasons,
                 "steps": [step.key for step in steps],
-                "required": sorted(dc.plan_requirements(device, cfg, policy)),
+                "required": sorted(plan_model.plan_requirements(device, cfg, policy)),
                 "commands": fixture.runner.history, "protection": device.protection}
 
 
@@ -108,7 +112,7 @@ class Field08Tests(unittest.TestCase):
                 self.assertEqual(result["reasons"], [])
                 self.assertIn(result["profile"], ("hdd", "ssd"))
                 self.assertTrue({"read", "zero"}.intersection(result["steps"]))
-                self.assertFalse(any(dc.command_effect(argv) in ("payload-write", "deallocate", "metadata")
+                self.assertFalse(any(command_contracts.command_effect(argv) in ("payload-write", "deallocate", "metadata")
                                      for argv in result["commands"]))
 
     def test_all_22_conditional_plans_keep_oem_and_geometry_constraints(self):
@@ -146,8 +150,8 @@ class Field08Tests(unittest.TestCase):
             if row["physical_bytes"] != 8192 and row["serial"] != "FIELD08-007":
                 continue
             dev, cfg, policy, steps = project_case(row)
-            self.assertEqual(dc.block_geometry_reason(dev), "")
-            for stage in dc.command_plan(dev, cfg, policy, steps):
+            self.assertEqual(disk_health.block_geometry_reason(dev), "")
+            for stage in plan_model.command_plan(dev, cfg, policy, steps):
                 for command in stage.rows:
                     if not command.argv:
                         continue

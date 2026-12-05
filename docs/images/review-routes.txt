@@ -1,10 +1,27 @@
 
-DISKTEST 0.8.5 | SIMULATION - no real device access
----------------------------------------------------
-2026-12-04 11:03:40 AEDT
+DISKTEST 0.9.0-rc.4 | SIMULATION - no real device access
+--------------------------------------------------------
+2026-12-05 13:43:24 UTC
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
-Device (for example sda or nvme0n1) [/dev/sdz]: 
-[11:03:40] Checking identity, sector format, health and whether the drive is in
+Activity files can include device serials and local paths. Concise/normal retain
+summaries; verbose/debug retain complete application events. Nothing is
+uploaded.
+None | Concise | Normal | Verbose | Debug
+Log level [None]: none
+
+Activity logging: none; no automatic recovery companion. Save the terminal
+buffer if needed.
+
+Select the physical drive
+-------------------------
+This compact list is a snapshot. Match the physical label; the selected drive is
+checked again before approval.
+   1  /dev/sdz | 2 GiB             SIMULATED WORKSHOP HDD | sata
+      ID: SIM-SATA-HDD | SYNTHETIC; no physical device access
+Path or row number | filter TEXT | list | refresh | Help [?] | Quit [q]
+Device [/dev/sdz]: 1
+
+[13:43:24] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -16,7 +33,9 @@ Selected drive
   Capacity:  2 GiB (2,147,484,160 bytes)
   Sectors:   512 logical / 4096 physical bytes
   Firmware:  SIM1
-  In use:    No mounts/holders; rechecked before work
+  In use:    No active use observed; rechecked before work
+  Layout:    No recognized signatures; this does not establish an empty or
+             erased disk
   Self-tests: supported
   Health:    device reports passed
   Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
@@ -24,11 +43,12 @@ Selected drive
 Security/encryption configuration: unreported; no unlock, key change or erase is
 performed
 Check model and serial against the physical drive.
-Does this model and serial match your drive [Yes / No (Enter)]: yes
+Yes [y] | No [n]
+Does this model and serial match your drive [No]: yes
+
 Use the carrier/label brand; Enter keeps the detected value.
 Brand/OEM on the physical label [SIMVENDOR]: 
-Save a log file [Yes / No (Enter)]: no
-File logging off; no saved recovery. Save the terminal buffer if needed.
+
 
 Procedure for this drive
 ------------------------
@@ -36,16 +56,19 @@ Procedure for this drive
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD
 Erases existing partitions and data on this drive.
   Preserve:  Sector format, PI and security/encryption configuration
-1. Initial identity and health evidence *
-2. Short internal self-test *
-3. Temporary GPT and scratch partition *
-4. Front sample write and comparison *
-5. Temporary ext4 creation and read-only check *
-6. Required temporary metadata cleanup *
-7. One full zero write with persistence *
-8. Extended self-test if no full host pass completes
-9. Final health, coverage and conclusion *
-* Required evidence. Listed steps are planned, not yet verified.
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+3. * Required: Temporary GPT and scratch partition
+4. * Required: Front sample write and comparison
+5. * Required: Temporary ext4 creation and read-only check
+6. * Required: Required temporary metadata cleanup
+7. * Required: One full zero write with persistence
+8. Conditional: Extended self-test if no full host pass completes
+    Only if no complete host pass was recorded; missing host checks remain
+    required.
+9. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
   Coverage:  Full zero write: 2 GiB (2,147,484,160 bytes); full readback off
 Written bytes count after persistence; a write is not read verification.
   Finish:    No recognized partition/filesystem signatures
@@ -58,19 +81,32 @@ Work-order check
   System:    This bench is allowed; SAN parts use their specified system.
   Coverage:  All QO tests included; unavailable/skipped checks remain
              outstanding.
-Are all these work-order checks complete [Yes / No (Enter)]: yes
+Yes [y] | No [n]
+Are all these work-order checks complete [No]: yes
+
 Work order confirmed for this procedure.
-Review: settings / edit / commands / plan / investigate / back
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
 Erases existing partitions and data on this drive.
-Start this procedure [Yes / No (Enter)]: ?
-Yes starts the displayed procedure, including any scoped changes above. No or
-Enter asks whether to quit, with No as the default. y/n are accepted. plan shows
-the full proposed procedure; commands shows exact commands; settings/edit
-changes the proposal; investigate rechecks supported evidence; exceptions
-reviews available scope; limited keeps the original scope when offered. back
-selects the device again. Missing required evidence still prevents PASS.
-Start this procedure [Yes / No (Enter)]: plan
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q]
+Start this procedure [No]: ?
+
+
+Review help
+------------
+Match the Target to the physical label and check the stated changes. Yes
+approves this exact displayed procedure once. No opens Quit, where No returns
+here. Options edits the proposal; Details explains its coverage and commands.
+Change drive closes this target's record before a new review.
+Type a displayed short label or full word, then Enter. Escape returns one level
+in a nested view and stays here at root Review. Missing required evidence never
+becomes PASS.
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
+Erases existing partitions and data on this drive.
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q]
+Start this procedure [No]: plan
+
 
 Procedure for this drive
 ------------------------
@@ -78,25 +114,30 @@ Procedure for this drive
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD
 Erases existing partitions and data on this drive.
   Preserve:  Sector format, PI and security/encryption configuration
-1. Initial identity and health evidence *
-2. Short internal self-test *
-3. Temporary GPT and scratch partition *
-4. Front sample write and comparison *
-5. Temporary ext4 creation and read-only check *
-6. Required temporary metadata cleanup *
-7. One full zero write with persistence *
-8. Extended self-test if no full host pass completes
-9. Final health, coverage and conclusion *
-* Required evidence. Listed steps are planned, not yet verified.
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+3. * Required: Temporary GPT and scratch partition
+4. * Required: Front sample write and comparison
+5. * Required: Temporary ext4 creation and read-only check
+6. * Required: Required temporary metadata cleanup
+7. * Required: One full zero write with persistence
+8. Conditional: Extended self-test if no full host pass completes
+    Only if no complete host pass was recorded; missing host checks remain
+    required.
+9. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
   Coverage:  Full zero write: 2 GiB (2,147,484,160 bytes); full readback off
 Written bytes count after persistence; a write is not read verification.
   Finish:    No recognized partition/filesystem signatures
   Temperature: off; reported values are still recorded
 Work order confirmed for this procedure.
-Review: settings / edit / commands / plan / investigate / back
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
 Erases existing partitions and data on this drive.
-Start this procedure [Yes / No (Enter)]: commands
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q]
+Start this procedure [No]: commands
+
 
 Command detail - review before starting
 ---------------------------------------
@@ -107,9 +148,9 @@ guessed.
 Identity/use/health checks remain active. Automatic bounded investigation is
 auto. Partial changes are not rolled back.
 short self-test wait: auto, at most 14400 seconds (4.0 hours); no usable device
-estimate.
+estimate. This is a maximum wait deadline, not an expected completion time.
 long self-test wait: auto, at most 14400 seconds (4.0 hours); no usable device
-estimate.
+estimate. This is a maximum wait deadline, not an expected completion time.
 Reported temperatures remain in health evidence and the final summary. No
 temperature-triggered cooling wait or workload stop; drive-reported health
 warnings remain visible.
@@ -119,48 +160,60 @@ Final safety and tool checks
 Require confirmed work-order/intended-system checks, then verify tools,
 destructive authorization and audited target identity
 Verify this executable is Flexible I/O Tester
-[11:03:40] $ fio --version
+Planned command:
+$ fio --version
 Acquire the physical-device lock, then perform the fresh safety gate
 Establish current health and autonomous-test state after the safety gate
-[11:03:40] $ smartctl --json=o -x /dev/sdz
+Planned command:
+$ smartctl --json=o -x /dev/sdz
 Pin the verified data node before workload commands
 
 Initial identity and health evidence
 ------------------------------------
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[11:03:40] $ hdparm -I /dev/sdz
+Planned command:
+$ hdparm -I /dev/sdz
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[11:03:40] $ sg_inq /dev/sg77
+Planned command:
+$ sg_inq /dev/sg77
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[11:03:40] $ sg_inq --page=0x80 /dev/sg77
+Planned command:
+$ sg_inq --page=0x80 /dev/sg77
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[11:03:40] $ sg_inq --page=0x83 /dev/sg77
+Planned command:
+$ sg_inq --page=0x83 /dev/sg77
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[11:03:40] $ sg_readcap --readonly /dev/sg77
+Planned command:
+$ sg_readcap --readonly /dev/sg77
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[11:03:40] $ sg_logs --list /dev/sg77
+Planned command:
+$ sg_logs --list /dev/sg77
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[11:03:40] $ sg_logs --all /dev/sg77
+Planned command:
+$ sg_logs --all /dev/sg77
 
 Short internal self-test
 ------------------------
 Read the current self-test state before deciding whether a start is permitted
-[11:03:40] $ smartctl --json=o -x /dev/sdz
+Planned command:
+$ smartctl --json=o -x /dev/sdz
 Start short autonomous self-test
 Condition: Only after idle state is established; no replacement of an active
 test
-[11:03:40] $ smartctl -t short /dev/sdz
+Planned command:
+$ smartctl -t short /dev/sdz
 Poll and require a fresh matching successful result
 Condition: Repeated every 30.0s, up to 14400.0s; identity/ownership and health
 rechecked each poll
-[11:03:40] $ smartctl --json=o -x /dev/sdz
+Planned command:
+$ smartctl --json=o -x /dev/sdz
 
 Temporary GPT and scratch partition
 -----------------------------------
@@ -168,135 +221,163 @@ Close inherited child descriptors before replacing the parent partition table;
 revalidate observed children
 Create the approved GPT/scratch geometry; safety gate before each partition
 operation
-[11:03:40] $ parted --script /dev/sdz mklabel gpt
+Planned command:
+$ parted --script /dev/sdz mklabel gpt
 Create the approved GPT/scratch geometry; safety gate before each partition
 operation
-[11:03:40] $ parted --script /dev/sdz unit B mkpart primary ext4 1048576B
-             1074790399B
+Planned command:
+$ parted --script /dev/sdz unit B mkpart primary ext4 1048576B 1074790399B
 Refresh partition discovery
-[11:03:40] $ partprobe /dev/sdz
+Planned command:
+$ partprobe /dev/sdz
 Refresh partition discovery
-[11:03:40] $ udevadm settle --timeout=20
+Planned command:
+$ udevadm settle --timeout=20
 Accept exactly one scratch child at byte offset 1048576 with length 1073741824;
 bind it as <verified-scratch-partition>
 
 Front sample write and comparison
 ---------------------------------
 Write then compare exactly 1073741824 bytes
-[11:03:40] $ fio --name=disktest '--filename=<verified-scratch-partition>'
-             --ioengine=psync --iodepth=1 --numjobs=1 --direct=1 --offset=0
-             --size=1073741824 --bs=1048576 --rw=write --allow_file_create=0
-             --verify_state_save=0 --verify_dump=0 --verify_fatal=1
-             --exitall_on_error=1 --eta=never --output-format=json
-             --verify=crc32c --do_verify=1 --refill_buffers=1 --end_fsync=1
-             --status-interval=10
+Planned command:
+$ fio --name=disktest '--filename=<verified-scratch-partition>' --ioengine=psync --iodepth=1 --numjobs=1 --thread=1 --direct=1 --offset=0 --size=1073741824 --bs=1048576 --rw=write --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --verify=crc32c --do_verify=1 --refill_buffers=1 --end_fsync=1 --status-interval=10
 Flush this range and the device write cache
-[11:03:40] $ blockdev --flushbufs '<verified-scratch-partition>'
+Planned command:
+$ blockdev --flushbufs '<verified-scratch-partition>'
 Flush this range and the device write cache
-[11:03:40] $ sg_sync /dev/sg77
+Planned command:
+$ sg_sync /dev/sg77
 
 Temporary ext4 creation and read-only check
 -------------------------------------------
 Create temporary ext4 metadata without discard
-[11:03:40] $ mkfs.ext4 -E nodiscard,lazy_itable_init=1,lazy_journal_init=1
-             '<verified-scratch-partition>'
+Planned command:
+$ mkfs.ext4 -E nodiscard,lazy_itable_init=1,lazy_journal_init=1 '<verified-scratch-partition>'
 Flush this range and the device write cache
-[11:03:40] $ blockdev --flushbufs '<verified-scratch-partition>'
+Planned command:
+$ blockdev --flushbufs '<verified-scratch-partition>'
 Flush this range and the device write cache
-[11:03:40] $ sg_sync /dev/sg77
+Planned command:
+$ sg_sync /dev/sg77
 Check the unmounted filesystem without repairs
-[11:03:40] $ e2fsck -f -n '<verified-scratch-partition>'
+Planned command:
+$ e2fsck -f -n '<verified-scratch-partition>'
 
 Required temporary metadata cleanup
 -----------------------------------
 Flush this range and the device write cache
-[11:03:40] $ blockdev --flushbufs '<verified-scratch-partition>'
+Planned command:
+$ blockdev --flushbufs '<verified-scratch-partition>'
 Flush this range and the device write cache
-[11:03:40] $ sg_sync /dev/sg77
+Planned command:
+$ sg_sync /dev/sg77
 Clear temporary child signatures before the parent table
-[11:03:40] $ wipefs --all '<verified-scratch-partition>'
+Planned command:
+$ wipefs --all '<verified-scratch-partition>'
 Flush this range and the device write cache
-[11:03:40] $ blockdev --flushbufs '<verified-scratch-partition>'
+Planned command:
+$ blockdev --flushbufs '<verified-scratch-partition>'
 Flush this range and the device write cache
-[11:03:40] $ sg_sync /dev/sg77
+Planned command:
+$ sg_sync /dev/sg77
 Close child descriptors, then revalidate before clearing the parent signatures
 Clear parent partition-table signatures
-[11:03:40] $ wipefs --all /dev/sdz
+Planned command:
+$ wipefs --all /dev/sdz
 Flush this range and the device write cache
-[11:03:40] $ blockdev --flushbufs /dev/sdz
+Planned command:
+$ blockdev --flushbufs /dev/sdz
 Flush this range and the device write cache
-[11:03:40] $ sg_sync /dev/sg77
+Planned command:
+$ sg_sync /dev/sg77
 Refresh partition discovery; require no remaining children
-[11:03:40] $ partprobe /dev/sdz
+Planned command:
+$ partprobe /dev/sdz
 Refresh partition discovery; require no remaining children
-[11:03:40] $ udevadm settle --timeout=20
+Planned command:
+$ udevadm settle --timeout=20
 Require an explicit empty list of recognized parent signatures
-[11:03:40] $ wipefs --json /dev/sdz
+Planned command:
+$ wipefs --json /dev/sdz
 
 One full zero write with persistence
 ------------------------------------
 Direct-write exactly 2147484160 exposed bytes as zeroes, then fdatasync; no
 overflow writes
-[11:03:40] $ dd if=/dev/zero of=/dev/sdz bs=4M iflag=fullblock,count_bytes
-             count=2147484160 conv=fdatasync,nocreat status=progress
-             oflag=direct
+Planned command:
+$ dd if=/dev/zero of=/dev/sdz bs=4M iflag=fullblock,count_bytes count=2147484160 conv=fdatasync,nocreat status=progress oflag=direct
 Flush this range and the device write cache
-[11:03:40] $ blockdev --flushbufs /dev/sdz
+Planned command:
+$ blockdev --flushbufs /dev/sdz
 Flush this range and the device write cache
-[11:03:40] $ sg_sync /dev/sg77
+Planned command:
+$ sg_sync /dev/sg77
 
 Extended self-test if no full host pass completes
 -------------------------------------------------
 Read the current self-test state before deciding whether a start is permitted
 Condition: Only if no complete host read, persisted full write or comparison was
 recorded
-[11:03:40] $ smartctl --json=o -x /dev/sdz
+Planned command:
+$ smartctl --json=o -x /dev/sdz
 Start long autonomous self-test
 Condition: Only if no complete host read, persisted full write or comparison was
 recorded; Only after idle state is established; no replacement of an active test
-[11:03:40] $ smartctl -t long /dev/sdz
+Planned command:
+$ smartctl -t long /dev/sdz
 Poll and require a fresh matching successful result
 Condition: Only if no complete host read, persisted full write or comparison was
 recorded; Repeated every 30.0s, up to 14400.0s; identity/ownership and health
 rechecked each poll
-[11:03:40] $ smartctl --json=o -x /dev/sdz
+Planned command:
+$ smartctl --json=o -x /dev/sdz
 
 Final health, coverage and conclusion
 -------------------------------------
 Compare final health/error evidence with the baseline
-[11:03:40] $ smartctl --json=o -x /dev/sdz
+Planned command:
+$ smartctl --json=o -x /dev/sdz
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[11:03:40] $ hdparm -I /dev/sdz
+Planned command:
+$ hdparm -I /dev/sdz
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[11:03:40] $ sg_inq /dev/sg77
+Planned command:
+$ sg_inq /dev/sg77
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[11:03:40] $ sg_inq --page=0x80 /dev/sg77
+Planned command:
+$ sg_inq --page=0x80 /dev/sg77
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[11:03:40] $ sg_inq --page=0x83 /dev/sg77
+Planned command:
+$ sg_inq --page=0x83 /dev/sg77
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[11:03:40] $ sg_readcap --readonly /dev/sg77
+Planned command:
+$ sg_readcap --readonly /dev/sg77
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[11:03:40] $ sg_logs --list /dev/sg77
+Planned command:
+$ sg_logs --list /dev/sg77
 Collect native diagnostic evidence
 Condition: If the applicable utility is installed
-[11:03:40] $ sg_logs --all /dev/sg77
+Planned command:
+$ sg_logs --all /dev/sg77
 Inspect kernel messages from this run
 Condition: Live runs only, when the selected kernel-log utility is available;
 unavailable evidence stays a limitation
-[11:03:40] $ journalctl --dmesg --since '<run-start-time>' --no-pager -o
-             short-iso
+Planned command:
+$ journalctl --dmesg --since '<run-start-time>' --no-pager -o short-iso
 Repeated identity/use/health discovery is additional read-only work. --output
 debug shows those commands and their machine responses too.
-Review: settings / edit / commands / plan / investigate / back
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
 Erases existing partitions and data on this drive.
-Start this procedure [Yes / No (Enter)]: investigate
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q]
+Start this procedure [No]: investigate
+
 
 Investigating current setup
 ---------------------------
@@ -312,7 +393,9 @@ Selected drive
   Capacity:  2 GiB (2,147,484,160 bytes)
   Sectors:   512 logical / 4096 physical bytes
   Firmware:  SIM1
-  In use:    No mounts/holders; rechecked before work
+  In use:    No active use observed; rechecked before work
+  Layout:    No recognized signatures; this does not establish an empty or
+             erased disk
   Self-tests: supported
   Health:    device reports passed
   Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
@@ -326,28 +409,33 @@ Procedure for this drive
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD
 Erases existing partitions and data on this drive.
   Preserve:  Sector format, PI and security/encryption configuration
-1. Initial identity and health evidence *
-2. Short internal self-test *
-3. Temporary GPT and scratch partition *
-4. Front sample write and comparison *
-5. Temporary ext4 creation and read-only check *
-6. Required temporary metadata cleanup *
-7. One full zero write with persistence *
-8. Extended self-test if no full host pass completes
-9. Final health, coverage and conclusion *
-* Required evidence. Listed steps are planned, not yet verified.
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+3. * Required: Temporary GPT and scratch partition
+4. * Required: Front sample write and comparison
+5. * Required: Temporary ext4 creation and read-only check
+6. * Required: Required temporary metadata cleanup
+7. * Required: One full zero write with persistence
+8. Conditional: Extended self-test if no full host pass completes
+    Only if no complete host pass was recorded; missing host checks remain
+    required.
+9. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
   Coverage:  Full zero write: 2 GiB (2,147,484,160 bytes); full readback off
 Written bytes count after persistence; a write is not read verification.
   Finish:    No recognized partition/filesystem signatures
   Temperature: off; reported values are still recorded
 Work order confirmed for this procedure.
-Review: settings / edit / commands / plan / investigate / back
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
 Erases existing partitions and data on this drive.
-Start this procedure [Yes / No (Enter)]: edit
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q]
+Start this procedure [No]: edit
 
-Edit procedure steps
---------------------
+
+Review > Individual steps
+-------------------------
 1. ON Initial identity and health evidence *
 2. ON Short internal self-test *
 3. ON Temporary GPT and scratch partition *
@@ -364,41 +452,37 @@ Edit procedure steps
 13. ON Final health, coverage and conclusion *
 14. OFF Approved local SCSI detach
 * Required evidence. Turning a required test off leaves HOLD INCOMPLETE.
-   0  Return to plan               Enter
-Step number, or done [0]: 0
+   0  Back to Review
+Step [Back]: 0
+
 Plan unchanged. Type plan to display it again.
-Review: settings / edit / commands / plan / investigate / back
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
 Erases existing partitions and data on this drive.
-Start this procedure [Yes / No (Enter)]: settings
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q]
+Start this procedure [No]: options
 
-Optional test settings
-----------------------
-TEST COVERAGE
-   1  Self-tests                   short
-   2  Verified sample size         1 GiB
-   3  Temporary partition          1 GiB
-   4  Additional full reads        read off; compare off
-   6  Individual steps             edit selections and parameters
-RUN CONTROLS
-   7  Pause after stages           off
-   8  Timing / deadlines           adjust waits and intervals
-   9  Automatic investigation      auto
-  10  Temperature safeguards       off
-OUTPUT
-  11  Display detail               normal
-  12  Log detail                   debug; logging off
-  13  Progress display             auto
 
-   0  Return to plan               Enter
-Setting [0]: back
+Options
+------------
+   1  Test coverage                tests, ranges and required work
+   2  Run behaviour                pauses, timing and investigation
+   3  Display and recording        screen, input and optional evidence file
+   a  Advanced                     individual steps and parameters
+   0  Back to Review
+Option group [Back]: back
+
 Plan unchanged. Type plan to display it again.
-Review: settings / edit / commands / plan / investigate / back
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
 Erases existing partitions and data on this drive.
-Start this procedure [Yes / No (Enter)]: no
-No or Enter returns to the pending decision; no work starts.
-Quit this run? [Yes / No (Enter)]: yes
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q]
+Start this procedure [No]: no
+
+No returns to the pending decision; no work starts.
+Yes [y] | No [n]
+Quit this run? [No]: yes
+
 
 Result
 ------------

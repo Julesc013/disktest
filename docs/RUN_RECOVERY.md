@@ -1,4 +1,4 @@
-# Interruption and run recovery — 0.8.5
+# Interruption and run recovery — 0.9.0 candidate
 
 DiskTest supports continuing a paused live operation and reusing saved settings
 after a process has ended. These have different evidence and approval rules.
@@ -17,6 +17,12 @@ Repeated Ctrl+C keeps the controls open. Read the status: a host transfer can be
 paused as the same owned worker, a metadata operation may need to reach a
 boundary, and an autonomous firmware self-test may continue inside the drive.
 
+The available choices appear once after that status and any relevant warning,
+above the short question or in its menu. Brackets show the initial default.
+In line mode, a blank Enter uses that default; keyboard arrows/Tab change focus,
+the brackets update, and Enter selects the focused choice. **No or Enter** below
+means leaving the initial No default selected.
+
 **Resume this run** defaults to No. Yes resumes when its current execution
 requirements are satisfied. No or Enter opens **Quit this run?**. Yes there
 ends the run once the required worker state is established; No or Enter returns
@@ -30,8 +36,16 @@ there is no second approval after acceptance.
 
 Optional **Pause after stages** is off by default. When enabled, a completed
 stage waits for Enter to resume the already approved plan after current checks.
-That acknowledgement does not require typing Yes. Use q or Ctrl+C to open quit
-controls instead.
+That acknowledgement does not require typing Yes. The screen names the completed
+stage, then shows these choices and the short prompt:
+
+```text
+Continue [Enter] | Back [b] | Quit [q]
+Next action [Continue]:
+```
+
+Back redisplays the approved plan; completed work cannot be undone. Use q or
+Ctrl+C to open quit controls instead.
 
 Terminal loss, EOF or termination without an interactive answer cannot become
 permission to continue. A kernel task blocked in uninterruptible I/O may outlive
@@ -41,7 +55,7 @@ rollback or recovery after loss of power.
 
 ## Reuse settings from a previous run
 
-File logging is optional. When enabled, DiskTest writes a separate private
+Operational runs default to a debug journal in 0.9. With an active journal, DiskTest writes a separate private
 `disktest-<run-id>.recovery.json` file beside the selected log. It records the
 observed stable identity, geometry, protection/security state, current policy
 digest, selected settings, last recorded stage and bounded progress context.
@@ -55,8 +69,8 @@ from this record is imported into the new execution ledger.
 
 For the ordinary interactive workflow:
 
-1. Select the drive and check its physical identity as usual.
-2. Enable logging in the directory holding the previous recovery record.
+1. Choose an activity log in the directory holding the previous recovery record.
+2. Select the drive and check its physical identity.
 3. Review **Previous run found**, including the matching drive, saved age and
    recorded stage.
 4. Answer **Reuse these settings for a fresh run**. No or Enter keeps the current
@@ -65,15 +79,14 @@ For the ordinary interactive workflow:
    and Start approvals before testing.
 
 Automatic discovery checks only the selected enabled log directory, for an
-interactive invocation without `--yes`. Default log filenames use the current
-working directory. It offers the newest eligible unfinished record updated
+interactive invocation without `--yes`. Default journal filenames use the verified account’s private state directory. Direct root uses /var/log/disktest. It offers the newest eligible unfinished record updated
 within 24 hours. It does not search other directories or follow links.
 
 To review a specific record, including one older than 24 hours, use an interactive
 terminal and replace both paths below with the actual selected target and record:
 
 ```sh
-sudo python3 -I /usr/local/lib/disktest/disktest.py \
+sudo /usr/local/bin/disktest \
   --device /dev/disk/by-id/REPLACE_WITH_DRIVE_ID \
   --recover /off-target/logs/disktest-REPLACE_WITH_RUN_ID.recovery.json
 ```
@@ -136,3 +149,24 @@ The separate `--recovery auto/ask/stop` setting controls bounded diagnostic
 investigation after an operation fails. It is not the saved-run `--recover PATH`
 option. See [settings and policy](SETTINGS_AND_POLICY.md) and
 [diagnostics and limits](DIAGNOSTICS_AND_LIMITS.md) for those execution rules.
+
+## Supported saved-settings versions
+
+RC 4 accepts validated schema 1 recovery records from 0.8.5 and the reviewed 0.9.0 RC 1–RC 4 producers. Each producer version has an explicit settings interpretation.
+Other old, future and custom versions are rejected with an instruction to retain
+the earlier evidence and select settings afresh. Matching a version-shaped string
+is not evidence of a compatible settings contract.
+
+The RC 1 to RC 2 migration uses the same strict settings schema. It preserves
+validated selections, input mode, Auto/Ask/Stop and retry limits. The review
+explicitly states that approval, coverage and used recovery allowance start
+fresh. It does not resume earlier work, import completion or grant authority;
+the target and current policy must still match before fresh procedure approval.
+This reviewed compatibility path does not implicitly admit another candidate.
+
+The 0.8.5 migration requires its complete original allowlist and preserves each
+existing selection, including Auto/Ask/Stop and the exact retries value from 0–5.
+The new input mode starts at Auto. The review explains that every optional route
+now uses the shared `min(16, 8 × retries)` allowance; no used allowance, old consent,
+completion or successful result is imported. Unknown, added and missing old fields
+are rejected. Preferences use a separate schema 2 format with allowlisted selections. A schema 1 preference file requires an explicit new logging choice when its old enable/detail combination is ambiguous. Neither format carries execution authority.

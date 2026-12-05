@@ -1,0 +1,387 @@
+"""Typed setting registry, configuration validation and preference migration."""
+import argparse
+import dataclasses
+import hashlib
+import json
+import os
+import re
+import stat
+from dataclasses import dataclass
+from typing import Tuple
+
+from . import command_output
+from . import constants
+from . import disk_health
+from . import events as events_module
+from . import models
+from . import operation_catalog
+from . import policy_rules
+from . import runtime_errors
+from . import text_formatting
+from . import value_parsing
+
+
+def job_scope(config):
+    """Facts and coverage certified by the work-order confirmation."""
+    return tuple(getattr(config, name) for name in (
+        "profile", "brand", "platform", "order_ref", "part_number", "order_reviewed",
+        "part_match", "target_system", "system_match", "full_write_required", "policy_digest",
+        "self_test", "sample_bytes", "scratch_bytes", "discard", "remove",
+        "full_read_required", "full_compare", "read_engine", "read_depth")) + (
+            json.dumps(config.step_overrides, sort_keys=True), json.dumps(config.step_parameters, sort_keys=True))
+
+
+# Shared CLI/editor parameter metadata. Values are parsed by ordinary Python
+# functions; configuration cannot provide executable expressions or commands.
+PARAMETERS = {
+    "sample_bytes": ("Maximum verified sample bytes", "size", None),
+    "scratch_bytes": ("Temporary partition bytes", "scratch", None),
+    "timeout": ("Workload deadline seconds (0 = automatic)", "seconds", None),
+    "selftest_timeout": ("Self-test wait (auto or seconds)", "selftest", None),
+    "poll_seconds": ("Self-test polling interval seconds", "positive", None),
+    "read_engine": ("Full-read fio engine", "choice", ("auto", "psync", "libaio", "io_uring")),
+    "read_depth": ("Read queue depth (0 = automatic, maximum 64)", "depth", None),
+}
+
+
+@dataclass(frozen=True)
+class SettingSpec:
+    """Code-owned typed input shared by CLI choices, preferences and editors.
+
+    This schema describes selections, never approval or policy. Persistable
+    fields are an explicit allowlist; adding a Config attribute cannot make it
+    eligible for a preferences file by accident.
+    """
+    name: str
+    label: str
+    kind: str
+    choices: Tuple[str, ...] = ()
+    help_text: str = ""
+    persistent: bool = False
+    menu_label: str = ""
+
+
+SETTING_SPECS = (
+    SettingSpec("self_test", "Drive self-tests", "choice", ("short", "long", "both", "none"),
+                "short runs a brief internal test and keeps a supported long test as a fallback if no full host pass completes; long and both always request the extended test. none disables self-tests. Unsupported tests are skipped explicitly."),
+    SettingSpec("sample_bytes", "Maximum bytes per verified sample", "parameter", help_text=
+                "Limits each small write/compare sample, not the full-disk read or HDD zero-write coverage. Use e.g. 1GiB."),
+    SettingSpec("scratch_bytes", "Maximum temporary partition size", "parameter", help_text=
+                "Contains temporary ext4 metadata and permitted samples. Existing disk layout is destroyed even for a small partition. Use e.g. 1GiB."),
+    SettingSpec("read_engine", PARAMETERS["read_engine"][0], "parameter", PARAMETERS["read_engine"][2],
+                "auto uses an available supported engine; psync uses depth 1. Per-step overrides are shown in the step editor.", True, "Read engine"),
+    SettingSpec("read_depth", PARAMETERS["read_depth"][0], "parameter", help_text=
+                "0 selects a conservative automatic depth; synchronous psync accepts only 0 or 1.", persistent=True, menu_label="Queue depth"),
+    SettingSpec("timeout", PARAMETERS["timeout"][0], "parameter", help_text=
+                "0 selects the automatic bound. A deadline never proves a worker exited or undoes a partial write.", menu_label="Workload deadline"),
+    SettingSpec("selftest_timeout", "Self-test wait limit (auto or seconds)", "parameter", help_text=
+                "auto uses the device estimate plus 50% and 30 minutes, at least 4 hours and at most 7 days. Explicit seconds are never silently extended.", menu_label="Self-test wait"),
+    SettingSpec("poll_seconds", PARAMETERS["poll_seconds"][0], "parameter", help_text=
+                "Interval between read-only self-test status queries; must be positive.", menu_label="Self-test polling"),
+    SettingSpec("heartbeat", "Progress/status interval seconds", "positive", help_text=
+                "Status reporting interval; must be positive. This does not change coverage.", persistent=True, menu_label="Status updates"),
+    SettingSpec("watch_seconds", "Target observation interval seconds (1..60)", "watch", help_text=
+                "Recheck target identity and current consumers during work. Accepted range: 1 through 60 seconds.", persistent=True, menu_label="Target/use checks"),
+    SettingSpec("stall_seconds", "No byte progress limit seconds (0 disables)", "seconds", help_text=
+                "Applies after a transfer reports bytes. Repeated messages are not progress; paused time is excluded.", persistent=True, menu_label="No-progress timeout"),
+    SettingSpec("cooldown_seconds", "Total idle cooling budget seconds (0 disables waiting)", "seconds", help_text=
+                "Wait only at safe boundaries while rechecking identity and health. Zero disables waiting, not the enabled threshold; never restarts a write.", persistent=True),
+    SettingSpec("max_temperature", "Temperature safeguards (off, auto, or Celsius)", "temperature", help_text=
+                "off records temperatures without temperature-triggered pauses or stops. auto enables 55C HDD / 70C SSD workshop limits, tightened by a lower reported trip threshold. A positive Celsius number sets your limit. These are workshop settings, not universal manufacturer ratings.", persistent=True),
+    SettingSpec("recovery", "Read-only investigation after a failure", "choice", ("auto", "ask", "stop"),
+                "auto uses bounded safe diagnostics and known equivalent alternatives; ask asks first; stop adds no investigation. Original evidence is retained. Ambiguous writes are never retried automatically.", True),
+    SettingSpec("retries", "Additional read-only diagnostic attempts", "retries", help_text=
+                "0 through 5 additional attempts for eligible transient diagnostics. This never authorizes a write retry.", persistent=True, menu_label="Diagnostic retries"),
+    SettingSpec("audit_output", "Display detail", "choice", events_module.DISPLAY_LEVELS,
+                "concise: summaries; normal: bounded native excerpts and results; verbose: complete human activity; debug: strict JSONL events. File log level is independent.", True),
+    SettingSpec("log_level", "Log detail", "choice", events_module.LOG_LEVELS,
+                "none disables activity files; concise/normal are declared summaries; verbose is complete human activity; debug is the same complete event scope as JSONL. Changes require a settled log segment.", True),
+    SettingSpec("progress", "Progress display", "choice", ("auto", "plain"),
+                "auto updates one row where supported and adapts to window changes; plain appends periodic lines for a permanent buffer.", True),
+    SettingSpec("color", "Terminal colour", "choice", ("auto", "always", "never"),
+                "auto uses colour only on a supported terminal and honours NO_COLOR. Text labels retain meaning without colour.", True),
+    SettingSpec("input_mode", "Input mode", "choice", ("auto", "keyboard", "line"),
+                "auto uses visible keyboard focus on a supported terminal; line uses labels followed by Enter. keyboard falls back to line input when terminal capabilities are unavailable. Colour does not control navigation.", True),
+)
+
+
+SETTING_BY_NAME = {spec.name: spec for spec in SETTING_SPECS}
+
+
+PREFERENCE_CHOICES = {spec.name: spec.choices for spec in SETTING_SPECS
+                      if spec.persistent and spec.kind == "choice"}
+
+
+def setting_value(name, value):
+    """Parse one selection without mutating Config or granting authority."""
+    spec = SETTING_BY_NAME[name]
+    if isinstance(value, bool):
+        raise runtime_errors.CheckError("A Boolean is not a numeric/choice setting")
+    if spec.kind == "choice":
+        if value not in spec.choices:
+            raise runtime_errors.CheckError("Choose " + ", ".join(spec.choices))
+        return value
+    if spec.kind == "parameter":
+        return parameter_value(name, value)
+    if spec.kind == "temperature":
+        if type(value) not in (str, int, float):
+            raise runtime_errors.CheckError("Temperature preference must be off, auto or a positive Celsius number")
+        return value_parsing.parse_temperature_limit(value)
+    if spec.kind == "retries":
+        if not re.fullmatch(r"[0-9]+", str(value)) or not 0 <= int(value) <= 5:
+            raise runtime_errors.CheckError("Diagnostic retries must be an integer from 0 through 5")
+        return int(value)
+    number = value_parsing.finite_number(value, spec.kind == "seconds")
+    if spec.kind == "watch" and not 1 <= number <= 60:
+        raise runtime_errors.CheckError("Target observation interval must be from 1 through 60 seconds")
+    return number
+
+
+def validate_setting_canonical(name, value):
+    """Validate an already parsed setting without normalizing its type or meaning.
+
+    Input parsers may accept text such as ``auto`` or ``1GiB``. Internal config
+    values must instead have their canonical types, with exact integer sizes.
+    The same registered choices and numeric parsers own both boundaries.
+    """
+    spec = SETTING_BY_NAME[name]
+    if spec.kind == "parameter":
+        return validate_parameter_canonical(name, value)
+    if spec.kind == "temperature":
+        if value is None:
+            return
+        if type(value) not in (int, float):
+            raise runtime_errors.CheckError(name + " must be a finite nonnegative number or automatic")
+        value_parsing.finite_number(value, True)
+        return
+    if spec.kind == "choice":
+        if type(value) is not str or value not in spec.choices:
+            raise runtime_errors.CheckError(name + ": choose " + ", ".join(spec.choices))
+        return
+    if spec.kind == "retries":
+        if type(value) is not int:
+            raise runtime_errors.CheckError(name + " must be an exact integer")
+    elif type(value) not in (int, float):
+        raise runtime_errors.CheckError(name + " must be numeric seconds, not text or a Boolean")
+    setting_value(name, value)
+
+
+def setting_display(config, name):
+    value = getattr(config, name)
+    if name == "max_temperature":
+        return disk_health.temperature_setting(config)
+    if name in ("sample_bytes", "scratch_bytes"):
+        return text_formatting.readable_bytes(value)
+    if name in ("timeout", "selftest_timeout", "read_depth") and not value:
+        return "auto"
+    if name in ("timeout", "selftest_timeout", "poll_seconds", "heartbeat", "watch_seconds", "stall_seconds", "cooldown_seconds"):
+        return ("off" if name == "stall_seconds" else "no waiting") if not value else "%g s" % value
+    return str(value)
+
+
+def add_setting_argument(parser, name, flag=None, help_text=None, metavar=None):
+    """Expose the same typed field without a second CLI choice/default map."""
+    spec = SETTING_BY_NAME[name]
+    def parse(text):
+        try:
+            return setting_value(name, text)
+        except runtime_errors.CheckError as exc:
+            raise argparse.ArgumentTypeError(str(exc))
+    options = {"dest": name, "default": getattr(models.Config(), name), "type": parse,
+               "help": help_text or spec.help_text}
+    if spec.choices:
+        options["choices"] = spec.choices
+    if metavar:
+        options["metavar"] = metavar
+    return parser.add_argument(flag or "--" + name.replace("_", "-"), **options)
+
+
+class PreferenceSelections(dict):
+    """Validated values plus a visible semantic-migration obligation."""
+    log_choice_required = False
+    migration_notice = ''
+
+
+def read_preferences_file(filename):
+    """Read opt-in presentation/performance defaults; never authority or identity.
+
+    Preferences are intentionally not site policy. Even a changed preference
+    cannot persist a device, approval, skip, brand exception or destructive flag.
+    """
+    path = os.path.abspath(os.path.expanduser(filename))
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
+    try:
+        before = os.fstat(fd)
+        if not stat.S_ISREG(before.st_mode) or before.st_size > 65536:
+            raise runtime_errors.CheckError("Preferences must be a regular UTF-8 JSON file of at most 64KiB")
+        raw = b""
+        while len(raw) <= 65536:
+            part = os.read(fd, min(16384, 65537 - len(raw)))
+            if not part:
+                break
+            raw += part
+        after = os.fstat(fd)
+        if len(raw) > 65536 or (before.st_size, before.st_mtime_ns, before.st_ctime_ns) != (after.st_size, after.st_mtime_ns, after.st_ctime_ns):
+            raise runtime_errors.CheckError("Preferences changed during reading or exceeded the size limit")
+    finally:
+        os.close(fd)
+    try:
+        document = command_output.parse_json(models.CommandResult(["preferences", path], 0, raw.decode("utf-8", "strict")))
+    except UnicodeError as exc:
+        raise runtime_errors.CheckError("Preferences are not valid UTF-8: " + str(exc))
+    if not isinstance(document, dict) or set(document) != {"schema_version", "preferences"} or type(document["schema_version"]) is not int or document["schema_version"] not in (1, 2):
+        raise runtime_errors.CheckError("Preferences require schema_version 1 (legacy) or 2 and a preferences object")
+    values = document["preferences"]
+    allowed = {spec.name for spec in SETTING_SPECS if spec.persistent}
+    if not isinstance(values, dict) or set(values) - allowed:
+        raise runtime_errors.CheckError("Preferences may set only display/log detail, color, progress, recovery, timing, temperature safeguards, retries and read engine/depth; identity, approval and procedure skips are never persisted")
+    parsed = PreferenceSelections()
+    if document['schema_version'] == 1 and 'log_level' in values:
+        parsed.log_choice_required = True
+        parsed.migration_notice = ('Legacy preferences stored log detail separately from enablement. '
+            'RC3 logging defaults on; select --log-level explicitly or choose the wizard level. '
+            'Existing text debug files are never appended with JSONL.')
+    for name, value in values.items():
+        if document['schema_version'] == 1 and name in ('audit_output', 'log_level'):
+            value = {'readable': 'concise', 'native': 'verbose'}.get(value, value)
+        if name == "retries" and type(value) is not int:
+            raise runtime_errors.CheckError("Preference retries must be an integer from 0 through 5")
+        parsed[name] = setting_value(name, value)
+    return parsed, hashlib.sha256(raw).hexdigest(), path
+
+
+def parameter_value(name, value):
+    if name not in PARAMETERS:
+        raise runtime_errors.CheckError("Unknown parameter " + name)
+    if isinstance(value, bool):
+        raise runtime_errors.CheckError("A Boolean is not a numeric/choice parameter")
+    kind, choices = PARAMETERS[name][1:]
+    if kind == "choice":
+        if value not in choices:
+            raise runtime_errors.CheckError("Choose " + ", ".join(choices))
+        return value
+    if kind in ("size", "scratch"):
+        parsed = text_formatting.parse_size(str(value))
+        if kind == "scratch" and parsed < 32 * constants.MIB:
+            raise runtime_errors.CheckError("Temporary ext4 partition must be at least 32MiB")
+        return parsed
+    if kind == "depth":
+        if not re.fullmatch(r"[0-9]+", str(value)) or not 0 <= int(value) <= 64:
+            raise runtime_errors.CheckError("Queue depth must be an integer from 0 through 64")
+        return int(value)
+    if kind == "selftest":
+        return 0.0 if type(value) in (int, float) and value == 0 else value_parsing.parse_selftest_timeout(value)
+    return value_parsing.finite_number(value, kind == "seconds")
+
+
+def validate_parameter_canonical(name, value):
+    """Check the canonical side of a code-owned operation parameter."""
+    if name not in PARAMETERS:
+        raise runtime_errors.CheckError("Unknown parameter " + name)
+    kind, choices = PARAMETERS[name][1:]
+    if kind == "choice":
+        if type(value) is not str or value not in choices:
+            raise runtime_errors.CheckError(name + ": choose " + ", ".join(choices))
+    elif kind in ("size", "scratch", "depth"):
+        if type(value) is not int:
+            raise runtime_errors.CheckError(name + " must be an exact integer")
+        parameter_value(name, value)
+    else:
+        if type(value) not in (int, float):
+            raise runtime_errors.CheckError(name + " must be numeric seconds, not text or a Boolean")
+        parameter_value(name, value)
+
+
+def step_config(config, key):
+    """Resolve one operation into detached immutable settings and snapshots."""
+    values = {}
+    if key in ("prepare", "front", "filesystem", "teardown"):
+        prepare = config.step_parameters.get("prepare", {})
+        if "scratch_bytes" in prepare:
+            values["scratch_bytes"] = prepare["scratch_bytes"]
+    values.update(config.step_parameters.get(key, {}))
+    if isinstance(config, models.EffectiveOperationSettings) and not values:
+        return config
+    fields = {item.name: getattr(config, item.name) for item in dataclasses.fields(models.Config)}
+    fields.update(values)
+    return models.EffectiveOperationSettings(**fields)
+
+
+def parse_step_selection(value):
+    parts = str(value).split("=", 1)
+    if len(parts) != 2 or parts[0] not in operation_catalog.OPERATION_BY_KEY or parts[1] not in ("on", "off", "auto"):
+        raise argparse.ArgumentTypeError("Use STEP=on|off|auto; steps: " + ", ".join(operation_catalog.OPERATION_BY_KEY))
+    if parts[0] in ("baseline", "post", "teardown") and parts[1] == "off":
+        raise argparse.ArgumentTypeError("Identity/final evidence and required cleanup cannot be disabled")
+    if parts[0] == "remove" and parts[1] == "on":
+        raise argparse.ArgumentTypeError("Removal requires --remove scsi plus confirmed slot/hotplug settings")
+    return parts
+
+
+def parse_step_parameter(value):
+    match = re.fullmatch(r"([a-z]+)\.([a-z_]+)=(.+)", str(value))
+    if not match or match[1] not in operation_catalog.OPERATION_BY_KEY or match[2] not in operation_catalog.OPERATION_BY_KEY[match[1]].parameters:
+        raise argparse.ArgumentTypeError("Use STEP.PARAMETER=VALUE for a parameter shown by edit")
+    try:
+        return match[1], match[2], parameter_value(match[2], match[3])
+    except (runtime_errors.CheckError, argparse.ArgumentTypeError) as exc:
+        raise argparse.ArgumentTypeError(str(exc))
+
+
+def validate_read_settings(engine, depth, context="Read settings"):
+    if engine not in PARAMETERS["read_engine"][2] or type(depth) is not int or not 0 <= depth <= 64:
+        raise runtime_errors.CheckError(context + ": read engine/depth is invalid; queue depth must be 0 through 64")
+    if engine == "psync" and depth not in (0, 1):
+        raise runtime_errors.CheckError(context + ": psync is synchronous and cannot use queue depth above 1")
+
+
+def validate_config(config, device=None):
+    for spec in SETTING_SPECS:
+        try:
+            validate_setting_canonical(spec.name, getattr(config, spec.name))
+        except argparse.ArgumentTypeError as exc:
+            raise runtime_errors.CheckError(spec.name + ": " + str(exc)) from exc
+    if config.log_level == 'none' and config.log_path is not None:
+        raise runtime_errors.CheckError("An explicit log path conflicts with log level none")
+    if config.report_path is not None and (not isinstance(config.report_path, str) or not config.report_path.strip()
+            or len(config.report_path) > 8192 or any(not char.isprintable() for char in config.report_path)
+            or config.report_path.endswith(os.sep)):
+        raise runtime_errors.CheckError("Report destination must be a bounded nonempty filename without control characters")
+    if config.job_check not in ("unknown", "yes", "no"):
+        raise runtime_errors.CheckError("Work-order confirmation must be unknown, yes or no")
+    if config.profile not in ("auto",) + constants.PROFILES:
+        raise runtime_errors.CheckError("Unknown internal executor scope")
+    if config.platform not in policy_rules.platform_catalog(config):
+        raise runtime_errors.CheckError("Unknown intended system; use --list-systems before selecting a device")
+    for name in ("order_reviewed", "part_match", "system_match", "full_write_required"):
+        if getattr(config, name) not in ("unknown", "yes", "no"):
+            raise runtime_errors.CheckError(name + " must be unknown, yes or no")
+    for name in ("order_ref", "part_number", "target_system", "brand"):
+        value = getattr(config, name)
+        if not isinstance(value, str) or len(value) > 2000 or any(ord(c) < 32 or ord(c) == 127 for c in value):
+            raise runtime_errors.CheckError(name + " must be bounded text without control characters")
+    if device is not None and disk_health.conventional_block_length(device.logical) and config.sample_bytes < device.logical:
+        raise runtime_errors.CheckError("Sample must contain at least one whole logical sector")
+    validate_read_settings(config.read_engine, config.read_depth)
+    if not isinstance(config.step_overrides, dict) or not isinstance(config.step_parameters, dict):
+        raise runtime_errors.CheckError("Step selections/parameters must be mappings")
+    for key, state in config.step_overrides.items():
+        parse_step_selection(str(key) + "=" + str(state))
+    for key, parameters in config.step_parameters.items():
+        if key not in operation_catalog.OPERATION_BY_KEY or not isinstance(parameters, dict):
+            raise runtime_errors.CheckError("Unknown operation/parameter mapping")
+        for name, value in parameters.items():
+            if name not in operation_catalog.OPERATION_BY_KEY[key].parameters:
+                raise runtime_errors.CheckError("Invalid typed parameter for " + key + "." + name)
+            try:
+                validate_parameter_canonical(name, value)
+            except argparse.ArgumentTypeError as exc:
+                raise runtime_errors.CheckError("Invalid typed parameter for " + key + "." + name + ": " + str(exc)) from exc
+            if name == "sample_bytes" and device is not None and disk_health.conventional_block_length(device.logical) and value < device.logical:
+                raise runtime_errors.CheckError("Step sample must contain at least one whole logical block")
+        validate_read_settings(parameters.get("read_engine", config.read_engine),
+                               parameters.get("read_depth", config.read_depth), "Step " + key)
+    for fieldname in ("expect_rpm", "expect_logical", "expect_physical", "expect_size"):
+        value = getattr(config, fieldname)
+        if value is not None and value_parsing.exact_int(value) is None:
+            raise runtime_errors.CheckError(fieldname + " must be a nonnegative exact integer")

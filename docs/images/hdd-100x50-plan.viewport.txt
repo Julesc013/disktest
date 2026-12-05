@@ -1,8 +1,4 @@
----------------------------------------------------
-2026-12-04 11:03:24 AEDT
-SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
-Device (for example sda or nvme0n1) [/dev/sdz]: 
-[11:03:24] Checking identity, sector format, health and whether the drive is in use...
+[13:43:04] Checking identity, sector format, health and whether the drive is in use...
 
 Selected drive
 --------------
@@ -13,18 +9,20 @@ Selected drive
   Capacity:  2 GiB (2,147,484,160 bytes)
   Sectors:   512 logical / 4096 physical bytes
   Firmware:  SIM1
-  In use:    No mounts/holders; rechecked before work
+  In use:    No active use observed; rechecked before work
+  Layout:    No recognized signatures; this does not establish an empty or erased disk
   Self-tests: supported
   Health:    device reports passed
   Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline uncorrectable: 0 |
   Interface CRC errors: 0
 Security/encryption configuration: unreported; no unlock, key change or erase is performed
 Check model and serial against the physical drive.
-Does this model and serial match your drive [Yes / No (Enter)]: yes
+Yes [y] | No [n]
+Does this model and serial match your drive [No]: yes
+
 Use the carrier/label brand; Enter keeps the detected value.
 Brand/OEM on the physical label [SIMVENDOR]: 
-Save a log file [Yes / No (Enter)]: no
-File logging off; no saved recovery. Save the terminal buffer if needed.
+
 
 Procedure for this drive
 ------------------------
@@ -32,16 +30,18 @@ Procedure for this drive
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD
 Erases existing partitions and data on this drive.
   Preserve:  Sector format, PI and security/encryption configuration
-1. Initial identity and health evidence *
-2. Short internal self-test *
-3. Temporary GPT and scratch partition *
-4. Front sample write and comparison *
-5. Temporary ext4 creation and read-only check *
-6. Required temporary metadata cleanup *
-7. One full zero write with persistence *
-8. Extended self-test if no full host pass completes
-9. Final health, coverage and conclusion *
-* Required evidence. Listed steps are planned, not yet verified.
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+3. * Required: Temporary GPT and scratch partition
+4. * Required: Front sample write and comparison
+5. * Required: Temporary ext4 creation and read-only check
+6. * Required: Required temporary metadata cleanup
+7. * Required: One full zero write with persistence
+8. Conditional: Extended self-test if no full host pass completes
+    Only if no complete host pass was recorded; missing host checks remain required.
+9. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and optional steps do
+not replace missing requirements.
   Coverage:  Full zero write: 2 GiB (2,147,484,160 bytes); full readback off
 Written bytes count after persistence; a write is not read verification.
   Finish:    No recognized partition/filesystem signatures

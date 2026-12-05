@@ -9,7 +9,20 @@ import io
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+from disktest_core import cli_schema
+from disktest_core import command_runner
+from disktest_core import constants
+from disktest_core import engine
+from disktest_core import execution_flow
+from disktest_core import linux_discovery
+from disktest_core import models
+from disktest_core import operator_review
+from disktest_core import plan_model
+from disktest_core import policy_rules
+from disktest_core import runtime_errors
+from disktest_core import simulation
+from disktest_core import terminal_ui
+
 from test_ux_regressions import invoke
 
 
@@ -24,7 +37,7 @@ def restrictive_document(effect, match=None):
 
 class AutomaticProcedureAcceptance(unittest.TestCase):
     def test_default_configuration_is_automatic_and_has_no_context_switch(self):
-        config = dc.Config()
+        config = models.Config()
         self.assertEqual(config.profile, 'auto')
         self.assertEqual(config.job_check, 'unknown')
         self.assertNotIn('context', {field.name for field in dataclasses.fields(config)})
@@ -40,109 +53,109 @@ class AutomaticProcedureAcceptance(unittest.TestCase):
                                    ('sata-ssd', 'ssd'), ('nvme-ssd', 'ssd'),
                                    ('nvme-4kn', 'ssd'), ('hpe-hdd', 'hdd')):
             with self.subTest(scenario=scenario):
-                config = dc.Config(self_test='both')
-                device = dc.simulated_device(scenario)
-                policy = dc.derive_policy(device, config)
+                config = models.Config(self_test='both')
+                device = simulation.simulated_device(scenario)
+                policy = plan_model.derive_policy(device, config)
                 self.assertEqual(policy.profile, expected)
                 expected_sequence = sequences['ssd'] if scenario == 'hpe-hdd' else sequences[expected]
-                self.assertEqual([step.key for step in dc.build_plan(device, config, policy)], expected_sequence)
+                self.assertEqual([step.key for step in plan_model.build_plan(device, config, policy)], expected_sequence)
                 self.assertEqual(config.job_check, 'unknown')
                 self.assertFalse(config.allow_destructive)
 
     def test_hpe_defaults_to_samples_metadata_and_read_without_full_zero(self):
-        device = dc.simulated_device('hpe-hdd')
-        config = dc.Config(job_check='yes', allow_destructive=True)
-        policy = dc.derive_policy(device, config)
-        plan = dc.build_plan(device, config, policy)
+        device = simulation.simulated_device('hpe-hdd')
+        config = models.Config(job_check='yes', allow_destructive=True)
+        policy = plan_model.derive_policy(device, config)
+        plan = plan_model.build_plan(device, config, policy)
         keys = {step.key for step in plan}
         self.assertEqual(policy.profile, 'hdd')
         self.assertTrue({'prepare', 'front', 'filesystem', 'teardown', 'tail', 'read'} <= keys)
         self.assertFalse(keys & {'zero', 'compare', 'discard'})
         self.assertTrue(any(step.mutation for step in plan), 'Samples and temporary layout changes need ordinary destructive approval')
-        self.assertNotIn('zero', dc.plan_requirements(device, config, policy))
+        self.assertNotIn('zero', plan_model.plan_requirements(device, config, policy))
 
     def test_supported_sector_sizes_and_unsupported_formats_are_not_user_choices(self):
         for size in (512, 4096, 520, 528, 0):
             with self.subTest(logical=size):
-                device = dc.simulated_device('sata-hdd')
+                device = simulation.simulated_device('sata-hdd')
                 device.logical = size
                 if size == 4096:
-                    device.size = 2 * dc.GIB
+                    device.size = 2 * constants.GIB
                 device.block_geometry.update(logical=size, size=device.size)
-                config = dc.Config(job_check='yes', allow_destructive=True, yes=True)
-                policy = dc.derive_policy(device, config)
+                config = models.Config(job_check='yes', allow_destructive=True, yes=True)
+                policy = plan_model.derive_policy(device, config)
                 self.assertEqual(policy.profile, 'hdd' if size in (512, 4096) else 'inventory')
                 if size not in (512, 4096):
-                    self.assertFalse(any(step.mutation for step in dc.build_plan(device, config, policy)))
+                    self.assertFalse(any(step.mutation for step in plan_model.build_plan(device, config, policy)))
                     self.assertTrue(policy.reasons)
 
     def test_measured_restricted_oem_cannot_be_erased_by_a_dell_label(self):
         for vendor in ('EMC', 'SUN'):
             with self.subTest(vendor=vendor):
-                device = dc.simulated_device('sata-hdd')
+                device = simulation.simulated_device('sata-hdd')
                 device.vendor = vendor
-                config = dc.Config(brand='Dell', job_check='yes', allow_destructive=True, yes=True)
-                policy = dc.derive_policy(device, config)
+                config = models.Config(brand='Dell', job_check='yes', allow_destructive=True, yes=True)
+                policy = plan_model.derive_policy(device, config)
                 self.assertEqual(policy.profile, 'inventory')
-                self.assertFalse(any(step.mutation for step in dc.build_plan(device, config, policy)))
-        device = dc.simulated_device('nvme-ssd')
+                self.assertFalse(any(step.mutation for step in plan_model.build_plan(device, config, policy)))
+        device = simulation.simulated_device('nvme-ssd')
         device.vendor = ''
-        self.assertEqual(dc.derive_policy(device, dc.Config(brand='Dell')).profile, 'ssd')
+        self.assertEqual(plan_model.derive_policy(device, models.Config(brand='Dell')).profile, 'ssd')
 
     def test_readonly_and_unknown_media_are_explained_restrictions(self):
         for change in ({'readonly': True}, {'media': 'unknown'}):
             with self.subTest(change=change):
-                device = dc.simulated_device('sata-hdd')
+                device = simulation.simulated_device('sata-hdd')
                 for key, value in change.items():
                     setattr(device, key, value)
-                config = dc.Config(job_check='yes', allow_destructive=True)
-                policy = dc.derive_policy(device, config)
+                config = models.Config(job_check='yes', allow_destructive=True)
+                policy = plan_model.derive_policy(device, config)
                 self.assertEqual(policy.profile, 'read')
                 self.assertTrue(policy.limitations or policy.notes)
-                self.assertFalse(any(step.mutation for step in dc.build_plan(device, config, policy)))
+                self.assertFalse(any(step.mutation for step in plan_model.build_plan(device, config, policy)))
 
     def test_known_job_mismatch_or_specialist_destination_overrides_positive_attestation(self):
         for settings in ({'part_match': 'no'}, {'system_match': 'no'}, {'platform': 'emc-vnx2'}):
             with self.subTest(settings=settings):
-                device = dc.simulated_device('sata-hdd')
-                config = dc.Config(job_check='yes', allow_destructive=True, **settings)
-                policy = dc.derive_policy(device, config)
+                device = simulation.simulated_device('sata-hdd')
+                config = models.Config(job_check='yes', allow_destructive=True, **settings)
+                policy = plan_model.derive_policy(device, config)
                 self.assertEqual(policy.profile, 'inventory')
-                self.assertFalse(any(step.mutation for step in dc.build_plan(device, config, policy)))
+                self.assertFalse(any(step.mutation for step in plan_model.build_plan(device, config, policy)))
 
     def test_full_write_requirement_never_promotes_ssd_to_hdd_writes(self):
         for scenario in ('sata-ssd',):
             with self.subTest(scenario=scenario):
-                config = dc.Config(job_check='yes', allow_destructive=True, full_write_required='yes')
-                device = dc.simulated_device(scenario)
-                policy = dc.derive_policy(device, config)
-                plan = dc.build_plan(device, config, policy)
+                config = models.Config(job_check='yes', allow_destructive=True, full_write_required='yes')
+                device = simulation.simulated_device(scenario)
+                policy = plan_model.derive_policy(device, config)
+                plan = plan_model.build_plan(device, config, policy)
                 self.assertNotIn('zero', {step.key for step in plan})
                 self.assertIn('read', {step.key for step in plan})
-                self.assertTrue({'zero', 'compare'} <= dc.plan_requirements(device, config, policy))
+                self.assertTrue({'zero', 'compare'} <= plan_model.plan_requirements(device, config, policy))
                 self.assertTrue(policy.acceptance_gaps)
-        self.assertEqual(dc.derive_policy(dc.simulated_device('sata-hdd'),
-            dc.Config(job_check='yes', full_write_required='yes')).profile, 'hdd')
+        self.assertEqual(plan_model.derive_policy(simulation.simulated_device('sata-hdd'),
+            models.Config(job_check='yes', full_write_required='yes')).profile, 'hdd')
 
     def test_read_restriction_is_derived_and_does_not_require_an_alternative_mode(self):
-        config = dc.Config(job_check='yes', policy_data=restrictive_document({'max_profile': 'read'}))
-        device = dc.simulated_device('sata-hdd')
-        policy = dc.derive_policy(device, config)
+        config = models.Config(job_check='yes', policy_data=restrictive_document({'max_profile': 'read'}))
+        device = simulation.simulated_device('sata-hdd')
+        policy = plan_model.derive_policy(device, config)
         self.assertEqual(config.profile, 'auto')
         self.assertEqual(policy.profile, 'read')
-        self.assertFalse(any(step.mutation for step in dc.build_plan(device, config, policy)))
+        self.assertFalse(any(step.mutation for step in plan_model.build_plan(device, config, policy)))
         self.assertTrue(policy.notes)
 
 
 class TargetSystemRecordAcceptance(unittest.TestCase):
     def test_exact_equallogic_record_blocks_positive_job_attestation_in_policy_and_cli(self):
-        device = dc.simulated_device('sata-hdd')
-        config = dc.Config(target_system='Dell EqualLogic', job_check='yes', allow_destructive=True)
-        route = dc.routing_decision(device, config)
-        policy = dc.derive_policy(device, config)
+        device = simulation.simulated_device('sata-hdd')
+        config = models.Config(target_system='Dell EqualLogic', job_check='yes', allow_destructive=True)
+        route = policy_rules.routing_decision(device, config)
+        policy = plan_model.derive_policy(device, config)
         self.assertIn('dell-equallogic', route['routes'])
         self.assertEqual(policy.profile, 'inventory')
-        self.assertFalse(any(step.mutation for step in dc.build_plan(device, config, policy)))
+        self.assertFalse(any(step.mutation for step in plan_model.build_plan(device, config, policy)))
         code, output, prompts, runners = invoke([
             '--simulate', 'sata-hdd', '--target-system', 'Dell EqualLogic',
             '--job-checked', '--allow-destructive', '--yes', '--color', 'never'])
@@ -153,10 +166,10 @@ class TargetSystemRecordAcceptance(unittest.TestCase):
     def test_unresolved_record_keeps_acceptance_open_without_fuzzy_brand_inference(self):
         for record in ('Unlisted rack system', 'Dell', 'not Dell EqualLogic'):
             with self.subTest(record=record):
-                device = dc.simulated_device('sata-hdd')
-                config = dc.Config(target_system=record, job_check='yes', allow_destructive=True)
-                route = dc.routing_decision(device, config)
-                policy = dc.derive_policy(device, config)
+                device = simulation.simulated_device('sata-hdd')
+                config = models.Config(target_system=record, job_check='yes', allow_destructive=True)
+                route = policy_rules.routing_decision(device, config)
+                policy = plan_model.derive_policy(device, config)
                 self.assertIn('unknown', route['routes'])
                 self.assertNotIn('dell-equallogic', route['routes'])
                 self.assertEqual(policy.profile, 'hdd')
@@ -164,42 +177,42 @@ class TargetSystemRecordAcceptance(unittest.TestCase):
                 self.assertTrue(any('not classified' in message or 'no classified' in message for message in policy.acceptance_gaps))
 
     def test_explicit_local_record_does_not_substitute_for_job_confirmation(self):
-        for record in ('generic-linux', dc.PLATFORMS['generic-linux']['title']):
+        for record in ('generic-linux', policy_rules.PLATFORMS['generic-linux']['title']):
             with self.subTest(record=record):
-                ui = dc.UI('never', io.StringIO())
-                runner = dc.SimRunner('sata-hdd', ui)
-                config = dc.Config(target_system=record, allow_destructive=True)
-                self.assertEqual(dc.derive_policy(runner.device, config).profile, 'hdd')
-                ex = dc.Execution(runner.device, config, runner, dc.SimProbe(runner, ui), ui)
+                ui = terminal_ui.UI('never', io.StringIO())
+                runner = simulation.SimRunner('sata-hdd', ui)
+                config = models.Config(target_system=record, allow_destructive=True)
+                self.assertEqual(plan_model.derive_policy(runner.device, config).profile, 'hdd')
+                ex = execution_flow.Execution(runner.device, config, runner, simulation.SimProbe(runner, ui), ui)
                 with mock.patch.object(runner, 'run', side_effect=AssertionError('A local record is not job approval')):
-                    with self.assertRaises(dc.JobNotReady):
+                    with self.assertRaises(runtime_errors.JobNotReady):
                         ex.preflight()
                 self.assertFalse(runner.payload_mutations)
 
     def test_local_record_cannot_weaken_an_explicit_specialist_destination(self):
-        device = dc.simulated_device('sata-hdd')
-        config = dc.Config(platform='emc-vnx2', target_system='generic-linux',
+        device = simulation.simulated_device('sata-hdd')
+        config = models.Config(platform='emc-vnx2', target_system='generic-linux',
                            job_check='yes', allow_destructive=True)
-        route = dc.routing_decision(device, config)
-        policy = dc.derive_policy(device, config)
+        route = policy_rules.routing_decision(device, config)
+        policy = plan_model.derive_policy(device, config)
         self.assertIn('emc-vnx2', route['routes'])
         self.assertEqual(policy.profile, 'inventory')
-        self.assertFalse(any(step.mutation for step in dc.build_plan(device, config, policy)))
+        self.assertFalse(any(step.mutation for step in plan_model.build_plan(device, config, policy)))
 
     def test_conflicting_manual_destinations_accumulate_without_last_record_override(self):
-        device = dc.simulated_device('sata-hdd')
-        config = dc.Config(platform='emc-vnx2', target_system='Dell EqualLogic',
+        device = simulation.simulated_device('sata-hdd')
+        config = models.Config(platform='emc-vnx2', target_system='Dell EqualLogic',
                            job_check='yes', allow_destructive=True)
-        route = dc.routing_decision(device, config)
-        policy = dc.derive_policy(device, config)
+        route = policy_rules.routing_decision(device, config)
+        policy = plan_model.derive_policy(device, config)
         self.assertTrue({'emc-vnx2', 'dell-equallogic'} <= set(route['routes']))
         self.assertEqual(policy.profile, 'inventory')
-        self.assertFalse(any(step.mutation for step in dc.build_plan(device, config, policy)))
+        self.assertFalse(any(step.mutation for step in plan_model.build_plan(device, config, policy)))
 
 
 class PublicSelectionRemovalAcceptance(unittest.TestCase):
     def test_public_help_has_no_profile_context_or_workflow_picker(self):
-        parser = dc.argument_parser()
+        parser = cli_schema.argument_parser()
         names = {name for action in parser._actions for name in action.option_strings}
         self.assertFalse(names & {'--profile', '--context', '--platform', '--list-platforms'})
         self.assertIn('--job-checked', names)
@@ -215,11 +228,11 @@ class PublicSelectionRemovalAcceptance(unittest.TestCase):
             with self.subTest(arguments=arguments):
                 out, err = io.StringIO(), io.StringIO()
                 with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err), \
-                     mock.patch.object(dc.Probe, 'discover', side_effect=AssertionError('Obsolete options must fail before discovery')), \
-                     mock.patch.object(dc.Runner, 'run', side_effect=AssertionError('Obsolete options must not execute commands')), \
-                     mock.patch.object(dc, 'execute', side_effect=AssertionError('Obsolete options must not execute a procedure')):
+                     mock.patch.object(linux_discovery.Probe, 'discover', side_effect=AssertionError('Obsolete options must fail before discovery')), \
+                     mock.patch.object(command_runner.Runner, 'run', side_effect=AssertionError('Obsolete options must not execute commands')), \
+                     mock.patch.object(execution_flow, 'execute', side_effect=AssertionError('Obsolete options must not execute a procedure')):
                     try:
-                        code = dc.main(arguments)
+                        code = engine.main(arguments)
                     except SystemExit as exc:
                         code = exc.code
                 self.assertEqual(code, 2, out.getvalue() + err.getvalue())
@@ -231,8 +244,8 @@ class PublicSelectionRemovalAcceptance(unittest.TestCase):
         for value in ('technical', 'company'):
             with self.subTest(context=value):
                 policy = restrictive_document({'max_profile': 'inventory'}, {'context': [value]})
-                with self.assertRaises(dc.CheckError):
-                    dc.validate_policy_document(policy)
+                with self.assertRaises(runtime_errors.CheckError):
+                    policy_rules.validate_policy_document(policy)
 
 
 class JobAndExecutionApprovalAcceptance(unittest.TestCase):
@@ -240,28 +253,28 @@ class JobAndExecutionApprovalAcceptance(unittest.TestCase):
         for profile in ('auto', 'read', 'metadata'):
             for answer in ('unknown', 'no'):
                 with self.subTest(profile=profile, answer=answer):
-                    ui = dc.UI('never', io.StringIO())
-                    runner = dc.SimRunner('sata-hdd', ui)
-                    config = dc.Config(profile=profile, job_check=answer, allow_destructive=True)
-                    ex = dc.Execution(runner.device, config, runner, dc.SimProbe(runner, ui), ui)
+                    ui = terminal_ui.UI('never', io.StringIO())
+                    runner = simulation.SimRunner('sata-hdd', ui)
+                    config = models.Config(profile=profile, job_check=answer, allow_destructive=True)
+                    ex = execution_flow.Execution(runner.device, config, runner, simulation.SimProbe(runner, ui), ui)
                     with mock.patch.object(runner, 'run', side_effect=AssertionError('Job confirmation must precede active commands')):
-                        with self.assertRaisesRegex(dc.CheckError, r'(?i)(job|work.order|instructions)'):
+                        with self.assertRaisesRegex(runtime_errors.CheckError, r'(?i)(job|work.order|instructions)'):
                             ex.preflight()
                     self.assertFalse(runner.payload_mutations)
 
     def test_job_confirmation_does_not_itself_authorize_destructive_execution(self):
-        ui = dc.UI('never', io.StringIO())
-        config = dc.Config()
-        device = dc.simulated_device('sata-ssd')
-        policy = dc.derive_policy(device, config)
+        ui = terminal_ui.UI('never', io.StringIO())
+        config = models.Config()
+        device = simulation.simulated_device('sata-ssd')
+        policy = plan_model.derive_policy(device, config)
         with mock.patch('builtins.input', return_value='yes'):
-            dc.audit_job(config, device, policy, ui)
+            operator_review.audit_job(config, device, policy, ui)
         self.assertEqual(config.job_check, 'yes')
         self.assertFalse(config.allow_destructive)
         self.assertFalse(config.yes)
 
     def test_job_pending_plan_is_the_actual_ssd_plan_and_plan_only_asks_no_job_approval(self):
-        with mock.patch.object(dc, 'execute', side_effect=AssertionError('Plan preview cannot execute')):
+        with mock.patch.object(execution_flow, 'execute', side_effect=AssertionError('Plan preview cannot execute')):
             code, output, prompts, runners = invoke(
                 ['--simulate', 'sata-ssd', '--interactive', '--plan-only', '--color', 'never'])
         self.assertEqual(code, 0, output)
@@ -275,7 +288,7 @@ class JobAndExecutionApprovalAcceptance(unittest.TestCase):
             with self.subTest(answer=answer):
                 def response(prompt, seen):
                     return answer if prompt.startswith('Are all these work-order') else ''
-                with mock.patch.object(dc, 'execute', side_effect=AssertionError('An unconfirmed job must stop')):
+                with mock.patch.object(execution_flow, 'execute', side_effect=AssertionError('An unconfirmed job must stop')):
                     code, output, prompts, runners = invoke(
                         ['--simulate', 'sata-ssd', '--interactive', '--color', 'never'], response)
                 self.assertIn(code, (2, 130), output)
@@ -302,18 +315,20 @@ class JobAndExecutionApprovalAcceptance(unittest.TestCase):
             if prompt.startswith('Start this procedure'):
                 final_questions.append(prompt)
                 return 'settings' if len(final_questions) == 1 else 'no'
+            if prompt.startswith('Option group'):
+                return '1' if sum(item.startswith('Option group') for item in seen) == 1 else '0'
             if prompt.startswith('Setting'):
                 return '2' if sum(item.startswith('Setting') for item in seen) == 1 else '0'
             if prompt.startswith('Maximum bytes per verified sample'):
                 return '64MiB'
             return ''
 
-        with mock.patch.object(dc, 'execute', side_effect=AssertionError('Changed plan was not approved')):
+        with mock.patch.object(execution_flow, 'execute', side_effect=AssertionError('Changed plan was not approved')):
             code, output, prompts, runners = invoke(
                 ['--simulate', 'sata-ssd', '--interactive', '--color', 'never'], response)
         self.assertIn(code, (2, 130), output)
         self.assertEqual(len(jobs), 2, prompts)
-        self.assertTrue(all('[Yes / No (Enter)]' in prompt for prompt in jobs), prompts)
+        self.assertTrue(all('[No]' in prompt for prompt in jobs), prompts)
         self.assertEqual(len(final_questions), 1, prompts)
         self.assertIn('64 MiB', output)
         self.assertFalse(runners[0].payload_mutations)

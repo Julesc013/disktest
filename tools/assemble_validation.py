@@ -17,6 +17,7 @@ import zipfile
 from validate_cli08 import EXPECTED, check_cli_result, runtime_metadata
 from build_release import build_release, git
 from qualify_software083 import test_catalog
+from source_metadata import runtime_binding, verify_runtime_binding
 
 
 class ReceiptError(ValueError):
@@ -64,17 +65,19 @@ def expected_inputs(root):
     def hashes(paths):
         return {p.relative_to(root).as_posix(): digest(p) for p in sorted(paths)}
     return {"test_source_hashes": hashes(test_paths), "tool_source_hashes": hashes(tool_paths),
+            "support_source_hashes": hashes({root / "install.py"} if (root / "install.py").is_file() else set()),
             "fixture_and_config_hashes": hashes(fixture_paths),
             "document_hashes": hashes(document_paths)}
 
 
 def validate_suite(report, root, source_hash, python_version):
-    require(report.get("schema") == 2 and report.get("status") == "passed" and
+    require(report.get("schema") in (2, 3) and report.get("status") == "passed" and
             report.get("suite_successful") is True and
             report.get("source_tests_and_fixtures_unchanged") is True and
             report.get("source_sha256") == source_hash and
             report.get("test_outcomes_complete_and_unique") is True,
-            "Suite receipt is incomplete, stale, unsuccessful or not schema 2")
+            "Suite receipt is incomplete, stale, unsuccessful or has no supported schema")
+    verify_runtime_binding(report, root, require)
     require(report.get("python_version", "").startswith(python_version + "."),
             "Suite interpreter does not match its CI job")
     require(report.get("failure_entries") == report.get("error_entries") == 0 and
@@ -96,6 +99,7 @@ def validate_suite(report, root, source_hash, python_version):
 
 
 def validate_cli(report, directory, root, source_hash, python_version):
+    verify_runtime_binding(report, root, require)
     version, scenarios = runtime_metadata(root / "disktest.py")
     require(report.get("status") == "passed" and report.get("version") == version and
             report.get("source_sha256") == source_hash and report.get("source_unchanged") is True and
@@ -125,6 +129,7 @@ def validate_cli(report, directory, root, source_hash, python_version):
 
 
 def validate_package(report, suite_path, root, source_hash, version, python_version):
+    verify_runtime_binding(report, root, require)
     require(report.get("status") == "passed" and report.get("release") == version and
             report.get("runtime_sha256") == source_hash and
             report.get("physical_qualification_performed") is False and
@@ -137,6 +142,7 @@ def validate_package(report, suite_path, root, source_hash, version, python_vers
 
 
 def validate_native(report, root, source_hash):
+    verify_runtime_binding(report, root, require)
     require(report.get("status") == "passed" and report.get("source_sha256") == source_hash and
             report.get("python_version", "").startswith("3.12.") and
             report.get("source_unchanged") is True and report.get("harness_unchanged") is True and
@@ -184,7 +190,7 @@ def assemble(root, evidence_root, versions, archive_path, commit, workflow_url):
     require(bool(versions) and len(set(versions)) == len(versions), "Unique interpreter versions are required")
     version, _ = runtime_metadata(root / "disktest.py")
     source_hash = digest(root / "disktest.py")
-    receipt = {"schema": 2, "version": version, "commit": commit,
+    receipt = {"schema": 3, **runtime_binding(root), "version": version, "commit": commit,
                "runtime_sha256": source_hash, "workflow_url": workflow_url,
                "scope": "Software regressions, simulated hardware and disposable regular files; no physical-drive qualification",
                "physical_qualification_performed": False, "interpreters": {}}
@@ -211,10 +217,15 @@ def assemble(root, evidence_root, versions, archive_path, commit, workflow_url):
     receipt["native_regular_files"] = native
     from profile_release083 import verify_report
     performance = read_json(evidence_root / "validation-3.12/performance.json")
-    verify_report(root, performance)
+    verify_report(root, performance, require_applied=True)
     require(performance.get("interpreter", {}).get("version", "").startswith("3.12."),
             "Software profile interpreter does not match the required CI job")
     receipt["software_performance"] = performance
+    if (root / "tools/qualify_linux.py").is_file() and (root / "disktest_core/version.py").is_file():
+        from qualify_linux import IMAGES, verify
+        matrix = {lane: read_json(evidence_root / "linux-userspace" / (lane + ".json")) for lane in IMAGES}
+        verify(matrix, receipt)
+        receipt["linux_userspace"] = matrix
     receipt["package"] = validate_archive(archive_path, root, version, commit)
     return receipt
 

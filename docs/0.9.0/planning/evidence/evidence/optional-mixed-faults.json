@@ -1,0 +1,1129 @@
+{
+  "scope": "Synthetic optional-query compatibility counterexamples and positive/negative controls; no native execution or physical devices",
+  "runtime_sha256": "61a7d7aa81a37c7b22acb08caec9528f7530038594e5dc3457b4ea46d7151109",
+  "input_bytes_unchanged": true,
+  "cases": [
+    {
+      "case": "pure_flag_rejection",
+      "injected": [
+        {
+          "argv": [
+            "nvme",
+            "id-ctrl",
+            "/dev/nvme7",
+            "-H"
+          ],
+          "returncode": 1,
+          "stdout": "",
+          "stderr": "id-ctrl: unknown option -H\n",
+          "history_index": 5,
+          "classified_cause": "capability",
+          "fallback_proposal": [
+            [
+              "nvme",
+              "id-ctrl",
+              "/dev/nvme7"
+            ],
+            "This tool rejected/deprecated its display-only flag; repeat the same read-only query without that formatting option."
+          ]
+        }
+      ],
+      "id_ctrl_commands": [
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7",
+          "-H"
+        ],
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7"
+        ],
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7",
+          "-H"
+        ]
+      ],
+      "fallback_taken": true,
+      "verdict": "PASS \u2014 PROCEDURE COMPLETED",
+      "exit_status": 0,
+      "path_fault": false,
+      "media_failed": false,
+      "required_missing": [],
+      "findings": [
+        {
+          "id": "F001",
+          "category": "capability",
+          "step": "baseline",
+          "summary": "Additional report failed; checking a compatible alternative",
+          "state": "resolved",
+          "resolution": "Equivalent compatible read-only report completed successfully",
+          "evidence": {
+            "argv": [
+              "nvme",
+              "id-ctrl",
+              "/dev/nvme7",
+              "-H"
+            ],
+            "status": 1
+          },
+          "requirement": "baseline",
+          "events": [
+            {
+              "state": "investigating",
+              "resolution": "",
+              "time": "2026-12-04T02:47:33.595629+00:00"
+            },
+            {
+              "state": "resolved",
+              "resolution": "Equivalent compatible read-only report completed successfully",
+              "evidence": {
+                "argv": [
+                  "nvme",
+                  "id-ctrl",
+                  "/dev/nvme7"
+                ],
+                "status": 0
+              },
+              "time": "2026-12-04T02:47:33.596383+00:00"
+            }
+          ],
+          "time": "2026-12-04T02:47:33.595629+00:00"
+        }
+      ],
+      "completed": [
+        "baseline",
+        "short",
+        "prepare",
+        "front",
+        "filesystem",
+        "teardown",
+        "tail",
+        "read",
+        "post"
+      ],
+      "completed_read_bytes": 2147484160,
+      "capacity_bytes": 2147484160,
+      "mutation_commands_after_fault": [
+        [
+          "parted",
+          "--script",
+          "/dev/nvme7n1",
+          "mklabel",
+          "gpt"
+        ],
+        [
+          "parted",
+          "--script",
+          "/dev/nvme7n1",
+          "unit",
+          "B",
+          "mkpart",
+          "primary",
+          "ext4",
+          "1048576B",
+          "1074790399B"
+        ],
+        [
+          "fio",
+          "--name=disktest",
+          "--filename=/dev/nvme7n1p1",
+          "--ioengine=psync",
+          "--iodepth=1",
+          "--numjobs=1",
+          "--direct=1",
+          "--offset=0",
+          "--size=1073741824",
+          "--bs=1048576",
+          "--rw=write",
+          "--allow_file_create=0",
+          "--verify_state_save=0",
+          "--verify_dump=0",
+          "--verify_fatal=1",
+          "--exitall_on_error=1",
+          "--eta=never",
+          "--output-format=json",
+          "--verify=crc32c",
+          "--do_verify=1",
+          "--refill_buffers=1",
+          "--end_fsync=1",
+          "--status-interval=10"
+        ],
+        [
+          "mkfs.ext4",
+          "-E",
+          "nodiscard,lazy_itable_init=1,lazy_journal_init=1",
+          "/dev/nvme7n1p1"
+        ],
+        [
+          "wipefs",
+          "--all",
+          "/dev/nvme7n1p1"
+        ],
+        [
+          "wipefs",
+          "--all",
+          "/dev/nvme7n1"
+        ],
+        [
+          "fio",
+          "--name=disktest",
+          "--filename=/dev/nvme7n1",
+          "--ioengine=psync",
+          "--iodepth=1",
+          "--numjobs=1",
+          "--direct=1",
+          "--offset=1073742336",
+          "--size=1073741824",
+          "--bs=1048576",
+          "--rw=write",
+          "--allow_file_create=0",
+          "--verify_state_save=0",
+          "--verify_dump=0",
+          "--verify_fatal=1",
+          "--exitall_on_error=1",
+          "--eta=never",
+          "--output-format=json",
+          "--verify=crc32c",
+          "--do_verify=1",
+          "--refill_buffers=1",
+          "--end_fsync=1",
+          "--status-interval=10"
+        ]
+      ]
+    },
+    {
+      "case": "connection_reset",
+      "injected": [
+        {
+          "argv": [
+            "nvme",
+            "id-ctrl",
+            "/dev/nvme7",
+            "-H"
+          ],
+          "returncode": 1,
+          "stdout": "",
+          "stderr": "id-ctrl: unknown option -H\nConnection reset\n",
+          "history_index": 5,
+          "classified_cause": "path-or-media",
+          "fallback_proposal": [
+            [
+              "nvme",
+              "id-ctrl",
+              "/dev/nvme7"
+            ],
+            "This tool rejected/deprecated its display-only flag; repeat the same read-only query without that formatting option."
+          ]
+        }
+      ],
+      "id_ctrl_commands": [
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7",
+          "-H"
+        ],
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7"
+        ],
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7",
+          "-H"
+        ]
+      ],
+      "fallback_taken": true,
+      "verdict": "PASS \u2014 PROCEDURE COMPLETED",
+      "exit_status": 0,
+      "path_fault": false,
+      "media_failed": false,
+      "required_missing": [],
+      "findings": [
+        {
+          "id": "F001",
+          "category": "path-or-media",
+          "step": "baseline",
+          "summary": "Additional report failed; checking a compatible alternative",
+          "state": "resolved",
+          "resolution": "Equivalent compatible read-only report completed successfully",
+          "evidence": {
+            "argv": [
+              "nvme",
+              "id-ctrl",
+              "/dev/nvme7",
+              "-H"
+            ],
+            "status": 1
+          },
+          "requirement": "baseline",
+          "events": [
+            {
+              "state": "investigating",
+              "resolution": "",
+              "time": "2026-12-04T02:47:33.666155+00:00"
+            },
+            {
+              "state": "resolved",
+              "resolution": "Equivalent compatible read-only report completed successfully",
+              "evidence": {
+                "argv": [
+                  "nvme",
+                  "id-ctrl",
+                  "/dev/nvme7"
+                ],
+                "status": 0
+              },
+              "time": "2026-12-04T02:47:33.666828+00:00"
+            }
+          ],
+          "time": "2026-12-04T02:47:33.666155+00:00"
+        }
+      ],
+      "completed": [
+        "baseline",
+        "short",
+        "prepare",
+        "front",
+        "filesystem",
+        "teardown",
+        "tail",
+        "read",
+        "post"
+      ],
+      "completed_read_bytes": 2147484160,
+      "capacity_bytes": 2147484160,
+      "mutation_commands_after_fault": [
+        [
+          "parted",
+          "--script",
+          "/dev/nvme7n1",
+          "mklabel",
+          "gpt"
+        ],
+        [
+          "parted",
+          "--script",
+          "/dev/nvme7n1",
+          "unit",
+          "B",
+          "mkpart",
+          "primary",
+          "ext4",
+          "1048576B",
+          "1074790399B"
+        ],
+        [
+          "fio",
+          "--name=disktest",
+          "--filename=/dev/nvme7n1p1",
+          "--ioengine=psync",
+          "--iodepth=1",
+          "--numjobs=1",
+          "--direct=1",
+          "--offset=0",
+          "--size=1073741824",
+          "--bs=1048576",
+          "--rw=write",
+          "--allow_file_create=0",
+          "--verify_state_save=0",
+          "--verify_dump=0",
+          "--verify_fatal=1",
+          "--exitall_on_error=1",
+          "--eta=never",
+          "--output-format=json",
+          "--verify=crc32c",
+          "--do_verify=1",
+          "--refill_buffers=1",
+          "--end_fsync=1",
+          "--status-interval=10"
+        ],
+        [
+          "mkfs.ext4",
+          "-E",
+          "nodiscard,lazy_itable_init=1,lazy_journal_init=1",
+          "/dev/nvme7n1p1"
+        ],
+        [
+          "wipefs",
+          "--all",
+          "/dev/nvme7n1p1"
+        ],
+        [
+          "wipefs",
+          "--all",
+          "/dev/nvme7n1"
+        ],
+        [
+          "fio",
+          "--name=disktest",
+          "--filename=/dev/nvme7n1",
+          "--ioengine=psync",
+          "--iodepth=1",
+          "--numjobs=1",
+          "--direct=1",
+          "--offset=1073742336",
+          "--size=1073741824",
+          "--bs=1048576",
+          "--rw=write",
+          "--allow_file_create=0",
+          "--verify_state_save=0",
+          "--verify_dump=0",
+          "--verify_fatal=1",
+          "--exitall_on_error=1",
+          "--eta=never",
+          "--output-format=json",
+          "--verify=crc32c",
+          "--do_verify=1",
+          "--refill_buffers=1",
+          "--end_fsync=1",
+          "--status-interval=10"
+        ]
+      ]
+    },
+    {
+      "case": "transport_error",
+      "injected": [
+        {
+          "argv": [
+            "nvme",
+            "id-ctrl",
+            "/dev/nvme7",
+            "-H"
+          ],
+          "returncode": 1,
+          "stdout": "",
+          "stderr": "id-ctrl: unknown option -H\nTransport error\n",
+          "history_index": 5,
+          "classified_cause": "path-or-media",
+          "fallback_proposal": [
+            [
+              "nvme",
+              "id-ctrl",
+              "/dev/nvme7"
+            ],
+            "This tool rejected/deprecated its display-only flag; repeat the same read-only query without that formatting option."
+          ]
+        }
+      ],
+      "id_ctrl_commands": [
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7",
+          "-H"
+        ],
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7"
+        ],
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7",
+          "-H"
+        ]
+      ],
+      "fallback_taken": true,
+      "verdict": "PASS \u2014 PROCEDURE COMPLETED",
+      "exit_status": 0,
+      "path_fault": false,
+      "media_failed": false,
+      "required_missing": [],
+      "findings": [
+        {
+          "id": "F001",
+          "category": "path-or-media",
+          "step": "baseline",
+          "summary": "Additional report failed; checking a compatible alternative",
+          "state": "resolved",
+          "resolution": "Equivalent compatible read-only report completed successfully",
+          "evidence": {
+            "argv": [
+              "nvme",
+              "id-ctrl",
+              "/dev/nvme7",
+              "-H"
+            ],
+            "status": 1
+          },
+          "requirement": "baseline",
+          "events": [
+            {
+              "state": "investigating",
+              "resolution": "",
+              "time": "2026-12-04T02:47:33.738659+00:00"
+            },
+            {
+              "state": "resolved",
+              "resolution": "Equivalent compatible read-only report completed successfully",
+              "evidence": {
+                "argv": [
+                  "nvme",
+                  "id-ctrl",
+                  "/dev/nvme7"
+                ],
+                "status": 0
+              },
+              "time": "2026-12-04T02:47:33.739324+00:00"
+            }
+          ],
+          "time": "2026-12-04T02:47:33.738659+00:00"
+        }
+      ],
+      "completed": [
+        "baseline",
+        "short",
+        "prepare",
+        "front",
+        "filesystem",
+        "teardown",
+        "tail",
+        "read",
+        "post"
+      ],
+      "completed_read_bytes": 2147484160,
+      "capacity_bytes": 2147484160,
+      "mutation_commands_after_fault": [
+        [
+          "parted",
+          "--script",
+          "/dev/nvme7n1",
+          "mklabel",
+          "gpt"
+        ],
+        [
+          "parted",
+          "--script",
+          "/dev/nvme7n1",
+          "unit",
+          "B",
+          "mkpart",
+          "primary",
+          "ext4",
+          "1048576B",
+          "1074790399B"
+        ],
+        [
+          "fio",
+          "--name=disktest",
+          "--filename=/dev/nvme7n1p1",
+          "--ioengine=psync",
+          "--iodepth=1",
+          "--numjobs=1",
+          "--direct=1",
+          "--offset=0",
+          "--size=1073741824",
+          "--bs=1048576",
+          "--rw=write",
+          "--allow_file_create=0",
+          "--verify_state_save=0",
+          "--verify_dump=0",
+          "--verify_fatal=1",
+          "--exitall_on_error=1",
+          "--eta=never",
+          "--output-format=json",
+          "--verify=crc32c",
+          "--do_verify=1",
+          "--refill_buffers=1",
+          "--end_fsync=1",
+          "--status-interval=10"
+        ],
+        [
+          "mkfs.ext4",
+          "-E",
+          "nodiscard,lazy_itable_init=1,lazy_journal_init=1",
+          "/dev/nvme7n1p1"
+        ],
+        [
+          "wipefs",
+          "--all",
+          "/dev/nvme7n1p1"
+        ],
+        [
+          "wipefs",
+          "--all",
+          "/dev/nvme7n1"
+        ],
+        [
+          "fio",
+          "--name=disktest",
+          "--filename=/dev/nvme7n1",
+          "--ioengine=psync",
+          "--iodepth=1",
+          "--numjobs=1",
+          "--direct=1",
+          "--offset=1073742336",
+          "--size=1073741824",
+          "--bs=1048576",
+          "--rw=write",
+          "--allow_file_create=0",
+          "--verify_state_save=0",
+          "--verify_dump=0",
+          "--verify_fatal=1",
+          "--exitall_on_error=1",
+          "--eta=never",
+          "--output-format=json",
+          "--verify=crc32c",
+          "--do_verify=1",
+          "--refill_buffers=1",
+          "--end_fsync=1",
+          "--status-interval=10"
+        ]
+      ]
+    },
+    {
+      "case": "medium_error",
+      "injected": [
+        {
+          "argv": [
+            "nvme",
+            "id-ctrl",
+            "/dev/nvme7",
+            "-H"
+          ],
+          "returncode": 1,
+          "stdout": "",
+          "stderr": "id-ctrl: unknown option -H\nMedium error\n",
+          "history_index": 5,
+          "classified_cause": "path-or-media",
+          "fallback_proposal": [
+            [
+              "nvme",
+              "id-ctrl",
+              "/dev/nvme7"
+            ],
+            "This tool rejected/deprecated its display-only flag; repeat the same read-only query without that formatting option."
+          ]
+        }
+      ],
+      "id_ctrl_commands": [
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7",
+          "-H"
+        ],
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7"
+        ],
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7",
+          "-H"
+        ]
+      ],
+      "fallback_taken": true,
+      "verdict": "PASS \u2014 PROCEDURE COMPLETED",
+      "exit_status": 0,
+      "path_fault": false,
+      "media_failed": false,
+      "required_missing": [],
+      "findings": [
+        {
+          "id": "F001",
+          "category": "path-or-media",
+          "step": "baseline",
+          "summary": "Additional report failed; checking a compatible alternative",
+          "state": "resolved",
+          "resolution": "Equivalent compatible read-only report completed successfully",
+          "evidence": {
+            "argv": [
+              "nvme",
+              "id-ctrl",
+              "/dev/nvme7",
+              "-H"
+            ],
+            "status": 1
+          },
+          "requirement": "baseline",
+          "events": [
+            {
+              "state": "investigating",
+              "resolution": "",
+              "time": "2026-12-04T02:47:33.807611+00:00"
+            },
+            {
+              "state": "resolved",
+              "resolution": "Equivalent compatible read-only report completed successfully",
+              "evidence": {
+                "argv": [
+                  "nvme",
+                  "id-ctrl",
+                  "/dev/nvme7"
+                ],
+                "status": 0
+              },
+              "time": "2026-12-04T02:47:33.808234+00:00"
+            }
+          ],
+          "time": "2026-12-04T02:47:33.807611+00:00"
+        }
+      ],
+      "completed": [
+        "baseline",
+        "short",
+        "prepare",
+        "front",
+        "filesystem",
+        "teardown",
+        "tail",
+        "read",
+        "post"
+      ],
+      "completed_read_bytes": 2147484160,
+      "capacity_bytes": 2147484160,
+      "mutation_commands_after_fault": [
+        [
+          "parted",
+          "--script",
+          "/dev/nvme7n1",
+          "mklabel",
+          "gpt"
+        ],
+        [
+          "parted",
+          "--script",
+          "/dev/nvme7n1",
+          "unit",
+          "B",
+          "mkpart",
+          "primary",
+          "ext4",
+          "1048576B",
+          "1074790399B"
+        ],
+        [
+          "fio",
+          "--name=disktest",
+          "--filename=/dev/nvme7n1p1",
+          "--ioengine=psync",
+          "--iodepth=1",
+          "--numjobs=1",
+          "--direct=1",
+          "--offset=0",
+          "--size=1073741824",
+          "--bs=1048576",
+          "--rw=write",
+          "--allow_file_create=0",
+          "--verify_state_save=0",
+          "--verify_dump=0",
+          "--verify_fatal=1",
+          "--exitall_on_error=1",
+          "--eta=never",
+          "--output-format=json",
+          "--verify=crc32c",
+          "--do_verify=1",
+          "--refill_buffers=1",
+          "--end_fsync=1",
+          "--status-interval=10"
+        ],
+        [
+          "mkfs.ext4",
+          "-E",
+          "nodiscard,lazy_itable_init=1,lazy_journal_init=1",
+          "/dev/nvme7n1p1"
+        ],
+        [
+          "wipefs",
+          "--all",
+          "/dev/nvme7n1p1"
+        ],
+        [
+          "wipefs",
+          "--all",
+          "/dev/nvme7n1"
+        ],
+        [
+          "fio",
+          "--name=disktest",
+          "--filename=/dev/nvme7n1",
+          "--ioengine=psync",
+          "--iodepth=1",
+          "--numjobs=1",
+          "--direct=1",
+          "--offset=1073742336",
+          "--size=1073741824",
+          "--bs=1048576",
+          "--rw=write",
+          "--allow_file_create=0",
+          "--verify_state_save=0",
+          "--verify_dump=0",
+          "--verify_fatal=1",
+          "--exitall_on_error=1",
+          "--eta=never",
+          "--output-format=json",
+          "--verify=crc32c",
+          "--do_verify=1",
+          "--refill_buffers=1",
+          "--end_fsync=1",
+          "--status-interval=10"
+        ]
+      ]
+    },
+    {
+      "case": "unrecovered_read",
+      "injected": [
+        {
+          "argv": [
+            "nvme",
+            "id-ctrl",
+            "/dev/nvme7",
+            "-H"
+          ],
+          "returncode": 1,
+          "stdout": "",
+          "stderr": "id-ctrl: unknown option -H\nUnrecovered read\n",
+          "history_index": 5,
+          "classified_cause": "path-or-media",
+          "fallback_proposal": [
+            [
+              "nvme",
+              "id-ctrl",
+              "/dev/nvme7"
+            ],
+            "This tool rejected/deprecated its display-only flag; repeat the same read-only query without that formatting option."
+          ]
+        }
+      ],
+      "id_ctrl_commands": [
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7",
+          "-H"
+        ],
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7"
+        ],
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7",
+          "-H"
+        ]
+      ],
+      "fallback_taken": true,
+      "verdict": "PASS \u2014 PROCEDURE COMPLETED",
+      "exit_status": 0,
+      "path_fault": false,
+      "media_failed": false,
+      "required_missing": [],
+      "findings": [
+        {
+          "id": "F001",
+          "category": "path-or-media",
+          "step": "baseline",
+          "summary": "Additional report failed; checking a compatible alternative",
+          "state": "resolved",
+          "resolution": "Equivalent compatible read-only report completed successfully",
+          "evidence": {
+            "argv": [
+              "nvme",
+              "id-ctrl",
+              "/dev/nvme7",
+              "-H"
+            ],
+            "status": 1
+          },
+          "requirement": "baseline",
+          "events": [
+            {
+              "state": "investigating",
+              "resolution": "",
+              "time": "2026-12-04T02:47:33.886841+00:00"
+            },
+            {
+              "state": "resolved",
+              "resolution": "Equivalent compatible read-only report completed successfully",
+              "evidence": {
+                "argv": [
+                  "nvme",
+                  "id-ctrl",
+                  "/dev/nvme7"
+                ],
+                "status": 0
+              },
+              "time": "2026-12-04T02:47:33.887577+00:00"
+            }
+          ],
+          "time": "2026-12-04T02:47:33.886841+00:00"
+        }
+      ],
+      "completed": [
+        "baseline",
+        "short",
+        "prepare",
+        "front",
+        "filesystem",
+        "teardown",
+        "tail",
+        "read",
+        "post"
+      ],
+      "completed_read_bytes": 2147484160,
+      "capacity_bytes": 2147484160,
+      "mutation_commands_after_fault": [
+        [
+          "parted",
+          "--script",
+          "/dev/nvme7n1",
+          "mklabel",
+          "gpt"
+        ],
+        [
+          "parted",
+          "--script",
+          "/dev/nvme7n1",
+          "unit",
+          "B",
+          "mkpart",
+          "primary",
+          "ext4",
+          "1048576B",
+          "1074790399B"
+        ],
+        [
+          "fio",
+          "--name=disktest",
+          "--filename=/dev/nvme7n1p1",
+          "--ioengine=psync",
+          "--iodepth=1",
+          "--numjobs=1",
+          "--direct=1",
+          "--offset=0",
+          "--size=1073741824",
+          "--bs=1048576",
+          "--rw=write",
+          "--allow_file_create=0",
+          "--verify_state_save=0",
+          "--verify_dump=0",
+          "--verify_fatal=1",
+          "--exitall_on_error=1",
+          "--eta=never",
+          "--output-format=json",
+          "--verify=crc32c",
+          "--do_verify=1",
+          "--refill_buffers=1",
+          "--end_fsync=1",
+          "--status-interval=10"
+        ],
+        [
+          "mkfs.ext4",
+          "-E",
+          "nodiscard,lazy_itable_init=1,lazy_journal_init=1",
+          "/dev/nvme7n1p1"
+        ],
+        [
+          "wipefs",
+          "--all",
+          "/dev/nvme7n1p1"
+        ],
+        [
+          "wipefs",
+          "--all",
+          "/dev/nvme7n1"
+        ],
+        [
+          "fio",
+          "--name=disktest",
+          "--filename=/dev/nvme7n1",
+          "--ioengine=psync",
+          "--iodepth=1",
+          "--numjobs=1",
+          "--direct=1",
+          "--offset=1073742336",
+          "--size=1073741824",
+          "--bs=1048576",
+          "--rw=write",
+          "--allow_file_create=0",
+          "--verify_state_save=0",
+          "--verify_dump=0",
+          "--verify_fatal=1",
+          "--exitall_on_error=1",
+          "--eta=never",
+          "--output-format=json",
+          "--verify=crc32c",
+          "--do_verify=1",
+          "--refill_buffers=1",
+          "--end_fsync=1",
+          "--status-interval=10"
+        ]
+      ]
+    },
+    {
+      "case": "input_output_error_control",
+      "injected": [
+        {
+          "argv": [
+            "nvme",
+            "id-ctrl",
+            "/dev/nvme7",
+            "-H"
+          ],
+          "returncode": 1,
+          "stdout": "",
+          "stderr": "id-ctrl: unknown option -H\nInput/output error\n",
+          "history_index": 5,
+          "classified_cause": "path-or-media",
+          "fallback_proposal": null
+        }
+      ],
+      "id_ctrl_commands": [
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7",
+          "-H"
+        ],
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7",
+          "-H"
+        ]
+      ],
+      "fallback_taken": false,
+      "verdict": "HOLD CONNECTION",
+      "exit_status": 3,
+      "path_fault": true,
+      "media_failed": false,
+      "required_missing": [
+        "baseline",
+        "filesystem",
+        "front",
+        "post",
+        "prepare",
+        "read",
+        "short",
+        "tail",
+        "teardown"
+      ],
+      "findings": [
+        {
+          "id": "F001",
+          "category": "path-or-media",
+          "step": "baseline",
+          "summary": "Additional report failed; checking a compatible alternative",
+          "state": "unresolved",
+          "resolution": "",
+          "evidence": {
+            "argv": [
+              "nvme",
+              "id-ctrl",
+              "/dev/nvme7",
+              "-H"
+            ],
+            "status": 1
+          },
+          "requirement": "baseline",
+          "events": [
+            {
+              "state": "investigating",
+              "resolution": "",
+              "time": "2026-12-04T02:47:33.971098+00:00"
+            }
+          ],
+          "time": "2026-12-04T02:47:33.971098+00:00"
+        }
+      ],
+      "completed": [],
+      "completed_read_bytes": 0,
+      "capacity_bytes": 2147484160,
+      "mutation_commands_after_fault": []
+    },
+    {
+      "case": "permission_control",
+      "injected": [
+        {
+          "argv": [
+            "nvme",
+            "id-ctrl",
+            "/dev/nvme7",
+            "-H"
+          ],
+          "returncode": 1,
+          "stdout": "",
+          "stderr": "id-ctrl: unknown option -H\nOperation not permitted\n",
+          "history_index": 5,
+          "classified_cause": "access",
+          "fallback_proposal": null
+        }
+      ],
+      "id_ctrl_commands": [
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7",
+          "-H"
+        ],
+        [
+          "nvme",
+          "id-ctrl",
+          "/dev/nvme7",
+          "-H"
+        ]
+      ],
+      "fallback_taken": false,
+      "verdict": "HOLD INCOMPLETE",
+      "exit_status": 3,
+      "path_fault": false,
+      "media_failed": false,
+      "required_missing": [
+        "baseline",
+        "filesystem",
+        "front",
+        "post",
+        "prepare",
+        "read",
+        "short",
+        "tail",
+        "teardown"
+      ],
+      "findings": [
+        {
+          "id": "F001",
+          "category": "access",
+          "step": "baseline",
+          "summary": "Additional report failed; checking a compatible alternative",
+          "state": "unresolved",
+          "resolution": "",
+          "evidence": {
+            "argv": [
+              "nvme",
+              "id-ctrl",
+              "/dev/nvme7",
+              "-H"
+            ],
+            "status": 1
+          },
+          "requirement": "baseline",
+          "events": [
+            {
+              "state": "investigating",
+              "resolution": "",
+              "time": "2026-12-04T02:47:34.003717+00:00"
+            }
+          ],
+          "time": "2026-12-04T02:47:34.003717+00:00"
+        }
+      ],
+      "completed": [],
+      "completed_read_bytes": 0,
+      "capacity_bytes": 2147484160,
+      "mutation_commands_after_fault": []
+    }
+  ]
+}

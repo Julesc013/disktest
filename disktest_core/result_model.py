@@ -1,0 +1,127 @@
+"""Recorded outcome, immutable assessment and coverage arithmetic."""
+from dataclasses import dataclass, field
+from typing import Any, Dict, List, Optional, Tuple
+
+from . import runtime_errors
+
+
+@dataclass
+class Outcome:
+    verdict: str = "INCOMPLETE"
+    failures: List[str] = field(default_factory=list)
+    limitations: List[str] = field(default_factory=list)
+    warnings: List[str] = field(default_factory=list)
+    completed: List[str] = field(default_factory=list)
+    read_bytes: int = 0
+    written_bytes: int = 0
+    compared_bytes: int = 0
+    final_state: str = "unchanged / not established"
+    mutation_attempted: bool = False
+    partial_io_unknown: bool = False
+    stage_results: List[Dict[str, Any]] = field(default_factory=list)
+    final_health: Dict[str, Any] = field(default_factory=dict)
+    diagnostic_notes: List[str] = field(default_factory=list)
+    optional_gaps: List[str] = field(default_factory=list)
+    full_written_bytes: int = 0
+    full_compared_bytes: int = 0
+    persisted_bytes: int = 0
+    coverage: Dict[str, List[Tuple[int, int]]] = field(default_factory=dict)
+    findings: List[Dict[str, Any]] = field(default_factory=list)
+    required_missing: List[str] = field(default_factory=list)
+    skipped: List[str] = field(default_factory=list)
+    stopped_unsafe: bool = False
+    path_fault: bool = False
+    media_failed: bool = False
+    thermal_fault: bool = False
+    peak_temperature: Optional[float] = None
+    temperature_samples: int = 0
+    command_seconds: float = 0.0
+    paused_seconds: float = 0.0
+    disposition: str = "incomplete"
+    assessment: Optional["OutcomeAssessment"] = None
+    recovery_events: List[Dict[str, Any]] = field(default_factory=list)
+    completion_records: List[Dict[str, Any]] = field(default_factory=list)
+    operation_states: List[Dict[str, Any]] = field(default_factory=list)
+    internal_errors: List[Dict[str, Any]] = field(default_factory=list)
+    session_failures: List[str] = field(default_factory=list)
+    finalization_report: List[Dict[str, Any]] = field(default_factory=list)
+    session_interrupted: bool = False
+
+
+def merge_ranges(ranges, start, length, capacity):
+    """Union verified byte intervals; overlapping retries never inflate coverage."""
+    if any(type(v) is not int for v in (start, length, capacity)) or start < 0 or length <= 0 or capacity <= 0 or start + length > capacity:
+        raise runtime_errors.CheckError("Coverage range is invalid or outside the observed capacity")
+    values = list(ranges) + [(start, start + length)]
+    if any(type(a) is not int or type(b) is not int or not 0 <= a < b <= capacity for a, b in values):
+        raise runtime_errors.CheckError("Existing coverage contains an invalid interval")
+    merged = []
+    for a, b in sorted(values):
+        if merged and a <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(b, merged[-1][1]))
+        else:
+            merged.append((a, b))
+    return merged
+
+
+def coverage_bytes(ranges):
+    return sum(end - start for start, end in ranges)
+
+
+@dataclass(frozen=True)
+class OutcomeAssessment:
+    """One immutable assessment of the evidence available at a boundary."""
+    verdict: str
+    required_missing: Tuple[str, ...]
+    unresolved_findings: Tuple[str, ...]
+    open_notices: Tuple[str, ...]
+    disposition: str = "incomplete"
+    exit_code: int = 130
+
+
+DISPOSITION_EXITS = {
+    "pass": 0, "transfer-diagnostics": 4, "inventory": 4,
+    "interrupted": 130, "incomplete": 130,
+    "hold-incomplete": 3, "hold-diagnostics": 3, "hold-thermal": 3,
+    "hold-connection": 3, "limited": 3,
+    "stopped-unsafe": 2, "fail-drive": 2, "failure": 2,
+}
+
+
+def outcome_assessment(outcome):
+    """Return the immutable assessment shared by display, reports and exit code."""
+    if outcome.assessment is not None:
+        return outcome.assessment
+    disposition = outcome.disposition
+    if disposition not in DISPOSITION_EXITS:
+        raise runtime_errors.CheckError("Outcome has an unknown disposition")
+    verdict = "INCOMPLETE" if disposition == "incomplete" else outcome.verdict
+    return OutcomeAssessment(verdict, tuple(outcome.required_missing), (), (),
+                             disposition, DISPOSITION_EXITS[disposition])
+
+
+def result_activity(outcome, runner, command_result=None):
+    """Describe observed custody separately from qualification and hardware state."""
+    if getattr(runner, "simulated", False):
+        native = "synthetic commands only; no real device accessed"
+    elif getattr(runner, "active", None) is not None:
+        native = "owned native activity remains pending; custody retained"
+    elif command_result is not None and getattr(command_result, "actor_state", "") == "terminated":
+        native = "last supervised native worker terminated; no owned native worker active"
+    else:
+        native = "no owned native worker active at this boundary"
+    uncertain_test = any(row.get("key") in ("short", "long") and row.get("status") not in
+                         ("COMPLETE", "NOT RUN", "NOT NEEDED") for row in outcome.stage_results)
+    firmware = ("self-test completion unconfirmed; inspect current firmware state before another workload"
+                if uncertain_test else "native-worker exit is not a measurement of all firmware/device activity")
+    return {"native": native, "firmware": firmware,
+            "runner_state": str(getattr(runner, "state", "unobserved")),
+            "blocked_reason": str(getattr(runner, "blocked_reason", ""))}
+
+
+def outcome_exit(outcome):
+    if outcome.session_interrupted:
+        return 130
+    if outcome.session_failures:
+        return 2
+    return outcome_assessment(outcome).exit_code

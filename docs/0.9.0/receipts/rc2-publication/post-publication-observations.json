@@ -1,0 +1,107 @@
+{
+  "checked_utc": "2026-12-04 12:06:25 UTC",
+  "repository": "Julesc013/disktest",
+  "source_commit": "78ca6ece36e40464babc7e9bd76958fb7a380866",
+  "tag_commit": "78ca6ece36e40464babc7e9bd76958fb7a380866",
+  "tag_type": "commit",
+  "candidate_branch_commit": "78ca6ece36e40464babc7e9bd76958fb7a380866",
+  "main_commit": "bb5dda89f516231fb27edff3dd56f7c3e63a52c2",
+  "latest_stable": {
+    "id": 468526072,
+    "tag": "v0.8.5",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "id": 829723997,
+        "name": "DiskTest-0.8.5-python.zip",
+        "bytes": 22600604,
+        "digest": "sha256:abd83e351eb22591441e8c5c73692055c033d9882ebe8685e5d144bcb6d5c07b"
+      },
+      {
+        "id": 829724239,
+        "name": "SHA256SUMS",
+        "bytes": 174,
+        "digest": "sha256:20cae0c719c731752862774510daddb5fd6ad5c24fedc1d079311b4e2ef6f7a5"
+      },
+      {
+        "id": 829724397,
+        "name": "VALIDATION.json",
+        "bytes": 3382888,
+        "digest": "sha256:ecfae1996d0e23ba144c934be9959e43ff8ad44a07892f76e256a744d5c36321"
+      }
+    ]
+  },
+  "rc1": {
+    "id": 468787807,
+    "tag": "v0.9.0-rc.1",
+    "draft": false,
+    "prerelease": true,
+    "assets": [
+      {
+        "id": 830884938,
+        "name": "DiskTest-0.9.0-rc.1-python.zip",
+        "bytes": 28154150,
+        "digest": "sha256:ecdcf02fdf6260d3d593833d70988aa80c25083ff066c446942f3564bf4c6366"
+      },
+      {
+        "id": 830885169,
+        "name": "SHA256SUMS",
+        "bytes": 179,
+        "digest": "sha256:d4e7e5f8e09ec84a8f465be4adc5e55b37975803c9202aaf4d965a97980d12c6"
+      },
+      {
+        "id": 830885308,
+        "name": "VALIDATION.json",
+        "bytes": 3718780,
+        "digest": "sha256:52f5614a92ed16bc3287a7a003c8c5e015fdb113bf04bc105331a7cfff6930b9"
+      }
+    ]
+  },
+  "companion": {
+    "id": 468783725,
+    "tag": "adaptive-lsblk-v2.0.0",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "id": 830867260,
+        "name": "Adaptive-LSBLK-2.0.0-installer.zip",
+        "bytes": 271321,
+        "digest": "sha256:f2c7087baecc124f5d8b8036f136f924517b289a34411a3a35448b214a36b574"
+      },
+      {
+        "id": 830867398,
+        "name": "COMPANION_VALIDATION.json",
+        "bytes": 30153,
+        "digest": "sha256:16e6615a87318d40e0e2f304c5234bd0f249424f351b636161d333852fde6c66"
+      },
+      {
+        "id": 830867726,
+        "name": "lsblk-auto-2.0.zip",
+        "bytes": 207518,
+        "digest": "sha256:7f82119bb3205ba2aec1347e3e357f8c99d2eae5e7a885449b75d1fc0a32c367"
+      },
+      {
+        "id": 830867559,
+        "name": "SHA256SUMS",
+        "bytes": 278,
+        "digest": "sha256:a77c3290833dbfc250564d54b6eaf78a6e836589a47c5543c39bbf28e38bb3f6"
+      }
+    ]
+  },
+  "checks": {
+    "tag_matches_source": true,
+    "candidate_branch_matches_source": true,
+    "main_remains_stable": true,
+    "latest_stable_unchanged": true,
+    "rc1_assets_unchanged": true,
+    "companion_assets_unchanged": true
+  },
+  "workflow": {
+    "id": 47330083501,
+    "url": "https://github.com/Julesc013/disktest/actions/runs/47330083501",
+    "status": "completed",
+    "conclusion": "success"
+  }
+}

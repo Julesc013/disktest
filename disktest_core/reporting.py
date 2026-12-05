@@ -1,0 +1,411 @@
+"""Qualification report projection and destination lifecycle."""
+import copy
+import dataclasses
+import hashlib
+import json
+import os
+import shlex
+import sys
+import time
+from pathlib import Path
+
+from . import journal as journal_store
+from . import admission
+from . import command_output
+from . import constants
+from . import disk_health
+from . import evidence_ledger
+from . import log_backing
+from . import operation_catalog
+from . import plan_model
+from . import policy_rules
+from . import process_supervision
+from . import provenance as provenance_module
+from . import result_model
+from . import runtime_errors
+from . import settings as settings_module
+from . import text_formatting
+from . import version as version_module
+
+
+QUALIFICATION_SCHEMA_VERSION = 1
+
+
+QUALIFICATION_MAX_BYTES = 16 * constants.MIB
+
+
+class QualificationFile(journal_store.EvidenceLog):
+    """One JSON document using the existing exclusive private-file boundary.
+
+    This is created inside a supervised local worker. It shares no-follow path,
+    target-storage, owner, collision, inode and synchronization checks with the
+    evidence log; only the document's content and lack of a text footer differ.
+    """
+    def __init__(self, payload):
+        super().__init__(isolated=False)
+        if not isinstance(payload, bytes) or not 0 < len(payload) <= QUALIFICATION_MAX_BYTES:
+            raise runtime_errors.CheckError("Qualification document exceeds its bounded size or is not encoded bytes")
+        self.payload = payload
+
+    def _write_open_content(self, prelude):
+        if prelude:
+            raise runtime_errors.CheckError("A qualification document cannot contain unstructured prelude records")
+        self._write_bytes(self.payload)
+
+    def _write_close_content(self):
+        pass  # The complete JSON document is already written; close still fsyncs.
+
+
+def operation_evidence_projection(device, config, policy, outcome):
+    """Expose independent facts from the existing plan/gates and evidence model."""
+    defaults = plan_model._default_operation_keys(device, config, policy)
+    required = plan_model.plan_requirements(device, config, policy)
+    stages = {item["step"]: item for item in outcome.completion_records if item.get("kind") == "stage"}
+    results = {item["key"]: item["status"] for item in outcome.stage_results}
+    rows = []
+    for row in plan_model.operation_states(device, config, policy):
+        tools = plan_model.operation_tools(device, config, row.key)
+        completion = stages.get(row.key)
+        rows.append({"operation": row.key, "effect": row.effect,
+            "capability": {"tools": {name: config.tool_snapshot.get(name, False) if config.tool_snapshot is not None else None
+                                     for name in sorted(tools)},
+                           "firmware_supported": device.selftest_supported if row.key in ("short", "long") else None,
+                           "unavailable_reason": row.reason if row.state == "UNSUPPORTED" else ""},
+            "applicability": {"procedure": policy.profile, "default_in_procedure": row.key in defaults,
+                              "condition": row.condition},
+            "permission": {"state": "blocked" if row.state in ("PROHIBITED", "BLOCKED") else "subject-to-current-state-gates",
+                           "reason": row.reason if row.state in ("PROHIBITED", "BLOCKED") else ""},
+            "selection": {"preference": config.step_overrides.get(row.key, "auto"),
+                          "evaluated_state": row.state, "selected": row.state == "ON", "reason": row.reason},
+            "required": row.key in required,
+            "completion": {"state": "limited" if completion and completion["limited"] else "completed" if completion else
+                                    "not-needed" if results.get(row.key) == "NOT NEEDED" else "not-established",
+                           "record_id": completion["id"] if completion else ""}})
+    return rows
+
+
+def result_guidance(device, config, policy, outcome, command_result=None):
+    """Explain an existing assessment; this never changes eligibility or coverage."""
+    assessment = result_model.outcome_assessment(outcome)
+    disposition = assessment.disposition
+    open_findings = [item for item in outcome.findings
+                     if item.get("state") not in evidence_ledger.EvidenceLedger.CLOSED_STATES]
+    findings = admission.admission_findings(device)
+    details = list(dict.fromkeys(outcome.failures + [item["summary"] for item in open_findings]
+                                + outcome.warnings + outcome.limitations + policy.reasons
+                                + [item.message for item in findings]))
+    concrete = [item for item in details if item != "Native command failed"
+                and not item.startswith("Command failed with status ")]
+    primary = [item for item in outcome.failures if item in concrete]
+    missing = [operation_catalog.OPERATION_BY_KEY[key].title if key in operation_catalog.OPERATION_BY_KEY else key
+               for key in outcome.required_missing]
+    missing_tools = sorted({tool for key in outcome.required_missing if key in operation_catalog.OPERATION_BY_KEY
+                            for tool in plan_model.operation_tools(device, config, key)
+                            if config.tool_snapshot is not None and not config.tool_snapshot.get(tool, False)})
+    unavailable = [step.title + ": " + step.reason for step in plan_model.operation_states(device, config, policy)
+                   if step.key in outcome.required_missing and step.state != "ON" and step.reason]
+    reason = (primary or concrete or details or unavailable or
+              ["Still required: " + "; ".join(missing) if missing else
+               "The recorded evidence does not establish a completed qualification."])[0]
+    if not primary and command_result is not None and command_result.returncode:
+        recorded_failure = "Command failed with status %s: %s" % (
+            command_result.returncode, shlex.join(command_result.argv))
+        # A secondary investigation notice cannot hide the failed operation.
+        # Use native text only when it belongs to that recorded command, or
+        # when no more specific observation exists.
+        if recorded_failure in outcome.failures or not concrete:
+            native = command_result.stderr or (command_result.stdout if not command_result.stdout.lstrip().startswith("{") else "")
+            excerpt, _ = command_output.diagnostic_excerpt(native.splitlines(), limit=1, line_limit=240)
+            name = Path(command_result.argv[0]).name if command_result.argv else "native command"
+            reason = excerpt[0] if excerpt else "%s failed with status %s" % (name, command_result.returncode)
+    if disposition == "pass":
+        return ("PASS — Required tests completed", "Every required check in this procedure completed successfully.",
+                "Use the recorded work order to complete any deployment or company acceptance checks.")
+    if disposition == "fail-drive":
+        return ("FAIL — Drive failed required checks", reason,
+                "Keep this drive out of service. Give the recorded media/health failures to the workshop owner for the failure disposition.")
+    if disposition == "hold-thermal":
+        return ("Testing incomplete: temperature needs attention", reason,
+                "Check cooling and the drive's reported temperature on this bench. Obtain a fresh clear health report before restarting the missing checks.")
+    if disposition == "hold-connection":
+        return ("Testing incomplete: connection needs attention", reason,
+                "Check this drive's cable, power and controller using a known-good isolated connection. Repeat the affected checks; a path error alone does not identify failed media.")
+    if disposition == "transfer-diagnostics":
+        routes = policy_rules.routing_decision(device, config)["routes"]
+        catalog = policy_rules.platform_catalog(config)
+        stations = list(dict.fromkeys(catalog.get(identifier, catalog["unknown"])["station_hint"]
+                                      for identifier in routes))
+        reason = "; ".join(policy.reasons[:2]) or reason
+        destination = "; ".join(stations) if stations else (
+            "Use a test system with a validated native %s-byte logical-sector backend" % device.logical)
+        return ("Testing needs a compatible system", reason,
+                destination + ". Match the physical part and intended system before testing; preserve the current sector format and protection information.")
+    codes = {item.code for item in findings}
+    if disposition == "stopped-unsafe":
+        action = "Check the selected drive's model, serial, device path and current users, then review a fresh plan."
+    elif "H-SECURITY-LOCKED" in codes:
+        action = "Use the owning system's approved unlock process for this drive. Return to DiskTest only after fresh identity and security checks; DiskTest does not unlock it."
+    elif "H-ACTIVE-USE" in codes:
+        action = "Unmount this drive and its child volumes and stop their current users, then select it again for a fresh ownership check."
+    elif "H-MULTIPATH" in codes:
+        action = "Ask the storage owner to isolate this physical drive from its other access paths, then repeat discovery and ownership checks."
+    elif device.transport == "usb" and policy.profile == "inventory":
+        action = "Connect this physical drive through a supported direct SATA/SAS/NVMe bench path that exposes its identity, capacity and SMART, then repeat discovery. Preserve its contents until the new plan is reviewed."
+    elif device.diagnostic_gap or operation_catalog.DIAGNOSTIC_EXCEPTION in codes or "H-HEALTH-EVIDENCE" in codes:
+        action = "Check smartctl access and controller passthrough on this bench, then rerun discovery to obtain the missing health evidence. "
+        action += ("Completed host coverage remains recorded." if any((outcome.read_bytes, outcome.written_bytes,
+                    outcome.compared_bytes, outcome.persisted_bytes)) else "No host coverage was credited.")
+    elif "H-ENCRYPTED-LAYOUT" in codes:
+        action = "Ask the data/work-order owner how this encrypted layout must be handled. Preserve it until that decision; the recorded read coverage does not qualify the omitted write tests."
+    elif "H-INACTIVE-LAYOUT" in codes:
+        action = "Confirm with the work-order owner that retained storage-member metadata may be destroyed, then review DiskTest's scoped continuation for the missing write tests."
+    elif missing_tools:
+        action = "Install the required missing utilities on this bench (%s), then review the missing checks again." % ", ".join(missing_tools)
+    elif unavailable and device.logical > min(65536, os.sysconf("SC_PAGE_SIZE")):
+        action = "Use an approved test environment whose filesystem backend supports %s-byte logical sectors, then complete the missing metadata tests. Preserve the drive's current sector format." % device.logical
+    elif disposition == "interrupted":
+        action = "Review the completed stages and current drive state before starting another run. Incomplete writes are not rolled back or automatically repeated."
+    elif missing:
+        action = "Review and complete these missing checks on the approved bench: " + "; ".join(missing) + "."
+    else:
+        action = "Give the recorded findings to the workshop owner for acceptance review before releasing this drive."
+    title = ("Testing stopped: target safety needs attention" if disposition == "stopped-unsafe" else
+             "Testing interrupted; coverage is incomplete" if disposition == "interrupted" else
+             "Diagnostics collected; testing is still required" if policy.profile == "inventory" else
+             "Not qualified for release")
+    return title, reason, action
+
+
+def readback_description(outcome, device, required_steps):
+    """Describe the credited read and comparison facts without changing them."""
+    if outcome.full_compared_bytes == device.size and device.size > 0:
+        return "COMPLETE — independent zero comparison"
+    if outcome.read_bytes == device.size and device.size > 0:
+        return "full logical read complete; original byte values were not compared"
+    if not any((outcome.read_bytes, outcome.written_bytes, outcome.compared_bytes, outcome.persisted_bytes)):
+        return "not established; no host coverage credited"
+    if device.media == "hdd" and "compare" not in required_steps and outcome.written_bytes:
+        return "not selected; a zero write does not prove readback"
+    return "not established"
+
+
+def inspect_report_destination(path, device, simulated=False):
+    """Read-only preflight; exclusive guarded creation remains the write authority."""
+    if not isinstance(path, str) or not path.strip() or len(path) > 8192 or any(not char.isprintable() for char in path):
+        raise runtime_errors.CheckError("Report destination must be a bounded filename without control characters")
+    if path.endswith(os.sep):
+        raise runtime_errors.CheckError("Report destination needs a filename")
+    absolute = os.path.abspath(os.path.expanduser(path))
+    parts = Path(absolute).parts
+    descriptor = os.open(os.sep, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+    try:
+        for component in parts[1:-1]:
+            child = os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=descriptor)
+            os.close(descriptor)
+            descriptor = child
+        parent = os.fstat(descriptor)
+        if log_backing.log_directory_guard(descriptor, parent, device, simulated=simulated) is False:
+            raise runtime_errors.CheckError("Report destination is not established separate from the target")
+        try:
+            os.stat(parts[-1], dir_fd=descriptor, follow_symlinks=False)
+        except FileNotFoundError:
+            pass
+        else:
+            raise runtime_errors.CheckError("Report destination already exists; choose a new filename, never overwrite it")
+        owner = log_backing.verified_log_owner(parent)
+        return {"path": absolute, "parent_identity": [parent.st_dev, parent.st_ino],
+                "owner": list(owner) if owner is not None else None}
+    finally:
+        os.close(descriptor)
+
+
+def prepare_report_destination(config, device, runner):
+    if not config.report_path:
+        config._report_preflight = None
+        return
+    if getattr(runner, "active", None) is not None:
+        raise runtime_errors.CheckError("A report destination cannot be prepared while native worker custody is unresolved")
+    def inspect():
+        record = inspect_report_destination(config.report_path, device, runner.simulated)
+        record["source"] = provenance_module.source_identity()
+        record["target_session"] = config._target_session_id
+        return record
+    config._report_preflight = process_supervision.supervised_io("Check qualification-report destination", inspect,
+        timeout=30.0, heartbeat=5.0, notice=process_supervision.audit_notice)
+    config.report_path = config._report_preflight["path"]
+
+
+def choose_report_destination(config, device, ui, runner=None):
+    """Choose an optional future export without creating a file or changing scope."""
+    previous, preflight = config.report_path, config._report_preflight
+    try:
+        if ui.question("Save a qualification report after this run", "yes" if previous else "no", ("yes", "no"),
+                hint="Optional JSON assessment and retained observations. It is separate from the full native log and does not grant future approval.") != "yes":
+            config.report_path, config._report_preflight = None, None
+            ui.text("Qualification report off; no report file created.")
+            return
+        suggested = previous or journal_store.suggested_log_name(config.brand or disk_health.suggested_brand(device), device.model, device.serial).replace(".log.txt", ".qualification.json")
+        while True:
+            destination = ui.question("Report destination", suggested,
+                hint="Choose a new private file outside this drive. Earlier unrecorded native output cannot be recreated. Back cancels this edit.")
+            try:
+                config.report_path = destination
+                settings_module.validate_config(config)
+                if runner is not None:
+                    prepare_report_destination(config, device, runner)
+                else:
+                    config._report_preflight = None
+                ui.field("Report after run", config.report_path)
+                return
+            except (OSError, ValueError, runtime_errors.CheckError) as exc:
+                if isinstance(exc, runtime_errors.Cancelled):
+                    raise
+                config.report_path, config._report_preflight = previous, preflight
+                ui.text("Report destination not accepted: " + str(exc), role="warning")
+                suggested = destination
+    except runtime_errors.Back:
+        config.report_path, config._report_preflight = previous, preflight
+        ui.text("Report setting unchanged; no file created.")
+
+
+def qualification_report(execution, exported_source, late=False):
+    """Versioned public projection of retained facts and the shared assessment.
+
+    This function never runs a device query, evaluates a new verdict, imports a
+    recovery record, or supplies authority. Native bodies are not reconstructed.
+    """
+    out, runner, config, device = execution.outcome, execution.runner, execution.base_config, execution.device
+    assessment = result_model.outcome_assessment(out)
+    names = ("read_bytes", "written_bytes", "compared_bytes", "persisted_bytes", "full_written_bytes", "full_compared_bytes")
+    counts = {name: getattr(out, name) for name in names}
+    if any(type(value) is not int or value < 0 for value in counts.values()):
+        raise runtime_errors.CheckError("Qualification coverage must contain exact nonnegative integer bytes")
+    ranges = copy.deepcopy(out.coverage)
+    for intervals in ranges.values():
+        if any(not isinstance(interval, (tuple, list)) or len(interval) != 2 or
+               any(type(value) is not int for value in interval) or not 0 <= interval[0] < interval[1] <= device.size
+               for interval in intervals):
+            raise runtime_errors.CheckError("Qualification coverage contains an invalid exact byte interval")
+    observations = copy.deepcopy(getattr(runner, "observations", []))
+    tools, seen = [], set()
+    for observation in observations:
+        provenance = observation.get("provenance")
+        if not isinstance(provenance, dict):
+            continue
+        tool = {name: copy.deepcopy(provenance.get(name)) for name in
+                ("resolved_executable", "executable_identity", "reported_version", "version_state", "simulated")}
+        key = json.dumps(tool, sort_keys=True, allow_nan=False)
+        if key not in seen:
+            tools.append(tool)
+            seen.add(key)
+    log = getattr(execution.ui, "log", None)
+    recorded = bool(log is not None and getattr(log, "path", ""))
+    native_unavailable = not recorded or any(item.get("raw_reference", {}).get("retention") != "debug-log-and-result" for item in observations)
+    preflight = config._report_preflight or {}
+    initial_source = copy.deepcopy(preflight.get("source"))
+    continuous = (initial_source.get("sha256") == exported_source.get("sha256")) if initial_source else None
+    context = getattr(runner, "target_context", None)
+    target = {name: copy.deepcopy(getattr(device, name)) for name in
+              ("path", "model", "serial", "wwn", "firmware", "protocol", "transport", "media", "size",
+               "logical", "physical", "major_minor", "diskseq", "controller", "nsid", "sg", "protection", "security")}
+    target["context"] = dataclasses.asdict(context) if dataclasses.is_dataclass(context) else None
+    return {
+        "document_type": "disktest-qualification", "schema_version": QUALIFICATION_SCHEMA_VERSION,
+        "exported_utc": evidence_ledger.EvidenceLedger.timestamp(), "simulated": bool(runner.simulated),
+        "runtime": {"program": "DiskTest", "version": version_module.VERSION, "python": sys.version.split()[0],
+                    "platform": sys.platform, "kernel_release": os.uname().release,
+                    "source_before_execution": initial_source, "source_at_export": copy.deepcopy(exported_source),
+                    "source_sha256_unchanged_since_preflight": continuous},
+        "session": {"id": config._target_session_id or getattr(runner, "invocation_id", ""),
+                    "started_utc": getattr(execution, "started_utc", ""), "finished_utc": getattr(execution, "finished_utc", ""),
+                    "internal_errors": copy.deepcopy(out.internal_errors),
+                    "failures": list(out.session_failures),
+                    "finalization": copy.deepcopy(out.finalization_report),
+                    "exit_code": result_model.outcome_exit(out)},
+        "target": target, "tools": tools,
+        "procedure": {"profile": execution.policy.profile, "policy_sha256": config.policy_digest,
+                      "approved_plan_sha256": config.approved_plan_digest,
+                      "requirements": sorted(execution.required_steps),
+                      "steps": [dataclasses.asdict(step) for step in execution.plan],
+                      "work_order_checked": config.job_check == "yes",
+                      "work_order_reference": config.order_ref,
+                      "operation_states": copy.deepcopy(getattr(out, "operation_states", []))},
+        "assessment": dataclasses.asdict(assessment),
+        "coverage": {"counts": counts, "intervals": ranges, "address_space": "exposed logical bytes"},
+        "stages": copy.deepcopy(out.stage_results),
+        "completion_records": copy.deepcopy(getattr(out, "completion_records", [])),
+        "causes": {"findings": copy.deepcopy(out.findings), "failures": list(out.failures),
+                   "warnings": list(out.warnings), "limitations": list(out.limitations), "optional_gaps": list(out.optional_gaps)},
+        "final_health": copy.deepcopy(out.final_health),
+        "changes": {"mutation_attempted": out.mutation_attempted, "partial_io_unknown": out.partial_io_unknown,
+                    "final_layout": out.final_state},
+        "activity": result_model.result_activity(out, runner, getattr(execution, "last_result", None)),
+        "timing": {"elapsed_seconds": max(0.0, getattr(execution, "finished_monotonic", time.monotonic()) - execution.started),
+                   "native_subprocess_seconds": out.command_seconds, "controlled_pause_seconds": out.paused_seconds,
+                   "firmware_active_seconds": None},
+        "observations": observations, "observation_events": copy.deepcopy(getattr(runner, "observation_events", [])),
+        "recovery_events": copy.deepcopy(out.recovery_events),
+        "retention": {"late_save": bool(late), "full_native_bodies_embedded": False,
+                      "earlier_native_detail_unavailable": native_unavailable,
+                      "native_log": {"path": log.path if recorded else None, "level": getattr(log, "level", None) if recorded else None,
+                                     "state": "failed-or-incomplete" if recorded and (getattr(log, "failed", False) or execution.ui.log_failed) else
+                                              "synchronized-and-closed" if recorded and getattr(log, "closed_cleanly", False) else
+                                              "final-synchronization-pending" if recorded else "not-recorded"},
+                      "note": "Only retained facts are exported. Raw references describe original captures; hashes do not recreate discarded native bodies."},
+        "delivery": {"required_by_tool": False, "assessment_exit_independent_of_optional_delivery": True},
+        "limitations": ["This document grants no permission or completion credit to a future run.",
+                        "Logical-address coverage does not certify future reliability, inaccessible media, sanitization or end-to-end protection tags.",
+                        "Software/synthetic evidence does not substitute for physical-media or human qualification."],
+    }
+
+
+def save_qualification_report(execution, destination, late=False):
+    """Export after known worker settlement; delivery failure is separate evidence."""
+    runner, ui, config = execution.runner, execution.ui, execution.base_config
+    delivery = {"status": "failed", "path": str(destination), "required": False}
+    if getattr(runner, "active", None) is not None:
+        delivery["reason"] = "Native worker custody remains unresolved; report export has not started"
+    else:
+        # The snapshot is immutable for this save. Filesystem work is separately
+        # supervised after device work has settled; no device query is allowed.
+        def write_document():
+            checked = inspect_report_destination(destination, execution.device, runner.simulated)
+            previous = config._report_preflight or {}
+            if previous and (previous.get("path") != checked["path"] or
+                             previous.get("parent_identity") != checked["parent_identity"] or
+                             previous.get("target_session") != config._target_session_id):
+                raise runtime_errors.CheckError("Report destination or target session changed after preflight; select a fresh destination")
+            source = provenance_module.source_identity()
+            document = qualification_report(execution, source, late=late)
+            raw = (json.dumps(document, sort_keys=True, indent=2, ensure_ascii=True, allow_nan=False) + "\n").encode("ascii")
+            writer = QualificationFile(raw)
+            def guard(fd, parent):
+                if [parent.st_dev, parent.st_ino] != checked["parent_identity"]:
+                    raise runtime_errors.CheckError("Report directory changed before exclusive creation")
+                return log_backing.log_directory_guard(fd, parent, execution.device, simulated=runner.simulated)
+            try:
+                writer.open(checked["path"], directory_guard=guard,
+                            owner=tuple(checked["owner"]) if checked["owner"] is not None else None)
+                writer.close()
+                return {"status": "saved", "path": writer.path, "required": False, "bytes": len(raw),
+                        "sha256": hashlib.sha256(raw).hexdigest(), "storage": writer.directory_observation,
+                        "source_unchanged": document["runtime"]["source_sha256_unchanged_since_preflight"]}
+            except BaseException:
+                writer.failed = True
+                writer.close()
+                raise
+        try:
+            delivery = process_supervision.supervised_io("Save qualification report", write_document, timeout=30.0, heartbeat=5.0, notice=process_supervision.audit_notice)
+        except (runtime_errors.CheckError, OSError, ValueError, TypeError, KeyboardInterrupt) as exc:
+            delivery["reason"] = text_formatting.safe_text(str(exc) or "report save interrupted")
+    ui.report_delivery = copy.deepcopy(delivery)
+    if delivery["status"] == "saved":
+        ui.field("Report saved", delivery["path"] + " | SHA256 " + delivery["sha256"])
+        if delivery.get("storage", {}).get("volatile"):
+            ui.text("Report storage is volatile; copy the file to persistent storage before shutdown.", role="warning")
+        if delivery.get("source_unchanged") is False:
+            ui.text("Runtime file bytes changed after report preflight; source continuity is unverified in this record.", role="warning")
+    else:
+        ui.field("Report delivery", "FAILED: " + delivery.get("reason", "unconfirmed save"), role="warning")
+        ui.text("The assessed drive result is unchanged. Keep any partial file; choose a new destination to retry the optional export.", role="warning")
+    return delivery

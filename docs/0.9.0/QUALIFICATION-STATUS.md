@@ -1,0 +1,81 @@
+# DiskTest 0.9.0 candidate qualification status
+
+## RC 4 qualification and release
+
+[RC 4 report and plan](rc4/REPORT-AND-PLAN.md) · [Operator notes](../RELEASE_0.9.0-rc.4.md) · [Exact RC 4 release](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.4)
+
+**RC 4's recorded publication gate is complete for its immutable source.** The prerelease tag and release branch identify commit `ab611498f3c0c3a3e660eca3ac373bc44a391170`; its public [`VALIDATION.json`](https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.4/VALIDATION.json) records 1,871 passing methods with zero failures, errors or skips on each actual CPython 3.8.18, 3.12.16 and 3.15.2 interpreter. It also records 43 CLI scenarios and 4,833 package checks per interpreter, 61 native disposable-file checks, the paired RC 3 performance gate, and seven named Linux userspace lanes. A postpublication source review found duplicated command invocation/completion output in verbose and debug projections; the correction passed the exact-source suite locally at commit `9e76123740c31b073ab707c156e7e2000402b1c5`, and the same source tree (`645cb687113b05928d6e371f8e4c9e64d5673303`) is now on GitHub `dev` at `6e165a40fce00bacbceb692f8640660899826933`. The correction is not in RC4. Its local exact-source replay passed 1,874 methods with 13 fio-dependent skips; see the [postpublication verification](rc4/PUBLICATION-VERIFICATION.md) and [suite receipt](receipts/dev-command-lifecycle-followup.json).
+
+RC 4 remains a prerelease; latest stable is **v0.8.5**. The `dev` correction is not yet a candidate: its Python 3.8/3.12/3.15 and Linux/package release matrix must be rerun after the version/build update. Neither RC4 nor the local `dev` replay qualifies stable 0.9.0 or 1.0. G5 remains open for named physical drive/controller/firmware tests and unassisted workshop operators. The SystemRescue lane exercised its extracted userspace under the CI runner kernel; it did not boot the ISO. Windows, macOS and BSD/other Unix support remain in the 2.0 investigation.
+
+## Published RC 3
+
+**DiskTest 0.9.0 RC 3 is published and independently verified.** All seven public assets passed integrity checks and all four distribution formats were reproduced from the released commit. Stable remains **v0.8.5**. [RC 3 publication report](RC3-PUBLICATION-VERIFICATION.md) · [Independent receipt](rc3/receipts/publication-verification.json)
+
+The RC 3 release attachment is the exact-source record for the software suite, CLI scenarios, native regular-file checks, performance comparisons, distribution userspaces and extracted-package verification. Each environment is identified in that receipt. The native checks use disposable regular files. The named Debian workshop controller, actual drives and firmware, booted rescue media, and unassisted novice operator remain separate qualification work. [RC 3 notes](../RELEASE_0.9.0-rc.3.md) · [Release evidence](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.3)
+
+## Published RC 2
+
+**DiskTest 0.9.0 RC 2 is published and independently verified**, from exact commit `78ca6ece36e40464babc7e9bd76958fb7a380866`. Actual CPython 3.8.18/3.12.16/3.15.2 each passed 1,778 methods, 43 CLI scenarios and 4,328 package checks with zero failures/errors/skips; release CI completed 61 native disposable-file checks. Fresh public downloads matched their checksums and an independent exact-source rebuild; fresh extracted-package and disposable installer checks passed. See [RC2 publication verification](RC2-PUBLICATION-VERIFICATION.md), [recovery state](RC2-WORK.md), the retained 172-run four-mode output audit and regenerated gallery. The RC 1 results below remain historical evidence for the immutable RC 1 release. Physical and unassisted-operator qualification remain open; stable remains 0.8.5.
+
+## Published RC 1 evidence
+
+Updated **4 December 2026 (AEDT)** after public-download verification. **0.9.0-rc.1 is published**, with exact source `257e718aa019cae839d88c14adf098da449c8e70` and runtime SHA-256 `ce840803ca88d1757f99c7f19de1782fc64bf2d0396de3d81032a0d0a5d61d42`. The [publication report](PUBLICATION-VERIFICATION.md) and [independent verification receipt](receipts/publication-verification.json) record actual release, tag, download and product-routing checks.
+
+The published [VALIDATION.json](https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.1/VALIDATION.json) is the authoritative final DiskTest software record; the companion has its own [COMPANION_VALIDATION.json](https://github.com/Julesc013/disktest/releases/download/adaptive-lsblk-v2.0.0/COMPANION_VALIDATION.json). Both were downloaded, checked against their public checksums, and independently revalidated against exact source. A later documentation commit does not alter the immutable published package or transfer its qualification to modified runtime code. Historical preparation and failed receipts retain their original identities.
+
+## Earlier RC qualification gates
+
+| Gate | Verified status | Continuing boundary |
+| --- | --- | --- |
+| G0 — Intake | Complete | Actual refs and original requirements reconciled; recoverable development history preserved |
+| G1 — Core correctness | Passed at exact publication source | Mixed-cause, closure, custody, typed-stop and terminal-accounting outcomes retained on all three interpreters |
+| G2 — Core behavior | Passed at exact publication source | Strict completion provenance, recovery, settings migration and policy/adapter/remedy outcomes retained |
+| G3 — Interface and installation | Passed at exact publication source | Actual PTY/shell/installer and product tests, current source-bound gallery, separate ownership and rollback checks retained |
+| G4 — Candidate software | **Complete for 0.9.0-rc.1** | Actual 3.8.18/3.12.16/3.15.2 suites/CLI, native regular-file checks, extracted packages and paired measurements are in the public attachment |
+| G5 — Named hardware and operators | **Open and unperformed** | Authorized expendable targets on named benches plus recorded unassisted operator tasks appropriate to the intended claims |
+| G6 — Candidate publication | **Complete and independently verified** | Exact source/tags/assets/receipts, public downloaded bytes, package reproduction and unchanged latest-stable routing checked; stable 0.9.0 promotion remains pending |
+
+## Final publication-source evidence
+
+| Check | Verified result | Scope |
+| --- | --- | --- |
+| Complete suite | **1,755 methods passed on each of CPython 3.8.18, 3.12.16 and 3.15.2**; zero failures/errors/skips and unchanged inputs | Same declared method catalog executed independently on three interpreters |
+| Synthetic CLI | **43/43 scenarios on each interpreter** | Actual processes and synthetic hardware; no physical commands |
+| Native harness | **61 checks, 68 command executions**, no unavailable prerequisite | Actual native commands on disposable regular files, with executable hashes and outputs retained |
+| Extracted packages | **3,821 checks on each interpreter**, **674 payload files** verified | Exact release package integrity and safe CLI execution |
+| Independent public download | Exact independent rebuild and receipt validation; a fresh **3,821-check** extracted-package run passed on CPython 3.12.16 | Actual public ZIP and attachments, separately retrieved after publication |
+| Independent companion | **120/120 methods** on CPython 3.12.16, zero failures/errors/skips, unchanged inputs | Public archives independently rebuilt; original ZIP and all 30 members byte-exact |
+| Product routing | Both published tags at `257e718`; latest stable remains **v0.8.5** | Candidate remains prerelease; companion retains its separate product/version |
+
+See the publication report for exact asset hashes, workflow links, full receipt references, measured overhead and verification distinctions. Counts from different harnesses overlap and must not be added as independent tests. The 65-session/157-image gallery is retained source-bound terminal evidence, not a human usability trial.
+
+## Historical local preparation evidence
+
+The following local results predate publication. They remain useful preparation evidence at `300057205fbaafbd04225aed2aa7f2b2d2b7fb8a`; its complete tree was verified equivalent to canonical remote `9821a509ade5c191052635f60ecda298a1d294ab`. The final release-source records above supersede their pending publication status, not their measured outcomes.
+
+| Check | Recorded outcome | Boundary |
+| --- | --- | --- |
+| Complete DiskTest suite | **1,755/1,755 methods**, zero failures/errors/skips, actual CPython **3.12.16**, **163.568 seconds**, unchanged inputs | Retains every method outcome and runtime/support/test/tool/document/fixture hash map |
+| CLI matrix | **43/43 scenarios passed**, unchanged runtime/harness | Actual CLI processes with synthetic hardware; exact argv and captured-buffer hashes retained |
+| Current terminal gallery | **65 sessions, 157 images, 494 prompt frames**; **1,098 checks across 450 artifact files** passed | Unchanged runtime/generators; full manifest and verifier retained; no physical or unassisted operator claim |
+| Source-tree verification | **1,124 checks passed**, bound to the 1,755-method suite receipt | Its checksum field explicitly says source-tree check only; it does not certify an extracted or downloaded release ZIP |
+| Software-to-physical traceability | **19 cases, 190 mapped checks, 56 unique executed methods** | **Zero physical checks executed** and no physical release approval; counts overlap the main suite |
+| Paired software profile | **Five fixed cases**, five paired repetitions per source/case after warm-up, exact **0.8.5** baseline | Full raw samples, host, CPU/RSS/output/wall-time data and limits retained; no hardware throughput measured or performance gate applied |
+| Independent Adaptive LSBLK qualification | **120/120 methods**, zero failures/errors/skips, actual CPython **3.12.16**, **17.666 seconds**, unchanged inputs | Separate product/source at `7f4633b9a07d040118eb03d4371f1f8f1370eba7`; all outcomes and source hashes retained |
+
+The [local summary](receipts/final-local-software-qualification.json) embeds the original parsed receipts and their original byte hashes. Paths inside those receipts identify the preparation environment. Counts from the suite, gallery, source verifier and traceability map overlap and must not be added as independent test methods. The final publication attachments record the actual release-source results and package identities.
+
+## External qualification still required
+
+No physical disk target or named workshop/controller configuration was authorized or accessed during this development session. No unassisted operator study was performed. Native tests used disposable regular files and actual owned processes. Simulated storage fixtures exercise classification, policy, command building, evidence and UI; they do not establish device/cache/controller behavior.
+
+Use [PHYSICAL_QUALIFICATION.md](../PHYSICAL_QUALIFICATION.md) and its retained template to record exact package/runtime hashes, host/interpreter/tool versions, controller/transport, verified target identity/geometry, intended procedure, approved effects and the actual outcome. The owner must identify expendable media and authorize destructive cases. Relevant coverage includes the ordinary HDD/SSD procedures, actual persistence/verification semantics, permitted protocol/backend/sector combinations, interruption and target-use changes, local lease contention, logging/report delivery and the stated limits of any firmware activity.
+
+For operator qualification, record representative users performing target selection/identity comparison, identifying destructive effects and required evidence, selecting optional recording, editing coverage, returning from nested views, changing drive, approving exactly the displayed scope, interrupting safely, and interpreting/saving the result. Retain task errors, assistance, confusion and actual outcomes. PTY automation and screenshots establish program behavior/layout; they do not establish tutorial-free usability or population accuracy.
+
+## Release disposition
+
+The authorized **software prerelease is delivered and verified** with G5 explicitly open. Its branch is `release/disktest-0.9.0-rc.1`, its immutable tag is `v0.9.0-rc.1`, and the publisher used `make_latest=false`. Latest stable remains 0.8.5. Stable 0.9.0 promotion must wait for the applicable external qualification and validation of the distinct stable source; do not merge into automatic stable publication prematurely.
+
+Adaptive LSBLK is also published and verified with its independent distribution identity and tag `adaptive-lsblk-v2.0.0`. Its exact original runtime/archive/member bytes remain intact. It does not replace DiskTest assets or latest-stable routing. All actual downloads and source identities are recorded in the [publication report](PUBLICATION-VERIFICATION.md).

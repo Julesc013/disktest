@@ -1,0 +1,59 @@
+name: Refresh DiskTest terminal gallery
+
+on:
+  push:
+    branches: ['capture/disktest-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    if: startsWith(github.ref, 'refs/heads/capture/disktest-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          ref: ${{ github.ref_name }}
+      - name: Install terminal rendering dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-pil fonts-dejavu-core
+      - name: Regenerate and independently verify the terminal journeys
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -B tools/capture_startup.py --baseline --output "$RUNNER_TEMP/gallery"
+          /usr/bin/python3 -B - <<'PY'
+          import json
+          from pathlib import Path
+          import os, shutil, sys
+          sys.path.insert(0, "tools")
+          from verify_release08 import digest, verify_startup_captures
+          source, destination = Path(os.environ["RUNNER_TEMP"])/"gallery", Path("docs/images")
+          old = json.loads((destination/"startup-manifest.json").read_text())
+          owned = {item["file"] for case in old["cases"] for item in case["files"]}
+          owned.update((old["gallery"]["file"], "startup-manifest.json"))
+          for name in owned:
+              if Path(name).name != name:
+                  raise ValueError(name)
+              (destination/name).unlink()
+          shutil.copytree(source, destination, dirs_exist_ok=True)
+          def require(condition, description):
+              if not condition:
+                  raise ValueError(description)
+          metadata = json.loads((destination/"startup-manifest.json").read_text())
+          verify_startup_captures(Path.cwd(), metadata["program_version"], digest(Path("disktest.py")), require)
+          print(metadata["summary"])
+          PY
+      - name: Commit the verified captures to their development branch
+        run: |
+          set -euo pipefail
+          git add -- docs/images
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "docs(terminal): regenerate the source-bound synthetic gallery and transcripts"
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"

@@ -1,0 +1,24 @@
+Start this procedure [No]: 
+
+
+Options
+------------
+   1  Test coverage                tests, ranges and required work
+   2  Run behaviour                pauses, timing and investigation
+   3  Display and recording        screen, input and optional evidence file
+   a  Advanced                     individual steps and parameters
+   0  Back to Review
+Arrows/Tab: focus | Enter: select | Esc: Back
+Option group [Back]: 
+
+
+Options > Test coverage
+-----------------------
+   1  Self-tests                   short selected, long conditional
+   2  Verified sample size         1 GiB maximum per sample
+   3  Temporary partition          1 GiB maximum
+   4  Full reads / comparison      read off; compare off
+   5  Individual steps             selections and parameters
+   0  Back to Options
+Arrows/Tab: focus | Enter: select | Esc: Back
+Setting [Back]: 

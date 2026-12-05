@@ -1,14 +1,10 @@
-
-Selected drive
---------------
-  Device:    /dev/sdz
-  Model:     VO000960JWZJF
-  Serial:    SIM-HPE-SSD
   Type:      SSD / SCSI / SAS
   Capacity:  2 GiB (2,147,484,160 bytes)
   Sectors:   512 logical / 512 physical bytes
   Firmware:  SIM1
-  In use:    No mounts/holders; rechecked before work
+  In use:    No active use observed; rechecked before work
+  Layout:    No recognized signatures; this does not establish an empty or
+             erased disk
   Self-tests: supported
   Health:    device reports passed
   Temperature: 32 C | Grown defects: 0 | Uncorrected read errors: 0 |
@@ -16,11 +12,12 @@ Selected drive
 Security/encryption configuration: unreported; no unlock, key change or erase is
 performed
 Check model and serial against the physical drive.
-Does this model and serial match your drive [Yes / No (Enter)]: yes
+Yes [y] | No [n]
+Does this model and serial match your drive [No]: yes
+
 Use the carrier/label brand; Enter keeps the detected value.
 Brand/OEM on the physical label [HPE]: 
-Save a log file [Yes / No (Enter)]: no
-File logging off; no saved recovery. Save the terminal buffer if needed.
+
 
 Procedure for this drive
 ------------------------
@@ -28,17 +25,20 @@ Procedure for this drive
   Target:    /dev/sdz | VO000960JWZJF | serial SIM-HPE-SSD
 Erases existing partitions and data on this drive.
   Preserve:  Sector format, PI and security/encryption configuration
-1. Initial identity and health evidence *
-2. Short internal self-test *
-3. Temporary GPT and scratch partition *
-4. Front sample write and comparison *
-5. Temporary ext4 creation and read-only check *
-6. Required temporary metadata cleanup *
-7. Tail sample write and comparison *
-8. One full logical read *
-9. Extended self-test if no full host pass completes
-10. Final health, coverage and conclusion *
-* Required evidence. Listed steps are planned, not yet verified.
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+3. * Required: Temporary GPT and scratch partition
+4. * Required: Front sample write and comparison
+5. * Required: Temporary ext4 creation and read-only check
+6. * Required: Required temporary metadata cleanup
+7. * Required: Tail sample write and comparison
+8. * Required: One full logical read
+9. Conditional: Extended self-test if no full host pass completes
+    Only if no complete host pass was recorded; missing host checks remain
+    required.
+10. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
   Coverage:  Requires verified samples + full read; not a full-capacity write.
   Finish:    No recognized partition/filesystem signatures; verified tail sample
              remains

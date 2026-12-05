@@ -1,0 +1,256 @@
+{
+  "schema": 2,
+  "scope": "Offline fixtures, subprocess/PTY supervision and disposable regular files; no physical disk qualification",
+  "started_utc": "2026-12-04T04:21:29+00:00",
+  "finished_utc": "2026-12-04T04:23:49+00:00",
+  "python_version": "3.12.16",
+  "interpreter": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+  "duration_seconds": 139.587,
+  "test_methods_run": 1689,
+  "failure_entries": 16,
+  "error_entries": 1,
+  "failure_tests": [
+    "test_completion_071.CompletionPresentationAndSettingsTests.test_disposition_is_after_stage_and_evidence_details",
+    "test_exception_ui_084.ExceptionUI084Tests.test_explicit_limited_choice_preserves_safe_read_option",
+    "test_exceptions_084.DiagnosticException084.test_same_contract_reaches_ssd_read_and_samples_without_internal_test_credit",
+    "test_one_procedure.JobAndExecutionApprovalAcceptance.test_changing_coverage_requires_a_fresh_job_confirmation_before_start",
+    "test_policy_audit.WholeProgramSignalAudit.test_sigterm_during_prompt_preserves_signal_in_conclusion",
+    "test_review_08.Review08Tests.test_investigation_never_accepts_replaced_identity",
+    "test_scsi_sense_051.ScsiSenseProbeIntegrationTests.test_interrupted_sense_aborts_the_fresh_query_without_stale_result",
+    "test_settings_083.ReviewJourneyTests.test_required_plan_markers_do_not_wrap_onto_an_empty_line (scenario='sata-hdd', width=40, color='always')",
+    "test_settings_083.ReviewJourneyTests.test_required_plan_markers_do_not_wrap_onto_an_empty_line (scenario='sata-hdd', width=40, color='never')",
+    "test_settings_083.ReviewJourneyTests.test_required_plan_markers_do_not_wrap_onto_an_empty_line (scenario='sata-hdd', width=80, color='always')",
+    "test_settings_083.ReviewJourneyTests.test_required_plan_markers_do_not_wrap_onto_an_empty_line (scenario='sata-hdd', width=80, color='never')",
+    "test_settings_083.ReviewJourneyTests.test_required_plan_markers_do_not_wrap_onto_an_empty_line (scenario='sata-ssd', width=40, color='always')",
+    "test_settings_083.ReviewJourneyTests.test_required_plan_markers_do_not_wrap_onto_an_empty_line (scenario='sata-ssd', width=40, color='never')",
+    "test_settings_083.ReviewJourneyTests.test_required_plan_markers_do_not_wrap_onto_an_empty_line (scenario='sata-ssd', width=80, color='always')",
+    "test_settings_083.ReviewJourneyTests.test_required_plan_markers_do_not_wrap_onto_an_empty_line (scenario='sata-ssd', width=80, color='never')",
+    "test_ui_09.KeyboardQuestions.test_actual_main_root_escape_and_nested_options_do_not_start_work"
+  ],
+  "error_tests": [
+    "test_review_08.Review08Tests.test_safe_reinvestigation_invalidates_approval"
+  ],
+  "skips": [],
+  "source_sha256": "485f511a925be1f81ee96b8352e86c0c76c898b3984242dc87c60fde00eea45a",
+  "support_source_hashes": {
+    "install.py": "6e20841e50d53f70b41c9b78fe95462bf50cf16b06cc4a68dcd94b3f140a8db8"
+  },
+  "test_source_hashes": {
+    "tests/generate_discovery_examples.py": "3f1472eac301d68cf3c13f2f0c339385fd541d4a3e1ec5eea37e9e7c507e3f6d",
+    "tests/generate_mock_buffers.py": "450810e2a6a16fe9f9cf52239ecae30be952513c2cb6f8c33aad7b8dc813bd6e",
+    "tests/generate_previews_06.py": "bea5ba82106b1e676acb7f9e02a5b5cb2a6dab7bd336ddf89b05aa663dac3112",
+    "tests/generate_previews_07.py": "451053d7ed26ab1de0839b3681a23fb8bac08d98a68c006c2633632e1e82ba5c",
+    "tests/generate_previews_071.py": "6d481b4f37998dae7142354db983e158b9dc5925339e1c3620052d5a58e86dd5",
+    "tests/generate_previews_08.py": "26cf3ef2cd22a5c05ef8e71ece7f32c3ec2f6a929ce76f12b1cabf16343f0bac",
+    "tests/native_08/run_native_file_checks.py": "36355fff13149f3937f23f4c3b7a7b611ab0e575f5dfbb51e5ca3acacae8d53b",
+    "tests/run_suite_07.py": "e9167a29dd7fba154e2228e425af47be321cfbcba1c4ac82df20f8f1e69d73a5",
+    "tests/run_suite_071.py": "110b8d67ca5e4e9515068ab611de2919cf64663048089f3e13c8fbf130c83e2c",
+    "tests/run_suite_08.py": "5f2dfe48456eafbd9ad05af2cfa1784c4ef952cd308b69864106d0491b3a855f",
+    "tests/runner_fixtures.py": "5d30e13d4323f8cd5fe02bc2ca1c018c8a9967547ca781e54b8c1bb5884a9c5e",
+    "tests/test_active_observation_090.py": "5944069ec587b9e9eb36756659dd5c97f5126dd1a51591a0dedef5455af9ec71",
+    "tests/test_admission_08.py": "d7e90391324e201bc0108d6a1f144385f94a0d6ee2ede7b77da8af05077f8dfd",
+    "tests/test_admission_execution_08.py": "77b82affae049959837a83d11d22e150d208e9a3be7d3bb27bdb6494c86f7365",
+    "tests/test_adversarial_07.py": "afeafe7d15d71ca8200938bf062f2e977583ea4414f38953bec722d7d4a8bc9f",
+    "tests/test_assessment_09.py": "130272445329016d9bc0b2b96accf526bcc946f5852e3b561272f83071bd95dc",
+    "tests/test_capabilities_05.py": "627629b316f364892119c4b70829e2dff236497b54c07e892d35dffac94c36ed",
+    "tests/test_cli.py": "ffb92b0ee3189b7d9f9b9356c029491571e5c9d1782aad84b4cbdcc2aea02477",
+    "tests/test_cli_logging_05.py": "2aa3fbaba870a1fc24b69d9385fd4dfa36f4b49e1bdf8d898049c8bcefa049c3",
+    "tests/test_command_plans.py": "bd288c288083ca30af52deb274da836099a8c3302715855a6275234d5744a4fc",
+    "tests/test_command_polish_081.py": "2e2a952744d94667590f811a1be740bbe099d41fcdb077afda36f3e90035c340",
+    "tests/test_completion_071.py": "498f993fa5c6079c08a8a7a285a277ea5fc0475958464d763c61f338e9797c8c",
+    "tests/test_core_hardening.py": "7bd13876f9e306b1283a0972b51442fca9eb9efbbf4b3c2724f23d304f9fcf91",
+    "tests/test_current_publication_083.py": "17a6e9436a4e24a5da3324d7be97070a4335576229cb7860b6ae89f67bfffe41",
+    "tests/test_defaults_06.py": "86ce004911ca40d69ca8f40b2a44313aa9da1afc81aee0ca9e643cef802a0aca",
+    "tests/test_diagnostics_05.py": "8ff2bcf97c7ef159cc62eb4a68503704d12d4f73b7a3830d653ea1c8a6010d5e",
+    "tests/test_diagnostics_08.py": "e9dddc48a6a29143d6e39984bf3cd6681ccbc66d5caaee296e76bee54d302b8f",
+    "tests/test_display_05.py": "a480e45b573ec203c12e1116d08694f53b37d4ccef486b12c7a94e2cb7c3939c",
+    "tests/test_display_06.py": "db85ed1641d7018c0c53453871fafac046c27f07f94b26edeefa26ac15f88273",
+    "tests/test_display_071.py": "a7fc2d0e327af25f13bb792ef85862a44f315466337fc8b3519eed1262a887b4",
+    "tests/test_disposition_084.py": "a598b8820261c2cdddbcf9cef7b6659b3aae990eecf391f3e4ea83cdb4c8fcf5",
+    "tests/test_doctor_083.py": "987079a8154f45c07b3160193d129fef0c94014a057dcb0742780af5bbff8416",
+    "tests/test_enterprise_071.py": "72438b6f05c4825ba5902fab86571039a96fe4459320087fe3f582cc9b94d192",
+    "tests/test_evidence_07.py": "6c2f6a3f72c58360cce497c7f5450757ec0893d8b30b5170cd9e851aebfa9d5f",
+    "tests/test_exception_ui_084.py": "03cbbbb37d925d110245134660bfc2d86f92adedb8cd369e7d43489f3bf9bfda",
+    "tests/test_exceptions_084.py": "06206bf01a0490da48cc8d11eb1ca1b5bedb89d0eec88cd944b791c7ba8340d0",
+    "tests/test_execution_05.py": "509097783fa5476d77865bfdbd27dfd18ae503e42a808b6b5d0417cf0e9bc7ea",
+    "tests/test_execution_06.py": "b2c53c2851c1634d3de73be1e5058ac8c992b0aee055bf4e422f261a0dcb4de6",
+    "tests/test_field_06.py": "166d8f5c1ed5586de34492edb38b027186c64c756ff4401d7543015f7036f3ff",
+    "tests/test_field_08.py": "208635ef6bb0b23805b377bd30b249135d450f66665408591fc9e77de3a3fa30",
+    "tests/test_field_final_08.py": "485b4de45d80a060c24d58c7e7d0e5152e6a12114bd46e0d552ec9d20d28739b",
+    "tests/test_foundation.py": "c4d646dc2277b1b0951c89b28f88d97039a020de9d36b01c2e41a1d59d09303b",
+    "tests/test_health_continuity_081.py": "a6f2274df739ee02fe32aabd7fa8e115ff0c4baf4db51ecdae482a26dc63159c",
+    "tests/test_historical_packaging_083.py": "6aafe863719befabbccf6e35914ea12e1e7bc0c4f53e403c2d9d9c78b2befbe4",
+    "tests/test_historical_publishing_083.py": "b642eb93d248c419744c170fb6d05e565090976892dad575c3d62d518a1ca361",
+    "tests/test_identity_051.py": "55bb3827c4b5ba96e7b1bb0ff644867ecd800ea1de561151de560d239387d5c5",
+    "tests/test_install_090.py": "69bf0878515986d4838227554fdf725c440f28a1fce14e66d6c793bdc8160ee3",
+    "tests/test_interrupt_085.py": "9869f55683cc7364301be0e06aff9a94e22e004ddd045f9c01a6d154e7d088fe",
+    "tests/test_late_admission_08.py": "96a2508a83394ce3b950ab6e0bc0890caa56dc3a4901ac6b99d1a830c5e4cc04",
+    "tests/test_launcher_090.py": "d4afac9774ed810962fb12b9ea578b8444972e0094b2165cfb0e5beca643bdfd",
+    "tests/test_log_guard_05.py": "69cc2ea5288c4d6b9c964e2a492a1f9e16a3ad168ec9f4c2bdc9538ac3c4c29b",
+    "tests/test_logging_05.py": "01d5d24a71f742582dc9703983a42cc06a0503489dbde3c9101cbbe1670d6bc1",
+    "tests/test_logging_07.py": "64c1c7ae176393492a841dcab0645ccbc08163194143dc3538c2499f9c58fba5",
+    "tests/test_native_runtime_090.py": "30121b62d57ce11786ee3c2fa6267d8fb66646dff0ecfc921be1f4d3448e9a7f",
+    "tests/test_observations_09.py": "c8eddfc0a4bce08a5b27713ff123bb2481085583674f3ca38895d34a6485356b",
+    "tests/test_one_procedure.py": "1a56e824a6ecd444670e97fcf4bc520c5860f42a65fcd588a84e737e0cd37b36",
+    "tests/test_output_polish_081.py": "b104be3817bd5e6f471255be13d73ffeebaf010ff29d19f12a872588ae97a869",
+    "tests/test_performance_tooling_083.py": "8f100f88a58788837aafd06d43db54ec45fae1b7b2f5162e7dfdf4c7a9544bb1",
+    "tests/test_plan_07.py": "bb6119fa125b67bc01cdfe8cabd15fdc98ae88a3a8ddda93211069ee8ad0510f",
+    "tests/test_policy_audit.py": "d94b86f0dcbd56d2bd08b63971f8abac72283a080a0184c134ff271352d792bf",
+    "tests/test_preservation_08.py": "8b73b5020319295f11ffb9fbc5dc79fecb7f0bfc548ebb030c30e7e363143b9a",
+    "tests/test_previews_06.py": "3b20d24acc32af52c578c5470c094c61fa324061e5cb36862ddd83e208c316e7",
+    "tests/test_probe.py": "2be4b3b4dc9404397ec1249ceef5a5e7b01bc7b9e714710dd59c9e2e19f5e7d5",
+    "tests/test_product_publication_090.py": "933c8862fe4158b7b98cff873573b31d11d828b8193e2357611bed1d039c9053",
+    "tests/test_prompts_085.py": "ff6d3822fd6050ebde400064b1d8ffa554aa7abc1780c139ba6f9eed78eed053",
+    "tests/test_protection_06.py": "90203655b6784cb0d3d7d359613c175b40a9e8b47ccc8ed6c396da0c08e81fe5",
+    "tests/test_qualification_083.py": "014f2fb3dcd56274c769c7003628a52a44b2680040fc51eaf82a4c72b3684a56",
+    "tests/test_qualification_tooling_083.py": "ac8b3cfd6292b387b05f93a679a6f94ecb584084c196144e7f56f3109151aed7",
+    "tests/test_readability_085.py": "61306887071d2fe26835b8783b244eafb89fecc81040a6a36345d7f2efcebcc6",
+    "tests/test_recovery_06.py": "160ff503c2a20c71e87c20f11edeb075850be267dd3b6849c70647192439b9ad",
+    "tests/test_recovery_085.py": "c8fd02b40c5e1e299d50821f060b14a3de8d83568b599b7822e4a66ac015073a",
+    "tests/test_recovery_09.py": "e2b75ae8bb816a7287bac3fa1ea1095c80addce1a0e8e4473db2914c49a6f470",
+    "tests/test_recovery_flow_085.py": "dfd1f95b5995d42fddd80536d6330f39af2f51464d705091fe750640ad056eb0",
+    "tests/test_release_packaging_082.py": "c46c522d65e266029d2068441f55e1862fc5387e6522d1fdf7e25994bb4d5b84",
+    "tests/test_release_tooling_081.py": "51b627453ae256a27af7591cfd46236d1829d5605cd29bffe0e62bf91f932752",
+    "tests/test_remedies_09.py": "36a8584ae6736b58f09cb81379a3a4aadc1076e0ac42e67ede573602e01ded1e",
+    "tests/test_review_08.py": "fe7e7d7fb97fab968be78c78959caf5198badb47fea1a02e1dfeeff5930d4232",
+    "tests/test_review_ui_051.py": "aef70192ddb03de51575dbcc775e825a33649ff8246c79ab8974d72bde4ef5d4",
+    "tests/test_routing.py": "56e8f9c84768959c6ee58ebed568b1d6eeec986eadb4268d7758c88881dc9870",
+    "tests/test_runner_07.py": "8896d6626c25c3aa9a1f28155b51c19521517bcdd7c2124f96c0d7c1fc5d453a",
+    "tests/test_runtime_081.py": "3704af162473bf1d413e02ce922c66d323277f851dbfaeaf8cea9e3a49267ec1",
+    "tests/test_runtime_083.py": "49b528f9f3fb16d9a8a6153981d7f0f317972422b51c30ec89db000cc9391c5e",
+    "tests/test_runtime_090.py": "a668ac3c78b106c1a73f5eb87ca970cc72a6a0b8c07604005996454f30ed6149",
+    "tests/test_scratch_binding_08.py": "b4005ae50d9aad265dbfd03f9012944d453df325f38c855854ba79f786f027dc",
+    "tests/test_scsi_sense_051.py": "972cbaa3dbeb613067aa2707fe59e5a0f52635df664c45a466c1e6dad6b87b36",
+    "tests/test_selftest_timing_051.py": "2c8f6a14573cb6838b78067d064365e02acd3e993c3b7acfe2c084efbd630c94",
+    "tests/test_session_085.py": "b58b226c4cc58029bae1b4008c82269d12351fac5111b3afd8c7405532896f95",
+    "tests/test_settings_083.py": "53eb238850b7fa94b104d4141e77c2afde6ddaa5d6e110e90e4a29226a1953a3",
+    "tests/test_smart_field_084.py": "cdb97820c030bc4e14f5d2e13a715d37d607968bb26b8ab81c562731db567328",
+    "tests/test_smart_recovery_051.py": "72a94c1cca72adaa8c8ce9d1663046541446ad332bc9633fa8012749e3073214",
+    "tests/test_startup_082.py": "d8e16286a472fd4882e75bb948a2ecf51272915eb8a0ad316e46ebf3bd4f2d7a",
+    "tests/test_supervision_071.py": "a51887d901d60f4eded2bc954d1571aa2177aca0da2d3678d5b03e72863cd846",
+    "tests/test_temperature_core_081.py": "fa4d30c43240cf54538200fffaeb6c32d9f6273ea095d39babea7b2f3b9d56a4",
+    "tests/test_temperature_settings_081.py": "392d62f123e9cda7271a65512972830e5d2f6e639cc83a46ece9037101912fe9",
+    "tests/test_terminal_capture_083.py": "951b8a9b93f880bb7afa881554b3488121c7488176835a882f7eb1d8bc0f3b82",
+    "tests/test_ui_09.py": "f29b4b8962b9f87b66ae5df4fcfd4355dab4f5707c26dac2cb79f4fd0e1ff3ef",
+    "tests/test_unified_085.py": "1b3818ee6ec13eb57c0be1dd2a724e0db90150df836ec4d05ce6cbc15a8b7dab",
+    "tests/test_ux_audit.py": "c0b70337dcea538af0290b107f598d5da6a0733899d5de3f1a09ad4b0e4c8913",
+    "tests/test_ux_regressions.py": "287ef3b0e65bef12b467d802bf46a7af81f05750047cebae6a05699941c69db9",
+    "tests/test_validation_receipts_083.py": "d586a935dd902819e9f571d46403da58b9d3e336f9d6a4b93075156c4210520b",
+    "tests/test_workflow.py": "09b0838b20bcc2e3cef411d8c6d055ab7388909427a2a1d3847e366adb11f1d0"
+  },
+  "tool_source_hashes": {
+    "tools/assemble_validation.py": "4f9cb4579fbeac5ae9a70f3babf33546fa7ea7ca9032af0de946c9286def2838",
+    "tools/build_historical.py": "e9fa6a22726efa7b5271712135704517f86371b4533c100b0281a90fa7c671cb",
+    "tools/build_release.py": "2ed316118eedb46bc668b3cc4dbdb17f4a9506e7cb1eaff56d4b5f536d3b3864",
+    "tools/capture_startup.py": "d3eb2e6c01882d24add6912269b191a0d6e0277e489689104cd644600e02985a",
+    "tools/disktest_launcher.py": "17fd91ae673e3df98c75744898392909d18276c1175728e5cb98ebcb410fa12d",
+    "tools/profile_release083.py": "63290475c3a006c959815cd3b78b8b5a4d8110e850f16ad9b2218370f54b4af2",
+    "tools/publish_historical.py": "85b6f3f2debd1151a6d452d4edba198922770c05b9b7ede144cdf0a29ea07d0b",
+    "tools/publish_release.py": "18a96b225f857561363f0d92269a9555a8804a3b29d83983e09c881938ed9b92",
+    "tools/qualification_catalog.py": "862fca3fd1b00795c32de13b6db35134213b5c75f99cf25c7ed5e3437b2ce222",
+    "tools/qualify_software083.py": "38a4ae27a28e4bbf8962f068dab586de12a2dd588067464317cd16326f2f45b8",
+    "tools/replay_field08.py": "f93d23a3ad1cb4c35aaf4e989601275f4b99c12fb08bbd9bb9599e0dc2b58a7d",
+    "tools/validate_cli08.py": "cb2e703e8b4ef646ee1491e448a0ffae06e7a1975437c5971e78ead18d038b19",
+    "tools/verify_companion.py": "db55d752f69ad888d4a9e40b788c8131e9e2455b834bb249ae85e6afee41d756",
+    "tools/verify_release08.py": "64c51df9cf08b12490b781063609c326f817056469b8f710b18197828b6bb164"
+  },
+  "source_tests_and_fixtures_unchanged": true,
+  "changed_files": [],
+  "status": "failed",
+  "full_receipt_sha256": "f13671bcb1ecc11f230ba14da739afbabe26a69265e9832f02e7a3d847c22579",
+  "nonpassing_outcomes": [
+    {
+      "test_id": "test_completion_071.CompletionPresentationAndSettingsTests.test_disposition_is_after_stage_and_evidence_details",
+      "status": "failed",
+      "reasons": [
+        "1453 not less than 0"
+      ],
+      "duration_seconds": 0.003836
+    },
+    {
+      "test_id": "test_exception_ui_084.ExceptionUI084Tests.test_explicit_limited_choice_preserves_safe_read_option",
+      "status": "failed",
+      "reasons": [
+        "'Full readback: full logical read complete' not found in ' DISKTEST 0.8.5 | SIMULATION - no real device access --------------------------------------------------- 2026-12-04 15:21:58 AEDT SYNTHETIC: Synthetic SCSI health assessment unavailable; independent identity, geometry and current idle allow a full read, with scoped host-work exception available Select the physical drive ------------------------- This compact list is a snapshot. Match the physical label; the selected drive is checked again before approval. 1 /dev/sdz | 2 GiB SIMULATED WORKSHOP HDD | sas ID: SIM-DIAGNOSTIC-GAP | SYNTHETIC; no physical device access [15:21:58] Checking identity, sector format, health and whether the drive is in use... Selected drive -------------- Device: /dev/sdz Model: SIMULATED WORKSHOP HDD Serial: SIM-DIAGNOSTIC-GAP Type: HDD / SCSI / SAS | 7200 rpm Capacity: 2 GiB (2,147,484,160 bytes) Sectors: 512 logical / 512 physical bytes Firmware: SIM1 In use: No mounts/holders; rechecked before work Self-tests: supported Health: unavailable; this is not a healthy-drive result Temperature: 32 C | Grown defects: 0 | Uncorrected read errors: 0 | Uncorrected write errors: 0 | Uncorrected verify errors: 0 Security/encryption configuration: unreported; no unlock, key change or erase is performed Check model and serial against the physical drive. Use the carrier/label brand; Enter keeps the detected value. File logging off; no saved recovery. Save the terminal buffer if needed. Procedure for this drive ------------------------ Procedure: HDD procedure - limited coverage Target: /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-DIAGNOSTIC-GAP No host data writes are planned. Preserve: Sector format, PI and security/encryption configuration 1. Required: Initial identity and health evidence * 2. Optional: One full logical read 3. Required: Final health, coverage and conclusion * * Required evidence. Listed steps are planned, not yet verified. Conditional and optional steps do not replace missing "
+      ],
+      "duration_seconds": 0.050659
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_same_contract_reaches_ssd_read_and_samples_without_internal_test_credit",
+      "status": "failed",
+      "reasons": [
+        "'SSD procedure - verified sample writes and full read' not found in '[15:22:01] STEP CMD [SYNTHETIC] fio --version [15:22:01] EXIT [SYNTHETIC] status=0 elapsed=0.001s [15:22:01] NOTE Health finding: Current overall health was not established Step 1 of 8 - Record starting health and supported native diagnostics. ---------------------------------------------------------------------- Initial SMART / health evidence ------------------------------- Source: captured response from this earlier query: $ smartctl --json=o -x /dev/sdz Observation C3789d31e177aabb3-000005 | captured 2026-12-04T04:22:01.024800+00:00 | complete Overall health: unavailable; this is not a healthy-drive result Temperature: 32 C Reallocated sectors: 0 Pending sectors: 0 Offline uncorrectable: 0 Interface CRC errors: 0 [15:22:01] Collecting additional native reports; missing optional reports are recorded separately from required test coverage. [15:22:01] STEP CMD [SYNTHETIC] hdparm -I /dev/sdz [15:22:01] EXIT [SYNTHETIC] status=0 elapsed=0.001s [15:22:01] STEP CMD [SYNTHETIC] sg_inq /dev/sg77 [15:22:01] EXIT [SYNTHETIC] status=0 elapsed=0.001s [15:22:01] STEP CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77 [15:22:01] EXIT [SYNTHETIC] status=0 elapsed=0.001s [15:22:01] STEP CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77 [15:22:01] EXIT [SYNTHETIC] status=0 elapsed=0.001s [15:22:01] STEP CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77 [15:22:01] EXIT [SYNTHETIC] status=0 elapsed=0.001s [15:22:01] STEP CMD [SYNTHETIC] sg_logs --list /dev/sg77 [15:22:01] EXIT [SYNTHETIC] status=0 elapsed=0.001s [15:22:01] STEP CMD [SYNTHETIC] sg_logs --all /dev/sg77 [15:22:01] EXIT [SYNTHETIC] status=0 elapsed=0.001s [15:22:01] OK Stage 1/8 complete. Step 2 of 8 - Replace the partition table with GPT; create a temporary 1 GiB partition. -------------------------------------------------------------------------------- [15:22:01] STEP CMD [SYNTHETIC] parted --script /dev/sdz mklabel gpt [15:22:01] EXIT [SYNTHETIC] status=0 elaps"
+      ],
+      "duration_seconds": 0.081458
+    },
+    {
+      "test_id": "test_one_procedure.JobAndExecutionApprovalAcceptance.test_changing_coverage_requires_a_fresh_job_confirmation_before_start",
+      "status": "failed",
+      "reasons": [
+        "1 != 2 : ['Device (path, number, or filter TEXT) [/dev/sdz]: ', 'Does this model and serial match your drive [Yes / No (Enter)]: ', 'Brand/OEM on the physical label [SIMVENDOR]: ', 'Save a log file [Yes / No (Enter)]: ', 'Are all these work-order checks complete [Yes / No (Enter)]: ', 'Start this procedure [Yes / No (Enter)]: ', 'Option group [0]: ', 'Start this procedure [Yes / No (Enter)]: ', 'Quit this run? [Yes / No (Enter)]: ']"
+      ],
+      "duration_seconds": 0.017232
+    },
+    {
+      "test_id": "test_policy_audit.WholeProgramSignalAudit.test_sigterm_during_prompt_preserves_signal_in_conclusion",
+      "status": "failed",
+      "reasons": [
+        "Device command forbidden"
+      ],
+      "duration_seconds": 0.006114
+    },
+    {
+      "test_id": "test_review_08.Review08Tests.test_investigation_never_accepts_replaced_identity",
+      "status": "failed",
+      "reasons": [
+        "\"identity or format changed\" does not match \"Evidence output is unavailable\""
+      ],
+      "duration_seconds": 0.000991
+    },
+    {
+      "test_id": "test_review_08.Review08Tests.test_safe_reinvestigation_invalidates_approval",
+      "status": "error",
+      "reasons": [
+        "Evidence output is unavailable"
+      ],
+      "duration_seconds": 0.000547
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseProbeIntegrationTests.test_interrupted_sense_aborts_the_fresh_query_without_stale_result",
+      "status": "failed",
+      "reasons": [
+        "{'smartctl': {'exit_status': 0, 'output': [227 chars]ED']} != {}\n+ {}\n- {'_disktest_smart_argv': ['smartctl',\n-                           '--json=o',\n-                           '-x',\n-                           '-d',\n-                           'scsi',\n-                           '/dev/FAKE-NOT-OPENED'],\n-  'device': {'protocol': 'SCSI', 'type': 'scsi'},\n-  'smart_status': {'passed': True},\n-  'smartctl': {'exit_status': 0,\n-               'output': ['smartctl 7.4', 'No Self-tests have been logged', '']}}"
+      ],
+      "duration_seconds": 0.00102
+    },
+    {
+      "test_id": "test_settings_083.ReviewJourneyTests.test_required_plan_markers_do_not_wrap_onto_an_empty_line",
+      "status": "failed",
+      "reasons": [
+        "test_settings_083.ReviewJourneyTests.test_required_plan_markers_do_not_wrap_onto_an_empty_line (scenario='sata-hdd', width=40, color='always'): 0 != 8",
+        "test_settings_083.ReviewJourneyTests.test_required_plan_markers_do_not_wrap_onto_an_empty_line (scenario='sata-hdd', width=40, color='never'): 0 != 8",
+        "test_settings_083.ReviewJourneyTests.test_required_plan_markers_do_not_wrap_onto_an_empty_line (scenario='sata-hdd', width=80, color='always'): '1. Initial identity and health evidence *' not found in '\\nProcedure for this drive\\n------------------------\\n  Procedure: HDD procedure - one full zero write with persistence\\n  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD\\nErases existing partitions and data on this drive.\\n  Preserve:  Sector format, PI and security/encryption configuration\\n1. Required: Initial identity and health evidence *\\n2. Required: Short internal self-test *\\n3. Required: Temporary GPT and scratch partition *\\n4. Required: Front sample write and comparison *\\n5. Required: Temporary ext4 creation and read-only check *\\n6. Required: Required temporary metadata cleanup *\\n7. Required: One full zero write with persistence *\\n8. Conditional: Extended self-test if no full host pass completes\\n    Only if no complete host pass was recorded; missing host checks remain\\n    required.\\n9. Required: Final health, coverage and conclusion *\\n* Required evidence. Listed steps are planned, not yet verified. Conditional and\\noptional steps do not replace missing requirements.\\n  Coverage:  Full zero write: 2 GiB (2,147,484,160 bytes); full readback off\\nWritten bytes count after persistence; a write is not read verification.\\n  Finish:    No recognized partition/filesystem signatures\\n  Temperature: off; reported values are still recorded\\n'",
+        "test_settings_083.ReviewJourneyTests.test_required_plan_markers_do_not_wrap_onto_an_empty_line (scenario='sata-hdd', width=80, color='never'): '1. Initial identity and health evidence *' not found in '\\nProcedure for this drive\\n------------------------\\n  Procedure: HDD procedure - one full zero write with persistence\\n  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD\\nErases existing partitions and data on this drive.\\n  Preserve:  Sector format, PI and security/encryption configuration\\n1. Required: Initial identity and health evidence *\\n2. Required: Short internal self-test *\\n3. Required: Temporary GPT and scratch partition *\\n4. Required: Front sample write and comparison *\\n5. Required: Temporary ext4 creation and read-only check *\\n6. Required: Required temporary metadata cleanup *\\n7. Required: One full zero write with persistence *\\n8. Conditional: Extended self-test if no full host pass completes\\n    Only if no complete host pass was recorded; missing host checks remain\\n    required.\\n9. Required: Final health, coverage and conclusion *\\n* Required evidence. Listed steps are planned, not yet verified. Conditional and\\noptional steps do not replace missing requirements.\\n  Coverage:  Full zero write: 2 GiB (2,147,484,160 bytes); full readback off\\nWritten bytes count after persistence; a write is not read verification.\\n  Finish:    No recognized partition/filesystem signatures\\n  Temperature: off; reported values are still recorded\\n'",
+        "test_settings_083.ReviewJourneyTests.test_required_plan_markers_do_not_wrap_onto_an_empty_line (scenario='sata-ssd', width=40, color='always'): 0 != 9",
+        "test_settings_083.ReviewJourneyTests.test_required_plan_markers_do_not_wrap_onto_an_empty_line (scenario='sata-ssd', width=40, color='never'): 0 != 9",
+        "test_settings_083.ReviewJourneyTests.test_required_plan_markers_do_not_wrap_onto_an_empty_line (scenario='sata-ssd', width=80, color='always'): '1. Initial identity and health evidence *' not found in '\\nProcedure for this drive\\n------------------------\\n  Procedure: SSD procedure - verified sample writes and full read\\n  Target:    /dev/sdz | SIMULATED WORKSHOP SSD | serial SIM-SATA-SSD\\nErases existing partitions and data on this drive.\\n  Preserve:  Sector format, PI and security/encryption configuration\\n1. Required: Initial identity and health evidence *\\n2. Required: Short internal self-test *\\n3. Required: Temporary GPT and scratch partition *\\n4. Required: Front sample write and comparison *\\n5. Required: Temporary ext4 creation and read-only check *\\n6. Required: Required temporary metadata cleanup *\\n7. Required: Tail sample write and comparison *\\n8. Required: One full logical read *\\n9. Conditional: Extended self-test if no full host pass completes\\n    Only if no complete host pass was recorded; missing host checks remain\\n    required.\\n10. Required: Final health, coverage and conclusion *\\n* Required evidence. Listed steps are planned, not yet verified. Conditional and\\noptional steps do not replace missing requirements.\\n  Coverage:  Requires verified samples + full read; not a full-capacity write.\\n  Finish:    No recognized partition/filesystem signatures; verified tail sample\\n             remains\\n  Temperature: off; reported values are still recorded\\n'",
+        "test_settings_083.ReviewJourneyTests.test_required_plan_markers_do_not_wrap_onto_an_empty_line (scenario='sata-ssd', width=80, color='never'): '1. Initial identity and health evidence *' not found in '\\nProcedure for this drive\\n------------------------\\n  Procedure: SSD procedure - verified sample writes and full read\\n  Target:    /dev/sdz | SIMULATED WORKSHOP SSD | serial SIM-SATA-SSD\\nErases existing partitions and data on this drive.\\n  Preserve:  Sector format, PI and security/encryption configuration\\n1. Required: Initial identity and health evidence *\\n2. Required: Short internal self-test *\\n3. Required: Temporary GPT and scratch partition *\\n4. Required: Front sample write and comparison *\\n5. Required: Temporary ext4 creation and read-only check *\\n6. Required: Required temporary metadata cleanup *\\n7. Required: Tail sample write and comparison *\\n8. Required: One full logical read *\\n9. Conditional: Extended self-test if no full host pass completes\\n    Only if no complete host pass was recorded; missing host checks remain\\n    required.\\n10. Required: Final health, coverage and conclusion *\\n* Required evidence. Listed steps are planned, not yet verified. Conditional and\\noptional steps do not replace missing requirements.\\n  Coverage:  Requires verified samples + full read; not a full-capacity write.\\n  Finish:    No recognized partition/filesystem signatures; verified tail sample\\n             remains\\n  Temperature: off; reported values are still recorded\\n'"
+      ],
+      "duration_seconds": 0.021322
+    },
+    {
+      "test_id": "test_ui_09.KeyboardQuestions.test_actual_main_root_escape_and_nested_options_do_not_start_work",
+      "status": "failed",
+      "reasons": [
+        "Missing 'Quit this run?' (1) in real PTY:\n\r\nDISKTEST 0.8.5 | SIMULATION - no real device access\r\n---------------------------------------------------\r\n2026-12-04 15:23:33 AEDT\r\nSYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full\r\nzero write\r\n\r\nSelect the physical drive\r\n-------------------------\r\nThis compact list is a snapshot. Match the physical label;\r\nthe selected drive is checked again before approval.\r\n   1  /dev/sdz | 2 GiB             SIMULATED WORKSHOP HDD |\r\n                                   sata\r\n      ID: SIM-SATA-HDD | SYNTHETIC; no physical device\r\n      access\r\n\u001b[?2004h\r\u001b[2KDevice (path, number, or filter TEXT) [Enter keeps:\r\n\r\u001b[2K/dev/sdz]\r\n\r\u001b[2K>\r\n\r\u001b[2KEnter: accept | Esc: Back\r\n\u001b[?2004l\r\n[15:23:33] Checking identity, sector format, health and\r\n           whether the drive is in use...\r\n\r\nSelected drive\r\n--------------\r\n  Device:    /dev/sdz\r\n  Model:     SIMULATED WORKSHOP HDD\r\n  Serial:    SIM-SATA-HDD\r\n  Type:      HDD / ATA / SATA | 7200 rpm\r\n  Capacity:  2 GiB (2,147,484,160 bytes)\r\n  Sectors:   512 logical / 4096 physical bytes\r\n  Firmware:  SIM1\r\n  In use:    No mounts/holders; rechecked before work\r\n  Self-tests: supported\r\n  Health:    device reports passed\r\n  Temperature: 32 C | Reallocated sectors: 0 | Pending\r\n  sectors: 0 | Offline uncorrectable: 0 | Interface CRC\r\n  errors: 0\r\nSecurity/encryption configuration: unreported; no unlock,\r\nkey change or erase is performed\r\nCheck model and serial against the physical drive.\r\nDoes this model and serial match your drive\r\n\u001b[?2004h\r\u001b[2KDoes this model and serial match your drive\r\n\r\u001b[2KYes [y] | > No [n] <\r\n\r\u001b[2KArrows/Tab: focus | Enter: select | Esc: Back\r\n\u001b[?2004l\r\nUse the carrier/label brand; Enter keeps the detected value.\r\n\u001b[?2004h\r\u001b[2KBrand/OEM on the physical label [Enter keeps: SIMVENDOR]\r\n\r\u001b[2K>\r\n\r\u001b[2KEnter: accept | Esc: Back\r\n\u001b[?2004l\r\nFile logging off; no saved recovery. Save the terminal\r\nbuffer if needed.\r\n\r\nProcedure for this drive\r\n------------------------\r\n  Procedure: HDD "
+      ],
+      "duration_seconds": 5.879319
+    }
+  ],
+  "outcome_counts": {
+    "error": 1,
+    "failed": 9,
+    "passed": 1679
+  },
+  "interpretation": "Failed intermediate integration checkpoint; corrections are separately recorded and must be retested. In particular, stale reusable SMART state after interrupted SCSI discovery was a real regression."
+}

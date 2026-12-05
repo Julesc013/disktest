@@ -7,7 +7,10 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from test_foundation import dc
+from disktest_core import log_backing
+from disktest_core import models
+from disktest_core import runtime_errors
+
 
 
 def mount_escape(value):
@@ -32,7 +35,7 @@ class LogGuardTests(unittest.TestCase):
         self.sda = self.block("8:0", "sda")
         self.sdb = self.block("8:16", "sdb")
         self.sdb1 = self.block("8:17", "sdb1", parent=self.sdb)
-        self.device = dc.Device("/dev/NEVER-OPEN", "sda", "8:0", str(self.sda))
+        self.device = models.Device("/dev/NEVER-OPEN", "sda", "8:0", str(self.sda))
         self.mount()
 
     def block(self, number, name, parent=None, virtual=False, controller=None,
@@ -81,8 +84,8 @@ class LogGuardTests(unittest.TestCase):
             (mount_id, number, mount_escape(root), mount_escape(point), fstype, options, extra))
 
     def guard(self, device=None, supplied=None, simulated=False):
-        with mock.patch.object(dc.os, "fstat", return_value=self.status):
-            return dc.log_directory_guard(self.fd, supplied or self.status,
+        with mock.patch.object(os, "fstat", return_value=self.status):
+            return log_backing.log_directory_guard(self.fd, supplied or self.status,
                                           device or self.device, simulated,
                                           str(self.sys), str(self.proc))
 
@@ -104,10 +107,10 @@ class LogGuardTests(unittest.TestCase):
         sda1 = self.block("8:1", "sda1", parent=self.sda)
         self.block("8:2", "sda2", parent=self.sda)
         for target, mounted in ((self.device, "8:0"), (self.device, "8:1"),
-                                (dc.Device("/dev/NEVER-OPEN", "sda1", "8:1", str(sda1)), "8:2")):
+                                (models.Device("/dev/NEVER-OPEN", "sda1", "8:1", str(sda1)), "8:2")):
             with self.subTest(mounted=mounted, target=target.major_minor):
                 self.mount(number=mounted)
-                with self.assertRaisesRegex(dc.CheckError, "shares physical backing"):
+                with self.assertRaisesRegex(runtime_errors.CheckError, "shares physical backing"):
                     self.guard(target)
 
     def test_dm_and_md_slaves_are_walked_recursively(self):
@@ -116,7 +119,7 @@ class LogGuardTests(unittest.TestCase):
         self.slaves(mirror, self.sdb, self.sda)
         self.slaves(mapped, mirror)
         self.mount(number="253:0")
-        with self.assertRaisesRegex(dc.CheckError, "shares physical backing"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "shares physical backing"):
             self.guard()
         (mirror / "slaves" / "sda").unlink()
         self.assertIn("block:8:16", self.guard()["backing"])
@@ -124,23 +127,23 @@ class LogGuardTests(unittest.TestCase):
     def test_target_virtual_dependencies_are_compared_too(self):
         mapped = self.block("253:0", "dm-0", virtual=True)
         self.slaves(mapped, self.sda, self.sdb1)
-        target = dc.Device("/dev/NEVER-OPEN", "dm-0", "253:0", str(mapped))
-        with self.assertRaisesRegex(dc.CheckError, "shares physical backing"):
+        target = models.Device("/dev/NEVER-OPEN", "dm-0", "253:0", str(mapped))
+        with self.assertRaisesRegex(runtime_errors.CheckError, "shares physical backing"):
             self.guard(target)
 
     def test_physical_alias_wwids_cannot_bypass_exclusion(self):
         (self.sda / "wwid").write_text("naa.5000MOCK\n")
         (self.sdb / "wwid").write_text("naa.5000mock\n")
-        with self.assertRaisesRegex(dc.CheckError, "shares physical backing"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "shares physical backing"):
             self.guard()
 
     def test_nvme_namespaces_share_their_physical_controller(self):
         first = self.block("259:0", "nvme0n1", controller="nvme0")
         self.block("259:1", "nvme0n2", controller="nvme0")
         self.block("259:2", "nvme1n1", controller="nvme1")
-        target = dc.Device("/dev/NEVER-OPEN", "nvme0n1", "259:0", str(first))
+        target = models.Device("/dev/NEVER-OPEN", "nvme0n1", "259:0", str(first))
         self.mount(number="259:1")
-        with self.assertRaisesRegex(dc.CheckError, "shares physical backing"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "shares physical backing"):
             self.guard(target)
         self.mount(number="259:2")
         self.assertTrue(self.guard(target)["backing"])
@@ -150,7 +153,7 @@ class LogGuardTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.block(number, name, virtual=True)
                 self.mount(number=number)
-                with self.assertRaisesRegex(dc.CheckError, "virtual|Virtual"):
+                with self.assertRaisesRegex(runtime_errors.CheckError, "virtual|Virtual"):
                     self.guard()
 
     def test_dependency_cycles_and_broken_mappings_are_held(self):
@@ -159,22 +162,22 @@ class LogGuardTests(unittest.TestCase):
         self.slaves(one, two)
         self.slaves(two, one)
         self.mount(number="253:0")
-        with self.assertRaisesRegex(dc.CheckError, "Cyclic"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "Cyclic"):
             self.guard()
         (two / "slaves" / one.name).unlink()
         (two / "slaves" / "missing").symlink_to(self.sys / "devices" / "missing")
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             self.guard()
 
     def test_unknown_network_and_multidevice_filesystems_are_held(self):
         for filesystem in ("btrfs", "f2fs", "bcachefs", "zfs", "nfs", "cifs", "fuseblk", "overlay", "unknown"):
             with self.subTest(filesystem=filesystem):
                 self.mount(fstype=filesystem)
-                with self.assertRaisesRegex(dc.CheckError, "not supported"):
+                with self.assertRaisesRegex(runtime_errors.CheckError, "not supported"):
                     self.guard()
 
     def test_major_zero_requires_positive_ram_filesystem_identification(self):
-        invalid_target = dc.Device("/dev/NEVER-OPEN", major_minor="")
+        invalid_target = models.Device("/dev/NEVER-OPEN", major_minor="")
         for filesystem in ("tmpfs", "ramfs"):
             with self.subTest(filesystem=filesystem):
                 self.mount(fstype=filesystem, number="0:123")
@@ -183,7 +186,7 @@ class LogGuardTests(unittest.TestCase):
         for filesystem in ("overlay", "nfs", "btrfs", "xfs"):
             with self.subTest(filesystem=filesystem):
                 self.mount(fstype=filesystem, number="0:123")
-                with self.assertRaisesRegex(dc.CheckError, "unresolved backing"):
+                with self.assertRaisesRegex(runtime_errors.CheckError, "unresolved backing"):
                     self.guard()
 
     def test_mount_id_and_escaped_bind_path_prove_actual_mount(self):
@@ -191,14 +194,14 @@ class LogGuardTests(unittest.TestCase):
         self.mount(point=point, actual=point + "/run", root="/source dir",
                    extra="51 1 8:0 / /srv rw - xfs /dev/target rw\n")
         self.assertEqual(self.guard()["mount_id"], 42)
-        records = dc._log_mount_records((self.proc / "self" / "mountinfo").read_text())
+        records = log_backing._log_mount_records((self.proc / "self" / "mountinfo").read_text())
         self.assertEqual(records[42]["root"], "/source dir")
         self.assertEqual(records[42]["mountpoint"], point)
-        self.assertEqual(dc._log_unescape_mount(r"\134040"), r"\040")
+        self.assertEqual(log_backing._log_unescape_mount(r"\134040"), r"\040")
 
     def test_bind_alias_of_target_is_rejected(self):
         self.mount(number="8:0", point="/different/path", actual="/different/path/run", root="/old/subdir")
-        with self.assertRaisesRegex(dc.CheckError, "shares physical backing"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "shares physical backing"):
             self.guard()
 
     def test_bad_mount_identity_missing_fdinfo_and_wrong_path_are_held(self):
@@ -206,17 +209,17 @@ class LogGuardTests(unittest.TestCase):
             with self.subTest(contents=contents):
                 self.mount()
                 (self.proc / "self" / "fdinfo" / str(self.fd)).write_text(contents)
-                with self.assertRaises(dc.CheckError):
+                with self.assertRaises(runtime_errors.CheckError):
                     self.guard()
         self.mount(actual="/srv/logs-other/run")
-        with self.assertRaisesRegex(dc.CheckError, "cannot be matched"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "cannot be matched"):
             self.guard()
         self.mount(actual="/srv/logs/run (deleted)")
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             self.guard()
         self.mount()
         self.status.st_dev = os.makedev(8, 0)
-        with self.assertRaisesRegex(dc.CheckError, "disagree"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "disagree"):
             self.guard()
 
     def test_mount_parser_fails_closed_on_malformed_evidence(self):
@@ -226,23 +229,23 @@ class LogGuardTests(unittest.TestCase):
                          "42 1 8:17 / relative rw - xfs x rw\n"):
             with self.subTest(contents=contents):
                 (self.proc / "self" / "mountinfo").write_text(contents)
-                with self.assertRaises(dc.CheckError):
+                with self.assertRaises(runtime_errors.CheckError):
                     self.guard()
         duplicate = "42 1 8:17 / /srv/logs rw - xfs x rw\n"
-        with self.assertRaisesRegex(dc.CheckError, "Ambiguous"):
-            dc._log_mount_records(duplicate + duplicate)
+        with self.assertRaisesRegex(runtime_errors.CheckError, "Ambiguous"):
+            log_backing._log_mount_records(duplicate + duplicate)
 
     def test_held_directory_identity_and_type_are_required_even_in_simulation(self):
         supplied = SimpleNamespace(st_dev=self.status.st_dev, st_ino=999, st_mode=self.status.st_mode)
-        with self.assertRaisesRegex(dc.CheckError, "verified directory"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "verified directory"):
             self.guard(supplied=supplied, simulated=True)
         self.status.st_mode = stat.S_IFREG | 0o600
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             self.guard(simulated=True)
 
     def test_simulation_bypasses_only_real_topology(self):
         self.mount(fstype="overlay", number="0:100")
-        result = self.guard(dc.Device("/dev/NEVER-OPEN"), simulated=True)
+        result = self.guard(models.Device("/dev/NEVER-OPEN"), simulated=True)
         self.assertEqual(result, {"fstype": "simulation", "volatile": False, "backing": ()})
 
     def test_readonly_and_declared_external_devices_are_held(self):
@@ -250,7 +253,7 @@ class LogGuardTests(unittest.TestCase):
                        "rw,journal_dev=2048", "rw,journal_path=/dev/sda"):
             with self.subTest(option=option):
                 self.mount(options=option)
-                with self.assertRaises(dc.CheckError):
+                with self.assertRaises(runtime_errors.CheckError):
                     self.guard()
 
     def test_ext4_internal_journal_and_explicit_no_journal_are_permitted(self):
@@ -264,18 +267,18 @@ class LogGuardTests(unittest.TestCase):
         self.mount(fstype="ext4")
         self.journal()
         (self.proc / "fs" / "jbd2" / "sda").mkdir()
-        with self.assertRaisesRegex(dc.CheckError, "shares physical backing"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "shares physical backing"):
             self.guard()
 
     def test_ext4_unresolved_journals_are_held(self):
         self.mount(fstype="ext4")
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             self.guard()
         self.journal(journal_name="missing-device-8")
-        with self.assertRaisesRegex(dc.CheckError, "journal backing"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "journal backing"):
             self.guard()
         self.journal(task="0", journal_name=None)
-        with self.assertRaisesRegex(dc.CheckError, "journal status"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "journal status"):
             self.guard()
 
     def generic(self, with_block=True):
@@ -288,33 +291,33 @@ class LogGuardTests(unittest.TestCase):
         (scsi / "block").mkdir()
         if with_block:
             self.block("8:32", "sdc", scsi=scsi)
-        return dc.Device("/dev/sg9", "sg9", "21:9", str(scsi),
+        return models.Device("/dev/sg9", "sg9", "21:9", str(scsi),
                          peripheral="generic", sg="/dev/sg9")
 
     def test_generic_scsi_endpoint_uses_verified_block_children(self):
         target = self.generic()
         self.assertTrue(self.guard(target)["backing"])
         self.mount(number="8:32")
-        with self.assertRaisesRegex(dc.CheckError, "shares physical backing"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "shares physical backing"):
             self.guard(target)
         target.peripheral = "disk"
-        with self.assertRaisesRegex(dc.CheckError, "shares physical backing"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "shares physical backing"):
             self.guard(target)
 
     def test_generic_without_block_mapping_has_explicit_disk_log_hold(self):
         target = self.generic(with_block=False)
-        with self.assertRaisesRegex(dc.CheckError, "no exposed block endpoint"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "no exposed block endpoint"):
             self.guard(target)
         self.mount(fstype="tmpfs", number="0:123")
         self.assertTrue(self.guard(target)["volatile"])
 
     def test_selected_target_sysfs_mismatch_is_held(self):
         self.device.sys_path = str(self.sdb)
-        with self.assertRaisesRegex(dc.CheckError, "identity changed"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "identity changed"):
             self.guard()
 
     def test_mount_change_during_inspection_is_held(self):
-        original = dc._log_fd_mount
+        original = log_backing._log_fd_mount
         calls = []
         def change(*args):
             record = original(*args)
@@ -322,15 +325,15 @@ class LogGuardTests(unittest.TestCase):
             if len(calls) == 2:
                 record["mount_id"] = 43
             return record
-        with mock.patch.object(dc, "_log_fd_mount", side_effect=change):
-            with self.assertRaisesRegex(dc.CheckError, "mount changed"):
+        with mock.patch.object(log_backing, "_log_fd_mount", side_effect=change):
+            with self.assertRaisesRegex(runtime_errors.CheckError, "mount changed"):
                 self.guard()
 
     def test_kernel_evidence_reads_are_bounded(self):
         path = self.base / "bounded-evidence"
         path.write_text("X" * 100)
-        with self.assertRaisesRegex(dc.CheckError, "bounded input limit"):
-            dc._log_read_kernel(path, 16)
+        with self.assertRaisesRegex(runtime_errors.CheckError, "bounded input limit"):
+            log_backing._log_read_kernel(path, 16)
 
 
 class VerifiedLogOwnerTests(unittest.TestCase):
@@ -340,7 +343,7 @@ class VerifiedLogOwnerTests(unittest.TestCase):
         self.account = SimpleNamespace(pw_uid=1000, pw_gid=1001, pw_name="technician")
 
     def owner(self, environment=None, euid=0, account=None):
-        return dc.verified_log_owner(self.status,
+        return log_backing.verified_log_owner(self.status,
                                      self.environment if environment is None else environment,
                                      euid, lambda uid: account or self.account)
 
@@ -372,5 +375,5 @@ class VerifiedLogOwnerTests(unittest.TestCase):
     def test_failed_account_lookup_never_reassigns_ownership(self):
         for failure in (KeyError("missing"), OSError("mock NSS error"), OverflowError("too large")):
             with self.subTest(failure=failure):
-                self.assertIsNone(dc.verified_log_owner(self.status, self.environment, 0,
+                self.assertIsNone(log_backing.verified_log_owner(self.status, self.environment, 0,
                                                         mock.Mock(side_effect=failure)))

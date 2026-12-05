@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from validate_cli08 import runtime_metadata
+from source_metadata import runtime_binding, verify_runtime_binding
 
 
 def digest(path):
@@ -33,6 +34,7 @@ def verify_startup_captures(root, version, source_hash, require):
             'Published captures use the complete versioned terminal matrix')
     require(capture['program_version'] == version and capture['source_sha256'] == source_hash,
             'Startup captures bind the current executable version and source bytes')
+    verify_runtime_binding(capture, root, require)
     require(bool(capture['generator_inputs']) and bool(capture['cases']),
             'Startup capture manifest records its generators and actual sessions')
     for name, expected in capture['generator_inputs'].items():
@@ -96,15 +98,48 @@ def verify_startup_captures(root, version, source_hash, require):
              'diagnostic-exception-eof', 'step-pauses', 'diagnostic-safe-limited',
              'hdd-60x30', 'hdd-100x50', 'quit-enter-default', 'quit-interrupt-return',
              'diagnostic-exception-60x30', 'recovery-settings-accepted',
-             'recovery-settings-declined'}.issubset(case_names),
-            'Terminal matrix covers ordinary startup, advanced navigation, terminal modes and scoped exception decisions')
+             'recovery-settings-declined', 'keyboard-60x24', 'keyboard-80x24', 'keyboard-100x24',
+             'keyboard-no-color-80x24', 'keyboard-light-80x24',
+             'prompt-retries-line', 'prompt-retries-keyboard',
+             'output-concise', 'output-concise-persistence', 'output-normal', 'output-normal-persistence',
+             'output-verbose', 'output-verbose-persistence', 'output-debug', 'output-debug-persistence'}.issubset(case_names),
+            'Terminal matrix covers ordinary startup, advanced navigation, terminal modes, scoped exception decisions, validation retries and every verbosity')
     artifact_check(capture['gallery'])
+    require({path.name for path in images.iterdir() if path.is_file()} ==
+            capture_names | {'startup-manifest.json'},
+            'Published image directory contains only manifest-bound current or pinned historical artifacts')
     summary = capture['summary']
     require(summary['sessions'] == len(capture['cases']) and
             summary['images'] == sum(len(case['images']) for case in capture['cases']) and
             summary['prompts'] == sum(len(case['prompts']) for case in capture['cases']) and
             summary['physical_hardware_qualified'] is False,
             'Terminal summary counts actual evidence without claiming hardware qualification')
+
+
+def verify_checksums(root, require):
+    """Check exact relative membership; nested SHA256SUMS are ordinary payloads."""
+    checksum_status = 'not present: source-tree check only'
+    checksum_file = root / 'SHA256SUMS'
+    if checksum_file.exists():
+        names = set()
+        for line in checksum_file.read_text().splitlines():
+            expected, name = line.split('  ', 1)
+            relative = Path(name)
+            require(re.fullmatch(r'[0-9a-f]{64}', expected) is not None and
+                    name not in names and not relative.is_absolute() and
+                    '..' not in relative.parts and name != 'SHA256SUMS',
+                    'Unique bounded checksum path: ' + name)
+            names.add(name)
+            path = root / relative
+            require(path.is_file() and not path.is_symlink() and digest(path) == expected,
+                    'Delivered checksum matches: ' + name)
+        actual = {str(p.relative_to(root)) for p in root.rglob('*')
+                  if p.is_file() and '.git' not in p.relative_to(root).parts and
+                  '__pycache__' not in p.relative_to(root).parts and p.relative_to(root).as_posix() != 'SHA256SUMS'}
+        require(actual == names, 'Checksum manifest covers every delivered payload file exactly once')
+        checksum_status = 'verified %d payload files' % len(names)
+
+    return checksum_status
 
 
 def verify(root, suite_report=None):
@@ -187,30 +222,12 @@ def verify(root, suite_report=None):
         require(bool(payload_names) and 'disktest.py' in payload_names,
                 'Release manifest includes the executable payload')
 
-    checksum_status = 'not present: source-tree check only'
-    checksum_file = root / 'SHA256SUMS'
-    if checksum_file.exists():
-        names = set()
-        for line in checksum_file.read_text().splitlines():
-            expected, name = line.split('  ', 1)
-            relative = Path(name)
-            require(re.fullmatch(r'[0-9a-f]{64}', expected) is not None and
-                    name not in names and not relative.is_absolute() and
-                    '..' not in relative.parts and name != 'SHA256SUMS',
-                    'Unique bounded checksum path: ' + name)
-            names.add(name)
-            path = root / relative
-            require(path.is_file() and not path.is_symlink() and digest(path) == expected,
-                    'Delivered checksum matches: ' + name)
-        actual = {str(p.relative_to(root)) for p in root.rglob('*')
-                  if p.is_file() and '.git' not in p.relative_to(root).parts and
-                  '__pycache__' not in p.relative_to(root).parts and p.name != 'SHA256SUMS'}
-        require(actual == names, 'Checksum manifest covers every delivered payload file exactly once')
-        checksum_status = 'verified %d payload files' % len(names)
+    checksum_status = verify_checksums(root, require)
 
     suite = None
     if suite_report is not None:
         report = json.loads(suite_report.read_text())
+        verify_runtime_binding(report, root, require)
         require(report['status'] == 'passed' and report['suite_successful'] and
                 report['source_tests_and_fixtures_unchanged'] and
                 report['source_sha256'] == source_hash and
@@ -220,6 +237,10 @@ def verify(root, suite_report=None):
         inputs = dict(report['test_source_hashes'])
         inputs.update(report['fixture_and_config_hashes'])
         inputs.update(report.get('tool_source_hashes', {}))
+        expected_support = {'install.py': digest(root / 'install.py')} if (root / 'install.py').is_file() else {}
+        require(report.get('support_source_hashes', {}) == expected_support,
+                'Supplied suite receipt binds the exact installed support source')
+        inputs.update(report.get('support_source_hashes', {}))
         inputs.update(report.get('document_hashes', {}))
         require(all((root / name).is_file() and digest(root / name) == expected
                     for name, expected in inputs.items()),
@@ -259,7 +280,8 @@ def verify(root, suite_report=None):
                      'stdout_sha256': hashlib.sha256(result.stdout.encode()).hexdigest(),
                      'stderr_sha256': hashlib.sha256(result.stderr.encode()).hexdigest()})
     require(digest(source) == source_hash, 'Runtime remained unchanged through verification')
-    return {'release': version, 'status': 'passed', 'runtime_sha256': source_hash,
+    return {'schema': 2, **runtime_binding(root),
+            'release': version, 'status': 'passed', 'runtime_sha256': source_hash,
             'utc': datetime.now(timezone.utc).isoformat(timespec='seconds'),
             'python_version': platform.python_version(), 'check_count': len(checks),
             'checks': checks, 'checksums': checksum_status, 'suite_receipt': suite,

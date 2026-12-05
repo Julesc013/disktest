@@ -1,25 +1,25 @@
+[13:43:29] NOTE  Limitation: Required
+  diagnostic evidence is incomplete:
+  current overall health is unavailable
   Work order: checked by operator;
   technical result and company
   acceptance remain distinct
-  Evidence:  Logging off; save the
-  terminal buffer if required
+  Evidence:  File logging off; retained
+  structured evidence can be saved
+  explicitly
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical
 addresses. It does not certify future
 reliability, inaccessible media,
 sanitization or end-to-end protection
 tags.
-
-Result
-------------
-  Target:    /dev/sdz |
-  SIM-DIAGNOSTIC-GAP
-Not qualified for release
-  Why:       Current overall health was
-  not established
+  Result:    Not qualified for release
   Next:      Check smartctl access and
   controller passthrough on this bench,
   then rerun discovery to obtain the
   missing health evidence. Completed
   host coverage remains recorded.
+Done [e] | Details [d] | Save report [s]
+Completed run [Done]: done
+
 

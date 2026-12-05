@@ -17,13 +17,23 @@ import types
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+import fcntl
+import time
+from disktest_core import admission
+from disktest_core import admission_codes
+from disktest_core import constants
+from disktest_core import disk_health
+from disktest_core import models
+from disktest_core import plan_model
+from disktest_core import runtime_errors
+from disktest_core import settings as settings_module
+
 from test_probe import LinuxFixture
 from test_plan_07 import fixture
 
 
 def chosen(device, config=None):
-    return {step.key for step in dc.build_plan(device, config or dc.Config())}
+    return {step.key for step in plan_model.build_plan(device, config or models.Config())}
 
 
 def inactive_device(kind="lvm2_member"):
@@ -42,12 +52,12 @@ class ScopedAdmissionTests(unittest.TestCase):
                     if argv[0] != "lsblk": return original(argv, **kwargs)
                     calls.append(argv)
                     if len(calls) == 1:
-                        return dc.CommandResult(argv, 1, stderr="lsblk: unknown column: MOUNTPOINTS\n")
+                        return models.CommandResult(argv, 1, stderr="lsblk: unknown column: MOUNTPOINTS\n")
                     node = dict(fx.nodes[0])
                     node.pop("mountpoints")
                     node.update(mountpoint=None, tran=transport)
                     for key in ("wwn", "vendor", "rev", "rota", "fstype", "pkname"): node.pop(key, None)
-                    return dc.CommandResult(argv, 0, json.dumps({"blockdevices": [node]}))
+                    return models.CommandResult(argv, 0, json.dumps({"blockdevices": [node]}))
                 fx.runner.run = response
                 device = fx.probe.discover("sdz")
                 self.assertEqual(len(calls), 2)
@@ -62,9 +72,9 @@ class ScopedAdmissionTests(unittest.TestCase):
             def response(argv, **kwargs):
                 if argv[0] != "lsblk": return original(argv, **kwargs)
                 calls.append(argv)
-                if len(calls) == 1: return dc.CommandResult(argv, 1, stderr="unknown column: MOUNTPOINTS")
+                if len(calls) == 1: return models.CommandResult(argv, 1, stderr="unknown column: MOUNTPOINTS")
                 node = dict(fx.nodes[0]); node.pop("mountpoints")
-                return dc.CommandResult(argv, 0, json.dumps({"blockdevices": [node]}))
+                return models.CommandResult(argv, 0, json.dumps({"blockdevices": [node]}))
             fx.runner.run = response
             device = fx.probe.discover("sdz")
             self.assertEqual(chosen(device), {"inventory", "post"})
@@ -76,10 +86,10 @@ class ScopedAdmissionTests(unittest.TestCase):
             def response(argv, **kwargs):
                 if argv[0] == "lsblk":
                     calls.append(argv)
-                    return dc.CommandResult(argv, 1, stderr="Input/output error")
+                    return models.CommandResult(argv, 1, stderr="Input/output error")
                 return original(argv, **kwargs)
             fx.runner.run = response
-            with self.assertRaises(dc.CheckError): fx.probe.discover("sdz")
+            with self.assertRaises(runtime_errors.CheckError): fx.probe.discover("sdz")
             self.assertEqual(len(calls), 1)
 
     def test_unknown_rotation_reaches_read_fallback_after_real_discovery(self):
@@ -90,7 +100,7 @@ class ScopedAdmissionTests(unittest.TestCase):
             self.assertEqual(device.media, "unknown")
             self.assertFalse(device.reasons)
             self.assertIn("read", chosen(device))
-            self.assertFalse(any(s.mutation for s in dc.build_plan(device, dc.Config())))
+            self.assertFalse(any(s.mutation for s in plan_model.build_plan(device, models.Config())))
 
     def test_native_rotation_recovers_missing_kernel_classification(self):
         with LinuxFixture() as fx:
@@ -117,19 +127,19 @@ class ScopedAdmissionTests(unittest.TestCase):
                     else:
                         fx.signatures["/dev/sdz"] = [{"type": kind}]
                     device = fx.probe.discover("sdz")
-                    plan = dc.build_plan(device, dc.Config())
+                    plan = plan_model.build_plan(device, models.Config())
                     self.assertIn("read", {step.key for step in plan})
                     self.assertFalse(any(step.mutation for step in plan))
-                    self.assertIn("zero", dc.plan_requirements(device, dc.Config()))
+                    self.assertIn("zero", plan_model.plan_requirements(device, models.Config()))
 
     def test_encrypted_layout_is_never_a_generic_waiver(self):
         for kind in ("crypto_luks", "bitlocker", "bitlocker_volume"):
             device = inactive_device(kind)
-            config = dc.Config(yes=True, allow_destructive=True)
-            self.assertEqual(dc.exception_candidates(device, config), [])
-            self.assertFalse(any(step.mutation for step in dc.build_plan(device, config)))
-            with self.assertRaises(dc.CheckError):
-                dc.grant_exception(device, config, "H-INACTIVE-LAYOUT", "QO-1", "erase",
+            config = models.Config(yes=True, allow_destructive=True)
+            self.assertEqual(admission.exception_candidates(device, config), [])
+            self.assertFalse(any(step.mutation for step in plan_model.build_plan(device, config)))
+            with self.assertRaises(runtime_errors.CheckError):
+                admission.grant_exception(device, config, "H-INACTIVE-LAYOUT", "QO-1", "erase",
                                    True, device.serial + " QO-1")
 
     def test_missing_signature_program_scopes_to_mutations(self):
@@ -137,7 +147,7 @@ class ScopedAdmissionTests(unittest.TestCase):
             fx.runner.available = lambda name: name != "wipefs"
             device = fx.probe.discover("sdz")
             self.assertIn("read", chosen(device))
-            self.assertFalse(any(step.mutation for step in dc.build_plan(device, dc.Config())))
+            self.assertFalse(any(step.mutation for step in plan_model.build_plan(device, models.Config())))
             self.assertTrue(any(f.code == "H-SIGNATURE-PROBE" for f in device.admission_findings))
 
     def test_signature_failure_and_malformed_signature_do_not_mean_blank(self):
@@ -145,8 +155,8 @@ class ScopedAdmissionTests(unittest.TestCase):
             fx.signature_status = 1
             device = fx.probe.discover("sdz")
             self.assertIn("read", chosen(device))
-            self.assertFalse(any(step.mutation for step in dc.build_plan(device, dc.Config())))
-            self.assertEqual(dc.exception_candidates(device, dc.Config()), [])
+            self.assertFalse(any(step.mutation for step in plan_model.build_plan(device, models.Config())))
+            self.assertEqual(admission.exception_candidates(device, models.Config()), [])
 
     def test_target_zfs_member_requires_actual_membership_proof(self):
         with LinuxFixture() as fx:
@@ -155,7 +165,7 @@ class ScopedAdmissionTests(unittest.TestCase):
             fx.runner.available = lambda name: name != "zpool"
             device = fx.probe.discover("sdz")
             self.assertEqual(chosen(device), {"inventory", "post"})
-            self.assertEqual(dc.exception_candidates(device, dc.Config()), [])
+            self.assertEqual(admission.exception_candidates(device, models.Config()), [])
 
     def test_current_zfs_target_is_held_but_other_pool_is_not(self):
         for number in ((240, 0), (240, 16)):
@@ -164,13 +174,13 @@ class ScopedAdmissionTests(unittest.TestCase):
                 fx.signatures["/dev/sdz"] = [{"type": "zfs_member"}]
                 fx.node_numbers["/dev/zfs-path"] = number
                 original = fx.runner.run
-                fx.runner.run = lambda argv, **kw: dc.CommandResult(argv, 0, "  pool: test\n    /dev/zfs-path ONLINE 0 0 0\n") if argv[0] == "zpool" else original(argv, **kw)
+                fx.runner.run = lambda argv, **kw: models.CommandResult(argv, 0, "  pool: test\n    /dev/zfs-path ONLINE 0 0 0\n") if argv[0] == "zpool" else original(argv, **kw)
                 device = fx.probe.discover("sdz")
                 if number == (240, 0):
                     self.assertEqual(chosen(device), {"inventory", "post"})
                 else:
                     self.assertIn("read", chosen(device))
-                    self.assertEqual(len(dc.exception_candidates(device, dc.Config())), 1)
+                    self.assertEqual(len(admission.exception_candidates(device, models.Config())), 1)
 
     def test_no_pools_statement_is_auditable_but_empty_output_is_not(self):
         for output, error, permitted in (("", "no pools available\n", True), ("", "", False)):
@@ -178,7 +188,7 @@ class ScopedAdmissionTests(unittest.TestCase):
                 (fx.root / "sys/module/zfs").mkdir(parents=True)
                 fx.signatures["/dev/sdz"] = [{"type": "zfs_member"}]
                 original = fx.runner.run
-                fx.runner.run = lambda argv, **kw: dc.CommandResult(argv, 0, output, error) if argv[0] == "zpool" else original(argv, **kw)
+                fx.runner.run = lambda argv, **kw: models.CommandResult(argv, 0, output, error) if argv[0] == "zpool" else original(argv, **kw)
                 device = fx.probe.discover("sdz")
                 self.assertEqual("read" in chosen(device), permitted)
 
@@ -186,9 +196,9 @@ class ScopedAdmissionTests(unittest.TestCase):
         with LinuxFixture() as fx:
             fx.smart.pop("smart_status")
             device = fx.probe.discover("sdz")
-            policy = dc.derive_policy(device, dc.Config())
+            policy = plan_model.derive_policy(device, models.Config())
             self.assertIn("read", chosen(device))
-            self.assertFalse(any(step.mutation for step in dc.build_plan(device, dc.Config())))
+            self.assertFalse(any(step.mutation for step in plan_model.build_plan(device, models.Config())))
             self.assertTrue(policy.acceptance_gaps)
             self.assertIn("zero", policy.required_keys)
             fx.probe.revalidate(device)
@@ -197,7 +207,7 @@ class ScopedAdmissionTests(unittest.TestCase):
         device = fixture()
         device.reasons = ["An unfamiliar ownership inconsistency"]
         self.assertEqual(chosen(device), {"inventory", "post"})
-        self.assertTrue(dc.operation_gate_reasons(device, dc.Config(), "read"))
+        self.assertTrue(plan_model.operation_gate_reasons(device, models.Config(), "read"))
 
     def test_mount_swap_alias_and_fabric_are_not_soft_policy(self):
         devices = [dataclasses.replace(fixture(), mounts=["/mnt"]),
@@ -208,38 +218,47 @@ class ScopedAdmissionTests(unittest.TestCase):
         for device in devices:
             device.storage_signatures = inactive_device().storage_signatures
             self.assertEqual(chosen(device), {"inventory", "post"})
-            self.assertEqual(dc.exception_candidates(device, dc.Config()), [])
+            self.assertEqual(admission.exception_candidates(device, models.Config()), [])
 
     def test_bad_geometry_is_not_overrideable(self):
         for changes in ({"size": 0}, {"logical": 520}, {"logical": 4116}, {"serial": "", "wwn": ""}):
             device = dataclasses.replace(inactive_device(), **changes)
             self.assertEqual(chosen(device), {"inventory", "post"})
-            self.assertEqual(dc.exception_candidates(device, dc.Config()), [])
+            self.assertEqual(admission.exception_candidates(device, models.Config()), [])
 
     def test_tool_limitations_do_not_delete_requirements(self):
-        device, config = fixture(), dc.Config()
-        tools = dc.required_tools(device, config, "hdd")
+        device, config = fixture(), models.Config()
+        tools = plan_model.required_tools(device, config, "hdd")
         config.tool_snapshot = {name: name not in ("blockdev", "wipefs", "fio") for name in tools}
-        plan = dc.build_plan(device, config)
+        plan = plan_model.build_plan(device, config)
         self.assertIn("read", {s.key for s in plan})
         self.assertFalse(any(s.mutation for s in plan))
-        self.assertTrue({"front", "prepare", "zero"} <= dc.plan_requirements(device, config))
-        self.assertFalse({"blockdev", "wipefs", "fio", "fuser"} & dc.required_tools(device, config, "hdd"))
+        self.assertTrue({"front", "prepare", "zero"} <= plan_model.plan_requirements(device, config))
+        self.assertFalse({"blockdev", "wipefs", "fio", "fuser"} & plan_model.required_tools(device, config, "hdd"))
 
     def test_unsupported_selftest_does_not_erase_explicit_site_requirement(self):
         device = dataclasses.replace(fixture(), selftest_supported=False)
-        config = dc.Config(policy_data={"rules": [{"id": "long", "match": {},
+        config = models.Config(policy_data={"rules": [{"id": "long", "match": {},
             "effect": {"require_self_tests": ["long"]}, "reason": "synthetic", "sources": ["project"]}]})
-        self.assertIn("long", dc.plan_requirements(device, config))
+        self.assertIn("long", plan_model.plan_requirements(device, config))
         self.assertNotIn("long", chosen(device, config))
 
     def test_security_locked_and_unresolved_are_different_scopes(self):
         device = fixture()
-        device.reasons = ["Security configuration unresolved: contradictory enabled state"]
+        device.admission_findings = [admission_codes.finding("H-SECURITY-EVIDENCE", "Unresolved observed security state")]
         self.assertIn("read", chosen(device))
-        self.assertFalse(any(step.mutation for step in dc.build_plan(device, dc.Config())))
-        device.reasons = ["Security configuration locked: locked ATA security"]
+        self.assertFalse(any(step.mutation for step in plan_model.build_plan(device, models.Config())))
+        device.admission_findings = [admission_codes.finding("H-SECURITY-LOCKED", "Locked observed ATA security")]
         self.assertEqual(chosen(device), {"inventory", "post"})
+
+    def test_unclassified_prose_cannot_relax_an_admission_hold(self):
+        device = fixture()
+        device.reasons = ["Security configuration unresolved: contradictory enabled state"]
+        self.assertEqual(chosen(device), {"inventory", "post"})
+        self.assertTrue(all(f.hard for f in admission.admission_findings(device)))
+        device.reasons = []
+        device.admission_findings = [admission_codes.finding("H-SECURITY-EVIDENCE", "A separately typed fact")]
+        self.assertIn("read", chosen(device))
 
     def test_pi_integrity_settings_bind_identity(self):
         device = fixture(logical=4096)
@@ -250,23 +269,23 @@ class ScopedAdmissionTests(unittest.TestCase):
         self.assertNotEqual(original, device.identity())
 
     def test_server_destination_records_acceptance_without_disabling_local_work(self):
-        config = dc.Config(platform="dell-poweredge", job_check="yes")
-        policy = dc.derive_policy(fixture(), config)
+        config = models.Config(platform="dell-poweredge", job_check="yes")
+        policy = plan_model.derive_policy(fixture(), config)
         self.assertIn("zero", chosen(fixture(), config))
         self.assertTrue(policy.acceptance_gaps)
 
     def test_array_and_explicit_site_routes_remain_restricted(self):
         for platform in ("emc-vnx2", "sun-solaris", "dell-equallogic", "ibm-san-v", "netapp"):
-            self.assertEqual(chosen(fixture(), dc.Config(platform=platform, job_check="yes")), {"inventory", "post"})
-        config = dc.Config(policy_data={"rules": [{"id": "special", "match": {},
+            self.assertEqual(chosen(fixture(), models.Config(platform=platform, job_check="yes")), {"inventory", "post"})
+        config = models.Config(policy_data={"rules": [{"id": "special", "match": {},
             "effect": {"route_to": "dell-poweredge"}, "reason": "controlled station only", "sources": ["project"]}]})
         self.assertEqual(chosen(fixture(), config), {"inventory", "post"})
 
     def test_current_operation_boundary_obeys_scoped_block(self):
         device = inactive_device("crypto_luks")
-        self.assertEqual(dc.operation_gate_reasons(device, dc.Config(), "read"), [])
-        self.assertTrue(dc.operation_gate_reasons(device, dc.Config(), "zero"))
-        self.assertEqual(dc.operation_gate_reasons(device, dc.Config(), "baseline"), [])
+        self.assertEqual(plan_model.operation_gate_reasons(device, models.Config(), "read"), [])
+        self.assertTrue(plan_model.operation_gate_reasons(device, models.Config(), "zero"))
+        self.assertEqual(plan_model.operation_gate_reasons(device, models.Config(), "baseline"), [])
 
     def test_transient_opener_rechecks_but_persistent_opener_is_held(self):
         for transient in (True, False):
@@ -278,56 +297,56 @@ class ScopedAdmissionTests(unittest.TestCase):
                     if argv[0] == "fuser":
                         seen.append(1)
                         busy = not transient or len(seen) == 1
-                        return dc.CommandResult(argv, 0 if busy else 1, "99999999" if busy else "")
+                        return models.CommandResult(argv, 0 if busy else 1, "99999999" if busy else "")
                     return original(argv, **kwargs)
                 fx.runner.run = response
                 if transient:
                     fx.probe.revalidate(device)
                     self.assertEqual(len(seen), 2)
                 else:
-                    with self.assertRaises(dc.CheckError):
+                    with self.assertRaises(runtime_errors.CheckError):
                         fx.probe.revalidate(device)
                     self.assertEqual(len(seen), 3)
 
 
 class BoundedExceptionTests(unittest.TestCase):
     def grant(self, device, config, now=1000):
-        return dc.grant_exception(device, config, "H-INACTIVE-LAYOUT", "QO-42", "Owner authorized erasure of obsolete member metadata",
+        return admission.grant_exception(device, config, "H-INACTIVE-LAYOUT", "QO-42", "Owner authorized erasure of obsolete member metadata",
                                   confirmed_risk=True, confirmation=device.serial + " QO-42", now=now)
 
     def test_two_confirmations_are_required_and_default_no_is_safe(self):
-        device, config = inactive_device(), dc.Config()
+        device, config = inactive_device(), models.Config()
         for acknowledged, confirmation in ((False, device.serial + " QO-42"), (True, ""),
                                            (True, "WRONG QO-42"), (True, device.serial), (1, device.serial + " QO-42")):
-            with self.subTest(ack=acknowledged, confirm=confirmation), self.assertRaises(dc.CheckError):
-                dc.grant_exception(device, config, "H-INACTIVE-LAYOUT", "QO-42", "approved",
+            with self.subTest(ack=acknowledged, confirm=confirmation), self.assertRaises(runtime_errors.CheckError):
+                admission.grant_exception(device, config, "H-INACTIVE-LAYOUT", "QO-42", "approved",
                                    acknowledged, confirmation, now=1000)
         self.assertEqual(config.exceptions, [])
 
     def test_valid_waiver_allows_only_original_effects_and_is_auditable(self):
-        device, config = inactive_device(), dc.Config()
+        device, config = inactive_device(), models.Config()
         record = self.grant(device, config)
-        finding = dc.exception_candidates(device, config)[0]
-        self.assertTrue(dc.validate_exception(device, config, finding, now=1000))
+        finding = admission.exception_candidates(device, config)[0]
+        self.assertTrue(admission.validate_exception(device, config, finding, now=1000))
         self.assertIs(record["acceptance_waived"], False)
         self.assertIn("operator-attested", record["authority"])
         self.assertTrue(record["actor"])
-        with mock.patch.object(dc.time, "time", return_value=1000):
+        with mock.patch.object(time, "time", return_value=1000):
             self.assertIn("zero", chosen(device, config))
             self.assertNotIn("discard", chosen(device, config))
 
     def test_exception_expires_and_rejects_clock_before_creation(self):
-        device, config = inactive_device(), dc.Config()
+        device, config = inactive_device(), models.Config()
         record = self.grant(device, config)
-        finding = dc.exception_candidates(device, config)[0]
+        finding = admission.exception_candidates(device, config)[0]
         for now in (999, record["expires"], record["expires"] + 1, float("nan"), float("inf"), True):
-            self.assertFalse(dc.validate_exception(device, config, finding, now))
-        self.assertTrue(dc.validate_exception(device, config, finding, record["expires"] - 0.1))
+            self.assertFalse(admission.validate_exception(device, config, finding, now))
+        self.assertTrue(admission.validate_exception(device, config, finding, record["expires"] - 0.1))
 
     def test_target_plan_policy_and_parameter_changes_invalidate(self):
-        device, config = inactive_device(), dc.Config()
+        device, config = inactive_device(), models.Config()
         self.grant(device, config)
-        finding = dc.exception_candidates(device, config)[0]
+        finding = admission.exception_candidates(device, config)[0]
         for change in ("serial", "diskseq", "size", "sample_bytes", "policy", "backend", "step"):
             altered, settings = copy.deepcopy(device), copy.deepcopy(config)
             if change in ("serial", "diskseq"):
@@ -337,67 +356,67 @@ class BoundedExceptionTests(unittest.TestCase):
             elif change == "policy": settings.policy_digest = "changed"
             elif change == "backend": settings.command_backends["read"] = "fio"
             elif change == "step": settings.step_overrides["long"] = "on"
-            self.assertFalse(dc.validate_exception(altered, settings, finding, now=1001), change)
+            self.assertFalse(admission.validate_exception(altered, settings, finding, now=1001), change)
 
     def test_exception_cannot_bypass_current_active_use_or_identity_conflict(self):
-        device, config = inactive_device(), dc.Config()
+        device, config = inactive_device(), models.Config()
         self.grant(device, config)
         for change in ("mounts", "reasons"):
             altered = copy.deepcopy(device)
             setattr(altered, change, ["/mnt"] if change == "mounts" else ["Kernel and device serial disagree"])
-            with mock.patch.object(dc.time, "time", return_value=1001):
+            with mock.patch.object(time, "time", return_value=1001):
                 self.assertEqual(chosen(altered, config), {"inventory", "post"})
 
     def test_hpe_layout_exception_permits_samples_without_requiring_full_zero(self):
-        device, config = inactive_device(), dc.Config(brand="HPE")
+        device, config = inactive_device(), models.Config(brand="HPE")
         self.grant(device, config)
-        with mock.patch.object(dc.time, "time", return_value=1001):
+        with mock.patch.object(time, "time", return_value=1001):
             self.assertTrue({"prepare", "front", "tail", "read"} <= chosen(device, config))
             self.assertTrue({"zero", "discard"}.isdisjoint(chosen(device, config)))
 
     def test_no_sun_or_emc_exception_and_no_unsafe_geometry_exception(self):
-        for config in (dc.Config(brand="Sun"), dc.Config(brand="EMC")):
-            with self.assertRaises(dc.CheckError): self.grant(inactive_device(), config)
-        with self.assertRaises(dc.CheckError): self.grant(dataclasses.replace(inactive_device(), logical=520), dc.Config())
+        for config in (models.Config(brand="Sun"), models.Config(brand="EMC")):
+            with self.assertRaises(runtime_errors.CheckError): self.grant(inactive_device(), config)
+        with self.assertRaises(runtime_errors.CheckError): self.grant(dataclasses.replace(inactive_device(), logical=520), models.Config())
 
     def test_exception_record_is_part_of_plan_hash(self):
-        device, config = inactive_device(), dc.Config()
-        before = dc.plan_fingerprint(device, config)
+        device, config = inactive_device(), models.Config()
+        before = plan_model.plan_fingerprint(device, config)
         self.grant(device, config)
-        with mock.patch.object(dc.time, "time", return_value=1001):
-            after = dc.plan_fingerprint(device, config)
+        with mock.patch.object(time, "time", return_value=1001):
+            after = plan_model.plan_fingerprint(device, config)
             self.assertNotEqual(before, after)
-            dc.approve_plan(device, config)
+            plan_model.approve_plan(device, config)
             config.exceptions[0]["reason"] += " changed"
-            with self.assertRaises(dc.CheckError): dc.validate_approved_plan(device, config)
+            with self.assertRaises(runtime_errors.CheckError): plan_model.validate_approved_plan(device, config)
 
     def test_preferences_cannot_persist_approval_or_exceptions(self):
         for key in ("exceptions", "allow_destructive", "approved_plan_digest"):
             with tempfile.TemporaryDirectory() as directory:
                 path = Path(directory) / "preferences.json"
                 path.write_text(json.dumps({"schema_version": 1, "preferences": {key: []}}))
-                with self.assertRaises(dc.CheckError): dc.read_preferences_file(str(path))
+                with self.assertRaises(runtime_errors.CheckError): settings_module.read_preferences_file(str(path))
 
     def test_exception_text_and_deadline_validation(self):
-        device, config = inactive_device(), dc.Config()
+        device, config = inactive_device(), models.Config()
         for value in ("", " ", "QO\n42", "x" * 241, None):
-            with self.assertRaises(dc.CheckError):
-                dc.grant_exception(device, config, "H-INACTIVE-LAYOUT", value, "approved", True, device.serial + " QO", 1000)
+            with self.assertRaises(runtime_errors.CheckError):
+                admission.grant_exception(device, config, "H-INACTIVE-LAYOUT", value, "approved", True, device.serial + " QO", 1000)
         for now in (float("nan"), float("inf"), -1, True):
-            with self.assertRaises(dc.CheckError): self.grant(device, config, now)
+            with self.assertRaises(runtime_errors.CheckError): self.grant(device, config, now)
 
 
 class InternalFallbackTests(unittest.TestCase):
     def test_geometry_ioctl_reads_only_bound_descriptor_and_exact_units(self):
         fake = types.SimpleNamespace(st_mode=stat.S_IFBLK, st_rdev=os.makedev(240, 0))
-        answers = [struct.pack("=I", 4096), struct.pack("=I", 4096), struct.pack("=Q", 5 * dc.GIB)]
-        with mock.patch.object(dc.os, "uname", return_value=types.SimpleNamespace(machine="x86_64")), \
-             mock.patch.object(dc.os, "open", return_value=99) as opened, \
-             mock.patch.object(dc.os, "fstat", return_value=fake), \
-             mock.patch.object(dc.os, "close") as closed, \
-             mock.patch.object(dc.fcntl, "ioctl", side_effect=answers) as ioctl:
-            result = dc.independent_block_geometry("/dev/FIXTURE", "240:0")
-            self.assertEqual(result, {"logical": 4096, "physical": 4096, "size": 5 * dc.GIB})
+        answers = [struct.pack("=I", 4096), struct.pack("=I", 4096), struct.pack("=Q", 5 * constants.GIB)]
+        with mock.patch.object(os, "uname", return_value=types.SimpleNamespace(machine="x86_64")), \
+             mock.patch.object(os, "open", return_value=99) as opened, \
+             mock.patch.object(os, "fstat", return_value=fake), \
+             mock.patch.object(os, "close") as closed, \
+             mock.patch.object(fcntl, "ioctl", side_effect=answers) as ioctl:
+            result = disk_health.independent_block_geometry("/dev/FIXTURE", "240:0")
+            self.assertEqual(result, {"logical": 4096, "physical": 4096, "size": 5 * constants.GIB})
             self.assertEqual(opened.call_args[0][1] & os.O_ACCMODE, os.O_RDONLY)
             self.assertEqual(ioctl.call_args_list[0][0][1], 0x1268)
             self.assertEqual(ioctl.call_args_list[1][0][1], 0x127b)
@@ -406,18 +425,18 @@ class InternalFallbackTests(unittest.TestCase):
     def test_geometry_ioctl_replacement_and_malformed_capacity_are_rejected(self):
         for rdev, size in ((os.makedev(240, 1), 4096), (os.makedev(240, 0), 4100)):
             fake = types.SimpleNamespace(st_mode=stat.S_IFBLK, st_rdev=rdev)
-            with mock.patch.object(dc.os, "uname", return_value=types.SimpleNamespace(machine="x86_64")), \
-                 mock.patch.object(dc.os, "open", return_value=99), \
-                 mock.patch.object(dc.os, "fstat", return_value=fake), \
-                 mock.patch.object(dc.os, "close") as closed, \
-                 mock.patch.object(dc.fcntl, "ioctl", side_effect=[struct.pack("=I", 512), struct.pack("=I", 4096), struct.pack("=Q", size)]):
-                with self.assertRaises(dc.CheckError): dc.independent_block_geometry("/dev/FIXTURE", "240:0")
+            with mock.patch.object(os, "uname", return_value=types.SimpleNamespace(machine="x86_64")), \
+                 mock.patch.object(os, "open", return_value=99), \
+                 mock.patch.object(os, "fstat", return_value=fake), \
+                 mock.patch.object(os, "close") as closed, \
+                 mock.patch.object(fcntl, "ioctl", side_effect=[struct.pack("=I", 512), struct.pack("=I", 4096), struct.pack("=Q", size)]):
+                with self.assertRaises(runtime_errors.CheckError): disk_health.independent_block_geometry("/dev/FIXTURE", "240:0")
                 closed.assert_called_once_with(99)
 
     def test_geometry_fallback_does_not_guess_architecture(self):
-        with mock.patch.object(dc.os, "uname", return_value=types.SimpleNamespace(machine="unvalidated-cpu")), \
-             mock.patch.object(dc.os, "open") as opened:
-            with self.assertRaises(dc.CheckError): dc.independent_block_geometry("/dev/FIXTURE", "240:0")
+        with mock.patch.object(os, "uname", return_value=types.SimpleNamespace(machine="unvalidated-cpu")), \
+             mock.patch.object(os, "open") as opened:
+            with self.assertRaises(runtime_errors.CheckError): disk_health.independent_block_geometry("/dev/FIXTURE", "240:0")
             opened.assert_not_called()
 
     def test_missing_blockdev_uses_supervised_equivalent_geometry(self):

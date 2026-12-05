@@ -11,7 +11,9 @@ import tempfile
 import unittest
 from unittest import mock
 
-from test_foundation import ROOT, dc
+from disktest_core import engine
+from disktest_core import execution_flow
+from test_foundation import ROOT
 
 
 def cli(*args, input_text=None, cwd=None):
@@ -138,7 +140,7 @@ class WizardTests(unittest.TestCase):
                 self.fail("Wizard made no progress within 30 input questions: " + repr(prompts))
             return response(prompt, prompts)
         with contextlib.redirect_stdout(output), mock.patch("builtins.input", side_effect=read):
-            code = dc.main(["--simulate", "sata-hdd", "--interactive", "--self-test", "short", "--color", "never"])
+            code = engine.main(["--simulate", "sata-hdd", "--interactive", "--self-test", "short", "--color", "never"])
         return code, prompts, output.getvalue()
 
     @staticmethod
@@ -148,9 +150,9 @@ class WizardTests(unittest.TestCase):
     def test_device_then_one_identity_review_then_consequential_choices(self):
         code, prompts, output = self.run_wizard(self.approve)
         self.assertEqual(code, 0, output)
-        expected = ("Device (", "Does this model and serial match your drive", "Brand/OEM on the physical label")
+        expected = ("Log level", "Device", "Does this model and serial match your drive", "Brand/OEM on the physical label")
         self.assertLessEqual(len(prompts), 6, prompts)
-        for prompt, prefix in zip(prompts[:3], expected):
+        for prompt, prefix in zip(prompts[:4], expected):
             self.assertTrue(prompt.startswith(prefix), (prefix, prompts))
             self.assertIn("[", prompt)
         self.assertEqual(sum(prompt.startswith("Are all these work-order") for prompt in prompts), 1, prompts)
@@ -169,40 +171,43 @@ class WizardTests(unittest.TestCase):
                     p.startswith("Does this model and serial match your drive") for p in seen) == 1:
                 checkpoints.append("rejected")
                 return "no"
+            if prompt.startswith("Device") and checkpoints:
+                return "1"  # Fresh selection; a rejected target is not an Enter default.
             return self.approve(prompt, seen)
-        original_execute = dc.execute
+        original_execute = execution_flow.execute
         executions = []
         def checked_execute(device, config, runner, probe, ui=None):
             executions.append((config.audited, config.expect_serial, device.serial))
             self.assertEqual(checkpoints, ["rejected"])
             return original_execute(device, config, runner, probe, ui)
-        with mock.patch.object(dc, "execute", side_effect=checked_execute):
+        with mock.patch.object(execution_flow, "execute", side_effect=checked_execute):
             code, prompts, output = self.run_wizard(response)
         self.assertEqual(code, 0, output)
-        self.assertEqual(sum(p.startswith("Device (") for p in prompts), 2)
+        self.assertEqual(sum(p.startswith("Device") for p in prompts), 2)
         self.assertEqual(sum(p.startswith("Does this model and serial match your drive") for p in prompts), 2)
         self.assertEqual(executions, [(True, "SIM-SATA-HDD", "SIM-SATA-HDD")])
-        self.assertIn("Back to device selection", output)
+        self.assertIn("Closing the reviewed target epoch", output)
 
-    def test_back_at_final_approval_reaudits_before_one_execution(self):
+    def test_back_at_root_review_stays_before_one_execution(self):
         def response(prompt, seen):
             if prompt.startswith("Start this procedure") and sum(p.startswith("Start this procedure") for p in seen) == 1:
                 return "back"
             return self.approve(prompt, seen)
-        original_execute = dc.execute
-        with mock.patch.object(dc, "execute", wraps=original_execute) as execute:
+        original_execute = execution_flow.execute
+        with mock.patch.object(execution_flow, "execute", wraps=original_execute) as execute:
             code, prompts, output = self.run_wizard(response)
         self.assertEqual(code, 0, output)
-        self.assertEqual(sum(p.startswith("Device (") for p in prompts), 2)
-        self.assertEqual(sum(p.startswith("Does this model and serial match your drive") for p in prompts), 2)
+        self.assertEqual(sum(p.startswith("Device") for p in prompts), 1)
+        self.assertEqual(sum(p.startswith("Does this model and serial match your drive") for p in prompts), 1)
+        self.assertEqual(sum(p.startswith("Start this procedure") for p in prompts), 2)
         self.assertEqual(execute.call_count, 1)
 
     def test_declined_default_confirmation_does_not_execute(self):
-        with mock.patch.object(dc, "execute", side_effect=AssertionError("Decline executed a workflow")):
+        with mock.patch.object(execution_flow, "execute", side_effect=AssertionError("Decline executed a workflow")):
             code, prompts, output = self.run_wizard(lambda prompt, seen: "yes" if prompt.startswith(("Does this model", "Are all these work-order", "Quit this run")) else "")
         self.assertEqual(code, 130)
-        self.assertTrue(prompts[-2].startswith("Start this procedure [Yes / No (Enter)]"), prompts)
-        self.assertTrue(prompts[-1].startswith("Quit this run? [Yes / No (Enter)]"), prompts)
+        self.assertTrue(prompts[-2].startswith("Start this procedure [No]"), prompts)
+        self.assertTrue(prompts[-1].startswith("Quit this run? [No]"), prompts)
         self.assertNotIn("CMD [SYNTHETIC] dd", output)
         self.assertIn("Not started — you chose to quit", output)
 
@@ -210,13 +215,13 @@ class WizardTests(unittest.TestCase):
         def response(prompt, seen):
             if prompt.startswith("Does this model and serial match your drive"):
                 return "no"
-            if prompt.startswith("Device (") and sum(p.startswith("Device (") for p in seen) > 1:
+            if prompt.startswith("Device") and sum(p.startswith("Device") for p in seen) > 1:
                 raise EOFError()
             return ""
-        with mock.patch.object(dc, "execute", side_effect=AssertionError("Rejected target executed")):
+        with mock.patch.object(execution_flow, "execute", side_effect=AssertionError("Rejected target executed")):
             code, prompts, output = self.run_wizard(response)
         self.assertEqual(code, 130)
-        self.assertEqual(sum(p.startswith("Device (") for p in prompts), 2)
+        self.assertEqual(sum(p.startswith("Device") for p in prompts), 2)
         self.assertNotIn("CMD [SYNTHETIC] dd", output)
         self.assertIn("\nResult\n", output)
 

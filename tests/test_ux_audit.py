@@ -7,17 +7,28 @@ from pathlib import Path
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+from disktest_core import command_runner
+from disktest_core import constants
+from disktest_core import disk_health
+from disktest_core import engine
+from disktest_core import execution_flow
+from disktest_core import linux_discovery
+from disktest_core import models
+from disktest_core import operator_review
+from disktest_core import plan_model
+from disktest_core import simulation
+from disktest_core import terminal_ui
 
 
-class ChoiceUI(dc.UI):
+
+class ChoiceUI(terminal_ui.UI):
     """Review facts without accepting a hidden workflow or scope chooser."""
     def __init__(self, brand='Dell'):
         super().__init__('never', io.StringIO())
         self.option_sets = []
         self.brand = brand
 
-    def question(self, label, default='', choices=None, hint='', validator=None, help_text='', show_choices=True, quit_on_no=False):
+    def question(self, label, default='', choices=None, hint='', validator=None, help_text='', show_choices=True, quit_on_no=False, **kwargs):
         options = tuple(choices or ())
         self.option_sets.append(options)
         if options == ('yes', 'no'):
@@ -31,89 +42,89 @@ class ChoiceUI(dc.UI):
 
 class WizardIntentAudit(unittest.TestCase):
     def device(self, scenario='sata-ssd'):
-        return dc.SimRunner(scenario, dc.UI('never', io.StringIO())).device
+        return simulation.SimRunner(scenario, terminal_ui.UI('never', io.StringIO())).device
 
     def test_audit_automatically_derives_workload_without_a_scope_or_work_choice(self):
         for scenario, expected in (('sata-hdd', 'hdd'), ('sata-ssd', 'ssd'), ('hpe-hdd', 'hdd')):
             with self.subTest(scenario=scenario):
-                config = dc.Config()
+                config = models.Config()
                 device = self.device(scenario)
                 ui = ChoiceUI()
                 probe = mock.Mock()
                 probe.discover.side_effect = AssertionError('Fact review must not rediscover the drive')
-                dc.audit_settings(config, device, probe, ui)
-                self.assertEqual(dc.derive_policy(device, config).profile, expected)
+                operator_review.audit_settings(config, device, probe, ui)
+                self.assertEqual(plan_model.derive_policy(device, config).profile, expected)
                 self.assertNotIn(('workshop', 'read', 'info'), ui.option_sets)
                 self.assertNotIn(('technical', 'company'), ui.option_sets)
                 self.assertFalse(config.allow_destructive)
 
     def test_new_measured_media_replaces_previous_automatic_sequence(self):
-        config = dc.Config()
+        config = models.Config()
         ui = ChoiceUI()
         for scenario, expected in (('sata-ssd', 'ssd'), ('sata-hdd', 'hdd')):
             device = self.device(scenario)
-            dc.audit_settings(config, device, mock.Mock(), ui)
-            self.assertEqual(dc.derive_policy(device, config).profile, expected)
+            operator_review.audit_settings(config, device, mock.Mock(), ui)
+            self.assertEqual(plan_model.derive_policy(device, config).profile, expected)
             self.assertFalse(config.allow_destructive)
 
     def test_repeated_audit_invalidates_approval_only_when_the_bound_drive_changes(self):
         for change_identity in (False, True):
             with self.subTest(change_identity=change_identity):
-                config = dc.Config(brand='Dell')
+                config = models.Config(brand='Dell')
                 device = self.device('sata-ssd')
                 ui = ChoiceUI(brand='Dell')
-                dc.audit_settings(config, device, mock.Mock(), ui)
+                operator_review.audit_settings(config, device, mock.Mock(), ui)
                 config.job_check = 'yes'
                 config.allow_destructive = True
                 reviewed = copy.deepcopy(device)
                 if change_identity:
                     reviewed.serial += '-DIFFERENT-DRIVE'
                     reviewed.wwn += '2'
-                dc.audit_settings(config, reviewed, mock.Mock(), ui)
+                operator_review.audit_settings(config, reviewed, mock.Mock(), ui)
                 self.assertEqual(config.job_check, 'unknown' if change_identity else 'yes')
                 self.assertEqual(config.allow_destructive, not change_identity)
                 self.assertEqual(config.expect_serial, reviewed.serial)
                 self.assertTrue(config.audited)
 
     def test_oem_declaration_does_not_overwrite_or_reprobe_reported_identity(self):
-        config = dc.Config()
+        config = models.Config()
         device = self.device('nvme-ssd')
         device.vendor = ''
         before = device.identity()
         ui = ChoiceUI(brand='Dell')
         probe = mock.Mock()
         probe.discover.side_effect = AssertionError('No duplicate probe for label brand')
-        dc.audit_settings(config, device, probe, ui)
+        operator_review.audit_settings(config, device, probe, ui)
         self.assertEqual(device.vendor, '')
         self.assertEqual(device.identity(), before)
         self.assertEqual(config.brand, 'Dell')
         self.assertEqual(config.expect_vendor, '')
-        self.assertNotIn('emc', dc.brand_flags(device, config.brand))
+        self.assertNotIn('emc', disk_health.brand_flags(device, config.brand))
         self.assertFalse(config.allow_destructive)
         probe.discover.assert_not_called()
 
     def test_identity_review_is_not_itself_job_or_destructive_authorization(self):
-        config = dc.Config()
+        config = models.Config()
         device = self.device()
-        dc.audit_settings(config, device, mock.Mock(), ChoiceUI())
+        operator_review.audit_settings(config, device, mock.Mock(), ChoiceUI())
         self.assertTrue(config.audited)
-        self.assertEqual(dc.derive_policy(device, config).profile, 'ssd')
+        self.assertEqual(plan_model.derive_policy(device, config).profile, 'ssd')
         self.assertEqual(config.job_check, 'unknown')
         self.assertFalse(config.allow_destructive)
 
-    def test_back_to_other_media_automatically_rebuilds_plan_without_old_profile_loop(self):
+    def test_change_drive_to_other_media_rebuilds_plan_without_old_profile_loop(self):
         devices = [self.device('sata-ssd'), self.device('sata-hdd')]
         plans = []
         jobs = []
         approval_count = []
         captured = io.StringIO()
-        original_plan = dc.print_plan
+        original_plan = operator_review.print_plan
 
         def capture_plan(device, config, policy, *args, **kwargs):
             plans.append(policy.profile)
             return original_plan(device, config, policy, *args, **kwargs)
 
-        def question(instance, label, default='', choices=None, hint='', validator=None, help_text='', show_choices=True, quit_on_no=False):
+        def question(instance, label, default='', choices=None, hint='', validator=None, help_text='', show_choices=True, quit_on_no=False, **kwargs):
             options = tuple(choices or ())
             if label.startswith('Are all these work-order'):
                 jobs.append(default)
@@ -125,7 +136,7 @@ class WizardIntentAudit(unittest.TestCase):
             if 'commands' in options and 'settings' in options:
                 approval_count.append(True)
                 if len(approval_count) == 1:
-                    raise dc.Back()
+                    return 'change'
                 return 'no'
             if options == ('retry', 'stop'):
                 return 'stop'
@@ -135,11 +146,11 @@ class WizardIntentAudit(unittest.TestCase):
             raise AssertionError('Unexpected decision options: ' + repr(options))
 
         with contextlib.redirect_stdout(captured), \
-             mock.patch.object(dc.UI, 'question', question), \
-             mock.patch.object(dc.SimProbe, 'discover', side_effect=[copy.deepcopy(item) for item in devices]), \
-             mock.patch.object(dc, 'print_plan', side_effect=capture_plan), \
-             mock.patch.object(dc, 'execute', side_effect=AssertionError('Declined plans cannot execute')):
-            result = dc.main(['--simulate', 'sata-ssd', '--interactive', '--no-log', '--color', 'never'])
+             mock.patch.object(terminal_ui.UI, 'question', question), \
+             mock.patch.object(simulation.SimProbe, 'discover', side_effect=[copy.deepcopy(item) for item in devices]), \
+             mock.patch.object(operator_review, 'print_plan', side_effect=capture_plan), \
+             mock.patch.object(execution_flow, 'execute', side_effect=AssertionError('Declined plans cannot execute')):
+            result = engine.main(['--simulate', 'sata-ssd', '--interactive', '--no-log', '--color', 'never'])
         self.assertEqual(result, 130, captured.getvalue())
         self.assertEqual(plans[0], 'ssd', captured.getvalue())
         self.assertEqual(plans[-1], 'hdd', captured.getvalue())
@@ -147,13 +158,13 @@ class WizardIntentAudit(unittest.TestCase):
         self.assertEqual(len(approval_count), 2, captured.getvalue())
 
     def test_unrecognized_prose_cannot_become_yes(self):
-        ui = dc.UI('never', io.StringIO())
+        ui = terminal_ui.UI('never', io.StringIO())
         with mock.patch('builtins.input', side_effect=['yeah do whatever', 'read or ssd?', 'no']):
             answer = ui.question('Approval', 'no', ('yes', 'no', 'commands', 'settings', 'back'))
         self.assertEqual(answer, 'no')
 
     def test_command_help_request_is_non_authorizing(self):
-        ui = dc.UI('never', io.StringIO())
+        ui = terminal_ui.UI('never', io.StringIO())
         with mock.patch('builtins.input', return_value='what commands and arguments will run?'):
             answer = ui.question('Approval', 'no', ('yes', 'no', 'commands', 'settings', 'back'))
         self.assertEqual(answer, 'commands')
@@ -162,25 +173,25 @@ class WizardIntentAudit(unittest.TestCase):
 class QuietFailureEvidenceAudit(unittest.TestCase):
     def test_native_stderr_survives_a_quiet_smart_failure_in_blocked_summary(self):
         output = io.StringIO()
-        ui = dc.UI('never', output)
+        ui = terminal_ui.UI('never', output)
 
-        class FailedQuery(dc.Runner):
+        class FailedQuery(command_runner.Runner):
             def available(self, name):
                 return True
             def run(self, argv, **kwargs):
-                result = dc.CommandResult(argv, 2, '', 'SYNTHETIC native error: Permission denied reading device admin command\n')
+                result = models.CommandResult(argv, 2, '', 'SYNTHETIC native error: Permission denied reading device admin command\n')
                 self.history.append(list(argv))
                 self.ui.say('$ ' + ' '.join(argv))
                 self.report_suppressed_error(result, False)
                 return result
 
         runner = FailedQuery(ui)
-        probe = dc.Probe(runner, ui)
-        device = dc.simulated_device('sata-hdd')
+        probe = linux_discovery.Probe(runner, ui)
+        device = simulation.simulated_device('sata-hdd')
         probe._enrich(device, verbose=True)
-        config = dc.Config(profile='read')
-        policy = dc.derive_policy(device, config)
-        dc.show_blocked(device, config, policy, ui, probe)
+        config = models.Config(profile='read')
+        policy = plan_model.derive_policy(device, config)
+        operator_review.show_blocked(device, config, policy, ui, probe)
         self.assertEqual(policy.profile, 'inventory')
         self.assertIn('Permission denied', output.getvalue())
         self.assertIn('smartctl', output.getvalue())
@@ -195,11 +206,11 @@ class FrozenWorkloadAudit(unittest.TestCase):
             raise AssertionError('Compatibility oracle must retain the independently reviewed frozen source provenance')
 
     def run_synthetic(self, scenario, settings):
-        ui = dc.UI('never', io.StringIO())
-        runner = dc.SimRunner(scenario, ui)
-        probe = dc.SimProbe(runner, ui)
-        config = dc.Config(job_check='yes', **settings)
-        result = dc.execute(runner.device, config, runner, probe, ui)
+        ui = terminal_ui.UI('never', io.StringIO())
+        runner = simulation.SimRunner(scenario, ui)
+        probe = simulation.SimProbe(runner, ui)
+        config = models.Config(job_check='yes', **settings)
+        result = execution_flow.execute(runner.device, config, runner, probe, ui)
         return result, runner.history
 
     def test_frozen_workloads_change_only_for_reviewed_contract_deltas(self):
@@ -219,11 +230,13 @@ class FrozenWorkloadAudit(unittest.TestCase):
                 # Keep the independently frozen 0.2 source oracle. 0.7 reviewed
                 # changes: no redundant scratch read, no default HDD compare,
                 # direct zero writes, persistence after verified sample jobs,
-                # and explicit discard range. Discovery-query frequency is no
+                # and explicit discard range. The 0.9 reviewed fio process
+                # contract adds exactly one thread=1 after numjobs=1; original
+                # oracle bytes remain unchanged. Discovery-query frequency is no
                 # longer a workload contract; all payload/metadata/barrier argv
                 # remain exact after only the transformations declared below.
-                device = dc.simulated_device(case['scenario'])
-                guard = dc.scsi_sense_command(device)
+                device = simulation.simulated_device(case['scenario'])
+                guard = disk_health.scsi_sense_command(device)
                 guards = [argv for argv in after_commands if argv == guard]
                 def workload(argv):
                     return (argv[0] in ('dd', 'fio', 'parted', 'wipefs', 'blockdev', 'sg_sync',
@@ -242,6 +255,11 @@ class FrozenWorkloadAudit(unittest.TestCase):
                         continue
                     if argv[0] == 'fio' and '--verify_pattern=0x00' in argv:
                         continue
+                    if argv[0] == 'fio' and argv[1:] != ['--version']:
+                        self.assertIn('--numjobs=1', argv)
+                        self.assertFalse(any(arg.startswith('--thread') for arg in argv),
+                                         'Frozen source must not acquire a later process setting')
+                        argv.insert(argv.index('--numjobs=1') + 1, '--thread=1')
                     if argv[0] == 'dd' and 'if=/dev/zero' in argv:
                         argv.append('oflag=direct')
                     if argv[0] == 'blkdiscard':
@@ -253,7 +271,7 @@ class FrozenWorkloadAudit(unittest.TestCase):
                 self.assertEqual([argv for argv in after_commands if workload(argv)], expected)
                 self.assertEqual(bool(guards), device.protocol == 'scsi')
                 self.assertTrue(after.verdict.startswith('PASS'), after)
-                profile = dc.derive_policy(device, dc.Config(**case['settings'])).profile
+                profile = plan_model.derive_policy(device, models.Config(**case['settings'])).profile
                 # 0.7 counts union coverage, not aggregate bytes transferred.
                 # These frozen fixtures have 1GiB front/tail samples: on their
                 # small disks they overlap; the overlap must not be counted twice.
@@ -261,12 +279,12 @@ class FrozenWorkloadAudit(unittest.TestCase):
                     self.assertEqual(after.full_written_bytes, device.size)
                     self.assertEqual(after.written_bytes, device.size)
                     self.assertEqual(after.full_compared_bytes, 0)
-                    self.assertEqual(after.read_bytes, dc.GIB)
-                    self.assertEqual(after.compared_bytes, dc.GIB)
+                    self.assertEqual(after.read_bytes, constants.GIB)
+                    self.assertEqual(after.compared_bytes, constants.GIB)
                 elif profile == 'ssd' or case['scenario'] == 'hpe-hdd':
                     self.assertEqual(after.read_bytes, device.size)
-                    self.assertEqual(after.written_bytes, device.size - dc.MIB)
-                    self.assertEqual(after.compared_bytes, device.size - dc.MIB)
+                    self.assertEqual(after.written_bytes, device.size - constants.MIB)
+                    self.assertEqual(after.compared_bytes, device.size - constants.MIB)
                 else:
                     self.assertEqual(after.read_bytes, device.size)
                     self.assertEqual(after.written_bytes, 0)

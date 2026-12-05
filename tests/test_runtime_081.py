@@ -10,7 +10,7 @@ class BoundaryPauseInputTests(unittest.TestCase):
         self.addCleanup(session.close)
         session.wait('Firmware activity continues.')
         session.answer('nonsense')
-        session.wait('Choose Yes or No; Enter means No.')
+        session.wait('Choose a displayed action.')
         return session
 
     def test_invalid_boundary_answer_can_be_corrected_to_resume(self):

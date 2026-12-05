@@ -1,0 +1,73 @@
+{
+  "artifact": "/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/supervision-classification-results.json",
+  "assertions_passed": true,
+  "cases": [
+    {
+      "case": "owned-control",
+      "observer_calls": 4,
+      "error": null,
+      "completion_records": 1,
+      "command_seconds": 0.44684902299923124
+    },
+    {
+      "case": "foreign-opener",
+      "observer_calls": 1,
+      "error": {
+        "type": "CheckError",
+        "text": "Command supervision failed: Another process opened the target during the operation: PID 11",
+        "cause_type": "CheckError",
+        "cause_text": "Another process opened the target during the operation: PID 11"
+      },
+      "completion_records": 0,
+      "command_seconds": 0.0
+    },
+    {
+      "case": "mount-conflict",
+      "observer_calls": 1,
+      "error": {
+        "type": "CheckError",
+        "text": "Command supervision failed: Target or child was mounted during the operation",
+        "cause_type": "CheckError",
+        "cause_text": "Target or child was mounted during the operation"
+      },
+      "completion_records": 0,
+      "command_seconds": 0.0
+    },
+    {
+      "case": "identity-change",
+      "observer_calls": 1,
+      "error": {
+        "type": "CheckError",
+        "text": "Command supervision failed: Device disappeared or instance changed during the operation",
+        "cause_type": "CheckError",
+        "cause_text": "Device disappeared or instance changed during the operation"
+      },
+      "completion_records": 0,
+      "command_seconds": 0.0
+    },
+    {
+      "case": "observer-permission-denied",
+      "observer_calls": 1,
+      "error": {
+        "type": "CheckError",
+        "text": "Command supervision failed: Cannot establish current consumer ownership: injected namespace unreadable",
+        "cause_type": "CheckError",
+        "cause_text": "Cannot establish current consumer ownership: injected namespace unreadable"
+      },
+      "completion_records": 0,
+      "command_seconds": 0.0
+    },
+    {
+      "case": "internal-callback-error",
+      "observer_calls": 1,
+      "error": {
+        "type": "CheckError",
+        "text": "Command supervision failed: injected software callback error",
+        "cause_type": "RuntimeError",
+        "cause_text": "injected software callback error"
+      },
+      "completion_records": 0,
+      "command_seconds": 0.0
+    }
+  ]
+}

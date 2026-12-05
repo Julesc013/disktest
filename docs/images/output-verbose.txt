@@ -1,0 +1,284 @@
+
+DISKTEST 0.9.0-rc.4 | SIMULATION - no real device access
+--------------------------------------------------------
+2026-12-05 13:43:41 UTC
+Runtime: Python 3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0] | platform
+linux | effective uid 1001
+Display: verbose. Progress: auto. File logging is selected separately.
+Target session: 9959b5d5ef5de295c91493790f71058d | no qualification work
+approved
+SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
+Activity files can include device serials and local paths. Concise/normal retain
+summaries; verbose/debug retain complete application events. Nothing is
+uploaded.
+None | Concise | Normal | Verbose | Debug
+Log level [None]: none
+
+Activity logging: none; no automatic recovery companion. Save the terminal
+buffer if needed.
+
+Select the physical drive
+-------------------------
+This compact list is a snapshot. Match the physical label; the selected drive is
+checked again before approval.
+   1  /dev/sdz | 2 GiB             SIMULATED WORKSHOP HDD | sata
+      ID: SIM-SATA-HDD | SYNTHETIC; no physical device access
+Path or row number | filter TEXT | list | refresh | Help [?] | Quit [q]
+Device [/dev/sdz]: 1
+
+[13:43:41] Checking identity, sector format, health and whether the drive is in
+           use...
+[eca414a8 #18] target.context {"binding": "unverified-reference", "controller": "", "diskseq": "", "epoch": "515a6af7068adedd5d1532e4", "holders": [], "identity": [], "logical": 0, "major_minor": "", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 0, "protocol": "", "readonly": false, "sg": "", "size": 0, "sys_path": ""}
+[eca414a8 #19] target.context {"binding": "observed-device", "controller": "", "diskseq": "7701", "epoch": "49a502e773c36bbb557d2a57", "holders": [], "identity": ["SIM-SATA-HDD", "SIMULATED WORKSHOP HDD", "sim-wwn-sata-hdd", 2147484160, 512, 4096, "8:240", "7701", "", 0, null, null, [], []], "logical": 512, "major_minor": "8:240", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 4096, "protocol": "ata", "readonly": false, "sg": "/dev/sg77", "size": 2147484160, "sys_path": "/sys/devices/SYNTHETIC/0000:00:07.0/sdz"}
+[eca414a8 #20] command.start {"argv": ["smartctl", "--json=o", "-x", "/dev/sdz"], "executable": "", "input": null, "input_encoding": "base64", "simulated": true}
+[13:43:41] STEP CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+[13:43:41] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[eca414a8 #23] observation.terminal {"actor_state": "terminated", "argv": ["smartctl", "--json=o", "-x", "/dev/sdz"], "capture_truncated": false, "captured_end_utc": "2026-12-05T13:43:41.458903+00:00", "captured_start_utc": "2026-12-05T13:43:41.457184+00:00", "causes": [], "cleanup_causes": [], "command_id": "C8c7568264dcacfb2-000001", "complete": true, "elapsed_seconds": 0.001, "id": "C8c7568264dcacfb2-000001", "kind": "synthetic", "paused_seconds": 0.0, "process_model": "", "provenance": {"command_id": "C8c7568264dcacfb2-000001", "executable_identity": [], "finished_monotonic": 136.384683575, "finished_utc": "2026-12-05T13:43:41.458903+00:00", "reported_version": "", "requested_argv": ["smartctl", "--json=o", "-x", "/dev/sdz"], "resolved_executable": "", "simulated": true, "started_monotonic": 136.382964972, "started_utc": "2026-12-05T13:43:41.457184+00:00", "target_context": {"binding": "observed-device", "controller": "", "diskseq": "7701", "epoch": "49a502e773c36bbb557d2a57", "holders": [], "identity": ["SIM-SATA-HDD", "SIMULATED WORKSHOP HDD", "sim-wwn-sata-hdd", 2147484160, 512, 4096, "8:240", "7701", "", 0, null, null, [], []], "logical": 512, "major_minor": "8:240", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 4096, "protocol": "ata", "readonly": false, "sg": "/dev/sg77", "size": 2147484160, "sys_path": "/sys/devices/SYNTHETIC/0000:00:07.0/sdz"}, "version_state": "synthetic"}, "raw_reference": {"log_path": "", "retention": "bounded-result-only", "sha256": "c29dee9d94813bbd9c78feb9c9089e5f4e9196e053aa8433fed609b283894efa"}, "status": 0, "stop_details": {}, "stop_kind": "", "target_context": {"binding": "observed-device", "controller": "", "diskseq": "7701", "epoch": "49a502e773c36bbb557d2a57", "holders": [], "identity": ["SIM-SATA-HDD", "SIMULATED WORKSHOP HDD", "sim-wwn-sata-hdd", 2147484160, 512, 4096, "8:240", "7701", "", 0, null, null, [], []], "logical": 512, "major_minor": "8:240", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 4096, "protocol": "ata", "readonly": false, "sg": "/dev/sg77", "size": 2147484160, "sys_path": "/sys/devices/SYNTHETIC/0000:00:07.0/sdz"}}
+[eca414a8 #24] command.output stdout offset=0 bytes=2428 utf8-lines final-newline=yes
+  | {
+  |   "smartctl": {
+  |     "output": [
+  |       "smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]",
+  |       "=== START OF INFORMATION SECTION ===",
+  |       "Device Model: SIMULATED WORKSHOP HDD",
+  |       "Serial Number: SIM-SATA-HDD",
+  |       "Firmware Version: SIM1",
+  |       "User Capacity: 2,147,484,160 bytes",
+  |       "Sector Sizes: 512 bytes logical, 4096 bytes physical",
+  |       "Rotation Rate: 7200 rpm",
+  |       "SMART overall-health self-assessment test result: PASSED",
+  |       "ID# ATTRIBUTE_NAME          RAW_VALUE",
+  |       "  5 Reallocated_Sector_Ct   0",
+  |       "187 Reported_Uncorrect      0",
+  |       "197 Current_Pending_Sector  0",
+  |       "198 Offline_Uncorrectable   0",
+  |       "199 UDMA_CRC_Error_Count    0",
+  |       "Self-test idle; newest completed result sequence 10"
+  |     ],
+  |     "exit_status": 0
+  |   },
+  |   "device": {
+  |     "protocol": "ATA"
+  |   },
+  |   "model_name": "SIMULATED WORKSHOP HDD",
+  |   "serial_number": "SIM-SATA-HDD",
+  |   "firmware_version": "SIM1",
+  |   "smart_status": {
+  |     "passed": true
+  |   },
+  |   "user_capacity": {
+  |     "bytes": 2147484160
+  |   },
+  |   "logical_block_size": 512,
+  |   "physical_block_size": 4096,
+  |   "rotation_rate": 7200,
+  |   "temperature": {
+  |     "current": 32
+  |   },
+  |   "ata_smart_attributes": {
+  |     "table": [
+  |       {
+  |         "id": 5,
+  |         "name": "Reallocated_Sector_Ct",
+  |         "raw": {
+  |           "value": 0
+  |         }
+  |       },
+  |       {
+  |         "id": 187,
+  |         "name": "Reported_Uncorrect",
+  |         "raw": {
+  |           "value": 0
+  |         }
+  |       },
+  |       {
+  |         "id": 197,
+  |         "name": "Current_Pending_Sector",
+  |         "raw": {
+  |           "value": 0
+  |         }
+  |       },
+  |       {
+  |         "id": 198,
+  |         "name": "Offline_Uncorrectable",
+  |         "raw": {
+  |           "value": 0
+  |         }
+  |       },
+  |       {
+  |         "id": 199,
+  |         "name": "UDMA_CRC_Error_Count",
+  |         "raw": {
+  |           "value": 0
+  |         }
+  |       }
+  |     ]
+  |   },
+  |   "ata_smart_data": {
+  |     "capabilities": {
+  |       "self_tests_supported": true
+  |     },
+  |     "self_test": {
+  |       "status": {
+  |         "value": 0,
+  |         "remaining_percent": 0
+  |       }
+  |     }
+  |   },
+  |   "ata_smart_self_test_log": {
+  |     "standard": {
+  |       "table": [
+  |         {
+  |           "num": 1,
+  |           "type": {
+  |             "value": 1,
+  |             "string": "Short offline"
+  |           },
+  |           "status": {
+  |             "value": 0,
+  |             "string": "Completed without error"
+  |           },
+  |           "lifetime_hours": 1010,
+  |           "remaining_percent": 0
+  |         }
+  |       ]
+  |     }
+  |   }
+  | }
+[eca414a8 #25] command.stream_close {"bytes": 2428, "observed_eof": true, "sha256": "b7ee43ae2ad8dd333555ff8c76c4e0bee04a2fa581e9516567e7bd0bf8138a5e", "stream": "stdout"}
+[eca414a8 #26] command.stream_close {"bytes": 0, "observed_eof": true, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "stream": "stderr"}
+[eca414a8 #27] command.terminal {"actor_state": "terminated", "capture_truncated": false, "cleanup_causes": [], "elapsed_seconds": 0.001, "interrupted": false, "status": 0, "stop_kind": "", "timed_out": false}
+[13:43:41] SYNTHETIC topology: /dev/sdz, diskseq=7701, children=0, no
+mounts/holders/process users
+[eca414a8 #29] target.context {"binding": "observed-device", "controller": "", "diskseq": "7701", "epoch": "49a502e773c36bbb557d2a57", "holders": [], "identity": ["SIM-SATA-HDD", "SIMULATED WORKSHOP HDD", "sim-wwn-sata-hdd", 2147484160, 512, 4096, "8:240", "7701", "", 0, null, null, [], []], "logical": 512, "major_minor": "8:240", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 4096, "protocol": "ata", "readonly": false, "sg": "/dev/sg77", "size": 2147484160, "sys_path": "/sys/devices/SYNTHETIC/0000:00:07.0/sdz"}
+
+Selected drive
+--------------
+  Device:    /dev/sdz
+  Model:     SIMULATED WORKSHOP HDD
+  Serial:    SIM-SATA-HDD
+  Type:      HDD / ATA / SATA | 7200 rpm
+  Capacity:  2 GiB (2,147,484,160 bytes)
+  Sectors:   512 logical / 4096 physical bytes
+  Firmware:  SIM1
+  In use:    No active use observed; rechecked before work
+  Layout:    No recognized signatures; this does not establish an empty or
+             erased disk
+Target usage/layout: {"layout": {"partitions": [], "probe_complete": true,
+"signatures": [], "state": "unrecognized"}, "usage": {"complete_observation":
+true, "evidence": [], "roles": [], "state": "inactive"}}
+  Self-tests: supported
+  Health:    device reports passed
+  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
+  uncorrectable: 0 | Interface CRC errors: 0
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+Check model and serial against the physical drive.
+Yes [y] | No [n]
+Does this model and serial match your drive [No]: yes
+
+Use the carrier/label brand; Enter keeps the detected value.
+Brand/OEM on the physical label [SIMVENDOR]: 
+
+[eca414a8 #50] command.start {"argv": ["fio", "--version"], "executable": "", "input": null, "input_encoding": "base64", "simulated": true}
+[13:43:41] STEP CMD [SYNTHETIC] fio --version
+[13:43:41] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[eca414a8 #53] observation.terminal {"actor_state": "terminated", "argv": ["fio", "--version"], "capture_truncated": false, "captured_end_utc": "2026-12-05T13:43:41.471698+00:00", "captured_start_utc": "2026-12-05T13:43:41.471472+00:00", "causes": [], "cleanup_causes": [], "command_id": "C8c7568264dcacfb2-000002", "complete": true, "elapsed_seconds": 0.001, "id": "C8c7568264dcacfb2-000002", "kind": "synthetic", "paused_seconds": 0.0, "process_model": "", "provenance": {"command_id": "C8c7568264dcacfb2-000002", "executable_identity": [], "finished_monotonic": 136.397476845, "finished_utc": "2026-12-05T13:43:41.471698+00:00", "reported_version": "fio-3.38", "requested_argv": ["fio", "--version"], "resolved_executable": "", "simulated": true, "started_monotonic": 136.397255326, "started_utc": "2026-12-05T13:43:41.471472+00:00", "target_context": {"binding": "observed-device", "controller": "", "diskseq": "7701", "epoch": "49a502e773c36bbb557d2a57", "holders": [], "identity": ["SIM-SATA-HDD", "SIMULATED WORKSHOP HDD", "sim-wwn-sata-hdd", 2147484160, 512, 4096, "8:240", "7701", "", 0, null, null, [], []], "logical": 512, "major_minor": "8:240", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 4096, "protocol": "ata", "readonly": false, "sg": "/dev/sg77", "size": 2147484160, "sys_path": "/sys/devices/SYNTHETIC/0000:00:07.0/sdz"}, "version_state": "synthetic"}, "raw_reference": {"log_path": "", "retention": "bounded-result-only", "sha256": "8a064c7be76781f6463d1ddcab46a37d2fd5dd4c8e15dcccb68deeafb782f6fc"}, "status": 0, "stop_details": {}, "stop_kind": "", "target_context": {"binding": "observed-device", "controller": "", "diskseq": "7701", "epoch": "49a502e773c36bbb557d2a57", "holders": [], "identity": ["SIM-SATA-HDD", "SIMULATED WORKSHOP HDD", "sim-wwn-sata-hdd", 2147484160, 512, 4096, "8:240", "7701", "", 0, null, null, [], []], "logical": 512, "major_minor": "8:240", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 4096, "protocol": "ata", "readonly": false, "sg": "/dev/sg77", "size": 2147484160, "sys_path": "/sys/devices/SYNTHETIC/0000:00:07.0/sdz"}}
+[eca414a8 #54] command.output stdout offset=0 bytes=9 utf8-lines final-newline=yes
+  | fio-3.38
+[eca414a8 #55] command.stream_close {"bytes": 9, "observed_eof": true, "sha256": "9545518e3a264b06c34d87f96a31944f94030a8f44cef52754c87ce115fcd97a", "stream": "stdout"}
+[eca414a8 #56] command.stream_close {"bytes": 0, "observed_eof": true, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "stream": "stderr"}
+[eca414a8 #57] command.excerpt {"decoded_characters": 9, "stream": "stdout", "truncated": false}
+[eca414a8 #58] command.terminal {"actor_state": "terminated", "capture_truncated": false, "cleanup_causes": [], "elapsed_seconds": 0.001, "interrupted": false, "status": 0, "stop_kind": "", "timed_out": false}
+
+Procedure for this drive
+------------------------
+  Procedure: HDD procedure - one full zero write with persistence
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD
+Erases existing partitions and data on this drive.
+  Preserve:  Sector format, PI and security/encryption configuration
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+3. * Required: Temporary GPT and scratch partition
+4. * Required: Front sample write and comparison
+5. * Required: Temporary ext4 creation and read-only check
+6. * Required: Required temporary metadata cleanup
+7. * Required: One full zero write with persistence
+8. Conditional: Extended self-test if no full host pass completes
+    Only if no complete host pass was recorded; missing host checks remain
+    required.
+9. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
+  Coverage:  Full zero write: 2 GiB (2,147,484,160 bytes); full readback off
+Written bytes count after persistence; a write is not read verification.
+  Finish:    No recognized partition/filesystem signatures
+  Temperature: off; reported values are still recorded
+
+Work-order check
+----------------
+  Order:     QO specifications and additional instructions reviewed.
+  Part:      Drive/carrier and compatibility match the order.
+  System:    This bench is allowed; SAN parts use their specified system.
+  Coverage:  All QO tests included; unavailable/skipped checks remain
+             outstanding.
+Yes [y] | No [n]
+Are all these work-order checks complete [No]: yes
+
+Work order confirmed for this procedure.
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
+Erases existing partitions and data on this drive.
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q]
+Start this procedure [No]: options
+
+
+Options
+------------
+   1  Test coverage                tests, ranges and required work
+   2  Run behaviour                pauses, timing and investigation
+   3  Display and recording        screen, input and optional evidence file
+   a  Advanced                     individual steps and parameters
+   0  Back to Review
+Option group [Back]: 1
+
+
+Options > Test coverage
+-----------------------
+   1  Self-tests                   short selected, long conditional
+   2  Verified sample size         1 GiB maximum per sample
+   3  Temporary partition          1 GiB maximum
+   4  Full reads / comparison      read off; compare off
+   5  Individual steps             selections and parameters
+   0  Back to Options
+Setting [Back]: 0
+
+
+Options
+------------
+   1  Test coverage                tests, ranges and required work
+   2  Run behaviour                pauses, timing and investigation
+   3  Display and recording        screen, input and optional evidence file
+   a  Advanced                     individual steps and parameters
+   0  Back to Review
+Option group [Back]: 0
+
+Plan unchanged. Type plan to display it again.
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
+Erases existing partitions and data on this drive.
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q]
+Start this procedure [No]: no
+
+No returns to the pending decision; no work starts.
+Yes [y] | No [n]
+Quit this run? [No]: yes
+
+
+Result
+------------
+Not started — you chose to quit
+  Why:       The proposed work was not approved; no qualification stage
+             executed.
+  Next:      Run DiskTest again when ready. Review the same drive and approve
+             the intended procedure.

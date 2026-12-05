@@ -11,7 +11,13 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from test_foundation import dc
+from journal_fixtures import events, messages, stream_bytes
+from disktest_core import engine
+from disktest_core import execution_flow
+from disktest_core import journal as journal_store
+from disktest_core import process_supervision
+from disktest_core import runtime_errors
+
 
 
 def allowed_directory(fd, status):
@@ -21,9 +27,9 @@ def allowed_directory(fd, status):
 
 class LogFilenameTests(unittest.TestCase):
     def test_identity_filename_is_portable_and_has_expected_suffix(self):
-        value = dc.suggested_log_name("Dell", "INTEL NVMe 2000GB", "MOCK-123")
+        value = journal_store.suggested_log_name("Dell", "INTEL NVMe 2000GB", "MOCK-123")
         self.assertEqual(value, "Dell_INTEL_NVMe_2000GB_MOCK-123.log.txt")
-        bad = dc.suggested_log_name("../HP/HPE\x1b[31m", "a/b\\c\n\0", "../..")
+        bad = journal_store.suggested_log_name("../HP/HPE\x1b[31m", "a/b\\c\n\0", "../..")
         self.assertNotIn("/", bad)
         self.assertNotIn("\\", bad)
         self.assertNotIn("\x1b", bad)
@@ -31,11 +37,11 @@ class LogFilenameTests(unittest.TestCase):
         self.assertTrue(bad.endswith(".log.txt"))
 
     def test_bounded_long_identity_names_retain_distinguishing_hash(self):
-        one = dc.suggested_log_name("B" * 100, "M" * 500, "S" * 500 + "1")
-        two = dc.suggested_log_name("B" * 100, "M" * 500, "S" * 500 + "2")
+        one = journal_store.suggested_log_name("B" * 100, "M" * 500, "S" * 500 + "1")
+        two = journal_store.suggested_log_name("B" * 100, "M" * 500, "S" * 500 + "2")
         self.assertNotEqual(one, two)
         self.assertLessEqual(len(one.encode("utf-8")), 190)
-        self.assertEqual(dc.suggested_log_name("", None, ""),
+        self.assertEqual(journal_store.suggested_log_name("", None, ""),
                          "UNKNOWN-BRAND_UNKNOWN-MODEL_UNKNOWN-SERIAL.log.txt")
 
 
@@ -52,7 +58,7 @@ class EvidenceLogTests(unittest.TestCase):
         for log in self.logs:
             try:
                 log.close()
-            except dc.CheckError:
+            except runtime_errors.CheckError:
                 pass
 
     def logger(self, **kwargs):
@@ -60,7 +66,7 @@ class EvidenceLogTests(unittest.TestCase):
         # The same direct methods run inside the production worker; IPC and
         # cross-process fault semantics have dedicated test_logging_07 coverage.
         kwargs.setdefault("isolated", False)
-        log = dc.EvidenceLog(**kwargs)
+        log = journal_store.EvidenceLog(**kwargs)
         self.logs.append(log)
         return log
 
@@ -75,7 +81,7 @@ class EvidenceLogTests(unittest.TestCase):
         self.assertEqual(log.buffered_bytes, 0)
         self.assertEqual(log.buffered_records, 0)
         self.assertEqual(list(self.root.iterdir()), [])
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             log.open(self.path, allowed_directory)
 
     def test_debug_log_replays_all_initial_categories_in_order(self):
@@ -91,7 +97,7 @@ class EvidenceLogTests(unittest.TestCase):
         self.assertEqual(log.level, "debug")
         positions = [text.index(value) for value in ("first display", "second native", "third JSON", "fourth runtime")]
         self.assertEqual(positions, sorted(positions))
-        self.assertIn("LOG CLOSED", text)
+        self.assertEqual(events(self.path)[-1]["kind"], "journal.close")
         self.assertTrue(log.closed_cleanly)
         self.assertEqual(stat.S_IMODE(self.path.stat().st_mode), 0o600)
 
@@ -102,7 +108,7 @@ class EvidenceLogTests(unittest.TestCase):
         def record_sync(fd):
             calls.append((fd, stat.S_ISDIR(os.fstat(fd).st_mode)))
             return sync(fd)
-        with mock.patch.object(dc.os, "fsync", side_effect=record_sync):
+        with mock.patch.object(os, "fsync", side_effect=record_sync):
             log.open(self.path, allowed_directory)
         self.assertEqual(calls, [(log.fd, False), (log.directory_fd, True)])
         self.assertFalse(log.failed)
@@ -114,11 +120,11 @@ class EvidenceLogTests(unittest.TestCase):
             if stat.S_ISDIR(os.fstat(fd).st_mode):
                 raise OSError(errno.EIO, "synthetic directory synchronization failure")
             return sync(fd)
-        with mock.patch.object(dc, "EvidenceLog", return_value=log), \
-                mock.patch.object(dc.os, "fsync", side_effect=fail_directory), \
-                mock.patch.object(dc, "execute", side_effect=AssertionError("workload cannot start")) as execute, \
+        with mock.patch.object(journal_store, "EvidenceLog", return_value=log), \
+                mock.patch.object(os, "fsync", side_effect=fail_directory), \
+                mock.patch.object(execution_flow, "execute", side_effect=AssertionError("workload cannot start")) as execute, \
                 contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-            code = dc.main(["--simulate", "sata-ssd", "--yes", "--job-checked",
+            code = engine.main(["--simulate", "sata-ssd", "--yes", "--job-checked",
                             "--allow-destructive", "--log", str(self.path), "--color", "never"])
         self.assertEqual(code, 2)
         execute.assert_not_called()
@@ -130,15 +136,15 @@ class EvidenceLogTests(unittest.TestCase):
         self.assertTrue(self.path.exists())
 
     def test_log_verbosity_filters_prelude_and_live_output_independently(self):
-        for level, native, debug in (("readable", False, False), ("normal", True, False),
-                                      ("native", True, False), ("debug", True, True)):
+        for level, native, debug in (("concise", False, False), ("normal", True, False),
+                                      ("verbose", True, True), ("debug", True, True)):
             with self.subTest(level=level):
                 path = self.root / (level + ".txt")
                 log = self.logger(level=level)
-                for category in dc.LOG_CATEGORIES:
+                for category in journal_store.LOG_CATEGORIES:
                     log.write("pre-%s\n" % category, category)
                 log.open(path, allowed_directory)
-                for category in dc.LOG_CATEGORIES:
+                for category in journal_store.LOG_CATEGORIES:
                     log.write("post-%s\n" % category, category)
                 log.close()
                 text = path.read_text()
@@ -155,7 +161,7 @@ class EvidenceLogTests(unittest.TestCase):
         log.open(self.path, allowed_directory)
         log.close()
         data = self.path.read_bytes()
-        self.assertIn("prefix suffix\n\t\\x1b[31m\\x0d\\x00\\u202eΩ\n".encode(), data)
+        self.assertIn("prefix suffix\n\t\\x1b[31m\\x0d\\x00\\u202eΩ\n".encode(), messages(self.path).encode())
         self.assertNotIn(b"\x1b", data)
         self.assertNotIn(b"\r", data)
         self.assertNotIn(b"\0", data)
@@ -171,7 +177,7 @@ class EvidenceLogTests(unittest.TestCase):
                 self.assertEqual(log.buffered_bytes, 0)
                 self.assertEqual(log.buffered_records, 0)
                 log.write("ignored after overflow" * 100)
-                with self.assertRaisesRegex(dc.CheckError, "bounded pre-log buffer"):
+                with self.assertRaisesRegex(runtime_errors.CheckError, "bounded pre-log buffer"):
                     log.open(self.path, allowed_directory)
                 self.assertFalse(self.path.exists())
 
@@ -186,7 +192,7 @@ class EvidenceLogTests(unittest.TestCase):
         os.mkfifo(fifo)
         for path in (original, symlink, directory, fifo):
             with self.subTest(path=path):
-                with self.assertRaises(dc.CheckError):
+                with self.assertRaises(runtime_errors.CheckError):
                     self.logger().open(path, allowed_directory)
         self.assertEqual(original.read_text(), "existing evidence")
         self.assertTrue(symlink.is_symlink())
@@ -196,7 +202,7 @@ class EvidenceLogTests(unittest.TestCase):
         actual.mkdir()
         link = self.root / "parent-link"
         link.symlink_to(actual, target_is_directory=True)
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             self.logger().open(link / "new.txt", allowed_directory)
         self.assertEqual(list(actual.iterdir()), [])
 
@@ -207,7 +213,7 @@ class EvidenceLogTests(unittest.TestCase):
             self.assertFalse(self.path.exists())
             return False
         log = self.logger()
-        with self.assertRaisesRegex(dc.CheckError, "separate"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "separate"):
             log.open(self.path, reject)
         self.assertTrue(seen)
         self.assertFalse(self.path.exists())
@@ -218,9 +224,9 @@ class EvidenceLogTests(unittest.TestCase):
     def test_missing_guard_and_invalid_paths_never_create_files(self):
         for path in ("", "\n", str(self.path) + "\0", str(self.root) + "/", 123):
             with self.subTest(path=repr(path)):
-                with self.assertRaises(dc.CheckError):
+                with self.assertRaises(runtime_errors.CheckError):
                     self.logger().open(path, allowed_directory)
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             self.logger().open(self.path, None)
         self.assertFalse(self.path.exists())
 
@@ -232,7 +238,7 @@ class EvidenceLogTests(unittest.TestCase):
             try:
                 log.open(self.path, allowed_directory)
                 return True
-            except dc.CheckError:
+            except runtime_errors.CheckError:
                 return False
         with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
             results = list(pool.map(create, logs))
@@ -243,20 +249,20 @@ class EvidenceLogTests(unittest.TestCase):
         log = self.logger()
         log.open(self.path, allowed_directory)
         original_write = os.write
-        with mock.patch.object(dc.os, "write", side_effect=lambda fd, data: original_write(fd, data[:3])):
+        with mock.patch.object(os, "write", side_effect=lambda fd, data: original_write(fd, data[:3])):
             log.write("PARTIAL-WRITE-CONTENT\n")
         log.close()
-        self.assertIn("PARTIAL-WRITE-CONTENT\n", self.path.read_text())
+        self.assertIn("PARTIAL-WRITE-CONTENT\n", messages(self.path))
         self.assertEqual(log.bytes_written, self.path.stat().st_size)
 
     def test_enospc_latches_failure_and_blocks_all_later_writes(self):
         log = self.logger()
         log.open(self.path, allowed_directory)
-        with mock.patch.object(dc.os, "write", side_effect=OSError(errno.ENOSPC, "mock disk full")):
-            with self.assertRaisesRegex(dc.CheckError, "partial record"):
+        with mock.patch.object(os, "write", side_effect=OSError(errno.ENOSPC, "mock disk full")):
+            with self.assertRaisesRegex(runtime_errors.CheckError, "partial record"):
                 log.write("will fail")
         self.assertTrue(log.failed)
-        with self.assertRaisesRegex(dc.CheckError, "blocked"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "blocked"):
             log.write("must never continue")
         self.assertFalse(log.close())
         self.assertFalse(log.active)
@@ -265,13 +271,13 @@ class EvidenceLogTests(unittest.TestCase):
     def test_zero_progress_write_and_checkpoint_failure_are_not_success(self):
         log = self.logger()
         log.open(self.path, allowed_directory)
-        with mock.patch.object(dc.os, "write", return_value=0):
-            with self.assertRaises(dc.CheckError):
+        with mock.patch.object(os, "write", return_value=0):
+            with self.assertRaises(runtime_errors.CheckError):
                 log.write("x")
         other = self.logger()
         other.open(self.root / "other.txt", allowed_directory)
-        with mock.patch.object(dc.os, "fsync", side_effect=OSError(errno.EIO, "mock sync failure")):
-            with self.assertRaises(dc.CheckError):
+        with mock.patch.object(os, "fsync", side_effect=OSError(errno.EIO, "mock sync failure")):
+            with self.assertRaises(runtime_errors.CheckError):
                 other.checkpoint()
         self.assertTrue(other.failed)
         self.assertFalse(other.closed_cleanly)
@@ -290,7 +296,7 @@ class EvidenceLogTests(unittest.TestCase):
                 else:
                     with path.open("a") as stream:
                         stream.write("external content")
-                with self.assertRaises(dc.CheckError):
+                with self.assertRaises(runtime_errors.CheckError):
                     log.write("must not append")
                 self.assertTrue(log.failed)
                 if kind == "replace":
@@ -302,16 +308,16 @@ class EvidenceLogTests(unittest.TestCase):
         checks = []
         log.validate_location(lambda fd, st: checks.append((fd, st.st_dev)))
         self.assertTrue(checks)
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             log.validate_location(lambda fd, st: False)
         self.assertTrue(log.failed)
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             log.write("new target evidence must not write to that target")
 
     def test_explicit_owner_is_applied_to_new_fd_only(self):
         log = self.logger()
         owner = (os.geteuid(), os.getegid())
-        with mock.patch.object(dc.os, "fchown", wraps=os.fchown) as change:
+        with mock.patch.object(os, "fchown", wraps=os.fchown) as change:
             log.open(self.path, allowed_directory, owner=owner)
         change.assert_called_once_with(log.fd, *owner)
         self.assertEqual(stat.S_IMODE(self.path.stat().st_mode), 0o600)
@@ -326,7 +332,7 @@ class EvidenceLogTests(unittest.TestCase):
         moved = self.root / "renamed-parent"
         original.rename(moved)
         before = (moved / path.name).read_bytes()
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             log.write("this must not be appended at an undisclosed path\n")
         self.assertTrue(log.failed)
         self.assertEqual((moved / path.name).read_bytes(), before)
@@ -337,8 +343,8 @@ class EvidenceLogTests(unittest.TestCase):
         def fail(fd, uid, gid):
             descriptors.append(fd)
             raise PermissionError(errno.EPERM, "mock chown refusal")
-        with mock.patch.object(dc.os, "fchown", side_effect=fail):
-            with self.assertRaisesRegex(dc.CheckError, "empty file may remain"):
+        with mock.patch.object(os, "fchown", side_effect=fail):
+            with self.assertRaisesRegex(runtime_errors.CheckError, "empty file may remain"):
                 log.open(self.path, allowed_directory, owner=(os.geteuid(), os.getegid()))
         self.assertFalse(log.active)
         self.assertTrue(log.failed)
@@ -346,16 +352,16 @@ class EvidenceLogTests(unittest.TestCase):
         self.assertEqual(self.path.stat().st_size, 0)
         with self.assertRaises(OSError):
             os.fstat(descriptors[0])
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             log.open(self.path, allowed_directory)
-        with self.assertRaises(dc.CheckError):
+        with self.assertRaises(runtime_errors.CheckError):
             log.open(self.root / "retry-must-not-create.txt", allowed_directory)
         self.assertFalse((self.root / "retry-must-not-create.txt").exists())
 
     def test_invalid_owner_is_rejected_before_creation(self):
         for owner in ((True, 1), (-1, 1), (1, -1), (2 ** 32 - 1, 1), [1, 1], (1,)):
             with self.subTest(owner=owner):
-                with self.assertRaises(dc.CheckError):
+                with self.assertRaises(runtime_errors.CheckError):
                     self.logger().open(self.path, allowed_directory, owner=owner)
         self.assertFalse(self.path.exists())
 
@@ -363,34 +369,34 @@ class EvidenceLogTests(unittest.TestCase):
         descriptors = []
         def cancel(fd, status):
             descriptors.append(fd)
-            raise dc.Cancelled("cancel during location audit")
-        with self.assertRaises(dc.Cancelled):
+            raise runtime_errors.Cancelled("cancel during location audit")
+        with self.assertRaises(runtime_errors.Cancelled):
             self.logger().open(self.path, cancel)
         self.assertFalse(self.path.exists())
         with self.assertRaises(OSError):
             os.fstat(descriptors[0])
 
     def test_level_changes_are_validated_and_visible_in_active_log(self):
-        log = self.logger(level="readable")
+        log = self.logger(level="concise")
         log.open(self.path, allowed_directory)
-        log.level = "debug"
-        log.write("now raw evidence", "debug")
-        with self.assertRaises(dc.CheckError):
-            log.level = "silent"
-        self.assertEqual(log.level, "debug")
-        with self.assertRaises(dc.CheckError):
+        for choice in ("debug", "silent"):
+            with self.assertRaises(runtime_errors.CheckError):
+                log.level = choice
+        self.assertEqual(log.level, "concise")
+        log.write("summary retained")
+        log.write("raw excluded", "debug")
+        with self.assertRaises(runtime_errors.CheckError):
             log.discard()
         log.close()
-        text = self.path.read_text()
-        self.assertIn("LOG DETAIL: readable -> debug", text)
-        self.assertIn("now raw evidence", text)
+        self.assertIn("summary retained", self.path.read_text())
+        self.assertNotIn("raw excluded", self.path.read_text())
 
     def test_close_sync_failure_is_reported_and_descriptors_are_closed(self):
         log = self.logger()
         log.open(self.path, allowed_directory)
         descriptor, directory = log.fd, log.directory_fd
-        with mock.patch.object(dc.os, "fsync", side_effect=OSError(errno.EIO, "mock close sync failure")):
-            with self.assertRaises(dc.CheckError):
+        with mock.patch.object(os, "fsync", side_effect=OSError(errno.EIO, "mock close sync failure")):
+            with self.assertRaises(runtime_errors.CheckError):
                 log.close()
         self.assertTrue(log.failed)
         self.assertTrue(log.closed)

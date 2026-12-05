@@ -1,25 +1,30 @@
+  Activity:  synthetic commands only; no real device accessed
+  Changes:   No host mutation attempted. unchanged / not established
+  Coverage:  2,147,484,160 unique bytes read; 0 written; 0 compared; 0 persisted
+  Full readback: full logical read complete; original byte values were not
+                 compared
+  Still required: Temporary ext4 creation and read-only check; Front sample
+                  write and comparison; Temporary GPT and scratch partition;
+                  Tail sample write and comparison; Required temporary metadata
+                  cleanup
+  Next:      Ask the data/work-order owner how this encrypted layout must be
+             handled. Preserve it until that decision; the recorded read
+             coverage does not qualify the omitted write tests.
 
 Completed work
 --------------
   Device:    /dev/sdz | SYNTHETIC SIMULATION
   Identity:  SIMULATED WORKSHOP SSD | SIM-ENCRYPTED-LAYOUT
-  Procedure: SSD procedure - limited coverage
-  Steps:     4 complete / 5 planned; 1 not needed | elapsed 0.1s
-  Native time: 0.0s active; 0.0s paused (including discovery commands)
+  Steps:     4 complete / 5 planned; 1 not needed | elapsed 0.0s
+  Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
+               (including discovery). Firmware/device active time is not
+               measured by this sum.
   Temperature guard: off — temperatures recorded; no thermal pauses/stops
   Temperature: peak observed 32.0C across 6 readings; 0.0s cooling wait
-  Still required: Temporary ext4 creation and read-only check; Front sample
-                  write and comparison; Temporary GPT and scratch partition;
-                  Tail sample write and comparison; Required temporary metadata
-                  cleanup
 Verified coverage and condition
   Full zero write: not required by this procedure
   Logical reads: 2,147,484,160 / 2,147,484,160 unique bytes
-  Full readback: full logical read complete; original byte values were not
-                 compared
-  Payload:   0 unique bytes written; 0 compared; 0 persisted
   Internal tests: short fresh completion verified
-  Final state: unchanged / not established
 
 Health: before → after
 ----------------------
@@ -30,20 +35,15 @@ Other reported counters unchanged. Existing defects remain findings below.
 Stage results
 -------------
 NOT NEEDED long 0.0s Extended self-test if no full host pass completes
-4 stages completed; --output native shows individual stage timings.
+4 stages completed; --output verbose shows individual stage timings.
   Work order: checked by operator; technical result and company acceptance
               remain distinct
-  Evidence:  Logging off; save the terminal buffer if required
+  Evidence:  File logging off; retained structured evidence can be saved
+             explicitly
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
-
-Result
-------------
-  Target:    /dev/sdz | SIM-ENCRYPTED-LAYOUT
-Not qualified for release
-  Why:       Existing encryption-container metadata is preserved; only
-             nonmutating reads and diagnostics are permitted
+  Result:    Not qualified for release
   Next:      Ask the data/work-order owner how this encrypted layout must be
              handled. Preserve it until that decision; the recorded read
              coverage does not qualify the omitted write tests.

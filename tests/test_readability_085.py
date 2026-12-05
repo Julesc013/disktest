@@ -3,10 +3,23 @@ import contextlib
 import copy
 import io
 import os
+import shlex
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+from journal_fixtures import events, messages, stream_bytes
+import sys
+from disktest_core import engine
+from disktest_core import execution_flow
+from disktest_core import models
+from disktest_core import plan_model
+from disktest_core import reporting
+from disktest_core import result_model
+from disktest_core import runtime_errors
+from disktest_core import simulation
+from disktest_core import terminal_ui
+from disktest_core import text_formatting
+
 from test_display_05 import MemoryLog, Terminal
 import test_execution_05 as pipeline_fixture
 from test_workflow import execution
@@ -17,11 +30,11 @@ class ReadableWidthTests(unittest.TestCase):
         command = "$ fio --filename=/SYNTHETIC-ONLY --size=1073741824 --verify=crc32c --verify_fatal=1 --exitall_on_error=1"
         identity = "SYNTHETIC-IDENTITY-" + "Z" * 110
         for physical in (32, 60, 80, 100, 160):
-            for mode in ("normal", "native", "debug"):
+            for mode in ("normal", "verbose", "debug"):
                 with self.subTest(physical=physical, mode=mode):
                     terminal, log = Terminal(physical, 50), MemoryLog()
                     try:
-                        ui = dc.UI("never", terminal.stream, output=mode, progress="plain", log=log)
+                        ui = terminal_ui.UI("never", terminal.stream, output=mode, progress="plain", log=log)
                         ui.section("A reviewed result for the selected drive")
                         ui.field("Identity", identity)
                         ui.say(command)
@@ -31,8 +44,15 @@ class ReadableWidthTests(unittest.TestCase):
                     finally:
                         terminal.close()
                     self.assertEqual(ui.width, min(physical, 100))
-                    self.assertTrue(all(dc.display_cells(row) <= min(physical, 100)
-                                        for row in output.splitlines()))
+                    if mode == "debug":
+                        output = messages(output)
+                    command_rows = [row for row in output.splitlines() if "$ " in row]
+                    self.assertEqual(len(command_rows), 1)
+                    self.assertEqual(shlex.split(command_rows[0].split("$ ", 1)[1]),
+                                     shlex.split(command[2:]))
+                    if mode != "debug":
+                        self.assertTrue(all(text_formatting.display_cells(row) <= min(physical, 100)
+                                            for row in output.splitlines() if row not in command_rows))
                     self.assertIn(identity, "".join("".join(output.splitlines()).split()))
                     records = [text for _, text in log.rows if command in text]
                     self.assertEqual(len(records), 1)
@@ -41,13 +61,13 @@ class ReadableWidthTests(unittest.TestCase):
     def test_resize_uses_available_space_without_widening_past_100(self):
         terminal = Terminal(160, 50)
         try:
-            ui = dc.UI("never", terminal.stream, progress="plain")
+            ui = terminal_ui.UI("never", terminal.stream, progress="plain")
             for physical in (160, 60, 80, 100, 32):
                 terminal.resize(physical, 50)
                 ui.field("Reason", "A captured result must remain readable when the terminal is resized. " * 3)
                 output = terminal.read()
                 self.assertEqual(ui.width, min(100, physical))
-                self.assertTrue(all(dc.display_cells(row) <= min(100, physical)
+                self.assertTrue(all(text_formatting.display_cells(row) <= min(100, physical)
                                     for row in output.splitlines()))
         finally:
             terminal.close()
@@ -70,30 +90,30 @@ class BoundedNativeTests(unittest.TestCase):
         log.close()
         text = screen.getvalue()
         self.assertEqual(result.stdout, body)
-        self.assertIn(body, path.read_text())
-        self.assertEqual(path.read_text().count("fatal: target cache"), 1)
+        self.assertEqual(stream_bytes(path), body.encode())
+        self.assertEqual(stream_bytes(path).count(b"fatal: target cache"), 1)
         self.assertIn("target cache synchronization failed", text)
         self.assertIn("Input/output error", text)
         self.assertIn("Native detail omitted", text)
         self.assertIn("complete response is retained in the log", " ".join(text.split()))
         self.assertLess(len(text.splitlines()), 25)
-        self.assertTrue(all(dc.display_cells(row) <= 80 for row in text.splitlines()))
+        self.assertTrue(all(text_formatting.display_cells(row) <= 80 for row in text.splitlines()))
 
     def test_absent_log_is_disclosed_without_hiding_critical_context(self):
         screen = io.StringIO()
-        ui = dc.UI("never", screen)
+        ui = terminal_ui.UI("never", screen)
         body = "\n".join(["error: ordinary failure %s" % n for n in range(30)] +
                          ["fatal: final target identity mismatch"])
         ui.native_report(body)
         text = " ".join(screen.getvalue().split())
         self.assertIn("fatal: final target identity mismatch", text)
         self.assertIn("no complete file log is active", text)
-        self.assertIn("--output native", text)
+        self.assertIn("--output verbose", text)
         self.assertLess(len(screen.getvalue().splitlines()), 20)
 
     def test_long_line_keeps_diagnostic_context_and_original_log(self):
         screen, log = io.StringIO(), MemoryLog()
-        ui = dc.UI("never", screen, log=log)
+        ui = terminal_ui.UI("never", screen, log=log)
         body = "x" * 5000 + " fatal: device identity mismatch " + "y" * 5000 + "\n"
         ui.native_report(body)
         self.assertIn("fatal: device identity mismatch", screen.getvalue())
@@ -103,26 +123,26 @@ class BoundedNativeTests(unittest.TestCase):
 
     def test_full_native_mode_still_displays_complete_response(self):
         screen = io.StringIO()
-        ui = dc.UI("never", screen, output="native")
+        ui = terminal_ui.UI("never", screen, output="verbose")
         body = "".join("Native detail %s\n" % n for n in range(100))
         ui.native_report(body)
         self.assertEqual(screen.getvalue(), body)
 
 
 class ActionableResultTests(unittest.TestCase):
-    def guidance(self, scenario, verdict, reason, missing=()):
-        runner = dc.SimRunner(scenario, dc.UI("never", io.StringIO()))
-        device = dc.SimProbe(runner).discover(runner.device.path)
-        config = dc.Config()
-        policy = dc.derive_policy(device, config)
-        outcome = dc.Outcome(verdict=verdict, limitations=[reason], required_missing=list(missing))
+    def guidance(self, scenario, disposition, reason, missing=()):
+        runner = simulation.SimRunner(scenario, terminal_ui.UI("never", io.StringIO()))
+        device = simulation.SimProbe(runner).discover(runner.device.path)
+        config = models.Config()
+        policy = plan_model.derive_policy(device, config)
+        outcome = result_model.Outcome(disposition=disposition, limitations=[reason], required_missing=list(missing))
         original = copy.deepcopy(outcome)
-        result = dc.result_guidance(device, config, policy, outcome)
+        result = reporting.result_guidance(device, config, policy, outcome)
         self.assertEqual(outcome, original)
         return result
 
     def test_missing_health_names_the_problem_and_local_access_checks(self):
-        title, why, action = self.guidance("diagnostic-gap", "HOLD INCOMPLETE",
+        title, why, action = self.guidance("diagnostic-gap", "hold-incomplete",
                                           "Current overall health is unavailable", ("short",))
         self.assertEqual(title, "Not qualified for release")
         self.assertIn("overall health is unavailable", why)
@@ -130,7 +150,7 @@ class ActionableResultTests(unittest.TestCase):
         self.assertIn("controller passthrough", action)
 
     def test_native_format_handoff_names_sector_size_and_preserves_format(self):
-        title, why, action = self.guidance("scsi-8k-native", "TRANSFER — DIAGNOSTICS ONLY",
+        title, why, action = self.guidance("scsi-8k-native", "transfer-diagnostics",
                                           "Native capacity has no ordinary Linux block route")
         self.assertEqual(title, "Testing needs a compatible system")
         self.assertTrue(why)
@@ -138,7 +158,7 @@ class ActionableResultTests(unittest.TestCase):
         self.assertIn("preserve the current sector format", action)
 
     def test_locked_drive_names_the_owning_system_instead_of_generic_handoff(self):
-        title, why, action = self.guidance("sed-locked", "HOLD — DIAGNOSTICS ONLY",
+        title, why, action = self.guidance("sed-locked", "hold-diagnostics",
                                           "ATA security is enabled and locked")
         self.assertEqual(title, "Diagnostics collected; testing is still required")
         self.assertIn("locked", why)
@@ -146,7 +166,7 @@ class ActionableResultTests(unittest.TestCase):
         self.assertIn("DiskTest does not unlock", action)
 
     def test_path_fault_retains_error_and_is_not_claimed_as_failed_media(self):
-        title, why, action = self.guidance("sata-hdd", "HOLD CONNECTION",
+        title, why, action = self.guidance("sata-hdd", "hold-connection",
                                           "Device cache synchronization failed: Input/output error")
         self.assertIn("connection needs attention", title)
         self.assertIn("Input/output error", why)
@@ -159,6 +179,7 @@ class ActionableResultTests(unittest.TestCase):
         log.active = False
         exe.ui.log = log
         exe.outcome.verdict = "HOLD INCOMPLETE"
+        exe.outcome.disposition = "hold-incomplete"
         exe.outcome.required_missing = ["read"]
         exe.outcome.failures = ["Final read stopped at the recorded target offset"]
         exe.summary()
@@ -175,38 +196,38 @@ class ActionableResultTests(unittest.TestCase):
             def write(self, value):
                 raise OSError("synthetic hangup")
         log = MemoryLog()
-        ui = dc.UI("never", BrokenTerminal(), log=log)
-        with mock.patch.object(dc.sys, "stderr", io.StringIO()), self.assertRaises(dc.CheckError):
+        ui = terminal_ui.UI("never", BrokenTerminal(), log=log)
+        with mock.patch.object(sys, "stderr", io.StringIO()), self.assertRaises(runtime_errors.CheckError):
             ui.result("Testing incomplete", "The target connection disappeared.",
                       "Check the target's cable and power before selecting it again.",
                       verdict="HOLD CONNECTION", target="/dev/SYNTHETIC")
         first = log.rows[0][1]
-        self.assertIn("Result guidance:", first)
+        self.assertIn("Result", first)
         for value in ("Testing incomplete", "target connection disappeared", "cable and power", "HOLD CONNECTION"):
             self.assertIn(value, first)
 
     def test_failed_command_uses_observed_error_instead_of_long_argv(self):
-        device = dc.simulated_device("sata-hdd")
-        config = dc.Config()
-        policy = dc.derive_policy(device, config)
-        outcome = dc.Outcome(verdict="HOLD CONNECTION", path_fault=True,
+        device = simulation.simulated_device("sata-hdd")
+        config = models.Config()
+        policy = plan_model.derive_policy(device, config)
+        outcome = result_model.Outcome(verdict="HOLD CONNECTION", disposition="hold-connection", path_fault=True,
                              failures=["Command failed with status 1: sg_sync /dev/SYNTHETIC"])
-        command = dc.CommandResult(["sg_sync", "/dev/SYNTHETIC"], 1,
+        command = models.CommandResult(["sg_sync", "/dev/SYNTHETIC"], 1,
                                     stderr="Device cache synchronization failed: Input/output error\n")
-        _, reason, _ = dc.result_guidance(device, config, policy, outcome, command)
+        _, reason, _ = reporting.result_guidance(device, config, policy, outcome, command)
         self.assertEqual(reason, "Device cache synchronization failed: Input/output error")
 
     def test_actual_flush_failure_keeps_primary_cause_after_investigation(self):
         output, outcomes = io.StringIO(), []
-        execute = dc.execute
+        execute = execution_flow.execute
         def capture(*args, **kwargs):
             outcome = execute(*args, **kwargs)
             outcomes.append(outcome)
             return outcome
         with contextlib.redirect_stdout(output), \
-                mock.patch.object(dc.sys.stdin, "isatty", return_value=False), \
-                mock.patch.object(dc, "execute", side_effect=capture):
-            code = dc.main(["--simulate", "flush-error", "--yes", "--job-checked",
+                mock.patch.object(sys.stdin, "isatty", return_value=False), \
+                mock.patch.object(execution_flow, "execute", side_effect=capture):
+            code = engine.main(["--simulate", "flush-error", "--yes", "--job-checked",
                             "--allow-destructive", "--no-log", "--color", "never"])
         self.assertEqual(code, 3)
         self.assertEqual(len(outcomes), 1)

@@ -1,0 +1,525 @@
+{
+  "scope": "mock-native and PTY behavior; no real hardware benchmark",
+  "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]",
+  "target": "/workspace/scratch/1bb0f35b12b0/review/lsblk/lsblk-auto.py",
+  "target_sha256": "7353784acbc85ce30788566a76e894ba18839371aa3825c3ba74110a260803ad",
+  "target_mode": "0o644",
+  "execution": "byte-identical executable copy in system temporary directory",
+  "execution_copy_sha256": "7353784acbc85ce30788566a76e894ba18839371aa3825c3ba74110a260803ad",
+  "passed": 23,
+  "total": 23,
+  "results": [
+    {
+      "name": "native arguments and status bypass missing adaptive config",
+      "passed": true,
+      "evidence": {
+        "status": 37,
+        "stdout": "{\"native_args\": [\"--output\", \"NAME,MODEL\", \"/dev/a b\", \"literal*\", \"$(echo not-executed)\"], \"native\": true, \"LC_ALL\": \"C.UTF-8\", \"pid\": 8, \"stdin\": null}\n",
+        "stderr": "",
+        "calls": [
+          {
+            "argv": [
+              "--output",
+              "NAME,MODEL",
+              "/dev/a b",
+              "literal*",
+              "$(echo not-executed)"
+            ],
+            "LC_ALL": "C.UTF-8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "native passthrough preserves environment, stdin and signal termination",
+      "passed": true,
+      "evidence": {
+        "environment_and_stdin": {
+          "status": 0,
+          "stdout": "{\"native_args\": [\"--version-mock\"], \"native\": true, \"LC_ALL\": \"C\", \"pid\": 9, \"stdin\": \"stdin remains native\\n\"}\n",
+          "stderr": "",
+          "calls": [
+            {
+              "argv": [
+                "--version-mock"
+              ],
+              "LC_ALL": "C"
+            }
+          ]
+        },
+        "native_signal": {
+          "status": -15,
+          "stdout": "",
+          "stderr": "",
+          "calls": [
+            {
+              "argv": [
+                "--version-mock"
+              ],
+              "LC_ALL": "C.UTF-8"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "native exec restores SIGPIPE instead of inheriting Python's ignored disposition",
+      "passed": true,
+      "evidence": {
+        "native_default_status": -13,
+        "native_deliberately_ignored_status": 41,
+        "through_wrapper": {
+          "status": -13,
+          "stdout": "",
+          "stderr": "",
+          "calls": []
+        }
+      }
+    },
+    {
+      "name": "bare non-TTY invocation preserves original adaptive behavior",
+      "passed": true,
+      "evidence": {
+        "status": 0,
+        "stdout": "NAME   SIZE MODEL\nsda      1T Model A\n\u2514\u2500sda1   1T \n",
+        "stderr": "",
+        "calls": [
+          {
+            "argv": [
+              "--json",
+              "--output",
+              "NAME,SIZE,MODEL"
+            ],
+            "LC_ALL": "C"
+          }
+        ]
+      }
+    },
+    {
+      "name": "bare TTY adapts with live PTY width before stale COLUMNS",
+      "passed": true,
+      "evidence": {
+        "status": 0,
+        "stdout": "NAME   SIZE MODEL\nsda      1T Model A\n\u2514\u2500sda1   1T \n",
+        "stderr": "",
+        "calls": [
+          {
+            "argv": [
+              "--json",
+              "--output",
+              "NAME,SIZE,MODEL"
+            ],
+            "LC_ALL": "C"
+          }
+        ]
+      }
+    },
+    {
+      "name": "explicit adaptive device operands retain boundaries and option terminator",
+      "passed": true,
+      "evidence": {
+        "status": 0,
+        "stdout": "NAME   SIZE MODEL\nsda      1T Model A\n\u2514\u2500sda1   1T \n",
+        "stderr": "",
+        "calls": [
+          {
+            "argv": [
+              "--json",
+              "--output",
+              "NAME,SIZE,MODEL",
+              "--",
+              "/dev/a b",
+              "-unusual"
+            ],
+            "LC_ALL": "C"
+          }
+        ]
+      }
+    },
+    {
+      "name": "missing explicitly selected config fails before inventory collection",
+      "passed": true,
+      "evidence": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "lsblk-auto: cannot read configuration /tmp/lsblk-mock-zcnzhlkw/absent.conf: No such file or directory\n",
+        "calls": []
+      }
+    },
+    {
+      "name": "unsupported optional column is diagnosed and omitted on retry",
+      "passed": true,
+      "evidence": {
+        "status": 0,
+        "stdout": "NAME   SIZE\nsda      1T\n\u2514\u2500sda1   1T\n",
+        "stderr": "lsblk-auto: unsupported optional columns omitted: MODEL\n",
+        "calls": [
+          {
+            "argv": [
+              "--json",
+              "--output",
+              "NAME,SIZE,MODEL"
+            ],
+            "LC_ALL": "C"
+          },
+          {
+            "argv": [
+              "--list-columns",
+              "--json"
+            ],
+            "LC_ALL": "C"
+          },
+          {
+            "argv": [
+              "--json",
+              "--output",
+              "NAME,SIZE"
+            ],
+            "LC_ALL": "C"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unsupported required column fails without a misleading reduced retry",
+      "passed": true,
+      "evidence": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "lsblk-auto: native lsblk does not support required columns: MODEL\n",
+        "calls": [
+          {
+            "argv": [
+              "--json",
+              "--output",
+              "NAME,SIZE,MODEL"
+            ],
+            "LC_ALL": "C"
+          },
+          {
+            "argv": [
+              "--list-columns",
+              "--json"
+            ],
+            "LC_ALL": "C"
+          }
+        ]
+      }
+    },
+    {
+      "name": "required column remains visible when its observed value is null",
+      "passed": true,
+      "evidence": {
+        "status": 0,
+        "stdout": "NAME SIZE MODEL\nsda    1T \n",
+        "stderr": "",
+        "calls": [
+          {
+            "argv": [
+              "--json",
+              "--output",
+              "NAME,SIZE,MODEL"
+            ],
+            "LC_ALL": "C"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ordinary native query failure is not masked by capability fallback",
+      "passed": true,
+      "evidence": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "lsblk-auto: native lsblk query failed: lsblk: /dev/mock: Permission denied\n",
+        "calls": [
+          {
+            "argv": [
+              "--json",
+              "--output",
+              "NAME,SIZE,MODEL"
+            ],
+            "LC_ALL": "C"
+          }
+        ]
+      }
+    },
+    {
+      "name": "adaptive backend errors escape terminal and bidi controls",
+      "passed": true,
+      "evidence": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "lsblk-auto: native lsblk query failed: lsblk: bad \\x1b[31mname\\u202e\n",
+        "calls": [
+          {
+            "argv": [
+              "--json",
+              "--output",
+              "NAME,SIZE,MODEL"
+            ],
+            "LC_ALL": "C"
+          }
+        ]
+      }
+    },
+    {
+      "name": "older native help fallback is locale-controlled and functional",
+      "passed": true,
+      "evidence": {
+        "status": 0,
+        "stdout": "NAME   SIZE\nsda      1T\n\u2514\u2500sda1   1T\n",
+        "stderr": "lsblk-auto: unsupported optional columns omitted: MODEL\n",
+        "calls": [
+          {
+            "argv": [
+              "--json",
+              "--output",
+              "NAME,SIZE,MODEL"
+            ],
+            "LC_ALL": "C"
+          },
+          {
+            "argv": [
+              "--list-columns",
+              "--json"
+            ],
+            "LC_ALL": "C"
+          },
+          {
+            "argv": [
+              "--help"
+            ],
+            "LC_ALL": "C"
+          },
+          {
+            "argv": [
+              "--json",
+              "--output",
+              "NAME,SIZE"
+            ],
+            "LC_ALL": "C"
+          }
+        ]
+      }
+    },
+    {
+      "name": "incorrect JSON root and recursive node shapes produce concise errors",
+      "passed": true,
+      "evidence": [
+        {
+          "input": "null",
+          "status": 1,
+          "stderr": "lsblk-auto: native lsblk JSON must be an object with a blockdevices array\n"
+        },
+        {
+          "input": "[]",
+          "status": 1,
+          "stderr": "lsblk-auto: native lsblk JSON must be an object with a blockdevices array\n"
+        },
+        {
+          "input": "{\"blockdevices\":null}",
+          "status": 1,
+          "stderr": "lsblk-auto: native lsblk JSON must be an object with a blockdevices array\n"
+        },
+        {
+          "input": "{\"blockdevices\":[null]}",
+          "status": 1,
+          "stderr": "lsblk-auto: native lsblk JSON blockdevices[0] must be an object\n"
+        },
+        {
+          "input": "{\"blockdevices\":[{\"name\":\"sda\",\"children\":\"invalid\"}]}",
+          "status": 1,
+          "stderr": "lsblk-auto: native lsblk JSON blockdevices[0].children must be an array or null\n"
+        }
+      ]
+    },
+    {
+      "name": "opt-in format-control escaping shows bidi and Unicode separators as visible text",
+      "passed": true,
+      "evidence": {
+        "status": 0,
+        "stdout": "NAME SIZE MODEL\nsda    1T A\\x1b[31mB\\u202eC\\u2066D\\nE\\u2028F\\u2029G\n",
+        "stderr": "",
+        "calls": [
+          {
+            "argv": [
+              "--json",
+              "--output",
+              "NAME,SIZE,MODEL"
+            ],
+            "LC_ALL": "C"
+          }
+        ]
+      }
+    },
+    {
+      "name": "default table preserves original bidi and Unicode separator characters",
+      "passed": true,
+      "evidence": {
+        "status": 0,
+        "stdout": "NAME SIZE MODEL\nsda    1T A\\x1b[31mB\u202eC\u2066D\\nE\u2028F\u2029G\n",
+        "stderr": "",
+        "calls": [
+          {
+            "argv": [
+              "--json",
+              "--output",
+              "NAME,SIZE,MODEL"
+            ],
+            "LC_ALL": "C"
+          }
+        ]
+      }
+    },
+    {
+      "name": "required full-width content is retained with an overflow warning",
+      "passed": true,
+      "evidence": {
+        "status": 0,
+        "stdout": "NAME\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n",
+        "stderr": "lsblk-auto: required columns need 84 cells but the budget is 39; output may wrap (overflow 45 cells)\n",
+        "calls": [
+          {
+            "argv": [
+              "--json",
+              "--output",
+              "NAME,SIZE,MODEL"
+            ],
+            "LC_ALL": "C"
+          }
+        ]
+      }
+    },
+    {
+      "name": "explanation exposes all collected fields despite narrower rendered subset",
+      "passed": true,
+      "evidence": {
+        "status": 0,
+        "stdout": "NAME\nsda\n\u2514\u2500sda1\n",
+        "stderr": "Config         : /tmp/lsblk-mock-zcnzhlkw/lsblk-auto.conf\nTerminal width : 9\nMargin/budget  : 1/8\nMeasured rows  : 2\nSelected width : 6\nOverflow       : 0\nDisplayed      : NAME\nData query 1   : /tmp/lsblk-mock-zcnzhlkw/native-lsblk --json --output NAME,SIZE,MODEL\nQuery lines are diagnostics; no shell was used to execute them.\n",
+        "calls": [
+          {
+            "argv": [
+              "--json",
+              "--output",
+              "NAME,SIZE,MODEL"
+            ],
+            "LC_ALL": "C"
+          }
+        ]
+      }
+    },
+    {
+      "name": "invalid explicit native path is rejected without implicit substitution",
+      "passed": true,
+      "evidence": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "lsblk-auto: invalid LSBLK_AUTO_REAL '/tmp/lsblk-mock-zcnzhlkw/no-native': [Errno 2] No such file or directory: '/tmp/lsblk-mock-zcnzhlkw/no-native'\n",
+        "calls": []
+      }
+    },
+    {
+      "name": "native resolver rejects direct, symlink and hardlink self recursion",
+      "passed": true,
+      "evidence": [
+        {
+          "kind": "self",
+          "status": 1,
+          "stderr": "lsblk-auto: invalid LSBLK_AUTO_REAL '/tmp/lsblk-mock-zcnzhlkw/lsblk-auto.py': backend resolves to this wrapper (including a symlink or hardlink)\n"
+        },
+        {
+          "kind": "symlink",
+          "status": 1,
+          "stderr": "lsblk-auto: invalid LSBLK_AUTO_REAL '/tmp/lsblk-mock-zcnzhlkw/recursion-symlink': backend resolves to this wrapper (including a symlink or hardlink)\n"
+        },
+        {
+          "kind": "hardlink",
+          "status": 1,
+          "stderr": "lsblk-auto: invalid LSBLK_AUTO_REAL '/tmp/lsblk-mock-zcnzhlkw/recursion-hardlink': backend resolves to this wrapper (including a symlink or hardlink)\n"
+        }
+      ]
+    },
+    {
+      "name": "invalid explicit width is rejected before inventory collection",
+      "passed": true,
+      "evidence": [
+        {
+          "width": "0",
+          "status": 2,
+          "stderr": "lsblk-auto: width must be an integer from 1 to 10000\n"
+        },
+        {
+          "width": "-1",
+          "status": 2,
+          "stderr": "lsblk-auto: width must be an integer from 1 to 10000\n"
+        },
+        {
+          "width": "10001",
+          "status": 2,
+          "stderr": "lsblk-auto: width must be an integer from 1 to 10000\n"
+        },
+        {
+          "width": "nonsense",
+          "status": 2,
+          "stderr": "lsblk-auto: width must be an integer from 1 to 10000\n"
+        }
+      ]
+    },
+    {
+      "name": "concurrent independent invocations retain their own config and width state",
+      "passed": true,
+      "evidence": {
+        "narrow": {
+          "status": 0,
+          "stdout": "NAME\nsda\n\u2514\u2500sda1\n",
+          "stderr": "",
+          "calls": [
+            {
+              "argv": [
+                "--json",
+                "--output",
+                "NAME,SIZE,MODEL"
+              ],
+              "LC_ALL": "C"
+            }
+          ]
+        },
+        "wide": {
+          "status": 0,
+          "stdout": "NAME   SIZE MODEL\nsda      1T Model A\n\u2514\u2500sda1   1T \n",
+          "stderr": "",
+          "calls": [
+            {
+              "argv": [
+                "--json",
+                "--output",
+                "NAME,SIZE,MODEL"
+              ],
+              "LC_ALL": "C"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "redirected adaptive output retains original controlling-terminal behavior",
+      "passed": true,
+      "evidence": {
+        "status": 0,
+        "stdout": "NAME   SIZE MODEL\nsda      1T Model A\n\u2514\u2500sda1   1T \n",
+        "calls": [
+          {
+            "argv": [
+              "--json",
+              "--output",
+              "NAME,SIZE,MODEL"
+            ],
+            "LC_ALL": "C"
+          }
+        ]
+      }
+    }
+  ]
+}

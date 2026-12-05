@@ -1,0 +1,352 @@
+{
+  "runtime_sha256": "61a7d7aa81a37c7b22acb08caec9528f7530038594e5dc3457b4ea46d7151109",
+  "cases": [
+    {
+      "case": "owned-control",
+      "synthetic": true,
+      "target_open_count": 0,
+      "native_target": "ordinary marker file only",
+      "actual_command_started": [
+        {
+          "argv": [
+            "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+            "-B",
+            "-c",
+            "from pathlib import Path; import time; Path('/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/disktest-target-state-kc_rulcn/worker-started.txt').write_text('native child entered'); print('native child entered', flush=True); time.sleep(.4 if True else 20)"
+          ],
+          "executable": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3"
+        }
+      ],
+      "actual_command_finished": [
+        {
+          "status": 0,
+          "argv": [
+            "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+            "-B",
+            "-c",
+            "from pathlib import Path; import time; Path('/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/disktest-target-state-kc_rulcn/worker-started.txt').write_text('native child entered'); print('native child entered', flush=True); time.sleep(.4 if True else 20)"
+          ]
+        }
+      ],
+      "observer_calls": [
+        {
+          "kind": "owned-control",
+          "helper": 7,
+          "owned_pids": [
+            5
+          ],
+          "active_pgid": 6
+        },
+        {
+          "kind": "owned-control",
+          "helper": 8,
+          "owned_pids": [
+            5
+          ],
+          "active_pgid": 6
+        },
+        {
+          "kind": "owned-control",
+          "helper": 9,
+          "owned_pids": [
+            5
+          ],
+          "active_pgid": 6
+        },
+        {
+          "kind": "owned-control",
+          "helper": 10,
+          "owned_pids": [
+            5
+          ],
+          "active_pgid": 6
+        }
+      ],
+      "tick_callbacks": [
+        {
+          "pid": 6,
+          "pgid": 6,
+          "marker": "native child entered"
+        },
+        {
+          "pid": 6,
+          "pgid": 6,
+          "marker": "native child entered"
+        },
+        {
+          "pid": 6,
+          "pgid": 6,
+          "marker": "native child entered"
+        },
+        {
+          "pid": 6,
+          "pgid": 6,
+          "marker": "native child entered"
+        }
+      ],
+      "error": null,
+      "blocked_reason": "",
+      "command_seconds": 0.44684902299923124,
+      "measured_wall_seconds": 0.4488312560006307,
+      "native_output_in_ui_log": true,
+      "final_runner_state": "quiescent",
+      "execution_last_result": null,
+      "execution_coverage": {},
+      "stdout": "",
+      "stderr": "",
+      "ui_transcript": "[13:44:18] $ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/p\n             ython3 -B -c 'from pathlib import Path; import time;\n             Path('\"'\"'/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/disk\n             test-target-state-kc_rulcn/worker-started.txt'\"'\"').write_text('\"'\"\n             'native child entered'\"'\"'); print('\"'\"'native child entered'\"'\"',\n             flush=True); time.sleep(.4 if True else 20)'\n[13:44:18] python3 still active; elapsed 0s; waiting for native result\nnative child entered\n[13:44:18] Command ended: status=0, elapsed=0.45s\n"
+    },
+    {
+      "case": "foreign-opener",
+      "synthetic": true,
+      "target_open_count": 0,
+      "native_target": "ordinary marker file only",
+      "actual_command_started": [
+        {
+          "argv": [
+            "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+            "-B",
+            "-c",
+            "from pathlib import Path; import time; Path('/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/disktest-target-state-3xv0uu5z/worker-started.txt').write_text('native child entered'); print('native child entered', flush=True); time.sleep(.4 if False else 20)"
+          ],
+          "executable": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3"
+        }
+      ],
+      "actual_command_finished": [],
+      "observer_calls": [
+        {
+          "kind": "foreign-opener",
+          "helper": 13,
+          "owned_pids": [
+            5
+          ],
+          "active_pgid": 12
+        }
+      ],
+      "tick_callbacks": [
+        {
+          "pid": 12,
+          "pgid": 12,
+          "marker": "native child entered"
+        }
+      ],
+      "error": {
+        "type": "CheckError",
+        "text": "Command supervision failed: Another process opened the target during the operation: PID 11",
+        "cause_type": "CheckError",
+        "cause_text": "Another process opened the target during the operation: PID 11"
+      },
+      "blocked_reason": "Command supervision failed: Another process opened the target during the operation: PID 11",
+      "command_seconds": 0.0,
+      "measured_wall_seconds": 0.19510146500033443,
+      "native_output_in_ui_log": true,
+      "final_runner_state": "quiescent",
+      "execution_last_result": null,
+      "execution_coverage": {},
+      "stdout": "",
+      "stderr": "DISKTEST: command supervision failed; requesting stop and retaining ownership until the child exits.\n",
+      "ui_transcript": "[13:44:18] $ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/p\n             ython3 -B -c 'from pathlib import Path; import time;\n             Path('\"'\"'/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/disk\n             test-target-state-3xv0uu5z/worker-started.txt'\"'\"').write_text('\"'\"\n             'native child entered'\"'\"'); print('\"'\"'native child entered'\"'\"',\n             flush=True); time.sleep(.4 if False else 20)'\n[13:44:18] python3 still active; elapsed 0s; waiting for native result\n"
+    },
+    {
+      "case": "mount-conflict",
+      "synthetic": true,
+      "target_open_count": 0,
+      "native_target": "ordinary marker file only",
+      "actual_command_started": [
+        {
+          "argv": [
+            "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+            "-B",
+            "-c",
+            "from pathlib import Path; import time; Path('/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/disktest-target-state-4p9121tv/worker-started.txt').write_text('native child entered'); print('native child entered', flush=True); time.sleep(.4 if False else 20)"
+          ],
+          "executable": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3"
+        }
+      ],
+      "actual_command_finished": [],
+      "observer_calls": [
+        {
+          "kind": "mount-conflict",
+          "helper": 15,
+          "owned_pids": [
+            5
+          ],
+          "active_pgid": 14
+        }
+      ],
+      "tick_callbacks": [
+        {
+          "pid": 14,
+          "pgid": 14,
+          "marker": "native child entered"
+        }
+      ],
+      "error": {
+        "type": "CheckError",
+        "text": "Command supervision failed: Target or child was mounted during the operation",
+        "cause_type": "CheckError",
+        "cause_text": "Target or child was mounted during the operation"
+      },
+      "blocked_reason": "Command supervision failed: Target or child was mounted during the operation",
+      "command_seconds": 0.0,
+      "measured_wall_seconds": 0.20443589100068493,
+      "native_output_in_ui_log": true,
+      "final_runner_state": "quiescent",
+      "execution_last_result": null,
+      "execution_coverage": {},
+      "stdout": "",
+      "stderr": "DISKTEST: command supervision failed; requesting stop and retaining ownership until the child exits.\n",
+      "ui_transcript": "[13:44:18] $ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/p\n             ython3 -B -c 'from pathlib import Path; import time;\n             Path('\"'\"'/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/disk\n             test-target-state-4p9121tv/worker-started.txt'\"'\"').write_text('\"'\"\n             'native child entered'\"'\"'); print('\"'\"'native child entered'\"'\"',\n             flush=True); time.sleep(.4 if False else 20)'\n[13:44:18] python3 still active; elapsed 0s; waiting for native result\n"
+    },
+    {
+      "case": "identity-change",
+      "synthetic": true,
+      "target_open_count": 0,
+      "native_target": "ordinary marker file only",
+      "actual_command_started": [
+        {
+          "argv": [
+            "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+            "-B",
+            "-c",
+            "from pathlib import Path; import time; Path('/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/disktest-target-state-vg4wbm6c/worker-started.txt').write_text('native child entered'); print('native child entered', flush=True); time.sleep(.4 if False else 20)"
+          ],
+          "executable": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3"
+        }
+      ],
+      "actual_command_finished": [],
+      "observer_calls": [
+        {
+          "kind": "identity-change",
+          "helper": 17,
+          "owned_pids": [
+            5
+          ],
+          "active_pgid": 16
+        }
+      ],
+      "tick_callbacks": [
+        {
+          "pid": 16,
+          "pgid": 16,
+          "marker": "native child entered"
+        }
+      ],
+      "error": {
+        "type": "CheckError",
+        "text": "Command supervision failed: Device disappeared or instance changed during the operation",
+        "cause_type": "CheckError",
+        "cause_text": "Device disappeared or instance changed during the operation"
+      },
+      "blocked_reason": "Command supervision failed: Device disappeared or instance changed during the operation",
+      "command_seconds": 0.0,
+      "measured_wall_seconds": 0.20560840100006317,
+      "native_output_in_ui_log": true,
+      "final_runner_state": "quiescent",
+      "execution_last_result": null,
+      "execution_coverage": {},
+      "stdout": "",
+      "stderr": "DISKTEST: command supervision failed; requesting stop and retaining ownership until the child exits.\n",
+      "ui_transcript": "[13:44:18] $ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/p\n             ython3 -B -c 'from pathlib import Path; import time;\n             Path('\"'\"'/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/disk\n             test-target-state-vg4wbm6c/worker-started.txt'\"'\"').write_text('\"'\"\n             'native child entered'\"'\"'); print('\"'\"'native child entered'\"'\"',\n             flush=True); time.sleep(.4 if False else 20)'\n[13:44:19] python3 still active; elapsed 0s; waiting for native result\n"
+    },
+    {
+      "case": "observer-permission-denied",
+      "synthetic": true,
+      "target_open_count": 0,
+      "native_target": "ordinary marker file only",
+      "actual_command_started": [
+        {
+          "argv": [
+            "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+            "-B",
+            "-c",
+            "from pathlib import Path; import time; Path('/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/disktest-target-state-axyeuakk/worker-started.txt').write_text('native child entered'); print('native child entered', flush=True); time.sleep(.4 if False else 20)"
+          ],
+          "executable": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3"
+        }
+      ],
+      "actual_command_finished": [],
+      "observer_calls": [
+        {
+          "kind": "observer-permission-denied",
+          "helper": 19,
+          "owned_pids": [
+            5
+          ],
+          "active_pgid": 18
+        }
+      ],
+      "tick_callbacks": [
+        {
+          "pid": 18,
+          "pgid": 18,
+          "marker": "native child entered"
+        }
+      ],
+      "error": {
+        "type": "CheckError",
+        "text": "Command supervision failed: Cannot establish current consumer ownership: injected namespace unreadable",
+        "cause_type": "CheckError",
+        "cause_text": "Cannot establish current consumer ownership: injected namespace unreadable"
+      },
+      "blocked_reason": "Command supervision failed: Cannot establish current consumer ownership: injected namespace unreadable",
+      "command_seconds": 0.0,
+      "measured_wall_seconds": 0.21331481800007168,
+      "native_output_in_ui_log": true,
+      "final_runner_state": "quiescent",
+      "execution_last_result": null,
+      "execution_coverage": {},
+      "stdout": "",
+      "stderr": "DISKTEST: command supervision failed; requesting stop and retaining ownership until the child exits.\n",
+      "ui_transcript": "[13:44:19] $ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/p\n             ython3 -B -c 'from pathlib import Path; import time;\n             Path('\"'\"'/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/disk\n             test-target-state-axyeuakk/worker-started.txt'\"'\"').write_text('\"'\"\n             'native child entered'\"'\"'); print('\"'\"'native child entered'\"'\"',\n             flush=True); time.sleep(.4 if False else 20)'\n[13:44:19] python3 still active; elapsed 0s; waiting for native result\n"
+    },
+    {
+      "case": "internal-callback-error",
+      "synthetic": true,
+      "target_open_count": 0,
+      "native_target": "ordinary marker file only",
+      "actual_command_started": [
+        {
+          "argv": [
+            "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+            "-B",
+            "-c",
+            "from pathlib import Path; import time; Path('/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/disktest-target-state-bpm0a3k0/worker-started.txt').write_text('native child entered'); print('native child entered', flush=True); time.sleep(.4 if False else 20)"
+          ],
+          "executable": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3"
+        }
+      ],
+      "actual_command_finished": [],
+      "observer_calls": [
+        {
+          "kind": "internal-callback-error",
+          "injected": "RuntimeError"
+        }
+      ],
+      "tick_callbacks": [
+        {
+          "pid": 20,
+          "pgid": 20,
+          "marker": "native child entered"
+        }
+      ],
+      "error": {
+        "type": "CheckError",
+        "text": "Command supervision failed: injected software callback error",
+        "cause_type": "RuntimeError",
+        "cause_text": "injected software callback error"
+      },
+      "blocked_reason": "Command supervision failed: injected software callback error",
+      "command_seconds": 0.0,
+      "measured_wall_seconds": 0.18268829199951142,
+      "native_output_in_ui_log": true,
+      "final_runner_state": "quiescent",
+      "execution_last_result": null,
+      "execution_coverage": {},
+      "stdout": "",
+      "stderr": "DISKTEST: command supervision failed; requesting stop and retaining ownership until the child exits.\n",
+      "ui_transcript": "[13:44:19] $ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/p\n             ython3 -B -c 'from pathlib import Path; import time;\n             Path('\"'\"'/workspace/scratch/1bb0f35b12b0/review/fresh/runtime/disk\n             test-target-state-bpm0a3k0/worker-started.txt'\"'\"').write_text('\"'\"\n             'native child entered'\"'\"'); print('\"'\"'native child entered'\"'\"',\n             flush=True); time.sleep(.4 if False else 20)'\n[13:44:19] python3 still active; elapsed 0s; waiting for native result\n"
+    }
+  ],
+  "assertions_passed": true
+}

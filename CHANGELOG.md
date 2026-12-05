@@ -4,6 +4,42 @@ Published release assets and validation receipts identify the exact delivered
 source. Historical entries describe their own revisions, not a validation of
 later changes.
 
+## 0.9.0-rc.4 — 6 December 2026
+
+- Replace the transferred engine monolith with explicit runtime owners, acyclic imports, lightweight help/version and owner-based tests. Preserve independent safety/custody/coverage validators.
+- Replace prose-derived admission scope and result disposition with typed producer records; index owned finding/completion and observation identities and avoid repeated history copies.
+- Normalize legacy CLI output spellings only at the external boundary; unify canonical output/log selection, reject irrelevant helper flags, preserve explicit saved selections, deliver complete nonduplicated native and dialogue events.
+- Separate terminal/journal/process supervision and tighten failure handling so observed bytes survive a failed display, required sink failures block later operations and workers settle before finalization.
+- Extend seven named Linux userspace/delivery journeys with real target-free doctor journals and available regular-file utilities; regenerate terminal captures and reconcile all 129 original requirements to their current source owners. [Release notes](docs/RELEASE_0.9.0-rc.4.md)
+
+## 0.9.0-rc.3 — 5 December 2026
+
+- Start a protected invocation journal before drive selection. Choose none, concise, normal, verbose or debug independently of terminal detail. Retain target epochs, bounded recovery and fresh approval.
+- Introduce consistent inspect, plan, run, wizard, doctor and catalog requests, an immutable settings snapshot, incremental native-output parsing and structured byte-accurate event records.
+- Deliver the complete source ZIP, executable pyz, Python sdist and unprivileged wheel. Bind every format and every interpreter receipt to the same versioned runtime. [Release notes](docs/RELEASE_0.9.0-rc.3.md)
+
+## 0.9.0-rc.2
+
+- Preserve reviewed RC 1 settings during the RC 2 upgrade without restoring earlier approval, coverage or recovery usage; unknown versions and schema changes remain rejected.
+
+- Show each decision's choices once after relevant context/warnings or in its printed menu, followed by a short question and bracketed default. Preserve all options, shortcuts, keyboard focus, Enter/default-No, back/quit and fresh-decision semantics.
+- Consolidate duplicated result warnings and avoid irrelevant full-write/readback or host-coverage claims on diagnostic-only/no-work results. Audit readable, normal, native and debug presentation while preserving required evidence and canonical outcomes.
+- Regenerate current terminal captures and samples from RC2, including all four output modes; refresh current navigation/installation guidance while retaining authentic historical evidence.
+- Publish the separate semantic candidate `0.9.0-rc.2` under the requested title **DiskTest 0.9.0 RC 2**, with fresh exact-source qualification and immutable assets. Physical-device and unassisted operator qualification remain open.
+
+## 0.9.0-rc.1
+
+Software candidate for 0.9.0, with physical-device and unassisted operator qualification explicitly open. The 0.8.5 stable release remains unchanged.
+
+- Preserve mixed failure causes and bind compatible finding closure to captured command and target identity. Retain observation time, status, completeness and truthful raw-retention limits.
+- Apply one Auto/Ask/Stop and bounded retry policy across optional recovery routes. Preserve original obligations, exact ranges, mandatory safety observations and operation-specific completion evidence.
+- Qualify supported native process models, require fio thread jobs, retain target/lock custody through supported worker activity, forward control while required observers settle, and preserve typed terminal evidence through output failures.
+- Add semantic keyboard and line controls, fresh decision generations, visible nested Options/Details/Change drive/Help/Quit, explicit target-session lifecycle, truthful progress and result-first presentation.
+- Add opt-in guarded qualification JSON and late Save using the same canonical assessment as the terminal and exit code. Keep delivery failures separate from device defects.
+- Add advisory inventory launch and independent product installation with previews, external-provider reuse, Bash/Zsh activation, staged versions, ownership manifests and recoverable conflict-preserving rollback.
+- Freeze the original Adaptive LSBLK ZIP and all 30 members. Publish its 2.0.0 distribution separately from unchanged runtime 2.0, with independent assets and `make_latest=false`.
+- Bind installer/runtime/test/tool/capture/package identities to candidate receipts and compare source-bound software overhead with exact published 0.8.5. Preserve historical red checkpoints and separate software, hardware and operator evidence.
+
 ## 0.8.5
 
 - Correct the earlier HP/HPE workshop-policy interpretation: use a default

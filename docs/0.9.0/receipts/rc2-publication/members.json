@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "scope": "All archive members except CONTENTS.json itself",
+  "members": [
+    {
+      "path": "INDEX.md",
+      "bytes": 1062,
+      "sha256": "f989a0bbd9c11be462b15420d1213d2a6c4cf6dfe0ef390fef35a0b336cf67df"
+    },
+    {
+      "path": "downloaded-release-data/SHA256SUMS",
+      "bytes": 179,
+      "sha256": "58e3878f078fd477e301cb6234d927fed4fbc74c6cca73633210e7448d8ed948"
+    },
+    {
+      "path": "downloaded-release-data/VALIDATION.json",
+      "bytes": 3839357,
+      "sha256": "a17a4ebd5b837092d71509afeea72786d52395dcd28198e90de85c4328479364"
+    },
+    {
+      "path": "logs/fresh-package-verification.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "logs/fresh-package-verification.stdout.txt",
+      "bytes": 173,
+      "sha256": "a812f3231f0e6c3a5e28bc602ffd54c052cbf7105e1250a1619c3c9b292ad231"
+    },
+    {
+      "path": "logs/installer/01-preview.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "logs/installer/01-preview.stdout.txt",
+      "bytes": 3769,
+      "sha256": "bf479cb3861004047a62ee94af67a805081ff3aac4ba674409edfd45bf9045c7"
+    },
+    {
+      "path": "logs/installer/02-apply.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "logs/installer/02-apply.stdout.txt",
+      "bytes": 3821,
+      "sha256": "de1362d8c0d415e359fc4cde3d1d6254f3d92b9c75c2f541fa0491dc282f35b3"
+    },
+    {
+      "path": "logs/installer/03-installed-version.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "logs/installer/03-installed-version.stdout.txt",
+      "bytes": 20,
+      "sha256": "bc39adabbde72b3c117df87c56402a7d532d579654fe257344586ae7697e0e6b"
+    },
+    {
+      "path": "logs/installer/04-installed-simulation.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "logs/installer/04-installed-simulation.stdout.txt",
+      "bytes": 12529,
+      "sha256": "37deac8f0a3c12605c847221e12549df64a31e3fb2e3e81a28b0847acb691e6a"
+    },
+    {
+      "path": "logs/installer/05-uninstall-preview.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "logs/installer/05-uninstall-preview.stdout.txt",
+      "bytes": 3797,
+      "sha256": "dcf27a56083f1fd771cda344a8423166552ae55398329b6cdc1892da02f45446"
+    },
+    {
+      "path": "logs/installer/06-uninstall-apply.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "logs/installer/06-uninstall-apply.stdout.txt",
+      "bytes": 3849,
+      "sha256": "a641d10fc1ca7c326ea0edf0578b15b3e68b3785b8246eea336cea55c59f1054"
+    },
+    {
+      "path": "observations/downloads.json",
+      "bytes": 2246,
+      "sha256": "191a51790af991b8ab1cb668f9c4aa24944fd620f304993905785ccb449f5415"
+    },
+    {
+      "path": "observations/post-publication-observations.json",
+      "bytes": 3166,
+      "sha256": "aace083b91d02f877bfa832b6869aac828f42cb6f57aa58363423fc80bb076e3"
+    },
+    {
+      "path": "observations/release-metadata.json",
+      "bytes": 12336,
+      "sha256": "110befc4a633d8b73d980714b49dfa3f403b2e2f830bbd00b7e8e65560d080d2"
+    },
+    {
+      "path": "observations/remote-commit.json",
+      "bytes": 1754,
+      "sha256": "849e8b2b03fa0219a75d4e5d93f2e9bbc3042e664e390091ea775154a31f6f18"
+    },
+    {
+      "path": "observations/tag-metadata.json",
+      "bytes": 393,
+      "sha256": "2310d498298f6b3fb638731a5b6ba43055477c88d01869e770f34936e9ecea18"
+    },
+    {
+      "path": "receipts/embedded-suite-3.12.json",
+      "bytes": 362903,
+      "sha256": "34e5da70e96da0683424d84db6df2028d1421bd0f8ee421a8aaa09cbde62f6f9"
+    },
+    {
+      "path": "receipts/fresh-package-verification-command.json",
+      "bytes": 1316,
+      "sha256": "d7d4afb163da330d6926bd53f8007b8139cd3bd21ee6a007f4a5e1e34af2e16e"
+    },
+    {
+      "path": "receipts/independent-local-release.json",
+      "bytes": 5596,
+      "sha256": "6855deefd06b617082209fe08c24a66ea549609572947cd75cd3f500821ffcd0"
+    },
+    {
+      "path": "receipts/public-download-install-smoke.json",
+      "bytes": 38449,
+      "sha256": "29cc078fcf2d49db514ad41ef5d9e2402090a9fc8a592f9589535f764827c84c"
+    },
+    {
+      "path": "receipts/public-download-package-verification.json",
+      "bytes": 355040,
+      "sha256": "4cf349b5f8777d3a3bf2cf53f38ef7f4d42d902b547c1ae6618237e525ad077b"
+    },
+    {
+      "path": "receipts/publication-verification.json",
+      "bytes": 7538,
+      "sha256": "7b59b14f51866c1085e7d04bc846c07e3e6b2e5a4220f0b8315e3e77b4d1a679"
+    },
+    {
+      "path": "verification-harness.py",
+      "bytes": 18987,
+      "sha256": "d46444160895873d37e7f7cbf042ad860e30dfef3d87f6adaaed415c74a2f036"
+    }
+  ]
+}

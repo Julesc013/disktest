@@ -1,9 +1,11 @@
 
-DISKTEST 0.8.5 | SIMULATION - no real device access
----------------------------------------------------
-2026-12-04 11:04:17 AEDT
+DISKTEST 0.9.0-rc.4 | SIMULATION - no real device access
+--------------------------------------------------------
+2026-12-05 13:43:51 UTC
 SYNTHETIC: Native 8192-byte SCSI capacity without an ordinary Linux block route
-[11:04:17] Checking identity, sector format, health and whether the drive is in
+Activity logging: none; no automatic recovery companion. Save the terminal
+buffer if needed.
+[13:43:51] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -15,14 +17,15 @@ Selected drive
   Capacity:  2 GiB (2,147,491,840 bytes)
   Sectors:   8192 logical / 8192 physical bytes
   Firmware:  SIM1
-  In use:    No mounts/holders; rechecked before work
+  In use:    No active use observed; rechecked before work
+  Layout:    No recognized signatures; this does not establish an empty or
+             erased disk
   Self-tests: supported
   Health:    device reports passed
   Temperature: 32 C | Grown defects: 0 | Uncorrected read errors: 0 |
   Uncorrected write errors: 0 | Uncorrected verify errors: 0
 Security/encryption configuration: unreported; no unlock, key change or erase is
 performed
-File logging off; no saved recovery. Save the terminal buffer if needed.
 
 Available diagnostics and testing restrictions
 ----------------------------------------------
@@ -43,16 +46,20 @@ Review: This logical block exceeds the host page size and has no independently
 verified Linux block geometry; collect native diagnostics for a specialist route
 Review: Endpoint is generic, not an established ordinary disk data endpoint
 Review: Native capacity is not exposed by this simulated Linux SCSI block route
-1. Collect supported identity, capacity and diagnostics *
-2. Report restrictions and observed health; no qualification *
-* Required evidence. Listed steps are planned, not yet verified.
+1. * Required: Collect supported identity, capacity and diagnostics
+2. * Required: Report restrictions and observed health; no qualification
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
 
 Step 1 of 2 - Collect supported identity, capacity and health information.
 --------------------------------------------------------------------------
 
 Initial SMART / health evidence
 -------------------------------
-Source: smartctl --json=o -x /dev/sg77 (captured response)
+Source: captured response from this earlier query:
+$ smartctl --json=o -x /dev/sg77
+Observation C0e75baf0ac43572d-000001 | captured 2026-12-05T13:43:51.384873+00:00
+| complete
 smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
 === START OF INFORMATION SECTION ===
 Device Model: SIMULATED WORKSHOP HDD
@@ -62,34 +69,34 @@ Elements in grown defect list: 0
 Read/write/verify total uncorrected errors: 0/0/0
 Self-test idle; newest completed result sequence 10
 Native detail omitted from this display; no complete file log is active. Use
---output native to show full reports.
+--output verbose to show full reports.
   Overall health: device reports passed
   Temperature: 32 C
   Grown defects: 0
   Uncorrected read errors: 0
   Uncorrected write errors: 0
   Uncorrected verify errors: 0
-[11:04:17] Collecting additional native reports; missing optional reports are
+[13:43:51] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
-Deep controller/inquiry output is available with --output native. Its full
+Deep controller/inquiry output is available with --output verbose. Its full
 command responses are retained when debug logging is enabled.
-[11:04:17] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[11:04:17] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:17] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[11:04:17] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:17] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[11:04:17] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:17] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+[13:43:51] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[13:43:51] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:51] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[13:43:51] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:51] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[13:43:51] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:51] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
 Last logical block address=262144
 Logical block length=8192 bytes
 Exposed capacity=2147491840 bytes
-[11:04:17] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:17] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[11:04:17] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:17] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[11:04:17] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:17] OK  Stage 1/2 complete.
+[13:43:51] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:51] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[13:43:51] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:51] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[13:43:51] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:51] OK  Stage 1/2 complete.
 
 Step 2 of 2 - Check final health and errors; report completed coverage and
 result.
@@ -97,7 +104,10 @@ result.
 
 Final SMART / health evidence
 -----------------------------
-Source: smartctl --json=o -x /dev/sg77 (captured response)
+Source: captured response from this earlier query:
+$ smartctl --json=o -x /dev/sg77
+Observation C0e75baf0ac43572d-000010 | captured 2026-12-05T13:43:51.394873+00:00
+| complete
 smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
 === START OF INFORMATION SECTION ===
 Device Model: SIMULATED WORKSHOP HDD
@@ -107,52 +117,69 @@ Elements in grown defect list: 0
 Read/write/verify total uncorrected errors: 0/0/0
 Self-test idle; newest completed result sequence 10
 Native detail omitted from this display; no complete file log is active. Use
---output native to show full reports.
+--output verbose to show full reports.
   Overall health: device reports passed
   Temperature: 32 C
   Grown defects: 0
   Uncorrected read errors: 0
   Uncorrected write errors: 0
   Uncorrected verify errors: 0
-[11:04:17] Health comparison: no new issue found in the checked fields
-[11:04:17] Collecting additional native reports; missing optional reports are
+[13:43:51] Health comparison: no new issue found in the checked fields
+[13:43:51] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
-Deep controller/inquiry output is available with --output native. Its full
+Deep controller/inquiry output is available with --output verbose. Its full
 command responses are retained when debug logging is enabled.
-[11:04:17] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[11:04:17] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:17] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[11:04:17] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:17] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[11:04:17] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:17] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+[13:43:51] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[13:43:51] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:51] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[13:43:51] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:51] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[13:43:51] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:51] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
 Last logical block address=262144
 Logical block length=8192 bytes
 Exposed capacity=2147491840 bytes
-[11:04:17] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:17] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[11:04:17] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:17] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[11:04:17] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:17] OK  Stage 2/2 complete.
+[13:43:51] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:51] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[13:43:51] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:51] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[13:43:51] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:51] OK  Stage 2/2 complete.
+
+Result
+------------
+Testing needs a compatible system
+  Target:    /dev/sg77 | SIM-SCSI-8K-NATIVE
+  Why:       This logical block exceeds the host page size and has no
+             independently verified Linux block geometry; collect native
+             diagnostics for a specialist route; Endpoint is generic, not an
+             established ordinary disk data endpoint
+  Procedure: Diagnostic information only
+  Activity:  synthetic commands only; no real device accessed
+  Changes:   No host mutation attempted. unchanged / not established
+  Coverage:  0 unique bytes read; 0 written; 0 compared; 0 persisted
+  Full readback: not established; no host coverage credited
+  Still required: none in this assessed procedure
+  Next:      Use a test system with a validated native 8192-byte logical-sector
+             backend. Match the physical part and intended system before
+             testing; preserve the current sector format and protection
+             information.
 
 Completed work
 --------------
   Device:    /dev/sg77 | SYNTHETIC SIMULATION
   Identity:  SIMULATED WORKSHOP HDD | SIM-SCSI-8K-NATIVE
-  Procedure: Diagnostic information only
   Steps:     2 complete / 2 planned | elapsed 0.0s
-  Native time: 0.0s active; 0.0s paused (including discovery commands)
+  Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
+               (including discovery). Firmware/device active time is not
+               measured by this sum.
   Temperature guard: off — temperatures recorded; no thermal pauses/stops
   Temperature: peak observed 32.0C across 2 readings; 0.0s cooling wait
 Verified coverage and condition
   Full zero write: not required by this procedure
   Logical reads: 0 / 2,147,491,840 unique bytes
-  Full readback: not selected; a zero write does not prove readback
-  Payload:   0 unique bytes written; 0 compared; 0 persisted
   Internal tests: no fresh successful completion credited
-  Final state: unchanged / not established
 
 Health: before → after
 ----------------------
@@ -162,29 +189,22 @@ Other reported counters unchanged. Existing defects remain findings below.
 
 Stage results
 -------------
-2 stages completed; --output native shows individual stage timings.
-[11:04:17] NOTE  Limitation: This logical block exceeds the host page size and
+2 stages completed; --output verbose shows individual stage timings.
+[13:43:51] NOTE  Limitation: This logical block exceeds the host page size and
                  has no independently verified Linux block geometry; collect
                  native diagnostics for a specialist route
-[11:04:17] NOTE  Limitation: Endpoint is generic, not an established ordinary
+[13:43:51] NOTE  Limitation: Endpoint is generic, not an established ordinary
                  disk data endpoint
-[11:04:17] NOTE  Limitation: Native capacity is not exposed by this simulated
+[13:43:51] NOTE  Limitation: Native capacity is not exposed by this simulated
                  Linux SCSI block route
   Work order: checked by operator; technical result and company acceptance
               remain distinct
-  Evidence:  Logging off; save the terminal buffer if required
+  Evidence:  File logging off; retained structured evidence can be saved
+             explicitly
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
-
-Result
-------------
-  Target:    /dev/sg77 | SIM-SCSI-8K-NATIVE
-Testing needs a compatible system
-  Why:       This logical block exceeds the host page size and has no
-             independently verified Linux block geometry; collect native
-             diagnostics for a specialist route; Endpoint is generic, not an
-             established ordinary disk data endpoint
+  Result:    Testing needs a compatible system
   Next:      Use a test system with a validated native 8192-byte logical-sector
              backend. Match the physical part and intended system before
              testing; preserve the current sector format and protection

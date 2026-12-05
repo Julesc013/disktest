@@ -1,14 +1,14 @@
 # DiskTest
 
-**A reviewed Linux drive-testing workflow, delivered as one Python file.**
+**A reviewed Linux drive-testing workflow, available as source, a portable archive or an installed command.**
 
 DiskTest identifies a drive, checks whether it can be tested safely, builds an applicable procedure, and records what actually completed. It combines native Linux storage utilities with explicit target approval, exact byte accounting, and a readable final disposition.
 
-[Download 0.8.5](https://github.com/Julesc013/disktest/releases/tag/v0.8.5) · [Workshop procedure](docs/WORKSHOP_PROCEDURE.md) · [Support matrix](docs/SUPPORT_MATRIX.md) · [Release notes](docs/RELEASE_0.8.5.md) · [Contributing](CONTRIBUTING.md)
+[Releases](https://github.com/Julesc013/disktest/releases) · [Latest stable](https://github.com/Julesc013/disktest/releases/latest) · [Installation](docs/INSTALLATION.md) · [Support matrix](docs/SUPPORT_MATRIX.md) · [Qualification status](docs/0.9.0/QUALIFICATION-STATUS.md)
 
-**Status:** 0.8.5 is the stable software release for supervised Linux Workshop/Lab use, with reproducible packages and source-bound validation receipts. Automated regressions, simulations and native regular-file checks validate the software; qualification of a workshop's drives, controllers and intended systems remains a separate recorded activity. The [support matrix](docs/SUPPORT_MATRIX.md) defines the implemented scope, and the [physical qualification guide](docs/PHYSICAL_QUALIFICATION.md) defines the bench evidence still needed.
+Choose the stable release or an explicitly labelled release candidate. Each candidate's release page retains its exact-source evidence and distribution files. Software qualification is separate from physical-drive, controller and unassisted operator acceptance.
 
-**In 0.8.5:** eligible continuation uses one concise Yes/No decision. Yes approves the displayed scope and starts it; No or Enter opens a separate quit question, whose No default returns to the decision without starting work. Optional pauses between completed stages wait for Enter. Normal output fits within 100 columns, conclusions explain **Result / Why / Next**, and saved settings can be reviewed for a fresh run after an interruption. See the [patch work record](docs/WORK_0.8.5.md). The [0.8.4 field findings](docs/WORK_0.8.4.md) retain the diagnostic-recovery evidence behind this workflow.
+One protected activity journal can span selection retries. Every new target requires fresh identity, current-use checks and approval. Source, portable and installed entry points share the same application core; the independent Adaptive LSBLK companion retains its original bytes.
 
 ![DiskTest optional settings in an 80-column terminal](docs/images/settings-80x24.png)
 
@@ -22,22 +22,22 @@ DiskTest runs on **Linux with Python 3.8+ and the standard library**. Real proce
 The release validation matrix runs Python **3.8, 3.12 and 3.15**. Retained 3.8 compatibility supports older environments; use a security-maintained interpreter for a permanent workshop installation. The release receipt records the versions that actually executed.
 
 ```sh
-python3 -I disktest.py --simulate sata-hdd --interactive --no-log
+python3 -I -S disktest.py --simulate sata-hdd --interactive --no-log
 ```
 
 For a noninteractive view of the generated SSD procedure:
 
 ```sh
-python3 -I disktest.py --simulate sata-ssd --plan-only --no-log
+python3 -I -S disktest.py --simulate sata-ssd --plan-only --no-log
 ```
 
 Useful discovery commands:
 
 ```sh
-python3 -I disktest.py --doctor
-python3 -I disktest.py --doctor-json
-python3 -I disktest.py --list-scenarios
-python3 -I disktest.py --help
+python3 -I -S disktest.py --doctor
+python3 -I -S disktest.py --doctor-json
+python3 -I -S disktest.py --list-scenarios
+python3 -I -S disktest.py --help
 ```
 
 `--doctor` inventories the host and installed command versions without selecting or opening a target. `--doctor-json` emits the same structured observations on stdout for a bench record or automation. A successful inventory command is not proof that all utilities or hardware are suitable for a particular plan. Neither command installs software.
@@ -47,39 +47,28 @@ python3 -I disktest.py --help
 - **One procedure derived from the drive.** Device identity, media, geometry, available evidence, tools, and applicable restrictions determine the plan.
 - **A review before execution.** Inspect the target, planned operations, required evidence, destructive effects, and exact commands before choosing to start.
 - **Explicit coverage.** A completed write is not presented as a readback. Missing, skipped, or interrupted required work prevents a full technical PASS.
-- **Native evidence with a concise interface.** Important SMART and command results remain visible; optional logs retain independently selected detail.
+- **Native evidence with a concise interface.** Important SMART and command results remain visible; activity journals use independently selected detail.
 - **Bounded recovery.** Known read-only diagnostic alternatives can recover missing observations. Ambiguous writes are not blindly retried.
 - **A practical restart after interruption.** With logging enabled, a matching saved record can restore reviewed settings for a newly approved procedure. Prior coverage and permission are never carried into the new run.
 - **Useful work despite a known evidence gap.** An already-permitted independent read needs no override. When an eligible missing-health condition still blocks host testing, one scoped Yes/No decision can authorize the displayed workload while preserving the missing evidence and final HOLD.
 - **Traceable evidence.** Each command retains its exact arguments, observed executable identity, version state and timing. Coverage, findings and final assessment remain separate from presentation.
-- **One deployable file.** No Python package installation, service, database, network connection, or adjacent fixture directory is required at runtime.
+- **One deployable core, with a single-file portable option.** No Python package installation, service, database, network connection, or adjacent fixture directory is required at runtime.
 
 ## Install
 
-Download the **DiskTest 0.8.5 (python)** ZIP from the [release page](https://github.com/Julesc013/disktest/releases/tag/v0.8.5). Its portable filename is `DiskTest-0.8.5-python.zip`. Extract it and work from the directory containing `disktest.py`. Check the published `SHA256SUMS` before installation.
+Choose the exact release from [Releases](https://github.com/Julesc013/disktest/releases). For the managed installer, download its complete source ZIP. Verify the selected asset against the release's checksum list. To check the full release, put all distributed files and both manifests beside `SHA256SUMS`, then run `sha256sum -c SHA256SUMS`.
 
-With the ZIP, `VALIDATION.json` and the release's `SHA256SUMS` in the same directory:
-
-```sh
-sha256sum -c SHA256SUMS
-unzip DiskTest-0.8.5-python.zip
-cd DiskTest-0.8.5-python
-```
-
-For a permanent privileged installation, use an administrator-owned path whose parent directories are not writable by ordinary users:
+Extract the complete source ZIP, open a terminal in the extracted folder, then preview a user installation:
 
 ```sh
-sudo install -d -o root -g root -m 0755 /usr/local/lib/disktest
-sudo install -o root -g root -m 0755 disktest.py /usr/local/lib/disktest/disktest.py
+python3 -I -S install.py --scope user
 ```
 
-An optional shell alias is:
+The installer previews selected files, provider references and optional shell edits. Add `--apply` to perform those actions. Custom Scripts directories, portable prefixes and explicit administrator-managed system installation are supported. For an administrator-managed installation, preview `sudo python3 -I -S install.py --scope system`, then repeat with `--apply` when the actions are appropriate. It does not add elevation to ordinary launch, edit sudoers or update tools at startup.
 
-```sh
-alias disktest='sudo python3 -I /usr/local/lib/disktest/disktest.py'
-```
+The installed executable is `PREFIX/bin/disktest`. User installation defaults to `~/.local`; system installation defaults to `/usr/local`. A bare interactive launch selects its journal before internal advisory inventory; while argument-bearing and noninteractive calls preserve the engine's original streams and status. `--disktest-shell bash|zsh|both` selects optional current-shell activation independently from companion activation. Existing aliases/functions and provider configuration remain intact. See [installation and rollback](docs/INSTALLATION.md) and [launcher boundaries](docs/LAUNCHER.md).
 
-Use the Python interpreter from bash, zsh, or sh; do not invoke the file as `sh disktest.py`. The `-I` option isolates Python from user-specific import paths and environment settings.
+Run the full extracted folder with `python3 -I -S /trusted/path/disktest.py` or the single portable file with `python3 -I -S /trusted/path/DiskTest-RELEASE.pyz`. Elevated runs require an administrator-controlled interpreter, runtime and parent directories.
 
 ### Native utilities
 
@@ -100,19 +89,19 @@ Run `--doctor` on each bench to check what is available. A missing tool affects 
 Launch the installed wizard:
 
 ```sh
-sudo python3 -I /usr/local/lib/disktest/disktest.py
+sudo /usr/local/bin/disktest
 ```
 
-1. Enter the exact device reference and compare its model, serial, capacity, and physical label.
-2. Select optional logging. If a recent matching run is found in that directory, choose whether to reuse its settings, then review the newly generated procedure.
+1. Choose None, Concise, Normal, Verbose or Debug for the activity log and review its destination. The 0.9 operational default is Debug. Choose **None** to create no activity file or automatic recovery record.
+2. Review the drive inventory and choose the exact device; no device is selected by default. Compare model, serial, capacity and physical label. Recognized layouts are warned about; active/mounted/system storage and unresolved current use are technical holds, not a double-Yes bypass. Review any matching recovery settings before approving a fresh procedure.
 3. Confirm the work-order, part, intended-system, and required-coverage checks. **No** also covers a check that is not yet established.
-4. Make any needed changes through `edit` or `settings`. If a scoped continuation is offered, read its cause, changed operations and consequences.
-5. Choose **Yes** to start the displayed procedure, including the stated exception when applicable. **No or Enter does not start work** and asks **Quit this run?**; Yes quits, while No or Enter returns to the decision. Accepting the exception is the Start approval; no second approval or typed reference follows.
+4. Use visible Options and Details to review settings, coverage and exact commands. Change drive starts a fresh target session. If a scoped continuation is offered, read its cause, changed operations and consequences.
+5. Choose **Yes** to start the displayed procedure, including the stated exception when applicable. **No**, the initial default, does not start work and asks **Quit this run?**; Yes quits, while No returns to the decision. Accepting the exception is the Start approval; no second approval or typed reference follows.
 
 To inspect a real target without executing its test procedure, replace both placeholders with verified values:
 
 ```sh
-sudo python3 -I /usr/local/lib/disktest/disktest.py \
+sudo /usr/local/bin/disktest \
   --device /dev/disk/by-id/REPLACE_WITH_DRIVE_ID \
   --expect-serial REPLACE_WITH_SERIAL \
   --plan-only --no-log
@@ -144,15 +133,19 @@ Sector compatibility depends on the actual Linux endpoint and validated backend.
 
 | Control | Purpose |
 |---|---|
-| `commands` | Show the exact planned command arguments |
-| `plan` | Redisplay the complete procedure after an editor or detail view |
-| `edit` | Change individual operations and their supported parameters |
-| `settings` | Adjust test, timing, display, logging-detail, and recovery preferences |
-| `investigate` | Recheck supported evidence before deciding how to proceed |
-| `exceptions` | Review explicitly eligible, scoped exceptions; hard restrictions remain binding |
-| `back` | Return to target selection, or end a target-bound logged invocation |
+| **Options** / `settings` | Three groups: Test coverage, Run behaviour, Display and recording; Advanced opens individual steps |
+| **Details** / `commands` / `plan` | Show the procedure, retained evidence and exact planned command arguments |
+| **Change drive** | Finalize the old target session and begin fresh discovery/approval/log/report context |
+| **Help** | Explain the visible decision, defaults, effects and available controls |
+| **Quit** | Open a protected default-No quit decision |
+| `investigate` / `exceptions` | Review supported fresh evidence or explicitly eligible scoped exceptions |
+| **Escape / Back** | Return one nested level; at root Review remain in Review with no approval |
 
-Settings use unnumbered group headings and numbered editable controls. **`0 — Return to plan` is separate and is the Enter default.** Timing and read-performance settings open focused submenus. Changing one setting confirms that row; `menu` shows the complete settings again. Returning without a material change keeps the review compact; `plan` displays the full procedure on demand. Changes to approved effects require fresh approval. Binary questions show **Yes / No** with the Enter default identified; `y` and `n` are accepted. Status words accompany restrained color and emphasis. Program-composed output wraps to the terminal and is capped at 100 columns. Optional pauses after completed stages use **Enter to continue**, with no repeated Yes approval.
+Read the details and relevant warnings before the choices. The available actions appear once, either in the menu or immediately above the short question; the prompt shows the default in brackets. Numbered menus keep their labelled rows instead of repeating every number in the prompt. The same controls remain available in every display-detail level.
+
+Keyboard and line modes use the same actions. In line mode, a blank Enter accepts the bracketed default. In keyboard mode, arrows/Tab change focus, the brackets identify that focused choice, and Enter selects it; typed mnemonics also require Enter. New approval questions start at No, and old queued input/paste cannot approve a later question. References to **No or Enter** in this guide mean the untouched No default, not a choice deliberately focused with the keyboard. `--input-mode line` selects the plain line interface. Only displayed enabled settings are selectable. Selecting None disables activity-file recording, and test-setting changes invalidate affected approval. No material edit is hidden behind a stale menu number.
+
+Changes are confirmed with their before/after value. Returning restores the parent context. Ordinary prose follows the terminal width up to 100 columns; exact copyable commands preserve bytes and quoting even when a token exceeds that width. The independent LSBLK display is not rewrapped. Optional pauses after completed stages use Enter to continue the already approved procedure.
 
 ### When a diagnostic cannot be recovered
 
@@ -160,9 +153,9 @@ DiskTest first tries supported read-only alternatives. If identity, geometry, cu
 
 The `H-DIAGNOSTIC-EVIDENCE` exception authorizes only its listed host operations. It does not authorize firmware self-tests, discard or removal; it does not erase actual media/path faults or satisfy missing health requirements. Required evidence that remains missing produces a final **HOLD**, even after useful host testing completes. Identity changes, changed evidence or a materially changed plan require fresh review. See [the complete exception contract](docs/SETTINGS_AND_POLICY.md#implemented-exceptions).
 
-The normal display includes bounded excerpts of key native evidence and results, with an explicit notice when detail is omitted. Use `--output readable` for summaries, `--output native` for complete human-readable diagnostics, or `--output debug` for raw structured responses and repeated probes. Use `--color never --progress plain` for a basic terminal or an append-only transcript. File detail is independent of this compact display.
+Normal display includes bounded excerpts of important native results. Concise keeps warnings, decisions and the result while reducing detail. Verbose includes complete application events in human-readable form, including native stdout/stderr once in event order. Debug emits JSONL. Use redirected stdout and an explicit --control-terminal for interactive debug.
 
-File logging is **opt-in** and separate from display detail. When enabled, it defaults to `debug`; the suggested new filename is `BRAND_MODEL_SERIAL.log.txt`. Existing logs are not overwritten. An enabled log also allows a separate private `.recovery.json` record in the same checked directory. That record stores settings and progress context for a fresh run; it does not authorize continuing an old write or import old coverage. With logging off, there is no saved recovery; save the terminal buffer yourself.
+Activity logging starts before target selection. In 0.9 the operational default is debug. Helpers and simulation are file-free by default. Choose none, concise, normal, verbose or debug independently of display, or specify --log PATH. A verified ordinary account uses its XDG state directory, verified sudo uses the operator’s home state directory, and direct root uses /var/log/disktest. Journals get unique session names and private permissions. Unknown or shared physical backing holds target admission. Qualification reports remain opt-in.
 
 ### Return after an interrupted run
 
@@ -172,7 +165,7 @@ Use `--recover PATH` in an interactive terminal to review a particular `.recover
 
 ## Interpret the result
 
-The final screen ends with **Result**, a concrete **Why**, and the relevant **Next** action, keeping the conclusion visible after the coverage and health details. The canonical dispositions and exit codes remain in the audit record for automation:
+The final screen leads with **Result**, the cause, target, activity/custody, possible changes and achieved/missing coverage. A compact **Result / Next** footer follows optional detail. Concise display keeps the ending short while Details and an enabled log retain the fuller record. The canonical dispositions and exit codes remain in the audit record for automation:
 
 | Disposition | Meaning |
 |---|---|
@@ -205,14 +198,20 @@ Separate instances can operate on independent eligible targets. Local leases pro
 | [Support matrix](docs/SUPPORT_MATRIX.md) | Implemented protocols/effects, restrictions and explicitly unimplemented scope |
 | [Performance methodology](docs/PERFORMANCE.md) | Source-bound software latency, CPU and memory comparison; no storage-throughput claim |
 | [Maintenance and qualification roadmap](docs/ROADMAP.md) | Prioritized workshop checks, remaining engineering work and the evidence needed to close each item |
-| [0.8.5 release notes](docs/RELEASE_0.8.5.md) | Single-decision continuation, readable results, interruption and recovery |
+| [Release history and evidence](docs/0.9.0/QUALIFICATION-STATUS.md) | Candidate identities, release notes, exact assets and qualification limits |
+| [Installation](docs/INSTALLATION.md) | Independent products, shell activation, preview, rollback and uninstall |
+| [Qualification reports](docs/QUALIFICATION_REPORT.md) | Opt-in versioned evidence export and delivery boundaries |
+| [0.9 development checkpoint](docs/WORK_0.9.0.md) | Recoverable progress, source-bound checks and remaining gates |
+| [0.9 live requirement map](docs/0.9.0/REQUIREMENT-STATUS.md) | All 129 R3 IDs, implementation/test references and remaining verification |
+| [0.9 conditional scope](docs/0.9.0/CONDITIONAL-SCOPE.md) | Explicit enabled/disabled choices for optional adapters and deferred backends |
+| [0.8.5 release notes](docs/RELEASE_0.8.5.md) | Historical stable release behavior and validation |
 | [0.8.5 patch work record](docs/WORK_0.8.5.md) | Interaction changes, preserved authority boundaries, and verification method |
 | [0.8.4 field findings](docs/WORK_0.8.4.md) | Demonstrated workshop refusals, corrected interpretations and remaining physical observations |
 | [Historical source recovery record](docs/RECOVERY.md) | Recovered source identity and treatment of public fixtures |
 | [Historical source archives](docs/HISTORY.md) | Authentic recovered versions, byte identities and missing originals |
 | [Contributing](CONTRIBUTING.md) | Development workflow, tests, and review expectations |
 
-The complete runtime is `disktest.py`; `tests/` and `tools/` are development resources. Run the offline suite from a checkout:
+The source launcher is `disktest.py` and the authored application is `disktest_core/`; `tests/` and `tools/` are development resources. Run the offline suite from a checkout:
 
 ```sh
 python3 -B tests/run_suite_08.py --report-json /tmp/disktest-suite.json
@@ -236,7 +235,7 @@ Build the release package from a clean, validated checkout:
 python3 -B tools/build_release.py --output-dir dist
 ```
 
-Development proceeds on **`dev`**. Reviewed, validated changes merge into **`main`**, and release tags identify the source used for the attached package. Report reproducible problems through [GitHub Issues](https://github.com/Julesc013/disktest/issues), including the version, command, environment, and redacted evidence.
+Development proceeds on **`dev`**. Explicit candidate branches publish semantic prereleases only after exact-source software qualification, without changing the stable latest release. Reviewed stable promotion reaches **`main`** only after its applicable gates pass. Independent companion publication has its own tag, branch, assets and unchanged-latest rule. Release tags identify the source used for the attached package. Report reproducible problems through [GitHub Issues](https://github.com/Julesc013/disktest/issues), including the version, command, environment, and redacted evidence.
 
 ### License
 

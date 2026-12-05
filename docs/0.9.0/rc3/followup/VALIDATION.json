@@ -1,0 +1,136 @@
+{
+  "schema": "disktest.rc3.followup.documentation-review",
+  "schema_version": 1,
+  "reviewed_at": "2026-12-05T02:59:47+11:00",
+  "status": "PASS",
+  "scope": "Documentation/source integrity, not runtime or platform qualification",
+  "baseline_commit": "8f3b4aac26467ad4c93ffeb42ece45032591c8e9",
+  "integration_remote_commit": "e254676b0b76d236ef9315340a68b646c4cafe79",
+  "integration_tree": "390dd53553195fbf877b03629d96c9ba660c482d",
+  "checkpoint_binding": "The containing Git commit binds this receipt; document hashes below bind final reviewed bytes. The receipt does not embed its own future commit/hash.",
+  "runtime": {
+    "version": "0.9.0-rc.2",
+    "source_commit": "78ca6ece36e40464babc7e9bd76958fb7a380866",
+    "sha256": "13d0681c807627d29d5c6b451ff1ba04b4b43f02c069164e7301db27922b4feb",
+    "unchanged": true
+  },
+  "root_checks": {
+    "markdown_files": 18,
+    "local_link_occurrences": 158,
+    "anchor_occurrences": 38,
+    "reference_definitions": 116,
+    "explicit_reference_uses": 102,
+    "pinned_source_occurrences": 159,
+    "unique_pinned_source_files": 27,
+    "whitespace_errors": false,
+    "documentation_only_allowlist": true
+  },
+  "independent_review": {
+    "markdown_files": 13,
+    "local_links": 96,
+    "anchors": 23,
+    "reference_definitions": 83,
+    "explicit_reference_uses": 63,
+    "known_shortcut_reference_uses": 29,
+    "pinned_source_occurrences": 32,
+    "unique_source_files": 4,
+    "source_commits": 1,
+    "errors": 0,
+    "note": "Integration review before final checkpoint links; final root check covers subsequent documentation edits."
+  },
+  "unchanged_scope": [
+    "runtime",
+    "tests",
+    "tools",
+    "installer",
+    "workflows",
+    "captures",
+    "original findings and measurement receipts",
+    "Adaptive LSBLK product bytes"
+  ],
+  "not_performed": [
+    "RC3 runtime implementation",
+    "new runtime test suite",
+    "new performance benchmark",
+    "native Windows/macOS/FreeBSD execution",
+    "physical disk/controller testing",
+    "unassisted operator qualification",
+    "image/tutorial regeneration from a new runtime",
+    "new release publication"
+  ],
+  "validated_documents": [
+    {
+      "path": "docs/0.9.0/rc3/DESIGN.md",
+      "sha256": "04fa349c97445f5cd2d3f6fe58457f6ca72467c177ac4b4c6167a3258c72f48d"
+    },
+    {
+      "path": "docs/0.9.0/rc3/IMPLEMENTATION-PLAN.md",
+      "sha256": "5531b8666cb57f8ed11534935313fd94abd2e58ecf0cf7696c9bd267499ab766"
+    },
+    {
+      "path": "docs/0.9.0/rc3/README.md",
+      "sha256": "1dfec5357f6660287eec3eca180efc86a3a7ce42f0f11a931157ffd34c8e0ff4"
+    },
+    {
+      "path": "docs/0.9.0/rc3/REPORT.md",
+      "sha256": "84dedf6b421d863122412a0630e887e88b07514d0df8f16778c6c0d7d801cea3"
+    },
+    {
+      "path": "docs/0.9.0/rc3/VALIDATION-MATRIX.md",
+      "sha256": "8d2b44d820bef769eb4af297bcc5839d5963d34c2a1d18215670983600fc1333"
+    },
+    {
+      "path": "docs/0.9.0/rc3/WORK.md",
+      "sha256": "d322422f3787457f9daf7c782f9dc91044045426952e34e48a2dd10e29ff00e6"
+    },
+    {
+      "path": "docs/0.9.0/rc3/audits/ARCHITECTURE-AND-DATA.md",
+      "sha256": "3daa2f96109e4cecd81c82deb1db1a1449a08fb3669cc327865fb3eae539ec69"
+    },
+    {
+      "path": "docs/0.9.0/rc3/audits/CONTROL-AND-DEBUG.md",
+      "sha256": "e58f25f0de0844f7a877451838e11153aaf48bfe6818f20606cb1bac7b188943"
+    },
+    {
+      "path": "docs/0.9.0/rc3/audits/PERFORMANCE-AND-VALIDATION.md",
+      "sha256": "45916571feca8632ab40b1343665f81fc484f47b27fae591ee6a2970d06ef22f"
+    },
+    {
+      "path": "docs/0.9.0/rc3/followup/DECISIONS.md",
+      "sha256": "118c96e55e6111856a5ef002515ad1f847f17aca627c2461c8aa2556f031488b"
+    },
+    {
+      "path": "docs/0.9.0/rc3/followup/HANDOFF.md",
+      "sha256": "d79d4e943883297a3057019b251e6e165f2c2d24b340509eff42b8adf2b3d2ae"
+    },
+    {
+      "path": "docs/0.9.0/rc3/followup/PLAN.md",
+      "sha256": "ff3db4129ca38f779c96b6f423146480c23350600867250933d502c4d7d5eed8"
+    },
+    {
+      "path": "docs/0.9.0/rc3/followup/README.md",
+      "sha256": "65ac728791575190e85d4a4b3435bec6b72cbf6096f473e5189a84201c6db9fc"
+    },
+    {
+      "path": "docs/0.9.0/rc3/followup/REPORT.md",
+      "sha256": "4abb72408366f93bd31218e0495aca202eb43ccb904f81b65611dfb47a854ebb"
+    },
+    {
+      "path": "docs/0.9.0/rc3/followup/audits/OUTPUT-AND-CLI.md",
+      "sha256": "982783dd07b9bb041d226a6b3b5ff932654c13e6710f61d01b6a92c305bf92ee"
+    },
+    {
+      "path": "docs/0.9.0/rc3/followup/audits/UNIX-PLATFORM-FEASIBILITY.md",
+      "sha256": "f29ae7ab26a11fdbcaf3521613a9732d71964eb0842af2ad951b02223614133c"
+    },
+    {
+      "path": "docs/0.9.0/rc3/followup/audits/WINDOWS-FEASIBILITY.md",
+      "sha256": "2dba897b4b38ccc8269583a1645c6887a0a19f32218bd7de2be88da539b7b2fe"
+    },
+    {
+      "path": "docs/0.9.0/rc3/measurements/PERFORMANCE-README.md",
+      "sha256": "b4fdbd9bb022eeec5c0dc6e6fc8fb13a1db61663a2e77068fa8ca84c869822c7"
+    }
+  ],
+  "errors": []
+}

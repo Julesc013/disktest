@@ -1,10 +1,36 @@
 
-DISKTEST 0.8.5 | SIMULATION - no real device access
----------------------------------------------------
-2026-12-04 11:03:36 AEDT
+DISKTEST 0.9.0-rc.4 | SIMULATION - no real device access
+--------------------------------------------------------
+2026-12-05 13:43:22 UTC
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
-Device (for example sda or nvme0n1) [/dev/sdz]: 
-[11:03:36] Checking identity, sector format, health and whether the drive is in
+Activity files can include device serials and local paths. Concise/normal retain
+summaries; verbose/debug retain complete application events. Nothing is
+uploaded.
+None | Concise | Normal | Verbose | Debug
+Log level [None]: debug
+
+A private activity journal is created before drive selection. These setup writes
+remain even if a later target is rejected.
+A new private file is required on proven storage. Existing files are never
+overwritten or appended.
+Log destination
+[/home/runner/.local/state/disktest/logs/session-a8d78c55d7d91f501e7753fe31b4fa8
+3-000009.jsonl]: /tmp/disktest-captures-0ctfu_21/settings-output/synthetic-session.log.txt
+
+  Log:       /tmp/disktest-captures-0ctfu_21/settings-output/synthetic-session.l
+             og.txt
+  Log level: debug (interactive choice; independent of display)
+
+Select the physical drive
+-------------------------
+This compact list is a snapshot. Match the physical label; the selected drive is
+checked again before approval.
+   1  /dev/sdz | 2 GiB             SIMULATED WORKSHOP HDD | sata
+      ID: SIM-SATA-HDD | SYNTHETIC; no physical device access
+Path or row number | filter TEXT | list | refresh | Help [?] | Quit [q]
+Device [/dev/sdz]: 1
+
+[13:43:22] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -16,7 +42,9 @@ Selected drive
   Capacity:  2 GiB (2,147,484,160 bytes)
   Sectors:   512 logical / 4096 physical bytes
   Firmware:  SIM1
-  In use:    No mounts/holders; rechecked before work
+  In use:    No active use observed; rechecked before work
+  Layout:    No recognized signatures; this does not establish an empty or
+             erased disk
   Self-tests: supported
   Health:    device reports passed
   Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
@@ -24,11 +52,12 @@ Selected drive
 Security/encryption configuration: unreported; no unlock, key change or erase is
 performed
 Check model and serial against the physical drive.
-Does this model and serial match your drive [Yes / No (Enter)]: yes
+Yes [y] | No [n]
+Does this model and serial match your drive [No]: yes
+
 Use the carrier/label brand; Enter keeps the detected value.
 Brand/OEM on the physical label [SIMVENDOR]: 
-Save a log file [Yes / No (Enter)]: no
-File logging off; no saved recovery. Save the terminal buffer if needed.
+
 
 Procedure for this drive
 ------------------------
@@ -36,16 +65,19 @@ Procedure for this drive
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD
 Erases existing partitions and data on this drive.
   Preserve:  Sector format, PI and security/encryption configuration
-1. Initial identity and health evidence *
-2. Short internal self-test *
-3. Temporary GPT and scratch partition *
-4. Front sample write and comparison *
-5. Temporary ext4 creation and read-only check *
-6. Required temporary metadata cleanup *
-7. One full zero write with persistence *
-8. Extended self-test if no full host pass completes
-9. Final health, coverage and conclusion *
-* Required evidence. Listed steps are planned, not yet verified.
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+3. * Required: Temporary GPT and scratch partition
+4. * Required: Front sample write and comparison
+5. * Required: Temporary ext4 creation and read-only check
+6. * Required: Required temporary metadata cleanup
+7. * Required: One full zero write with persistence
+8. Conditional: Extended self-test if no full host pass completes
+    Only if no complete host pass was recorded; missing host checks remain
+    required.
+9. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
   Coverage:  Full zero write: 2 GiB (2,147,484,160 bytes); full readback off
 Written bytes count after persistence; a write is not read verification.
   Finish:    No recognized partition/filesystem signatures
@@ -58,56 +90,122 @@ Work-order check
   System:    This bench is allowed; SAN parts use their specified system.
   Coverage:  All QO tests included; unavailable/skipped checks remain
              outstanding.
-Are all these work-order checks complete [Yes / No (Enter)]: yes
+Yes [y] | No [n]
+Are all these work-order checks complete [No]: yes
+
 Work order confirmed for this procedure.
-Review: settings / edit / commands / plan / investigate / back
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
 Erases existing partitions and data on this drive.
-Start this procedure [Yes / No (Enter)]: settings
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q]
+Start this procedure [No]: options
 
-Optional test settings
-----------------------
-TEST COVERAGE
-   1  Self-tests                   short
-   2  Verified sample size         1 GiB
-   3  Temporary partition          1 GiB
-   4  Additional full reads        read off; compare off
-   6  Individual steps             edit selections and parameters
-RUN CONTROLS
-   7  Pause after stages           off
-   8  Timing / deadlines           adjust waits and intervals
-   9  Automatic investigation      auto
-  10  Temperature safeguards       off
-OUTPUT
-  11  Display detail               normal
-  12  Log detail                   debug; logging off
-  13  Progress display             auto
 
-   0  Return to plan               Enter
-Setting [0]: 11
-Display detail [normal] (readable/normal/native/debug): ?
-readable: summaries; normal: bounded native excerpts and test results, up to 100
-columns; native: full human reports; debug: raw JSON and repeated probes. Log
-detail is independent. back cancels this edit.
-Display detail [normal] (readable/normal/native/debug): normal
-  11  Display detail               normal
-0 / Enter Return to plan | menu Show settings
-Setting [0]: 12
-Log detail [debug] (readable/normal/native/debug): debug
-  12  Log detail                   debug; logging off
-0 / Enter Return to plan | menu Show settings
-Setting [0]: 13
-Progress display [auto] (auto/plain): plain
-  13  Progress display             plain
-0 / Enter Return to plan | menu Show settings
-Setting [0]: 0
+Options
+------------
+   1  Test coverage                tests, ranges and required work
+   2  Run behaviour                pauses, timing and investigation
+   3  Display and recording        screen, input and optional evidence file
+   a  Advanced                     individual steps and parameters
+   0  Back to Review
+Option group [Back]: 3
+
+
+Options > Display and recording
+-------------------------------
+   1  Display detail               normal
+   2  Activity log                 debug:
+                                   /tmp/disktest-captures-0ctfu_21/settings-outp
+                                   ut/synthetic-session.log.txt
+   3  Progress display             auto
+   4  Terminal colour              auto
+   5  Input mode                   line
+   6  Qualification report         off; explicit retained-evidence export
+   0  Back to Options
+Setting [Back]: 1
+
+Concise | Normal | Verbose | Debug
+Display detail [Normal]: ?
+
+concise: summaries; normal: bounded native excerpts and results; verbose:
+complete human activity; debug: strict JSONL events. File log level is
+independent. back cancels this edit.
+Concise | Normal | Verbose | Debug
+Display detail [Normal]: normal
+
+
+Options > Display and recording
+-------------------------------
+   1  Display detail               normal
+   2  Activity log                 debug:
+                                   /tmp/disktest-captures-0ctfu_21/settings-outp
+                                   ut/synthetic-session.log.txt
+   3  Progress display             auto
+   4  Terminal colour              auto
+   5  Input mode                   line
+   6  Qualification report         off; explicit retained-evidence export
+   0  Back to Options
+Setting [Back]: 2
+
+One independent choice: none, concise, normal, verbose or debug. Changing an
+active projection creates a new segment.
+None | Concise | Normal | Verbose | Debug
+Log level [Debug]: debug
+
+Log choice unchanged.
+
+Options > Display and recording
+-------------------------------
+   1  Display detail               normal
+   2  Activity log                 debug:
+                                   /tmp/disktest-captures-0ctfu_21/settings-outp
+                                   ut/synthetic-session.log.txt
+   3  Progress display             auto
+   4  Terminal colour              auto
+   5  Input mode                   line
+   6  Qualification report         off; explicit retained-evidence export
+   0  Back to Options
+Setting [Back]: 3
+
+Auto | Plain
+Progress display [Auto]: plain
+
+Changed Progress display: auto → plain.
+
+Options > Display and recording
+-------------------------------
+   1  Display detail               normal
+   2  Activity log                 debug:
+                                   /tmp/disktest-captures-0ctfu_21/settings-outp
+                                   ut/synthetic-session.log.txt
+   3  Progress display             plain
+   4  Terminal colour              auto
+   5  Input mode                   line
+   6  Qualification report         off; explicit retained-evidence export
+   0  Back to Options
+Setting [Back]: 0
+
+
+Options
+------------
+   1  Test coverage                tests, ranges and required work
+   2  Run behaviour                pauses, timing and investigation
+   3  Display and recording        screen, input and optional evidence file
+   a  Advanced                     individual steps and parameters
+   0  Back to Review
+Option group [Back]: 0
+
 Plan unchanged. Type plan to display it again.
-Review: settings / edit / commands / plan / investigate / back
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
 Erases existing partitions and data on this drive.
-Start this procedure [Yes / No (Enter)]: no
-No or Enter returns to the pending decision; no work starts.
-Quit this run? [Yes / No (Enter)]: yes
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q]
+Start this procedure [No]: no
+
+No returns to the pending decision; no work starts.
+Yes [y] | No [n]
+Quit this run? [No]: yes
+
 
 Result
 ------------
@@ -116,3 +214,6 @@ Not started — you chose to quit
              executed.
   Next:      Run DiskTest again when ready. Review the same drive and approve
              the intended procedure.
+[13:43:22] Log saved and synchronized:
+           /tmp/disktest-captures-0ctfu_21/settings-output/synthetic-session.log
+           .txt

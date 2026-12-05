@@ -7,12 +7,20 @@ import copy
 import dataclasses
 import unittest
 
-from test_foundation import dc
+from disktest_core import command_contracts
+from disktest_core import execution_flow
+from disktest_core import models
+from disktest_core import operation_catalog
+from disktest_core import plan_model
+from disktest_core import evidence_ledger
+from disktest_core import result_model
+from disktest_core import simulation
+
 from test_qualification_083 import complete, environment
 
 
 def selected(device, config):
-    return {step.key: step for step in dc.build_plan(device, config)}
+    return {step.key: step for step in plan_model.build_plan(device, config)}
 
 
 def long_commands(runner):
@@ -76,11 +84,11 @@ class UnifiedWorkshop085(unittest.TestCase):
             with self.subTest(full=full):
                 device, config, runner, probe, ui = environment("hpe-hdd", full_write_required="yes" if full else "unknown")
                 config.allow_destructive = False
-                dc.approve_plan(device, config)
-                outcome = dc.Execution(device, config, runner, probe, ui).execute()
+                plan_model.approve_plan(device, config)
+                outcome = execution_flow.Execution(device, config, runner, probe, ui).execute()
                 self.assertFalse(outcome.verdict.startswith("PASS"))
                 self.assertEqual(outcome.written_bytes, 0)
-                self.assertFalse(any(dc.command_effect(argv) in ("metadata", "payload-write", "deallocate")
+                self.assertFalse(any(command_contracts.command_effect(argv) in ("metadata", "payload-write", "deallocate")
                                      for argv in runner.history))
 
     def test_real_restrictions_still_win_over_hpe_brand_and_all_step_overrides(self):
@@ -88,28 +96,28 @@ class UnifiedWorkshop085(unittest.TestCase):
             with self.subTest(scenario=scenario):
                 device, config, _runner, _probe, _ui = environment(scenario, brand="HPE",
                     full_write_required="yes", discard=True,
-                    step_overrides={key: "on" for key in dc.ACTIVE_OPERATIONS})
+                    step_overrides={key: "on" for key in operation_catalog.ACTIVE_OPERATIONS})
                 self.assertFalse(any(step.effect in ("metadata", "payload", "deallocate")
-                                     for step in dc.build_plan(device, config)))
-        original = dc.simulated_device("hpe-hdd")
+                                     for step in plan_model.build_plan(device, config)))
+        original = simulation.simulated_device("hpe-hdd")
         for changes in ({"mounts": ["/SYNTHETIC-MOUNT"]}, {"holders": ["dm-SYNTHETIC"]},
                         {"logical": 520}, {"serial": "", "wwn": ""}, {"readonly": True}):
             with self.subTest(changes=changes):
                 device = dataclasses.replace(original, **changes)
-                config = dc.Config(full_write_required="yes", allow_destructive=True,
-                    step_overrides={key: "on" for key in dc.ACTIVE_OPERATIONS})
+                config = models.Config(full_write_required="yes", allow_destructive=True,
+                    step_overrides={key: "on" for key in operation_catalog.ACTIVE_OPERATIONS})
                 self.assertFalse(any(step.effect in ("metadata", "payload", "deallocate")
-                                     for step in dc.build_plan(device, config)))
+                                     for step in plan_model.build_plan(device, config)))
 
     def test_hpe_explicit_site_read_cap_preserves_missing_full_write_requirement(self):
-        device = dc.simulated_device("hpe-hdd")
-        config = dc.Config(full_write_required="yes", policy_data={"rules": [{
+        device = simulation.simulated_device("hpe-hdd")
+        config = models.Config(full_write_required="yes", policy_data={"rules": [{
             "id": "read-only", "match": {}, "effect": {"max_profile": "read"},
             "reason": "Synthetic site restriction", "sources": ["project"]}]})
-        policy = dc.derive_policy(device, config)
+        policy = plan_model.derive_policy(device, config)
         self.assertEqual(policy.profile, "read")
-        self.assertFalse(any(step.mutation for step in dc.build_plan(device, config, policy)))
-        self.assertTrue({"zero", "compare"} <= dc.plan_requirements(device, config, policy))
+        self.assertFalse(any(step.mutation for step in plan_model.build_plan(device, config, policy)))
+        self.assertTrue({"zero", "compare"} <= plan_model.plan_requirements(device, config, policy))
 
 
 class ConditionalFirmware085(unittest.TestCase):
@@ -139,7 +147,7 @@ class ConditionalFirmware085(unittest.TestCase):
         before = config.approved_plan_digest
         planned = selected(device, config)
         self.assertEqual(planned["long"].condition, "host-coverage-incomplete")
-        workflow = dc.Execution(device, config, runner, probe, ui)
+        workflow = execution_flow.Execution(device, config, runner, probe, ui)
         outcome = workflow.execute()
         self.assertEqual(config.approved_plan_digest, before)
         self.assertIn("long", outcome.completed, ui.stream.getvalue())
@@ -147,12 +155,12 @@ class ConditionalFirmware085(unittest.TestCase):
         self.assertNotIn("read", outcome.completed)
         self.assertIn("read", outcome.required_missing)
         self.assertLess(outcome.read_bytes, device.size)
-        self.assertFalse(dc.completed_host_coverage(outcome, device.size))
+        self.assertFalse(workflow.evidence.completed_host_pass())
         self.assertFalse(outcome.verdict.startswith("PASS"))
 
     def test_material_condition_change_invalidates_start_approval(self):
         device, config, runner, probe, ui = environment("sata-hdd")
-        workflow = dc.Execution(device, config, runner, probe, ui)
+        workflow = execution_flow.Execution(device, config, runner, probe, ui)
         next(step for step in workflow.plan if step.key == "long").condition = ""
         outcome = workflow.execute()
         self.assertFalse(outcome.verdict.startswith("PASS"))
@@ -182,8 +190,8 @@ class ConditionalFirmware085(unittest.TestCase):
 
     def test_unknown_unsupported_or_unsafe_firmware_never_becomes_a_fallback(self):
         for supported in (False, None):
-            device = dataclasses.replace(dc.simulated_device("sata-hdd"), selftest_supported=supported)
-            config = dc.Config(step_overrides={"zero": "off", "read": "off"})
+            device = dataclasses.replace(simulation.simulated_device("sata-hdd"), selftest_supported=supported)
+            config = models.Config(step_overrides={"zero": "off", "read": "off"})
             self.assertNotIn("long", selected(device, config))
         for scenario in ("diagnostic-gap", "sed-locked", "emc-520"):
             with self.subTest(scenario=scenario):
@@ -199,7 +207,7 @@ class ConditionalFirmware085(unittest.TestCase):
                  ("Incomplete native output", {"truncated": True}))
         for message, flags in cases:
             with self.subTest(message=message):
-                class RejectedRead(dc.SimRunner):
+                class RejectedRead(simulation.SimRunner):
                     rejected_reads = 0
 
                     def run(self, argv, **kwargs):
@@ -218,23 +226,18 @@ class ConditionalFirmware085(unittest.TestCase):
                 self.assertFalse(outcome.verdict.startswith("PASS"))
 
     def test_only_complete_exact_host_stage_can_suppress_fallback(self):
-        capacity = 4096
-        for key, fields in (("zero", {"full_written_bytes": capacity, "persisted_bytes": capacity}),
-                            ("read", {"read_bytes": capacity}),
-                            ("compare", {"full_compared_bytes": capacity})):
-            with self.subTest(key=key):
-                outcome = dc.Outcome(completed=[key], **fields)
-                self.assertTrue(dc.completed_host_coverage(outcome, capacity))
-                for completed in ([], [key + ":limited"], ["front", "tail"]):
-                    altered = dataclasses.replace(outcome, completed=completed)
-                    self.assertFalse(dc.completed_host_coverage(altered, capacity))
-                for field in fields:
-                    for value in (capacity - 1, capacity + 1, float(capacity), True):
-                        altered = copy.deepcopy(outcome)
-                        setattr(altered, field, value)
-                        self.assertFalse(dc.completed_host_coverage(altered, capacity))
-                for invalid_capacity in (0, -1, True, float(capacity)):
-                    self.assertFalse(dc.completed_host_coverage(outcome, invalid_capacity))
+        for scenario in ("sata-hdd", "sata-ssd"):
+            outcome, workflow, runner, text = complete(scenario)
+            with self.subTest(scenario=scenario):
+                self.assertTrue(workflow.evidence.completed_host_pass(), text)
+                # The public mutable projection is not execution authority.
+                outcome.completed.clear()
+                outcome.read_bytes = 0
+                outcome.full_written_bytes = 0
+                self.assertTrue(workflow.evidence.completed_host_pass())
+        for capacity in (4096, 0, -1, True, float(4096)):
+            forged = result_model.Outcome(completed=["read"], read_bytes=4096)
+            self.assertFalse(evidence_ledger.EvidenceLedger(forged, capacity).completed_host_pass())
 
 
 if __name__ == "__main__":

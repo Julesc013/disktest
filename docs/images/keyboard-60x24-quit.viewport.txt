@@ -1,0 +1,24 @@
+
+Details
+------------
+   1  Procedure and required coverage
+   2  Exact planned commands
+   3  Collected identity and health
+   4  Request a read-only recheck
+   5  Review available scoped exceptions
+   0  Back to Review
+Arrows/Tab: focus | Enter: select | Esc: Back
+Detail [Back]: 
+
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD |
+             SIM-SATA-HDD
+Erases existing partitions and data on this drive.
+Arrows/Tab: focus | Enter: select | Esc: stay here
+Yes [y] | > No [n] < | Options [o] | Details [d] | Change
+drive [c] | Help [h] | Quit [q]
+Start this procedure [No]: 
+
+No returns to the pending decision; no work starts.
+Arrows/Tab: focus | Enter: select | Esc: No
+Yes [y] | > No [n] <
+Quit this run? [No]: 

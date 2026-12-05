@@ -1,0 +1,50 @@
+758ec2db8e02e5cdb5f21c14df69","target_epoch":"a59aae45015df9b6c0a0c2c1","time_ut
+c":"2026-12-05T13:43:43.696386+00:00"}
+{"category":"display","command_id":"","kind":"message","payload":{"text":"[13:43
+:43] NOTE  Limitation: Investigation incomplete: Optional recovery allowance is 
+exhausted\n"},"schema":1,"sequence":701,"session":"654e758ec2db8e02e5cdb5f21c14d
+f69","target_epoch":"a59aae45015df9b6c0a0c2c1","time_utc":"2026-12-05T13:43:43.6
+96433+00:00"}
+{"category":"display","command_id":"","kind":"message","payload":{"text":"F001 U
+NRESOLVED [path-or-media]: Native command failed\n"},"schema":1,"sequence":702,"
+session":"654e758ec2db8e02e5cdb5f21c14df69","target_epoch":"a59aae45015df9b6c0a0
+c2c1","time_utc":"2026-12-05T13:43:43.696473+00:00"}
+{"category":"display","command_id":"","kind":"message","payload":{"text":"F002 U
+NRESOLVED [path-or-media]: Additional report failed; checking a compatible alter
+native \u2014 Compatible report did not close the original failure\n"},"schema":
+1,"sequence":703,"session":"654e758ec2db8e02e5cdb5f21c14df69","target_epoch":"a5
+9aae45015df9b6c0a0c2c1","time_utc":"2026-12-05T13:43:43.696505+00:00"}
+{"category":"display","command_id":"","kind":"message","payload":{"text":"[13:43
+:43] NOTE  An incomplete operation may have transferred additional bytes. Those 
+bytes are not credited; partial changes have no automatic rollback.\n"},"schema"
+:1,"sequence":704,"session":"654e758ec2db8e02e5cdb5f21c14df69","target_epoch":"a
+59aae45015df9b6c0a0c2c1","time_utc":"2026-12-05T13:43:43.696558+00:00"}
+{"category":"display","command_id":"","kind":"message","payload":{"text":"  Work
+ order: checked by operator; technical result and company acceptance remain dist
+inct\n"},"schema":1,"sequence":705,"session":"654e758ec2db8e02e5cdb5f21c14df69",
+"target_epoch":"a59aae45015df9b6c0a0c2c1","time_utc":"2026-12-05T13:43:43.696603
++00:00"}
+{"category":"display","command_id":"","kind":"message","payload":{"text":"  Evid
+ence: File logging off; retained structured evidence can be saved explicitly\n"}
+,"schema":1,"sequence":706,"session":"654e758ec2db8e02e5cdb5f21c14df69","target_
+epoch":"a59aae45015df9b6c0a0c2c1","time_utc":"2026-12-05T13:43:43.696639+00:00"}
+{"category":"display","command_id":"","kind":"message","payload":{"text":"  Reco
+very: Off; no saved recovery\n"},"schema":1,"sequence":707,"session":"654e758ec2
+db8e02e5cdb5f21c14df69","target_epoch":"a59aae45015df9b6c0a0c2c1","time_utc":"20
+26-12-05T13:43:43.696674+00:00"}
+{"category":"display","command_id":"","kind":"message","payload":{"text":"Covera
+ge refers to exposed logical addresses. It does not certify future reliability, 
+inaccessible media, sanitization or end-to-end protection tags.\n"},"schema":1,"
+sequence":708,"session":"654e758ec2db8e02e5cdb5f21c14df69","target_epoch":"a59aa
+e45015df9b6c0a0c2c1","time_utc":"2026-12-05T13:43:43.696702+00:00"}
+{"category":"display","command_id":"","kind":"message","payload":{"text":"  Resu
+lt: Testing incomplete: connection needs attention\n"},"schema":1,"sequence":709
+,"session":"654e758ec2db8e02e5cdb5f21c14df69","target_epoch":"a59aae45015df9b6c0
+a0c2c1","time_utc":"2026-12-05T13:43:43.696742+00:00"}
+{"category":"display","command_id":"","kind":"message","payload":{"text":"  Next
+: Check this drive's cable, power and controller using a known-good isolated con
+nection. Repeat the affected checks; a path error alone does not identify failed
+ media.\n"},"schema":1,"sequence":710,"session":"654e758ec2db8e02e5cdb5f21c14df6
+9","target_epoch":"a59aae45015df9b6c0a0c2c1","time_utc":"2026-12-05T13:43:43.696
+772+00:00"}
+

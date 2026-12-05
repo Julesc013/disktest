@@ -1,10 +1,14 @@
 
-DISKTEST 0.8.5 | SIMULATION - no real device access
----------------------------------------------------
-2026-12-04 11:03:30 AEDT
-SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
-Device (for example sda or nvme0n1) [/dev/sdz]: 
-[11:03:30] Checking identity, sector format, health and whether the drive is in
+Select the physical drive
+-------------------------
+This compact list is a snapshot. Match the physical label; the selected drive is
+checked again before approval.
+   1  /dev/sdz | 2 GiB             SIMULATED WORKSHOP HDD | sata
+      ID: SIM-SATA-HDD | SYNTHETIC; no physical device access
+Path or row number | filter TEXT | list | refresh | Help [?] | Quit [q]
+Device [/dev/sdz]: 1
+
+[13:43:18] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -16,7 +20,9 @@ Selected drive
   Capacity:  2 GiB (2,147,484,160 bytes)
   Sectors:   512 logical / 4096 physical bytes
   Firmware:  SIM1
-  In use:    No mounts/holders; rechecked before work
+  In use:    No active use observed; rechecked before work
+  Layout:    No recognized signatures; this does not establish an empty or
+             erased disk
   Self-tests: supported
   Health:    device reports passed
   Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
@@ -24,10 +30,12 @@ Selected drive
 Security/encryption configuration: unreported; no unlock, key change or erase is
 performed
 Check model and serial against the physical drive.
-Does this model and serial match your drive [Yes / No (Enter)]: yes
+Yes [y] | No [n]
+Does this model and serial match your drive [No]: yes
+
 Use the carrier/label brand; Enter keeps the detected value.
 Brand/OEM on the physical label [SIMVENDOR]: 
-File logging off; no saved recovery. Save the terminal buffer if needed.
+
 
 Previous run found
 ------------------
@@ -38,13 +46,5 @@ Reuse its settings, then review and approve a fresh procedure. Completed stages
 are not carried over.
 Earlier changes may be partial. Starting again can overwrite the drive; no
 rollback or write-offset resume is available.
-Reuse these settings for a fresh run [Yes / No (Enter)]: 
-
-
-
-
-
-
-
-
-
+Yes [y] | No [n]
+Reuse these settings for a fresh run [No]: 

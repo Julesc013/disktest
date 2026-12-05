@@ -1,0 +1,378 @@
+{
+  "archive": "evidence.tar.gz",
+  "member_count": 53,
+  "members": [
+    {
+      "bytes": 19287,
+      "kind": "unchanged original",
+      "path": "final/cli-final/async-fallback.txt",
+      "sha256": "9575ee9eab860deec0d358fea7ee701a91dd0e747501954127da7257493b421c",
+      "source": "rc2-evidence/cli-final/async-fallback.txt"
+    },
+    {
+      "bytes": 7568,
+      "kind": "unchanged original",
+      "path": "final/cli-final/ata-pending.txt",
+      "sha256": "ca475b28ea1acc44be898a9a4997c9c0a6ea60859ec1156a17e7a99cdfe6b077",
+      "source": "rc2-evidence/cli-final/ata-pending.txt"
+    },
+    {
+      "bytes": 18575,
+      "kind": "unchanged original",
+      "path": "final/cli-final/cancel.txt",
+      "sha256": "d00f20424db7ee812c9a9a673b31e42ca2e5378cf9162f59999388dcb8ebf2ad",
+      "source": "rc2-evidence/cli-final/cancel.txt"
+    },
+    {
+      "bytes": 17185,
+      "kind": "unchanged original",
+      "path": "final/cli-final/crc-error.txt",
+      "sha256": "921f1af0927b6df64b084d774a1e3a71f19c83b73b5e6e3f31f12db219118c7c",
+      "source": "rc2-evidence/cli-final/crc-error.txt"
+    },
+    {
+      "bytes": 11466,
+      "kind": "unchanged original",
+      "path": "final/cli-final/diagnostic-command-gap.txt",
+      "sha256": "d6713b4cd5e91a96c358d1184f235de51794073ad311e72381c7509abd1c1d7d",
+      "source": "rc2-evidence/cli-final/diagnostic-command-gap.txt"
+    },
+    {
+      "bytes": 9667,
+      "kind": "unchanged original",
+      "path": "final/cli-final/diagnostic-gap.txt",
+      "sha256": "36c7e253c5188d1d0d7041f275f2745da6b71379495a4e59a0392c29aa8168e5",
+      "source": "rc2-evidence/cli-final/diagnostic-gap.txt"
+    },
+    {
+      "bytes": 19963,
+      "kind": "unchanged original",
+      "path": "final/cli-final/discard-error.txt",
+      "sha256": "fd1cf704f95a0213275f3cddba979186d791e42c030760785ecf919849d1984a",
+      "source": "rc2-evidence/cli-final/discard-error.txt"
+    },
+    {
+      "bytes": 12010,
+      "kind": "unchanged original",
+      "path": "final/cli-final/emc-520.txt",
+      "sha256": "3bbee31f219bbbfe27f474b525958edaada2f65f459b5c06fe21bda37d31abc1",
+      "source": "rc2-evidence/cli-final/emc-520.txt"
+    },
+    {
+      "bytes": 12479,
+      "kind": "unchanged original",
+      "path": "final/cli-final/encrypted-layout.txt",
+      "sha256": "3e1aa7ba4c0207edad0517edd7f74f3d9d6bdf33e706ac0947dd40cae147f26e",
+      "source": "rc2-evidence/cli-final/encrypted-layout.txt"
+    },
+    {
+      "bytes": 17722,
+      "kind": "unchanged original",
+      "path": "final/cli-final/flush-error.txt",
+      "sha256": "69baeafd6e4375f5d7ba0507ddcbb6d184c0a89ee05df3608968485c304f08ec",
+      "source": "rc2-evidence/cli-final/flush-error.txt"
+    },
+    {
+      "bytes": 16941,
+      "kind": "unchanged original",
+      "path": "final/cli-final/hot-hdd.txt",
+      "sha256": "beff94b5b5d3e0b8e2e6dca7c3291377d2194f3ad44ec7986648795111f8d8d2",
+      "source": "rc2-evidence/cli-final/hot-hdd.txt"
+    },
+    {
+      "bytes": 18952,
+      "kind": "unchanged original",
+      "path": "final/cli-final/hot-ssd.txt",
+      "sha256": "a5267c6b721819f539e20b9387f0b7d261d79f159ffb0192891c58a92bd86f2f",
+      "source": "rc2-evidence/cli-final/hot-ssd.txt"
+    },
+    {
+      "bytes": 17973,
+      "kind": "unchanged original",
+      "path": "final/cli-final/hpe-hdd.txt",
+      "sha256": "cf88b48b149e3dfa1e88d01efef6bd69b94aa289158c441e342b08a01b55dfde",
+      "source": "rc2-evidence/cli-final/hpe-hdd.txt"
+    },
+    {
+      "bytes": 18763,
+      "kind": "unchanged original",
+      "path": "final/cli-final/hpe-ssd.txt",
+      "sha256": "9765b7b84ebc5847bd1e1ea34ddd834ae6f3deb8b93dd82ed1dd595e50d13d3c",
+      "source": "rc2-evidence/cli-final/hpe-ssd.txt"
+    },
+    {
+      "bytes": 20204,
+      "kind": "unchanged original",
+      "path": "final/cli-final/hpe-unknown-defects.txt",
+      "sha256": "b78cc1863f740f2798cc0e927d33f286675287d2bad1e7fdda6dda73ceab5761",
+      "source": "rc2-evidence/cli-final/hpe-unknown-defects.txt"
+    },
+    {
+      "bytes": 9632,
+      "kind": "unchanged original",
+      "path": "final/cli-final/identity-change.txt",
+      "sha256": "93fc64e71ff4d67192c3a3a18d0ea5fea36a77737ff9b39fada76931b4cc5ccd",
+      "source": "rc2-evidence/cli-final/identity-change.txt"
+    },
+    {
+      "bytes": 11456,
+      "kind": "unchanged original",
+      "path": "final/cli-final/inactive-member.txt",
+      "sha256": "932be997b1ab4de4ac6235214916b28f9cf224ef4d5639a72f0f0cdabfc5e5c6",
+      "source": "rc2-evidence/cli-final/inactive-member.txt"
+    },
+    {
+      "bytes": 19761,
+      "kind": "unchanged original",
+      "path": "final/cli-final/medium-error.txt",
+      "sha256": "c74d645a53ad20d64e062406bd1fd5e9fc4e95509b63b6f503fdb0573c4b0a70",
+      "source": "rc2-evidence/cli-final/medium-error.txt"
+    },
+    {
+      "bytes": 15476,
+      "kind": "unchanged original",
+      "path": "final/cli-final/missing-host-tools.txt",
+      "sha256": "c4ab172c47f5ea4ed92dfc0431f1ab36ac89a025801a3a488f281adda661b9d8",
+      "source": "rc2-evidence/cli-final/missing-host-tools.txt"
+    },
+    {
+      "bytes": 11589,
+      "kind": "unchanged original",
+      "path": "final/cli-final/missing-metadata-tools.txt",
+      "sha256": "7d1608f6b30d72142add9fd4e97977f66fba61455408aefed35db565ca810378",
+      "source": "rc2-evidence/cli-final/missing-metadata-tools.txt"
+    },
+    {
+      "bytes": 17975,
+      "kind": "unchanged original",
+      "path": "final/cli-final/nvme-4kn.txt",
+      "sha256": "aa75f57d8cc769893c2096f509c4dea070d6a34760c05798ff1dc30405eca0a0",
+      "source": "rc2-evidence/cli-final/nvme-4kn.txt"
+    },
+    {
+      "bytes": 12996,
+      "kind": "unchanged original",
+      "path": "final/cli-final/nvme-8k.txt",
+      "sha256": "7695870a390796c5526d1ac80bf6cd0ec428be3f03a9637af26065fe3a3f8465",
+      "source": "rc2-evidence/cli-final/nvme-8k.txt"
+    },
+    {
+      "bytes": 16864,
+      "kind": "unchanged original",
+      "path": "final/cli-final/nvme-legacy-dell.txt",
+      "sha256": "0f290dd5f0b4f47294046f36c28eeb55fa9b9c7f1bb4a680e564c713c6f7175b",
+      "source": "rc2-evidence/cli-final/nvme-legacy-dell.txt"
+    },
+    {
+      "bytes": 10179,
+      "kind": "unchanged original",
+      "path": "final/cli-final/nvme-permission-denied.txt",
+      "sha256": "05807ea507aa3863f0935cfa623139b00b620ba2cf347de6aed49984d60b2b9d",
+      "source": "rc2-evidence/cli-final/nvme-permission-denied.txt"
+    },
+    {
+      "bytes": 17962,
+      "kind": "unchanged original",
+      "path": "final/cli-final/nvme-ssd.txt",
+      "sha256": "8241903b7afe8a020f9f4641cb5a4dd18cb7c617d62d1a56376def6f36a768b8",
+      "source": "rc2-evidence/cli-final/nvme-ssd.txt"
+    },
+    {
+      "bytes": 28803,
+      "kind": "unchanged original",
+      "path": "final/cli-final/nvme-temperature.txt",
+      "sha256": "639f9e53aba3ad4f91af0c9314140d569a7e407258f4d39aae5b1b8bfea5881d",
+      "source": "rc2-evidence/cli-final/nvme-temperature.txt"
+    },
+    {
+      "bytes": 18418,
+      "kind": "unchanged original",
+      "path": "final/cli-final/nvme-worn.txt",
+      "sha256": "13dd8cb151c0c3ce85bd5d92f241349e4150e8f01708896d3e37d22134431410",
+      "source": "rc2-evidence/cli-final/nvme-worn.txt"
+    },
+    {
+      "bytes": 18993,
+      "kind": "unchanged original",
+      "path": "final/cli-final/other-disk-events.txt",
+      "sha256": "be69a7242c1473727d5541382fdf7b4fdbfa9dc943d526f7c9670ccc11c3ffde",
+      "source": "rc2-evidence/cli-final/other-disk-events.txt"
+    },
+    {
+      "bytes": 19966,
+      "kind": "unchanged original",
+      "path": "final/cli-final/read-backend-unavailable.txt",
+      "sha256": "8bed4831ff8ef07e03753439add34f005cb49ae95f2da393dc9d79b456d889ed",
+      "source": "rc2-evidence/cli-final/read-backend-unavailable.txt"
+    },
+    {
+      "bytes": 33583,
+      "kind": "unchanged original",
+      "path": "final/cli-final/results.json",
+      "sha256": "e334e16bb85334a772b2ce1d695ac8ca03bc667e99eaf59698e2cdde20d3f395",
+      "source": "rc2-evidence/cli-final/results.json"
+    },
+    {
+      "bytes": 17166,
+      "kind": "unchanged original",
+      "path": "final/cli-final/sas-4kn-pi2.txt",
+      "sha256": "372d586e238fcf5be5c52289c11462c643ece120407f0cb9753e2a7b1cd1a69b",
+      "source": "rc2-evidence/cli-final/sas-4kn-pi2.txt"
+    },
+    {
+      "bytes": 16771,
+      "kind": "unchanged original",
+      "path": "final/cli-final/sas-hdd.txt",
+      "sha256": "20348908704b37066b6cab9118658126bbaa3b64e7adb10ee333763b40e54438",
+      "source": "rc2-evidence/cli-final/sas-hdd.txt"
+    },
+    {
+      "bytes": 16968,
+      "kind": "unchanged original",
+      "path": "final/cli-final/sata-8k-physical.txt",
+      "sha256": "a2d2b824e1d37bb3fd39165f55b955de75cdca74de7dd50c6acbe832cad93f1c",
+      "source": "rc2-evidence/cli-final/sata-8k-physical.txt"
+    },
+    {
+      "bytes": 16916,
+      "kind": "unchanged original",
+      "path": "final/cli-final/sata-hdd-1k.txt",
+      "sha256": "e1633dca6d8d868f7784178a17fe2bc7c2132deb90c1a3523a2ae0bc58d8a1b8",
+      "source": "rc2-evidence/cli-final/sata-hdd-1k.txt"
+    },
+    {
+      "bytes": 16916,
+      "kind": "unchanged original",
+      "path": "final/cli-final/sata-hdd-2k.txt",
+      "sha256": "450a8cb88a35b19477e29870450f490e64e657bcb2adf64e37a8d78225ded8e7",
+      "source": "rc2-evidence/cli-final/sata-hdd-2k.txt"
+    },
+    {
+      "bytes": 16906,
+      "kind": "unchanged original",
+      "path": "final/cli-final/sata-hdd.txt",
+      "sha256": "0cab064743f4c8e63e3995f92553d07ebe7318405c26433c21097ec2e0b1fcdf",
+      "source": "rc2-evidence/cli-final/sata-hdd.txt"
+    },
+    {
+      "bytes": 18922,
+      "kind": "unchanged original",
+      "path": "final/cli-final/sata-ssd.txt",
+      "sha256": "ea694136dec7256970c5474d77ef6b78fb00bb04a76d0eb4564c49fb2daf022e",
+      "source": "rc2-evidence/cli-final/sata-ssd.txt"
+    },
+    {
+      "bytes": 9788,
+      "kind": "unchanged original",
+      "path": "final/cli-final/scsi-8k-native.txt",
+      "sha256": "cc7aa65bebdaf12df0ef57866ba04d120bc29bb16fdc455a4c72bf7ab084ae7f",
+      "source": "rc2-evidence/cli-final/scsi-8k-native.txt"
+    },
+    {
+      "bytes": 17663,
+      "kind": "unchanged original",
+      "path": "final/cli-final/scsi-history.txt",
+      "sha256": "e088778f8394b393ad312df34b13fae5d785c048941550f37e74e5b4bfa6f3fc",
+      "source": "rc2-evidence/cli-final/scsi-history.txt"
+    },
+    {
+      "bytes": 9191,
+      "kind": "unchanged original",
+      "path": "final/cli-final/sed-locked.txt",
+      "sha256": "e9b6ab3acf45760c81528c4e18d75d9f56e64bcbd4455df130e0b8ab8b58a70c",
+      "source": "rc2-evidence/cli-final/sed-locked.txt"
+    },
+    {
+      "bytes": 10791,
+      "kind": "unchanged original",
+      "path": "final/cli-final/sun-disk.txt",
+      "sha256": "c754343e80ac13be0fe9dd2000f00cd67391ec9d4925e0bfe323bf60a0af5253",
+      "source": "rc2-evidence/cli-final/sun-disk.txt"
+    },
+    {
+      "bytes": 10449,
+      "kind": "unchanged original",
+      "path": "final/cli-final/unknown-media.txt",
+      "sha256": "708ef40e93b1bdb98a2ff163a3ff37630bcd75d2f21731b558a865a23fd0f001",
+      "source": "rc2-evidence/cli-final/unknown-media.txt"
+    },
+    {
+      "bytes": 15344,
+      "kind": "unchanged original",
+      "path": "final/cli-final/unsupported-selftest.txt",
+      "sha256": "592069ba7f0000446bcd944cf58c2b60c9c0c2670e1bf79523eaae777abc747a",
+      "source": "rc2-evidence/cli-final/unsupported-selftest.txt"
+    },
+    {
+      "bytes": 9569,
+      "kind": "unchanged original",
+      "path": "final/cli-final/usb-limited.txt",
+      "sha256": "f031a0a6ae1f3005966c421a089ef1e83c18b3b33c6af110676fa10c7b3bf426",
+      "source": "rc2-evidence/cli-final/usb-limited.txt"
+    },
+    {
+      "bytes": 394038,
+      "kind": "unchanged original",
+      "path": "final/native-final/native_regular_file_results.json",
+      "sha256": "31596115e5945c4e573bff42439a416fd4b6c88e4d32f2080d6b159a7fb55521",
+      "source": "rc2-evidence/native-final/native_regular_file_results.json"
+    },
+    {
+      "bytes": 303979,
+      "kind": "unchanged original",
+      "path": "final/native-final/native_regular_file_terminal.txt",
+      "sha256": "0d67a440ead0cba5c7130fb37c99ad3308aab5f2c3a0a58a690fb27ac51ffa87",
+      "source": "rc2-evidence/native-final/native_regular_file_terminal.txt"
+    },
+    {
+      "bytes": 253573,
+      "kind": "unchanged original",
+      "path": "final/qualification-final.json",
+      "sha256": "e6a6b4206fabaeb919d8fed7cb8d9c3e688969655a243e92904e17c82713fb17",
+      "source": "rc2-evidence/qualification-final.json"
+    },
+    {
+      "bytes": 362958,
+      "kind": "unchanged original",
+      "path": "final/suite-final.json",
+      "sha256": "64d067f38ea8d6736fa0470268fa66cb9101f7137af00a768c2d25d046700471",
+      "source": "rc2-evidence/suite-final.json"
+    },
+    {
+      "bytes": 3144,
+      "kind": "unchanged original",
+      "path": "final/suite-final.log",
+      "sha256": "88a04391e75a39107aeb833e977c362e8c75742e2e752c1382f7b6f258219ca9",
+      "source": "rc2-evidence/suite-final.log"
+    },
+    {
+      "bytes": 1196,
+      "kind": "unchanged original",
+      "path": "provenance/native-tool-provenance.json",
+      "sha256": "8b7c45c885eab26249a902d3cf156a4056bf1baca3d919ff38b4d1d201befd5f",
+      "source": "native-debs/native-tool-provenance.json"
+    },
+    {
+      "bytes": 685,
+      "kind": "generated historical-context label",
+      "path": "provisional/README.md",
+      "sha256": "6abdce37d5ff3df1d2fcdf08128172fcdc685813d5d9368b14771fc308565148",
+      "source": null
+    },
+    {
+      "bytes": 367417,
+      "kind": "unchanged original",
+      "path": "provisional/suite.json",
+      "sha256": "f42ac647b0d03b595c90abee4f0962ecae2cecc320e5d183573fcb4c693cd8ef",
+      "source": "rc2-evidence/suite.json"
+    },
+    {
+      "bytes": 15488,
+      "kind": "unchanged original",
+      "path": "provisional/suite.log",
+      "sha256": "684254b85671e2133984f53148e45e377583f423bf5d7de108da4d3a1d1bbf32",
+      "source": "rc2-evidence/suite.log"
+    }
+  ],
+  "schema_version": 1
+}

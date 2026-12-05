@@ -1,0 +1,339 @@
+{
+  "schema_version": 1,
+  "assembled_at_utc": "2026-12-04T02:53:11+00:00",
+  "review_date_local": "2026-12-04",
+  "timezone_abbreviation": "AEDT",
+  "status": "planning_review_complete_runtime_defects_unfixed",
+  "purpose": "Consolidated fresh verification ledger; counts are intentionally not summed across overlapping activities",
+  "environment": {
+    "python_version": "3.12.16",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
+  },
+  "runtime": {
+    "version": "0.8.5",
+    "sha256": "61a7d7aa81a37c7b22acb08caec9528f7530038594e5dc3457b4ea46d7151109",
+    "bytes": 734667,
+    "source_unchanged": true
+  },
+  "repository": {
+    "read_only": true,
+    "branches": {
+      "dev": "bb5dda89f516231fb27edff3dd56f7c3e63a52c2",
+      "main": "bb5dda89f516231fb27edff3dd56f7c3e63a52c2"
+    },
+    "branch_receipt": "evidence/repository/initial-0.json",
+    "latest_release_in_receipt": "v0.8.5",
+    "release": "v0.8.5",
+    "release_published_at_utc": "2026-12-04T00:23:48Z",
+    "release_target_commitish": "bb5dda89f516231fb27edff3dd56f7c3e63a52c2",
+    "release_archive_digest": "sha256:abd83e351eb22591441e8c5c73692055c033d9882ebe8685e5d144bcb6d5c07b",
+    "uploaded_archive_matches_release_digest": true,
+    "release_receipt": "evidence/repository/initial-1.json",
+    "source_content_lookup_404_receipt": "evidence/repository/initial-2.json",
+    "note": "Branch and release metadata were freshly retrieved by the root; these are dated snapshots and must be refreshed before implementation. The 404 source lookup supplies no remote source bytes."
+  },
+  "native_tool": {
+    "fio_version": "fio-3.39",
+    "fio_source_sha256": "e2f4ff137061b44ceb83a55eb9ca8856fe188db6d9b00cb59f8629c9162afe0a",
+    "fio_binary_sha256": "7141eaea307b41285358660fa066accbc93d0dfde5129f385c9a6daaaf681306",
+    "build_command": "./configure && make -j4 fio"
+  },
+  "inputs": [
+    {
+      "filename": "DiskTest-0.8.5-python.zip",
+      "bytes": 22600604,
+      "sha256": "abd83e351eb22591441e8c5c73692055c033d9882ebe8685e5d144bcb6d5c07b"
+    },
+    {
+      "filename": "DiskTest-0.9.0-Amendment-1-Handoff.zip",
+      "bytes": 13341114,
+      "sha256": "977b5a880f025627ddc4613fbc9ec7e70e13221a3d882e6454cab1ed47133e6d"
+    },
+    {
+      "filename": "DiskTest-0.9.0-Handoff.zip",
+      "bytes": 700979,
+      "sha256": "1e55b03838af7a13815332f128839a56d706a862e6535f49bec0bd72e6b6a0dd"
+    },
+    {
+      "filename": "Pasted text (2)(1).txt",
+      "bytes": 27709,
+      "sha256": "bac16577def162c38884944deedc44f0b09cd9b7b2865eba867cd9433e616cdd"
+    },
+    {
+      "filename": "Pasted text(20261204-023552).txt",
+      "bytes": 28001,
+      "sha256": "645d80a59b233f17fee450cd68d0764e0290649008fbce843ee7ab206ea23248"
+    },
+    {
+      "filename": "lsblk-auto-2.0(1).zip",
+      "bytes": 207518,
+      "sha256": "7f82119bb3205ba2aec1347e3e357f8c99d2eae5e7a885449b75d1fc0a32c367"
+    }
+  ],
+  "inherited_integrity": {
+    "manifest_entry_counts": [
+      70,
+      330
+    ],
+    "all_entries_verified": true,
+    "original_handoff_files_compared_with_amendment_baseline": 71,
+    "all_original_handoff_files_identical": true,
+    "receipt": "evidence/repository/inherited-integrity.json",
+    "meaning": "Historical evidence bytes preserved and integrity-checked; their historical tests were not thereby rerun."
+  },
+  "frozen_companion": {
+    "runtime_version": "2.0",
+    "proposed_distribution_version": "2.0.0",
+    "archive_sha256": "7f82119bb3205ba2aec1347e3e357f8c99d2eae5e7a885449b75d1fc0a32c367",
+    "runtime_sha256": "7353784acbc85ce30788566a76e894ba18839371aa3825c3ba74110a260803ad",
+    "members": 30,
+    "archive_copies_identical": true,
+    "members_identical_before_and_after_tests": true,
+    "receipt": "evidence/ux-integration/frozen-equality.json"
+  },
+  "activities": [
+    {
+      "id": "baseline-offline",
+      "kind": "existing_test_suite",
+      "fresh": true,
+      "methods_run": 1536,
+      "passed": 1533,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 2,
+      "duration_seconds": 103.32,
+      "status": "failed",
+      "receipts": [
+        "evidence/evidence/offline-suite.json",
+        "evidence/evidence/offline-suite.txt"
+      ],
+      "failure_tests": [
+        "test_ux_regressions.TranscriptUX.test_nonroot_stops_before_questions_or_probe_and_gives_quoted_invocation"
+      ],
+      "skips": [
+        {
+          "test": "test_runner_07.InterruptPTYTests.test_native_fio_read_pause_resume_exact_coverage",
+          "reason": "Native Flexible I/O Tester with status-interval is unavailable"
+        },
+        {
+          "test": "test_runner_07.InterruptPTYTests.test_native_fio_stream_live_progress_and_bounded_final_document",
+          "reason": "Native Flexible I/O Tester with status-interval is unavailable"
+        }
+      ],
+      "scope": "Offline fixtures, subprocess/PTY supervision and disposable regular files; no physical disk qualification",
+      "source_tests_fixtures_unchanged": true,
+      "note": "Two skipped methods were later rerun separately; the failing command-rendering method remains failed."
+    },
+    {
+      "id": "native-fio-existing-supplement",
+      "kind": "separate_existing_method_rerun",
+      "fresh": true,
+      "methods_run": 2,
+      "passed": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "duration_seconds": 9.297,
+      "receipts": [
+        "evidence/runtime/native-existing-tests.txt"
+      ],
+      "overlaps": "baseline-offline skipped method IDs",
+      "note": "Not a second full suite or two additional unique baseline methods. Old pause assertions do not measure whether actual worker I/O stopped."
+    },
+    {
+      "id": "runtime-counterexamples",
+      "kind": "bug_presence_reproductions_and_controls",
+      "fresh": true,
+      "case_count": 15,
+      "previously_supplied_case_count": 13,
+      "new_case_count": 2,
+      "assertions_passed": true,
+      "subgroups": [
+        {
+          "receipt": "evidence/runtime/native-fio-worker-results.json",
+          "case_count": 3,
+          "assertions_passed": true,
+          "interpretation": "Bug-presence assertions and controls, not corrected-runtime acceptance",
+          "new_scenarios_this_review": 0
+        },
+        {
+          "receipt": "evidence/runtime/runner-fio-results.json",
+          "case_count": 4,
+          "assertions_passed": true,
+          "interpretation": "Bug-presence assertions and controls, not corrected-runtime acceptance",
+          "new_scenarios_this_review": 0
+        },
+        {
+          "receipt": "evidence/runtime/supervision-classification-results.json",
+          "case_count": 6,
+          "assertions_passed": true,
+          "interpretation": "Bug-presence assertions and controls, not corrected-runtime acceptance",
+          "new_scenarios_this_review": 0
+        },
+        {
+          "receipt": "evidence/runtime/detached-closed-pipes-results.json",
+          "case_count": 2,
+          "assertions_passed": true,
+          "interpretation": "Bug-presence assertions and controls, not corrected-runtime acceptance",
+          "new_scenarios_this_review": 2
+        }
+      ],
+      "receipts": [
+        "evidence/runtime/RUNTIME_REVIEW.md"
+      ],
+      "note": "Defects reproduced in unchanged source; not 15 fixed behaviors. The new closed-pipe case is a constructed Python process topology, not evidence that real fio closes pipes that way."
+    },
+    {
+      "id": "new-optional-mixed-faults",
+      "kind": "bug_presence_reproductions_and_controls",
+      "fresh": true,
+      "case_count": 7,
+      "false_pass_cases": 4,
+      "controls": 3,
+      "native_execution_forbidden": true,
+      "receipts": [
+        "evidence/evidence/optional-mixed-faults.json"
+      ],
+      "note": "Four mixed path/media faults become PASS after formatting retry; one pure-compatibility positive and two fault-blocking controls."
+    },
+    {
+      "id": "root-optional-independent-replay",
+      "kind": "independent_replay",
+      "fresh": true,
+      "case_count": 7,
+      "additional_unique_cases": 0,
+      "overlaps": "new-optional-mixed-faults",
+      "receipts": [
+        "evidence/repository/root-optional-mixed-faults.json"
+      ]
+    },
+    {
+      "id": "known-async-mixed-auto",
+      "kind": "bug_presence_reproduction",
+      "fresh": true,
+      "case_count": 2,
+      "false_pass_cases": 2,
+      "receipts": [
+        "evidence/evidence/mixed-access-auto.json"
+      ]
+    },
+    {
+      "id": "known-async-mixed-stop",
+      "kind": "mitigation_control",
+      "fresh": true,
+      "case_count": 2,
+      "non_pass_cases": 2,
+      "overlaps": "Same two inputs as known-async-mixed-auto with recovery=stop",
+      "receipts": [
+        "evidence/evidence/mixed-access-stop.json"
+      ],
+      "note": "Stop avoids the demonstrated fallback; it does not correct classification or prove other alternatives safe."
+    },
+    {
+      "id": "adjacent-contracts",
+      "kind": "known_counterexamples_and_controls",
+      "fresh": true,
+      "case_count": 13,
+      "full_synthetic_procedures": 6,
+      "optional_query_cases": 5,
+      "presentation_cases": 2,
+      "receipts": [
+        "evidence/evidence/adjacent-contracts.json"
+      ],
+      "note": "Recovery ask/budget and cached-diagnostic provenance observations; not 13 successful acceptance criteria."
+    },
+    {
+      "id": "cleanup-boundaries",
+      "kind": "existing_safety_invariant_controls",
+      "fresh": true,
+      "case_count": 4,
+      "uncertain_stop_cases": 3,
+      "clean_control_cases": 1,
+      "receipts": [
+        "evidence/evidence/cleanup-boundaries.json"
+      ],
+      "note": "Three stops after preparation issue zero later mutating commands and retain incomplete cleanup; clean control completes teardown."
+    },
+    {
+      "id": "nonroot-rendering-isolation",
+      "kind": "failure_isolation_and_control",
+      "fresh": true,
+      "case_count": 2,
+      "long_path_failure_cases": 1,
+      "short_path_control_cases": 1,
+      "overlaps": "Isolates baseline-offline failing method, not two additional unique baseline tests",
+      "receipts": [
+        "evidence/evidence/nonroot-command-wrap.json"
+      ],
+      "note": "Physical output newline splits command and path; both observations issue zero discovery/native calls/questions."
+    },
+    {
+      "id": "lsblk-focused",
+      "kind": "existing_companion_tests",
+      "fresh": true,
+      "methods_run": 43,
+      "passed": 43,
+      "failures": 0,
+      "errors": 0,
+      "receipts": [
+        "evidence/ux-integration/focused.stderr.txt",
+        "evidence/ux-integration/test-receipts.json"
+      ]
+    },
+    {
+      "id": "lsblk-golden",
+      "kind": "synthetic_output_byte_comparisons",
+      "fresh": true,
+      "configurations": 16,
+      "width_checks": 160000,
+      "width_min": 1,
+      "width_max": 10000,
+      "passed": true,
+      "receipts": [
+        "evidence/ux-integration/golden-results.json"
+      ],
+      "note": "Each configuration is checked at 10,000 widths; not 160,000 hardware/independent behavioral test cases."
+    },
+    {
+      "id": "lsblk-unicode",
+      "kind": "synthetic_output_byte_comparisons",
+      "fresh": true,
+      "configurations": 2,
+      "width_checks": 20000,
+      "width_min": 1,
+      "width_max": 10000,
+      "passed": true,
+      "receipts": [
+        "evidence/ux-integration/unicode-results.json"
+      ]
+    },
+    {
+      "id": "lsblk-process",
+      "kind": "mock_native_and_PTY_scenarios",
+      "fresh": true,
+      "scenario_groups": 23,
+      "passed": 23,
+      "receipts": [
+        "evidence/ux-integration/process-results.json"
+      ],
+      "note": "No real-hardware discovery benchmark or new launcher/installer qualification."
+    }
+  ],
+  "not_performed": [
+    "Physical block-device testing or workshop hardware qualification",
+    "Novice/operator acceptance testing",
+    "Fresh full supported Python 3.8/3.12/3.15 CI matrix",
+    "Execution/qualification of the proposed 0.9 UI",
+    "Implementation or execution/qualification of the new launcher and installer",
+    "Production runtime edits, commits, merges, tags or publication",
+    "A new LSBLK hardware discovery performance benchmark",
+    "Universal accuracy, reliability or safe-hotplug certification"
+  ],
+  "interpretation_rules": [
+    "Passing a reproduction assertion may mean the known defect is still present.",
+    "Do not sum test methods, comparison widths, scenario groups and duplicate independent replays.",
+    "Do not replace the fresh one-failure baseline result with a historical green receipt.",
+    "The separate two-method native supplement does not create a single zero-skip full-suite pass.",
+    "Native regular-file evidence does not qualify a physical storage/controller configuration."
+  ]
+}

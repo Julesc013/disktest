@@ -1,0 +1,89 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "Action completed."
+    }
+  ],
+  "structuredContent": {
+    "issues": [
+      {
+        "id": null,
+        "url": "https://github.com/Julesc013/disktest/issues/6",
+        "title": "Declare the maintainer's intended project license",
+        "issue_number": 6,
+        "body": "## Decision needed\n\nThe repository currently has no declared project license. The 0.8.3 README records that fact; this release does not invent a legal grant.\n\n## Completion\n\nThe maintainer chooses the intended terms and confirms the scope of material they cover, then adds the corresponding root license file and aligns the README/package metadata. Preserve any necessary attribution and avoid treating historical workshop-derived material as automatically covered by a new grant.\n\nThis is an owner decision, separate from software validation and physical/work-order acceptance. It does not authorize an automated choice of license.\n\nReference: [owner decisions in the roadmap](https://github.com/Julesc013/disktest/blob/dev/docs/ROADMAP.md#owner-decisions-and-source-recovery).",
+        "state": null,
+        "user": null,
+        "assignees": null,
+        "labels": null,
+        "milestone": null,
+        "state_reason": null,
+        "comments": null,
+        "created_at": null,
+        "updated_at": null,
+        "closed_at": null,
+        "display_url": "https://github.com/Julesc013/disktest/issues/6",
+        "display_title": "Declare the maintainer's intended project license"
+      },
+      {
+        "id": null,
+        "url": "https://github.com/Julesc013/disktest/issues/5",
+        "title": "Recover authentic original 0.6.0 and 0.7.0 source artifacts",
+        "issue_number": 5,
+        "body": "## Current evidence\n\nThe historical inventory preserves nine authentic runtime versions from Git history. Original 0.6.0 and 0.7.0 source bytes remain unavailable; logs and previews are not sufficient to reconstruct an authentic release.\n\n## Completion\n\n- [ ] Locate an original source or distribution archive for each missing version.\n- [ ] Record provenance, byte length, SHA-256, literal version and a privacy review.\n- [ ] Preserve the exact runtime in history and add it to the reviewed historical inventory and reproducible archive builder.\n- [ ] Verify publication as a superseded source archive without changing the current latest release.\n\nDo not relabel later code to fill a missing version or describe a newly assembled ZIP as the original distribution. This recovery item does not block the current 0.8.3 software release.\n\nReference: [historical source inventory](https://github.com/Julesc013/disktest/blob/dev/docs/HISTORY.md).",
+        "state": null,
+        "user": null,
+        "assignees": null,
+        "labels": null,
+        "milestone": null,
+        "state_reason": null,
+        "comments": null,
+        "created_at": null,
+        "updated_at": null,
+        "closed_at": null,
+        "display_url": "https://github.com/Julesc013/disktest/issues/5",
+        "display_title": "Recover authentic original 0.6.0 and 0.7.0 source artifacts"
+      },
+      {
+        "id": null,
+        "url": "https://github.com/Julesc013/disktest/issues/4",
+        "title": "Consolidate remaining runtime responsibilities using workshop evidence",
+        "issue_number": 4,
+        "body": "## Scope\n\n0.8.3 separates typed settings, bounded output capture, command provenance and evidence-ledger responsibilities while retaining one deployable standard-library file. The remaining structural debt is documented in [architecture](https://github.com/Julesc013/disktest/blob/dev/docs/ARCHITECTURE.md) and the [requirements crosswalk](https://github.com/Julesc013/disktest/blob/dev/docs/REQUIREMENTS_CROSSWALK.md).\n\n## Next work\n\n- [ ] Prioritize demonstrated compatibility, false-refusal or incorrect-coverage defects from the bench; preserve the original redacted response as a regression fixture.\n- [ ] Decompose broad discovery/execution responsibilities where there is a specific maintenance or correctness benefit.\n- [ ] Consolidate duplicate decision maps only where their semantics actually agree.\n- [ ] Replace remaining legacy reason strings/mutable observations with validated evidence records when touching those paths.\n- [ ] Measure expensive probes and supported read-engine settings on the actual bench before claiming an optimization.\n\n## Acceptance\n\nKeep the ordinary workload defaults, identity/ownership/approval/effect boundaries and single-file deployment. Demonstrate the before/after defect or maintenance benefit and unchanged required coverage. Run the applicable source-bound tests and requalify affected hardware scope. Do not introduce speculative native backends or a rewrite solely to reduce a line count.\n\nPriority: observed correctness defects first; structural maintenance after initial workshop feedback. Optional backend projects remain separately scoped in the [roadmap](https://github.com/Julesc013/disktest/blob/dev/docs/ROADMAP.md).",
+        "state": null,
+        "user": null,
+        "assignees": null,
+        "labels": null,
+        "milestone": null,
+        "state_reason": null,
+        "comments": null,
+        "created_at": null,
+        "updated_at": null,
+        "closed_at": null,
+        "display_url": "https://github.com/Julesc013/disktest/issues/4",
+        "display_title": "Consolidate remaining runtime responsibilities using workshop evidence"
+      },
+      {
+        "id": null,
+        "url": "https://github.com/Julesc013/disktest/issues/3",
+        "title": "Qualify DiskTest 0.8.3 on the named workshop bench",
+        "issue_number": 3,
+        "body": "## Why\n\nThe 0.8.3 release has source-bound software evidence, actual terminal captures and native disposable-file checks. These cannot establish the physical controller/device behavior or intended-system acceptance of a workshop installation.\n\n## Work\n\nFollow [the qualification guide](https://github.com/Julesc013/disktest/blob/dev/docs/QUALIFICATION_0.8.3.md), [physical procedure](https://github.com/Julesc013/disktest/blob/dev/docs/PHYSICAL_QUALIFICATION.md) and [190-item template](https://github.com/Julesc013/disktest/blob/dev/docs/PHYSICAL_QUALIFICATION_TEMPLATE.json).\n\n- [ ] Record the published package/runtime hashes and target-free doctor inventory on the named bench.\n- [ ] Review ordinary HDD and SSD startup/settings in the actual terminal, including target identity, destructive effects, separate 0/Enter navigation and default-no Start.\n- [ ] Execute the applicable ordinary HDD and SSD cases on expendable targets and retain redacted native evidence.\n- [ ] Exercise interruption, independent concurrent targets, conflicting aliases and optional logging.\n- [ ] Add the actual HBA, protocol, OEM and protected-device cases needed by the workshop.\n- [ ] Record owner/work-order acceptance for the qualified scope and file separate reproducible defects.\n\n## Completion evidence\n\nIdentify the bench, controller/firmware, utility versions and tested drive envelope. Complete the applicable physical rows with observations, not simulated results. Keep untested combinations explicit. All 190 physical rows start as not_run; their mapping to 54 software methods is supporting software coverage only.\n\nPriority: first workshop session after 0.8.3. See the [roadmap](https://github.com/Julesc013/disktest/blob/dev/docs/ROADMAP.md).",
+        "state": null,
+        "user": null,
+        "assignees": null,
+        "labels": null,
+        "milestone": null,
+        "state_reason": null,
+        "comments": null,
+        "created_at": null,
+        "updated_at": null,
+        "closed_at": null,
+        "display_url": "https://github.com/Julesc013/disktest/issues/3",
+        "display_title": "Qualify DiskTest 0.8.3 on the named workshop bench"
+      }
+    ]
+  },
+  "isError": false
+}

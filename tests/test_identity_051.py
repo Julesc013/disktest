@@ -9,7 +9,13 @@ import io
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+from disktest_core import models
+from disktest_core import operator_review
+from disktest_core import plan_model
+from disktest_core import policy_rules
+from disktest_core import runtime_errors
+from disktest_core import terminal_ui
+
 from test_probe import LinuxFixture
 
 
@@ -31,7 +37,7 @@ def telemetry_wwn(fixture, unique=1):
 
 class TranslatedModelIdentityTests(unittest.TestCase):
     def assert_held(self, device, text=None):
-        self.assertEqual(dc.derive_policy(device, dc.Config()).profile, "inventory", device)
+        self.assertEqual(plan_model.derive_policy(device, models.Config()).profile, "inventory", device)
         if text:
             self.assertTrue(any(text.lower() in item.lower() for item in device.reasons), device.reasons)
 
@@ -45,11 +51,11 @@ class TranslatedModelIdentityTests(unittest.TestCase):
                 self.assertEqual(device.model, model)
                 self.assertEqual(device.protocol, "ata")
                 self.assertEqual(device.transport, "sas")
-                self.assertEqual(dc.derive_policy(device, dc.Config()).profile, profile)
+                self.assertEqual(plan_model.derive_policy(device, models.Config()).profile, profile)
                 notes = getattr(device, "identity_notes", [])
                 self.assertTrue(notes, "The harmless difference must be explained, not silently ignored")
                 output = io.StringIO()
-                dc.print_device_card(device, dc.UI("never", output))
+                operator_review.print_device_card(device, terminal_ui.UI("never", output))
                 self.assertIn(model[:16], output.getvalue())
                 normalized = " ".join(output.getvalue().split())
                 self.assertTrue(any(" ".join(note.split()) in normalized for note in notes), output.getvalue())
@@ -64,7 +70,7 @@ class TranslatedModelIdentityTests(unittest.TestCase):
             device = fixture.probe.discover("sdz")
             self.assertEqual(device.reasons, [])
             self.assertEqual((device.logical, device.physical), (512, 8192))
-            self.assertEqual(dc.derive_policy(device, dc.Config()).profile, "ssd")
+            self.assertEqual(plan_model.derive_policy(device, models.Config()).profile, "ssd")
 
     def test_520_logical_sectors_remain_inventory_only(self):
         with LinuxFixture() as fixture:
@@ -75,7 +81,7 @@ class TranslatedModelIdentityTests(unittest.TestCase):
             device = fixture.probe.discover("sdz")
             self.assert_held(device)
             self.assertTrue(any("sector" in item.lower() or "alignment" in item.lower() or "logical data length" in item.lower()
-                                for item in dc.derive_policy(device, dc.Config()).reasons))
+                                for item in plan_model.derive_policy(device, models.Config()).reasons))
 
     def test_full_model_still_enforces_restricted_oem_suffixes(self):
         for suffix, expected in ((" EMC", "inventory"), (" SUN", "inventory"), (" HPE", "hdd")):
@@ -83,7 +89,7 @@ class TranslatedModelIdentityTests(unittest.TestCase):
                 ata_translation(fixture, "ABCDEFGHIJKLMNOP" + suffix)
                 device = fixture.probe.discover("sdz")
                 self.assertEqual(device.model, "ABCDEFGHIJKLMNOP" + suffix)
-                self.assertEqual(dc.derive_policy(device, dc.Config()).profile, expected)
+                self.assertEqual(plan_model.derive_policy(device, models.Config()).profile, expected)
 
     def test_custom_restrictions_match_retained_kernel_model_as_well_as_full_model(self):
         for field, value in (("model", SEAGATE_MODEL[:16]), ("model_prefix", SEAGATE_MODEL[:16]),
@@ -98,11 +104,11 @@ class TranslatedModelIdentityTests(unittest.TestCase):
                                "effect": {"max_profile": "inventory"},
                                "reason": "Synthetic restricted model observation", "sources": ["project"]}],
                 }
-                config = dc.Config(policy_data=dc.validate_policy_document(document))
-                policy = dc.derive_policy(device, config)
+                config = models.Config(policy_data=policy_rules.validate_policy_document(document))
+                policy = plan_model.derive_policy(device, config)
                 self.assertEqual(policy.profile, "inventory")
                 self.assertIn("retain-kernel-restriction",
-                              [rule["id"] for rule in dc.routing_decision(device, config)["matches"]])
+                              [rule["id"] for rule in policy_rules.routing_decision(device, config)["matches"]])
 
     def test_arbitrary_model_prefixes_are_not_identity_evidence(self):
         pairs = ((SEAGATE_MODEL[:15], SEAGATE_MODEL),
@@ -132,7 +138,7 @@ class TranslatedModelIdentityTests(unittest.TestCase):
             fixture.nodes[0]["wwn"] = ""
             device = fixture.probe.discover("sdz")
             self.assertEqual(device.reasons, [])
-            self.assertEqual(dc.derive_policy(device, dc.Config()).profile, "hdd")
+            self.assertEqual(plan_model.derive_policy(device, models.Config()).profile, "hdd")
 
     def test_equal_wwn_can_corroborate_when_serial_not_reported(self):
         with LinuxFixture() as fixture:
@@ -142,7 +148,7 @@ class TranslatedModelIdentityTests(unittest.TestCase):
             telemetry_wwn(fixture)
             device = fixture.probe.discover("sdz")
             self.assertEqual(device.reasons, [])
-            self.assertEqual(dc.derive_policy(device, dc.Config()).profile, "hdd")
+            self.assertEqual(plan_model.derive_policy(device, models.Config()).profile, "hdd")
 
     def test_wwn_hex_case_and_prefix_are_representation_only(self):
         for observed in ("500000000000000a", "0x500000000000000A", "0X500000000000000A"):
@@ -173,9 +179,9 @@ class TranslatedModelIdentityTests(unittest.TestCase):
             fixture.smart["serial_number"] = "SYNTHETIC-REPLACEMENT"
             device = fixture.probe.discover("sdz")
             self.assert_held(device, "serial disagree")
-            config = dc.Config(expect_serial="SYNTHETIC-REPLACEMENT", expect_model=SEAGATE_MODEL,
+            config = models.Config(expect_serial="SYNTHETIC-REPLACEMENT", expect_model=SEAGATE_MODEL,
                                allow_destructive=True, yes=True, job_check="yes")
-            self.assertEqual(dc.derive_policy(device, config).profile, "inventory")
+            self.assertEqual(plan_model.derive_policy(device, config).profile, "inventory")
 
     def test_wwn_conflict_stays_held_even_with_matching_serial(self):
         for model in (SEAGATE_MODEL, "Model A"):
@@ -214,7 +220,7 @@ class TranslatedModelIdentityTests(unittest.TestCase):
                     fixture.smart["wwn"] = reported
                     device = fixture.probe.discover("sdz")
                     self.assertEqual(device.reasons, [])
-                    self.assertEqual(dc.derive_policy(device, dc.Config()).profile, "hdd")
+                    self.assertEqual(plan_model.derive_policy(device, models.Config()).profile, "hdd")
                     self.assertNotIn("0000000000000000", device.unique_id())
 
     def test_unknown_wwn_never_substitutes_for_missing_physical_identity(self):
@@ -276,7 +282,7 @@ class TranslatedModelIdentityTests(unittest.TestCase):
                     telemetry_wwn(fixture, unique=2)
                 else:
                     fixture.smart["model_name"] = SEAGATE_MODEL + "-DIFFERENT"
-                with self.assertRaises(dc.CheckError):
+                with self.assertRaises(runtime_errors.CheckError):
                     fixture.probe.revalidate(first)
 
     def test_other_truncated_model_path_with_same_serial_cannot_evade_alias_gate(self):
@@ -318,7 +324,7 @@ class YesNoAliasTests(unittest.TestCase):
         for answer, expected in (("y", "yes"), ("Y", "yes"), ("n", "no"), ("N", "no")):
             for choices in (("yes", "no"), ("yes", "no", "unsure"), ("yes", "no", "commands", "settings")):
                 with self.subTest(answer=answer, choices=choices):
-                    ui = dc.UI("never", io.StringIO())
+                    ui = terminal_ui.UI("never", io.StringIO())
                     with mock.patch("builtins.input", side_effect=[answer]) as prompt:
                         self.assertEqual(ui.question("Continue", "no", choices), expected)
                     self.assertEqual(prompt.call_count, 1)
@@ -326,24 +332,24 @@ class YesNoAliasTests(unittest.TestCase):
     def test_y_n_remain_literal_free_text(self):
         for answer in ("y", "Y", "n", "N"):
             with self.subTest(answer=answer):
-                ui = dc.UI("never", io.StringIO())
+                ui = terminal_ui.UI("never", io.StringIO())
                 with mock.patch("builtins.input", return_value=answer):
                     self.assertEqual(ui.question("Serial or brand"), answer)
 
     def test_yes_alias_is_not_invented_for_choices_without_yes(self):
-        ui = dc.UI("never", io.StringIO())
+        ui = terminal_ui.UI("never", io.StringIO())
         with mock.patch("builtins.input", side_effect=["y", "stop"]) as prompt:
             self.assertEqual(ui.question("Continue", "stop", ("continue", "stop")), "stop")
         self.assertEqual(prompt.call_count, 2)
 
     def test_no_alias_is_not_invented_when_no_is_not_available(self):
-        ui = dc.UI("never", io.StringIO())
+        ui = terminal_ui.UI("never", io.StringIO())
         with mock.patch("builtins.input", side_effect=["n", "unsure"]) as prompt:
             self.assertEqual(ui.question("Choose", "unsure", ("yes", "unsure")), "unsure")
         self.assertEqual(prompt.call_count, 2)
 
     def test_alias_does_not_accept_extended_words_or_change_defaults(self):
-        ui = dc.UI("never", io.StringIO())
+        ui = terminal_ui.UI("never", io.StringIO())
         with mock.patch("builtins.input", side_effect=["yesterday", ""]):
             self.assertEqual(ui.question("Proceed", "no", ("yes", "no")), "no")
 

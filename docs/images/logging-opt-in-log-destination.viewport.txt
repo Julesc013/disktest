@@ -1,39 +1,39 @@
 
-DISKTEST 0.8.5 | SIMULATION - no real device access
----------------------------------------------------
-2026-12-04 11:03:59 AEDT
+DISKTEST 0.9.0-rc.4 | SIMULATION - no real device access
+--------------------------------------------------------
+2026-12-05 13:43:35 UTC
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
-Device (for example sda or nvme0n1) [/dev/sdz]: 
-[11:03:59] Checking identity, sector format, health and whether the drive is in
-           use...
+Activity files can include device serials and local paths. Concise/normal retain
+summaries; verbose/debug retain complete application events. Nothing is
+uploaded.
+None | Concise | Normal | Verbose | Debug
+Log level [None]: debug
 
-Selected drive
---------------
-  Device:    /dev/sdz
-  Model:     SIMULATED WORKSHOP HDD
-  Serial:    SIM-SATA-HDD
-  Type:      HDD / ATA / SATA | 7200 rpm
-  Capacity:  2 GiB (2,147,484,160 bytes)
-  Sectors:   512 logical / 4096 physical bytes
-  Firmware:  SIM1
-  In use:    No mounts/holders; rechecked before work
-  Self-tests: supported
-  Health:    device reports passed
-  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
-  uncorrectable: 0 | Interface CRC errors: 0
-Security/encryption configuration: unreported; no unlock, key change or erase is
-performed
-Check model and serial against the physical drive.
-Does this model and serial match your drive [Yes / No (Enter)]: yes
-Use the carrier/label brand; Enter keeps the detected value.
-Brand/OEM on the physical label [SIMVENDOR]: 
-Save a log file [Yes / No (Enter)]: yes
-A new private UTF-8 file is required; existing files are never overwritten.
-Choose storage outside the disk being tested.
+A private activity journal is created before drive selection. These setup writes
+remain even if a later target is rejected.
+A new private file is required on proven storage. Existing files are never
+overwritten or appended.
 Log destination
-[/workspace/scratch/3957b7a68055/disktest/SIMVENDOR_SIMULATED_WORKSHOP_HDD_SIM-S
-ATA-HDD.log.txt]
-> 
+[/home/runner/.local/state/disktest/logs/session-b5d7b557b23500309da90aadf20a2ed
+d-000009.jsonl]: 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

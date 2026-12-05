@@ -19,13 +19,21 @@ import sys
 import tempfile
 import time
 import unittest
+from runner_fixtures import fixture_runner
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = importlib.util.spec_from_file_location('disktest_runner07', str(ROOT / 'disktest.py'))
-dc = importlib.util.module_from_spec(SPEC)
-sys.modules[SPEC.name] = dc
-SPEC.loader.exec_module(dc)
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from disktest_core import command_builders
+from disktest_core import command_output
+from disktest_core import constants
+from disktest_core import models
+from disktest_core import ownership_locks
+from disktest_core import process_supervision
+from disktest_core import runtime_errors
+from disktest_core import terminal_ui
+
 
 
 class PtySession:
@@ -43,7 +51,7 @@ class PtySession:
         runner_argv = [sys.executable,str(self.worker)]
         self.target = self.path / 'native.img'
         if native == 'dd':
-            dd_path = shutil.which('dd', path=dc.SAFE_PATH)
+            dd_path = shutil.which('dd', path=constants.SAFE_PATH)
             version = subprocess.run([dd_path, '--version'], capture_output=True, text=True, timeout=5) if dd_path else None
             if version is None or version.returncode or re.match(r'dd \((?:GNU )?coreutils\) [0-9]',version.stdout) is None:
                 self.temp.cleanup()
@@ -64,8 +72,8 @@ class PtySession:
         elif native in ('fio', 'fio_stream'):
             toolroot = Path(os.environ.get('DISKTEST_NATIVE_TOOL_ROOT', str(ROOT.parent / 'tooling/native_tools')))
             private = toolroot / 'usr/bin/fio'
-            tool = str(private) if private.exists() else shutil.which('fio', path=dc.SAFE_PATH)
-            env = dict(PATH=dc.SAFE_PATH, LC_ALL='C')
+            tool = str(private) if private.exists() else shutil.which('fio', path=constants.SAFE_PATH)
+            env = dict(PATH=constants.SAFE_PATH, LC_ALL='C')
             if private.exists():
                 env['LD_LIBRARY_PATH'] = str(toolroot/'usr/lib/x86_64-linux-gnu')+':'+str(toolroot/'usr/lib/x86_64-linux-gnu/ceph')
             version = subprocess.run([tool,'--version'],capture_output=True,text=True,env=env,timeout=5) if tool else None
@@ -75,7 +83,7 @@ class PtySession:
                 raise unittest.SkipTest('Native Flexible I/O Tester with status-interval is unavailable')
             self.target.write_bytes(b'\xa5' * (8 * 1024 * 1024))
             args = [str(tool),'--name=disktest-pty-read','--filename='+str(self.target),
-                    '--rw=read','--readonly','--ioengine=psync','--iodepth=1',
+                    '--rw=read','--readonly','--thread=1','--ioengine=psync','--iodepth=1',
                     '--size=8388608','--bs=64K','--rate=2M','--direct=0','--output-format=json',
                     '--status-interval=1','--eta=never']
             self.worker.write_text('import os\nprint("WORKER_READY %%s" %% os.getpid(),flush=True)\nos.execve(%r,%r,%r)\n' % (str(tool),args,env))
@@ -88,10 +96,10 @@ class PtySession:
 
         code = "\n".join([
             'import sys,importlib.util,dataclasses,json,contextlib',
-            's=importlib.util.spec_from_file_location("fixture_disktest",%r)' % str(ROOT / 'disktest.py'),
-            'd=importlib.util.module_from_spec(s);sys.modules[s.name]=d;s.loader.exec_module(d)',
-            'r=d.Runner(d.UI(%r,output="native"),heartbeat=.2)' % color,
-            'r.audit_output="native";r.interactive=True;r.pause_mode=%r;r.operation_label="Disposable test worker";r.target_label="REGULAR-FILE-FIXTURE"' % mode,
+            'sys.path.insert(0,%r);sys.path.insert(0,%r);import runtime_fixture as d' % (str(ROOT),str(ROOT / 'tests')),
+            'r=d.Runner(d.UI(%r,output="verbose"),heartbeat=.2)' % color,
+            'r.process_model=lambda argv: d.command_process_model(argv) if d.Path(argv[0]).name in d.NATIVE_PROCESS_MODELS else "same-session"',
+            'r.ui.output="verbose";r.interactive=True;r.pause_mode=%r;r.operation_label="Disposable test worker";r.target_label="REGULAR-FILE-FIXTURE"' % mode,
             'r.cancel_grace=.25;r.kill_grace=.6',
             'r.resume_check=lambda: print("RESUME_CHECK_OK",flush=True)',
             setup,
@@ -99,7 +107,7 @@ class PtySession:
             'with lock:',
             ' if %r: r.pass_fds=[lock.fd]' % lock,
             (' result=r.pause_point("Autonomous firmware wait",autonomous=True)\n print("POINT_RESULT",result,flush=True)' if point else
-             ' result=r.run(%r,timeout=%r)\n print("FINAL_RESULT "+json.dumps(dataclasses.asdict(result)),flush=True)' % (runner_argv, timeout)),
+             ' try:\n  result=r.run(%r,timeout=%r)\n except d.CheckError as exc:\n  result=getattr(exc,"command_result",None)\n  if result is None: raise\n  print("CONTROL_STOP "+str(exc),flush=True)\n print("FINAL_RESULT "+json.dumps(dataclasses.asdict(result)),flush=True)' % (runner_argv, timeout)),
         ])
         if cli_yes:
             # Exercise actual argument parsing/main setup/Execution configuration
@@ -115,8 +123,8 @@ class PtySession:
                 ' result=r.run(%r,timeout=%r)' % (runner_argv,timeout),
                 ' print("FINAL_RESULT "+json.dumps(dataclasses.asdict(result)),flush=True)',
                 ' return d.Outcome(verdict="INCOMPLETE")',
-                'd.execute=controlled_execute',
-                'raise SystemExit(d.main(["--simulate","sata-hdd","--yes","--job-checked","--allow-destructive","--no-log","--color","never"]))',
+                'from disktest_core import execution_flow; execution_flow.execute=controlled_execute',
+                'raise SystemExit(d.main(["--simulate","sata-hdd","--yes","--job-checked","--allow-destructive","--no-log","--output","verbose","--color","never"]))',
             ])
         pid, fd = pty.fork()
         if pid == 0:
@@ -146,8 +154,18 @@ class PtySession:
     def text(self): return self.buffer.decode('utf-8','replace')
 
     def ready(self):
-        self.wait('\r\nWORKER_READY ')
-        self.worker_pid=int(re.search(r'\r\nWORKER_READY (\d+)',self.text).group(1))
+        deadline = time.monotonic() + 8
+        match = None
+        while time.monotonic() < deadline:
+            # Terminal mode restoration is a nonprinting CSI sequence; it
+            # must not hide the independently printed worker PID marker.
+            plain = re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]', '', self.text)
+            match = re.search(r'\r\n(?:  \| )?WORKER_READY (\d+)', plain)
+            if match:
+                break
+            self.drain(.05)
+        self.test.assertIsNotNone(match, self.text)
+        self.worker_pid=int(match.group(1))
         return self.worker_pid
 
     def interrupt(self): os.write(self.fd,b'\x03')
@@ -189,8 +207,8 @@ class InterruptPTYTests(unittest.TestCase):
         pid=s.ready();s.interrupt();s.wait('Worker state: paused')
         count=s.counter.read_text();s.drain(.2)
         self.assertEqual(s.counter.read_text(),count,'Worker progressed while confirmed stopped')
-        with self.assertRaises(dc.CheckError):
-            dc.Ownership('fixture',str(s.path/'locks'),require_root=False).acquire()
+        with self.assertRaises(runtime_errors.CheckError):
+            ownership_locks.Ownership('fixture',str(s.path/'locks'),require_root=False).acquire()
         s.answer('r');result=s.result()
         self.assertEqual(result['returncode'],0)
         self.assertFalse(result['interrupted'])
@@ -199,12 +217,12 @@ class InterruptPTYTests(unittest.TestCase):
         self.assertGreaterEqual(result['pause_seconds'],.15)
         self.assertIn('WORKER_DONE %s' % pid,result['stdout'])
         self.assertIn('RESUME_CHECK_OK',s.text)
-        self.assertEqual(s.text.count('\r\nWORKER_READY '),1)
+        self.assertEqual(len(re.findall(r'\r\n(?:  \| )?WORKER_READY ', s.text)),1)
 
     def test_skip_waits_for_exit_and_cannot_be_a_success(self):
         s=self.session(duration=15);pid=s.ready();s.interrupt();s.wait('Worker state: paused');s.answer('s')
         result=s.result();self.assertTrue(result['skipped']);self.assertTrue(result['interrupted'])
-        self.assertFalse(dc.owned_group_states(pid))
+        self.assertFalse(process_supervision.owned_group_states(pid))
         self.assertNotIn('WORKER_DONE',result['stdout'])
 
     def test_native_dd_regular_file_pause_resume_and_persistence(self):
@@ -244,15 +262,15 @@ class InterruptPTYTests(unittest.TestCase):
         self.assertFalse(result['truncated']);self.assertFalse(result['interrupted'])
         self.assertGreaterEqual(result['progress_frames_omitted'],1)
         self.assertLess(len(result['stdout']),16384)
-        final=dc.parse_fio_result(dc.CommandResult(**result))
-        self.assertEqual(dc.fio_coverage(final,8388608,'read'),(8388608,0))
+        final=command_output.parse_fio_result(models.CommandResult(**result))
+        self.assertEqual(command_builders.fio_coverage(final,8388608,'read'),(8388608,0))
         self.assertEqual(s.target.read_bytes(),b'\xa5'*8388608)
 
     def test_cancel_stopped_worker_is_continued_only_to_terminate(self):
         s=self.session(duration=15);pid=s.ready();s.interrupt();s.wait('Worker state: paused');s.answer('c')
         s.wait('Quit this run?');s.answer('yes')
         result=s.result();self.assertTrue(result['interrupted']);self.assertFalse(result['skipped'])
-        self.assertFalse(dc.owned_group_states(pid))
+        self.assertFalse(process_supervision.owned_group_states(pid))
 
     def test_repeated_ctrl_c_keeps_menu_and_worker(self):
         s=self.session(duration=1);s.ready();s.interrupt();s.wait('Worker state: paused');s.interrupt();s.wait('Still paused.')
@@ -266,7 +284,7 @@ class InterruptPTYTests(unittest.TestCase):
         end=time.monotonic()+3
         while not s.counter.exists() and time.monotonic()<end: s.drain(.02)
         self.assertTrue(s.counter.exists())
-        s.interrupt();s.wait('Resume this run [Yes / No (Enter)]');s.answer('r');result=s.result()
+        s.interrupt();s.wait('Resume this run');s.wait('> No [n] <');s.answer('r');result=s.result()
         self.assertFalse(result['interrupted'])
 
     def test_metadata_pause_allows_command_to_finish_then_holds_result(self):
@@ -281,7 +299,7 @@ class InterruptPTYTests(unittest.TestCase):
         self.assertTrue(result['pause_requested']);self.assertIn('RESUME_CHECK_OK',s.text)
 
     def test_queued_log_pause_before_launch_preserves_deadline(self):
-        s=self.session(duration=.3,timeout=.6,setup='d.LOCAL_IO_PAUSE_REQUESTED=True')
+        s=self.session(duration=.3,timeout=.6,setup='d.CONTROL_MAILBOX.request_pause()')
         s.wait('Before command launch');s.drain(.8);s.answer('r');s.ready();result=s.result()
         self.assertFalse(result['timed_out']);self.assertGreater(result['pause_seconds'],.7)
 
@@ -290,9 +308,10 @@ class InterruptPTYTests(unittest.TestCase):
         s.answer('r');result=s.result();self.assertFalse(result['timed_out']);self.assertGreater(result['pause_seconds'],.8)
 
     def test_resume_identity_failure_cancels_instead_of_resume(self):
-        setup='def reject(): raise d.CheckError("target instance changed")\nr.resume_check=reject'
+        setup='def reject(): raise d.TargetStateStop("identity-changed","target instance changed")\nr.resume_check=reject'
         s=self.session(duration=15,setup=setup);s.ready();s.interrupt();s.wait('Worker state: paused');s.answer('r')
         result=s.result();self.assertTrue(result['interrupted']);self.assertIn('target instance changed',s.text)
+        self.assertEqual(result['stop_kind'],'identity-changed')
         self.assertNotIn('Resuming the same worker',s.text)
 
     def test_sigterm_in_menu_cancels_without_an_answer(self):
@@ -305,8 +324,8 @@ class InterruptPTYTests(unittest.TestCase):
 
     def test_invalid_choice_reprompts_without_restarting(self):
         s=self.session(duration=.8);s.ready();s.interrupt();s.wait('Worker state: paused');s.answer('nonsense')
-        s.wait('Choose Yes or No');s.answer('r');self.assertEqual(s.result()['returncode'],0)
-        self.assertEqual(s.text.count('\r\nWORKER_READY '),1)
+        s.wait('Choose a displayed action.');s.answer('r');self.assertEqual(s.result()['returncode'],0)
+        self.assertEqual(len(re.findall(r'\r\n(?:  \| )?WORKER_READY ', s.text)),1)
 
     def test_sigterm_outside_menu_cancels_no_prompt(self):
         s=self.session(duration=15);s.ready();os.kill(s.pid,signal.SIGTERM)
@@ -317,7 +336,7 @@ class InterruptPTYTests(unittest.TestCase):
         self.assertIn('RESUME_CHECK_OK',s.text)
 
     def test_kernel_blocked_observation_never_claims_paused(self):
-        setup='original_states=d.owned_group_states\ndef blocked(pgid):\n states=original_states(pgid)\n return ["D"] if states else []\nd.owned_group_states=blocked'
+        setup='from disktest_core import process_supervision\noriginal_states=process_supervision.owned_group_states\ndef blocked(pgid):\n states=original_states(pgid)\n return ["D"] if states else []\nprocess_supervision.owned_group_states=blocked'
         s=self.session(duration=15,setup=setup);s.ready();s.interrupt();s.wait('Worker state: kernel-blocked')
         self.assertNotIn('Worker state: paused',s.text)
         s.answer('c');s.wait('Quit this run?');s.answer('yes');self.assertTrue(s.result()['interrupted'])
@@ -335,35 +354,35 @@ class InterruptPTYTests(unittest.TestCase):
         s=self.session(duration=15,worker_setup='signal.signal(signal.SIGINT,signal.SIG_IGN)\nsignal.signal(signal.SIGTERM,signal.SIG_IGN)')
         pid=s.ready();os.kill(s.pid,signal.SIGTERM);result=s.result()
         self.assertEqual(result['returncode'],-signal.SIGKILL)
-        self.assertFalse(dc.owned_group_states(pid));self.assertIn('SIGKILL requested',s.text)
+        self.assertFalse(process_supervision.owned_group_states(pid));self.assertIn('SIGKILL requested',s.text)
 
 
 class RunnerSafetyTests(unittest.TestCase):
     def test_command_result_defaults_remain_compatible(self):
-        r=dc.CommandResult(['fixture'],0)
+        r=models.CommandResult(['fixture'],0)
         self.assertFalse(r.skipped);self.assertFalse(r.pause_requested);self.assertEqual(r.pause_seconds,0)
 
     def test_noninteractive_sigint_cancels_without_prompt(self):
-        ui=dc.UI('never',io.StringIO(),output='native');runner=dc.Runner(ui,heartbeat=0)
+        ui=terminal_ui.UI('never',io.StringIO(),output='verbose');runner=fixture_runner(ui,heartbeat=0)
         code='import os,signal,time; print("ready",flush=True); os.kill(os.getppid(),signal.SIGINT); time.sleep(5)'
         result=runner.run([sys.executable,'-c',code])
         self.assertTrue(result.interrupted);self.assertNotIn('Resume this run',ui.stream.getvalue())
 
     def test_callback_failure_stops_worker_and_latches(self):
-        runner=dc.Runner(dc.UI('never',io.StringIO(),output='native'),heartbeat=0)
-        def fail(): raise dc.CheckError('synthetic temperature limit')
+        runner=fixture_runner(terminal_ui.UI('never',io.StringIO(),output='verbose'),heartbeat=0)
+        def fail(): raise runtime_errors.CheckError('synthetic temperature limit')
         runner.tick_interval=.1;runner.tick_check=fail
-        with self.assertRaises(dc.CheckError): runner.run([sys.executable,'-c','import time; time.sleep(10)'])
+        with self.assertRaises(runtime_errors.CheckError): runner.run([sys.executable,'-c','import time; time.sleep(10)'])
         self.assertIsNone(runner.active)
-        with self.assertRaises(dc.CheckError): runner.run([sys.executable,'-c','pass'])
+        with self.assertRaises(runtime_errors.CheckError): runner.run([sys.executable,'-c','pass'])
 
     def test_nested_command_is_refused(self):
-        runner=dc.Runner(dc.UI('never',io.StringIO()))
+        runner=fixture_runner(terminal_ui.UI('never',io.StringIO()))
         runner.active=mock.Mock(pid=123)
-        with self.assertRaises(dc.CheckError): runner.run([sys.executable,'-c','pass'])
+        with self.assertRaises(runtime_errors.CheckError): runner.run([sys.executable,'-c','pass'])
 
     def test_live_descendant_with_closed_output_remains_supervised(self):
-        runner=dc.Runner(dc.UI('never',io.StringIO()),heartbeat=0)
+        runner=fixture_runner(terminal_ui.UI('never',io.StringIO()),heartbeat=0)
         # The leader exits immediately. The descendant closes both output pipes,
         # so EOF alone must not release ownership while that process is live.
         code='import os,time; child=os.fork(); (os.close(1),os.close(2),time.sleep(.35),os._exit(0)) if child==0 else os._exit(0)'
@@ -372,17 +391,17 @@ class RunnerSafetyTests(unittest.TestCase):
         self.assertGreaterEqual(time.monotonic()-started,.3)
 
     def test_pause_point_rejects_noninteractive_without_wait(self):
-        runner=dc.Runner(dc.UI('never',io.StringIO()))
-        with self.assertRaises(dc.Cancelled): runner.pause_point('synthetic')
+        runner=fixture_runner(terminal_ui.UI('never',io.StringIO()))
+        with self.assertRaises(runtime_errors.Cancelled): runner.pause_point('synthetic')
 
     def test_zero_terminal_dimensions_fall_back_to_readable_width(self):
         stream=mock.Mock();stream.isatty.return_value=True;stream.fileno.return_value=1
-        with mock.patch.object(dc.os,'get_terminal_size',return_value=os.terminal_size((0,0))):
-            ui=dc.UI('never',stream)
+        with mock.patch.object(os,'get_terminal_size',return_value=os.terminal_size((0,0))):
+            ui=terminal_ui.UI('never',stream)
         self.assertEqual(ui.width,80);self.assertEqual(ui.height,24)
 
     def test_environment_injection_is_not_inherited(self):
-        runner=dc.Runner(dc.UI('never',io.StringIO()),heartbeat=0)
+        runner=fixture_runner(terminal_ui.UI('never',io.StringIO()),heartbeat=0)
         with mock.patch.dict(os.environ,{'PYTHONPATH':'/SYNTHETIC-UNTRUSTED','LD_PRELOAD':'/does/not/exist','BASH_ENV':'/does/not/exist'}):
             result=runner.run([sys.executable,'-c','import os;print([k for k in ("PYTHONPATH","LD_PRELOAD","BASH_ENV") if k in os.environ])'])
         self.assertEqual(result.returncode,0);self.assertEqual(result.stdout.strip(),'[]')
@@ -396,51 +415,51 @@ class FioFramesTests(unittest.TestCase):
     def test_every_small_chunk_boundary_preserves_final_document(self):
         data=self.frame(1)+'\n'+self.frame(4096)+'\n'
         for width in range(1,32):
-            parser=dc.FioJSONStream()
+            parser=command_output.FioJSONStream()
             for i in range(0,len(data),width):parser.feed(data[i:i+width])
             self.assertEqual(parser.finish()['jobs'][0]['read']['io_bytes'],4096)
             self.assertEqual(parser.frames,2)
 
     def test_nonempty_trailing_partial_cannot_be_a_terminal_result(self):
-        parser=dc.FioJSONStream();parser.feed(self.frame()+'\n{"jobs":[')
-        with self.assertRaises(dc.CheckError):parser.finish()
+        parser=command_output.FioJSONStream();parser.feed(self.frame()+'\n{"jobs":[')
+        with self.assertRaises(runtime_errors.CheckError):parser.finish()
 
     def test_interrupt_timeout_nonzero_skip_and_truncation_reject_full_snapshot(self):
         for changes in ({'interrupted':True},{'timed_out':True},{'returncode':1},{'skipped':True},{'truncated':True}):
-            result=dc.CommandResult(['fio'],0,self.frame())
+            result=models.CommandResult(['fio'],0,self.frame())
             for key,value in changes.items():setattr(result,key,value)
-            with self.subTest(changes=changes),self.assertRaises(dc.CheckError):dc.parse_fio_result(result)
+            with self.subTest(changes=changes),self.assertRaises(runtime_errors.CheckError):command_output.parse_fio_result(result)
 
     def test_zero_exit_with_short_last_snapshot_fails_coverage(self):
-        obj=dc.parse_fio_result(dc.CommandResult(['fio'],0,self.frame(1024)))
-        with self.assertRaises(dc.CheckError):dc.fio_coverage(obj,4096,'read')
+        obj=command_output.parse_fio_result(models.CommandResult(['fio'],0,self.frame(1024)))
+        with self.assertRaises(runtime_errors.CheckError):command_builders.fio_coverage(obj,4096,'read')
 
     def test_valid_frames_are_not_summed_as_coverage(self):
-        obj=dc.parse_fio_result(dc.CommandResult(['fio'],0,self.frame(2048)+'\n'+self.frame(2048)))
-        with self.assertRaises(dc.CheckError):dc.fio_coverage(obj,4096,'read')
+        obj=command_output.parse_fio_result(models.CommandResult(['fio'],0,self.frame(2048)+'\n'+self.frame(2048)))
+        with self.assertRaises(runtime_errors.CheckError):command_builders.fio_coverage(obj,4096,'read')
 
     def test_ambiguous_or_nonjson_document_is_rejected(self):
         for value in ('noise'+self.frame(),'{"jobs":[],"jobs":[{}]}','{"jobs":[{"value":NaN}]}','{"jobs":[{"value":1e999}]}'):
             with self.subTest(value=value):
-                parser=dc.FioJSONStream();parser.feed(value)
-                with self.assertRaises(dc.CheckError):parser.finish()
+                parser=command_output.FioJSONStream();parser.feed(value)
+                with self.assertRaises(runtime_errors.CheckError):parser.finish()
 
     def test_empty_intermediate_jobs_can_precede_complete_final(self):
-        parser=dc.FioJSONStream();parser.feed('{"jobs":[]}'+self.frame())
+        parser=command_output.FioJSONStream();parser.feed('{"jobs":[]}'+self.frame())
         self.assertEqual(parser.finish()['jobs'][0]['read']['io_bytes'],4096)
-        with self.assertRaises(dc.CheckError):dc.parse_fio_result(dc.CommandResult(['fio'],0,'{"jobs":[]}'))
+        with self.assertRaises(runtime_errors.CheckError):command_output.parse_fio_result(models.CommandResult(['fio'],0,'{"jobs":[]}'))
 
     def test_quotes_braces_and_unicode_in_json_are_not_frame_boundaries(self):
         data=json.loads(self.frame());data['jobname']='quoted } \" { Ω'
-        parser=dc.FioJSONStream();parser.feed(json.dumps(data));self.assertEqual(parser.finish(),data)
+        parser=command_output.FioJSONStream();parser.feed(json.dumps(data));self.assertEqual(parser.finish(),data)
 
     def test_partial_oversized_document_has_bounded_buffer(self):
-        parser=dc.FioJSONStream(limit=128);parser.feed('{"jobs":["'+'x'*10000)
+        parser=command_output.FioJSONStream(limit=128);parser.feed('{"jobs":["'+'x'*10000)
         self.assertLessEqual(len(parser.buffer),128)
-        with self.assertRaises(dc.CheckError):parser.finish()
+        with self.assertRaises(runtime_errors.CheckError):parser.finish()
 
     def test_long_whitespace_stream_does_not_accumulate(self):
-        parser=dc.FioJSONStream()
+        parser=command_output.FioJSONStream()
         for _ in range(100):parser.feed(' '*4096)
         self.assertEqual(parser.buffer,'')
 
@@ -449,14 +468,14 @@ class FioFramesTests(unittest.TestCase):
             executable=Path(directory)/'fio'
             executable.write_text('#!'+sys.executable+'\nimport json\nfor i in range(100): print(json.dumps({"jobs":[{"error":0,"read":{"io_bytes":4096 if i==99 else i},"write":{"io_bytes":0}}]}),flush=True)\n')
             executable.chmod(0o700)
-            runner=dc.Runner(dc.UI('never',io.StringIO()),heartbeat=0)
+            runner=fixture_runner(terminal_ui.UI('never',io.StringIO()),heartbeat=0)
             runner.capture_limit=256
-            result=runner.run([str(executable),'--output-format=json','--rw=read','--size=4096','--readonly','--filename=/SYNTHETIC-ONLY'])
+            result=runner.run([str(executable),'--output-format=json','--rw=read','--size=4096','--readonly','--thread=1','--filename=/SYNTHETIC-ONLY'])
             self.assertEqual(result.returncode,0)
             self.assertFalse(result.truncated)
             self.assertEqual(result.progress_frames_omitted,99)
             self.assertLess(len(result.stdout),256)
-            self.assertEqual(dc.fio_coverage(dc.parse_fio_result(result),4096,'read'),(4096,0))
+            self.assertEqual(command_builders.fio_coverage(command_output.parse_fio_result(result),4096,'read'),(4096,0))
 
     def test_streaming_runner_keeps_malformed_tail_and_stderr_truncation_invalid(self):
         for payload in ('print(\'{"jobs":[\')','import sys;print("E"*4096,file=sys.stderr)'):
@@ -464,9 +483,9 @@ class FioFramesTests(unittest.TestCase):
                 executable=Path(directory)/'fio'
                 executable.write_text('#!'+sys.executable+'\nprint('+repr(self.frame())+')\n'+payload+'\n')
                 executable.chmod(0o700)
-                runner=dc.Runner(dc.UI('never',io.StringIO()),heartbeat=0);runner.capture_limit=256
-                result=runner.run([str(executable),'--output-format=json','--rw=read','--size=4096','--readonly','--filename=/SYNTHETIC-ONLY'])
-                with self.assertRaises(dc.CheckError):dc.parse_fio_result(result)
+                runner=fixture_runner(terminal_ui.UI('never',io.StringIO()),heartbeat=0);runner.capture_limit=256
+                result=runner.run([str(executable),'--output-format=json','--rw=read','--size=4096','--readonly','--thread=1','--filename=/SYNTHETIC-ONLY'])
+                with self.assertRaises(runtime_errors.CheckError):command_output.parse_fio_result(result)
 
 
 if __name__=='__main__': unittest.main()

@@ -1,0 +1,370 @@
+{
+  "schema_version": 1,
+  "target": "planned integration acceptance matrix, not implemented tests",
+  "cases": [
+    {
+      "id": "INT-001",
+      "area": "provider",
+      "scenario": "Active Bash function",
+      "expected": "Call current function once with no arguments; preserve its configured output; normal failure reaches fallback.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-002",
+      "area": "provider",
+      "scenario": "Active Zsh function",
+      "expected": "Same behavior under supported Zsh; no child login shell sourcing.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-003",
+      "area": "provider",
+      "scenario": "Alias defined before launcher",
+      "expected": "Listing matches directly invoking that alias, including its selected config and native args.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-004",
+      "area": "provider",
+      "scenario": "Alias replaced after launcher definition",
+      "expected": "Invoke current alias rather than a stale parse-time expansion; isolated shell probes are a prerequisite.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-005",
+      "area": "provider",
+      "scenario": "Function replaced after launcher definition",
+      "expected": "Late function binding works without reinstalling.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-006",
+      "area": "provider",
+      "scenario": "Alias and function share lsblk name",
+      "expected": "Follow deliberate current-shell alias precedence; report provider type accurately.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-007",
+      "area": "provider",
+      "scenario": "No alias/function",
+      "expected": "Use the configured trusted executable; absence falls back rather than blocking engine.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-008",
+      "area": "provider",
+      "scenario": "Older or user-modified adaptive provider",
+      "expected": "Successful human listing is reusable; version/hash difference never initiates replacement.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-009",
+      "area": "provider",
+      "scenario": "Provider modifies cwd/options/traps or exits",
+      "expected": "Child isolation preserves caller state; exit is an inventory failure, not a shell exit.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-010",
+      "area": "provider",
+      "scenario": "Provider recursively invokes disktest or another wrapper",
+      "expected": "Launcher recursion guard stops reentry without a loop or a second engine start.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-011",
+      "area": "native",
+      "scenario": "command-v resolves alias/function",
+      "expected": "Do not treat result as an executable pathname; use type-aware shell lookup.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-012",
+      "area": "native",
+      "scenario": "PATH includes an lsblk wrapper",
+      "expected": "Fallback uses an independently selected absolute native binary; original native remains callable.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-013",
+      "area": "native",
+      "scenario": "Self/symlink/hardlink backend",
+      "expected": "Frozen renderer guard rejects self identity; launcher route cannot recurse.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-014",
+      "area": "native",
+      "scenario": "Invalid LSBLK_AUTO_REAL",
+      "expected": "Ordinary adaptive error remains explicit; do not silently rewrite override; independent native fallback is labeled.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-015",
+      "area": "native",
+      "scenario": "Native -f, --json, --help, --version and --",
+      "expected": "Preserve argv/stdin/locale/native status; no adaptive config read or forced columns.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-016",
+      "area": "native",
+      "scenario": "Native backend with optional missing columns",
+      "expected": "Adaptive may warn and omit; --auto-check status 1 is not a mandatory replacement gate.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-017",
+      "area": "native",
+      "scenario": "Required missing column or non-JSON backend",
+      "expected": "Expose actual limitation; native/basic fallback may still list; no speculative schema substitution.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-018",
+      "area": "configuration",
+      "scenario": "CLI/env/XDG/embedded precedence",
+      "expected": "Exact existing 2.0 precedence preserved; adjacent example is not silently activated.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-019",
+      "area": "configuration",
+      "scenario": "User config differs from bundled defaults",
+      "expected": "No overwrite, migration or rewritten field priorities without a separate explicit requested operation.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-020",
+      "area": "configuration",
+      "scenario": "Paths with spaces, quotes, Unicode, dollars and backticks",
+      "expected": "Path values remain data; no command substitution or splitting; preserve argv including empty strings.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-021",
+      "area": "configuration",
+      "scenario": "Invalid/empty config and readonly config",
+      "expected": "Inventory warns/falls back; native passthrough still works; no auto-repair.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-022",
+      "area": "output",
+      "scenario": "Frozen 18-case width oracle",
+      "expected": "All 180,000 comparisons continue to pass using unchanged expected bytes.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-023",
+      "area": "output",
+      "scenario": "60/80/100/160 columns and custom wider lsblk",
+      "expected": "DiskTest composed UI remains capped at 100 columns; companion retains its own original width/selection policy.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-024",
+      "area": "output",
+      "scenario": "Empty inventory with status 0",
+      "expected": "Do not fabricate devices or a failure; show optional concise no-devices note then let engine discover independently.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-025",
+      "area": "output",
+      "scenario": "Partial inventory/nonzero native status",
+      "expected": "Keep useful visible evidence labeled incomplete; do not classify displayed rows as authorization.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-026",
+      "area": "output",
+      "scenario": "Terminal control/bidi data and long names",
+      "expected": "Preserve companion contract; do not parse abbreviated/misleading display text into target identity.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-027",
+      "area": "launch",
+      "scenario": "Bare interactive invocation",
+      "expected": "Advisory one-shot listing completes before normal engine wizard; no extra approval solely for listing.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-028",
+      "area": "launch",
+      "scenario": "Explicit target positional or --device",
+      "expected": "Skip automatic listing by default; do not duplicate parser or consume/reorder arguments.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-029",
+      "area": "launch",
+      "scenario": "Help/version/doctor/list/policy/simulate",
+      "expected": "Skip physical inventory and privilege escalation introduced by launcher; preserve engine command behavior.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-030",
+      "area": "launch",
+      "scenario": "Noninteractive stdin or redirected stdout",
+      "expected": "Skip unsolicited listing by default; no prompt, no read from engine stdin, machine stdout remains clean.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-031",
+      "area": "launch",
+      "scenario": "Discovery nonzero/missing/permission/malformed/timeout",
+      "expected": "Bounded fallbacks then engine launch exactly once; preflight status does not overwrite engine status.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-032",
+      "area": "launch",
+      "scenario": "Engine statuses 0/1/2/3/130/143 or launch failure",
+      "expected": "Return original observed engine/launcher failure code, no trailing echo/cleanup status replacement.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-033",
+      "area": "launch",
+      "scenario": "Fallback tools all unavailable",
+      "expected": "One concise warning and launch engine; no mandatory network/package install.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-034",
+      "area": "launch",
+      "scenario": "Fdisk fallback without privilege",
+      "expected": "Never prompt sudo for inventory; permission denial goes to basic list or warning.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-035",
+      "area": "supervision",
+      "scenario": "Provider exceeds overall deadline",
+      "expected": "Stop owned inventory work with bounded cleanup; report timeout; no overlap/catch-up/repeated unbounded retries.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-036",
+      "area": "supervision",
+      "scenario": "Ctrl+C during inventory or fallback",
+      "expected": "Enter explicit cancel/skip decision or return cancellation according to approved UI contract; never silently auto-start elevated engine.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-037",
+      "area": "supervision",
+      "scenario": "Repeated Ctrl+C or Enter at prelaunch controls",
+      "expected": "No accidental quit or privilege start; controls remain usable; no inherited engine approval.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-038",
+      "area": "supervision",
+      "scenario": "SIGTERM/SIGHUP/terminal closure",
+      "expected": "Stop startup; do not launch engine after terminal loss; bound child cleanup.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-039",
+      "area": "supervision",
+      "scenario": "Child ignores TERM or kernel blocks exit",
+      "expected": "Exercise escalation and explicit incomplete cleanup handling; never claim universal kill success.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-040",
+      "area": "installation",
+      "scenario": "Portable relocation",
+      "expected": "Standalone files work; optional relative launcher paths are derived safely; no shell startup file changed.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-041",
+      "area": "installation",
+      "scenario": "User XDG with nonstandard absolute XDG roots",
+      "expected": "Correct paths and existing config preserved; reject/normalize relative XDG overrides according to documented contract.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-042",
+      "area": "installation",
+      "scenario": "ZDOTDIR and Bash login/nonlogin",
+      "expected": "Activate only selected interactive startup route; do not touch .zshenv/BASH_ENV or shell switching logic.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-043",
+      "area": "installation",
+      "scenario": "Zsh only/Bash only/both/neither",
+      "expected": "Unselected shell stays unchanged; explicit terminal-profile gate works without guessing TERM.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-044",
+      "area": "installation",
+      "scenario": "Existing alias collision",
+      "expected": "Review then remove/replace only selected managed disktest binding in correct parse order; no function-definition alias expansion error.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-045",
+      "area": "installation",
+      "scenario": "Duplicate/broken markers or concurrently modified file",
+      "expected": "Refuse ambiguous rewrite; preserve backup and require explicit resolution.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-046",
+      "area": "installation",
+      "scenario": "System install and user override",
+      "expected": "Root-controlled engine chain; unprivileged preflight; do not trust user manifest/env as privileged executable authorization.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-047",
+      "area": "installation",
+      "scenario": "Reinstall/upgrade/remove independent products",
+      "expected": "Idempotent managed files; preserve config/backups; removing one product does not break the other; no silent provider upgrade.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-048",
+      "area": "acquisition",
+      "scenario": "Existing/local/online/offline choices",
+      "expected": "Reuse selected provider first; local candidate must be explicitly reviewed; exact-tag download only with verified pinned digest.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-049",
+      "area": "acquisition",
+      "scenario": "Malformed archive/traversal/symlink/incorrect digest/product",
+      "expected": "Reject companion install safely; DiskTest remains installable; never execute discovered arbitrary install.sh.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-050",
+      "area": "release",
+      "scenario": "Two product tags in one repo",
+      "expected": "Correct workflow and assets per tag; no renderer editing for version label, no generic latest selection or whole-repo source ZIP mistaken as product.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-051",
+      "area": "release",
+      "scenario": "Final source, original ZIP, added installer and receipts",
+      "expected": "Verify separate identities; original 2.0 ZIP/runtime/config/golden hashes unchanged; record implementation source tested.",
+      "execution_status": "planned"
+    },
+    {
+      "id": "INT-052",
+      "area": "physical",
+      "scenario": "Actual workshop shell/terminal/device paths",
+      "expected": "Named environment acceptance for listing usability and cancellation; distinct from any destructive qualification claim.",
+      "execution_status": "planned"
+    }
+  ]
+}

@@ -1,10 +1,12 @@
 
-DISKTEST 0.8.5 | SIMULATION - no real device access
----------------------------------------------------
-2026-12-04 11:04:16 AEDT
+DISKTEST 0.9.0-rc.4 | SIMULATION - no real device access
+--------------------------------------------------------
+2026-12-05 13:43:50 UTC
 SYNTHETIC: Synthetic kernel exposes 8192-byte logical NVMe; metadata backend may
 be unavailable
-[11:04:16] Checking identity, sector format, health and whether the drive is in
+Activity logging: none; no automatic recovery companion. Save the terminal
+buffer if needed.
+[13:43:50] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -16,14 +18,15 @@ Selected drive
   Capacity:  2 GiB (2,147,491,840 bytes)
   Sectors:   8192 logical / 8192 physical bytes
   Firmware:  SIM1
-  In use:    No mounts/holders; rechecked before work
+  In use:    No active use observed; rechecked before work
+  Layout:    No recognized signatures; this does not establish an empty or
+             erased disk
   Self-tests: supported
   Health:    device reports passed
   Temperature: 32 C | Media errors: 0 | Error-log entries: 0 | Endurance used:
   1% | Available spare: 100%
 Security/encryption configuration: unreported; no unlock, key change or erase is
 performed
-File logging off; no saved recovery. Save the terminal buffer if needed.
 
 Procedure for this drive
 ------------------------
@@ -31,13 +34,16 @@ Procedure for this drive
   Target:    /dev/nvme7n1 | SIMULATED WORKSHOP SSD | serial SIM-NVME-8K
 Erases existing partitions and data on this drive.
   Preserve:  Sector format, PI and security/encryption configuration
-1. Initial identity and health evidence *
-2. Short internal self-test *
-3. Tail sample write and comparison *
-4. One full logical read *
-5. Extended self-test if no full host pass completes
-6. Final health, coverage and conclusion *
-* Required evidence. Listed steps are planned, not yet verified.
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+3. * Required: Tail sample write and comparison
+4. * Required: One full logical read
+5. Conditional: Extended self-test if no full host pass completes
+    Only if no complete host pass was recorded; missing host checks remain
+    required.
+6. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
 Required steps not available: Temporary GPT and scratch partition; Temporary
 ext4 creation and read-only check.
 UNSUPPORTED: ext4 backend has no validated block-size path on this host. Missing
@@ -51,122 +57,102 @@ Work order confirmed for this procedure.
 Available alternative: Full reads use the verified Flexible I/O Tester;
 engine/depth are printed in the exact command. A compiled async engine can still
 be unavailable on this kernel.
-[11:04:16] STEP  CMD [SYNTHETIC] fio --version
+[13:43:50] STEP  CMD [SYNTHETIC] fio --version
 fio-3.38
-[11:04:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:50] EXIT [SYNTHETIC] status=0 elapsed=0.001s
 
 Step 1 of 6 - Record starting health and supported native diagnostics.
 ----------------------------------------------------------------------
 
 Initial SMART / health evidence
 -------------------------------
-Source: smartctl --json=o -x /dev/nvme7n1 (captured response)
+Source: captured response from this earlier query:
+$ smartctl --json=o -x /dev/nvme7n1
+Observation C81003e25d9427b47-000005 | captured 2026-12-05T13:43:50.957409+00:00
+| complete
 SMART overall-health self-assessment test result: PASSED
 Critical Warning: 0x00
 Available Spare: 100%
 Native detail omitted from this display; no complete file log is active. Use
---output native to show full reports.
+--output verbose to show full reports.
   Overall health: device reports passed
   Temperature: 32 C
   Media errors: 0
   Error-log entries: 0
   Endurance used: 1%
   Available spare: 100%
-[11:04:16] Collecting additional native reports; missing optional reports are
+[13:43:50] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
-Deep controller/inquiry output is available with --output native. Its full
+Deep controller/inquiry output is available with --output verbose. Its full
 command responses are retained when debug logging is enabled.
-[11:04:16] STEP  CMD [SYNTHETIC] nvme id-ctrl /dev/nvme7 -H
-[11:04:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:16] STEP  CMD [SYNTHETIC] nvme id-ns /dev/nvme7n1 -H
-[11:04:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:16] STEP  CMD [SYNTHETIC] nvme smart-log /dev/nvme7 -n 1
-[11:04:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:16] STEP  CMD [SYNTHETIC] nvme error-log /dev/nvme7 -e 16
-[11:04:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:16] STEP  CMD [SYNTHETIC] nvme self-test-log /dev/nvme7
-[11:04:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:16] STEP  CMD [SYNTHETIC] nvme fw-log /dev/nvme7
-[11:04:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:16] STEP  CMD [SYNTHETIC] lspci -vv -s 0000:00:07.0
-[11:04:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:16] OK  Stage 1/6 complete.
+[13:43:50] STEP  CMD [SYNTHETIC] nvme id-ctrl /dev/nvme7 -H
+[13:43:50] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:50] STEP  CMD [SYNTHETIC] nvme id-ns /dev/nvme7n1 -H
+[13:43:50] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:50] STEP  CMD [SYNTHETIC] nvme smart-log /dev/nvme7 -n 1
+[13:43:50] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:50] STEP  CMD [SYNTHETIC] nvme error-log /dev/nvme7 -e 16
+[13:43:50] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:50] STEP  CMD [SYNTHETIC] nvme self-test-log /dev/nvme7
+[13:43:50] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:50] STEP  CMD [SYNTHETIC] nvme fw-log /dev/nvme7
+[13:43:50] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:50] STEP  CMD [SYNTHETIC] lspci -vv -s 0000:00:07.0
+[13:43:50] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:50] OK  Stage 1/6 complete.
 
 Step 2 of 6 - Run a short internal drive self-test and wait for a fresh result.
 -------------------------------------------------------------------------------
 short self-test wait: auto, at most 14400 seconds (4.0 hours); no usable device
-estimate.
-[11:04:16] STEP  CMD [SYNTHETIC] nvme device-self-test /dev/nvme7 -n 1 -s 1
-[11:04:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+estimate. This is a maximum wait deadline, not an expected completion time.
+[13:43:50] STEP  CMD [SYNTHETIC] nvme device-self-test /dev/nvme7 -n 1 -s 1
+[13:43:50] EXIT [SYNTHETIC] status=0 elapsed=0.001s
 short self-test RUNNING; elapsed 0s; 10% complete; ETA unknown
-[11:04:16] Self-test result: Completed without error
+[13:43:50] Self-test result: Completed without error
 Captured self-test entry (structured native response): {"power_on_hours": 1011,
 "self_test_code": {"value": 1}, "self_test_result": {"s [line shortened]
 Native detail omitted from this display; no complete file log is active. Use
---output native to show full reports.
-[11:04:16] OK  Fresh short self-test completed successfully after observed
+--output verbose to show full reports.
+[13:43:50] OK  Fresh short self-test completed successfully after observed
                running state
-[11:04:16] OK  Stage 2/6 complete.
+[13:43:50] OK  Stage 2/6 complete.
 
 Step 3 of 6 - Write and read-verify up to 1 GiB at the end of the drive.
 ------------------------------------------------------------------------
-[11:04:16] STEP  CMD [SYNTHETIC] fio --name=disktest --filename=/dev/nvme7n1
-                                 --ioengine=psync --iodepth=1 --numjobs=1
-                                 --direct=1 --offset=1073750016
-                                 --size=1073741824 --bs=1048576 --rw=write
-                                 --allow_file_create=0 --verify_state_save=0
-                                 --verify_dump=0 --verify_fatal=1
-                                 --exitall_on_error=1 --eta=never
-                                 --output-format=json --verify=crc32c
-                                 --do_verify=1 --refill_buffers=1 --end_fsync=1
-                                 --status-interval=10
-[11:04:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:50] STEP  CMD [SYNTHETIC] fio --name=disktest --filename=/dev/nvme7n1 --ioengine=psync --iodepth=1 --numjobs=1 --thread=1 --direct=1 --offset=1073750016 --size=1073741824 --bs=1048576 --rw=write --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --verify=crc32c --do_verify=1 --refill_buffers=1 --end_fsync=1 --status-interval=10
+[13:43:50] EXIT [SYNTHETIC] status=0 elapsed=0.001s
 fio job: disktest; reported error code: 0
 read: 1,073,741,824 bytes; 1,024 completed I/Os
 write: 1,073,741,824 bytes
 Verification verdict uses the checked error code and exact planned read/write
 byte counts.
-[11:04:16] STEP  CMD [SYNTHETIC] blockdev --flushbufs /dev/nvme7n1
+[13:43:50] STEP  CMD [SYNTHETIC] blockdev --flushbufs /dev/nvme7n1
 [SYNTHETIC] blockdev completed; no hardware operation was performed.
-[11:04:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:16] STEP  CMD [SYNTHETIC] nvme flush /dev/nvme7 -n 1
-[11:04:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:16] OK  Exact verification complete: read/compared=1073741824 bytes,
+[13:43:50] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:50] STEP  CMD [SYNTHETIC] nvme flush /dev/nvme7 -n 1
+[13:43:50] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:50] OK  Exact verification complete: read/compared=1073741824 bytes,
                written=1073741824 bytes
-[11:04:16] OK  Stage 3/6 complete.
+[13:43:50] OK  Stage 3/6 complete.
 
 Step 4 of 6 - Read the entire exposed disk: 2 GiB (2,147,491,840 bytes).
 ------------------------------------------------------------------------
-[11:04:16] STEP  CMD [SYNTHETIC] fio --name=disktest --filename=/dev/nvme7n1
-                                 --ioengine=libaio --iodepth=16 --numjobs=1
-                                 --direct=1 --offset=0 --size=2147483648
-                                 --bs=1048576 --rw=read --allow_file_create=0
-                                 --verify_state_save=0 --verify_dump=0
-                                 --verify_fatal=1 --exitall_on_error=1
-                                 --eta=never --output-format=json --readonly
-                                 --verify=0 --status-interval=10
-[11:04:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:50] STEP  CMD [SYNTHETIC] fio --name=disktest --filename=/dev/nvme7n1 --ioengine=libaio --iodepth=16 --numjobs=1 --thread=1 --direct=1 --offset=0 --size=2147483648 --bs=1048576 --rw=read --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --readonly --verify=0 --status-interval=10
+[13:43:50] EXIT [SYNTHETIC] status=0 elapsed=0.001s
 fio job: disktest; reported error code: 0
 read: 2,147,483,648 bytes; 2,048 completed I/Os
 write: 0 bytes
 Verification verdict uses the checked error code and exact planned read/write
 byte counts.
-[11:04:16] STEP  CMD [SYNTHETIC] fio --name=disktest --filename=/dev/nvme7n1
-                                 --ioengine=libaio --iodepth=16 --numjobs=1
-                                 --direct=1 --offset=2147483648 --size=8192
-                                 --bs=8192 --rw=read --allow_file_create=0
-                                 --verify_state_save=0 --verify_dump=0
-                                 --verify_fatal=1 --exitall_on_error=1
-                                 --eta=never --output-format=json --readonly
-                                 --verify=0 --status-interval=10
-[11:04:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:50] STEP  CMD [SYNTHETIC] fio --name=disktest --filename=/dev/nvme7n1 --ioengine=libaio --iodepth=16 --numjobs=1 --thread=1 --direct=1 --offset=2147483648 --size=8192 --bs=8192 --rw=read --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --readonly --verify=0 --status-interval=10
+[13:43:50] EXIT [SYNTHETIC] status=0 elapsed=0.001s
 fio job: disktest; reported error code: 0
 read: 8,192 bytes; 1 completed I/Os
 write: 0 bytes
 Verification verdict uses the checked error code and exact planned read/write
 byte counts.
-[11:04:16] OK  Exact direct-read coverage: 2147491840 bytes
-[11:04:16] OK  Stage 4/6 complete.
+[13:43:50] OK  Exact direct-read coverage: 2147491840 bytes
+[13:43:50] OK  Stage 4/6 complete.
 Extended self-test not needed: a full host pass completed.
 
 Step 6 of 6 - Check final health and errors; report completed coverage and
@@ -175,61 +161,77 @@ result.
 
 Final SMART / health evidence
 -----------------------------
-Source: smartctl --json=o -x /dev/nvme7n1 (captured response)
+Source: captured response from this earlier query:
+$ smartctl --json=o -x /dev/nvme7n1
+Observation C81003e25d9427b47-000027 | captured 2026-12-05T13:43:50.987449+00:00
+| complete
 SMART overall-health self-assessment test result: PASSED
 Critical Warning: 0x00
 Available Spare: 100%
 Native detail omitted from this display; no complete file log is active. Use
---output native to show full reports.
+--output verbose to show full reports.
   Overall health: device reports passed
   Temperature: 32 C
   Media errors: 0
   Error-log entries: 0
   Endurance used: 1%
   Available spare: 100%
-[11:04:16] Health comparison: no new issue found in the checked fields
-[11:04:16] Collecting additional native reports; missing optional reports are
+[13:43:50] Health comparison: no new issue found in the checked fields
+[13:43:50] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
-Deep controller/inquiry output is available with --output native. Its full
+Deep controller/inquiry output is available with --output verbose. Its full
 command responses are retained when debug logging is enabled.
-[11:04:16] STEP  CMD [SYNTHETIC] nvme id-ctrl /dev/nvme7 -H
-[11:04:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:16] STEP  CMD [SYNTHETIC] nvme id-ns /dev/nvme7n1 -H
-[11:04:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:16] STEP  CMD [SYNTHETIC] nvme smart-log /dev/nvme7 -n 1
-[11:04:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:16] STEP  CMD [SYNTHETIC] nvme error-log /dev/nvme7 -e 16
-[11:04:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:16] STEP  CMD [SYNTHETIC] nvme self-test-log /dev/nvme7
-[11:04:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:16] STEP  CMD [SYNTHETIC] nvme fw-log /dev/nvme7
-[11:04:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:16] STEP  CMD [SYNTHETIC] lspci -vv -s 0000:00:07.0
-[11:04:16] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:16] OK  Stage 6/6 complete.
+[13:43:50] STEP  CMD [SYNTHETIC] nvme id-ctrl /dev/nvme7 -H
+[13:43:50] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:50] STEP  CMD [SYNTHETIC] nvme id-ns /dev/nvme7n1 -H
+[13:43:50] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:50] STEP  CMD [SYNTHETIC] nvme smart-log /dev/nvme7 -n 1
+[13:43:50] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:50] STEP  CMD [SYNTHETIC] nvme error-log /dev/nvme7 -e 16
+[13:43:50] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:50] STEP  CMD [SYNTHETIC] nvme self-test-log /dev/nvme7
+[13:43:50] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:50] STEP  CMD [SYNTHETIC] nvme fw-log /dev/nvme7
+[13:43:50] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:50] STEP  CMD [SYNTHETIC] lspci -vv -s 0000:00:07.0
+[13:43:50] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:50] OK  Stage 6/6 complete.
+
+Result
+------------
+Not qualified for release
+  Target:    /dev/nvme7n1 | SIM-NVME-8K
+  Why:       Temporary GPT and scratch partition: ext4 backend has no validated
+             block-size path on this host
+  Procedure: SSD procedure - limited coverage
+  Activity:  synthetic commands only; no real device accessed
+  Changes:   unpartitioned; verified tail sample payload remains; no
+             sanitization claim
+  Coverage:  2,147,491,840 unique bytes read; 1,073,741,824 written;
+             1,073,741,824 compared; 1,073,741,824 persisted
+  Full readback: full logical read complete; original byte values were not
+                 compared
+  Still required: Temporary ext4 creation and read-only check; Front sample
+                  write and comparison; Temporary GPT and scratch partition;
+                  Required temporary metadata cleanup
+  Next:      Use an approved test environment whose filesystem backend supports
+             8192-byte logical sectors, then complete the missing metadata
+             tests. Preserve the drive's current sector format.
 
 Completed work
 --------------
   Device:    /dev/nvme7n1 | SYNTHETIC SIMULATION
   Identity:  SIMULATED WORKSHOP SSD | SIM-NVME-8K
-  Procedure: SSD procedure - limited coverage
   Steps:     5 complete / 6 planned; 1 not needed | elapsed 0.0s
-  Native time: 0.0s active; 0.0s paused (including discovery commands)
+  Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
+               (including discovery). Firmware/device active time is not
+               measured by this sum.
   Temperature guard: off — temperatures recorded; no thermal pauses/stops
   Temperature: peak observed 32.0C across 7 readings; 0.0s cooling wait
-  Still required: Temporary ext4 creation and read-only check; Front sample
-                  write and comparison; Temporary GPT and scratch partition;
-                  Required temporary metadata cleanup
 Verified coverage and condition
   Full zero write: not required by this procedure
   Logical reads: 2,147,491,840 / 2,147,491,840 unique bytes
-  Full readback: full logical read complete; original byte values were not
-                 compared
-  Payload:   1,073,741,824 unique bytes written; 1,073,741,824 compared;
-             1,073,741,824 persisted
   Internal tests: short fresh completion verified
-  Final state: unpartitioned; verified tail sample payload remains; no
-               sanitization claim
 
 Health: before → after
 ----------------------
@@ -240,20 +242,15 @@ Other reported counters unchanged. Existing defects remain findings below.
 Stage results
 -------------
 NOT NEEDED long 0.0s Extended self-test if no full host pass completes
-5 stages completed; --output native shows individual stage timings.
+5 stages completed; --output verbose shows individual stage timings.
   Work order: checked by operator; technical result and company acceptance
               remain distinct
-  Evidence:  Logging off; save the terminal buffer if required
+  Evidence:  File logging off; retained structured evidence can be saved
+             explicitly
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
-
-Result
-------------
-  Target:    /dev/nvme7n1 | SIM-NVME-8K
-Not qualified for release
-  Why:       Temporary GPT and scratch partition: ext4 backend has no validated
-             block-size path on this host
+  Result:    Not qualified for release
   Next:      Use an approved test environment whose filesystem backend supports
              8192-byte logical sectors, then complete the missing metadata
              tests. Preserve the drive's current sector format.

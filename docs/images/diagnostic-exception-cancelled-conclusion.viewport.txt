@@ -1,24 +1,24 @@
-  cleanup; front sample write +
-  comparison; full zero write (2 GiB)
-  Omits:     full logical read
-  Result:    Missing health evidence
-  still prevents PASS. Self-tests,
   discard and removal stay blocked.
   Target:    /dev/sdz |
   SIM-DIAGNOSTIC-GAP
   Data:      Erases existing partitions
   and data on this drive.
-limited: keep original scope | ? help
-Continue with these changes
-[Yes / No (Enter)]: q
-No or Enter returns to the pending
-decision; no work starts.
-Quit this run? [Yes / No (Enter)]: yes
+Yes [y] | No [n] | Options [o] | Details
+[d] | Change drive [c] | Help [h] | Quit
+[q] | Keep original scope [limited]
+Continue with these changes [No]: q
+
+No returns to the pending decision; no
+work starts.
+Yes [y] | No [n]
+Quit this run? [No]: yes
+
 
 Result
 ------------
 Not started — session closed
   Why:       Operator confirmed quit
+  before qualification
   Next:      No qualification stage
   started. Run DiskTest again when
   ready.

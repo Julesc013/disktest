@@ -1,0 +1,358 @@
+"""Typed device, configuration, command and policy records."""
+import copy
+import dataclasses
+from dataclasses import dataclass, field
+from typing import Any, Dict, List, Optional, Tuple
+
+from . import constants
+from . import dispatch
+from . import events
+from . import version
+from . import security as security_module
+from . import usage as usage_module
+
+
+@dataclass
+class Child:
+    path: str
+    major_minor: str
+    start: int
+    size: int
+    mounts: List[str] = field(default_factory=list)
+    holders: List[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class AdmissionFinding:
+    """An observation restricts named operations, never unrelated evidence.
+
+    Codes and affected operations are code-owned. A policy file cannot create
+    executable commands or turn a hard safety finding into a waiver.
+    """
+    code: str
+    category: str
+    message: str
+    operations: Tuple[str, ...] = ()
+    hard: bool = True
+    waivable: bool = False
+    source: str = "observed"
+
+
+@dataclass
+class Device:
+    path: str
+    kname: str = ""
+    major_minor: str = ""
+    sys_path: str = ""
+    vendor: str = ""
+    model: str = ""
+    serial: str = ""
+    wwn: str = ""
+    firmware: str = ""
+    protocol: str = "unknown"
+    transport: str = "unknown"
+    media: str = "unknown"
+    rpm: Optional[int] = None
+    logical: int = 0
+    physical: int = 0
+    size: int = 0
+    controller: str = ""
+    nsid: int = 0
+    sg: str = ""
+    peripheral: str = "disk"
+    readonly: bool = False
+    zoned: str = "none"
+    diskseq: str = ""
+    children: List[Child] = field(default_factory=list)
+    mounts: List[str] = field(default_factory=list)
+    holders: List[str] = field(default_factory=list)
+    aliases: List[str] = field(default_factory=list)
+    reasons: List[str] = field(default_factory=list)
+    health: Dict[str, Any] = field(default_factory=dict)
+    smart_type: str = ""
+    selftest_supported: Optional[bool] = None
+    selftest_source: str = ""
+    kernel_identity: Dict[str, str] = field(default_factory=dict)
+    identity_notes: List[str] = field(default_factory=list)
+    telemetry_limitations: List[str] = field(default_factory=list)
+    selftest_estimates: Dict[str, int] = field(default_factory=dict)
+    selftest_active: Optional[bool] = None
+    recovered_diagnostics: List[str] = field(default_factory=list)
+    protection: Dict[str, Any] = field(default_factory=dict)
+    block_geometry: Dict[str, Any] = field(default_factory=dict)
+    native_capacity: Dict[str, Any] = field(default_factory=dict)
+    admission_findings: List[AdmissionFinding] = field(default_factory=list)
+    storage_signatures: List[Dict[str, str]] = field(default_factory=list)
+    usage_evidence: List[usage_module.UsageEvidence] = field(default_factory=list)
+    usage_checked: bool = False
+    signature_probe_complete: bool = False
+    security: Dict[str, Any] = field(default_factory=dict)
+    diagnostic_gap: Dict[str, Any] = field(default_factory=dict)
+    diagnostic_health: List[Dict[str, Any]] = field(default_factory=list)
+
+    def identity(self):
+        return (self.serial, self.model, self.wwn, self.size, self.logical,
+                self.physical, self.major_minor, self.diskseq, self.controller, self.nsid,
+                self.protection.get("type"), self.protection.get("bytes_per_logical_block"),
+                tuple(sorted(self.protection.get("kernel", {}).items())),
+                security_module.security_fingerprint(self.security))
+
+    def unique_id(self):
+        return self.wwn or (self.serial + "|" + self.model if self.serial and self.model else "")
+
+    def lock_key(self):
+        if self.protocol == "nvme":
+            return "nvme-physical:" + self.serial + "|" + self.model
+        return "physical:" + self.unique_id()
+
+
+@dataclass
+class Config:
+    device: str = ""
+    command: str = "wizard"
+    # Executor scope is derived automatically for every public invocation.
+    # Explicit narrower scopes remain internal for policy/engine regression tests.
+    profile: str = "auto"
+    brand: str = ""
+    job_check: str = "unknown"
+    platform: str = "generic-linux"
+    order_ref: str = ""
+    part_number: str = ""
+    order_reviewed: str = "unknown"
+    part_match: str = "unknown"
+    target_system: str = ""
+    system_match: str = "unknown"
+    full_write_required: str = "unknown"
+    policy_file: str = ""
+    policy_data: Dict[str, Any] = field(default_factory=dict, repr=False)
+    policy_digest: str = ""
+    expect_serial: str = ""
+    expect_id: str = ""
+    expect_model: str = ""
+    expect_protocol: str = ""
+    expect_transport: str = ""
+    expect_media: str = ""
+    expect_vendor: str = ""
+    expect_firmware: str = ""
+    expect_rpm: Optional[int] = None
+    expect_logical: Optional[int] = None
+    expect_physical: Optional[int] = None
+    expect_size: Optional[int] = None
+    allow_destructive: bool = False
+    yes: bool = False
+    plan_only: bool = False
+    simulate: str = ""
+    self_test: str = "short"
+    discard: bool = False
+    remove: str = "none"
+    sample_bytes: int = constants.GIB
+    scratch_bytes: int = constants.GIB
+    timeout: float = 0.0
+    selftest_timeout: float = 0.0  # auto: device estimate plus margin, bounded
+    poll_seconds: float = 30.0
+    heartbeat: float = 15.0
+    # Off by default. None selects the explicit automatic workshop guard.
+    max_temperature: Optional[float] = 0.0
+    color: str = "auto"
+    input_mode: str = "auto"
+    interactive: bool = False
+    audited: bool = False
+    hotplug_confirmed: bool = False
+    slot: str = ""
+    recovery: str = "auto"
+    step: bool = False
+    audit_output: str = "normal"
+    progress: str = "auto"
+    log_path: Optional[str] = None
+    log_level: str = field(default_factory=lambda: events.default_log_level(version.VERSION))
+    log_setup_done: bool = False
+    log_origin: str = "release default"
+    log_explicit: bool = False
+    control_terminal: bool = False
+    report_path: Optional[str] = None
+    tool_snapshot: Optional[Dict[str, bool]] = field(default=None, repr=False)
+    advanced: bool = False
+    accept_optional_smart_gap: bool = False
+    command_backends: Dict[str, str] = field(default_factory=dict, repr=False)
+    # Preferences never grant permission. Evaluated operations and required
+    # evidence are derived independently from these selections.
+    step_overrides: Dict[str, str] = field(default_factory=dict)
+    step_parameters: Dict[str, Dict[str, Any]] = field(default_factory=dict)
+    full_read_required: bool = False
+    full_compare: bool = False
+    retries: int = 2
+    read_engine: str = "auto"
+    read_depth: int = 0
+    approved_plan_digest: str = ""
+    tool_features: Dict[str, Any] = field(default_factory=dict, repr=False)
+    preferences_file: str = ""
+    preferences_digest: str = ""
+    watch_seconds: float = 15.0
+    stall_seconds: float = 300.0
+    cooldown_seconds: float = 900.0
+    # Session-specific operator attestations. Never loaded from preferences.
+    exceptions: List[Dict[str, Any]] = field(default_factory=list, repr=False)
+    _exception_activation: Dict[str, Any] = field(default_factory=dict, repr=False)
+    _report_preflight: Optional[Dict[str, Any]] = field(default=None, repr=False)
+    _target_session_id: str = field(default="", repr=False)
+
+
+# Both approval contracts must bind this same set of material parameters.
+# A session exception additionally binds the requested scope and work-order
+# write requirement. Presentation, log delivery and live resources are not
+# material parameters; independent plan/exception evidence is still bound by
+# their respective owners.
+MATERIAL_PARAMETER_FIELDS = (
+    "sample_bytes", "scratch_bytes", "self_test", "timeout", "selftest_timeout",
+    "poll_seconds", "max_temperature", "recovery", "retries", "read_engine",
+    "read_depth", "discard", "remove", "watch_seconds", "stall_seconds",
+    "cooldown_seconds", "brand", "platform", "target_system", "part_number",
+    "full_read_required", "full_compare",
+)
+EXCEPTION_CONTEXT_FIELDS = ("profile", "full_write_required")
+
+
+def material_parameters(config, exception=False):
+    names = MATERIAL_PARAMETER_FIELDS + (EXCEPTION_CONTEXT_FIELDS if exception else ())
+    return {name: getattr(config, name) for name in names}
+
+
+class FrozenSettingsMap(dict):
+    """An immutable dict-shaped snapshot for existing pure validation consumers."""
+    def _immutable(self, *args, **kwargs):
+        raise TypeError("Effective operation settings are immutable")
+
+    __setitem__ = __delitem__ = clear = pop = popitem = setdefault = update = _immutable
+    __ior__ = _immutable
+
+    def __deepcopy__(self, memo):
+        return self
+
+
+def _freeze_settings_value(value):
+    if value is None or type(value) in (str, bool, int, float, bytes) or isinstance(value, FrozenSettingsMap):
+        return value
+    if isinstance(value, dict):
+        return FrozenSettingsMap({key: _freeze_settings_value(item) for key, item in value.items()})
+    if isinstance(value, (list, tuple)):
+        return tuple(_freeze_settings_value(item) for item in value)
+    if isinstance(value, (set, frozenset)):
+        return frozenset(_freeze_settings_value(item) for item in value)
+    return copy.deepcopy(value)
+
+
+@dataclass
+class EffectiveOperationSettings(Config):
+    """Detached immutable compatibility view for one evaluated operation.
+
+    Only declared input/snapshot fields are copied. Live resources and dynamic
+    coordinator attributes stay with the session. Existing independent approval
+    validators may read frozen authority bindings; this view cannot alter them.
+    """
+    def __post_init__(self):
+        for item in dataclasses.fields(self):
+            object.__setattr__(self, item.name, _freeze_settings_value(getattr(self, item.name)))
+        object.__setattr__(self, "_sealed", True)
+
+    def __setattr__(self, name, value):
+        if getattr(self, "_sealed", False):
+            raise dataclasses.FrozenInstanceError("Effective operation settings are immutable")
+        object.__setattr__(self, name, value)
+
+
+@dataclass(frozen=True)
+class TargetContext:
+    """Immutable attribution snapshot; observing it does not grant authority."""
+    epoch: str
+    path: str
+    identity: Tuple[Any, ...] = ()
+    binding: str = "unverified-reference"
+    major_minor: str = ""
+    diskseq: str = ""
+    sys_path: str = ""
+    controller: str = ""
+    nsid: int = 0
+    sg: str = ""
+    protocol: str = ""
+    size: int = 0
+    logical: int = 0
+    physical: int = 0
+    readonly: bool = False
+    mounts: Tuple[str, ...] = ()
+    holders: Tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class CommandProvenance:
+    """Immutable execution facts; an unobserved tool version stays explicit.
+
+    File metadata binds a reported version to the executable observed for this
+    invocation. It is provenance, not a binary signature or a trust assertion.
+    Synthetic results never borrow a native executable's identity.
+    """
+    requested_argv: Tuple[str, ...]
+    resolved_executable: str
+    executable_identity: Tuple[int, ...]
+    reported_version: str
+    version_state: str
+    started_utc: str
+    finished_utc: str = ""
+    simulated: bool = False
+    command_id: str = ""
+    target_context: Optional[TargetContext] = None
+    started_monotonic: Optional[float] = None
+    finished_monotonic: Optional[float] = None
+
+
+@dataclass
+class CommandResult:
+    argv: List[str]
+    returncode: int
+    stdout: str = ""
+    stderr: str = ""
+    elapsed: float = 0.0
+    interrupted: bool = False
+    timed_out: bool = False
+    truncated: bool = False
+    pause_seconds: float = 0.0
+    skipped: bool = False
+    pause_requested: bool = False
+    progress_frames_omitted: int = 0
+    provenance: Optional[CommandProvenance] = None
+    stalled: bool = False
+    stall_reason: str = ""
+    process_model: str = ""
+    stop_kind: str = ""
+    stop_details: Dict[str, object] = field(default_factory=dict)
+    cleanup_causes: List[Dict[str, object]] = field(default_factory=list)
+    actor_state: str = "unobserved"
+    recovery_route_id: str = ""
+    recovery_owner_id: str = ""
+    dispatch_receipt: Optional[dispatch.DispatchReceipt] = None
+    _diagnostic_id: str = field(default="", repr=False, compare=False)
+
+
+@dataclass
+class Policy:
+    profile: str
+    reasons: List[str] = field(default_factory=list)
+    limitations: List[str] = field(default_factory=list)
+    required_keys: Tuple[str, ...] = ()
+    notes: List[str] = field(default_factory=list)
+    blocked: Dict[str, str] = field(default_factory=dict)
+    acceptance_gaps: List[str] = field(default_factory=list)
+    transfer_required: bool = False
+
+
+@dataclass
+class Step:
+    key: str
+    title: str
+    mutation: bool = False
+    required: bool = False
+    effect: str = "observe"
+    depends_on: Tuple[str, ...] = ()
+    state: str = "ON"
+    reason: str = ""
+    handler: str = ""
+    condition: str = ""

@@ -1,0 +1,2934 @@
+{
+  "stage": "R3-07/R3-11 recovered focused qualification",
+  "scope": "Completion, closure, field/health/recovery/interrupt/admission fixtures; synthetic targets and disposable regular-file workers only. No physical qualification.",
+  "started_utc": "2026-12-04T06:11:02.522688+00:00",
+  "python_version": "3.12.16",
+  "interpreter": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+  "modules": [
+    "test_completion_09",
+    "test_assessment_09",
+    "test_observations_09",
+    "test_remedies_09",
+    "test_recovery_09",
+    "test_evidence_07",
+    "test_completion_071",
+    "test_diagnostics_08",
+    "test_temperature_core_081",
+    "test_recovery_06",
+    "test_workflow",
+    "test_smart_field_084",
+    "test_scsi_sense_051",
+    "test_probe",
+    "test_command_plans",
+    "test_one_procedure",
+    "test_qualification_083",
+    "test_runtime_083",
+    "test_diagnostics_05",
+    "test_execution_06",
+    "test_interrupt_085",
+    "test_review_08",
+    "test_exceptions_084",
+    "test_capabilities_05",
+    "test_recovery_085",
+    "test_recovery_flow_085"
+  ],
+  "source_hashes": {
+    "disktest.py": "62a76b094603f6b4ee30a25aa36ba2fddf445b80b9ed5f4d3f366d82dcb7c9e1",
+    "tests/generate_discovery_examples.py": "3f1472eac301d68cf3c13f2f0c339385fd541d4a3e1ec5eea37e9e7c507e3f6d",
+    "tests/generate_mock_buffers.py": "450810e2a6a16fe9f9cf52239ecae30be952513c2cb6f8c33aad7b8dc813bd6e",
+    "tests/generate_previews_06.py": "bea5ba82106b1e676acb7f9e02a5b5cb2a6dab7bd336ddf89b05aa663dac3112",
+    "tests/generate_previews_07.py": "451053d7ed26ab1de0839b3681a23fb8bac08d98a68c006c2633632e1e82ba5c",
+    "tests/generate_previews_071.py": "6d481b4f37998dae7142354db983e158b9dc5925339e1c3620052d5a58e86dd5",
+    "tests/generate_previews_08.py": "26cf3ef2cd22a5c05ef8e71ece7f32c3ec2f6a929ce76f12b1cabf16343f0bac",
+    "tests/run_suite_07.py": "e9167a29dd7fba154e2228e425af47be321cfbcba1c4ac82df20f8f1e69d73a5",
+    "tests/run_suite_071.py": "110b8d67ca5e4e9515068ab611de2919cf64663048089f3e13c8fbf130c83e2c",
+    "tests/run_suite_08.py": "251c217132a123c390b6ca9913efc454ff4ff91e587deb7829b09ea4b3801f6c",
+    "tests/runner_fixtures.py": "5d30e13d4323f8cd5fe02bc2ca1c018c8a9967547ca781e54b8c1bb5884a9c5e",
+    "tests/test_admission_08.py": "d7e90391324e201bc0108d6a1f144385f94a0d6ee2ede7b77da8af05077f8dfd",
+    "tests/test_admission_execution_08.py": "77b82affae049959837a83d11d22e150d208e9a3be7d3bb27bdb6494c86f7365",
+    "tests/test_adversarial_07.py": "afeafe7d15d71ca8200938bf062f2e977583ea4414f38953bec722d7d4a8bc9f",
+    "tests/test_assessment_09.py": "130272445329016d9bc0b2b96accf526bcc946f5852e3b561272f83071bd95dc",
+    "tests/test_capabilities_05.py": "9075124c48616419eb877676f009cd717114ea5f655d110589648109daddf963",
+    "tests/test_cli.py": "551ff48bc8161fc46af309536a55f1cd309aad59aa80b73b595073e78339ead4",
+    "tests/test_cli_logging_05.py": "8aa8afc76f97be75870a03d21ad29ffa545c8603c78cb9a6b65ae48971d4efb0",
+    "tests/test_command_plans.py": "bd288c288083ca30af52deb274da836099a8c3302715855a6275234d5744a4fc",
+    "tests/test_command_polish_081.py": "2e2a952744d94667590f811a1be740bbe099d41fcdb077afda36f3e90035c340",
+    "tests/test_completion_071.py": "90805f423a04b7a24a332a41353639e5ac53bd380002a16afbe824bc2c9d8858",
+    "tests/test_completion_09.py": "32cbf56c3a79e139d5dc2ee48863d11032979e9cf355be5e54bc30bda1ea606f",
+    "tests/test_core_hardening.py": "7bd13876f9e306b1283a0972b51442fca9eb9efbbf4b3c2724f23d304f9fcf91",
+    "tests/test_current_publication_083.py": "17a6e9436a4e24a5da3324d7be97070a4335576229cb7860b6ae89f67bfffe41",
+    "tests/test_defaults_06.py": "86ce004911ca40d69ca8f40b2a44313aa9da1afc81aee0ca9e643cef802a0aca",
+    "tests/test_diagnostics_05.py": "8ff2bcf97c7ef159cc62eb4a68503704d12d4f73b7a3830d653ea1c8a6010d5e",
+    "tests/test_diagnostics_08.py": "074a3d5d75af7bc76522d6eb65a116457be4929c59b3d412cf18765e59bd63e6",
+    "tests/test_display_05.py": "779b5716c60ba5229403d973ba2d220b6d40b95cf167def7c4a2a40fc6dcdf06",
+    "tests/test_display_06.py": "db85ed1641d7018c0c53453871fafac046c27f07f94b26edeefa26ac15f88273",
+    "tests/test_display_071.py": "a7fc2d0e327af25f13bb792ef85862a44f315466337fc8b3519eed1262a887b4",
+    "tests/test_disposition_084.py": "a598b8820261c2cdddbcf9cef7b6659b3aae990eecf391f3e4ea83cdb4c8fcf5",
+    "tests/test_doctor_083.py": "987079a8154f45c07b3160193d129fef0c94014a057dcb0742780af5bbff8416",
+    "tests/test_enterprise_071.py": "72438b6f05c4825ba5902fab86571039a96fe4459320087fe3f582cc9b94d192",
+    "tests/test_evidence_07.py": "6c2f6a3f72c58360cce497c7f5450757ec0893d8b30b5170cd9e851aebfa9d5f",
+    "tests/test_exception_ui_084.py": "8fa7ebc284d055672007d5a23432273f6dc222740a112c768e0d2be30273aa94",
+    "tests/test_exceptions_084.py": "63ff5053fb3a792dbb132c8f77524448d0447859ef2d28ce12ab7d7882dec75d",
+    "tests/test_execution_05.py": "6ac2136c03bfdac2b2817137d2f91664cc30e36ce492e94c10e66d70e1a673be",
+    "tests/test_execution_06.py": "3432870fc9a9bf8836a974969cf4ff4b819c33c5cf0aab2b67cee03595b42e7d",
+    "tests/test_field_06.py": "166d8f5c1ed5586de34492edb38b027186c64c756ff4401d7543015f7036f3ff",
+    "tests/test_field_08.py": "208635ef6bb0b23805b377bd30b249135d450f66665408591fc9e77de3a3fa30",
+    "tests/test_field_final_08.py": "485b4de45d80a060c24d58c7e7d0e5152e6a12114bd46e0d552ec9d20d28739b",
+    "tests/test_foundation.py": "c4d646dc2277b1b0951c89b28f88d97039a020de9d36b01c2e41a1d59d09303b",
+    "tests/test_health_continuity_081.py": "a6f2274df739ee02fe32aabd7fa8e115ff0c4baf4db51ecdae482a26dc63159c",
+    "tests/test_historical_packaging_083.py": "6aafe863719befabbccf6e35914ea12e1e7bc0c4f53e403c2d9d9c78b2befbe4",
+    "tests/test_historical_publishing_083.py": "b642eb93d248c419744c170fb6d05e565090976892dad575c3d62d518a1ca361",
+    "tests/test_identity_051.py": "55bb3827c4b5ba96e7b1bb0ff644867ecd800ea1de561151de560d239387d5c5",
+    "tests/test_interrupt_085.py": "fecb129b314ebb3f5fe99e5aa7fd33bca4b3ec77d3199e5df93bf93d7a0c0aa4",
+    "tests/test_late_admission_08.py": "96a2508a83394ce3b950ab6e0bc0890caa56dc3a4901ac6b99d1a830c5e4cc04",
+    "tests/test_log_guard_05.py": "69cc2ea5288c4d6b9c964e2a492a1f9e16a3ad168ec9f4c2bdc9538ac3c4c29b",
+    "tests/test_logging_05.py": "01d5d24a71f742582dc9703983a42cc06a0503489dbde3c9101cbbe1670d6bc1",
+    "tests/test_logging_07.py": "64c1c7ae176393492a841dcab0645ccbc08163194143dc3538c2499f9c58fba5",
+    "tests/test_observations_09.py": "c8eddfc0a4bce08a5b27713ff123bb2481085583674f3ca38895d34a6485356b",
+    "tests/test_one_procedure.py": "1a56e824a6ecd444670e97fcf4bc520c5860f42a65fcd588a84e737e0cd37b36",
+    "tests/test_output_polish_081.py": "b104be3817bd5e6f471255be13d73ffeebaf010ff29d19f12a872588ae97a869",
+    "tests/test_performance_tooling_083.py": "8f100f88a58788837aafd06d43db54ec45fae1b7b2f5162e7dfdf4c7a9544bb1",
+    "tests/test_plan_07.py": "bb6119fa125b67bc01cdfe8cabd15fdc98ae88a3a8ddda93211069ee8ad0510f",
+    "tests/test_policy_audit.py": "d94b86f0dcbd56d2bd08b63971f8abac72283a080a0184c134ff271352d792bf",
+    "tests/test_preservation_08.py": "8b73b5020319295f11ffb9fbc5dc79fecb7f0bfc548ebb030c30e7e363143b9a",
+    "tests/test_previews_06.py": "3b20d24acc32af52c578c5470c094c61fa324061e5cb36862ddd83e208c316e7",
+    "tests/test_probe.py": "6ef5e3f9f1d9aca318cc11e5585cc6f355dab13352a946b14c0ce64b95513411",
+    "tests/test_prompts_085.py": "ff6d3822fd6050ebde400064b1d8ffa554aa7abc1780c139ba6f9eed78eed053",
+    "tests/test_protection_06.py": "90203655b6784cb0d3d7d359613c175b40a9e8b47ccc8ed6c396da0c08e81fe5",
+    "tests/test_qualification_083.py": "014f2fb3dcd56274c769c7003628a52a44b2680040fc51eaf82a4c72b3684a56",
+    "tests/test_qualification_tooling_083.py": "ac8b3cfd6292b387b05f93a679a6f94ecb584084c196144e7f56f3109151aed7",
+    "tests/test_readability_085.py": "02f53aa21116935110ee1666e7835078c0691447ea1bd896c949bae9de29fdf7",
+    "tests/test_recovery_06.py": "ccaf51c72f2f1388295a6247ac461e86cedb0ba2290c968152f5790268669be7",
+    "tests/test_recovery_085.py": "7ab231e74f2b636dafe4e3720c7470175ab25b95ec749790ee546fbb430b471a",
+    "tests/test_recovery_09.py": "19678a4604a07d555242ddbade56e342bdb1904673373fcda8e8592ee81f5da8",
+    "tests/test_recovery_flow_085.py": "dfd1f95b5995d42fddd80536d6330f39af2f51464d705091fe750640ad056eb0",
+    "tests/test_release_packaging_082.py": "c46c522d65e266029d2068441f55e1862fc5387e6522d1fdf7e25994bb4d5b84",
+    "tests/test_release_tooling_081.py": "51b627453ae256a27af7591cfd46236d1829d5605cd29bffe0e62bf91f932752",
+    "tests/test_remedies_09.py": "f0be4bdf47933891f8c536fab16597a36e1841367111b26b904c09806059f453",
+    "tests/test_review_08.py": "6535e526088175c3b919abdfcd9235b8f6267890776e6b3d5065917415495a2d",
+    "tests/test_review_ui_051.py": "3912818fcf08aef363005aec8c99f1beaa661c14caa92d91d04461e4e5ceab0d",
+    "tests/test_routing.py": "56e8f9c84768959c6ee58ebed568b1d6eeec986eadb4268d7758c88881dc9870",
+    "tests/test_runner_07.py": "869175e7458e63c5c666a9b6b37b5da3e3e4ee7a465628f9d284c3b63fac17f6",
+    "tests/test_runtime_081.py": "3704af162473bf1d413e02ce922c66d323277f851dbfaeaf8cea9e3a49267ec1",
+    "tests/test_runtime_083.py": "49b528f9f3fb16d9a8a6153981d7f0f317972422b51c30ec89db000cc9391c5e",
+    "tests/test_runtime_090.py": "a668ac3c78b106c1a73f5eb87ca970cc72a6a0b8c07604005996454f30ed6149",
+    "tests/test_scratch_binding_08.py": "b4005ae50d9aad265dbfd03f9012944d453df325f38c855854ba79f786f027dc",
+    "tests/test_scsi_sense_051.py": "f91852c69af2b0c46e598d081bfa7c63d7dfab27fcb16509b4066e29cd146538",
+    "tests/test_selftest_timing_051.py": "2c8f6a14573cb6838b78067d064365e02acd3e993c3b7acfe2c084efbd630c94",
+    "tests/test_session_085.py": "b58b226c4cc58029bae1b4008c82269d12351fac5111b3afd8c7405532896f95",
+    "tests/test_settings_083.py": "0592237abad6b9235708ac2958a99347d15fd5d5d4bc117f7c835b6f408df0ef",
+    "tests/test_smart_field_084.py": "cdb97820c030bc4e14f5d2e13a715d37d607968bb26b8ab81c562731db567328",
+    "tests/test_smart_recovery_051.py": "72a94c1cca72adaa8c8ce9d1663046541446ad332bc9633fa8012749e3073214",
+    "tests/test_startup_082.py": "49e277ccdc04f9c825b263570e2a5ed09fa4ee6d57562822a981b96ca6482b5f",
+    "tests/test_supervision_071.py": "e8fedf4b9cd99233a4171650cfcc120466c99902f4d97640fd2cb2a8339e63a9",
+    "tests/test_temperature_core_081.py": "75d4d239079ec23751a94619627d3886ead23809c014cbe3e8897c03c4c7aae8",
+    "tests/test_temperature_settings_081.py": "ed41d418350aea38c278bdd54dacafebb81cdb3b84b6651d6d87c32d88f5b883",
+    "tests/test_terminal_capture_083.py": "951b8a9b93f880bb7afa881554b3488121c7488176835a882f7eb1d8bc0f3b82",
+    "tests/test_unified_085.py": "1b3818ee6ec13eb57c0be1dd2a724e0db90150df836ec4d05ce6cbc15a8b7dab",
+    "tests/test_ux_audit.py": "fe4fadc0827e7429d210faca770ba05f3870982a21efe173d2b091f655043ed8",
+    "tests/test_ux_regressions.py": "9cf80cc1400f14cefaf2004edcd9d567182bd698b01270de3f871d8e33440029",
+    "tests/test_validation_receipts_083.py": "df9cfeae53de469434bb299cf3fe12bb1c9bbb57f78dd77c6c7db8fa590c52a8",
+    "tests/test_workflow.py": "b20771140627d6c2afd77c8aa536d721809ab80eca5c2cc441690fc9615ced9a"
+  },
+  "source_unchanged_during_run": true,
+  "duration_seconds": 42.18,
+  "methods_run": 558,
+  "method_counts": {
+    "passed": 558
+  },
+  "failure_entries": 0,
+  "errors": 0,
+  "skips": 0,
+  "outcomes": [
+    {
+      "test_id": "test_completion_09.CompletionContractTests.test_changed_target_epoch_or_geometry_cannot_reuse_the_same_path",
+      "status": "passed",
+      "duration_seconds": 0.002506
+    },
+    {
+      "test_id": "test_completion_09.CompletionContractTests.test_closure_needs_fresh_owned_matching_route_evidence",
+      "status": "passed",
+      "duration_seconds": 0.005192
+    },
+    {
+      "test_id": "test_completion_09.CompletionContractTests.test_cooling_uses_verified_native_discovery_without_rewriting_capture_context",
+      "status": "passed",
+      "duration_seconds": 0.05241
+    },
+    {
+      "test_id": "test_completion_09.CompletionContractTests.test_fio_counts_cannot_hide_short_or_dropped_io",
+      "status": "passed",
+      "duration_seconds": 0.007262
+    },
+    {
+      "test_id": "test_completion_09.CompletionContractTests.test_foreign_copied_stale_and_changed_terminal_sources_are_rejected",
+      "status": "passed",
+      "duration_seconds": 0.002137
+    },
+    {
+      "test_id": "test_completion_09.CompletionContractTests.test_misaligned_outside_malformed_and_wrong_endpoint_ranges_are_rejected",
+      "status": "passed",
+      "duration_seconds": 0.000861
+    },
+    {
+      "test_id": "test_completion_09.CompletionContractTests.test_one_command_cannot_supply_duplicate_or_another_kind_of_credit",
+      "status": "passed",
+      "duration_seconds": 0.001809
+    },
+    {
+      "test_id": "test_completion_09.CompletionContractTests.test_persistence_needs_the_exact_write_then_both_device_barriers",
+      "status": "passed",
+      "duration_seconds": 0.003348
+    },
+    {
+      "test_id": "test_completion_09.CompletionContractTests.test_public_coverage_completion_and_stage_text_cannot_fabricate_pass",
+      "status": "passed",
+      "duration_seconds": 0.000499
+    },
+    {
+      "test_id": "test_completion_09.CompletionContractTests.test_public_observation_dictionary_cannot_promote_failed_capture",
+      "status": "passed",
+      "duration_seconds": 0.001736
+    },
+    {
+      "test_id": "test_completion_09.CompletionContractTests.test_real_synthetic_procedures_keep_each_evidence_kind_and_scope",
+      "status": "passed",
+      "duration_seconds": 0.349399
+    },
+    {
+      "test_id": "test_completion_09.CompletionContractTests.test_status_zero_missing_counts_and_control_flags_never_credit_a_range",
+      "status": "passed",
+      "duration_seconds": 0.004663
+    },
+    {
+      "test_id": "test_completion_09.CompletionContractTests.test_successful_query_or_metadata_command_cannot_complete_another_operation",
+      "status": "passed",
+      "duration_seconds": 0.001223
+    },
+    {
+      "test_id": "test_completion_09.CompletionContractTests.test_valid_read_has_one_stage_predicate_and_immutable_public_projection",
+      "status": "passed",
+      "duration_seconds": 0.001264
+    },
+    {
+      "test_id": "test_completion_09.FindingLifecycleTests.test_editing_or_deleting_public_findings_cannot_close_the_original",
+      "status": "passed",
+      "duration_seconds": 0.000156
+    },
+    {
+      "test_id": "test_completion_09.FindingLifecycleTests.test_initial_unknown_or_unexplained_closed_states_are_rejected",
+      "status": "passed",
+      "duration_seconds": 9.6e-05
+    },
+    {
+      "test_id": "test_assessment_09.CanonicalAssessmentTests.test_canonical_flags_and_requirements_agree_with_exit",
+      "status": "passed",
+      "duration_seconds": 0.000143
+    },
+    {
+      "test_id": "test_assessment_09.CanonicalAssessmentTests.test_executed_assessment_survives_friendly_heading_change",
+      "status": "passed",
+      "duration_seconds": 0.119634
+    },
+    {
+      "test_id": "test_assessment_09.CanonicalAssessmentTests.test_legacy_exit_fixtures_preserve_all_existing_meanings",
+      "status": "passed",
+      "duration_seconds": 0.000169
+    },
+    {
+      "test_id": "test_observations_09.ObservationTests.test_delayed_blocked_replay_preserves_capture_and_launches_nothing",
+      "status": "passed",
+      "duration_seconds": 0.00234
+    },
+    {
+      "test_id": "test_observations_09.ObservationTests.test_equal_text_is_distinct_across_target_epoch_and_command",
+      "status": "passed",
+      "duration_seconds": 0.00177
+    },
+    {
+      "test_id": "test_observations_09.ObservationTests.test_missing_capture_time_and_target_are_not_invented",
+      "status": "passed",
+      "duration_seconds": 0.000454
+    },
+    {
+      "test_id": "test_observations_09.ObservationTests.test_recovered_optional_observation_keeps_original_and_compact_resolution",
+      "status": "passed",
+      "duration_seconds": 0.001336
+    },
+    {
+      "test_id": "test_observations_09.ObservationTests.test_synthetic_early_cache_gets_its_actual_terminal_provenance",
+      "status": "passed",
+      "duration_seconds": 0.000573
+    },
+    {
+      "test_id": "test_remedies_09.RemedyRegressionTests.test_async_mixed_faults_never_select_synchronous_alternative",
+      "status": "passed",
+      "duration_seconds": 0.303988
+    },
+    {
+      "test_id": "test_remedies_09.RemedyRegressionTests.test_compatibility_closure_cannot_hide_a_fault_or_repeat_a_transition",
+      "status": "passed",
+      "duration_seconds": 0.000383
+    },
+    {
+      "test_id": "test_remedies_09.RemedyRegressionTests.test_engine_access_rejection_is_not_generic_permission_failure",
+      "status": "passed",
+      "duration_seconds": 0.00105
+    },
+    {
+      "test_id": "test_remedies_09.RemedyRegressionTests.test_known_optional_fault_controls_still_block",
+      "status": "passed",
+      "duration_seconds": 0.051995
+    },
+    {
+      "test_id": "test_remedies_09.RemedyRegressionTests.test_material_causes_survive_every_message_order",
+      "status": "passed",
+      "duration_seconds": 0.000583
+    },
+    {
+      "test_id": "test_remedies_09.RemedyRegressionTests.test_optional_mixed_faults_cannot_be_closed_by_formatting_retry",
+      "status": "passed",
+      "duration_seconds": 0.096909
+    },
+    {
+      "test_id": "test_remedies_09.RemedyRegressionTests.test_optional_pure_formatting_rejection_remains_a_valid_alternative",
+      "status": "passed",
+      "duration_seconds": 0.105543
+    },
+    {
+      "test_id": "test_remedies_09.RemedyRegressionTests.test_partial_or_unknown_async_output_never_authorizes_retry",
+      "status": "passed",
+      "duration_seconds": 0.233394
+    },
+    {
+      "test_id": "test_remedies_09.RemedyRegressionTests.test_pure_async_rejection_completes_exact_range_and_records_closure",
+      "status": "passed",
+      "duration_seconds": 0.111223
+    },
+    {
+      "test_id": "test_remedies_09.RemedyRegressionTests.test_stops_unknown_actors_and_stale_result_block_both_remedies",
+      "status": "passed",
+      "duration_seconds": 0.000444
+    },
+    {
+      "test_id": "test_remedies_09.RemedyRegressionTests.test_successful_alternative_does_not_close_an_unrelated_finding",
+      "status": "passed",
+      "duration_seconds": 0.115975
+    },
+    {
+      "test_id": "test_recovery_09.RecoveryPolicyTests.test_adapter_changes_do_not_reset_route_or_shared_allowance",
+      "status": "passed",
+      "duration_seconds": 0.00154
+    },
+    {
+      "test_id": "test_recovery_09.RecoveryPolicyTests.test_already_selected_owned_firmware_control_is_not_optional_recovery",
+      "status": "passed",
+      "duration_seconds": 0.016001
+    },
+    {
+      "test_id": "test_recovery_09.RecoveryPolicyTests.test_auto_ask_stop_and_zero_reach_the_actual_async_branch",
+      "status": "passed",
+      "duration_seconds": 0.970785
+    },
+    {
+      "test_id": "test_recovery_09.RecoveryPolicyTests.test_cooling_charges_optional_health_recheck_but_keeps_ordinary_guards",
+      "status": "passed",
+      "duration_seconds": 0.056635
+    },
+    {
+      "test_id": "test_recovery_09.RecoveryPolicyTests.test_explicit_setup_investigation_has_one_decision_and_obeys_stop_zero",
+      "status": "passed",
+      "duration_seconds": 0.038324
+    },
+    {
+      "test_id": "test_recovery_09.RecoveryPolicyTests.test_independent_approved_work_keeps_missing_host_requirement",
+      "status": "passed",
+      "duration_seconds": 0.752732
+    },
+    {
+      "test_id": "test_recovery_09.RecoveryPolicyTests.test_inventory_column_fallback_uses_the_same_modes_and_shared_budget",
+      "status": "passed",
+      "duration_seconds": 0.021254
+    },
+    {
+      "test_id": "test_recovery_09.RecoveryPolicyTests.test_kernel_cursor_fallback_does_not_bypass_stop_or_ask",
+      "status": "passed",
+      "duration_seconds": 0.015991
+    },
+    {
+      "test_id": "test_recovery_09.RecoveryPolicyTests.test_optional_context_refuses_mutation_firmware_start_and_unknown_adapter",
+      "status": "passed",
+      "duration_seconds": 0.000303
+    },
+    {
+      "test_id": "test_recovery_09.RecoveryPolicyTests.test_optional_route_deadline_is_finite_and_cannot_reset_through_adapter",
+      "status": "passed",
+      "duration_seconds": 0.001631
+    },
+    {
+      "test_id": "test_recovery_09.RecoveryPolicyTests.test_optional_syntax_obeys_the_same_modes_and_allowance",
+      "status": "passed",
+      "duration_seconds": 0.033998
+    },
+    {
+      "test_id": "test_recovery_09.RecoveryPolicyTests.test_post_stop_investigation_and_exact_rereads_share_mode_and_budget",
+      "status": "passed",
+      "duration_seconds": 0.081752
+    },
+    {
+      "test_id": "test_recovery_09.RecoveryPolicyTests.test_preexisting_firmware_wait_debits_queries_and_never_credits_earlier_test",
+      "status": "passed",
+      "duration_seconds": 0.036451
+    },
+    {
+      "test_id": "test_recovery_09.RecoveryPolicyTests.test_reservation_release_and_attempted_launch_are_distinct",
+      "status": "passed",
+      "duration_seconds": 0.000277
+    },
+    {
+      "test_id": "test_recovery_09.RecoveryPolicyTests.test_result_from_failed_adapter_keeps_the_original_route_allowance",
+      "status": "passed",
+      "duration_seconds": 0.000314
+    },
+    {
+      "test_id": "test_recovery_09.RecoveryPolicyTests.test_smart_core_query_uses_policy_before_discovery_or_execution",
+      "status": "passed",
+      "duration_seconds": 0.013393
+    },
+    {
+      "test_id": "test_recovery_09.RecoveryPolicyTests.test_structured_diagnostics_do_not_treat_identifiers_or_history_as_new_faults",
+      "status": "passed",
+      "duration_seconds": 0.001992
+    },
+    {
+      "test_id": "test_evidence_07.EvidenceEndToEnd.test_async_fallback_is_equivalent_read_only_and_preserves_cause",
+      "status": "passed",
+      "duration_seconds": 0.142897
+    },
+    {
+      "test_id": "test_evidence_07.EvidenceEndToEnd.test_conventional_and_protected_geometries_execute_without_format_conversion",
+      "status": "passed",
+      "duration_seconds": 0.304423
+    },
+    {
+      "test_id": "test_evidence_07.EvidenceEndToEnd.test_correlated_new_media_fault_is_distinguished_from_crc_path_fault",
+      "status": "passed",
+      "duration_seconds": 0.232991
+    },
+    {
+      "test_id": "test_evidence_07.EvidenceEndToEnd.test_disabled_required_write_still_reads_but_cannot_pass",
+      "status": "passed",
+      "duration_seconds": 0.131242
+    },
+    {
+      "test_id": "test_evidence_07.EvidenceEndToEnd.test_explicit_comparison_satisfies_full_read_without_a_second_scan",
+      "status": "passed",
+      "duration_seconds": 0.114624
+    },
+    {
+      "test_id": "test_evidence_07.EvidenceEndToEnd.test_explicitly_unsupported_selftest_is_not_fake_media_failure",
+      "status": "passed",
+      "duration_seconds": 0.084861
+    },
+    {
+      "test_id": "test_evidence_07.EvidenceEndToEnd.test_flush_failure_keeps_accepted_bytes_but_never_durable_full_write",
+      "status": "passed",
+      "duration_seconds": 0.117345
+    },
+    {
+      "test_id": "test_evidence_07.EvidenceEndToEnd.test_hdd_completes_one_full_write_without_claiming_readback",
+      "status": "passed",
+      "duration_seconds": 0.119195
+    },
+    {
+      "test_id": "test_evidence_07.EvidenceEndToEnd.test_hpe_qualifies_with_its_own_permitted_coverage",
+      "status": "passed",
+      "duration_seconds": 0.112001
+    },
+    {
+      "test_id": "test_evidence_07.EvidenceEndToEnd.test_identity_replacement_stops_before_more_payload_work",
+      "status": "passed",
+      "duration_seconds": 0.04697
+    },
+    {
+      "test_id": "test_evidence_07.EvidenceEndToEnd.test_native_8k_and_520_receive_diagnostics_without_any_mutating_commands",
+      "status": "passed",
+      "duration_seconds": 0.041237
+    },
+    {
+      "test_id": "test_evidence_07.EvidenceEndToEnd.test_required_selftest_off_and_none_have_same_hold",
+      "status": "passed",
+      "duration_seconds": 0.201091
+    },
+    {
+      "test_id": "test_evidence_07.EvidenceEndToEnd.test_runtime_skip_preserves_required_gap_and_allows_safe_cleanup",
+      "status": "passed",
+      "duration_seconds": 0.102797
+    },
+    {
+      "test_id": "test_evidence_07.EvidenceEndToEnd.test_ssd_completes_full_read_and_only_bounded_sample_writes",
+      "status": "passed",
+      "duration_seconds": 0.170608
+    },
+    {
+      "test_id": "test_evidence_07.EvidenceEndToEnd.test_unchanged_pending_fails_without_payload_test",
+      "status": "passed",
+      "duration_seconds": 0.046979
+    },
+    {
+      "test_id": "test_evidence_07.EvidenceEndToEnd.test_unsupported_discard_keeps_final_health_and_required_gap",
+      "status": "passed",
+      "duration_seconds": 0.193533
+    },
+    {
+      "test_id": "test_evidence_07.EvidenceEndToEnd.test_worn_and_historical_devices_are_not_silently_passed",
+      "status": "passed",
+      "duration_seconds": 0.213976
+    },
+    {
+      "test_id": "test_evidence_07.RangeProperties.test_huge_integer_ranges_are_exact",
+      "status": "passed",
+      "duration_seconds": 5.4e-05
+    },
+    {
+      "test_id": "test_evidence_07.RangeProperties.test_invalid_types_endpoints_and_existing_intervals_are_rejected",
+      "status": "passed",
+      "duration_seconds": 0.000113
+    },
+    {
+      "test_id": "test_evidence_07.RangeProperties.test_random_interval_union_matches_independent_byte_bitmap",
+      "status": "passed",
+      "duration_seconds": 0.007911
+    },
+    {
+      "test_id": "test_evidence_07.RangeProperties.test_retries_and_adjacent_ranges_do_not_duplicate_bytes",
+      "status": "passed",
+      "duration_seconds": 0.000127
+    },
+    {
+      "test_id": "test_completion_071.CompletionPresentationAndSettingsTests.test_disposition_is_after_stage_and_evidence_details",
+      "status": "passed",
+      "duration_seconds": 0.002788
+    },
+    {
+      "test_id": "test_completion_071.CompletionPresentationAndSettingsTests.test_every_registered_operation_has_a_code_owned_executor",
+      "status": "passed",
+      "duration_seconds": 0.000104
+    },
+    {
+      "test_id": "test_completion_071.CompletionPresentationAndSettingsTests.test_mutable_step_handler_cannot_select_arbitrary_code",
+      "status": "passed",
+      "duration_seconds": 0.00069
+    },
+    {
+      "test_id": "test_completion_071.CompletionPresentationAndSettingsTests.test_new_timing_options_parse_and_validate",
+      "status": "passed",
+      "duration_seconds": 0.002988
+    },
+    {
+      "test_id": "test_completion_071.CompletionPresentationAndSettingsTests.test_plan_coverage_preserves_exact_non_gib_tail_in_human_display",
+      "status": "passed",
+      "duration_seconds": 0.002047
+    },
+    {
+      "test_id": "test_completion_071.CompletionPresentationAndSettingsTests.test_preferences_allow_timing_without_granting_authority",
+      "status": "passed",
+      "duration_seconds": 0.000366
+    },
+    {
+      "test_id": "test_completion_071.CompletionPresentationAndSettingsTests.test_recorded_command_time_does_not_sum_argv_history_as_results",
+      "status": "passed",
+      "duration_seconds": 0.002552
+    },
+    {
+      "test_id": "test_completion_071.CompletionPresentationAndSettingsTests.test_timing_changes_invalidate_an_approved_plan",
+      "status": "passed",
+      "duration_seconds": 0.002143
+    },
+    {
+      "test_id": "test_completion_071.CompletionPresentationAndSettingsTests.test_timing_rejects_booleans_nonfinite_and_invalid_observation_interval",
+      "status": "passed",
+      "duration_seconds": 0.000317
+    },
+    {
+      "test_id": "test_completion_071.CompletionPresentationAndSettingsTests.test_unknown_operation_cannot_dispatch",
+      "status": "passed",
+      "duration_seconds": 0.000246
+    },
+    {
+      "test_id": "test_completion_071.CoolingBoundaryTests.test_active_native_worker_cannot_trigger_an_idle_cooling_retry",
+      "status": "passed",
+      "duration_seconds": 0.000231
+    },
+    {
+      "test_id": "test_completion_071.CoolingBoundaryTests.test_ask_recovery_cannot_read_from_unattended_input",
+      "status": "passed",
+      "duration_seconds": 0.000449
+    },
+    {
+      "test_id": "test_completion_071.CoolingBoundaryTests.test_cooling_has_a_finite_poll_bound_even_with_a_nonadvancing_fixture_clock",
+      "status": "passed",
+      "duration_seconds": 0.001216
+    },
+    {
+      "test_id": "test_completion_071.CoolingBoundaryTests.test_critical_firmware_flag_cannot_be_cleared_by_an_aggregate_sensor",
+      "status": "passed",
+      "duration_seconds": 0.000593
+    },
+    {
+      "test_id": "test_completion_071.CoolingBoundaryTests.test_high_temperature_resolves_only_with_margin_and_fresh_health",
+      "status": "passed",
+      "duration_seconds": 0.00459
+    },
+    {
+      "test_id": "test_completion_071.CoolingBoundaryTests.test_hot_live_sensor_prevents_a_cool_smart_reading_from_resuming",
+      "status": "passed",
+      "duration_seconds": 0.001419
+    },
+    {
+      "test_id": "test_completion_071.CoolingBoundaryTests.test_identity_change_ends_cooling_without_another_command",
+      "status": "passed",
+      "duration_seconds": 0.00109
+    },
+    {
+      "test_id": "test_completion_071.CoolingBoundaryTests.test_loss_of_temperature_during_cooling_retains_unresolved_finding",
+      "status": "passed",
+      "duration_seconds": 0.001268
+    },
+    {
+      "test_id": "test_completion_071.CoolingBoundaryTests.test_lower_trip_remains_binding_when_a_later_report_omits_it",
+      "status": "passed",
+      "duration_seconds": 0.000344
+    },
+    {
+      "test_id": "test_completion_071.CoolingBoundaryTests.test_missing_temperature_does_not_start_a_blind_wait",
+      "status": "passed",
+      "duration_seconds": 0.000328
+    },
+    {
+      "test_id": "test_completion_071.CoolingBoundaryTests.test_new_lower_reported_trip_tightens_cooling_requirement",
+      "status": "passed",
+      "duration_seconds": 0.003198
+    },
+    {
+      "test_id": "test_completion_071.CoolingBoundaryTests.test_new_media_failure_is_not_erased_by_falling_temperature",
+      "status": "passed",
+      "duration_seconds": 0.001449
+    },
+    {
+      "test_id": "test_completion_071.CoolingBoundaryTests.test_normal_temperature_does_not_wait_or_issue_an_extra_query",
+      "status": "passed",
+      "duration_seconds": 0.000533
+    },
+    {
+      "test_id": "test_completion_071.CoolingBoundaryTests.test_recovery_stop_disables_automatic_cooling",
+      "status": "passed",
+      "duration_seconds": 0.000256
+    },
+    {
+      "test_id": "test_completion_071.CoolingBoundaryTests.test_wait_budget_is_cumulative_across_stages",
+      "status": "passed",
+      "duration_seconds": 0.004163
+    },
+    {
+      "test_id": "test_completion_071.CoolingBoundaryTests.test_zero_cooling_budget_disables_waiting",
+      "status": "passed",
+      "duration_seconds": 0.000437
+    },
+    {
+      "test_id": "test_diagnostics_08.Kernel08.test_actual_target_fault_holds_connection_not_claims_media_failure",
+      "status": "passed",
+      "duration_seconds": 0.117044
+    },
+    {
+      "test_id": "test_diagnostics_08.Kernel08.test_controller_wide_fault_still_affects_selected_path",
+      "status": "passed",
+      "duration_seconds": 0.000938
+    },
+    {
+      "test_id": "test_diagnostics_08.Kernel08.test_hung_task_guidance_is_not_a_fault_but_actual_stall_is",
+      "status": "passed",
+      "duration_seconds": 0.000425
+    },
+    {
+      "test_id": "test_diagnostics_08.Kernel08.test_json_interval_filters_boot_and_monotonic",
+      "status": "passed",
+      "duration_seconds": 0.000138
+    },
+    {
+      "test_id": "test_diagnostics_08.Kernel08.test_malformed_journal_field_does_not_gain_current_timestamp",
+      "status": "passed",
+      "duration_seconds": 0.000195
+    },
+    {
+      "test_id": "test_diagnostics_08.Kernel08.test_neighbour_error_on_same_hba_is_other_not_shared",
+      "status": "passed",
+      "duration_seconds": 0.000481
+    },
+    {
+      "test_id": "test_diagnostics_08.Kernel08.test_other_events_and_boilerplate_do_not_change_success_disposition",
+      "status": "passed",
+      "duration_seconds": 0.10825
+    },
+    {
+      "test_id": "test_diagnostics_08.Kernel08.test_repeated_kernel_read_does_not_duplicate_findings",
+      "status": "passed",
+      "duration_seconds": 0.133562
+    },
+    {
+      "test_id": "test_diagnostics_08.Kernel08.test_target_names_and_partitions_are_bounded_tokens",
+      "status": "passed",
+      "duration_seconds": 0.000153
+    },
+    {
+      "test_id": "test_diagnostics_08.ScopedAssessment08.test_bounded_scope_continuation_does_not_accept_timeout",
+      "status": "passed",
+      "duration_seconds": 0.127188
+    },
+    {
+      "test_id": "test_diagnostics_08.ScopedAssessment08.test_capability_error_during_write_never_retried_or_continued",
+      "status": "passed",
+      "duration_seconds": 0.101455
+    },
+    {
+      "test_id": "test_diagnostics_08.ScopedAssessment08.test_closed_notice_does_not_grant_removal_authorization",
+      "status": "passed",
+      "duration_seconds": 0.107462
+    },
+    {
+      "test_id": "test_diagnostics_08.ScopedAssessment08.test_closure_never_hides_different_notice_or_missing_required_coverage",
+      "status": "passed",
+      "duration_seconds": 0.219366
+    },
+    {
+      "test_id": "test_diagnostics_08.ScopedAssessment08.test_evidenced_closed_notice_does_not_block_already_approved_detach",
+      "status": "passed",
+      "duration_seconds": 0.108437
+    },
+    {
+      "test_id": "test_diagnostics_08.ScopedAssessment08.test_illegal_closure_state_is_rejected",
+      "status": "passed",
+      "duration_seconds": 0.102971
+    },
+    {
+      "test_id": "test_diagnostics_08.ScopedAssessment08.test_resolved_event_retained_without_false_hold",
+      "status": "passed",
+      "duration_seconds": 0.111476
+    },
+    {
+      "test_id": "test_diagnostics_08.ScopedAssessment08.test_safe_read_capability_rejection_allows_independent_final_health",
+      "status": "passed",
+      "duration_seconds": 0.132047
+    },
+    {
+      "test_id": "test_diagnostics_08.ScopedAssessment08.test_unknown_finding_state_cannot_be_pass",
+      "status": "passed",
+      "duration_seconds": 0.103227
+    },
+    {
+      "test_id": "test_diagnostics_08.ScopedAssessment08.test_unresolved_or_required_evidence_still_prevents_detach",
+      "status": "passed",
+      "duration_seconds": 1.053328
+    },
+    {
+      "test_id": "test_diagnostics_08.ScsiHealth08.test_conflicting_defect_native_and_numeric_report_invalid",
+      "status": "passed",
+      "duration_seconds": 0.005152
+    },
+    {
+      "test_id": "test_diagnostics_08.ScsiHealth08.test_counter_reset_and_missing_never_silently_clear",
+      "status": "passed",
+      "duration_seconds": 6.4e-05
+    },
+    {
+      "test_id": "test_diagnostics_08.ScsiHealth08.test_malformed_counts_are_unknown_not_zero",
+      "status": "passed",
+      "duration_seconds": 7.2e-05
+    },
+    {
+      "test_id": "test_diagnostics_08.ScsiHealth08.test_native_nonmedium_label_is_anchored_and_contradictions_rejected",
+      "status": "passed",
+      "duration_seconds": 5.2e-05
+    },
+    {
+      "test_id": "test_diagnostics_08.ScsiHealth08.test_new_nonmedium_count_requires_investigation_not_media_fail",
+      "status": "passed",
+      "duration_seconds": 6.2e-05
+    },
+    {
+      "test_id": "test_diagnostics_08.ScsiHealth08.test_newer_normalized_wear_requires_matching_alias",
+      "status": "passed",
+      "duration_seconds": 0.001419
+    },
+    {
+      "test_id": "test_diagnostics_08.ScsiHealth08.test_nvme_normalized_alias_mismatch_is_not_overwritten",
+      "status": "passed",
+      "duration_seconds": 3.2e-05
+    },
+    {
+      "test_id": "test_diagnostics_08.ScsiHealth08.test_pending_count_is_current_unacceptable_condition",
+      "status": "passed",
+      "duration_seconds": 3.3e-05
+    },
+    {
+      "test_id": "test_diagnostics_08.ScsiHealth08.test_stable_nonmedium_count_does_not_fail_drive",
+      "status": "passed",
+      "duration_seconds": 5e-05
+    },
+    {
+      "test_id": "test_diagnostics_08.ScsiHealth08.test_undocumented_nonmedium_json_keys_do_not_invent_telemetry",
+      "status": "passed",
+      "duration_seconds": 4e-05
+    },
+    {
+      "test_id": "test_diagnostics_08.ScsiHealth08.test_unknown_defect_list_bytes_never_become_count",
+      "status": "passed",
+      "duration_seconds": 0.007411
+    },
+    {
+      "test_id": "test_diagnostics_08.ScsiHealth08.test_unknown_metric_remains_visible_in_comparison",
+      "status": "passed",
+      "duration_seconds": 4.1e-05
+    },
+    {
+      "test_id": "test_diagnostics_08.ScsiHealth08.test_wear_pending_and_nonmedium_keep_units",
+      "status": "passed",
+      "duration_seconds": 0.000782
+    },
+    {
+      "test_id": "test_diagnostics_08.ScsiHealth08.test_worn_scsi_media_gets_acceptance_review",
+      "status": "passed",
+      "duration_seconds": 5.6e-05
+    },
+    {
+      "test_id": "test_diagnostics_08.SmartSupplementary08.test_external_private_unknown_marker_is_not_trusted",
+      "status": "passed",
+      "duration_seconds": 0.000399
+    },
+    {
+      "test_id": "test_diagnostics_08.SmartSupplementary08.test_get_and_set_are_never_equivalent",
+      "status": "passed",
+      "duration_seconds": 0.00057
+    },
+    {
+      "test_id": "test_diagnostics_08.SmartSupplementary08.test_glist_missing_is_specific_not_generic_io_failure",
+      "status": "passed",
+      "duration_seconds": 0.005909
+    },
+    {
+      "test_id": "test_diagnostics_08.SmartSupplementary08.test_historical_native_test_table_is_not_query_failure",
+      "status": "passed",
+      "duration_seconds": 0.000461
+    },
+    {
+      "test_id": "test_diagnostics_08.SmartSupplementary08.test_incomplete_core_keeps_original_error",
+      "status": "passed",
+      "duration_seconds": 0.005727
+    },
+    {
+      "test_id": "test_diagnostics_08.SmartSupplementary08.test_known_read_only_query_failures_recover_clean_required_evidence",
+      "status": "passed",
+      "duration_seconds": 0.010884
+    },
+    {
+      "test_id": "test_diagnostics_08.SmartSupplementary08.test_unrecognized_combined_codes_transport_checksum_cannot_clear",
+      "status": "passed",
+      "duration_seconds": 0.002109
+    },
+    {
+      "test_id": "test_temperature_core_081.FirmwareThermalEvidenceTests.test_checked_smart_accepts_only_temperature_explained_health_bit_when_off",
+      "status": "passed",
+      "duration_seconds": 0.007259
+    },
+    {
+      "test_id": "test_temperature_core_081.FirmwareThermalEvidenceTests.test_explicit_guard_stops_temperature_flag_even_when_sensor_is_cool",
+      "status": "passed",
+      "duration_seconds": 0.003665
+    },
+    {
+      "test_id": "test_temperature_core_081.FirmwareThermalEvidenceTests.test_fresh_status_does_not_clear_actual_guard_interruption",
+      "status": "passed",
+      "duration_seconds": 0.006052
+    },
+    {
+      "test_id": "test_temperature_core_081.FirmwareThermalEvidenceTests.test_independent_nvme_failures_still_stop_when_guard_is_off",
+      "status": "passed",
+      "duration_seconds": 0.020127
+    },
+    {
+      "test_id": "test_temperature_core_081.FirmwareThermalEvidenceTests.test_missing_malformed_failed_or_incomplete_final_status_cannot_clear",
+      "status": "passed",
+      "duration_seconds": 0.024642
+    },
+    {
+      "test_id": "test_temperature_core_081.FirmwareThermalEvidenceTests.test_off_does_not_stop_new_or_existing_thermal_only_flag",
+      "status": "passed",
+      "duration_seconds": 0.005869
+    },
+    {
+      "test_id": "test_temperature_core_081.FirmwareThermalEvidenceTests.test_only_exact_integer_temperature_bit_qualifies",
+      "status": "passed",
+      "duration_seconds": 0.000315
+    },
+    {
+      "test_id": "test_temperature_core_081.FirmwareThermalEvidenceTests.test_only_fresh_explicit_final_clear_status_closes_thermal_finding",
+      "status": "passed",
+      "duration_seconds": 0.006679
+    },
+    {
+      "test_id": "test_temperature_core_081.FirmwareThermalEvidenceTests.test_optional_temperature_observation_cannot_clear_other_reviews",
+      "status": "passed",
+      "duration_seconds": 0.0049
+    },
+    {
+      "test_id": "test_temperature_core_081.FirmwareThermalEvidenceTests.test_temperature_bit_does_not_mask_new_media_errors",
+      "status": "passed",
+      "duration_seconds": 0.007282
+    },
+    {
+      "test_id": "test_temperature_core_081.FirmwareThermalEvidenceTests.test_thermal_resolution_closes_only_its_exact_notice",
+      "status": "passed",
+      "duration_seconds": 0.05958
+    },
+    {
+      "test_id": "test_temperature_core_081.OptionalSensorEvidenceTests.test_bad_optional_sensor_is_reported_without_poisoning_health",
+      "status": "passed",
+      "duration_seconds": 0.014335
+    },
+    {
+      "test_id": "test_temperature_core_081.OptionalSensorEvidenceTests.test_default_style_off_does_not_wait_at_hot_boundary",
+      "status": "passed",
+      "duration_seconds": 0.004705
+    },
+    {
+      "test_id": "test_temperature_core_081.OptionalSensorEvidenceTests.test_discovery_does_not_reject_otherwise_usable_disk_for_optional_sensor",
+      "status": "passed",
+      "duration_seconds": 0.011076
+    },
+    {
+      "test_id": "test_temperature_core_081.OptionalSensorEvidenceTests.test_explicit_guard_still_rejects_unusable_sensor",
+      "status": "passed",
+      "duration_seconds": 0.000566
+    },
+    {
+      "test_id": "test_temperature_core_081.OptionalSensorEvidenceTests.test_optional_sensor_does_not_hide_a_malformed_media_counter",
+      "status": "passed",
+      "duration_seconds": 2.9e-05
+    },
+    {
+      "test_id": "test_temperature_core_081.ThermalProcedureTests.test_completed_procedure_can_pass_after_explicit_final_thermal_clearance",
+      "status": "passed",
+      "duration_seconds": 0.105255
+    },
+    {
+      "test_id": "test_temperature_core_081.ThermalProcedureTests.test_existing_firmware_test_wait_accepts_exact_thermal_only_status_off",
+      "status": "passed",
+      "duration_seconds": 0.013758
+    },
+    {
+      "test_id": "test_temperature_core_081.ThermalProcedureTests.test_final_temperature_status_is_not_misclassified_as_media_failure",
+      "status": "passed",
+      "duration_seconds": 0.028327
+    },
+    {
+      "test_id": "test_temperature_core_081.ThermalProcedureTests.test_missing_final_temperature_status_never_invents_clearance",
+      "status": "passed",
+      "duration_seconds": 0.072538
+    },
+    {
+      "test_id": "test_temperature_core_081.ThermalProcedureTests.test_real_enrichment_scopes_thermal_admission_by_setting",
+      "status": "passed",
+      "duration_seconds": 0.001297
+    },
+    {
+      "test_id": "test_temperature_core_081.ThermalProcedureTests.test_thermal_only_flag_does_not_stop_full_read_or_selftests_when_off",
+      "status": "passed",
+      "duration_seconds": 0.092785
+    },
+    {
+      "test_id": "test_recovery_06.ProtocolEvidenceTests.test_core_rejects_changes_in_health_counters_and_log_history",
+      "status": "passed",
+      "duration_seconds": 0.016925
+    },
+    {
+      "test_id": "test_recovery_06.ProtocolEvidenceTests.test_malformed_device_metadata_returns_an_explained_hold",
+      "status": "passed",
+      "duration_seconds": 0.012033
+    },
+    {
+      "test_id": "test_recovery_06.ProtocolEvidenceTests.test_medium_error_invalid_response_and_unrelated_faults_remain_holds",
+      "status": "passed",
+      "duration_seconds": 0.022152
+    },
+    {
+      "test_id": "test_recovery_06.ProtocolEvidenceTests.test_metadata_shapes_and_alias_conflicts_cannot_hide_identity",
+      "status": "passed",
+      "duration_seconds": 0.003292
+    },
+    {
+      "test_id": "test_recovery_06.ProtocolEvidenceTests.test_noncommand_status_bits_never_clear",
+      "status": "passed",
+      "duration_seconds": 0.002062
+    },
+    {
+      "test_id": "test_recovery_06.ProtocolEvidenceTests.test_optional_drive_trip_limit_is_not_coerced_to_a_safe_zero",
+      "status": "passed",
+      "duration_seconds": 0.007035
+    },
+    {
+      "test_id": "test_recovery_06.ProtocolEvidenceTests.test_optional_scsi_errors_are_operation_specific_and_not_model_specific",
+      "status": "passed",
+      "duration_seconds": 0.010176
+    },
+    {
+      "test_id": "test_recovery_06.ProtocolEvidenceTests.test_pi_and_reported_physical_size_cannot_disappear",
+      "status": "passed",
+      "duration_seconds": 0.005384
+    },
+    {
+      "test_id": "test_recovery_06.ProtocolEvidenceTests.test_required_identity_geometry_and_core_counter_loss_do_not_recover",
+      "status": "passed",
+      "duration_seconds": 0.013055
+    },
+    {
+      "test_id": "test_recovery_06.ProtocolEvidenceTests.test_scsi_core_accepts_missing_optional_physical_size",
+      "status": "passed",
+      "duration_seconds": 0.004052
+    },
+    {
+      "test_id": "test_recovery_06.ProtocolEvidenceTests.test_status4_without_an_explanation_is_not_optional",
+      "status": "passed",
+      "duration_seconds": 0.001358
+    },
+    {
+      "test_id": "test_recovery_06.ProtocolEvidenceTests.test_synthetic_empty_history_can_recover_but_never_invents_completion",
+      "status": "passed",
+      "duration_seconds": 0.00311
+    },
+    {
+      "test_id": "test_recovery_06.RecoveryExecutionTests.test_a_zero_exit_status_cannot_hide_a_failed_cached_selftest_record",
+      "status": "passed",
+      "duration_seconds": 0.042069
+    },
+    {
+      "test_id": "test_recovery_06.RecoveryExecutionTests.test_ata_core_recovery_retains_extended_log_commands_and_no_false_limitation",
+      "status": "passed",
+      "duration_seconds": 0.004054
+    },
+    {
+      "test_id": "test_recovery_06.RecoveryExecutionTests.test_cache_binding_changes_force_new_extended_query",
+      "status": "passed",
+      "duration_seconds": 0.231339
+    },
+    {
+      "test_id": "test_recovery_06.RecoveryExecutionTests.test_cached_core_rechecks_live_evidence_and_avoids_the_known_optional_failure",
+      "status": "passed",
+      "duration_seconds": 0.038715
+    },
+    {
+      "test_id": "test_recovery_06.RecoveryExecutionTests.test_cached_route_can_observe_a_new_own_test_record_without_losing_old_history",
+      "status": "passed",
+      "duration_seconds": 0.038044
+    },
+    {
+      "test_id": "test_recovery_06.RecoveryExecutionTests.test_cached_route_cannot_hide_changed_serial_counter_loss_or_a_new_fault",
+      "status": "passed",
+      "duration_seconds": 0.223018
+    },
+    {
+      "test_id": "test_recovery_06.RecoveryExecutionTests.test_cached_scsi_history_must_retain_observed_records",
+      "status": "passed",
+      "duration_seconds": 0.003518
+    },
+    {
+      "test_id": "test_recovery_06.RecoveryExecutionTests.test_core_failure_is_retained_and_is_not_retried_indefinitely",
+      "status": "passed",
+      "duration_seconds": 0.071675
+    },
+    {
+      "test_id": "test_recovery_06.RecoveryExecutionTests.test_expanded_diagnostic_can_identify_previously_hidden_optional_cause",
+      "status": "passed",
+      "duration_seconds": 0.158943
+    },
+    {
+      "test_id": "test_recovery_06.RecoveryExecutionTests.test_expanded_trace_with_changed_identity_cannot_explain_original_failure",
+      "status": "passed",
+      "duration_seconds": 0.038291
+    },
+    {
+      "test_id": "test_recovery_06.RecoveryExecutionTests.test_full_scsi_log_may_evict_only_its_oldest_record_after_one_new_test",
+      "status": "passed",
+      "duration_seconds": 0.003213
+    },
+    {
+      "test_id": "test_recovery_06.RecoveryExecutionTests.test_interruption_of_core_or_expanded_trace_never_uses_partial_evidence",
+      "status": "passed",
+      "duration_seconds": 0.103792
+    },
+    {
+      "test_id": "test_recovery_06.RecoveryExecutionTests.test_recovery_does_not_override_active_or_unknown_current_scsi_activity",
+      "status": "passed",
+      "duration_seconds": 0.034921
+    },
+    {
+      "test_id": "test_recovery_06.RecoveryExecutionTests.test_route_is_not_cached_without_a_verified_linux_instance",
+      "status": "passed",
+      "duration_seconds": 0.042463
+    },
+    {
+      "test_id": "test_recovery_06.RecoveryExecutionTests.test_scsi_core_recovery_runs_same_endpoint_and_current_sense",
+      "status": "passed",
+      "duration_seconds": 0.03417
+    },
+    {
+      "test_id": "test_recovery_06.RecoveryExecutionTests.test_unchanged_generic_status4_is_investigated_but_never_declared_harmless",
+      "status": "passed",
+      "duration_seconds": 0.0355
+    },
+    {
+      "test_id": "test_workflow.BoundaryTests.test_back_reviews_existing_plan_and_does_not_rewrite_settings",
+      "status": "passed",
+      "duration_seconds": 0.003536
+    },
+    {
+      "test_id": "test_workflow.BoundaryTests.test_continue_revalidates_after_boundary",
+      "status": "passed",
+      "duration_seconds": 0.000597
+    },
+    {
+      "test_id": "test_workflow.BoundaryTests.test_stop_at_completed_boundary_does_not_start_next_workload",
+      "status": "passed",
+      "duration_seconds": 0.008937
+    },
+    {
+      "test_id": "test_workflow.BoundaryTests.test_stop_while_waiting_requires_explicit_quit",
+      "status": "passed",
+      "duration_seconds": 0.000844
+    },
+    {
+      "test_id": "test_workflow.BoundaryTests.test_wait_then_continue_retains_same_plan_and_revalidates",
+      "status": "passed",
+      "duration_seconds": 0.000737
+    },
+    {
+      "test_id": "test_workflow.CoverageTests.test_bad_range_geometry_is_rejected",
+      "status": "passed",
+      "duration_seconds": 7.7e-05
+    },
+    {
+      "test_id": "test_workflow.CoverageTests.test_boolean_zero_in_readonly_fio_is_invalid_counter_evidence",
+      "status": "passed",
+      "duration_seconds": 0.001033
+    },
+    {
+      "test_id": "test_workflow.CoverageTests.test_fio_wrong_or_missing_evidence_never_completes",
+      "status": "passed",
+      "duration_seconds": 0.005077
+    },
+    {
+      "test_id": "test_workflow.CoverageTests.test_full_compare_and_tail_are_exact_large_integers",
+      "status": "passed",
+      "duration_seconds": 0.003636
+    },
+    {
+      "test_id": "test_workflow.CoverageTests.test_ranges_cover_all_bytes_without_gap_or_overlap",
+      "status": "passed",
+      "duration_seconds": 0.000144
+    },
+    {
+      "test_id": "test_workflow.CoverageTests.test_short_or_missing_dd_count_never_completes",
+      "status": "passed",
+      "duration_seconds": 0.002025
+    },
+    {
+      "test_id": "test_workflow.EndToEndModelTests.test_discard_failure_is_not_hidden_as_a_successful_qualification",
+      "status": "passed",
+      "duration_seconds": 0.039051
+    },
+    {
+      "test_id": "test_workflow.EndToEndModelTests.test_each_supported_scope_completes_its_required_host_coverage",
+      "status": "passed",
+      "duration_seconds": 0.091018
+    },
+    {
+      "test_id": "test_workflow.EndToEndModelTests.test_failed_first_metadata_write_does_not_claim_unchanged_contents",
+      "status": "passed",
+      "duration_seconds": 0.01158
+    },
+    {
+      "test_id": "test_workflow.EndToEndModelTests.test_final_smart_command_failure_cannot_be_a_pass",
+      "status": "passed",
+      "duration_seconds": 0.007015
+    },
+    {
+      "test_id": "test_workflow.EndToEndModelTests.test_hp_path_completes_samples_metadata_and_full_read_without_zero",
+      "status": "passed",
+      "duration_seconds": 0.032182
+    },
+    {
+      "test_id": "test_workflow.EndToEndModelTests.test_inventory_restrictions_never_issue_payload_or_metadata_commands",
+      "status": "passed",
+      "duration_seconds": 0.021406
+    },
+    {
+      "test_id": "test_workflow.EndToEndModelTests.test_job_confirmation_is_required_for_every_active_scope",
+      "status": "passed",
+      "duration_seconds": 0.036754
+    },
+    {
+      "test_id": "test_workflow.EndToEndModelTests.test_new_media_fault_at_stage_gate_blocks_further_mutations",
+      "status": "passed",
+      "duration_seconds": 0.021824
+    },
+    {
+      "test_id": "test_workflow.EndToEndModelTests.test_no_required_mutation_without_explicit_authorization",
+      "status": "passed",
+      "duration_seconds": 0.012635
+    },
+    {
+      "test_id": "test_workflow.EndToEndModelTests.test_preexisting_autonomous_selftest_blocks_payload_even_when_no_test_requested",
+      "status": "passed",
+      "duration_seconds": 0.010661
+    },
+    {
+      "test_id": "test_workflow.EndToEndModelTests.test_required_fault_stops_later_mutations_and_has_final_conclusion",
+      "status": "passed",
+      "duration_seconds": 0.124242
+    },
+    {
+      "test_id": "test_workflow.EndToEndModelTests.test_selected_temperature_limit_blocks_progress",
+      "status": "passed",
+      "duration_seconds": 0.019599
+    },
+    {
+      "test_id": "test_workflow.EndToEndModelTests.test_unknown_autonomous_state_cannot_authorize_a_write",
+      "status": "passed",
+      "duration_seconds": 0.01005
+    },
+    {
+      "test_id": "test_workflow.EndToEndModelTests.test_unknown_native_diagnostic_error_is_reported_in_conclusion",
+      "status": "passed",
+      "duration_seconds": 0.012888
+    },
+    {
+      "test_id": "test_workflow.PolicyTests.test_512_512e_and_4kn_are_eligible",
+      "status": "passed",
+      "duration_seconds": 0.001856
+    },
+    {
+      "test_id": "test_workflow.PolicyTests.test_automatic_selection_only_accepts_established_hdd_or_ssd_media",
+      "status": "passed",
+      "duration_seconds": 0.000395
+    },
+    {
+      "test_id": "test_workflow.PolicyTests.test_conflicting_expected_identity_is_a_stop",
+      "status": "passed",
+      "duration_seconds": 4.5e-05
+    },
+    {
+      "test_id": "test_workflow.PolicyTests.test_emc_sun_and_dell_are_not_conflated",
+      "status": "passed",
+      "duration_seconds": 0.000714
+    },
+    {
+      "test_id": "test_workflow.PolicyTests.test_hp_default_uses_observed_brand_even_with_different_declared_brand",
+      "status": "passed",
+      "duration_seconds": 0.000221
+    },
+    {
+      "test_id": "test_workflow.PolicyTests.test_hp_hpe_known_oem_models_default_to_samples_and_full_read",
+      "status": "passed",
+      "duration_seconds": 0.000641
+    },
+    {
+      "test_id": "test_workflow.PolicyTests.test_hp_ssd_discard_is_available_with_ordinary_explicit_selection",
+      "status": "passed",
+      "duration_seconds": 0.000103
+    },
+    {
+      "test_id": "test_workflow.PolicyTests.test_media_profile_conflict_is_not_silently_overridden",
+      "status": "passed",
+      "duration_seconds": 0.000125
+    },
+    {
+      "test_id": "test_workflow.PolicyTests.test_nonstandard_and_unknown_logical_sizes_only_inventory",
+      "status": "passed",
+      "duration_seconds": 0.000398
+    },
+    {
+      "test_id": "test_workflow.PolicyTests.test_prohibited_state_has_no_mutating_steps",
+      "status": "passed",
+      "duration_seconds": 0.000635
+    },
+    {
+      "test_id": "test_workflow.PolicyTests.test_sun_oem_model_identifiers_are_protected",
+      "status": "passed",
+      "duration_seconds": 0.000162
+    },
+    {
+      "test_id": "test_workflow.SelftestEvidenceTests.test_ata_idle_zero_without_log_is_not_a_success_record",
+      "status": "passed",
+      "duration_seconds": 2.4e-05
+    },
+    {
+      "test_id": "test_workflow.SelftestEvidenceTests.test_malformed_selftest_status_is_unknown",
+      "status": "passed",
+      "duration_seconds": 8.6e-05
+    },
+    {
+      "test_id": "test_workflow.SelftestEvidenceTests.test_observed_ata_execution_transition_proves_completion_despite_same_hour_log",
+      "status": "passed",
+      "duration_seconds": 0.006449
+    },
+    {
+      "test_id": "test_workflow.SelftestEvidenceTests.test_running_ata_nvme_are_detected",
+      "status": "passed",
+      "duration_seconds": 3e-05
+    },
+    {
+      "test_id": "test_workflow.SelftestEvidenceTests.test_scsi_request_sense_running_overrides_an_old_log",
+      "status": "passed",
+      "duration_seconds": 0.000179
+    },
+    {
+      "test_id": "test_workflow.SelftestEvidenceTests.test_stale_successful_ata_record_cannot_pass_a_new_test",
+      "status": "passed",
+      "duration_seconds": 0.002231
+    },
+    {
+      "test_id": "test_smart_field_084.FieldSmartRecovery084.test_active_sense_is_preserved_as_active_not_reclassified_idle",
+      "status": "passed",
+      "duration_seconds": 0.03425
+    },
+    {
+      "test_id": "test_smart_field_084.FieldSmartRecovery084.test_cached_route_retains_reserved_history_through_a_fresh_short_result",
+      "status": "passed",
+      "duration_seconds": 0.040034
+    },
+    {
+      "test_id": "test_smart_field_084.FieldSmartRecovery084.test_changed_or_new_reserved_history_is_not_accepted_by_cached_route",
+      "status": "passed",
+      "duration_seconds": 0.010256
+    },
+    {
+      "test_id": "test_smart_field_084.FieldSmartRecovery084.test_clean_core_still_requires_matching_identity_geometry_and_counters",
+      "status": "passed",
+      "duration_seconds": 0.014248
+    },
+    {
+      "test_id": "test_smart_field_084.FieldSmartRecovery084.test_exact_absent_optional_page_is_classified_and_visible",
+      "status": "passed",
+      "duration_seconds": 0.005659
+    },
+    {
+      "test_id": "test_smart_field_084.FieldSmartRecovery084.test_field_pair_recovers_only_after_core_and_fresh_idle_evidence",
+      "status": "passed",
+      "duration_seconds": 0.031421
+    },
+    {
+      "test_id": "test_smart_field_084.FieldSmartRecovery084.test_field_recovery_reaches_normal_hdd_execution_through_real_gates",
+      "status": "passed",
+      "duration_seconds": 0.368173
+    },
+    {
+      "test_id": "test_smart_field_084.FieldSmartRecovery084.test_malformed_active_or_failed_reserved_records_remain_unresolved",
+      "status": "passed",
+      "duration_seconds": 0.027787
+    },
+    {
+      "test_id": "test_smart_field_084.FieldSmartRecovery084.test_optional_wording_cannot_clear_mixed_bits_or_additional_faults",
+      "status": "passed",
+      "duration_seconds": 0.013454
+    },
+    {
+      "test_id": "test_smart_field_084.FieldSmartRecovery084.test_requested_short_test_requires_a_fresh_matching_completion",
+      "status": "passed",
+      "duration_seconds": 0.643332
+    },
+    {
+      "test_id": "test_smart_field_084.FieldSmartRecovery084.test_unchanged_reserved_or_abort_history_is_not_a_new_test",
+      "status": "passed",
+      "duration_seconds": 0.037978
+    },
+    {
+      "test_id": "test_smart_field_084.FieldSmartRecovery084.test_unknown_current_status_and_unavailable_sense_never_prove_idle",
+      "status": "passed",
+      "duration_seconds": 0.059379
+    },
+    {
+      "test_id": "test_smart_field_084.FieldSmartRecovery084.test_unknown_grown_defect_byte_length_survives_optional_recovery",
+      "status": "passed",
+      "duration_seconds": 0.046207
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiEmptyLogQualificationTests.test_absence_of_record_or_fuzzy_text_is_not_empty_log_evidence",
+      "status": "passed",
+      "duration_seconds": 0.000104
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiEmptyLogQualificationTests.test_active_or_contradictory_history_never_qualifies",
+      "status": "passed",
+      "duration_seconds": 0.000134
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiEmptyLogQualificationTests.test_exact_successful_empty_history_qualifies_only_for_idle_probe",
+      "status": "passed",
+      "duration_seconds": 5e-05
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiEmptyLogQualificationTests.test_missing_malformed_failed_or_non_scsi_sources_do_not_qualify",
+      "status": "passed",
+      "duration_seconds": 0.000183
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiEmptyLogQualificationTests.test_warning_messages_and_bad_health_are_not_ignored",
+      "status": "passed",
+      "duration_seconds": 6.4e-05
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseProbeIntegrationTests.test_active_native_structured_or_log_state_dominates_old_success",
+      "status": "passed",
+      "duration_seconds": 0.002045
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseProbeIntegrationTests.test_active_sense_with_old_success_record_blocks_start",
+      "status": "passed",
+      "duration_seconds": 0.018713
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseProbeIntegrationTests.test_actual_active_sense_replaces_forged_idle_and_stale_witness_expires",
+      "status": "passed",
+      "duration_seconds": 0.00131
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseProbeIntegrationTests.test_completed_record_needs_separate_current_idle_proof",
+      "status": "passed",
+      "duration_seconds": 0.000676
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseProbeIntegrationTests.test_discovery_missing_or_unknown_sense_is_a_policy_hold",
+      "status": "passed",
+      "duration_seconds": 0.029432
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseProbeIntegrationTests.test_empty_history_runs_one_sense_query_on_exact_selected_endpoint",
+      "status": "passed",
+      "duration_seconds": 0.00095
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseProbeIntegrationTests.test_failed_or_warning_smart_query_never_triggers_idle_query",
+      "status": "passed",
+      "duration_seconds": 0.004482
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseProbeIntegrationTests.test_historical_status_bits_remain_visible_after_current_sense_check",
+      "status": "passed",
+      "duration_seconds": 0.002066
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseProbeIntegrationTests.test_idle_empty_history_after_test_start_cannot_become_completed_test",
+      "status": "passed",
+      "duration_seconds": 0.044474
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseProbeIntegrationTests.test_idle_witness_does_not_convert_failed_record_to_success",
+      "status": "passed",
+      "duration_seconds": 6.3e-05
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseProbeIntegrationTests.test_interrupted_sense_aborts_the_fresh_query_without_stale_result",
+      "status": "passed",
+      "duration_seconds": 0.001629
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseProbeIntegrationTests.test_malformed_reserved_history_stays_unknown_with_clean_local_witness",
+      "status": "passed",
+      "duration_seconds": 6.7e-05
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseProbeIntegrationTests.test_missing_sg_requests_is_actionable_and_cannot_imply_idle",
+      "status": "passed",
+      "duration_seconds": 0.000475
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseProbeIntegrationTests.test_native_evidence_source_is_actual_smart_argv_not_sense_probe",
+      "status": "passed",
+      "duration_seconds": 0.001393
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseProbeIntegrationTests.test_observed_active_test_is_waitable_but_cannot_authorize_overlap",
+      "status": "passed",
+      "duration_seconds": 0.017491
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseProbeIntegrationTests.test_old_success_record_cannot_hide_active_or_missing_sense",
+      "status": "passed",
+      "duration_seconds": 0.002577
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseProbeIntegrationTests.test_own_running_test_from_sense_is_polled_until_fresh_completion",
+      "status": "passed",
+      "duration_seconds": 0.024303
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseProbeIntegrationTests.test_real_discovery_and_revalidation_accept_supported_clean_empty_history",
+      "status": "passed",
+      "duration_seconds": 0.015763
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseProbeIntegrationTests.test_unknown_or_failed_sense_never_supplies_idle_witness",
+      "status": "passed",
+      "duration_seconds": 0.001874
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseProbeIntegrationTests.test_unknown_or_malformed_history_does_not_trigger_idle_probe",
+      "status": "passed",
+      "duration_seconds": 0.001257
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseProbeIntegrationTests.test_untrusted_json_idle_witness_and_argv_are_removed",
+      "status": "passed",
+      "duration_seconds": 0.000872
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseStateTests.test_active_fixed_and_descriptor_need_no_progress_percentage",
+      "status": "passed",
+      "duration_seconds": 0.00017
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseStateTests.test_current_fixed_and_descriptor_clean_are_idle_not_completion",
+      "status": "passed",
+      "duration_seconds": 0.000508
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseStateTests.test_fixed_overflow_and_descriptor_reserved_fields_are_unknown",
+      "status": "passed",
+      "duration_seconds": 0.00066
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseStateTests.test_hex_framing_must_be_complete_and_unambiguous",
+      "status": "passed",
+      "duration_seconds": 0.001271
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseStateTests.test_incomplete_overflow_or_extra_nonzero_data_remain_unknown",
+      "status": "passed",
+      "duration_seconds": 0.001899
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseStateTests.test_ordinary_subprocess_fixture_through_real_runner",
+      "status": "passed",
+      "duration_seconds": 0.03071
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseStateTests.test_progress_descriptors_never_misreported_as_idle",
+      "status": "passed",
+      "duration_seconds": 0.000191
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseStateTests.test_sense_errors_deferred_and_invalid_formats_remain_unknown",
+      "status": "passed",
+      "duration_seconds": 0.000873
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseStateTests.test_transport_errors_and_uncaptured_outputs_cannot_be_idle",
+      "status": "passed",
+      "duration_seconds": 0.000253
+    },
+    {
+      "test_id": "test_scsi_sense_051.ScsiSenseStateTests.test_validated_ascii_cannot_inject_bytes",
+      "status": "passed",
+      "duration_seconds": 0.00017
+    },
+    {
+      "test_id": "test_probe.ProbeTests.test_active_swapfile_backing_partition_blocks_use_even_without_mountpoint",
+      "status": "passed",
+      "duration_seconds": 0.01075
+    },
+    {
+      "test_id": "test_probe.ProbeTests.test_alias_path_cannot_create_independent_physical_job",
+      "status": "passed",
+      "duration_seconds": 0.007726
+    },
+    {
+      "test_id": "test_probe.ProbeTests.test_btrfs_secondary_member_is_found_even_when_lsblk_mountpoints_empty",
+      "status": "passed",
+      "duration_seconds": 0.008528
+    },
+    {
+      "test_id": "test_probe.ProbeTests.test_complete_direct_disk_fixture_is_eligible",
+      "status": "passed",
+      "duration_seconds": 0.014843
+    },
+    {
+      "test_id": "test_probe.ProbeTests.test_fabric_transport_requires_external_ownership",
+      "status": "passed",
+      "duration_seconds": 0.010541
+    },
+    {
+      "test_id": "test_probe.ProbeTests.test_inactive_pool_member_signatures_block_mutations_and_retain_reads",
+      "status": "passed",
+      "duration_seconds": 0.176129
+    },
+    {
+      "test_id": "test_probe.ProbeTests.test_independent_ioctl_geometry_rejects_disagreement_and_partial_output",
+      "status": "passed",
+      "duration_seconds": 0.061273
+    },
+    {
+      "test_id": "test_probe.ProbeTests.test_kernel_exclusive_claim_busy_blocks_workload",
+      "status": "passed",
+      "duration_seconds": 0.010101
+    },
+    {
+      "test_id": "test_probe.ProbeTests.test_live_identity_or_instance_change_invalidates_binding",
+      "status": "passed",
+      "duration_seconds": 0.032781
+    },
+    {
+      "test_id": "test_probe.ProbeTests.test_missing_or_conflicting_geometry_is_a_hold",
+      "status": "passed",
+      "duration_seconds": 0.029124
+    },
+    {
+      "test_id": "test_probe.ProbeTests.test_mount_in_other_visible_namespace_is_a_hold",
+      "status": "passed",
+      "duration_seconds": 0.005753
+    },
+    {
+      "test_id": "test_probe.ProbeTests.test_other_process_user_blocks_gate",
+      "status": "passed",
+      "duration_seconds": 0.012228
+    },
+    {
+      "test_id": "test_probe.ProbeTests.test_partition_node_wrong_parent_is_rejected",
+      "status": "passed",
+      "duration_seconds": 0.005712
+    },
+    {
+      "test_id": "test_probe.ProbeTests.test_serial_mismatch_is_not_accepted_as_user_override",
+      "status": "passed",
+      "duration_seconds": 0.008072
+    },
+    {
+      "test_id": "test_probe.ProbeTests.test_signature_command_failure_does_not_mean_blank_disk",
+      "status": "passed",
+      "duration_seconds": 0.00586
+    },
+    {
+      "test_id": "test_probe.ProbeTests.test_synthetic_kernel_exposure_supports_1k_2k_and_8k_without_format_conversion",
+      "status": "passed",
+      "duration_seconds": 0.020457
+    },
+    {
+      "test_id": "test_probe.ProbeTests.test_sysfs_partition_missing_from_lsblk_is_not_a_free_whole_disk",
+      "status": "passed",
+      "duration_seconds": 0.012997
+    },
+    {
+      "test_id": "test_command_plans.CommandPlans.test_cancellation_fixture_interrupts_the_automatic_procedure",
+      "status": "passed",
+      "duration_seconds": 0.224133
+    },
+    {
+      "test_id": "test_command_plans.CommandPlans.test_current_child_is_wiped_and_flushed_before_parent_replacement",
+      "status": "passed",
+      "duration_seconds": 0.000406
+    },
+    {
+      "test_id": "test_command_plans.CommandPlans.test_exact_read_and_zero_bytes_flags_are_retained",
+      "status": "passed",
+      "duration_seconds": 4.3e-05
+    },
+    {
+      "test_id": "test_command_plans.CommandPlans.test_fio_jobs_include_sector_tail_and_no_implicit_file_or_state_creation",
+      "status": "passed",
+      "duration_seconds": 0.000379
+    },
+    {
+      "test_id": "test_command_plans.CommandPlans.test_flush_targets_child_buffers_and_correct_physical_command_scope",
+      "status": "passed",
+      "duration_seconds": 6.7e-05
+    },
+    {
+      "test_id": "test_command_plans.CommandPlans.test_inventory_plan_has_no_mutating_workload_and_preview_is_pure",
+      "status": "passed",
+      "duration_seconds": 0.001019
+    },
+    {
+      "test_id": "test_command_plans.CommandPlans.test_optional_detach_is_shown_after_flush_with_explicit_internal_action",
+      "status": "passed",
+      "duration_seconds": 0.000247
+    },
+    {
+      "test_id": "test_command_plans.CommandPlans.test_preview_workload_order_and_actual_execution_are_identical",
+      "status": "passed",
+      "duration_seconds": 0.926063
+    },
+    {
+      "test_id": "test_command_plans.CommandPlans.test_selftest_commands_preserve_protocol_mapping",
+      "status": "passed",
+      "duration_seconds": 6.7e-05
+    },
+    {
+      "test_id": "test_command_plans.NvmeCapability.test_bit_four_is_explicit_support_not_nvme_version_or_brand",
+      "status": "passed",
+      "duration_seconds": 5.1e-05
+    },
+    {
+      "test_id": "test_command_plans.NvmeCapability.test_changed_selftest_capability_requires_a_new_plan",
+      "status": "passed",
+      "duration_seconds": 0.000443
+    },
+    {
+      "test_id": "test_command_plans.NvmeCapability.test_failure_or_invalid_payload_keeps_required_selftests_open",
+      "status": "passed",
+      "duration_seconds": 0.001725
+    },
+    {
+      "test_id": "test_command_plans.NvmeCapability.test_interrupted_query_cannot_supply_unsupported_evidence",
+      "status": "passed",
+      "duration_seconds": 0.000321
+    },
+    {
+      "test_id": "test_command_plans.NvmeCapability.test_mismatched_or_missing_controller_identity_cannot_change_capability",
+      "status": "passed",
+      "duration_seconds": 0.000109
+    },
+    {
+      "test_id": "test_command_plans.NvmeCapability.test_native_identify_identity_conflict_is_hard_and_not_capability_absence",
+      "status": "passed",
+      "duration_seconds": 0.001752
+    },
+    {
+      "test_id": "test_command_plans.NvmeCapability.test_proven_unsupported_does_not_issue_test_start_or_log_command",
+      "status": "passed",
+      "duration_seconds": 0.118526
+    },
+    {
+      "test_id": "test_command_plans.NvmeCapability.test_structured_capability_missing_enrichment_uses_native_fallback",
+      "status": "passed",
+      "duration_seconds": 0.000434
+    },
+    {
+      "test_id": "test_command_plans.NvmeCapability.test_successful_native_query_records_identity_matched_oacs_evidence",
+      "status": "passed",
+      "duration_seconds": 0.000419
+    },
+    {
+      "test_id": "test_command_plans.NvmeCapability.test_unknown_or_malformed_oacs_is_not_unsupported",
+      "status": "passed",
+      "duration_seconds": 0.000198
+    },
+    {
+      "test_id": "test_one_procedure.AutomaticProcedureAcceptance.test_default_configuration_is_automatic_and_has_no_context_switch",
+      "status": "passed",
+      "duration_seconds": 5.2e-05
+    },
+    {
+      "test_id": "test_one_procedure.AutomaticProcedureAcceptance.test_full_write_requirement_never_promotes_ssd_to_hdd_writes",
+      "status": "passed",
+      "duration_seconds": 0.000244
+    },
+    {
+      "test_id": "test_one_procedure.AutomaticProcedureAcceptance.test_hpe_defaults_to_samples_metadata_and_read_without_full_zero",
+      "status": "passed",
+      "duration_seconds": 0.000416
+    },
+    {
+      "test_id": "test_one_procedure.AutomaticProcedureAcceptance.test_known_job_mismatch_or_specialist_destination_overrides_positive_attestation",
+      "status": "passed",
+      "duration_seconds": 0.000476
+    },
+    {
+      "test_id": "test_one_procedure.AutomaticProcedureAcceptance.test_measured_media_selects_preserved_stage_sequences_without_job_authorization",
+      "status": "passed",
+      "duration_seconds": 0.000683
+    },
+    {
+      "test_id": "test_one_procedure.AutomaticProcedureAcceptance.test_measured_restricted_oem_cannot_be_erased_by_a_dell_label",
+      "status": "passed",
+      "duration_seconds": 0.000206
+    },
+    {
+      "test_id": "test_one_procedure.AutomaticProcedureAcceptance.test_read_restriction_is_derived_and_does_not_require_an_alternative_mode",
+      "status": "passed",
+      "duration_seconds": 0.000124
+    },
+    {
+      "test_id": "test_one_procedure.AutomaticProcedureAcceptance.test_readonly_and_unknown_media_are_explained_restrictions",
+      "status": "passed",
+      "duration_seconds": 0.000187
+    },
+    {
+      "test_id": "test_one_procedure.AutomaticProcedureAcceptance.test_supported_sector_sizes_and_unsupported_formats_are_not_user_choices",
+      "status": "passed",
+      "duration_seconds": 0.000544
+    },
+    {
+      "test_id": "test_one_procedure.JobAndExecutionApprovalAcceptance.test_changing_coverage_requires_a_fresh_job_confirmation_before_start",
+      "status": "passed",
+      "duration_seconds": 0.03273
+    },
+    {
+      "test_id": "test_one_procedure.JobAndExecutionApprovalAcceptance.test_default_and_no_job_answers_stop_without_any_alternative_run",
+      "status": "passed",
+      "duration_seconds": 0.028055
+    },
+    {
+      "test_id": "test_one_procedure.JobAndExecutionApprovalAcceptance.test_job_confirmation_does_not_itself_authorize_destructive_execution",
+      "status": "passed",
+      "duration_seconds": 0.00097
+    },
+    {
+      "test_id": "test_one_procedure.JobAndExecutionApprovalAcceptance.test_job_pending_plan_is_the_actual_ssd_plan_and_plan_only_asks_no_job_approval",
+      "status": "passed",
+      "duration_seconds": 0.025131
+    },
+    {
+      "test_id": "test_one_procedure.JobAndExecutionApprovalAcceptance.test_preflight_requires_job_confirmation_for_every_active_scope",
+      "status": "passed",
+      "duration_seconds": 0.004337
+    },
+    {
+      "test_id": "test_one_procedure.JobAndExecutionApprovalAcceptance.test_yes_and_destructive_permission_without_job_confirmation_cannot_start",
+      "status": "passed",
+      "duration_seconds": 0.011003
+    },
+    {
+      "test_id": "test_one_procedure.PublicSelectionRemovalAcceptance.test_context_filtered_restrictions_are_rejected_not_silently_skipped",
+      "status": "passed",
+      "duration_seconds": 0.000221
+    },
+    {
+      "test_id": "test_one_procedure.PublicSelectionRemovalAcceptance.test_obsolete_selectors_fail_before_any_device_access",
+      "status": "passed",
+      "duration_seconds": 0.007357
+    },
+    {
+      "test_id": "test_one_procedure.PublicSelectionRemovalAcceptance.test_public_help_has_no_profile_context_or_workflow_picker",
+      "status": "passed",
+      "duration_seconds": 0.004568
+    },
+    {
+      "test_id": "test_one_procedure.TargetSystemRecordAcceptance.test_conflicting_manual_destinations_accumulate_without_last_record_override",
+      "status": "passed",
+      "duration_seconds": 0.000486
+    },
+    {
+      "test_id": "test_one_procedure.TargetSystemRecordAcceptance.test_exact_equallogic_record_blocks_positive_job_attestation_in_policy_and_cli",
+      "status": "passed",
+      "duration_seconds": 0.037503
+    },
+    {
+      "test_id": "test_one_procedure.TargetSystemRecordAcceptance.test_explicit_local_record_does_not_substitute_for_job_confirmation",
+      "status": "passed",
+      "duration_seconds": 0.002338
+    },
+    {
+      "test_id": "test_one_procedure.TargetSystemRecordAcceptance.test_local_record_cannot_weaken_an_explicit_specialist_destination",
+      "status": "passed",
+      "duration_seconds": 0.000551
+    },
+    {
+      "test_id": "test_one_procedure.TargetSystemRecordAcceptance.test_unresolved_record_keeps_acceptance_open_without_fuzzy_brand_inference",
+      "status": "passed",
+      "duration_seconds": 0.002222
+    },
+    {
+      "test_id": "test_qualification_083.WorkshopSafetyMatrix.test_diagnostic_routes_never_dispatch_active_commands",
+      "status": "passed",
+      "duration_seconds": 0.141052
+    },
+    {
+      "test_id": "test_qualification_083.WorkshopSafetyMatrix.test_each_omitted_required_stage_remains_an_acceptance_gap",
+      "status": "passed",
+      "duration_seconds": 5.224991
+    },
+    {
+      "test_id": "test_qualification_083.WorkshopSafetyMatrix.test_material_setting_changes_reject_approved_work_before_mutation",
+      "status": "passed",
+      "duration_seconds": 1.307505
+    },
+    {
+      "test_id": "test_qualification_083.WorkshopSafetyMatrix.test_policy_and_expectation_changes_invalidate_existing_review",
+      "status": "passed",
+      "duration_seconds": 0.792493
+    },
+    {
+      "test_id": "test_qualification_083.WorkshopSafetyMatrix.test_restricted_families_cannot_select_forbidden_effects",
+      "status": "passed",
+      "duration_seconds": 0.084986
+    },
+    {
+      "test_id": "test_qualification_083.WorkshopSafetyMatrix.test_single_tool_loss_cannot_erase_original_requirements",
+      "status": "passed",
+      "duration_seconds": 5.637465
+    },
+    {
+      "test_id": "test_qualification_083.WorkshopSafetyMatrix.test_unreliable_completion_cannot_credit_full_coverage",
+      "status": "passed",
+      "duration_seconds": 2.754377
+    },
+    {
+      "test_id": "test_runtime_083.CommandCaptureTests.test_complete_fio_snapshots_can_outgrow_raw_capture_without_losing_final",
+      "status": "passed",
+      "duration_seconds": 0.008011
+    },
+    {
+      "test_id": "test_runtime_083.CommandCaptureTests.test_each_stream_is_bounded_and_truncation_remains_visible",
+      "status": "passed",
+      "duration_seconds": 0.000148
+    },
+    {
+      "test_id": "test_runtime_083.CommandCaptureTests.test_incomplete_terminal_fio_frame_never_promotes_prior_snapshot",
+      "status": "passed",
+      "duration_seconds": 0.000285
+    },
+    {
+      "test_id": "test_runtime_083.CommandCaptureTests.test_invalid_limit_or_reused_stream_is_rejected",
+      "status": "passed",
+      "duration_seconds": 8.3e-05
+    },
+    {
+      "test_id": "test_runtime_083.CommandCaptureTests.test_split_utf8_and_incomplete_final_sequence_are_preserved",
+      "status": "passed",
+      "duration_seconds": 6e-05
+    },
+    {
+      "test_id": "test_runtime_083.CommandCaptureTests.test_stderr_overflow_cannot_be_hidden_by_complete_fio_snapshot",
+      "status": "passed",
+      "duration_seconds": 5.7e-05
+    },
+    {
+      "test_id": "test_runtime_083.CommandProvenanceTests.test_actual_native_result_records_exact_argv_path_and_utc",
+      "status": "passed",
+      "duration_seconds": 0.003848
+    },
+    {
+      "test_id": "test_runtime_083.CommandProvenanceTests.test_code_owned_short_flag_and_nvme_version_forms_record_stderr_banner",
+      "status": "passed",
+      "duration_seconds": 0.000901
+    },
+    {
+      "test_id": "test_runtime_083.CommandProvenanceTests.test_incomplete_or_failed_version_never_populates_cache",
+      "status": "passed",
+      "duration_seconds": 0.001121
+    },
+    {
+      "test_id": "test_runtime_083.CommandProvenanceTests.test_new_earlier_search_path_tool_cannot_inherit_prior_version",
+      "status": "passed",
+      "duration_seconds": 0.000492
+    },
+    {
+      "test_id": "test_runtime_083.CommandProvenanceTests.test_provenance_does_not_add_native_command_launches",
+      "status": "passed",
+      "duration_seconds": 0.106609
+    },
+    {
+      "test_id": "test_runtime_083.CommandProvenanceTests.test_replaced_binary_does_not_inherit_old_version",
+      "status": "passed",
+      "duration_seconds": 0.000921
+    },
+    {
+      "test_id": "test_runtime_083.CommandProvenanceTests.test_synthetic_provenance_never_stats_or_resolves_native_tool",
+      "status": "passed",
+      "duration_seconds": 0.001598
+    },
+    {
+      "test_id": "test_runtime_083.CommandProvenanceTests.test_version_bound_binary_replacement_is_rejected_before_spawn",
+      "status": "passed",
+      "duration_seconds": 0.003096
+    },
+    {
+      "test_id": "test_runtime_083.CommandProvenanceTests.test_version_like_argument_to_a_real_operation_is_not_version_evidence",
+      "status": "passed",
+      "duration_seconds": 0.000354
+    },
+    {
+      "test_id": "test_runtime_083.CommandProvenanceTests.test_version_observation_is_not_retroactively_attached",
+      "status": "passed",
+      "duration_seconds": 0.000727
+    },
+    {
+      "test_id": "test_runtime_083.EvidenceLedgerTests.test_another_invocation_cannot_close_this_invocations_finding",
+      "status": "passed",
+      "duration_seconds": 9.9e-05
+    },
+    {
+      "test_id": "test_runtime_083.EvidenceLedgerTests.test_assessment_is_an_immutable_boundary_snapshot",
+      "status": "passed",
+      "duration_seconds": 6.5e-05
+    },
+    {
+      "test_id": "test_runtime_083.EvidenceLedgerTests.test_closure_of_one_notice_does_not_close_another_or_missing_requirement",
+      "status": "passed",
+      "duration_seconds": 0.000109
+    },
+    {
+      "test_id": "test_runtime_083.EvidenceLedgerTests.test_coverage_types_remain_separate_and_overlap_is_not_double_counted",
+      "status": "passed",
+      "duration_seconds": 8.7e-05
+    },
+    {
+      "test_id": "test_runtime_083.EvidenceLedgerTests.test_deallocation_retains_its_range_without_granting_test_or_persistence_credit",
+      "status": "passed",
+      "duration_seconds": 4.4e-05
+    },
+    {
+      "test_id": "test_runtime_083.EvidenceLedgerTests.test_disposition_precedence_for_all_safety_flag_combinations",
+      "status": "passed",
+      "duration_seconds": 0.000298
+    },
+    {
+      "test_id": "test_runtime_083.EvidenceLedgerTests.test_float_boolean_and_zero_capacity_cannot_prove_full_coverage",
+      "status": "passed",
+      "duration_seconds": 7.1e-05
+    },
+    {
+      "test_id": "test_runtime_083.EvidenceLedgerTests.test_limited_step_and_missing_persistence_preserve_original_requirements",
+      "status": "passed",
+      "duration_seconds": 2.7e-05
+    },
+    {
+      "test_id": "test_runtime_083.EvidenceLedgerTests.test_retained_finding_and_closure_do_not_alias_caller_evidence",
+      "status": "passed",
+      "duration_seconds": 9.8e-05
+    },
+    {
+      "test_id": "test_runtime_083.EvidenceLedgerTests.test_unknown_coverage_type_is_rejected_without_mutating_ledger",
+      "status": "passed",
+      "duration_seconds": 2.8e-05
+    },
+    {
+      "test_id": "test_runtime_083.NativeObservationReconciliationTests.test_documented_ata_prefix_reconciliation_needs_independent_agreement",
+      "status": "passed",
+      "duration_seconds": 0.000778
+    },
+    {
+      "test_id": "test_runtime_083.NativeObservationReconciliationTests.test_geometry_conflict_does_not_replace_observed_kernel_bounds",
+      "status": "passed",
+      "duration_seconds": 0.00151
+    },
+    {
+      "test_id": "test_runtime_083.NativeObservationReconciliationTests.test_identity_conflict_and_native_spelling_are_both_retained",
+      "status": "passed",
+      "duration_seconds": 4.8e-05
+    },
+    {
+      "test_id": "test_runtime_083.NativeObservationReconciliationTests.test_noninteger_geometry_is_unknown_not_coerced",
+      "status": "passed",
+      "duration_seconds": 0.000102
+    },
+    {
+      "test_id": "test_diagnostics_05.FioEvidenceDisplayTests.test_error_and_short_io_remain_visible",
+      "status": "passed",
+      "duration_seconds": 4.9e-05
+    },
+    {
+      "test_id": "test_diagnostics_05.FioEvidenceDisplayTests.test_invalid_optional_fields_are_not_coerced_to_zero",
+      "status": "passed",
+      "duration_seconds": 0.000119
+    },
+    {
+      "test_id": "test_diagnostics_05.FioEvidenceDisplayTests.test_job_name_is_terminal_safe",
+      "status": "passed",
+      "duration_seconds": 2.8e-05
+    },
+    {
+      "test_id": "test_diagnostics_05.FioEvidenceDisplayTests.test_units_and_exact_counts_not_rounded_into_pass",
+      "status": "passed",
+      "duration_seconds": 2.6e-05
+    },
+    {
+      "test_id": "test_diagnostics_05.FioEvidenceDisplayTests.test_unrecognized_jobs_explicitly_unavailable",
+      "status": "passed",
+      "duration_seconds": 5e-05
+    },
+    {
+      "test_id": "test_diagnostics_05.ReadonlyDiagnosticFallbackTests.test_documented_read_only_command_mappings",
+      "status": "passed",
+      "duration_seconds": 0.000945
+    },
+    {
+      "test_id": "test_diagnostics_05.ReadonlyDiagnosticFallbackTests.test_known_deprecated_display_flag_also_has_bounded_alternative",
+      "status": "passed",
+      "duration_seconds": 0.000203
+    },
+    {
+      "test_id": "test_diagnostics_05.ReadonlyDiagnosticFallbackTests.test_mandatory_machine_query_and_all_mutations_excluded",
+      "status": "passed",
+      "duration_seconds": 0.000317
+    },
+    {
+      "test_id": "test_diagnostics_05.ReadonlyDiagnosticFallbackTests.test_namespace_and_log_count_preserved",
+      "status": "passed",
+      "duration_seconds": 8.8e-05
+    },
+    {
+      "test_id": "test_diagnostics_05.ReadonlyDiagnosticFallbackTests.test_no_guess_from_generic_failure_or_help_or_success",
+      "status": "passed",
+      "duration_seconds": 0.00021
+    },
+    {
+      "test_id": "test_diagnostics_05.ReadonlyDiagnosticFallbackTests.test_real_device_errors_never_trigger_compatibility_retry",
+      "status": "passed",
+      "duration_seconds": 0.000377
+    },
+    {
+      "test_id": "test_diagnostics_05.ReadonlyDiagnosticFallbackTests.test_signals_timeouts_truncation_and_negative_status_never_retry",
+      "status": "passed",
+      "duration_seconds": 4.3e-05
+    },
+    {
+      "test_id": "test_diagnostics_05.ReadonlyDiagnosticFallbackTests.test_specific_rejected_display_flag_only_is_removed",
+      "status": "passed",
+      "duration_seconds": 0.000149
+    },
+    {
+      "test_id": "test_diagnostics_05.SmartNativeEvidenceTests.test_missing_native_body_does_not_invent_health_or_empty_success",
+      "status": "passed",
+      "duration_seconds": 9.3e-05
+    },
+    {
+      "test_id": "test_diagnostics_05.SmartNativeEvidenceTests.test_native_body_never_controls_terminal_or_hides_failed_fields",
+      "status": "passed",
+      "duration_seconds": 3.4e-05
+    },
+    {
+      "test_id": "test_diagnostics_05.SmartNativeEvidenceTests.test_native_body_reused_exactly_including_blank_lines",
+      "status": "passed",
+      "duration_seconds": 5.2e-05
+    },
+    {
+      "test_id": "test_execution_06.FioEvidenceTests.test_exact_modes_establish_different_read_and_write_coverage",
+      "status": "passed",
+      "duration_seconds": 3.3e-05
+    },
+    {
+      "test_id": "test_execution_06.FioEvidenceTests.test_invalid_ranges_and_modes_cannot_establish_zero_or_coerced_coverage",
+      "status": "passed",
+      "duration_seconds": 7.5e-05
+    },
+    {
+      "test_id": "test_execution_06.FioEvidenceTests.test_malformed_evidence_roots_and_job_shapes_are_rejected",
+      "status": "passed",
+      "duration_seconds": 7.2e-05
+    },
+    {
+      "test_id": "test_execution_06.FioEvidenceTests.test_neither_boolean_float_string_nor_missing_is_an_exact_counter",
+      "status": "passed",
+      "duration_seconds": 0.000722
+    },
+    {
+      "test_id": "test_execution_06.FioEvidenceTests.test_read_only_success_must_report_no_writes",
+      "status": "passed",
+      "duration_seconds": 3.7e-05
+    },
+    {
+      "test_id": "test_execution_06.FreshBindingTests.test_all_five_actual_field_identities_bind_after_schema_normalization",
+      "status": "passed",
+      "duration_seconds": 0.01287
+    },
+    {
+      "test_id": "test_execution_06.FreshBindingTests.test_cached_core_history_loss_after_a_clean_gate_blocks_final_conclusion",
+      "status": "passed",
+      "duration_seconds": 0.038935
+    },
+    {
+      "test_id": "test_execution_06.FreshBindingTests.test_capacity_sector_firmware_and_model_cannot_change_after_approval",
+      "status": "passed",
+      "duration_seconds": 0.010095
+    },
+    {
+      "test_id": "test_execution_06.FreshBindingTests.test_explained_evidence_holds_cannot_be_lost_between_probe_and_execution",
+      "status": "passed",
+      "duration_seconds": 0.006086
+    },
+    {
+      "test_id": "test_execution_06.FreshBindingTests.test_final_current_health_failure_remains_a_failure_not_a_parser_hold",
+      "status": "passed",
+      "duration_seconds": 0.001617
+    },
+    {
+      "test_id": "test_execution_06.FreshBindingTests.test_final_query_is_independently_bound_after_topology_refresh",
+      "status": "passed",
+      "duration_seconds": 0.000661
+    },
+    {
+      "test_id": "test_execution_06.FreshBindingTests.test_known_scsi_pi_must_not_disappear_or_change_mid_run",
+      "status": "passed",
+      "duration_seconds": 0.00252
+    },
+    {
+      "test_id": "test_execution_06.FreshBindingTests.test_missing_all_identifiers_and_changed_serial_are_both_rejected",
+      "status": "passed",
+      "duration_seconds": 0.008364
+    },
+    {
+      "test_id": "test_execution_06.FreshBindingTests.test_missing_or_malformed_or_changed_protocol_is_rejected",
+      "status": "passed",
+      "duration_seconds": 0.008583
+    },
+    {
+      "test_id": "test_execution_06.FreshBindingTests.test_native_scsi_alias_change_is_caught_after_response_normalization",
+      "status": "passed",
+      "duration_seconds": 0.004043
+    },
+    {
+      "test_id": "test_execution_06.InvestigationAttributionTests.test_bound_current_health_failure_is_reportable_without_erasing_first_fault",
+      "status": "passed",
+      "duration_seconds": 0.010369
+    },
+    {
+      "test_id": "test_execution_06.InvestigationAttributionTests.test_matching_kernel_identity_cannot_bind_foreign_or_missing_smart_identity",
+      "status": "passed",
+      "duration_seconds": 0.014005
+    },
+    {
+      "test_id": "test_execution_06.InvestigationAttributionTests.test_unresolved_smart_evidence_does_not_become_final_healthy_evidence",
+      "status": "passed",
+      "duration_seconds": 0.020958
+    },
+    {
+      "test_id": "test_execution_06.KernelAttributionTests.test_exact_whole_disk_partition_and_scsi_address_are_target_events",
+      "status": "passed",
+      "duration_seconds": 0.000289
+    },
+    {
+      "test_id": "test_execution_06.KernelAttributionTests.test_nvme_namespace_partitions_and_controller_are_distinct",
+      "status": "passed",
+      "duration_seconds": 0.000681
+    },
+    {
+      "test_id": "test_execution_06.KernelAttributionTests.test_sdz_never_matches_sdza_and_host1_never_matches_host10",
+      "status": "passed",
+      "duration_seconds": 0.000313
+    },
+    {
+      "test_id": "test_execution_06.KernelAttributionTests.test_shared_controller_stays_explicitly_distinct_from_target",
+      "status": "passed",
+      "duration_seconds": 0.000177
+    },
+    {
+      "test_id": "test_execution_06.KernelAttributionTests.test_unattributed_diagnostic_is_not_silently_assigned_or_dropped",
+      "status": "passed",
+      "duration_seconds": 0.000163
+    },
+    {
+      "test_id": "test_execution_06.SelectedCommandExecutionTests.test_a_failed_writer_is_never_retried_with_the_other_alias",
+      "status": "passed",
+      "duration_seconds": 0.003671
+    },
+    {
+      "test_id": "test_execution_06.SelectedCommandExecutionTests.test_ext4_alternative_has_identical_no_discard_options",
+      "status": "passed",
+      "duration_seconds": 0.000446
+    },
+    {
+      "test_id": "test_execution_06.SelectedCommandExecutionTests.test_failed_partition_refresh_does_not_try_second_refresh_program",
+      "status": "passed",
+      "duration_seconds": 0.00117
+    },
+    {
+      "test_id": "test_execution_06.SelectedCommandExecutionTests.test_filesystem_preview_and_execution_use_the_same_selected_writer",
+      "status": "passed",
+      "duration_seconds": 0.001421
+    },
+    {
+      "test_id": "test_execution_06.SelectedCommandExecutionTests.test_read_fallback_matches_exact_plan_for_512_and_4096_remainders",
+      "status": "passed",
+      "duration_seconds": 0.00622
+    },
+    {
+      "test_id": "test_execution_06.SelectedCommandExecutionTests.test_refresh_runs_selected_kernel_reread_then_settle_then_discovery",
+      "status": "passed",
+      "duration_seconds": 0.00154
+    },
+    {
+      "test_id": "test_execution_06.SelectedCommandExecutionTests.test_truncated_or_short_second_fio_result_cannot_claim_a_full_read",
+      "status": "passed",
+      "duration_seconds": 0.006535
+    },
+    {
+      "test_id": "test_execution_06.SelectedToolTests.test_every_fio_read_plan_previews_version_check",
+      "status": "passed",
+      "duration_seconds": 0.001874
+    },
+    {
+      "test_id": "test_execution_06.SelectedToolTests.test_kernel_fallback_is_read_only_and_preserves_interval",
+      "status": "passed",
+      "duration_seconds": 0.000288
+    },
+    {
+      "test_id": "test_execution_06.SelectedToolTests.test_missing_both_read_engines_cannot_start_a_workload",
+      "status": "passed",
+      "duration_seconds": 0.001065
+    },
+    {
+      "test_id": "test_execution_06.SelectedToolTests.test_missing_dd_keeps_ssd_plan_but_hdd_loses_zero_write",
+      "status": "passed",
+      "duration_seconds": 0.001132
+    },
+    {
+      "test_id": "test_execution_06.SelectedToolTests.test_missing_non_equivalent_write_tools_only_narrows_scope",
+      "status": "passed",
+      "duration_seconds": 0.001989
+    },
+    {
+      "test_id": "test_execution_06.SelectedToolTests.test_mkfs_and_partition_refresh_alternatives_preserve_allowed_scope",
+      "status": "passed",
+      "duration_seconds": 0.00192
+    },
+    {
+      "test_id": "test_execution_06.SelectedToolTests.test_preferred_tools_stay_preferred_when_both_are_present",
+      "status": "passed",
+      "duration_seconds": 0.000523
+    },
+    {
+      "test_id": "test_execution_06.SelectedToolTests.test_read_alternative_never_reinstates_prohibited_brand_or_sector_work",
+      "status": "passed",
+      "duration_seconds": 0.001678
+    },
+    {
+      "test_id": "test_execution_06.SelectedToolTests.test_safety_tool_missing_never_substitutes_io_for_safety_evidence",
+      "status": "passed",
+      "duration_seconds": 0.02727
+    },
+    {
+      "test_id": "test_execution_06.WholeRangeQualificationTests.test_complete_hdd_run_reports_full_stage_bytes_separately_from_samples",
+      "status": "passed",
+      "duration_seconds": 0.024211
+    },
+    {
+      "test_id": "test_execution_06.WholeRangeQualificationTests.test_failed_selected_full_comparison_does_not_claim_whole_range_success",
+      "status": "passed",
+      "duration_seconds": 0.026207
+    },
+    {
+      "test_id": "test_execution_06.WholeRangeQualificationTests.test_missing_full_write_stage_cannot_be_replaced_by_sample_totals",
+      "status": "passed",
+      "duration_seconds": 0.021546
+    },
+    {
+      "test_id": "test_execution_06.WholeRangeQualificationTests.test_samples_do_not_count_as_full_zero_write_or_comparison",
+      "status": "passed",
+      "duration_seconds": 0.003262
+    },
+    {
+      "test_id": "test_interrupt_085.CompletedBoundaryTests.test_confirmed_boundary_quit_does_not_revalidate_or_start_next_work",
+      "status": "passed",
+      "duration_seconds": 0.000826
+    },
+    {
+      "test_id": "test_interrupt_085.CompletedBoundaryTests.test_ctrl_c_and_declined_quit_return_to_enter_pause_then_revalidate",
+      "status": "passed",
+      "duration_seconds": 0.001201
+    },
+    {
+      "test_id": "test_interrupt_085.CompletedBoundaryTests.test_resume_at_completed_boundary_still_rejects_changed_identity",
+      "status": "passed",
+      "duration_seconds": 0.000864
+    },
+    {
+      "test_id": "test_interrupt_085.ConfirmedQuitPropagationTests.test_confirmed_quit_blocks_new_native_and_simulated_commands",
+      "status": "passed",
+      "duration_seconds": 0.000758
+    },
+    {
+      "test_id": "test_interrupt_085.ConfirmedQuitPropagationTests.test_confirmed_quit_still_allows_required_local_finalization",
+      "status": "passed",
+      "duration_seconds": 0.000225
+    },
+    {
+      "test_id": "test_interrupt_085.ConfirmedQuitPropagationTests.test_discovery_does_not_continue_after_confirmed_native_quit",
+      "status": "passed",
+      "duration_seconds": 0.009255
+    },
+    {
+      "test_id": "test_interrupt_085.ConfirmedQuitPropagationTests.test_discovery_surfaces_quit_even_when_backend_returns_or_relabels_it",
+      "status": "passed",
+      "duration_seconds": 0.001684
+    },
+    {
+      "test_id": "test_interrupt_085.ConfirmedQuitPropagationTests.test_local_supervisor_termination_latches_the_stop_after_reaping",
+      "status": "passed",
+      "duration_seconds": 0.116257
+    },
+    {
+      "test_id": "test_interrupt_085.ConfirmedQuitPropagationTests.test_main_does_not_offer_retry_after_a_swallowed_native_quit",
+      "status": "passed",
+      "duration_seconds": 0.007527
+    },
+    {
+      "test_id": "test_interrupt_085.ConfirmedQuitPropagationTests.test_terminal_stop_blocks_new_launches_but_preserves_local_finalization",
+      "status": "passed",
+      "duration_seconds": 0.000976
+    },
+    {
+      "test_id": "test_interrupt_085.ConfirmedQuitPropagationTests.test_termination_skips_optional_investigation_without_changing_ordinary_cancellation",
+      "status": "passed",
+      "duration_seconds": 0.016807
+    },
+    {
+      "test_id": "test_interrupt_085.CoolingAndRetryDecisionTests.test_confirmed_cooling_quit_preserves_temperature_fault_without_polling",
+      "status": "passed",
+      "duration_seconds": 0.002076
+    },
+    {
+      "test_id": "test_interrupt_085.CoolingAndRetryDecisionTests.test_repeated_enter_at_cooling_does_not_quit_or_start_a_poll",
+      "status": "passed",
+      "duration_seconds": 0.003569
+    },
+    {
+      "test_id": "test_interrupt_085.CoolingAndRetryDecisionTests.test_repeated_enter_at_retry_returns_until_quit_is_explicit",
+      "status": "passed",
+      "duration_seconds": 0.004335
+    },
+    {
+      "test_id": "test_interrupt_085.IdleWaitSignalTests.test_deferred_sigint_reaches_controls_within_a_quarter_second_wait",
+      "status": "passed",
+      "duration_seconds": 0.007047
+    },
+    {
+      "test_id": "test_interrupt_085.IdleWaitSignalTests.test_termination_in_each_idle_wait_never_opens_resumable_controls",
+      "status": "passed",
+      "duration_seconds": 0.013905
+    },
+    {
+      "test_id": "test_interrupt_085.LiveInterruptControlsTests.test_boundary_worker_finishes_and_output_drains_during_quit_confirmation",
+      "status": "passed",
+      "duration_seconds": 1.104302
+    },
+    {
+      "test_id": "test_interrupt_085.LiveInterruptControlsTests.test_firmware_wait_keeps_no_default_and_does_not_claim_hardware_pause",
+      "status": "passed",
+      "duration_seconds": 0.424518
+    },
+    {
+      "test_id": "test_interrupt_085.LiveInterruptControlsTests.test_native_termination_reaps_preserves_result_and_blocks_later_commands",
+      "status": "passed",
+      "duration_seconds": 0.472654
+    },
+    {
+      "test_id": "test_interrupt_085.LiveInterruptControlsTests.test_new_interrupt_during_resume_check_keeps_worker_paused",
+      "status": "passed",
+      "duration_seconds": 1.493924
+    },
+    {
+      "test_id": "test_interrupt_085.LiveInterruptControlsTests.test_quit_requires_yes_then_reaps_before_returning",
+      "status": "passed",
+      "duration_seconds": 0.517672
+    },
+    {
+      "test_id": "test_interrupt_085.LiveInterruptControlsTests.test_repeated_enter_and_ctrl_c_hold_same_worker_and_ownership",
+      "status": "passed",
+      "duration_seconds": 1.468027
+    },
+    {
+      "test_id": "test_interrupt_085.PendingDecisionTests.test_ctrl_c_cannot_accept_a_yes_default_on_return",
+      "status": "passed",
+      "duration_seconds": 0.000929
+    },
+    {
+      "test_id": "test_interrupt_085.PendingDecisionTests.test_eof_and_termination_do_not_wait_for_an_unanswerable_confirmation",
+      "status": "passed",
+      "duration_seconds": 0.00053
+    },
+    {
+      "test_id": "test_interrupt_085.PendingDecisionTests.test_interrupt_during_prompt_recording_does_not_apply_the_answer",
+      "status": "passed",
+      "duration_seconds": 0.0007
+    },
+    {
+      "test_id": "test_interrupt_085.PendingDecisionTests.test_no_returns_only_after_explicit_yes_to_quit",
+      "status": "passed",
+      "duration_seconds": 0.000565
+    },
+    {
+      "test_id": "test_interrupt_085.PendingDecisionTests.test_queued_interrupt_is_consumed_before_the_pending_question",
+      "status": "passed",
+      "duration_seconds": 0.000409
+    },
+    {
+      "test_id": "test_interrupt_085.PendingDecisionTests.test_quit_aliases_still_require_explicit_yes",
+      "status": "passed",
+      "duration_seconds": 0.00185
+    },
+    {
+      "test_id": "test_interrupt_085.PendingDecisionTests.test_real_sigint_during_input_uses_controls_and_restores_prior_handler",
+      "status": "passed",
+      "duration_seconds": 0.000472
+    },
+    {
+      "test_id": "test_interrupt_085.PendingDecisionTests.test_repeated_ctrl_c_keeps_quit_controls_open",
+      "status": "passed",
+      "duration_seconds": 0.000792
+    },
+    {
+      "test_id": "test_interrupt_085.PendingDecisionTests.test_repeated_enter_neither_approves_nor_quits",
+      "status": "passed",
+      "duration_seconds": 0.000674
+    },
+    {
+      "test_id": "test_review_08.Review08Tests.test_bold_command_role_and_raw_native_preservation",
+      "status": "passed",
+      "duration_seconds": 0.000157
+    },
+    {
+      "test_id": "test_review_08.Review08Tests.test_changed_material_settings_reject_an_existing_exception_preview",
+      "status": "passed",
+      "duration_seconds": 0.008594
+    },
+    {
+      "test_id": "test_review_08.Review08Tests.test_exception_argument_requires_every_explicit_confirmation",
+      "status": "passed",
+      "duration_seconds": 0.000295
+    },
+    {
+      "test_id": "test_review_08.Review08Tests.test_exception_menu_is_read_only_and_does_not_add_an_approval_question",
+      "status": "passed",
+      "duration_seconds": 0.006849
+    },
+    {
+      "test_id": "test_review_08.Review08Tests.test_exception_preview_describes_actual_additions_without_mutating_original_plan",
+      "status": "passed",
+      "duration_seconds": 0.006218
+    },
+    {
+      "test_id": "test_review_08.Review08Tests.test_investigation_never_accepts_replaced_identity",
+      "status": "passed",
+      "duration_seconds": 0.000784
+    },
+    {
+      "test_id": "test_review_08.Review08Tests.test_no_eligible_exception_does_not_ask_for_a_force_switch",
+      "status": "passed",
+      "duration_seconds": 0.000552
+    },
+    {
+      "test_id": "test_review_08.Review08Tests.test_required_missing_read_plan_is_not_labelled_information_only",
+      "status": "passed",
+      "duration_seconds": 0.001913
+    },
+    {
+      "test_id": "test_review_08.Review08Tests.test_restricted_interactive_target_reaches_review_not_old_early_exit",
+      "status": "passed",
+      "duration_seconds": 0.009498
+    },
+    {
+      "test_id": "test_review_08.Review08Tests.test_safe_reinvestigation_invalidates_approval",
+      "status": "passed",
+      "duration_seconds": 0.00155
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_access_checksum_transport_and_malformed_query_evidence_are_ineligible",
+      "status": "passed",
+      "duration_seconds": 0.00532
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_alternate_access_media_identity_and_evidence_faults_cannot_be_hidden",
+      "status": "passed",
+      "duration_seconds": 0.083656
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_attempts_rebind_native_fields_missing_from_initial_linux_identity",
+      "status": "passed",
+      "duration_seconds": 0.016117
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_autodetected_sat_route_remains_equivalent_when_selected_explicitly",
+      "status": "passed",
+      "duration_seconds": 0.251391
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_benign_fallback_temperature_uptime_and_endurance_changes_preserve_scope",
+      "status": "passed",
+      "duration_seconds": 0.167738
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_changed_alternate_cause_invalidates_existing_scope",
+      "status": "passed",
+      "duration_seconds": 0.081849
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_complementary_missing_health_and_stable_fallback_history_still_continue",
+      "status": "passed",
+      "duration_seconds": 0.208277
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_discovery_adverse_fallback_cannot_be_overwritten_by_clean_retry",
+      "status": "passed",
+      "duration_seconds": 0.060979
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_double_confirmed_host_work_completes_without_erasing_qualification_gap",
+      "status": "passed",
+      "duration_seconds": 0.270339
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_duplicate_adverse_or_contradictory_health_is_never_waivable",
+      "status": "passed",
+      "duration_seconds": 0.009901
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_expanded_trace_preserves_unsafe_faults_after_a_clean_core_snapshot",
+      "status": "passed",
+      "duration_seconds": 0.031952
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_fallback_health_growth_stops_before_full_write_and_retains_observation",
+      "status": "passed",
+      "duration_seconds": 0.24852
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_fallback_health_is_checked_during_cooling_before_work_resumes",
+      "status": "passed",
+      "duration_seconds": 0.018123
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_fallback_only_counter_loss_or_reset_cannot_use_primary_missing_field",
+      "status": "passed",
+      "duration_seconds": 0.25358
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_first_discovery_recovers_current_activity_independently_of_missing_health",
+      "status": "passed",
+      "duration_seconds": 0.015631
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_hpe_exception_keeps_missing_health_selftest_detach_and_discard_checks",
+      "status": "passed",
+      "duration_seconds": 0.088064
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_identity_or_geometry_contradiction_never_gets_activity_or_override",
+      "status": "passed",
+      "duration_seconds": 0.00576
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_initial_conflicting_health_snapshots_are_not_waivable",
+      "status": "passed",
+      "duration_seconds": 0.019633
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_investigation_cannot_rebase_attested_primary_or_fallback_health",
+      "status": "passed",
+      "duration_seconds": 0.144117
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_investigation_keeps_attested_scope_for_benign_health_movement",
+      "status": "passed",
+      "duration_seconds": 0.188628
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_material_target_plan_and_cause_changes_invalidate_attestation",
+      "status": "passed",
+      "duration_seconds": 0.005206
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_missing_smart_program_cannot_infer_native_protocol_from_transport",
+      "status": "passed",
+      "duration_seconds": 0.000624
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_new_diagnostic_cause_stops_further_work_after_start",
+      "status": "passed",
+      "duration_seconds": 0.04189
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_new_pending_media_fault_stops_existing_scope_before_payload_write",
+      "status": "passed",
+      "duration_seconds": 0.047701
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_no_generic_yes_or_wrong_second_confirmation_grants_scope",
+      "status": "passed",
+      "duration_seconds": 0.003279
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_ordinary_temperature_movement_does_not_change_scoped_cause",
+      "status": "passed",
+      "duration_seconds": 0.082073
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_restored_healthy_observation_requires_review_without_rewriting_baseline",
+      "status": "passed",
+      "duration_seconds": 0.035155
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_same_contract_reaches_ssd_read_and_samples_without_internal_test_credit",
+      "status": "passed",
+      "duration_seconds": 0.106693
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_unchanged_gap_with_optional_limitation_does_not_crash_or_gain_pass",
+      "status": "passed",
+      "duration_seconds": 0.076183
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_unchanged_missing_health_alone_allows_full_read_without_exception",
+      "status": "passed",
+      "duration_seconds": 0.047779
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_unknown_command_gap_does_not_silently_authorize_read_or_write",
+      "status": "passed",
+      "duration_seconds": 0.052181
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_unknown_or_active_sense_never_becomes_an_override",
+      "status": "passed",
+      "duration_seconds": 0.004936
+    },
+    {
+      "test_id": "test_exceptions_084.DiagnosticException084.test_wrapped_native_diagnostic_does_not_block_the_single_choice_record",
+      "status": "passed",
+      "duration_seconds": 0.363024
+    },
+    {
+      "test_id": "test_capabilities_05.NarrowedPlanTests.test_each_missing_mutation_program_preserves_only_safe_read_plan",
+      "status": "passed",
+      "duration_seconds": 0.00183
+    },
+    {
+      "test_id": "test_capabilities_05.NarrowedPlanTests.test_full_write_requirement_cannot_be_downgraded_to_read",
+      "status": "passed",
+      "duration_seconds": 0.000325
+    },
+    {
+      "test_id": "test_capabilities_05.NarrowedPlanTests.test_hpe_tools_narrow_only_dependent_tests_and_keep_explicit_write_requirement",
+      "status": "passed",
+      "duration_seconds": 0.000291
+    },
+    {
+      "test_id": "test_capabilities_05.NarrowedPlanTests.test_missing_nvme_keeps_host_read_but_both_internal_tests_explicitly_skipped",
+      "status": "passed",
+      "duration_seconds": 0.000295
+    },
+    {
+      "test_id": "test_capabilities_05.NarrowedPlanTests.test_missing_tools_hold_only_operations_without_equivalent_evidence",
+      "status": "passed",
+      "duration_seconds": 0.00071
+    },
+    {
+      "test_id": "test_capabilities_05.NarrowedPlanTests.test_no_snapshot_never_silently_changes_procedure",
+      "status": "passed",
+      "duration_seconds": 7.5e-05
+    },
+    {
+      "test_id": "test_capabilities_05.NarrowedPlanTests.test_oem_sector_identity_and_manual_route_restrictions_cannot_be_promoted",
+      "status": "passed",
+      "duration_seconds": 0.000571
+    },
+    {
+      "test_id": "test_capabilities_05.NarrowedPlanTests.test_requested_discard_is_not_silently_dropped_when_tools_are_missing",
+      "status": "passed",
+      "duration_seconds": 0.000429
+    },
+    {
+      "test_id": "test_capabilities_05.NarrowedPlanTests.test_tool_recovery_does_not_expand_frozen_approved_snapshot",
+      "status": "passed",
+      "duration_seconds": 0.000922
+    },
+    {
+      "test_id": "test_capabilities_05.RequiredToolBoundaryTests.test_absent_nvme_only_skips_internal_test_when_a_snapshot_exists",
+      "status": "passed",
+      "duration_seconds": 0.000351
+    },
+    {
+      "test_id": "test_capabilities_05.RequiredToolBoundaryTests.test_each_mutating_protocol_requires_its_actual_flush_utility",
+      "status": "passed",
+      "duration_seconds": 0.000523
+    },
+    {
+      "test_id": "test_capabilities_05.RequiredToolBoundaryTests.test_explicit_hardware_unsupported_remains_distinct_from_tool_absence",
+      "status": "passed",
+      "duration_seconds": 0.000238
+    },
+    {
+      "test_id": "test_capabilities_05.RequiredToolBoundaryTests.test_inventory_never_requires_workload_programs",
+      "status": "passed",
+      "duration_seconds": 3.8e-05
+    },
+    {
+      "test_id": "test_capabilities_05.RequiredToolBoundaryTests.test_read_without_internal_test_does_not_require_mutation_tools",
+      "status": "passed",
+      "duration_seconds": 0.000386
+    },
+    {
+      "test_id": "test_capabilities_05.RequiredToolBoundaryTests.test_snapshot_is_observation_only_and_covers_optional_diagnostics",
+      "status": "passed",
+      "duration_seconds": 0.000434
+    },
+    {
+      "test_id": "test_capabilities_05.StartAndRuntimeBoundaryTests.test_active_internal_test_is_not_dismissed_because_cli_is_missing",
+      "status": "passed",
+      "duration_seconds": 0.000733
+    },
+    {
+      "test_id": "test_capabilities_05.StartAndRuntimeBoundaryTests.test_disappeared_program_after_approved_snapshot_fails_preflight",
+      "status": "passed",
+      "duration_seconds": 0.003183
+    },
+    {
+      "test_id": "test_capabilities_05.StartAndRuntimeBoundaryTests.test_job_confirmation_still_required_for_tool_degraded_read_plan",
+      "status": "passed",
+      "duration_seconds": 0.000404
+    },
+    {
+      "test_id": "test_capabilities_05.StartAndRuntimeBoundaryTests.test_missing_nvme_cli_records_limitations_and_never_starts_internal_test",
+      "status": "passed",
+      "duration_seconds": 0.00114
+    },
+    {
+      "test_id": "test_capabilities_05.StartAndRuntimeBoundaryTests.test_missing_requested_removal_tool_cannot_start_a_reduced_workload",
+      "status": "passed",
+      "duration_seconds": 0.000535
+    },
+    {
+      "test_id": "test_capabilities_05.StartAndRuntimeBoundaryTests.test_runtime_program_loss_cannot_retry_write_or_switch_to_read",
+      "status": "passed",
+      "duration_seconds": 0.001254
+    },
+    {
+      "test_id": "test_capabilities_05.StartAndRuntimeBoundaryTests.test_unknown_autonomous_test_state_blocks_host_read_even_if_cli_missing",
+      "status": "passed",
+      "duration_seconds": 0.000861
+    },
+    {
+      "test_id": "test_recovery_085.Recovery085.test_atomic_replacement_preserves_primary_log_and_removes_temp_files",
+      "status": "passed",
+      "duration_seconds": 0.007949
+    },
+    {
+      "test_id": "test_recovery_085.Recovery085.test_auto_discovery_is_recent_matching_unfinished_and_explicit_can_be_old",
+      "status": "passed",
+      "duration_seconds": 0.007448
+    },
+    {
+      "test_id": "test_recovery_085.Recovery085.test_auxiliary_write_failure_keeps_previous_snapshot_without_disk_failure",
+      "status": "passed",
+      "duration_seconds": 0.006049
+    },
+    {
+      "test_id": "test_recovery_085.Recovery085.test_bounded_discovery_reports_truncation",
+      "status": "passed",
+      "duration_seconds": 0.00513
+    },
+    {
+      "test_id": "test_recovery_085.Recovery085.test_current_policy_and_additional_requirements_are_preserved",
+      "status": "passed",
+      "duration_seconds": 0.005147
+    },
+    {
+      "test_id": "test_recovery_085.Recovery085.test_discovery_does_not_follow_directory_or_file_links",
+      "status": "passed",
+      "duration_seconds": 0.00485
+    },
+    {
+      "test_id": "test_recovery_085.Recovery085.test_existing_primary_log_and_supervisor_failures_propagate",
+      "status": "passed",
+      "duration_seconds": 0.005221
+    },
+    {
+      "test_id": "test_recovery_085.Recovery085.test_existing_symlink_hardlink_or_unrelated_first_name_is_never_overwritten",
+      "status": "passed",
+      "duration_seconds": 0.005908
+    },
+    {
+      "test_id": "test_recovery_085.Recovery085.test_identity_rejects_drive_geometry_protection_and_security_changes",
+      "status": "passed",
+      "duration_seconds": 0.007506
+    },
+    {
+      "test_id": "test_recovery_085.Recovery085.test_invalid_or_authority_settings_are_rejected_transactionally",
+      "status": "passed",
+      "duration_seconds": 0.005304
+    },
+    {
+      "test_id": "test_recovery_085.Recovery085.test_isolated_log_writer_and_sidecar_worker_keep_independent_descriptors",
+      "status": "passed",
+      "duration_seconds": 0.114053
+    },
+    {
+      "test_id": "test_recovery_085.Recovery085.test_known_085_settings_migrate_without_retry_or_authority_reinterpretation",
+      "status": "passed",
+      "duration_seconds": 0.015681
+    },
+    {
+      "test_id": "test_recovery_085.Recovery085.test_legacy_migration_rejects_missing_or_added_fields",
+      "status": "passed",
+      "duration_seconds": 0.007897
+    },
+    {
+      "test_id": "test_recovery_085.Recovery085.test_native_supervised_sidecar_uses_only_disposable_regular_files",
+      "status": "passed",
+      "duration_seconds": 0.027704
+    },
+    {
+      "test_id": "test_recovery_085.Recovery085.test_no_log_creates_no_sidecar_and_unknown_geometry_disables_only_recovery",
+      "status": "passed",
+      "duration_seconds": 0.007773
+    },
+    {
+      "test_id": "test_recovery_085.Recovery085.test_restore_is_new_configuration_and_cannot_inherit_approval",
+      "status": "passed",
+      "duration_seconds": 0.005856
+    },
+    {
+      "test_id": "test_recovery_085.Recovery085.test_snapshot_records_context_but_no_old_authority_or_coverage",
+      "status": "passed",
+      "duration_seconds": 0.006581
+    },
+    {
+      "test_id": "test_recovery_085.Recovery085.test_strict_json_checksum_bounds_types_and_future_times",
+      "status": "passed",
+      "duration_seconds": 0.00701
+    },
+    {
+      "test_id": "test_recovery_085.Recovery085.test_unreviewed_old_future_and_candidate_versions_are_rejected",
+      "status": "passed",
+      "duration_seconds": 0.006139
+    },
+    {
+      "test_id": "test_recovery_085.Recovery085.test_unsafe_permissions_and_changed_file_are_rejected",
+      "status": "passed",
+      "duration_seconds": 0.005234
+    },
+    {
+      "test_id": "test_recovery_flow_085.RecoveryFlow085.test_auto_recovery_restarts_with_empty_ledger_and_fresh_approval",
+      "status": "passed",
+      "duration_seconds": 0.769349
+    },
+    {
+      "test_id": "test_recovery_flow_085.RecoveryFlow085.test_crash_after_pre_stage_snapshot_does_not_imply_no_changes",
+      "status": "passed",
+      "duration_seconds": 0.214212
+    },
+    {
+      "test_id": "test_recovery_flow_085.RecoveryFlow085.test_declining_explicit_recovery_cannot_reuse_yes_to_skip_start",
+      "status": "passed",
+      "duration_seconds": 0.101404
+    },
+    {
+      "test_id": "test_recovery_flow_085.RecoveryFlow085.test_explicit_recovery_requires_interactive_fresh_review",
+      "status": "passed",
+      "duration_seconds": 0.00801
+    },
+    {
+      "test_id": "test_recovery_flow_085.RecoveryFlow085.test_interrupted_execution_saves_actual_stage_and_no_completion_claim",
+      "status": "passed",
+      "duration_seconds": 0.534001
+    },
+    {
+      "test_id": "test_recovery_flow_085.RecoveryFlow085.test_no_keeps_current_settings_without_quitting_or_importing_work",
+      "status": "passed",
+      "duration_seconds": 0.137927
+    },
+    {
+      "test_id": "test_recovery_flow_085.RecoveryFlow085.test_restore_never_substitutes_for_start_approval",
+      "status": "passed",
+      "duration_seconds": 0.099364
+    }
+  ]
+}

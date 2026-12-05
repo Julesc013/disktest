@@ -1,0 +1,581 @@
+{
+  "audited_base_commit": "510379f6a7bea72c06e3ef858600e8952b6e4f15",
+  "finished_utc": "2026-12-04T14:43:40+00:00",
+  "native_disk_commands_run": false,
+  "observations": {
+    "samples": [
+      {
+        "compile_seconds": 0.26151051099986944,
+        "peak_rss_kib": 80328,
+        "profiled_module_execution_seconds": 0.031826608999836026,
+        "top_cumulative_calls": [
+          {
+            "calls": 94,
+            "cumulative_seconds": 0.031685461000000005,
+            "exclusive_seconds": 0.012452911,
+            "file": "~",
+            "line": 0,
+            "primitive_calls": 1,
+            "symbol": "<built-in method builtins.exec>"
+          },
+          {
+            "calls": 1,
+            "cumulative_seconds": 0.03164725,
+            "exclusive_seconds": 0.000416134,
+            "file": "/workspace/scratch/c636b71a5387/disktest-rc3-performance/disktest.py",
+            "line": 1,
+            "primitive_calls": 1,
+            "symbol": "<module>"
+          },
+          {
+            "calls": 20,
+            "cumulative_seconds": 0.02394154,
+            "exclusive_seconds": 4.6873e-05,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/dataclasses.py",
+            "line": 1264,
+            "primitive_calls": 20,
+            "symbol": "wrap"
+          },
+          {
+            "calls": 20,
+            "cumulative_seconds": 0.023894667,
+            "exclusive_seconds": 0.001298717,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/dataclasses.py",
+            "line": 921,
+            "primitive_calls": 20,
+            "symbol": "_process_class"
+          },
+          {
+            "calls": 20,
+            "cumulative_seconds": 0.01531818,
+            "exclusive_seconds": 1.7058e-05,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/dataclasses.py",
+            "line": 1247,
+            "primitive_calls": 20,
+            "symbol": "dataclass"
+          },
+          {
+            "calls": 90,
+            "cumulative_seconds": 0.013675267000000001,
+            "exclusive_seconds": 0.000700372,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/dataclasses.py",
+            "line": 449,
+            "primitive_calls": 90,
+            "symbol": "_create_fn"
+          },
+          {
+            "calls": 20,
+            "cumulative_seconds": 0.0069303970000000005,
+            "exclusive_seconds": 0.000363979,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/dataclasses.py",
+            "line": 568,
+            "primitive_calls": 20,
+            "symbol": "_init_fn"
+          },
+          {
+            "calls": 9,
+            "cumulative_seconds": 0.004651106,
+            "exclusive_seconds": 5.2728e-05,
+            "file": "<frozen importlib._bootstrap>",
+            "line": 1349,
+            "primitive_calls": 6,
+            "symbol": "_find_and_load"
+          },
+          {
+            "calls": 9,
+            "cumulative_seconds": 0.004422383,
+            "exclusive_seconds": 2.1526e-05,
+            "file": "<frozen importlib._bootstrap>",
+            "line": 1304,
+            "primitive_calls": 6,
+            "symbol": "_find_and_load_unlocked"
+          },
+          {
+            "calls": 9,
+            "cumulative_seconds": 0.004069391,
+            "exclusive_seconds": 3.2844e-05,
+            "file": "<frozen importlib._bootstrap>",
+            "line": 911,
+            "primitive_calls": 6,
+            "symbol": "_load_unlocked"
+          },
+          {
+            "calls": 3,
+            "cumulative_seconds": 0.003777077,
+            "exclusive_seconds": 1.1706000000000001e-05,
+            "file": "<frozen importlib._bootstrap_external>",
+            "line": 993,
+            "primitive_calls": 3,
+            "symbol": "exec_module"
+          },
+          {
+            "calls": 18,
+            "cumulative_seconds": 0.0034325510000000003,
+            "exclusive_seconds": 1.1655000000000001e-05,
+            "file": "<frozen importlib._bootstrap>",
+            "line": 480,
+            "primitive_calls": 12,
+            "symbol": "_call_with_frames_removed"
+          },
+          {
+            "calls": 20,
+            "cumulative_seconds": 0.0028982960000000003,
+            "exclusive_seconds": 3.1136e-05,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/dataclasses.py",
+            "line": 661,
+            "primitive_calls": 20,
+            "symbol": "_cmp_fn"
+          },
+          {
+            "calls": 1,
+            "cumulative_seconds": 0.002842011,
+            "exclusive_seconds": 0.000107121,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socket.py",
+            "line": 1,
+            "primitive_calls": 1,
+            "symbol": "<module>"
+          },
+          {
+            "calls": 53,
+            "cumulative_seconds": 0.002716158,
+            "exclusive_seconds": 0.000902839,
+            "file": "~",
+            "line": 0,
+            "primitive_calls": 53,
+            "symbol": "<built-in method builtins.__build_class__>"
+          },
+          {
+            "calls": 11,
+            "cumulative_seconds": 0.0026635540000000003,
+            "exclusive_seconds": 1.9332e-05,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/inspect.py",
+            "line": 3346,
+            "primitive_calls": 11,
+            "symbol": "signature"
+          },
+          {
+            "calls": 11,
+            "cumulative_seconds": 0.0026442220000000003,
+            "exclusive_seconds": 2.1424e-05,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/inspect.py",
+            "line": 3081,
+            "primitive_calls": 11,
+            "symbol": "from_callable"
+          },
+          {
+            "calls": 33,
+            "cumulative_seconds": 0.002622798,
+            "exclusive_seconds": 0.000265745,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/inspect.py",
+            "line": 2501,
+            "primitive_calls": 11,
+            "symbol": "_signature_from_callable"
+          },
+          {
+            "calls": 20,
+            "cumulative_seconds": 0.0024904370000000003,
+            "exclusive_seconds": 9.057700000000001e-05,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/dataclasses.py",
+            "line": 627,
+            "primitive_calls": 20,
+            "symbol": "_repr_fn"
+          },
+          {
+            "calls": 10,
+            "cumulative_seconds": 0.002352233,
+            "exclusive_seconds": 4.231e-05,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/dataclasses.py",
+            "line": 638,
+            "primitive_calls": 10,
+            "symbol": "_frozen_get_del_attr"
+          }
+        ]
+      },
+      {
+        "compile_seconds": 0.42357858600007603,
+        "peak_rss_kib": 80332,
+        "profiled_module_execution_seconds": 0.03246220599976368,
+        "top_cumulative_calls": [
+          {
+            "calls": 94,
+            "cumulative_seconds": 0.032383941,
+            "exclusive_seconds": 0.012740342,
+            "file": "~",
+            "line": 0,
+            "primitive_calls": 1,
+            "symbol": "<built-in method builtins.exec>"
+          },
+          {
+            "calls": 1,
+            "cumulative_seconds": 0.0323456,
+            "exclusive_seconds": 0.000415603,
+            "file": "/workspace/scratch/c636b71a5387/disktest-rc3-performance/disktest.py",
+            "line": 1,
+            "primitive_calls": 1,
+            "symbol": "<module>"
+          },
+          {
+            "calls": 20,
+            "cumulative_seconds": 0.024036237000000002,
+            "exclusive_seconds": 4.6281e-05,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/dataclasses.py",
+            "line": 1264,
+            "primitive_calls": 20,
+            "symbol": "wrap"
+          },
+          {
+            "calls": 20,
+            "cumulative_seconds": 0.023989956,
+            "exclusive_seconds": 0.0012308010000000001,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/dataclasses.py",
+            "line": 921,
+            "primitive_calls": 20,
+            "symbol": "_process_class"
+          },
+          {
+            "calls": 20,
+            "cumulative_seconds": 0.01559401,
+            "exclusive_seconds": 1.6726000000000002e-05,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/dataclasses.py",
+            "line": 1247,
+            "primitive_calls": 20,
+            "symbol": "dataclass"
+          },
+          {
+            "calls": 90,
+            "cumulative_seconds": 0.014051739,
+            "exclusive_seconds": 0.000788189,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/dataclasses.py",
+            "line": 449,
+            "primitive_calls": 90,
+            "symbol": "_create_fn"
+          },
+          {
+            "calls": 20,
+            "cumulative_seconds": 0.007049934000000001,
+            "exclusive_seconds": 0.000372832,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/dataclasses.py",
+            "line": 568,
+            "primitive_calls": 20,
+            "symbol": "_init_fn"
+          },
+          {
+            "calls": 9,
+            "cumulative_seconds": 0.0054038590000000004,
+            "exclusive_seconds": 0.000273127,
+            "file": "<frozen importlib._bootstrap>",
+            "line": 1349,
+            "primitive_calls": 6,
+            "symbol": "_find_and_load"
+          },
+          {
+            "calls": 9,
+            "cumulative_seconds": 0.004908475000000001,
+            "exclusive_seconds": 2.3078e-05,
+            "file": "<frozen importlib._bootstrap>",
+            "line": 1304,
+            "primitive_calls": 6,
+            "symbol": "_find_and_load_unlocked"
+          },
+          {
+            "calls": 9,
+            "cumulative_seconds": 0.0045168100000000004,
+            "exclusive_seconds": 3.0881000000000005e-05,
+            "file": "<frozen importlib._bootstrap>",
+            "line": 911,
+            "primitive_calls": 6,
+            "symbol": "_load_unlocked"
+          },
+          {
+            "calls": 3,
+            "cumulative_seconds": 0.004183614,
+            "exclusive_seconds": 1.1197000000000001e-05,
+            "file": "<frozen importlib._bootstrap_external>",
+            "line": 993,
+            "primitive_calls": 3,
+            "symbol": "exec_module"
+          },
+          {
+            "calls": 18,
+            "cumulative_seconds": 0.0038180030000000004,
+            "exclusive_seconds": 1.2977000000000001e-05,
+            "file": "<frozen importlib._bootstrap>",
+            "line": 480,
+            "primitive_calls": 12,
+            "symbol": "_call_with_frames_removed"
+          },
+          {
+            "calls": 1,
+            "cumulative_seconds": 0.0031165660000000003,
+            "exclusive_seconds": 0.000125098,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socket.py",
+            "line": 1,
+            "primitive_calls": 1,
+            "symbol": "<module>"
+          },
+          {
+            "calls": 20,
+            "cumulative_seconds": 0.003072422,
+            "exclusive_seconds": 9.0369e-05,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/dataclasses.py",
+            "line": 627,
+            "primitive_calls": 20,
+            "symbol": "_repr_fn"
+          },
+          {
+            "calls": 20,
+            "cumulative_seconds": 0.0025864340000000003,
+            "exclusive_seconds": 3.0289e-05,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/dataclasses.py",
+            "line": 661,
+            "primitive_calls": 20,
+            "symbol": "_cmp_fn"
+          },
+          {
+            "calls": 53,
+            "cumulative_seconds": 0.002540699,
+            "exclusive_seconds": 0.0008344800000000001,
+            "file": "~",
+            "line": 0,
+            "primitive_calls": 53,
+            "symbol": "<built-in method builtins.__build_class__>"
+          },
+          {
+            "calls": 4,
+            "cumulative_seconds": 0.002361485,
+            "exclusive_seconds": 0.000342864,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/enum.py",
+            "line": 918,
+            "primitive_calls": 4,
+            "symbol": "_convert_"
+          },
+          {
+            "calls": 11,
+            "cumulative_seconds": 0.0021226030000000002,
+            "exclusive_seconds": 2.0115e-05,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/inspect.py",
+            "line": 3346,
+            "primitive_calls": 11,
+            "symbol": "signature"
+          },
+          {
+            "calls": 11,
+            "cumulative_seconds": 0.002102488,
+            "exclusive_seconds": 2.0875000000000003e-05,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/inspect.py",
+            "line": 3081,
+            "primitive_calls": 11,
+            "symbol": "from_callable"
+          },
+          {
+            "calls": 33,
+            "cumulative_seconds": 0.002081613,
+            "exclusive_seconds": 0.000258184,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/inspect.py",
+            "line": 2501,
+            "primitive_calls": 11,
+            "symbol": "_signature_from_callable"
+          }
+        ]
+      },
+      {
+        "compile_seconds": 0.19718950999958906,
+        "peak_rss_kib": 80332,
+        "profiled_module_execution_seconds": 0.03508905200033041,
+        "top_cumulative_calls": [
+          {
+            "calls": 94,
+            "cumulative_seconds": 0.035017431,
+            "exclusive_seconds": 0.013131349,
+            "file": "~",
+            "line": 0,
+            "primitive_calls": 1,
+            "symbol": "<built-in method builtins.exec>"
+          },
+          {
+            "calls": 1,
+            "cumulative_seconds": 0.03498052,
+            "exclusive_seconds": 0.00048873,
+            "file": "/workspace/scratch/c636b71a5387/disktest-rc3-performance/disktest.py",
+            "line": 1,
+            "primitive_calls": 1,
+            "symbol": "<module>"
+          },
+          {
+            "calls": 20,
+            "cumulative_seconds": 0.025972283000000002,
+            "exclusive_seconds": 6.777500000000001e-05,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/dataclasses.py",
+            "line": 1264,
+            "primitive_calls": 20,
+            "symbol": "wrap"
+          },
+          {
+            "calls": 20,
+            "cumulative_seconds": 0.025904508000000003,
+            "exclusive_seconds": 0.001436378,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/dataclasses.py",
+            "line": 921,
+            "primitive_calls": 20,
+            "symbol": "_process_class"
+          },
+          {
+            "calls": 20,
+            "cumulative_seconds": 0.01626473,
+            "exclusive_seconds": 1.7144e-05,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/dataclasses.py",
+            "line": 1247,
+            "primitive_calls": 20,
+            "symbol": "dataclass"
+          },
+          {
+            "calls": 90,
+            "cumulative_seconds": 0.014478035,
+            "exclusive_seconds": 0.000831379,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/dataclasses.py",
+            "line": 449,
+            "primitive_calls": 90,
+            "symbol": "_create_fn"
+          },
+          {
+            "calls": 20,
+            "cumulative_seconds": 0.007414222000000001,
+            "exclusive_seconds": 0.00047001300000000003,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/dataclasses.py",
+            "line": 568,
+            "primitive_calls": 20,
+            "symbol": "_init_fn"
+          },
+          {
+            "calls": 9,
+            "cumulative_seconds": 0.005049372,
+            "exclusive_seconds": 5.1977e-05,
+            "file": "<frozen importlib._bootstrap>",
+            "line": 1349,
+            "primitive_calls": 6,
+            "symbol": "_find_and_load"
+          },
+          {
+            "calls": 9,
+            "cumulative_seconds": 0.004729818,
+            "exclusive_seconds": 2.1892e-05,
+            "file": "<frozen importlib._bootstrap>",
+            "line": 1304,
+            "primitive_calls": 6,
+            "symbol": "_find_and_load_unlocked"
+          },
+          {
+            "calls": 9,
+            "cumulative_seconds": 0.004387434,
+            "exclusive_seconds": 2.8504e-05,
+            "file": "<frozen importlib._bootstrap>",
+            "line": 911,
+            "primitive_calls": 6,
+            "symbol": "_load_unlocked"
+          },
+          {
+            "calls": 3,
+            "cumulative_seconds": 0.004069241,
+            "exclusive_seconds": 1.0376e-05,
+            "file": "<frozen importlib._bootstrap_external>",
+            "line": 993,
+            "primitive_calls": 3,
+            "symbol": "exec_module"
+          },
+          {
+            "calls": 18,
+            "cumulative_seconds": 0.0037733800000000002,
+            "exclusive_seconds": 1.159e-05,
+            "file": "<frozen importlib._bootstrap>",
+            "line": 480,
+            "primitive_calls": 12,
+            "symbol": "_call_with_frames_removed"
+          },
+          {
+            "calls": 53,
+            "cumulative_seconds": 0.003475161,
+            "exclusive_seconds": 0.000803902,
+            "file": "~",
+            "line": 0,
+            "primitive_calls": 53,
+            "symbol": "<built-in method builtins.__build_class__>"
+          },
+          {
+            "calls": 1,
+            "cumulative_seconds": 0.00317283,
+            "exclusive_seconds": 0.000276615,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socket.py",
+            "line": 1,
+            "primitive_calls": 1,
+            "symbol": "<module>"
+          },
+          {
+            "calls": 20,
+            "cumulative_seconds": 0.002900582,
+            "exclusive_seconds": 0.000123477,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/dataclasses.py",
+            "line": 627,
+            "primitive_calls": 20,
+            "symbol": "_repr_fn"
+          },
+          {
+            "calls": 11,
+            "cumulative_seconds": 0.002776296,
+            "exclusive_seconds": 2.0695e-05,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/inspect.py",
+            "line": 3346,
+            "primitive_calls": 11,
+            "symbol": "signature"
+          },
+          {
+            "calls": 11,
+            "cumulative_seconds": 0.0027556010000000003,
+            "exclusive_seconds": 2.0533e-05,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/inspect.py",
+            "line": 3081,
+            "primitive_calls": 11,
+            "symbol": "from_callable"
+          },
+          {
+            "calls": 33,
+            "cumulative_seconds": 0.0027350680000000002,
+            "exclusive_seconds": 0.00046896400000000005,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/inspect.py",
+            "line": 2501,
+            "primitive_calls": 11,
+            "symbol": "_signature_from_callable"
+          },
+          {
+            "calls": 20,
+            "cumulative_seconds": 0.002707263,
+            "exclusive_seconds": 3.2585e-05,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/dataclasses.py",
+            "line": 661,
+            "primitive_calls": 20,
+            "symbol": "_cmp_fn"
+          },
+          {
+            "calls": 10,
+            "cumulative_seconds": 0.0023422020000000003,
+            "exclusive_seconds": 4.3523e-05,
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/dataclasses.py",
+            "line": 638,
+            "primitive_calls": 10,
+            "symbol": "_frozen_get_del_attr"
+          }
+        ]
+      }
+    ],
+    "scope": "Three fresh processes; compile unprofiled; exec uses cProfile and therefore is not a normal-CLI latency estimate."
+  },
+  "physical_qualification_performed": false,
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "probe_sha256": "ad3fd095879f4419e7945c066279c162b7099186f539d1486b2fa8fa3d706ecc",
+  "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]",
+  "report_type": "rc3_targeted_validation_probe",
+  "runtime_sha256": "13d0681c807627d29d5c6b451ff1ba04b4b43f02c069164e7301db27922b4feb",
+  "runtime_unchanged": true,
+  "schema_version": 1,
+  "section": "imports",
+  "started_utc": "2026-12-04T14:43:39+00:00"
+}

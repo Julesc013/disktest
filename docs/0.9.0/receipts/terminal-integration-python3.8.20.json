@@ -1,0 +1,644 @@
+{
+  "stage": "R3-04/R3-07 strict terminal integration repair",
+  "scope": "Actual native libaio/fio and supported-process supervision with disposable regular files; synthetic target/completion/observation controls. No physical qualification.",
+  "parent_commit": "034c1cadaeda67dc560a5914aad1c4298b0a505b",
+  "started_utc": "2026-12-04T06:19:43+00:00",
+  "finished_utc": "2026-12-04T06:20:29+00:00",
+  "python_version": "3.8.20",
+  "interpreter": "/workspace/scratch/1bb0f35b12b0/review/runtime-python38/install/bin/python3.8",
+  "interpreter_sha256": "ba84d383e752bbdd0bf6021e7f654a60d82730d84fd6b7d1209b6d7cf675d173",
+  "native_tool": {
+    "fio_version": "fio-3.39",
+    "fio_sha256": "6b2ecee4d07c114a2aa2417f716a0c00270e4815c80c2a0cfe77e530bb4e23b4"
+  },
+  "selected_tests": [
+    "test_runtime_090",
+    "test_native_runtime_090",
+    "test_active_observation_090",
+    "test_runner_07",
+    "test_completion_09",
+    "test_observations_09",
+    "test_execution_05.RunnerEvidencePipelineTests.test_log_failure_during_native_chunk_reaps_child_and_blocks_next_launch",
+    "test_enterprise_071.SupervisedObservationIntegrationTests.test_late_target_mount_stops_worker_before_releasing_any_claim"
+  ],
+  "source_hashes": {
+    "disktest.py": "ce840803ca88d1757f99c7f19de1782fc64bf2d0396de3d81032a0d0a5d61d42",
+    "docs/PHYSICAL_QUALIFICATION_TEMPLATE.json": "6c2752f6528d9e829b4f2c8d94cbbc9483e614ae6a6f1703217043f2b08cd505",
+    "install.py": "2ab80c57a0f798f826fda482a66fdff34d682c7034d4a3ef84a2e9daf055a67b",
+    "policy.example.json": "ec0f56f3ad9ae2636ac62852ffff51f11011b04c3d9ca48c5e30b071072934ec",
+    "preferences.example.json": "e882c0eb37f6559e5ed833cf301a4d2bc0fcede3ac267481b98ccb941ac30f6f",
+    "tests/fixtures/field_06/PROVENANCE.json": "8f0d64e9a6905cfa33f80a88fe4de200586c06200d368d090de17068e68d7933",
+    "tests/fixtures/field_06/README.md": "69de8634094c2f8c7cf025f4b7e14cbd0e2bae66ffda361e552653e9325e9152",
+    "tests/fixtures/field_06/ata_hdd_a_initial.json": "ea6bd1e8fc50a09dad918da2030b78f0459c57626a4f3b386bd1c461ce328af9",
+    "tests/fixtures/field_06/ata_hdd_a_latest.json": "49162f5d0340450fb02ecbd62dceacb58f83e710a7e436532e11fb46e3ea2f55",
+    "tests/fixtures/field_06/ata_hdd_b_initial.json": "e29bbeb7dae8170f1f4bb5d67d8925559c6a2a8ea9155f1516af5d67b517fabd",
+    "tests/fixtures/field_06/ata_hdd_b_latest.json": "901fe4f5edb8195aa2650ecd7943fbbdda293832de860e3615a7f240f2e94b22",
+    "tests/fixtures/field_06/ata_ssd_a_initial.json": "a2dd52953a6068ecca8c5c891f88ed0b264bc66efca12abc3ab1b7283213fb7f",
+    "tests/fixtures/field_06/ata_ssd_a_latest.json": "698bd4bab118bae2a72af68ac8a63b4d337902cda0ffe051bbfe1f030e7deb8a",
+    "tests/fixtures/field_06/ata_ssd_b_initial.json": "8e66f100ba9d1e30f949c5c7d3f6d392d5517903831cba152c3a22cad5180cab",
+    "tests/fixtures/field_06/ata_ssd_b_latest.json": "9195aaae28cd9722e50e919abaca719ad615e1eb92c54ec054dce2e6ba347ffc",
+    "tests/fixtures/field_06/blocked_scsi_excerpt.txt": "4c429802a1a503549cd5afb81247e5473965e2451797b12ab5fe522c4fc803a3",
+    "tests/fixtures/field_06/scsi_hdd_pi_initial.json": "3e193c927d2c07222251c804810eb6f76830f57cb447b78487764d1b8fceda07",
+    "tests/fixtures/field_06/scsi_hdd_pi_latest.json": "3d23e22c58f31c8ce033d0ed648cb0e817afde29734a217d8233e2fdeb8975e0",
+    "tests/fixtures/field_06/scsi_hdd_pi_requestsense.txt": "5800a5c037b160565829dff8b36a2289f77dfb55e38f1d69acbb9b9d0808e18d",
+    "tests/fixtures/field_08/DRIVE_CASES.json": "7ad77f16529a3b69e0612f578fcefdc4887a004b93b267db310076ef41dd72e6",
+    "tests/fixtures/field_08/FIELD_REPLAY.json": "5b620d42f90553c266eb225b128b3c9b675f6f3fed5a67bedec385c68098e28c",
+    "tests/fixtures/field_08/README.md": "87930dc04dd87ae494047d0b80a6e76f6e5e95c9a8d8f1fa02b97e8ad0d4493c",
+    "tests/fixtures/field_08/completed/FIELD08-005.terminal.txt": "17f796f79ba1d76dba3d39918378eb5db45ed819fc72498814df4b6180d2fbf6",
+    "tests/fixtures/field_08/completed/FIELD08-013.terminal.txt": "eba59896b1b6c4a04bf317794d5b19015de758a72285811921e49b06a30d50f0",
+    "tests/fixtures/field_08/completed/FIELD08-014.terminal.txt": "21be44e480c7fc8684f4d9a120c250805b6686e435cd9262fd1caf8556958788",
+    "tests/fixtures/field_08/completed/PROVENANCE.json": "6c3ec1ee9496778b25e172f15171a94be319738adf9b3549c1881c7a11cd0467",
+    "tests/fixtures/field_08/completed/README.md": "e88707b8563bc048e30871bf093d3da6ff61a793a1c6b6074c1f59bc86823e3d",
+    "tests/fixtures/field_084/scsi_optional_statistics.json": "b681e96bd1aef10c8ba131bc8dad5ab8c617b07cb1e3cef90e01488800ee6110",
+    "tests/fixtures/workload_0_2_0.json": "098ae8718d3f78b261584edd6ed35254df49e3e8b4559351adf7f223d19d6b30",
+    "tests/generate_discovery_examples.py": "3f1472eac301d68cf3c13f2f0c339385fd541d4a3e1ec5eea37e9e7c507e3f6d",
+    "tests/generate_mock_buffers.py": "d42f251d55c7791dc84edecb0523abf3b3c45d3196d6f7c3281d6aef20d88e53",
+    "tests/generate_previews_06.py": "e9061bfd79bfaf06ad1b2d4f6aceb2038d05d17aa3b3e438411e35e1df53d87b",
+    "tests/generate_previews_07.py": "f755ef4c5b0bec46df7902771b0112a722b018b085abf2e27d4333b7b10d6c98",
+    "tests/generate_previews_071.py": "6d481b4f37998dae7142354db983e158b9dc5925339e1c3620052d5a58e86dd5",
+    "tests/generate_previews_08.py": "26cf3ef2cd22a5c05ef8e71ece7f32c3ec2f6a929ce76f12b1cabf16343f0bac",
+    "tests/native_08/run_native_file_checks.py": "36355fff13149f3937f23f4c3b7a7b611ab0e575f5dfbb51e5ca3acacae8d53b",
+    "tests/run_suite_07.py": "e9167a29dd7fba154e2228e425af47be321cfbcba1c4ac82df20f8f1e69d73a5",
+    "tests/run_suite_071.py": "110b8d67ca5e4e9515068ab611de2919cf64663048089f3e13c8fbf130c83e2c",
+    "tests/run_suite_08.py": "5f2dfe48456eafbd9ad05af2cfa1784c4ef952cd308b69864106d0491b3a855f",
+    "tests/runner_fixtures.py": "5d30e13d4323f8cd5fe02bc2ca1c018c8a9967547ca781e54b8c1bb5884a9c5e",
+    "tests/test_active_observation_090.py": "5944069ec587b9e9eb36756659dd5c97f5126dd1a51591a0dedef5455af9ec71",
+    "tests/test_admission_08.py": "d7e90391324e201bc0108d6a1f144385f94a0d6ee2ede7b77da8af05077f8dfd",
+    "tests/test_admission_execution_08.py": "77b82affae049959837a83d11d22e150d208e9a3be7d3bb27bdb6494c86f7365",
+    "tests/test_adversarial_07.py": "afeafe7d15d71ca8200938bf062f2e977583ea4414f38953bec722d7d4a8bc9f",
+    "tests/test_assessment_09.py": "130272445329016d9bc0b2b96accf526bcc946f5852e3b561272f83071bd95dc",
+    "tests/test_capabilities_05.py": "9075124c48616419eb877676f009cd717114ea5f655d110589648109daddf963",
+    "tests/test_cli.py": "ffb92b0ee3189b7d9f9b9356c029491571e5c9d1782aad84b4cbdcc2aea02477",
+    "tests/test_cli_logging_05.py": "2aa3fbaba870a1fc24b69d9385fd4dfa36f4b49e1bdf8d898049c8bcefa049c3",
+    "tests/test_command_plans.py": "bd288c288083ca30af52deb274da836099a8c3302715855a6275234d5744a4fc",
+    "tests/test_command_polish_081.py": "2e2a952744d94667590f811a1be740bbe099d41fcdb077afda36f3e90035c340",
+    "tests/test_completion_071.py": "299d1204b163150c0b02789f5711416430d437d330793bdd051e6e41122725fc",
+    "tests/test_completion_09.py": "32cbf56c3a79e139d5dc2ee48863d11032979e9cf355be5e54bc30bda1ea606f",
+    "tests/test_core_hardening.py": "7bd13876f9e306b1283a0972b51442fca9eb9efbbf4b3c2724f23d304f9fcf91",
+    "tests/test_current_publication_083.py": "17a6e9436a4e24a5da3324d7be97070a4335576229cb7860b6ae89f67bfffe41",
+    "tests/test_defaults_06.py": "86ce004911ca40d69ca8f40b2a44313aa9da1afc81aee0ca9e643cef802a0aca",
+    "tests/test_diagnostics_05.py": "8ff2bcf97c7ef159cc62eb4a68503704d12d4f73b7a3830d653ea1c8a6010d5e",
+    "tests/test_diagnostics_08.py": "074a3d5d75af7bc76522d6eb65a116457be4929c59b3d412cf18765e59bd63e6",
+    "tests/test_display_05.py": "a480e45b573ec203c12e1116d08694f53b37d4ccef486b12c7a94e2cb7c3939c",
+    "tests/test_display_06.py": "db85ed1641d7018c0c53453871fafac046c27f07f94b26edeefa26ac15f88273",
+    "tests/test_display_071.py": "a7fc2d0e327af25f13bb792ef85862a44f315466337fc8b3519eed1262a887b4",
+    "tests/test_disposition_084.py": "a598b8820261c2cdddbcf9cef7b6659b3aae990eecf391f3e4ea83cdb4c8fcf5",
+    "tests/test_doctor_083.py": "987079a8154f45c07b3160193d129fef0c94014a057dcb0742780af5bbff8416",
+    "tests/test_enterprise_071.py": "72438b6f05c4825ba5902fab86571039a96fe4459320087fe3f582cc9b94d192",
+    "tests/test_evidence_07.py": "6c2f6a3f72c58360cce497c7f5450757ec0893d8b30b5170cd9e851aebfa9d5f",
+    "tests/test_exception_ui_084.py": "03cbbbb37d925d110245134660bfc2d86f92adedb8cd369e7d43489f3bf9bfda",
+    "tests/test_exceptions_084.py": "63ff5053fb3a792dbb132c8f77524448d0447859ef2d28ce12ab7d7882dec75d",
+    "tests/test_execution_05.py": "509097783fa5476d77865bfdbd27dfd18ae503e42a808b6b5d0417cf0e9bc7ea",
+    "tests/test_execution_06.py": "3432870fc9a9bf8836a974969cf4ff4b819c33c5cf0aab2b67cee03595b42e7d",
+    "tests/test_field_06.py": "166d8f5c1ed5586de34492edb38b027186c64c756ff4401d7543015f7036f3ff",
+    "tests/test_field_08.py": "208635ef6bb0b23805b377bd30b249135d450f66665408591fc9e77de3a3fa30",
+    "tests/test_field_final_08.py": "485b4de45d80a060c24d58c7e7d0e5152e6a12114bd46e0d552ec9d20d28739b",
+    "tests/test_foundation.py": "c4d646dc2277b1b0951c89b28f88d97039a020de9d36b01c2e41a1d59d09303b",
+    "tests/test_health_continuity_081.py": "a6f2274df739ee02fe32aabd7fa8e115ff0c4baf4db51ecdae482a26dc63159c",
+    "tests/test_historical_packaging_083.py": "6aafe863719befabbccf6e35914ea12e1e7bc0c4f53e403c2d9d9c78b2befbe4",
+    "tests/test_historical_publishing_083.py": "b642eb93d248c419744c170fb6d05e565090976892dad575c3d62d518a1ca361",
+    "tests/test_identity_051.py": "55bb3827c4b5ba96e7b1bb0ff644867ecd800ea1de561151de560d239387d5c5",
+    "tests/test_install_090.py": "26860ac82a6f64f39aeac24fb1e10cbde823c111f10d3b1673d24739db4e9067",
+    "tests/test_interrupt_085.py": "64ab26ba51465a05b4ed8ad5c29ecc7118f31d04db3b5cfbf5cd606e01f5f509",
+    "tests/test_late_admission_08.py": "96a2508a83394ce3b950ab6e0bc0890caa56dc3a4901ac6b99d1a830c5e4cc04",
+    "tests/test_launcher_090.py": "1a8291112c511d488a9ee543d59cd65ab416a5ab5918732c80e1c92ef4a7daed",
+    "tests/test_log_guard_05.py": "69cc2ea5288c4d6b9c964e2a492a1f9e16a3ad168ec9f4c2bdc9538ac3c4c29b",
+    "tests/test_logging_05.py": "01d5d24a71f742582dc9703983a42cc06a0503489dbde3c9101cbbe1670d6bc1",
+    "tests/test_logging_07.py": "64c1c7ae176393492a841dcab0645ccbc08163194143dc3538c2499f9c58fba5",
+    "tests/test_native_runtime_090.py": "30121b62d57ce11786ee3c2fa6267d8fb66646dff0ecfc921be1f4d3448e9a7f",
+    "tests/test_observations_09.py": "c8eddfc0a4bce08a5b27713ff123bb2481085583674f3ca38895d34a6485356b",
+    "tests/test_one_procedure.py": "eb54c108e47e5475234becab5fa6d33567a830edc380dd9f12cf81bc37843ca8",
+    "tests/test_output_polish_081.py": "b104be3817bd5e6f471255be13d73ffeebaf010ff29d19f12a872588ae97a869",
+    "tests/test_performance_tooling_083.py": "6c0c5d03b44c57808c0ffee0a3c86d1245097a9c4ace634616c920b1b7d950f3",
+    "tests/test_plan_07.py": "bb6119fa125b67bc01cdfe8cabd15fdc98ae88a3a8ddda93211069ee8ad0510f",
+    "tests/test_policy_audit.py": "62143ec21ead7c7e8829f102b5af67412a386ab1e5d6d31a42d06aba8763d17c",
+    "tests/test_preservation_08.py": "8b73b5020319295f11ffb9fbc5dc79fecb7f0bfc548ebb030c30e7e363143b9a",
+    "tests/test_previews_06.py": "a76677cb21425435a5d9250db03a978aeca2a96336bc79382c632311fa379357",
+    "tests/test_probe.py": "6ef5e3f9f1d9aca318cc11e5585cc6f355dab13352a946b14c0ce64b95513411",
+    "tests/test_product_publication_090.py": "933c8862fe4158b7b98cff873573b31d11d828b8193e2357611bed1d039c9053",
+    "tests/test_prompts_085.py": "ff6d3822fd6050ebde400064b1d8ffa554aa7abc1780c139ba6f9eed78eed053",
+    "tests/test_protection_06.py": "90203655b6784cb0d3d7d359613c175b40a9e8b47ccc8ed6c396da0c08e81fe5",
+    "tests/test_qualification_083.py": "014f2fb3dcd56274c769c7003628a52a44b2680040fc51eaf82a4c72b3684a56",
+    "tests/test_qualification_09.py": "fbfed708b656270151b2c6aae9c5abda0d9961a8cb598f55c3a07dc5d556e894",
+    "tests/test_qualification_tooling_083.py": "ac8b3cfd6292b387b05f93a679a6f94ecb584084c196144e7f56f3109151aed7",
+    "tests/test_readability_085.py": "61306887071d2fe26835b8783b244eafb89fecc81040a6a36345d7f2efcebcc6",
+    "tests/test_recovery_06.py": "ccaf51c72f2f1388295a6247ac461e86cedb0ba2290c968152f5790268669be7",
+    "tests/test_recovery_085.py": "7ab231e74f2b636dafe4e3720c7470175ab25b95ec749790ee546fbb430b471a",
+    "tests/test_recovery_09.py": "19678a4604a07d555242ddbade56e342bdb1904673373fcda8e8592ee81f5da8",
+    "tests/test_recovery_flow_085.py": "dfd1f95b5995d42fddd80536d6330f39af2f51464d705091fe750640ad056eb0",
+    "tests/test_release_packaging_082.py": "c46c522d65e266029d2068441f55e1862fc5387e6522d1fdf7e25994bb4d5b84",
+    "tests/test_release_tooling_081.py": "51b627453ae256a27af7591cfd46236d1829d5605cd29bffe0e62bf91f932752",
+    "tests/test_remedies_09.py": "f0be4bdf47933891f8c536fab16597a36e1841367111b26b904c09806059f453",
+    "tests/test_review_08.py": "6535e526088175c3b919abdfcd9235b8f6267890776e6b3d5065917415495a2d",
+    "tests/test_review_ui_051.py": "aef70192ddb03de51575dbcc775e825a33649ff8246c79ab8974d72bde4ef5d4",
+    "tests/test_routing.py": "56e8f9c84768959c6ee58ebed568b1d6eeec986eadb4268d7758c88881dc9870",
+    "tests/test_runner_07.py": "8896d6626c25c3aa9a1f28155b51c19521517bcdd7c2124f96c0d7c1fc5d453a",
+    "tests/test_runtime_081.py": "3704af162473bf1d413e02ce922c66d323277f851dbfaeaf8cea9e3a49267ec1",
+    "tests/test_runtime_083.py": "49b528f9f3fb16d9a8a6153981d7f0f317972422b51c30ec89db000cc9391c5e",
+    "tests/test_runtime_090.py": "4de7bdea97eb8ab5e3108b79e9343dfc717ba18ce52f6b55edc9beb9f0a24a04",
+    "tests/test_scratch_binding_08.py": "b4005ae50d9aad265dbfd03f9012944d453df325f38c855854ba79f786f027dc",
+    "tests/test_scsi_sense_051.py": "d9a1036841a7fe7f6888208474f6d352e77447992f4916236ead21c2f72f6546",
+    "tests/test_selftest_timing_051.py": "2c8f6a14573cb6838b78067d064365e02acd3e993c3b7acfe2c084efbd630c94",
+    "tests/test_session_085.py": "b58b226c4cc58029bae1b4008c82269d12351fac5111b3afd8c7405532896f95",
+    "tests/test_settings_083.py": "7021bf652116d3894eb07a3396a0bae4ed8948b0b5abd0544d6523bed196c59b",
+    "tests/test_shell_adoption_090.py": "8f65e73edd4902c59c972c75c702cbca2758d36b71411e46756d92ed1e539a58",
+    "tests/test_smart_field_084.py": "cdb97820c030bc4e14f5d2e13a715d37d607968bb26b8ab81c562731db567328",
+    "tests/test_smart_recovery_051.py": "72a94c1cca72adaa8c8ce9d1663046541446ad332bc9633fa8012749e3073214",
+    "tests/test_startup_082.py": "d8e16286a472fd4882e75bb948a2ecf51272915eb8a0ad316e46ebf3bd4f2d7a",
+    "tests/test_supervision_071.py": "a51887d901d60f4eded2bc954d1571aa2177aca0da2d3678d5b03e72863cd846",
+    "tests/test_temperature_core_081.py": "75d4d239079ec23751a94619627d3886ead23809c014cbe3e8897c03c4c7aae8",
+    "tests/test_temperature_settings_081.py": "392d62f123e9cda7271a65512972830e5d2f6e639cc83a46ece9037101912fe9",
+    "tests/test_terminal_capture_083.py": "5dfe7dcef1a0ace74541e82176c523e1f6a1b4c14d1d87b742dd21d1fe15fffe",
+    "tests/test_ui_09.py": "92712bb1351686a7a601ab74a89ebd6a14b4f9e94427d8251b35a2e70b41f5f9",
+    "tests/test_unified_085.py": "1b3818ee6ec13eb57c0be1dd2a724e0db90150df836ec4d05ce6cbc15a8b7dab",
+    "tests/test_ux_audit.py": "c0b70337dcea538af0290b107f598d5da6a0733899d5de3f1a09ad4b0e4c8913",
+    "tests/test_ux_regressions.py": "287ef3b0e65bef12b467d802bf46a7af81f05750047cebae6a05699941c69db9",
+    "tests/test_validation_receipts_083.py": "d586a935dd902819e9f571d46403da58b9d3e336f9d6a4b93075156c4210520b",
+    "tests/test_workflow.py": "b20771140627d6c2afd77c8aa536d721809ab80eca5c2cc441690fc9615ced9a",
+    "tools/assemble_validation.py": "4f9cb4579fbeac5ae9a70f3babf33546fa7ea7ca9032af0de946c9286def2838",
+    "tools/build_companion.py": "4d18f54241bd45cdce092995d65172f236c4e8507faac35dedee4881dd7f770b",
+    "tools/build_historical.py": "e9fa6a22726efa7b5271712135704517f86371b4533c100b0281a90fa7c671cb",
+    "tools/build_release.py": "2ed316118eedb46bc668b3cc4dbdb17f4a9506e7cb1eaff56d4b5f536d3b3864",
+    "tools/capture_startup.py": "5f50dfb36858c4023e476f3e4e39a54e8ee929b574ab602dbd4548ece2672ba7",
+    "tools/disktest_launcher.py": "7eadbaeb5d17270f23e8b28c455c2872b03a8eacbb24a599b75668fa5858ef10",
+    "tools/profile_release083.py": "a190b7b2316d7e5fdc08dbf0dc01b86ffd2549b63e3151d438abcc1cdf6b34c9",
+    "tools/publish_companion.py": "ef6948c2ae7cc0d5f0edf5948718728e816b9234011f0eb9c6cdf1ad8f0e2ffd",
+    "tools/publish_historical.py": "85b6f3f2debd1151a6d452d4edba198922770c05b9b7ede144cdf0a29ea07d0b",
+    "tools/publish_release.py": "18a96b225f857561363f0d92269a9555a8804a3b29d83983e09c881938ed9b92",
+    "tools/qualification_catalog.py": "862fca3fd1b00795c32de13b6db35134213b5c75f99cf25c7ed5e3437b2ce222",
+    "tools/qualify_companion.py": "6602c819963d0a6e0fe2c054d9b01a87e9b5fc2e32913166b9c3050d598162bc",
+    "tools/qualify_software083.py": "38a4ae27a28e4bbf8962f068dab586de12a2dd588067464317cd16326f2f45b8",
+    "tools/replay_field08.py": "f93d23a3ad1cb4c35aaf4e989601275f4b99c12fb08bbd9bb9599e0dc2b58a7d",
+    "tools/validate_cli08.py": "cb2e703e8b4ef646ee1491e448a0ffae06e7a1975437c5971e78ead18d038b19",
+    "tools/verify_companion.py": "db55d752f69ad888d4a9e40b788c8131e9e2455b834bb249ae85e6afee41d756",
+    "tools/verify_release08.py": "ae27c7d875c839273a0633359b38512923e4acc9d35143c321eaf147d947a2ad"
+  },
+  "source_unchanged_during_run": true,
+  "duration_seconds": 46.33,
+  "methods_run": 91,
+  "method_counts": {
+    "passed": 91
+  },
+  "failure_entries": 0,
+  "errors": 0,
+  "skips": 0,
+  "test_outcomes_complete_and_unique": true,
+  "outcomes": [
+    {
+      "test_id": "test_runtime_090.NativeProcessContract090Tests.test_production_pinned_fio_modes_keep_exact_main_and_tail_coverage",
+      "status": "passed",
+      "duration_seconds": 2.618869
+    },
+    {
+      "test_id": "test_runtime_090.NativeProcessContract090Tests.test_production_pinned_fio_pause_stops_actual_submissions",
+      "status": "passed",
+      "duration_seconds": 1.46138
+    },
+    {
+      "test_id": "test_runtime_090.ProcessContract090Tests.test_callback_failure_records_actual_terminal_result_and_time_once",
+      "status": "passed",
+      "duration_seconds": 0.207403
+    },
+    {
+      "test_id": "test_runtime_090.ProcessContract090Tests.test_every_fio_workload_requests_one_thread_job",
+      "status": "passed",
+      "duration_seconds": 0.00053
+    },
+    {
+      "test_id": "test_runtime_090.ProcessContract090Tests.test_fio_workload_without_explicit_thread_contract_is_rejected",
+      "status": "passed",
+      "duration_seconds": 0.000228
+    },
+    {
+      "test_id": "test_runtime_090.ProcessContract090Tests.test_mounted_target_keeps_typed_cause_across_local_observer",
+      "status": "passed",
+      "duration_seconds": 0.013463
+    },
+    {
+      "test_id": "test_runtime_090.ProcessContract090Tests.test_unproven_thread_capability_disables_fio_before_plan_selection",
+      "status": "passed",
+      "duration_seconds": 0.005103
+    },
+    {
+      "test_id": "test_runtime_090.ProcessContract090Tests.test_unqualified_interpreter_is_rejected_before_any_child_launch",
+      "status": "passed",
+      "duration_seconds": 0.000526
+    },
+    {
+      "test_id": "test_runtime_090.TerminalEvidence090Tests.test_capture_finalization_failure_still_accounts_for_actual_terminal_status",
+      "status": "passed",
+      "duration_seconds": 0.016123
+    },
+    {
+      "test_id": "test_runtime_090.TerminalEvidence090Tests.test_expected_stop_keeps_primary_cause_when_selector_cleanup_also_fails",
+      "status": "passed",
+      "duration_seconds": 0.20791
+    },
+    {
+      "test_id": "test_runtime_090.TerminalEvidence090Tests.test_final_display_failure_cannot_erase_a_successfully_reaped_result",
+      "status": "passed",
+      "duration_seconds": 0.016918
+    },
+    {
+      "test_id": "test_runtime_090.TerminalEvidence090Tests.test_foreign_actor_details_keep_missing_identity_explicit",
+      "status": "passed",
+      "duration_seconds": 0.002376
+    },
+    {
+      "test_id": "test_runtime_090.TerminalEvidence090Tests.test_output_failure_after_launch_retains_raw_bytes_and_actual_exit",
+      "status": "passed",
+      "duration_seconds": 0.117117
+    },
+    {
+      "test_id": "test_runtime_090.TerminalEvidence090Tests.test_target_causes_survive_local_worker_without_word_inference",
+      "status": "passed",
+      "duration_seconds": 0.049344
+    },
+    {
+      "test_id": "test_runtime_090.TerminalEvidence090Tests.test_terminal_callback_failure_before_or_after_capture_keeps_one_owned_record",
+      "status": "passed",
+      "duration_seconds": 0.03588
+    },
+    {
+      "test_id": "test_runtime_090.TerminalEvidence090Tests.test_unexpected_local_callback_remains_an_internal_failure",
+      "status": "passed",
+      "duration_seconds": 0.006359
+    },
+    {
+      "test_id": "test_runtime_090.TerminalEvidence090Tests.test_zombie_leader_does_not_hide_live_thread_or_release_next_command",
+      "status": "passed",
+      "duration_seconds": 0.212431
+    },
+    {
+      "test_id": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_io_uring_host_availability_stays_distinct_from_completed_coverage",
+      "status": "passed",
+      "duration_seconds": 0.451877
+    },
+    {
+      "test_id": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_killed_fio_leader_has_no_surviving_job_or_credited_range",
+      "status": "passed",
+      "duration_seconds": 0.541225
+    },
+    {
+      "test_id": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_libaio_exact_coverage_default_and_explicit_depths_with_aligned_tails",
+      "status": "passed",
+      "duration_seconds": 3.526589
+    },
+    {
+      "test_id": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_libaio_submission_pause_resume_keeps_exact_pin_and_lock",
+      "status": "passed",
+      "duration_seconds": 1.682595
+    },
+    {
+      "test_id": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_native_fio_keeps_cooperative_lock_after_controller_is_killed",
+      "status": "passed",
+      "duration_seconds": 1.013582
+    },
+    {
+      "test_id": "test_active_observation_090.ActiveObservation090Tests.test_native_escalation_clock_does_not_restart_after_helper_returns",
+      "status": "passed",
+      "duration_seconds": 0.817717
+    },
+    {
+      "test_id": "test_active_observation_090.ActiveObservation090Tests.test_observer_timeout_stops_native_before_helper_settlement",
+      "status": "passed",
+      "duration_seconds": 1.178851
+    },
+    {
+      "test_id": "test_active_observation_090.ActiveObservation090Tests.test_pause_reaches_native_before_observer_returns",
+      "status": "passed",
+      "duration_seconds": 1.736328
+    },
+    {
+      "test_id": "test_active_observation_090.ActiveObservation090Tests.test_sigint_without_active_input_stops_native_even_on_a_tty",
+      "status": "passed",
+      "duration_seconds": 1.172412
+    },
+    {
+      "test_id": "test_active_observation_090.ActiveObservation090Tests.test_termination_stops_native_before_helper_settlement",
+      "status": "passed",
+      "duration_seconds": 1.167122
+    },
+    {
+      "test_id": "test_runner_07.FioFramesTests.test_ambiguous_or_nonjson_document_is_rejected",
+      "status": "passed",
+      "duration_seconds": 0.000642
+    },
+    {
+      "test_id": "test_runner_07.FioFramesTests.test_empty_intermediate_jobs_can_precede_complete_final",
+      "status": "passed",
+      "duration_seconds": 0.000502
+    },
+    {
+      "test_id": "test_runner_07.FioFramesTests.test_every_small_chunk_boundary_preserves_final_document",
+      "status": "passed",
+      "duration_seconds": 0.009446
+    },
+    {
+      "test_id": "test_runner_07.FioFramesTests.test_interrupt_timeout_nonzero_skip_and_truncation_reject_full_snapshot",
+      "status": "passed",
+      "duration_seconds": 0.000192
+    },
+    {
+      "test_id": "test_runner_07.FioFramesTests.test_long_whitespace_stream_does_not_accumulate",
+      "status": "passed",
+      "duration_seconds": 0.000263
+    },
+    {
+      "test_id": "test_runner_07.FioFramesTests.test_nonempty_trailing_partial_cannot_be_a_terminal_result",
+      "status": "passed",
+      "duration_seconds": 8e-05
+    },
+    {
+      "test_id": "test_runner_07.FioFramesTests.test_partial_oversized_document_has_bounded_buffer",
+      "status": "passed",
+      "duration_seconds": 0.000627
+    },
+    {
+      "test_id": "test_runner_07.FioFramesTests.test_quotes_braces_and_unicode_in_json_are_not_frame_boundaries",
+      "status": "passed",
+      "duration_seconds": 9.8e-05
+    },
+    {
+      "test_id": "test_runner_07.FioFramesTests.test_streaming_runner_keeps_malformed_tail_and_stderr_truncation_invalid",
+      "status": "passed",
+      "duration_seconds": 0.046014
+    },
+    {
+      "test_id": "test_runner_07.FioFramesTests.test_streaming_runner_retains_final_without_false_truncation",
+      "status": "passed",
+      "duration_seconds": 0.031612
+    },
+    {
+      "test_id": "test_runner_07.FioFramesTests.test_valid_frames_are_not_summed_as_coverage",
+      "status": "passed",
+      "duration_seconds": 0.000436
+    },
+    {
+      "test_id": "test_runner_07.FioFramesTests.test_zero_exit_with_short_last_snapshot_fails_coverage",
+      "status": "passed",
+      "duration_seconds": 8.1e-05
+    },
+    {
+      "test_id": "test_runner_07.InterruptPTYTests.test_actual_cli_yes_still_pauses_in_attached_terminal",
+      "status": "passed",
+      "duration_seconds": 1.160171
+    },
+    {
+      "test_id": "test_runner_07.InterruptPTYTests.test_cancel_stopped_worker_is_continued_only_to_terminate",
+      "status": "passed",
+      "duration_seconds": 0.444609
+    },
+    {
+      "test_id": "test_runner_07.InterruptPTYTests.test_deadline_excludes_confirmed_pause_time",
+      "status": "passed",
+      "duration_seconds": 1.382463
+    },
+    {
+      "test_id": "test_runner_07.InterruptPTYTests.test_eof_in_menu_cancels",
+      "status": "passed",
+      "duration_seconds": 0.372498
+    },
+    {
+      "test_id": "test_runner_07.InterruptPTYTests.test_firmware_boundary_explicitly_does_not_claim_pause",
+      "status": "passed",
+      "duration_seconds": 0.368862
+    },
+    {
+      "test_id": "test_runner_07.InterruptPTYTests.test_invalid_choice_reprompts_without_restarting",
+      "status": "passed",
+      "duration_seconds": 0.933754
+    },
+    {
+      "test_id": "test_runner_07.InterruptPTYTests.test_kernel_blocked_observation_never_claims_paused",
+      "status": "passed",
+      "duration_seconds": 0.421569
+    },
+    {
+      "test_id": "test_runner_07.InterruptPTYTests.test_metadata_pause_allows_command_to_finish_then_holds_result",
+      "status": "passed",
+      "duration_seconds": 0.677419
+    },
+    {
+      "test_id": "test_runner_07.InterruptPTYTests.test_native_dd_regular_file_pause_resume_and_persistence",
+      "status": "passed",
+      "duration_seconds": 3.015238
+    },
+    {
+      "test_id": "test_runner_07.InterruptPTYTests.test_native_fio_read_pause_resume_exact_coverage",
+      "status": "passed",
+      "duration_seconds": 4.509803
+    },
+    {
+      "test_id": "test_runner_07.InterruptPTYTests.test_native_fio_stream_live_progress_and_bounded_final_document",
+      "status": "passed",
+      "duration_seconds": 4.401471
+    },
+    {
+      "test_id": "test_runner_07.InterruptPTYTests.test_output_is_drained_while_boundary_menu_is_open",
+      "status": "passed",
+      "duration_seconds": 0.537281
+    },
+    {
+      "test_id": "test_runner_07.InterruptPTYTests.test_owned_term_ignoring_worker_escalates_and_is_reaped",
+      "status": "passed",
+      "duration_seconds": 0.826478
+    },
+    {
+      "test_id": "test_runner_07.InterruptPTYTests.test_queued_log_pause_before_launch_preserves_deadline",
+      "status": "passed",
+      "duration_seconds": 1.277305
+    },
+    {
+      "test_id": "test_runner_07.InterruptPTYTests.test_quiet_probe_pause_menu_remains_visible",
+      "status": "passed",
+      "duration_seconds": 0.640406
+    },
+    {
+      "test_id": "test_runner_07.InterruptPTYTests.test_repeated_ctrl_c_keeps_menu_and_worker",
+      "status": "passed",
+      "duration_seconds": 1.169354
+    },
+    {
+      "test_id": "test_runner_07.InterruptPTYTests.test_resume_identity_failure_cancels_instead_of_resume",
+      "status": "passed",
+      "duration_seconds": 0.482665
+    },
+    {
+      "test_id": "test_runner_07.InterruptPTYTests.test_resume_keeps_same_pid_progress_and_ownership",
+      "status": "passed",
+      "duration_seconds": 1.433922
+    },
+    {
+      "test_id": "test_runner_07.InterruptPTYTests.test_sigterm_in_menu_cancels_without_an_answer",
+      "status": "passed",
+      "duration_seconds": 0.489075
+    },
+    {
+      "test_id": "test_runner_07.InterruptPTYTests.test_sigterm_outside_menu_cancels_no_prompt",
+      "status": "passed",
+      "duration_seconds": 0.290586
+    },
+    {
+      "test_id": "test_runner_07.InterruptPTYTests.test_skip_waits_for_exit_and_cannot_be_a_success",
+      "status": "passed",
+      "duration_seconds": 0.384641
+    },
+    {
+      "test_id": "test_runner_07.RunnerSafetyTests.test_callback_failure_stops_worker_and_latches",
+      "status": "passed",
+      "duration_seconds": 0.206666
+    },
+    {
+      "test_id": "test_runner_07.RunnerSafetyTests.test_command_result_defaults_remain_compatible",
+      "status": "passed",
+      "duration_seconds": 8.8e-05
+    },
+    {
+      "test_id": "test_runner_07.RunnerSafetyTests.test_environment_injection_is_not_inherited",
+      "status": "passed",
+      "duration_seconds": 0.018013
+    },
+    {
+      "test_id": "test_runner_07.RunnerSafetyTests.test_live_descendant_with_closed_output_remains_supervised",
+      "status": "passed",
+      "duration_seconds": 0.419167
+    },
+    {
+      "test_id": "test_runner_07.RunnerSafetyTests.test_nested_command_is_refused",
+      "status": "passed",
+      "duration_seconds": 0.001259
+    },
+    {
+      "test_id": "test_runner_07.RunnerSafetyTests.test_noninteractive_sigint_cancels_without_prompt",
+      "status": "passed",
+      "duration_seconds": 0.088667
+    },
+    {
+      "test_id": "test_runner_07.RunnerSafetyTests.test_pause_point_rejects_noninteractive_without_wait",
+      "status": "passed",
+      "duration_seconds": 0.000158
+    },
+    {
+      "test_id": "test_runner_07.RunnerSafetyTests.test_zero_terminal_dimensions_fall_back_to_readable_width",
+      "status": "passed",
+      "duration_seconds": 0.001543
+    },
+    {
+      "test_id": "test_completion_09.CompletionContractTests.test_changed_target_epoch_or_geometry_cannot_reuse_the_same_path",
+      "status": "passed",
+      "duration_seconds": 0.004772
+    },
+    {
+      "test_id": "test_completion_09.CompletionContractTests.test_closure_needs_fresh_owned_matching_route_evidence",
+      "status": "passed",
+      "duration_seconds": 0.005247
+    },
+    {
+      "test_id": "test_completion_09.CompletionContractTests.test_cooling_uses_verified_native_discovery_without_rewriting_capture_context",
+      "status": "passed",
+      "duration_seconds": 0.031144
+    },
+    {
+      "test_id": "test_completion_09.CompletionContractTests.test_fio_counts_cannot_hide_short_or_dropped_io",
+      "status": "passed",
+      "duration_seconds": 0.004703
+    },
+    {
+      "test_id": "test_completion_09.CompletionContractTests.test_foreign_copied_stale_and_changed_terminal_sources_are_rejected",
+      "status": "passed",
+      "duration_seconds": 0.003286
+    },
+    {
+      "test_id": "test_completion_09.CompletionContractTests.test_misaligned_outside_malformed_and_wrong_endpoint_ranges_are_rejected",
+      "status": "passed",
+      "duration_seconds": 0.001649
+    },
+    {
+      "test_id": "test_completion_09.CompletionContractTests.test_one_command_cannot_supply_duplicate_or_another_kind_of_credit",
+      "status": "passed",
+      "duration_seconds": 0.00323
+    },
+    {
+      "test_id": "test_completion_09.CompletionContractTests.test_persistence_needs_the_exact_write_then_both_device_barriers",
+      "status": "passed",
+      "duration_seconds": 0.007051
+    },
+    {
+      "test_id": "test_completion_09.CompletionContractTests.test_public_coverage_completion_and_stage_text_cannot_fabricate_pass",
+      "status": "passed",
+      "duration_seconds": 0.001054
+    },
+    {
+      "test_id": "test_completion_09.CompletionContractTests.test_public_observation_dictionary_cannot_promote_failed_capture",
+      "status": "passed",
+      "duration_seconds": 0.002057
+    },
+    {
+      "test_id": "test_completion_09.CompletionContractTests.test_real_synthetic_procedures_keep_each_evidence_kind_and_scope",
+      "status": "passed",
+      "duration_seconds": 0.577133
+    },
+    {
+      "test_id": "test_completion_09.CompletionContractTests.test_status_zero_missing_counts_and_control_flags_never_credit_a_range",
+      "status": "passed",
+      "duration_seconds": 0.029307
+    },
+    {
+      "test_id": "test_completion_09.CompletionContractTests.test_successful_query_or_metadata_command_cannot_complete_another_operation",
+      "status": "passed",
+      "duration_seconds": 0.005878
+    },
+    {
+      "test_id": "test_completion_09.CompletionContractTests.test_valid_read_has_one_stage_predicate_and_immutable_public_projection",
+      "status": "passed",
+      "duration_seconds": 0.003027
+    },
+    {
+      "test_id": "test_completion_09.FindingLifecycleTests.test_editing_or_deleting_public_findings_cannot_close_the_original",
+      "status": "passed",
+      "duration_seconds": 0.000321
+    },
+    {
+      "test_id": "test_completion_09.FindingLifecycleTests.test_initial_unknown_or_unexplained_closed_states_are_rejected",
+      "status": "passed",
+      "duration_seconds": 0.00018
+    },
+    {
+      "test_id": "test_observations_09.ObservationTests.test_delayed_blocked_replay_preserves_capture_and_launches_nothing",
+      "status": "passed",
+      "duration_seconds": 0.002889
+    },
+    {
+      "test_id": "test_observations_09.ObservationTests.test_equal_text_is_distinct_across_target_epoch_and_command",
+      "status": "passed",
+      "duration_seconds": 0.004545
+    },
+    {
+      "test_id": "test_observations_09.ObservationTests.test_missing_capture_time_and_target_are_not_invented",
+      "status": "passed",
+      "duration_seconds": 0.000655
+    },
+    {
+      "test_id": "test_observations_09.ObservationTests.test_recovered_optional_observation_keeps_original_and_compact_resolution",
+      "status": "passed",
+      "duration_seconds": 0.002835
+    },
+    {
+      "test_id": "test_observations_09.ObservationTests.test_synthetic_early_cache_gets_its_actual_terminal_provenance",
+      "status": "passed",
+      "duration_seconds": 0.001102
+    },
+    {
+      "test_id": "test_execution_05.RunnerEvidencePipelineTests.test_log_failure_during_native_chunk_reaps_child_and_blocks_next_launch",
+      "status": "passed",
+      "duration_seconds": 0.18833
+    },
+    {
+      "test_id": "test_enterprise_071.SupervisedObservationIntegrationTests.test_late_target_mount_stops_worker_before_releasing_any_claim",
+      "status": "passed",
+      "duration_seconds": 0.221747
+    }
+  ],
+  "status": "passed"
+}

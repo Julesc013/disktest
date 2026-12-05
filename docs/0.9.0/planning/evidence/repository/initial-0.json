@@ -1,0 +1,22 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "Action completed."
+    }
+  ],
+  "structuredContent": {
+    "content": "[{\"name\":\"dev\",\"commit\":{\"sha\":\"bb5dda89f516231fb27edff3dd56f7c3e63a52c2\",\"url\":\"https://api.github.com/repos/Julesc013/disktest/commits/bb5dda89f516231fb27edff3dd56f7c3e63a52c2\"},\"protected\":false},{\"name\":\"main\",\"commit\":{\"sha\":\"bb5dda89f516231fb27edff3dd56f7c3e63a52c2\",\"url\":\"https://api.github.com/repos/Julesc013/disktest/commits/bb5dda89f516231fb27edff3dd56f7c3e63a52c2\"},\"protected\":false}]",
+    "title": "branches",
+    "modified_date": null,
+    "url": "https://api.github.com/repos/Julesc013/disktest/branches",
+    "display_url": "https://api.github.com/repos/Julesc013/disktest/branches",
+    "display_title": "branches",
+    "structuredContent": {
+      "title": "branches",
+      "content": "[{\"name\":\"dev\",\"commit\":{\"sha\":\"bb5dda89f516231fb27edff3dd56f7c3e63a52c2\",\"url\":\"https://api.github.com/repos/Julesc013/disktest/commits/bb5dda89f516231fb27edff3dd56f7c3e63a52c2\"},\"protected\":false},{\"name\":\"main\",\"commit\":{\"sha\":\"bb5dda89f516231fb27edff3dd56f7c3e63a52c2\",\"url\":\"https://api.github.com/repos/Julesc013/disktest/commits/bb5dda89f516231fb27edff3dd56f7c3e63a52c2\"},\"protected\":false}]",
+      "display_url": "https://api.github.com/repos/Julesc013/disktest/branches"
+    }
+  },
+  "isError": false
+}

@@ -1,0 +1,24 @@
+PASS: native arguments and status bypass missing adaptive config
+PASS: native passthrough preserves environment, stdin and signal termination
+PASS: native exec restores SIGPIPE instead of inheriting Python's ignored disposition
+PASS: bare non-TTY invocation preserves original adaptive behavior
+PASS: bare TTY adapts with live PTY width before stale COLUMNS
+PASS: explicit adaptive device operands retain boundaries and option terminator
+PASS: missing explicitly selected config fails before inventory collection
+PASS: unsupported optional column is diagnosed and omitted on retry
+PASS: unsupported required column fails without a misleading reduced retry
+PASS: required column remains visible when its observed value is null
+PASS: ordinary native query failure is not masked by capability fallback
+PASS: adaptive backend errors escape terminal and bidi controls
+PASS: older native help fallback is locale-controlled and functional
+PASS: incorrect JSON root and recursive node shapes produce concise errors
+PASS: opt-in format-control escaping shows bidi and Unicode separators as visible text
+PASS: default table preserves original bidi and Unicode separator characters
+PASS: required full-width content is retained with an overflow warning
+PASS: explanation exposes all collected fields despite narrower rendered subset
+PASS: invalid explicit native path is rejected without implicit substitution
+PASS: native resolver rejects direct, symlink and hardlink self recursion
+PASS: invalid explicit width is rejected before inventory collection
+PASS: concurrent independent invocations retain their own config and width state
+PASS: redirected adaptive output retains original controlling-terminal behavior
+23/23 validation cases passed

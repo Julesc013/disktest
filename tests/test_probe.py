@@ -16,15 +16,21 @@ import types
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+from disktest_core import command_runner
+from disktest_core import linux_discovery
+from disktest_core import value_parsing
+from disktest_core import storage_state
+from disktest_core import models
+from disktest_core import plan_model
+from disktest_core import runtime_errors
+from disktest_core import terminal_ui
 
 
-class FixtureRunner:
+
+class FixtureRunner(command_runner.Runner):
     def __init__(self, fixture):
+        super().__init__(terminal_ui.UI("never", io.StringIO()))
         self.fixture = fixture
-        self.ui = dc.UI("never", io.StringIO())
-        self.history = []
-        self.pass_fds = []
         self.simulated = True
 
     def available(self, command):
@@ -32,6 +38,12 @@ class FixtureRunner:
 
     def run(self, argv, **kwargs):
         self.history.append(list(argv))
+        return self.capture_fixture(self.reply(argv))
+
+    def capture_fixture(self, result):
+        return self.command_finished(result, self.command_started(result.argv))
+
+    def reply(self, argv):
         if argv[0] == "blockdev" and argv[1:4] == ["--getss", "--getpbsz", "--getsize64"]:
             # Independent kernel-ioctl observation, distinct from lsblk/SMART.
             values = getattr(self.fixture, "ioctl_geometry", None)
@@ -43,17 +55,17 @@ class FixtureRunner:
                 values = [kernel_value("queue/logical_block_size"),
                           kernel_value("queue/physical_block_size"),
                           str(int(sectors) * 512) if sectors.isdecimal() else sectors]
-            return dc.CommandResult(argv, getattr(self.fixture, "ioctl_status", 0), "\n".join(map(str, values)) + "\n",
+            return models.CommandResult(argv, getattr(self.fixture, "ioctl_status", 0), "\n".join(map(str, values)) + "\n",
                                     truncated=getattr(self.fixture, "ioctl_truncated", False))
         if argv[0] == "lsblk":
-            return dc.CommandResult(argv, 0, json.dumps({"blockdevices": self.fixture.nodes}))
+            return models.CommandResult(argv, 0, json.dumps({"blockdevices": self.fixture.nodes}))
         if argv[0] == "wipefs":
-            return dc.CommandResult(argv, self.fixture.signature_status,
+            return models.CommandResult(argv, self.fixture.signature_status,
                                     json.dumps({"signatures": self.fixture.signatures.get(argv[-1], [])}))
         if argv[0] == "fuser":
-            return dc.CommandResult(argv, 0 if self.fixture.users else 1, self.fixture.users)
+            return models.CommandResult(argv, 0 if self.fixture.users else 1, self.fixture.users)
         if argv[0] == "smartctl":
-            return dc.CommandResult(argv, self.fixture.smart_status, json.dumps(self.fixture.smart))
+            return models.CommandResult(argv, self.fixture.smart_status, json.dumps(self.fixture.smart))
         raise AssertionError("Unexpected command in discovery fixture: %r" % argv)
 
 
@@ -91,7 +103,7 @@ class LinuxFixture:
         self.write(self.root / "proc/7/ns/mnt", "fixture-namespace")
         self.write(self.root / "proc/7/mountinfo", "1 0 8:1 / / rw - ext4 /dev/host rw\n")
         self.runner = FixtureRunner(self)
-        self.probe = dc.Probe(self.runner)
+        self.probe = linux_discovery.Probe(self.runner)
         self.original_realpath = os.path.realpath
         self.original_stat = os.stat
         self.stack = contextlib.ExitStack()
@@ -144,9 +156,10 @@ class LinuxFixture:
             self.signatures["/dev/sdz1"] = [{"type": signature}]
 
     def __enter__(self):
-        self.stack.enter_context(mock.patch.object(dc, "Path", side_effect=self.path))
-        self.stack.enter_context(mock.patch.object(dc.os.path, "realpath", side_effect=self.realpath))
-        self.stack.enter_context(mock.patch.object(dc.os, "stat", side_effect=self.stat))
+        for owner in (linux_discovery, value_parsing, storage_state):
+            self.stack.enter_context(mock.patch.object(owner, "Path", side_effect=self.path))
+        self.stack.enter_context(mock.patch.object(os.path, "realpath", side_effect=self.realpath))
+        self.stack.enter_context(mock.patch.object(os, "stat", side_effect=self.stat))
         return self
 
     def __exit__(self, *args):
@@ -161,7 +174,7 @@ class ProbeTests(unittest.TestCase):
             self.assertEqual(device.reasons, [])
             self.assertEqual(device.size, fixture.size)
             self.assertEqual(device.protocol, "ata")
-            self.assertEqual(dc.derive_policy(device, dc.Config(platform="generic-linux")).profile, "hdd")
+            self.assertEqual(plan_model.derive_policy(device, models.Config(platform="generic-linux")).profile, "hdd")
             fixture.probe.revalidate(device)
 
     def test_independent_ioctl_geometry_rejects_disagreement_and_partial_output(self):
@@ -174,7 +187,7 @@ class ProbeTests(unittest.TestCase):
                 dev = fixture.probe.discover('sdz')
                 self.assertFalse(dev.block_geometry['ioctl_verified'])
                 self.assertTrue(any('ioctl' in reason for reason in dev.reasons))
-                self.assertFalse(any(step.mutation for step in dc.build_plan(dev, dc.Config())))
+                self.assertFalse(any(step.mutation for step in plan_model.build_plan(dev, models.Config())))
         for status, truncated in ((1, False), (0, True)):
             with self.subTest(status=status, truncated=truncated), LinuxFixture() as fixture:
                 fixture.ioctl_status = status
@@ -197,7 +210,7 @@ class ProbeTests(unittest.TestCase):
                 self.assertTrue(dev.block_geometry['ioctl_verified'])
                 self.assertEqual(dev.logical, sector)
                 self.assertEqual(dev.native_capacity['logical'], sector)
-                self.assertEqual(dc.derive_policy(dev, dc.Config()).profile, 'hdd')
+                self.assertEqual(plan_model.derive_policy(dev, models.Config()).profile, 'hdd')
 
     def test_inactive_pool_member_signatures_block_mutations_and_retain_reads(self):
         for kind in ("LVM2_member", "linux_raid_member", "zfs_member", "btrfs", "crypto_LUKS"):
@@ -208,11 +221,11 @@ class ProbeTests(unittest.TestCase):
                     else:
                         fixture.signatures["/dev/sdz"] = [{"type": kind}]
                     device = fixture.probe.discover("sdz")
-                    config = dc.Config(platform="generic-linux", profile="hdd")
-                    plan = dc.build_plan(device, config)
+                    config = models.Config(platform="generic-linux", profile="hdd")
+                    plan = plan_model.build_plan(device, config)
                     self.assertIn("read", {step.key for step in plan})
                     self.assertFalse(any(step.mutation for step in plan))
-                    self.assertIn("zero", dc.plan_requirements(device, config))
+                    self.assertIn("zero", plan_model.plan_requirements(device, config))
                     self.assertTrue(device.storage_signatures)
 
     def test_mount_in_other_visible_namespace_is_a_hold(self):
@@ -243,14 +256,14 @@ class ProbeTests(unittest.TestCase):
                     fixture.smart["rotation_rate"] = 0
                 device = fixture.probe.discover("sdz")
                 self.assertTrue(device.reasons)
-                self.assertEqual(dc.derive_policy(device, dc.Config(platform="generic-linux")).profile, "inventory")
+                self.assertEqual(plan_model.derive_policy(device, models.Config(platform="generic-linux")).profile, "inventory")
 
     def test_serial_mismatch_is_not_accepted_as_user_override(self):
         with LinuxFixture() as fixture:
             fixture.smart["serial_number"] = "REPLACEMENT"
             device = fixture.probe.discover("sdz")
             self.assertTrue(any("serial disagree" in item for item in device.reasons))
-            self.assertEqual(dc.derive_policy(device, dc.Config(platform="generic-linux", expect_serial="REPLACEMENT")).profile, "inventory")
+            self.assertEqual(plan_model.derive_policy(device, models.Config(platform="generic-linux", expect_serial="REPLACEMENT")).profile, "inventory")
 
     def test_live_identity_or_instance_change_invalidates_binding(self):
         for change in ("serial", "diskseq"):
@@ -261,14 +274,14 @@ class ProbeTests(unittest.TestCase):
                     fixture.nodes[0]["serial"] = "REPLACEMENT"
                 else:
                     fixture.write(fixture.base / "diskseq", "8")
-                with self.assertRaises(dc.CheckError):
+                with self.assertRaises(runtime_errors.CheckError):
                     fixture.probe.revalidate(first)
 
     def test_other_process_user_blocks_gate(self):
         with LinuxFixture() as fixture:
             device = fixture.probe.discover("sdz")
             fixture.users = "99999999"
-            with self.assertRaises(dc.CheckError):
+            with self.assertRaises(runtime_errors.CheckError):
                 fixture.probe.revalidate(device)
 
     def test_signature_command_failure_does_not_mean_blank_disk(self):
@@ -276,8 +289,8 @@ class ProbeTests(unittest.TestCase):
             fixture.signature_status = 1
             device = fixture.probe.discover("sdz")
             self.assertTrue(any("signature probe failed" in item.message for item in device.admission_findings))
-            self.assertIn("read", {step.key for step in dc.build_plan(device, dc.Config())})
-            self.assertFalse(any(step.mutation for step in dc.build_plan(device, dc.Config())))
+            self.assertIn("read", {step.key for step in plan_model.build_plan(device, models.Config())})
+            self.assertFalse(any(step.mutation for step in plan_model.build_plan(device, models.Config())))
 
     def test_active_swapfile_backing_partition_blocks_use_even_without_mountpoint(self):
         with LinuxFixture() as fixture:
@@ -286,7 +299,7 @@ class ProbeTests(unittest.TestCase):
             fixture.write(fixture.root / "proc/swaps", "Filename Type Size Used Priority\n/fixture-swapfile file 1024 0 -2\n")
             device = fixture.probe.discover("sdz")
             self.assertTrue(any("swap" in item.lower() for item in device.reasons), device.reasons)
-            self.assertEqual(dc.derive_policy(device, dc.Config(platform="generic-linux", profile="hdd")).profile, "inventory")
+            self.assertEqual(plan_model.derive_policy(device, models.Config(platform="generic-linux", profile="hdd")).profile, "inventory")
 
     def test_kernel_exclusive_claim_busy_blocks_workload(self):
         with LinuxFixture() as fixture:
@@ -296,8 +309,8 @@ class ProbeTests(unittest.TestCase):
             # real helper boundaries are exercised in test_enterprise_071.
             with mock.patch.object(fixture.runner, "local_io", create=True,
                                    side_effect=lambda label, callback, **kwargs: callback()), \
-                    mock.patch.object(dc.os, "open", side_effect=OSError(errno.EBUSY, "Fixture kernel claim")):
-                with self.assertRaises(dc.CheckError):
+                    mock.patch.object(os, "open", side_effect=OSError(errno.EBUSY, "Fixture kernel claim")):
+                with self.assertRaises(runtime_errors.CheckError):
                     fixture.probe.revalidate(device)
 
     def test_sysfs_partition_missing_from_lsblk_is_not_a_free_whole_disk(self):
@@ -305,7 +318,7 @@ class ProbeTests(unittest.TestCase):
             fixture.add_partition()
             fixture.nodes[0].pop("children")
             device = fixture.probe.discover("sdz")
-            self.assertEqual(dc.derive_policy(device, dc.Config(platform="generic-linux", profile="hdd")).profile, "inventory", device)
+            self.assertEqual(plan_model.derive_policy(device, models.Config(platform="generic-linux", profile="hdd")).profile, "inventory", device)
 
     def test_partition_node_wrong_parent_is_rejected(self):
         with LinuxFixture() as fixture:
@@ -327,7 +340,7 @@ class ProbeTests(unittest.TestCase):
             fixture.nodes.append(alternate)
             device = fixture.probe.discover("sdz")
             self.assertEqual(device.aliases, ["/dev/sdy"])
-            self.assertEqual(dc.derive_policy(device, dc.Config(platform="generic-linux")).profile, "inventory")
+            self.assertEqual(plan_model.derive_policy(device, models.Config(platform="generic-linux")).profile, "inventory")
 
 
 if __name__ == "__main__":

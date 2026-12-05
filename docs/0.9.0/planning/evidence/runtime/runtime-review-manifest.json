@@ -1,0 +1,104 @@
+{
+  "scope": "read-only baseline review; tests use only disposable regular files and controlled process fixtures",
+  "runtime_sha256": "61a7d7aa81a37c7b22acb08caec9528f7530038594e5dc3457b4ea46d7151109",
+  "reproduction_case_count": 15,
+  "existing_test_rerun_count": 2,
+  "all_assertions_passed": true,
+  "interpretation": "bug-presence assertions reproduced defects; not release acceptance",
+  "new_containment_case": {
+    "case_type": "constructed detached actor closing stdout/stderr",
+    "actual_fio": false,
+    "status": 0,
+    "runner_state": "quiescent",
+    "second_command_accepted": true,
+    "read_calls_during_second_command": 11,
+    "lock_release_measured": false
+  },
+  "files": [
+    {
+      "name": "RUNTIME_REVIEW.md",
+      "bytes": 15255,
+      "sha256": "e1fc28cc46ee0bcfa999b1376d909865564519cf79f6777fc4393761a6a4ef56"
+    },
+    {
+      "name": "configure.log",
+      "bytes": 3701,
+      "sha256": "85df21f0abd9fc1c876e70558804a34d2f0e224b3cd539c538a072e96c0d297b"
+    },
+    {
+      "name": "detached-closed-pipes-rerun.txt",
+      "bytes": 1154,
+      "sha256": "4912263472f2abe82f04f49a72a08770a33c205e986b08bcd9df91f9d73a53d8"
+    },
+    {
+      "name": "detached-closed-pipes-results.json",
+      "bytes": 6860,
+      "sha256": "9f88721e9253609751e2fe0d47767eea441d3d23909284fd8284e447b728120a"
+    },
+    {
+      "name": "fresh-provenance.json",
+      "bytes": 694,
+      "sha256": "9a68604954db0b15ecfcc4aab94c0ec2a339c3a7145eb62ad4f42c618d828496"
+    },
+    {
+      "name": "make.log",
+      "bytes": 2212,
+      "sha256": "5fcfb1574893bf6599c3d05685bb57e78c97557e7d0407660fe33f9870272641"
+    },
+    {
+      "name": "native-existing-tests.txt",
+      "bytes": 408,
+      "sha256": "ba9354308911bbc9a0cd0fbb2865485ec9f5a1cd31ad22d30f7e1b9cf4ec51bd"
+    },
+    {
+      "name": "native-fio-worker-rerun.txt",
+      "bytes": 545,
+      "sha256": "ee17d27e30e57e74e34e372910fb57d31874472e91ec61c3818c48f94059f97d"
+    },
+    {
+      "name": "native-fio-worker-results.json",
+      "bytes": 24319,
+      "sha256": "0cd7d1731bde23dafc3da792f5edd7c55375c951e363080dddeee1483c386a26"
+    },
+    {
+      "name": "reproduce_detached_closed_pipes.py",
+      "bytes": 5958,
+      "sha256": "30f07971a706bd0855e6f869888e4eb17cb57c740dba5774fb16f718176e1fcd"
+    },
+    {
+      "name": "reproduce_fio_worker.py",
+      "bytes": 10997,
+      "sha256": "f060568ebc44e8af2afd1d065c81ac3c527daf41d162ec961d02cf2e079327f3"
+    },
+    {
+      "name": "reproduce_runner_fio.py",
+      "bytes": 12816,
+      "sha256": "4efd0f68bafdb4c974af0cb049772f33586bf9980b8eeb2413344640fe12775c"
+    },
+    {
+      "name": "reproduce_supervision_classification.py",
+      "bytes": 8667,
+      "sha256": "dc4c2517df1f2f4b10bd7de5fc4ffe4e182e192ba6490af66974382f8cb459d2"
+    },
+    {
+      "name": "runner-fio-rerun.txt",
+      "bytes": 1203,
+      "sha256": "2d33fceb4757bf970f975a2b681a5529e04a370176381ce116fcd0586750aa61"
+    },
+    {
+      "name": "runner-fio-results.json",
+      "bytes": 30851,
+      "sha256": "fe27f98e8a040f4b366e076817454187aea2aa36ec5b06983a47b6602e275d54"
+    },
+    {
+      "name": "supervision-classification-rerun.txt",
+      "bytes": 2386,
+      "sha256": "474329ae96a3ead477e0e2cc86486af98d249e1edcaeef5df45030e8477a6ffd"
+    },
+    {
+      "name": "supervision-classification-results.json",
+      "bytes": 15700,
+      "sha256": "bc8d69071bddfcededa308fbc529a31c0c4b56238c98ee0dfbff9b53d0736806"
+    }
+  ]
+}

@@ -1,0 +1,631 @@
+"""Derived policy, required steps, command previews and approval digest."""
+import dataclasses
+import hashlib
+import json
+import os
+import re
+
+from . import admission
+from . import command_builders
+from . import constants
+from . import disk_health
+from . import models
+from . import operation_catalog
+from . import policy_rules
+from . import runtime_errors
+from . import settings as settings_module
+from . import value_parsing
+from . import version as version_module
+
+
+def required_tools(device, config, profile):
+    if profile == "inventory":
+        return set()
+    # The independent ioctl and /proc consumer backends are internal fallbacks.
+    # Signature discovery is needed for mutations, not for an ordinary read.
+    needed = {"lsblk", "smartctl"}
+    policy = derive_policy(device, config)
+    effective = config if policy.profile == profile else dataclasses.replace(config, profile=profile)
+    policy = policy if effective is config else derive_policy(device, effective)
+    for step in build_plan(device, effective, policy):
+        needed.update(operation_tools(device, config, step.key))
+    return needed
+
+
+def snapshot_tool_availability(config, device, runner):
+    names = {"smartctl", "blockdev", "fuser", "lsblk", "wipefs", "parted", "udevadm",
+             "e2fsck", "sg_requests", "sg_start", "sg_sync", "hdparm", "blkdiscard"}
+    names |= {argv[0] for argv in command_builders.diagnostic_commands(device)}
+    names |= {"nvme", "journalctl", "dmesg", "mke2fs", "partprobe", "mkfs.ext4", "dd", "fio"}
+    config.tool_snapshot = {name: bool(runner.available(name)) for name in sorted(names)}
+    choices = (("read", "dd", "fio"), ("mkfs", "mkfs.ext4", "mke2fs"),
+               ("refresh", "partprobe", "blockdev"), ("kernel", "journalctl", "dmesg"))
+    config.command_backends = {purpose: preferred if config.tool_snapshot.get(preferred) else
+                               alternative if config.tool_snapshot.get(alternative) else preferred
+                               for purpose, preferred, alternative in choices}
+    if config.tool_snapshot.get("dd") and "dd_version" not in config.tool_features:
+        if runner.simulated:
+            config.tool_features["dd_version"] = "GNU coreutils (synthetic)"
+        else:
+            with runner.ui.inspection():
+                version = runner.run(["dd", "--version"], timeout=15, display=False)
+            config.tool_features["dd_version"] = (version.stdout.splitlines()[0] if
+                version.returncode == 0 and not (version.interrupted or version.timed_out or version.truncated)
+                and re.search(r"^dd \((?:GNU )?coreutils\) [0-9]", version.stdout) else "unverified")
+    if config.tool_features.get("dd_version") == "unverified":
+        config.tool_snapshot["dd"] = False
+        config.command_backends["read"] = "fio"
+    # Capability probes are read-only and cached for this invocation. Merely
+    # finding an executable called fio does not identify Flexible I/O Tester.
+    if config.tool_snapshot.get("fio") and "fio_version" not in config.tool_features:
+        with runner.ui.inspection():
+            version = runner.run(["fio", "--version"], timeout=15, display=False)
+        if version.returncode == 0 and not (version.interrupted or version.timed_out or version.truncated) and re.fullmatch(r"fio-\d[^\n]*\n?", version.stdout):
+            config.tool_features["fio_version"] = version.stdout.strip()
+            if runner.simulated:
+                config.tool_features["fio_engines"] = ["psync", "libaio"]
+                config.tool_features["fio_status_interval"] = True
+            else:
+                with runner.ui.inspection():
+                    engines = runner.run(["fio", "--enghelp"], timeout=15, display=False)
+                    help_result = runner.run(["fio", "--help"], timeout=15, display=False)
+                config.tool_features["fio_engines"] = [engine for engine in ("psync", "libaio", "io_uring")
+                    if engines.returncode == 0 and not (engines.interrupted or engines.timed_out or engines.truncated)
+                    and re.search(r"(?m)^\s*" + engine + r"\s*$", engines.stdout)]
+                config.tool_features["fio_status_interval"] = bool(
+                    help_result.returncode == 0 and not (help_result.interrupted or help_result.timed_out or help_result.truncated)
+                    and "--status-interval" in help_result.stdout)
+        else:
+            config.tool_features["fio_version"] = "unverified"
+            config.tool_features["fio_engines"] = []
+    if config.tool_features.get("fio_version") == "unverified":
+        config.tool_snapshot["fio"] = False
+    if config.tool_snapshot.get("fio") and "fio_thread" not in config.tool_features:
+        if runner.simulated:
+            config.tool_features["fio_thread"] = True
+        else:
+            with runner.ui.inspection():
+                thread_help = runner.run(["fio", "--cmdhelp=thread"], timeout=15, display=False)
+            config.tool_features["fio_thread"] = bool(
+                thread_help.returncode == 0 and not (thread_help.interrupted or thread_help.timed_out or thread_help.truncated)
+                and re.search(r"(?m)^\s*thread:\s*Use threads instead of processes\s*$", thread_help.stdout)
+                and re.search(r"(?m)^\s*type:.*boolean", thread_help.stdout))
+    if config.tool_features.get("fio_thread") is False:
+        config.tool_snapshot["fio"] = False
+    if device.media == "ssd" and config.tool_snapshot.get("fio") and config.tool_features.get("fio_engines"):
+        config.command_backends["read"] = "fio"
+    if config.command_backends.get("read") == "fio" and not config.tool_snapshot.get("fio"):
+        config.command_backends["read"] = "dd"
+
+
+def backend_notes(config):
+    """Choices are fixed before approval; failed writes never select another writer."""
+    alternatives = {"read": ("dd", "fio", "Direct reads use fio with exact byte validation"),
+                    "mkfs": ("mkfs.ext4", "mke2fs", "ext4 creation uses mke2fs -t ext4 with the same no-discard options"),
+                    "refresh": ("partprobe", "blockdev", "Partition refresh uses blockdev --rereadpt followed by udev settle"),
+                    "kernel": ("journalctl", "dmesg", "Kernel evidence uses dmesg for the requested run interval")}
+    notes = [description + "; " + preferred + " is unavailable."
+            for purpose, (preferred, alternative, description) in alternatives.items()
+            if config.command_backends.get(purpose) == alternative and
+            not (purpose == "read" and (config.tool_snapshot or {}).get("dd"))]
+    if config.command_backends.get("read") == "fio":
+        notes.append("Full reads use the verified Flexible I/O Tester; engine/depth are printed in the exact command. A compiled async engine can still be unavailable on this kernel.")
+    if config.tool_features.get("fio_version") == "unverified":
+        notes.append("The executable named fio did not establish the Flexible I/O Tester version contract. Dependent tests remain unavailable; this is not a drive failure.")
+    elif config.tool_features.get("fio_thread") is False:
+        notes.append("fio did not establish explicit thread-job support. Dependent work remains unavailable because its process-control contract is unverified; this is not a drive failure.")
+    if config.tool_features.get("dd_version") == "unverified":
+        notes.append("The dd executable did not establish the GNU coreutils contract for exact byte counts, direct I/O and progress. Only verified alternative read operations remain available.")
+    return notes
+
+
+def constrain_to_available_tools(policy, device, config):
+    """Missing tools remove dependent effects; original obligations survive."""
+    if policy.profile == "inventory" or config.tool_snapshot is None:
+        return
+    safety_tools = {"lsblk", "smartctl"}
+    missing = sorted(name for name in safety_tools
+                     if not config.tool_snapshot.get(name, False))
+    if missing:
+        for key in operation_catalog.ACTIVE_OPERATIONS:
+            policy.blocked[key] = "Required current identity/health tools unavailable: " + ", ".join(missing)
+    if not config.tool_snapshot.get("wipefs", False):
+        for key in operation_catalog.MUTATING_OPERATIONS:
+            policy.blocked[key] = "Current signatures cannot be audited without wipefs; preserve existing layout and continue available reads"
+
+
+def operation_gate_reasons(device, config, key):
+    """Current selected operation must remain permitted at its effect boundary."""
+    policy = derive_policy(device, config)
+    if key in ("", "baseline", "inventory", "post"):
+        return list(policy.reasons) if policy.profile == "inventory" and key == "" else []
+    if policy.profile == "inventory":
+        return list(policy.reasons) or ["Only diagnostic information is permitted"]
+    rows = {row.key: row for row in operation_states(device, config, policy)}
+    row = rows.get(key)
+    if row is None:
+        return ["Operation is not registered"]
+    return [] if row.state == "ON" else [row.reason or "Operation is not selected/available"]
+
+
+def diagnostic_read_reasons(device, config):
+    """Permit a bounded recovery read without selecting a full-read stage.
+
+    Recovery cannot loosen a current hardware/site restriction or change the
+    approved plan. The caller must additionally establish fresh idle ownership,
+    identity, temperature and the exact diagnostic byte range before execution.
+    """
+    policy = derive_policy(device, config)
+    if policy.profile == "inventory":
+        return list(policy.reasons) or ["Only diagnostic information is permitted; active reads are not authorized"]
+    if "read" in policy.blocked:
+        return [policy.blocked["read"]]
+    if config.tool_snapshot is not None and not config.tool_snapshot.get("dd", False):
+        return ["The exact-byte direct-read backend was not verified for this invocation"]
+    return []
+
+
+def hardware_policy(device, config):
+    """Establish legal procedure family, then scope observed restrictions.
+
+    Requirements are captured before a capability/evidence limitation reduces
+    the executable plan. The family is presentation, not permission to run an
+    operation: operation_states and the boundary gate are the authority.
+    """
+    reasons, notes, blocked, gaps = [], [], {}, []
+    limitations = list(device.telemetry_limitations)
+    flags = disk_health.brand_flags(device, config.brand)
+    if flags & {"emc", "sun"}:
+        reasons.append("Workshop OEM restriction: " + ", ".join(sorted(flags & {"emc", "sun"})))
+    geometry_issue = disk_health.block_geometry_reason(device)
+    if geometry_issue:
+        reasons.append(geometry_issue)
+    if device.peripheral != "disk":
+        reasons.append("Endpoint is %s, not an established ordinary disk data endpoint" % device.peripheral)
+    profile = device.media if config.profile == "auto" and device.media in ("hdd", "ssd") else config.profile
+    if profile not in constants.PROFILES:
+        if device.media in ("unknown", ""):
+            profile = "read"
+            notes.append("Media technology is not established: use full read and diagnostics; no payload or metadata writes are inferred")
+        else:
+            profile = "inventory"
+            reasons.append("Unexpected media classification %r needs investigation; it cannot select a procedure" % device.media)
+    if device.readonly and profile in ("metadata", "hdd", "ssd"):
+        profile = "read"
+        notes.append("Device is reported read-only: retain full read and diagnostics; do not disable protection")
+    if not device.unique_id():
+        reasons.append("Unique physical identity is unavailable")
+    if device.zoned not in ("none", ""):
+        reasons.append("Zoned/unknown zone model is not qualified by this conventional-block workflow")
+    if device.selftest_active is True:
+        notes.append("Existing firmware self-test: wait for completion before host work; no abort or overlap")
+    if profile == "hdd" and device.media != "hdd":
+        raise runtime_errors.CheckError("Internal HDD procedure contradicts measured media; no workload authorized")
+    if profile == "ssd" and device.media != "ssd":
+        raise runtime_errors.CheckError("Internal SSD procedure contradicts measured media; no workload authorized")
+    original = tuple(sorted(_default_operation_keys(device, config, models.Policy(profile))))
+    if "hpe" in flags and profile == "hdd":
+        notes.append("HP/HPE: the selected full zero write replaces its usual full-read default." if "zero" in original else
+                     "HP/HPE: full read is the default; verified samples and metadata still write data.")
+    for finding in admission.admission_findings(device):
+        if (finding.code == "H-TEMPERATURE-CRITICAL" and config.max_temperature == 0
+                and disk_health.thermal_only_health(device.health)):
+            notes.append(finding.message + "; temperature safeguards are off, so this does not interrupt workload; final health evidence remains required")
+            continue
+        if admission.validate_exception(device, config, finding):
+            if finding.code == operation_catalog.DIAGNOSTIC_EXCEPTION:
+                notes.append("Authorized diagnostic exception: approved host tests may proceed; missing health evidence still prevents a full PASS")
+                gaps.append(finding.message)
+                for key in ("short", "long", "discard", "remove"):
+                    blocked[key] = "Required health evidence remains incomplete; this operation is outside the diagnostic exception"
+            else:
+                notes.append("Authorized exception %s: existing non-encrypted layout may be destroyed; acceptance requirements remain unchanged" % finding.code)
+            continue
+        if finding.hard and set(operation_catalog.ACTIVE_OPERATIONS) <= set(finding.operations):
+            reasons.append(finding.message)
+        for key in finding.operations:
+            blocked[key] = (blocked[key] + "; " if key in blocked else "") + finding.code + ": " + finding.message
+        if finding.category in ("required-evidence", "device-health", "security"):
+            gaps.append(finding.message)
+        elif finding.operations:
+            notes.append(finding.message)
+        elif finding.category == "classification" and device.media in ("hdd", "ssd"):
+            notes.append(finding.message + "; native rotation evidence supplies the current classification")
+        else:
+            notes.append(finding.message)
+    if config.discard and profile != "ssd":
+        blocked["discard"] = "Discard is permitted only after an eligible SSD procedure"
+    if reasons:
+        # Missing/malformed geometry is a local evidence hold. A specialist
+        # format needs an established native length or the explicit large-block
+        # backend limitation, not an unrelated capacity/identity contradiction.
+        native_length = value_parsing.exact_int(device.logical)
+        format_transfer = bool(native_length and
+            (not disk_health.conventional_block_length(native_length) or
+             geometry_issue.startswith("This logical block exceeds the host page size ")))
+        return models.Policy("inventory", list(dict.fromkeys(reasons)), limitations, original,
+                      notes=list(dict.fromkeys(notes)), blocked=blocked, acceptance_gaps=list(dict.fromkeys(gaps)),
+                      transfer_required=bool(flags & {"emc", "sun"}) or format_transfer)
+    return models.Policy(profile, [], limitations, original, notes=list(dict.fromkeys(notes)),
+                  blocked=blocked, acceptance_gaps=list(dict.fromkeys(gaps)))
+
+
+def derive_policy(device, config):
+    route = policy_rules.routing_decision(device, config)
+    local_config = dataclasses.replace(config, profile="inventory", discard=False, remove="none") if route["local_block_reasons"] else config
+    policy = hardware_policy(device, local_config)
+    policy.transfer_required = policy.transfer_required or route["transfer_required"]
+    policy.reasons += route["local_block_reasons"]
+    if route["local_block_reasons"]:
+        policy.profile = "inventory"
+    # Intended-system qualification is distinct from safe local test permission.
+    # An explicit site route/OEM prohibition still prevents local active work.
+    policy.acceptance_gaps += [reason for reason in route["reasons"] if not reason.startswith("Manual handoff")]
+    policy.notes += route["reasons"]
+    for cap in route["caps"]:
+        allowed = {"inventory": ("inventory",), "read": ("inventory", "read"),
+                   "metadata": ("inventory", "read", "metadata")}[cap]
+        if policy.profile not in allowed:
+            policy.profile = cap
+            policy.notes.append("A mandatory site rule restricts this run to " + plan_name(cap, device))
+            # A mandatory policy defines the authorized procedure, unlike a
+            # missing executable or an operator skip. Explicit coverage below
+            # may still require a different approved station.
+            policy.required_keys = tuple(sorted(_default_operation_keys(device, config, policy)))
+    required = set(policy.required_keys or _default_operation_keys(device, config, policy))
+    if route["full_write"]:
+        required.update(("zero", "compare"))
+        if policy.profile != "hdd":
+            policy.acceptance_gaps.append("The work order requires full write and comparison; the currently permitted procedure cannot provide them")
+    if config.full_read_required:
+        required.add("compare" if "compare" in required else "read")
+    policy.required_keys = tuple(sorted(required))
+    constrain_to_available_tools(policy, device, config)
+    if route["forbid_discard"]:
+        policy.blocked["discard"] = "Applicable site policy forbids deallocation"
+    if route["forbid_remove"]:
+        policy.blocked["remove"] = "Applicable site policy forbids removal"
+    if policy.profile == "inventory" and not policy.reasons:
+        policy.reasons.append("The applicable restrictions permit diagnostic information collection only")
+    policy.reasons = list(dict.fromkeys(policy.reasons))
+    policy.acceptance_gaps = list(dict.fromkeys(policy.acceptance_gaps))
+    return policy
+
+
+def step_command_rows(device, config, key, policy=None):
+    """Ordered preview rows; conditional/repeated/internal work stays explicit."""
+    policy = policy or derive_policy(device, config)
+    config = settings_module.step_config(config, key)
+    rows = []
+    def add(argv, description, condition="", optional=False):
+        rows.append(command_builders.CommandRow(argv, description, condition, optional))
+    def barriers(target):
+        for argv in command_builders.flush_commands(device, target, device.path):
+            add(argv, "Flush this range and the device write cache")
+    def diagnostics():
+        for argv in command_builders.diagnostic_commands(device):
+            add(argv, "Collect native diagnostic evidence", "If the applicable utility is installed", True)
+        if device.protocol == "nvme" and device.selftest_supported is False:
+            add(None, "Do not request the NVMe self-test log: controller capability reports it unsupported")
+    def samples(target, offset, length, mode):
+        for argv, count in command_builders.fio_commands(device, target, offset, length, mode, config):
+            add(argv, ("Write then compare" if mode == "sample" else "Read and compare against zero")
+                + " exactly %s bytes" % count)
+            if mode == "sample":
+                barriers(target)
+    target, part = device.path, command_builders.PLAN_SCRATCH_TARGET
+    if key == "preflight":
+        if policy.profile == "inventory":
+            add(None, "Inventory only: collect available read-only evidence; no qualification lock, data pin or workload is acquired")
+            return rows
+        add(None, "Require confirmed work-order/intended-system checks, then verify tools, destructive authorization and audited target identity")
+        if "fio" in required_tools(device, config, policy.profile):
+            add(["fio", "--version"], "Verify this executable is Flexible I/O Tester")
+        if policy.profile != "inventory":
+            add(None, "Acquire the physical-device lock, then perform the fresh safety gate")
+            add(command_builders.smart_command(device), "Establish current health and autonomous-test state after the safety gate")
+            add(None, "Pin the verified data node before workload commands")
+    elif key in ("inventory", "baseline"):
+        diagnostics()
+    elif key in ("short", "long"):
+        add(command_builders.smart_command(device), "Read the current self-test state before deciding whether a start is permitted")
+        if disk_health.selftest_skip_reason(device, config):
+            add(None, "Skip %s self-test: %s; retain that limitation in the conclusion" % (key, disk_health.selftest_skip_reason(device, config)))
+        else:
+            add(command_builders.selftest_command(device, key), "Start %s autonomous self-test" % key,
+                "Only after idle state is established; no replacement of an active test")
+            add(command_builders.smart_command(device), "Poll and require a fresh matching successful result",
+                "Repeated every %ss, up to %ss; identity/ownership and health rechecked each poll" %
+                (config.poll_seconds, disk_health.selftest_wait_seconds(device, config, key)))
+    elif key == "prepare":
+        for child in device.children:
+            add(command_builders.wipe_command(child.path), "Clear existing child signatures after the child is revalidated")
+            barriers(child.path)
+        add(None, "Close inherited child descriptors before replacing the parent partition table; revalidate observed children")
+        start, size = command_builders.scratch_layout(device, config.scratch_bytes)
+        for argv in command_builders.partition_commands(target, start, size):
+            add(argv, "Create the approved GPT/scratch geometry; safety gate before each partition operation")
+        for argv in command_builders.partition_refresh_commands(target, config):
+            add(argv, "Refresh partition discovery")
+        add(None, "Accept exactly one scratch child at byte offset %s with length %s; bind it as %s" %
+            (start, size, part))
+    elif key == "front":
+        _start, size = command_builders.scratch_layout(device, config.scratch_bytes)
+        length = min(config.sample_bytes, size) // device.logical * device.logical
+        samples(part, 0, length, "sample")
+    elif key == "filesystem":
+        _start, size = command_builders.scratch_layout(device, config.scratch_bytes)
+        add(command_builders.mkfs_command(part, config), "Create temporary ext4 metadata without discard")
+        barriers(part)
+        add(command_builders.fsck_command(part), "Check the unmounted filesystem without repairs")
+    elif key == "teardown":
+        barriers(part)
+        add(command_builders.wipe_command(part), "Clear temporary child signatures before the parent table")
+        barriers(part)
+        add(None, "Close child descriptors, then revalidate before clearing the parent signatures")
+        add(command_builders.wipe_command(target), "Clear parent partition-table signatures")
+        barriers(target)
+        for argv in command_builders.partition_refresh_commands(target, config):
+            add(argv, "Refresh partition discovery; require no remaining children")
+        add(command_builders.wipe_command(target, True), "Require an explicit empty list of recognized parent signatures")
+    elif key == "zero":
+        add(command_builders.zero_command(target, device.size, device, config), "Direct-write exactly %s exposed bytes as zeroes, then fdatasync; no overflow writes" % device.size)
+        barriers(target)
+    elif key == "compare":
+        samples(target, 0, device.size, "compare")
+    elif key == "tail":
+        length = min(config.sample_bytes, device.size) // device.logical * device.logical
+        samples(target, device.size - length, length, "sample")
+    elif key == "read":
+        for argv, length in command_builders.read_commands(device, config, target, device.size):
+            add(argv, "Read exactly %s exposed bytes" % length)
+    elif key == "discard":
+        add(command_builders.discard_command(target, device), "Deallocate the explicit approved byte range after testing; no zeroout or native bypass")
+        barriers(target)
+    elif key == "post":
+        add(command_builders.smart_command(device), "Compare final health/error evidence with the baseline")
+        diagnostics()
+        add(command_builders.kernel_interval_command(command_builders.PLAN_KERNEL_SINCE, config.command_backends.get("kernel", "journalctl")), "Inspect kernel messages from this run",
+            "Live runs only, when the selected kernel-log utility is available; unavailable evidence stays a limitation", True)
+    elif key == "remove":
+        barriers(target)
+        if device.media == "hdd":
+            add(command_builders.stop_command(device), "Stop the mapped SCSI disk before approved removal")
+        add(None, "Recheck disk sequence and close inherited data descriptors after completed flushes")
+        add(None, "Internal operation: write exactly '1\\n' to %s, then wait for the established instance to disappear" %
+            command_builders.detach_path(device), "Only with a clean result, mapped local SCSI path, recorded slot and explicit hotplug confirmation")
+    else:
+        raise runtime_errors.CheckError("No command preview for unknown stage: " + key)
+    return rows
+
+
+def command_plan(device, config, policy, steps=None):
+    # Command rows share one detached base during this single synchronous projection.
+    config = settings_module.step_config(config, None)
+    stages = [command_builders.PlanStage("preflight", "Final safety and tool checks", False,
+                        step_command_rows(device, config, "preflight", policy))]
+    for step in steps if steps is not None else build_plan(device, config, policy):
+        rows = step_command_rows(device, config, step.key, policy)
+        if step.condition == "host-coverage-incomplete":
+            for row in rows:
+                row.condition = "Only if no complete host read, persisted full write or comparison was recorded" + (
+                    "; " + row.condition if row.condition else "")
+        stages.append(command_builders.PlanStage(step.key, step.title, step.mutation, rows))
+    return stages
+
+
+def _default_operation_keys(device, config, policy):
+    """Procedure evidence before preferences, unavailable tools or skipped steps."""
+    if policy.profile == "inventory":
+        return {"inventory", "post"}
+    keys = {"baseline", "post"}
+    if config.self_test in ("short", "both") and device.selftest_supported is not False:
+        keys.add("short")
+    if config.self_test in ("long", "both") and device.selftest_supported is not False:
+        keys.add("long")
+    if policy.profile in ("metadata", "hdd", "ssd"):
+        keys.update(("prepare", "filesystem", "teardown"))
+    if policy.profile in ("hdd", "ssd"):
+        keys.add("front")
+    require_write = config.full_compare or config.full_write_required == "yes" or any(
+        rule["effect"].get("require_full_write") for rule in config.policy_data.get("rules", [])
+        if policy_rules.rule_matches(rule, device, config))
+    zero_default = policy.profile == "hdd" and (
+        "hpe" not in disk_health.brand_flags(device, config.brand) or require_write or config.step_overrides.get("zero") == "on")
+    if zero_default:
+        keys.add("zero")
+        if require_write:
+            keys.add("compare")
+    else:
+        keys.add("read")
+        if policy.profile in ("hdd", "ssd"):
+            keys.add("tail")
+    if config.full_read_required and "compare" not in keys:
+        keys.add("read")
+    for rule in config.policy_data.get("rules", []):
+        if policy_rules.rule_matches(rule, device, config):
+            effect = rule["effect"]
+            if effect.get("require_full_read") and "compare" not in keys:
+                keys.add("read")
+            keys.update(effect.get("require_self_tests", ()))
+    if config.discard:
+        keys.add("discard")
+    if config.remove != "none":
+        keys.add("remove")
+    return keys
+
+
+def plan_requirements(device, config, policy=None):
+    """Required operation keys do not disappear when a test is disabled."""
+    policy = policy or derive_policy(device, config)
+    keys = set(policy.required_keys or _default_operation_keys(device, config, policy))
+    if policy.profile != "inventory" and device.selftest_supported is not False:
+        keys.add("short")
+    keys.update(key for key, state in config.step_overrides.items() if state == "on")
+    return frozenset(keys)
+
+
+def operation_tools(device, config, key):
+    barrier = "nvme" if device.protocol == "nvme" else "sg_sync" if device.sg or device.protocol == "scsi" else "hdparm"
+    spec = operation_catalog.OPERATION_BY_KEY.get("baseline" if key == "inventory" else key)
+    if spec is None:
+        raise runtime_errors.CheckError("No registered tool contract for operation " + str(key))
+    backends = {"selftest-tool": "nvme" if device.protocol == "nvme" else "smartctl",
+                "barrier-tool": barrier, "refresh-tool": config.command_backends.get("refresh", "partprobe"),
+                "filesystem-tool": config.command_backends.get("mkfs", "mkfs.ext4"),
+                "read-tool": config.command_backends.get("read", "dd")}
+    return {backends.get(role, role) for role in spec.tool_roles}
+
+
+def operation_states(device, config, policy=None):
+    """Evaluate the same registry for selection, editing, preview and execution."""
+    policy = policy or derive_policy(device, config)
+    if policy.profile == "inventory":
+        return [models.Step("inventory", "Collect supported identity, capacity and diagnostics", required=True),
+                models.Step("post", "Report restrictions and observed health; no qualification", required=True)]
+    defaults = _default_operation_keys(device, config, policy)
+    required = plan_requirements(device, config, policy)
+    selected = {key for key in defaults if config.step_overrides.get(key, "auto") != "off"}
+    selected.update(key for key, value in config.step_overrides.items() if value == "on")
+    # If a full write is deliberately disabled/unavailable, retain a useful full
+    # read by default. The missing write evidence remains in required above.
+    zero_missing = config.tool_snapshot is not None and any(
+        not config.tool_snapshot.get(tool, False) for tool in operation_tools(device, config, "zero"))
+    if policy.profile == "hdd" and ("zero" not in selected or zero_missing or "zero" in policy.blocked) and config.step_overrides.get("read") != "off":
+        selected.add("read")
+        if config.step_overrides.get("tail") != "off":
+            selected.add("tail")
+    # The fallback is part of the reviewed scope, not an unapproved operation
+    # invented after a command fails. Explicit requests remain unconditional.
+    conditional_long = (config.self_test == "short" and "long" not in required
+        and config.step_overrides.get("long", "auto") == "auto"
+        and device.selftest_supported is True)
+    if conditional_long:
+        selected.add("long")
+    selected.update(("baseline", "post"))
+    if "prepare" in selected:
+        selected.add("teardown")
+    rows = []
+    for spec in operation_catalog.OPERATIONS:
+        state, reason = ("ON", "default" if spec.key in defaults else "selected") if spec.key in selected else ("OFF", "not selected")
+        if spec.effect in ("metadata", "payload", "deallocate") and policy.profile == "read":
+            state, reason = "PROHIBITED", "read-only scope"
+        elif spec.effect in ("payload", "deallocate") and policy.profile == "metadata":
+            state, reason = "PROHIBITED", "payload/discard restriction"
+        elif spec.key in ("zero", "compare") and policy.profile != "hdd":
+            state, reason = "PROHIBITED", "full zero-write is outside this drive's permitted procedure"
+        elif spec.key == "tail" and policy.profile not in ("hdd", "ssd"):
+            state, reason = "OFF", "tail sample is outside this drive's permitted procedure"
+        elif spec.key == "discard" and policy.profile != "ssd":
+            state, reason = "PROHIBITED", "discard is only available for an eligible SSD"
+        if spec.key in ("short", "long") and disk_health.selftest_skip_reason(device, config):
+            state, reason = "UNSUPPORTED", disk_health.selftest_skip_reason(device, config)
+        if spec.key in policy.blocked:
+            state, reason = "BLOCKED", policy.blocked[spec.key]
+        if state == "ON" and spec.key == "discard" and device.block_geometry.get("discard_max_bytes") == 0:
+            state, reason = "UNSUPPORTED", "Linux reports no discard support on this path; no native bypass"
+        if state == "ON" and spec.key in ("prepare", "filesystem"):
+            try:
+                command_builders.scratch_layout(device, settings_module.step_config(config, spec.key).scratch_bytes)
+                if device.logical > min(65536, os.sysconf("SC_PAGE_SIZE")):
+                    raise runtime_errors.CheckError("ext4 backend has no validated block-size path on this host")
+            except runtime_errors.CheckError as exc:
+                state, reason = "UNSUPPORTED", str(exc)
+        if state == "ON" and config.tool_snapshot is not None:
+            missing = sorted(tool for tool in operation_tools(device, config, spec.key) if not config.tool_snapshot.get(tool, False))
+            if missing:
+                state, reason = "UNSUPPORTED", "missing tools: " + ", ".join(missing)
+        rows.append(models.Step(spec.key, spec.title, spec.effect in ("metadata", "payload", "deallocate", "detach"),
+                         spec.key in required, spec.effect, spec.dependencies, state, reason, spec.handler or spec.key))
+        if spec.key == "long" and conditional_long and state == "ON":
+            rows[-1].condition = "host-coverage-incomplete"
+            rows[-1].title = "Extended self-test if no full host pass completes"
+            rows[-1].reason = "reviewed fallback; omitted after a complete host read, persisted write or comparison"
+    by_key = {row.key: row for row in rows}
+    prepare = by_key["prepare"]
+    # Cleanup is not an optional independent operation once metadata creation
+    # is in the approved plan. Do not start creation without cleanup tools.
+    if prepare.state == "ON" and by_key["teardown"].state == "UNSUPPORTED":
+        prepare.state, prepare.reason = "UNSUPPORTED", "required cleanup is unavailable: " + by_key["teardown"].reason
+    if prepare.state == "ON":
+        by_key["teardown"].state, by_key["teardown"].reason = "ON", "required cleanup after temporary metadata"
+        for key in ("zero", "compare", "tail", "discard", "remove"):
+            by_key[key].depends_on += ("teardown",)
+    for row in rows:
+        if row.state == "ON":
+            missing = [key for key in row.depends_on if by_key[key].state != "ON"]
+            if missing:
+                row.state, row.reason = "OFF", "requires " + ", ".join(missing)
+    return rows
+
+
+def build_plan(device, config, policy=None):
+    return [row for row in operation_states(device, config, policy) if row.state == "ON"]
+
+
+def plan_fingerprint(device, config, policy=None, steps=None):
+    """Approval binds facts, policy, effects, parameters, backends and exact argv."""
+    policy = policy or derive_policy(device, config)
+    steps = build_plan(device, config, policy) if steps is None else steps
+    material = {
+        "version": version_module.VERSION, "identity": device.identity(), "scope": device.lock_key(),
+        "geometry": device.block_geometry, "native_capacity": device.native_capacity,
+        "diagnostic_gap": device.diagnostic_gap,
+        "policy": config.policy_digest, "profile": policy.profile,
+        "exceptions": config.exceptions, "blocked": policy.blocked,
+        "acceptance_gaps": policy.acceptance_gaps,
+        "requirements": sorted(plan_requirements(device, config, policy)),
+        "steps": [dataclasses.asdict(step) for step in steps],
+        "parameters": models.material_parameters(config),
+        "overrides": config.step_overrides, "step_parameters": config.step_parameters,
+        "backends": config.command_backends, "tool_features": config.tool_features,
+        "commands": [[row.argv for row in stage.rows] for stage in command_plan(device, config, policy, steps)],
+    }
+    return hashlib.sha256(json.dumps(material, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")).hexdigest()
+
+
+def approve_plan(device, config, policy=None, steps=None):
+    # Expiry applies to starting a new reviewed run. A long-running, already
+    # authorized operation must still be able to finish its exact tail/flush.
+    # This in-memory activation is PID/UID/target/plan-bound and cleared at exit;
+    # it is never a persisted exception or permission to resume after a crash.
+    config._exception_activation = {}
+    if config.exceptions:
+        candidates = {item.code: item for item in admission.exception_candidates(device, config)}
+        for record in config.exceptions:
+            code = record.get("code") if isinstance(record, dict) else None
+            if code not in candidates or not admission.validate_exception(device, config, candidates[code]):
+                raise runtime_errors.CheckError("Exception is expired, changed or no longer applicable; review and confirm it again before Start")
+    config.approved_plan_digest = plan_fingerprint(device, config, policy, steps)
+    if config.exceptions:
+        config._exception_activation = {"pid": os.getpid(), "uid": os.getuid(),
+            "binding": admission._exception_binding(device, config), "plan_digest": config.approved_plan_digest,
+            "records_digest": hashlib.sha256(json.dumps(config.exceptions, sort_keys=True,
+                separators=(",", ":"), ensure_ascii=True).encode("utf-8")).hexdigest(),
+            "codes": [record["code"] for record in config.exceptions]}
+    return config.approved_plan_digest
+
+
+def validate_approved_plan(device, config, policy=None, steps=None):
+    if config.approved_plan_digest and config.approved_plan_digest != plan_fingerprint(device, config, policy, steps):
+        raise runtime_errors.AuthorityConflict("The approved procedure changed; stop and review a new plan before any further operation")
+    return True
+
+
+def plan_name(profile, device=None, steps=None, required_keys=None):
+    if steps is not None:
+        selected = {step.key for step in steps}
+        if not selected.intersection(operation_catalog.ACTIVE_OPERATIONS):
+            profile = "inventory"
+        elif profile == "hdd" and "zero" not in selected:
+            if required_keys is not None and "zero" not in required_keys and {"front", "tail", "read"} <= selected:
+                return "HDD procedure - verified samples and full read"
+            return "HDD procedure - limited coverage"
+        elif profile == "ssd" and not {"front", "tail", "read"} <= selected:
+            return "SSD procedure - limited coverage"
+    names = {"inventory": "Diagnostic information only",
+             "read": "Full read and diagnostics within the permitted scope",
+             "hdd": "HDD procedure - one full zero write with persistence",
+             "ssd": "SSD procedure - verified sample writes and full read",
+             "metadata": "Permitted metadata and full-read checks - no payload writes"}
+    return names[profile]

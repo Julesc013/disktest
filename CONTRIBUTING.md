@@ -4,9 +4,9 @@ DiskTest is a storage-testing tool with destructive operations. Changes must pre
 
 ## Development workflow
 
-Work from `dev`, keep commits focused, and explain the concrete problem and resulting behavior. Release changes merge into `main` after review and validation. Do not rewrite a published release tag or replace a release asset with different bytes under the same version.
+Work on dev with focused commits. Publish an RC from its exact release/disktest-VERSION branch after candidate validation. Main is the stable publication route. Preserve published tags and asset bytes.
 
-The deployable runtime remains one Python file using the standard library. Supporting tests, fixtures, documentation, and release tools belong outside `disktest.py`. Preserve Python 3.8 compatibility unless the minimum version is deliberately changed and documented.
+The runtime lives in disktest_core. The former engine is now a composition root. Import and test the actual module owner; do not establish a hidden monkey-patching or reexport contract. Keep the source launcher, executable pyz and managed entry on the common bootstrap. Use the authored package, installer, tests and source-identity tools together. Retain Python 3.8 coverage and record named Linux image results. [Active amendment](docs/0.9.0/rc3/amendment-02/README.md) · [RC 4 audit and follow-up](docs/0.9.0/rc4/REPORT-AND-PLAN.md) · [Module owners](docs/ARCHITECTURE.md#4-source-navigation)
 
 Before submitting a change:
 
@@ -79,10 +79,12 @@ Build the reproducible ZIP and its checksum file with:
 python3 -B tools/build_release.py --output-dir dist
 ```
 
-The current 0.8.5 asset is `DiskTest-0.8.5-python.zip`, displayed as **DiskTest 0.8.5 (python)**. CI runs the software gates for `dev`, `main`, and pull requests. The release workflow validates the merged `main` commit, then creates its version tag and publishes the package.
+The 0.9 software candidate uses an explicit semantic prerelease version and exact `release/disktest-VERSION` branch. Its workflow validates the candidate commit, creates its immutable version tag and publishes with `prerelease=true` and `make_latest=false`. CI runs the software gates for dev and pull requests, and is reused by stable/candidate publication. The stable workflow still validates the merged main commit before publication. Keep named physical/operator qualification open until it has actually been performed; do not merge a candidate into automatic stable publication merely to obtain a download.
 
 The matrix executes Python 3.8, 3.12 and 3.15. Native regular-file checks and same-host software profiling run in the 3.12 job. A final CI job assembles all three jobs' receipts and exercises the complete local publication preflight before merge. `assemble_validation.py` rejects skipped/failed/stale release evidence, checks the complete declared test catalog, rechecks each CLI buffer against code-owned expectations, and independently rebuilds the full ZIP before constructing the permanent `VALIDATION.json` attachment. Package integrity does not assert physical or company acceptance.
 
-`publish_release.py` requires explicit `--publish` for writes. It checks the exact remote `main` commit, creates an immutable tag only when absent, stages the three assets in a draft, verifies their bytes and metadata, and then publishes. A matching interrupted draft may receive missing assets; existing assets are never replaced. Authentication or network failures are errors, not evidence that a release is absent. Historical publication is a separate dependent job, so it can be retried without republishing the current release.
+`publish_release.py` requires explicit `--publish` for writes. It checks the exact permitted remote source branch (main for stable, the exact product candidate branch for a prerelease), creates an immutable tag only when absent, stages the three assets in a draft, verifies their bytes and metadata, and then publishes. A matching interrupted draft may receive missing assets; existing assets are never replaced. Authentication or network failures are errors, not evidence that a release is absent. Historical publication is a separate dependent job, so it can be retried without republishing the current release.
 
 Historical recovery uses the reviewed immutable allowlist in `build_historical.py`. Its public archives contain exact original runtime bytes and newly generated archival explanation/provenance; they do not import old private fixtures or claim a current regression pass. `publish_historical.py` preflights existing tag/asset identities, refuses replacement and keeps archived versions from becoming the latest release. The missing 0.6.0/0.7.0 originals remain unavailable until authentic bytes are recovered.
+
+Independent companion publication uses `tools/build_companion.py`, `tools/qualify_companion.py` and `tools/publish_companion.py`. It preserves the original archive/member identities, validates the extracted installer and records a separate product receipt. Its exact release branch/tag and make_latest=false rule prevent companion changes from publishing DiskTest or changing its latest stable pointer.

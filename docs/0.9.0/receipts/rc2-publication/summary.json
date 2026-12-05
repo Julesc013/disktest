@@ -1,0 +1,25 @@
+{
+  "status": "passed",
+  "source_commit": "78ca6ece36e40464babc7e9bd76958fb7a380866",
+  "runtime_sha256": "13d0681c807627d29d5c6b451ff1ba04b4b43f02c069164e7301db27922b4feb",
+  "archive": {
+    "file": "evidence.tar.gz",
+    "bytes": 427247,
+    "sha256": "ed715981c35e67e805d3056efd2c7376e6eb408c01a57b40d8206a8e256b2502",
+    "members": 30
+  },
+  "readable_publication_receipt": {
+    "file": "publication-verification.json",
+    "sha256": "7b59b14f51866c1085e7d04bc846c07e3e6b2e5a4220f0b8315e3e77b4d1a679"
+  },
+  "published_methods_per_interpreter": 1778,
+  "interpreters": [
+    "3.8.18",
+    "3.12.16",
+    "3.15.2"
+  ],
+  "fresh_package_checks": 4328,
+  "verified_payload_files": 759,
+  "installer_commands": 6,
+  "all_routing_and_preservation_checks_passed": true
+}

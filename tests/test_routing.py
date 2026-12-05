@@ -10,7 +10,15 @@ import tempfile
 import unittest
 from unittest import mock
 
-from test_foundation import ROOT, dc
+from disktest_core import constants
+from disktest_core import engine
+from disktest_core import linux_discovery
+from disktest_core import models
+from disktest_core import plan_model
+from disktest_core import policy_rules
+from disktest_core import runtime_errors
+from disktest_core import simulation
+from test_foundation import ROOT
 from test_cli import cli
 
 
@@ -22,30 +30,30 @@ def policy(effect=None, match=None):
 
 class RoutingTests(unittest.TestCase):
     def setUp(self):
-        self.device = dc.simulated_device("sata-hdd")
+        self.device = simulation.simulated_device("sata-hdd")
 
     def test_explicit_unknown_never_authorizes_workload(self):
-        config = dc.Config(platform="unknown", profile="hdd", allow_destructive=True, yes=True)
-        result = dc.derive_policy(self.device, config)
+        config = models.Config(platform="unknown", profile="hdd", allow_destructive=True, yes=True)
+        result = plan_model.derive_policy(self.device, config)
         self.assertEqual(result.profile, "inventory")
-        self.assertFalse(any(s.mutation for s in dc.build_plan(self.device, config, result)))
-        self.assertEqual([s.key for s in dc.build_plan(self.device, config, result)], ["inventory", "post"])
+        self.assertFalse(any(s.mutation for s in plan_model.build_plan(self.device, config, result)))
+        self.assertEqual([s.key for s in plan_model.build_plan(self.device, config, result)], ["inventory", "post"])
 
     def test_default_local_candidate_derives_hdd_without_granting_authorization(self):
-        config = dc.Config()
+        config = models.Config()
         self.assertEqual(config.platform, "generic-linux")
-        self.assertEqual(dc.derive_policy(self.device, config).profile, "hdd")
+        self.assertEqual(plan_model.derive_policy(self.device, config).profile, "hdd")
         self.assertFalse(config.allow_destructive)
         self.assertFalse(config.yes)
         self.assertEqual(config.job_check, "unknown")
 
     def test_server_acceptance_gap_is_separate_from_dedicated_station_route(self):
-        for platform in dc.PLATFORMS:
+        for platform in policy_rules.PLATFORMS:
             if platform == "generic-linux":
                 continue
             with self.subTest(platform=platform):
-                config = dc.Config(platform=platform, profile="hdd", allow_destructive=True, yes=True)
-                result = dc.derive_policy(self.device, config)
+                config = models.Config(platform=platform, profile="hdd", allow_destructive=True, yes=True)
+                result = plan_model.derive_policy(self.device, config)
                 if platform in ("dell-poweredge", "hp-proliant", "ibm-system-x"):
                     self.assertEqual(result.profile, "hdd")
                     self.assertTrue(result.acceptance_gaps)
@@ -53,16 +61,16 @@ class RoutingTests(unittest.TestCase):
                     self.assertEqual(result.profile, "inventory")
 
     def test_caps_are_monotone_and_never_interchange_hdd_and_ssd(self):
-        expected = {"inventory": {p: "inventory" for p in dc.PROFILES},
-                    "read": {p: "inventory" if p == "inventory" else "read" for p in dc.PROFILES},
-                    "metadata": {p: p if p in ("inventory", "read") else "metadata" for p in dc.PROFILES}}
+        expected = {"inventory": {p: "inventory" for p in constants.PROFILES},
+                    "read": {p: "inventory" if p == "inventory" else "read" for p in constants.PROFILES},
+                    "metadata": {p: p if p in ("inventory", "read") else "metadata" for p in constants.PROFILES}}
         for cap, targets in expected.items():
             for requested, effective in targets.items():
                 with self.subTest(cap=cap, requested=requested):
-                    device = dc.simulated_device("sata-ssd" if requested == "ssd" else "sata-hdd")
-                    config = dc.Config(platform="generic-linux", profile=requested,
+                    device = simulation.simulated_device("sata-ssd" if requested == "ssd" else "sata-hdd")
+                    config = models.Config(platform="generic-linux", profile=requested,
                                        policy_data=policy({"max_profile": cap}))
-                    self.assertEqual(dc.derive_policy(device, config).profile, effective)
+                    self.assertEqual(plan_model.derive_policy(device, config).profile, effective)
 
     def test_caps_combine_without_last_rule_grant(self):
         document = policy({"max_profile": "read"})
@@ -71,95 +79,95 @@ class RoutingTests(unittest.TestCase):
         document["rules"].append(second)
         for rules in (document["rules"], list(reversed(document["rules"]))):
             document["rules"] = rules
-            config = dc.Config(platform="generic-linux", profile="hdd", policy_data=document)
-            self.assertEqual(dc.derive_policy(self.device, config).profile, "read")
+            config = models.Config(platform="generic-linux", profile="hdd", policy_data=document)
+            self.assertEqual(plan_model.derive_policy(self.device, config).profile, "read")
 
     def test_read_cap_cannot_leave_discard_in_plan(self):
-        config = dc.Config(platform="generic-linux", profile="ssd", discard=True,
+        config = models.Config(platform="generic-linux", profile="ssd", discard=True,
                            policy_data=policy({"max_profile": "read"}))
-        device = dc.simulated_device("sata-ssd")
-        result = dc.derive_policy(device, config)
+        device = simulation.simulated_device("sata-ssd")
+        result = plan_model.derive_policy(device, config)
         self.assertEqual(result.profile, "read")
-        self.assertFalse(any(s.mutation for s in dc.build_plan(device, config, result)))
-        self.assertIn("discard", dc.plan_requirements(device, config, result))
-        self.assertNotIn("discard", {s.key for s in dc.build_plan(device, config, result)})
+        self.assertFalse(any(s.mutation for s in plan_model.build_plan(device, config, result)))
+        self.assertIn("discard", plan_model.plan_requirements(device, config, result))
+        self.assertNotIn("discard", {s.key for s in plan_model.build_plan(device, config, result)})
 
     def test_full_write_requirement_never_promotes_insufficient_profiles(self):
         for scenario, requested, expected in (("sata-hdd", "read", "read"), ("sata-ssd", "ssd", "ssd"),
                                                ("hpe-hdd", "read", "read"), ("emc-520", "hdd", "inventory")):
             with self.subTest(scenario=scenario):
-                config = dc.Config(platform="generic-linux", profile=requested, full_write_required="yes")
-                device = dc.simulated_device(scenario)
-                result = dc.derive_policy(device, config)
+                config = models.Config(platform="generic-linux", profile=requested, full_write_required="yes")
+                device = simulation.simulated_device(scenario)
+                result = plan_model.derive_policy(device, config)
                 self.assertEqual(result.profile, expected)
-                self.assertTrue({"zero", "compare"} <= dc.plan_requirements(device, config, result))
-                self.assertFalse({"zero", "compare"} & {step.key for step in dc.build_plan(device, config, result)})
+                self.assertTrue({"zero", "compare"} <= plan_model.plan_requirements(device, config, result))
+                self.assertFalse({"zero", "compare"} & {step.key for step in plan_model.build_plan(device, config, result)})
                 if expected != "inventory":
                     self.assertTrue(any("write" in reason.lower() and "comparison" in reason.lower()
                                         for reason in result.acceptance_gaps))
-        result = dc.derive_policy(self.device, dc.Config(platform="generic-linux", profile="hdd", full_write_required="yes"))
+        result = plan_model.derive_policy(self.device, models.Config(platform="generic-linux", profile="hdd", full_write_required="yes"))
         self.assertEqual(result.profile, "hdd")
 
     def test_unconfirmed_job_is_pending_approval_not_a_different_preview(self):
-        config = dc.Config()
-        pending = dc.derive_policy(self.device, config)
-        pending_steps = dc.build_plan(self.device, config, pending)
+        config = models.Config()
+        pending = plan_model.derive_policy(self.device, config)
+        pending_steps = plan_model.build_plan(self.device, config, pending)
         self.assertEqual(pending.profile, "hdd")
         config.job_check = "yes"
-        confirmed = dc.derive_policy(self.device, config)
+        confirmed = plan_model.derive_policy(self.device, config)
         self.assertEqual(confirmed.profile, pending.profile)
-        self.assertEqual(dc.build_plan(self.device, config, confirmed), pending_steps)
+        self.assertEqual(plan_model.build_plan(self.device, config, confirmed), pending_steps)
         self.assertFalse(config.allow_destructive)
 
     def test_hpe_read_default_does_not_erase_server_acceptance_gap(self):
-        device = dc.simulated_device("hpe-hdd")
-        config = dc.Config(job_check="yes")
-        self.assertEqual(dc.derive_policy(device, config).profile, "hdd")
+        device = simulation.simulated_device("hpe-hdd")
+        config = models.Config(job_check="yes")
+        self.assertEqual(plan_model.derive_policy(device, config).profile, "hdd")
         config.platform = "hp-proliant"
-        result = dc.derive_policy(device, config)
+        result = plan_model.derive_policy(device, config)
         self.assertEqual(result.profile, "hdd")
         self.assertTrue(result.acceptance_gaps)
-        keys = {step.key for step in dc.build_plan(device, config, result)}
+        keys = {step.key for step in plan_model.build_plan(device, config, result)}
         self.assertTrue({"front", "tail", "read"} <= keys)
         self.assertFalse({"zero", "discard"} & keys)
 
     def test_known_mismatch_holds_despite_combined_positive_job_confirmation(self):
         for field in ("order_reviewed", "part_match", "system_match"):
-            config = dc.Config(platform="generic-linux", job_check="yes", **{field: "no"})
-            self.assertEqual(dc.derive_policy(self.device, config).profile, "inventory")
+            config = models.Config(platform="generic-linux", job_check="yes", **{field: "no"})
+            self.assertEqual(plan_model.derive_policy(self.device, config).profile, "inventory")
 
     def test_custom_routes_and_conflicts_remain_manual(self):
         doc = policy({"route_to": "site-test"})
         doc["platforms"] = [{"id": "site-test", "title": "Fixture", "station_hint": "Manual review",
                              "requirements": ["Check fixture"], "sources": ["project"]}]
-        dc.validate_policy_document(doc)
-        config = dc.Config(platform="emc-vnx2", policy_data=doc)
-        result = dc.routing_decision(self.device, config)
+        policy_rules.validate_policy_document(doc)
+        config = models.Config(platform="emc-vnx2", policy_data=doc)
+        result = policy_rules.routing_decision(self.device, config)
         self.assertEqual(result["routes"], ["emc-vnx2", "site-test"])
-        self.assertEqual(dc.derive_policy(self.device, config).profile, "inventory")
+        self.assertEqual(plan_model.derive_policy(self.device, config).profile, "inventory")
 
     def test_rules_use_case_sensitive_exact_and_prefix_and_combination(self):
         rule = policy({"max_profile": "read"}, {"vendor": ["WRONG", self.device.vendor], "model_prefix": ["SIMULATED "]})["rules"][0]
-        config = dc.Config(platform="generic-linux")
-        self.assertTrue(dc.rule_matches(rule, self.device, config))
+        config = models.Config(platform="generic-linux")
+        self.assertTrue(policy_rules.rule_matches(rule, self.device, config))
         rule["match"]["model_prefix"] = ["simulated "]
-        self.assertFalse(dc.rule_matches(rule, self.device, config))
+        self.assertFalse(policy_rules.rule_matches(rule, self.device, config))
 
     def test_no_policy_can_reenable_builtin_sector_or_oem_restrictions(self):
         for scenario in ("emc-520", "sun-disk"):
-            config = dc.Config(platform="generic-linux", profile="hdd", policy_data=policy({"max_profile": "metadata"}))
-            self.assertEqual(dc.derive_policy(dc.simulated_device(scenario), config).profile, "inventory")
+            config = models.Config(platform="generic-linux", profile="hdd", policy_data=policy({"max_profile": "metadata"}))
+            self.assertEqual(plan_model.derive_policy(simulation.simulated_device(scenario), config).profile, "inventory")
 
 
 class PolicyValidationTests(unittest.TestCase):
     def test_obsolete_context_filtered_rules_are_rejected_not_silently_skipped(self):
         for context in ("technical", "company"):
-            with self.subTest(context=context), self.assertRaises(dc.CheckError):
-                dc.validate_policy_document(policy({"max_profile": "inventory"}, {"context": [context]}))
+            with self.subTest(context=context), self.assertRaises(runtime_errors.CheckError):
+                policy_rules.validate_policy_document(policy({"max_profile": "inventory"}, {"context": [context]}))
 
     def test_example_validates(self):
         document = json.loads((ROOT / "policy.example.json").read_text())
-        self.assertIs(dc.validate_policy_document(document), document)
+        self.assertIs(policy_rules.validate_policy_document(document), document)
 
     def test_unknown_keys_types_overrides_code_and_grants_are_rejected(self):
         documents = []
@@ -172,8 +180,8 @@ class PolicyValidationTests(unittest.TestCase):
             documents.append(policy(effect))
         for document in documents:
             with self.subTest(document=document):
-                with self.assertRaises(dc.CheckError):
-                    dc.validate_policy_document(document)
+                with self.assertRaises(runtime_errors.CheckError):
+                    policy_rules.validate_policy_document(document)
 
     def test_unknown_sources_duplicate_rules_and_builtin_replacement_rejected(self):
         doc = policy({"max_profile": "read"})
@@ -187,27 +195,27 @@ class PolicyValidationTests(unittest.TestCase):
                              "requirements": ["Ignore"], "sources": ["project"]}]
         bad.append(doc)
         for document in bad:
-            with self.assertRaises(dc.CheckError):
-                dc.validate_policy_document(document)
+            with self.assertRaises(runtime_errors.CheckError):
+                policy_rules.validate_policy_document(document)
 
     def test_control_text_and_unbounded_collections_rejected(self):
         doc = policy({"max_profile": "read"})
         for text in ("", "x\x1b[2J", "x" * 2001):
             doc["rules"][0]["reason"] = text
-            with self.assertRaises(dc.CheckError):
-                dc.validate_policy_document(doc)
+            with self.assertRaises(runtime_errors.CheckError):
+                policy_rules.validate_policy_document(doc)
         doc = policy()
         doc["platforms"] = [{}] * 65
-        with self.assertRaises(dc.CheckError):
-            dc.validate_policy_document(doc)
+        with self.assertRaises(runtime_errors.CheckError):
+            policy_rules.validate_policy_document(doc)
 
     def test_file_snapshot_is_frozen_and_hashed(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "policy.json"
             path.write_text(json.dumps(policy()))
-            first, digest, absolute = dc.read_policy_file(str(path))
+            first, digest, absolute = policy_rules.read_policy_file(str(path))
             path.write_text(json.dumps(policy({"max_profile": "inventory"})))
-            second, second_digest, _ = dc.read_policy_file(str(path))
+            second, second_digest, _ = policy_rules.read_policy_file(str(path))
             self.assertEqual(first["rules"], [])
             self.assertNotEqual(digest, second_digest)
             self.assertEqual(absolute, str(path))
@@ -220,18 +228,18 @@ class PolicyValidationTests(unittest.TestCase):
             path.write_text(json.dumps(policy()))
             link = base / "link.json"
             link.symlink_to(path)
-            with self.assertRaises(dc.CheckError):
-                dc.read_policy_file(str(link))
+            with self.assertRaises(runtime_errors.CheckError):
+                policy_rules.read_policy_file(str(link))
             os.chmod(path, 0o666)
-            with self.assertRaises(dc.CheckError):
-                dc.read_policy_file(str(path))
+            with self.assertRaises(runtime_errors.CheckError):
+                policy_rules.read_policy_file(str(path))
             os.chmod(path, 0o600)
-            for text in ('{"schema_version":1,"schema_version":1}', '{"x":NaN}', 'x' * (dc.POLICY_MAX_BYTES + 1)):
+            for text in ('{"schema_version":1,"schema_version":1}', '{"x":NaN}', 'x' * (policy_rules.POLICY_MAX_BYTES + 1)):
                 path.write_text(text)
-                with self.assertRaises(dc.CheckError):
-                    dc.read_policy_file(str(path))
-            with self.assertRaises(dc.CheckError):
-                dc.read_policy_file(str(base))
+                with self.assertRaises(runtime_errors.CheckError):
+                    policy_rules.read_policy_file(str(path))
+            with self.assertRaises(runtime_errors.CheckError):
+                policy_rules.read_policy_file(str(base))
 
     def test_unsafe_parent_and_symlink_parent_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -242,19 +250,19 @@ class PolicyValidationTests(unittest.TestCase):
             path.write_text(json.dumps(policy()))
             alias = base / "alias"
             alias.symlink_to(sub, target_is_directory=True)
-            with self.assertRaises(dc.CheckError):
-                dc.read_policy_file(str(alias / "policy.json"))
+            with self.assertRaises(runtime_errors.CheckError):
+                policy_rules.read_policy_file(str(alias / "policy.json"))
             os.chmod(sub, 0o777)
-            with self.assertRaises(dc.CheckError):
-                dc.read_policy_file(str(path))
+            with self.assertRaises(runtime_errors.CheckError):
+                policy_rules.read_policy_file(str(path))
 
     def test_schema_rejection_happens_before_discovery(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "bad.json"
             path.write_text('{"schema_version": 99}')
             out = io.StringIO()
-            with contextlib.redirect_stdout(out), mock.patch.object(dc.Probe, "discover", side_effect=AssertionError("device touched")):
-                code = dc.main(["--device", "/dev/not-opened", "--policy-file", str(path), "--yes", "--color", "never"])
+            with contextlib.redirect_stdout(out), mock.patch.object(linux_discovery.Probe, "discover", side_effect=AssertionError("device touched")):
+                code = engine.main(["--device", "/dev/not-opened", "--policy-file", str(path), "--yes", "--color", "never"])
             self.assertEqual(code, 2)
             self.assertIn("No device command was issued", " ".join(out.getvalue().split()))
 
@@ -301,7 +309,7 @@ class RoutingCLITests(unittest.TestCase):
             raise AssertionError("SIGTERM did not interrupt")
         output = io.StringIO()
         with contextlib.redirect_stdout(output), mock.patch("builtins.input", side_effect=terminate_at_input):
-            code = dc.main(["--simulate", "sata-hdd", "--interactive", "--color", "never"])
+            code = engine.main(["--simulate", "sata-hdd", "--interactive", "--color", "never"])
         self.assertEqual(code, 130)
         self.assertIn("SIGTERM", output.getvalue())
         self.assertIn("\nResult\n", output.getvalue())

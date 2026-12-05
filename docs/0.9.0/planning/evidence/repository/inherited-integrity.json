@@ -1,0 +1,2310 @@
+{
+  "checked_at_utc": "2026-12-04T02:53:11+00:00",
+  "scope": "Fresh hashes of inherited handoff contents; not re-execution of historical tests",
+  "bundles": [
+    {
+      "bundle": "DiskTest-0.9.0-Handoff",
+      "manifest_entry_count": 70,
+      "all_entries_verified": true,
+      "manifest_sha256": "d65af6b9894d6c6cc9d0462a34035dfef9191d7527a5c0fc2b42547f3c06016d",
+      "entries": [
+        {
+          "path": "DiskTest-0.9.0-Implementation-Handoff.md",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "DiskTest-0.9.0-Plan.md",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "DiskTest-0.9.0-Source-Review.md",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "README-FIRST.md",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/diagnostics/audit.md",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/AUDIT_MANIFEST.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/INTEGRATION_AUDIT_0.9.0.md",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/archive-manifest.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/build_inventory.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/focused-rerun.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/golden-rerun.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/golden-rerun.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/integration-requirements.csv",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/integration-test-matrix.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/json-audit.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/live-rerun.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/lsblk-auto-2.0/README.md",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/lsblk-auto-2.0/compatibility/COMPATIBILITY.md",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/lsblk-auto-2.0/compatibility/native-2.27-execution.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/lsblk-auto-2.0/compatibility/native-2.27-help.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/lsblk-auto-2.0/compatibility/source-capability-matrix.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/lsblk-auto-2.0/compatibility/wrapper-2.27-check.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/lsblk-auto-2.0/compatibility/wrapper-current-check.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/lsblk-auto-2.0/docs/NOTES.md",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/lsblk-auto-2.0/lsblk-auto.example.conf",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/lsblk-auto-2.0/lsblk-auto.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/lsblk-auto-2.0/tests/benchmark.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/lsblk-auto-2.0/tests/independent_golden.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/lsblk-auto-2.0/tests/independent_golden.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/lsblk-auto-2.0/tests/independent_live.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/lsblk-auto-2.0/tests/independent_process.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/lsblk-auto-2.0/tests/independent_unicode.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/lsblk-auto-2.0/tests/independent_unicode.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/lsblk-auto-2.0/tests/original_renderer_checks.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/lsblk-auto-2.0/tests/test_lsblk_auto.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/lsblk-auto-2.0/validation/INDEPENDENT_REVIEW.md",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/lsblk-auto-2.0/validation/focused-tests.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/lsblk-auto-2.0/validation/independent_golden_results.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/lsblk-auto-2.0/validation/independent_live_results.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/lsblk-auto-2.0/validation/independent_process_portability_results.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/lsblk-auto-2.0/validation/independent_process_results.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/lsblk-auto-2.0/validation/independent_unicode_results.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/lsblk-auto-2.0/validation/installation-checks.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/lsblk-auto-2.0/validation/manifest.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/lsblk-auto-2.0/validation/performance.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/lsblk-auto-2.0/validation/runtime-metadata.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/normalize_inventory_prose.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/package-read-ranges.jsonl",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/package-verification.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/process-rerun.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/process-rerun.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/read-completeness.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/read-ranges.jsonl",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/requirements-inventory.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/shell-resolution-probes.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/unicode-rerun.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/integration/unicode-rerun.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/repository/audit.md",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/repository/github_snapshot.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/repository/mixed_async_access_failure_result.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/repository/mixed_async_access_mitigation_result.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/repository/mixed_async_failure_result.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/repository/reproduce_mixed_async_access_failure.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/repository/reproduce_mixed_async_failure.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "audits/repository/root-mixed-error-verification.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "core-requirements.csv",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "source-manifest.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "sources/DISKTEST9.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "sources/LSBLKnDISKTEST.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "sources/lsblk-auto-2.0.zip",
+          "bytes_match": true,
+          "sha256_match": true
+        }
+      ]
+    },
+    {
+      "bundle": "DiskTest-0.9.0-Amendment-1-Handoff",
+      "manifest_entry_count": 330,
+      "all_entries_verified": true,
+      "manifest_sha256": "f0036f572b20af16900c5adaa4b53314835d68576bec7dab9c4baf33a5473c25",
+      "entries": [
+        {
+          "path": "DiskTest-0.9.0-Amendment-1.md",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "DiskTest-0.9.0-Implementation-Handoff-Rev2.md",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "README-FIRST.md",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "amendment-requirements.csv",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/DiskTest-0.9.0-Implementation-Handoff.md",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/DiskTest-0.9.0-Plan.md",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/DiskTest-0.9.0-Source-Review.md",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/README-FIRST.md",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/diagnostics/audit.md",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/AUDIT_MANIFEST.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/INTEGRATION_AUDIT_0.9.0.md",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/archive-manifest.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/build_inventory.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/focused-rerun.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/golden-rerun.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/golden-rerun.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/integration-requirements.csv",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/integration-test-matrix.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/json-audit.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/live-rerun.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/lsblk-auto-2.0/README.md",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/lsblk-auto-2.0/compatibility/COMPATIBILITY.md",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/lsblk-auto-2.0/compatibility/native-2.27-execution.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/lsblk-auto-2.0/compatibility/native-2.27-help.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/lsblk-auto-2.0/compatibility/source-capability-matrix.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/lsblk-auto-2.0/compatibility/wrapper-2.27-check.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/lsblk-auto-2.0/compatibility/wrapper-current-check.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/lsblk-auto-2.0/docs/NOTES.md",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/lsblk-auto-2.0/lsblk-auto.example.conf",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/lsblk-auto-2.0/lsblk-auto.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/lsblk-auto-2.0/tests/benchmark.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/lsblk-auto-2.0/tests/independent_golden.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/lsblk-auto-2.0/tests/independent_golden.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/lsblk-auto-2.0/tests/independent_live.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/lsblk-auto-2.0/tests/independent_process.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/lsblk-auto-2.0/tests/independent_unicode.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/lsblk-auto-2.0/tests/independent_unicode.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/lsblk-auto-2.0/tests/original_renderer_checks.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/lsblk-auto-2.0/tests/test_lsblk_auto.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/lsblk-auto-2.0/validation/INDEPENDENT_REVIEW.md",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/lsblk-auto-2.0/validation/focused-tests.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/lsblk-auto-2.0/validation/independent_golden_results.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/lsblk-auto-2.0/validation/independent_live_results.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/lsblk-auto-2.0/validation/independent_process_portability_results.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/lsblk-auto-2.0/validation/independent_process_results.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/lsblk-auto-2.0/validation/independent_unicode_results.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/lsblk-auto-2.0/validation/installation-checks.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/lsblk-auto-2.0/validation/manifest.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/lsblk-auto-2.0/validation/performance.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/lsblk-auto-2.0/validation/runtime-metadata.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/normalize_inventory_prose.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/package-read-ranges.jsonl",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/package-verification.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/process-rerun.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/process-rerun.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/read-completeness.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/read-ranges.jsonl",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/requirements-inventory.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/shell-resolution-probes.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/unicode-rerun.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/integration/unicode-rerun.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/repository/audit.md",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/repository/github_snapshot.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/repository/mixed_async_access_failure_result.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/repository/mixed_async_access_mitigation_result.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/repository/mixed_async_failure_result.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/repository/reproduce_mixed_async_access_failure.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/repository/reproduce_mixed_async_failure.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/audits/repository/root-mixed-error-verification.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/bundle-manifest.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/core-requirements.csv",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/source-manifest.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/sources/DISKTEST9.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/sources/LSBLKnDISKTEST.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "baseline/sources/lsblk-auto-2.0.zip",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "packaging-validation.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/adversarial/adjacent-contract-results.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/adversarial/amendment-requirements.csv",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/adversarial/audit.md",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/adversarial/focused-existing-results.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/adversarial/input-and-reference-receipt.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/adversarial/reproduce_adjacent_contracts.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/adversarial/research-manifest.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/adversarial/run_focused_existing.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/adversarial/source-map.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/baseline/native-skips-rerun.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/baseline/native-skips-rerun.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/baseline/offline-suite.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/baseline/offline-suite.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/baseline/run_native_baseline.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/runtime/RUNTIME_AUDIT.md",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/runtime/RUNTIME_MANIFEST.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/runtime/fio-3.39.tar.gz",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/runtime/fio-build-receipt.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/runtime/fio-configure.log",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/runtime/fio-make.log",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/runtime/input-and-baseline-receipt.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/runtime/native-fio-worker-results.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/runtime/reproduce_fio_worker.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/runtime/reproduce_runner_fio.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/runtime/reproduce_supervision_classification.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/runtime/runner-fio-results.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/runtime/supervision-classification-results.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/upstream/fio-3.39-backend.c",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/EVIDENCE_INDEX.md",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/UX_AUDIT_AND_INTERACTION_CONTRACT.md",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/UX_AUDIT_MANIFEST.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/acceptance-cases.csv",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/acceptance-cases.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/capture-manifest.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/commands-return-80/audit.ansi.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/commands-return-80/audit.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/commands-return-80/case.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/commands-return-80/prompt-06.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/commands-return-80/prompt-06.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/commands-return-80/prompt-07.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/commands-return-80/prompt-07.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/commands-return-80/session.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/hpe-effective-settings-80/audit.ansi.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/hpe-effective-settings-80/audit.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/hpe-effective-settings-80/case.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/hpe-effective-settings-80/prompt-06.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/hpe-effective-settings-80/prompt-06.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/hpe-effective-settings-80/prompt-07.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/hpe-effective-settings-80/prompt-07.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/hpe-effective-settings-80/prompt-10.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/hpe-effective-settings-80/prompt-10.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/hpe-effective-settings-80/session.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/keyboard-80/audit.ansi.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/keyboard-80/audit.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/keyboard-80/case.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/keyboard-80/prompt-06.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/keyboard-80/prompt-06.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/keyboard-80/prompt-07.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/keyboard-80/prompt-07.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/keyboard-80/prompt-08.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/keyboard-80/prompt-08.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/keyboard-80/prompt-09.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/keyboard-80/prompt-09.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/keyboard-80/prompt-10.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/keyboard-80/prompt-10.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/keyboard-80/prompt-11.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/keyboard-80/prompt-11.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/keyboard-80/session.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/logged-back-80/audit.ansi.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/logged-back-80/audit.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/logged-back-80/case.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/logged-back-80/session.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/logged-back-80/synthetic-session.log.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-colour/audit.ansi.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-colour/audit.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-colour/case.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-colour/prompt-06.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-colour/prompt-06.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-colour/prompt-07.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-colour/prompt-07.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-colour/prompt-08.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-colour/prompt-08.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-colour/prompt-09.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-colour/prompt-09.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-colour/prompt-10.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-colour/prompt-10.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-colour/prompt-11.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-colour/prompt-11.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-colour/prompt-12.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-colour/prompt-12.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-colour/prompt-13.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-colour/prompt-13.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-colour/session.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-plain/audit.ansi.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-plain/audit.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-plain/case.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-plain/prompt-06.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-plain/prompt-06.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-plain/prompt-07.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-plain/prompt-07.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-plain/prompt-08.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-plain/prompt-08.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-plain/prompt-09.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-plain/prompt-09.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-plain/prompt-10.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-plain/prompt-10.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-plain/prompt-11.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-plain/prompt-11.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-plain/prompt-12.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-plain/prompt-12.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-plain/prompt-13.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-plain/prompt-13.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-100-plain/session.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-colour/audit.ansi.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-colour/audit.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-colour/case.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-colour/prompt-06.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-colour/prompt-06.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-colour/prompt-07.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-colour/prompt-07.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-colour/prompt-08.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-colour/prompt-08.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-colour/prompt-09.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-colour/prompt-09.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-colour/prompt-10.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-colour/prompt-10.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-colour/prompt-11.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-colour/prompt-11.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-colour/prompt-12.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-colour/prompt-12.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-colour/prompt-13.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-colour/prompt-13.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-colour/session.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-plain/audit.ansi.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-plain/audit.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-plain/case.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-plain/prompt-06.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-plain/prompt-06.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-plain/prompt-07.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-plain/prompt-07.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-plain/prompt-08.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-plain/prompt-08.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-plain/prompt-09.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-plain/prompt-09.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-plain/prompt-10.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-plain/prompt-10.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-plain/prompt-11.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-plain/prompt-11.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-plain/prompt-12.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-plain/prompt-12.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-plain/prompt-13.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-plain/prompt-13.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-60-plain/session.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-colour/audit.ansi.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-colour/audit.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-colour/case.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-colour/prompt-06.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-colour/prompt-06.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-colour/prompt-07.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-colour/prompt-07.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-colour/prompt-08.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-colour/prompt-08.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-colour/prompt-09.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-colour/prompt-09.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-colour/prompt-10.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-colour/prompt-10.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-colour/prompt-11.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-colour/prompt-11.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-colour/prompt-12.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-colour/prompt-12.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-colour/prompt-13.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-colour/prompt-13.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-colour/session.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-plain/audit.ansi.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-plain/audit.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-plain/case.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-plain/prompt-06.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-plain/prompt-06.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-plain/prompt-07.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-plain/prompt-07.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-plain/prompt-08.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-plain/prompt-08.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-plain/prompt-09.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-plain/prompt-09.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-plain/prompt-10.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-plain/prompt-10.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-plain/prompt-11.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-plain/prompt-11.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-plain/prompt-12.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-plain/prompt-12.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-plain/prompt-13.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-plain/prompt-13.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/menu-80-plain/session.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/protected-quit-60/audit.ansi.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/protected-quit-60/audit.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/protected-quit-60/case.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/protected-quit-60/prompt-06.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/protected-quit-60/prompt-06.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/protected-quit-60/session.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-60/audit.ansi.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-60/audit.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-60/case.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-60/prompt-06.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-60/prompt-06.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-60/prompt-07.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-60/prompt-07.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-60/prompt-08.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-60/prompt-08.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-60/prompt-09.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-60/prompt-09.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-60/prompt-11.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-60/prompt-11.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-60/prompt-13.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-60/prompt-13.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-60/prompt-15.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-60/prompt-15.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-60/prompt-17.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-60/prompt-17.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-60/session.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-80/audit.ansi.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-80/audit.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-80/case.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-80/prompt-06.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-80/prompt-06.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-80/prompt-07.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-80/prompt-07.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-80/prompt-08.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-80/prompt-08.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-80/prompt-09.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-80/prompt-09.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-80/prompt-11.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-80/prompt-11.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-80/prompt-13.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-80/prompt-13.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-80/prompt-15.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-80/prompt-15.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-80/prompt-17.png",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-80/prompt-17.viewport.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/captures/scalar-context-80/session.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/disktest-baseline.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/existing-ui-tests.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/existing-ui-tests.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/findings.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/input-manifest.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/official-sources.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/read-ranges.jsonl",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/reproduce_ux.py",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux/ux-measurements.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux-preview/preview-checks.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "research/ux-preview/state-markup.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "source-review-receipt.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "sources/DISKTEST_TESTRUN_NEEDSFIXES.log.txt",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "validation-summary.json",
+          "bytes_match": true,
+          "sha256_match": true
+        },
+        {
+          "path": "verify-handoff.py",
+          "bytes_match": true,
+          "sha256_match": true
+        }
+      ]
+    }
+  ],
+  "original_handoff_files_compared_with_amendment_baseline": 71,
+  "all_original_handoff_files_identical": true,
+  "equality_records": [
+    {
+      "path": "DiskTest-0.9.0-Implementation-Handoff.md",
+      "identical": true
+    },
+    {
+      "path": "DiskTest-0.9.0-Plan.md",
+      "identical": true
+    },
+    {
+      "path": "DiskTest-0.9.0-Source-Review.md",
+      "identical": true
+    },
+    {
+      "path": "README-FIRST.md",
+      "identical": true
+    },
+    {
+      "path": "audits/diagnostics/audit.md",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/AUDIT_MANIFEST.json",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/INTEGRATION_AUDIT_0.9.0.md",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/archive-manifest.json",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/build_inventory.py",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/focused-rerun.txt",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/golden-rerun.json",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/golden-rerun.txt",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/integration-requirements.csv",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/integration-test-matrix.json",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/json-audit.json",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/live-rerun.txt",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/lsblk-auto-2.0/README.md",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/lsblk-auto-2.0/compatibility/COMPATIBILITY.md",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/lsblk-auto-2.0/compatibility/native-2.27-execution.json",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/lsblk-auto-2.0/compatibility/native-2.27-help.txt",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/lsblk-auto-2.0/compatibility/source-capability-matrix.json",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/lsblk-auto-2.0/compatibility/wrapper-2.27-check.json",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/lsblk-auto-2.0/compatibility/wrapper-current-check.json",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/lsblk-auto-2.0/docs/NOTES.md",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/lsblk-auto-2.0/lsblk-auto.example.conf",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/lsblk-auto-2.0/lsblk-auto.py",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/lsblk-auto-2.0/tests/benchmark.py",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/lsblk-auto-2.0/tests/independent_golden.json",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/lsblk-auto-2.0/tests/independent_golden.py",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/lsblk-auto-2.0/tests/independent_live.py",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/lsblk-auto-2.0/tests/independent_process.py",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/lsblk-auto-2.0/tests/independent_unicode.json",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/lsblk-auto-2.0/tests/independent_unicode.py",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/lsblk-auto-2.0/tests/original_renderer_checks.py",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/lsblk-auto-2.0/tests/test_lsblk_auto.py",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/lsblk-auto-2.0/validation/INDEPENDENT_REVIEW.md",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/lsblk-auto-2.0/validation/focused-tests.txt",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/lsblk-auto-2.0/validation/independent_golden_results.json",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/lsblk-auto-2.0/validation/independent_live_results.json",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/lsblk-auto-2.0/validation/independent_process_portability_results.json",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/lsblk-auto-2.0/validation/independent_process_results.json",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/lsblk-auto-2.0/validation/independent_unicode_results.json",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/lsblk-auto-2.0/validation/installation-checks.json",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/lsblk-auto-2.0/validation/manifest.json",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/lsblk-auto-2.0/validation/performance.json",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/lsblk-auto-2.0/validation/runtime-metadata.json",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/normalize_inventory_prose.py",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/package-read-ranges.jsonl",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/package-verification.json",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/process-rerun.json",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/process-rerun.txt",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/read-completeness.json",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/read-ranges.jsonl",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/requirements-inventory.json",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/shell-resolution-probes.json",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/unicode-rerun.json",
+      "identical": true
+    },
+    {
+      "path": "audits/integration/unicode-rerun.txt",
+      "identical": true
+    },
+    {
+      "path": "audits/repository/audit.md",
+      "identical": true
+    },
+    {
+      "path": "audits/repository/github_snapshot.json",
+      "identical": true
+    },
+    {
+      "path": "audits/repository/mixed_async_access_failure_result.json",
+      "identical": true
+    },
+    {
+      "path": "audits/repository/mixed_async_access_mitigation_result.json",
+      "identical": true
+    },
+    {
+      "path": "audits/repository/mixed_async_failure_result.json",
+      "identical": true
+    },
+    {
+      "path": "audits/repository/reproduce_mixed_async_access_failure.py",
+      "identical": true
+    },
+    {
+      "path": "audits/repository/reproduce_mixed_async_failure.py",
+      "identical": true
+    },
+    {
+      "path": "audits/repository/root-mixed-error-verification.json",
+      "identical": true
+    },
+    {
+      "path": "bundle-manifest.json",
+      "identical": true
+    },
+    {
+      "path": "core-requirements.csv",
+      "identical": true
+    },
+    {
+      "path": "source-manifest.json",
+      "identical": true
+    },
+    {
+      "path": "sources/DISKTEST9.txt",
+      "identical": true
+    },
+    {
+      "path": "sources/LSBLKnDISKTEST.txt",
+      "identical": true
+    },
+    {
+      "path": "sources/lsblk-auto-2.0.zip",
+      "identical": true
+    }
+  ]
+}

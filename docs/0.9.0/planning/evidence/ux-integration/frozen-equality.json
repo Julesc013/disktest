@@ -1,0 +1,434 @@
+{
+  "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]",
+  "archive_hashes": {
+    "upload/lsblk-auto-2.0(1).zip": "7f82119bb3205ba2aec1347e3e357f8c99d2eae5e7a885449b75d1fc0a32c367",
+    "review/handoff/DiskTest-0.9.0-Handoff/sources/lsblk-auto-2.0.zip": "7f82119bb3205ba2aec1347e3e357f8c99d2eae5e7a885449b75d1fc0a32c367",
+    "review/amendment/DiskTest-0.9.0-Amendment-1-Handoff/baseline/sources/lsblk-auto-2.0.zip": "7f82119bb3205ba2aec1347e3e357f8c99d2eae5e7a885449b75d1fc0a32c367"
+  },
+  "all_archives_match": true,
+  "member_count": 30,
+  "all_members_match": true,
+  "records": [
+    {
+      "path": "README.md",
+      "sha256": "2a4a21ad218069646fa5c02ee2fe2cc719e86060e4ce58c9a57ced268ef81082",
+      "copies_match": [
+        true,
+        true,
+        true
+      ],
+      "post_test_copies_match": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "path": "compatibility/COMPATIBILITY.md",
+      "sha256": "f45f780226c588a064f62d26353b9f2df87dbfc1aabbfda7dde19909c1aa58a2",
+      "copies_match": [
+        true,
+        true,
+        true
+      ],
+      "post_test_copies_match": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "path": "compatibility/native-2.27-execution.json",
+      "sha256": "462fadad84fea859d050f4b664841e3ba035ab98c9c60c883bb52c5909a72c43",
+      "copies_match": [
+        true,
+        true,
+        true
+      ],
+      "post_test_copies_match": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "path": "compatibility/native-2.27-help.txt",
+      "sha256": "65af2302b6972480ad150478fd03d255cf396f4d5d2b4115a445694c657f572a",
+      "copies_match": [
+        true,
+        true,
+        true
+      ],
+      "post_test_copies_match": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "path": "compatibility/source-capability-matrix.json",
+      "sha256": "c31b18a86e4db26b6164941f98480e00f1a24fdb4d45199fd0a2fefecccb8c9c",
+      "copies_match": [
+        true,
+        true,
+        true
+      ],
+      "post_test_copies_match": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "path": "compatibility/wrapper-2.27-check.json",
+      "sha256": "24a6425d9decc7b4c1a4e7b0c970bdbd1ce0968409e45b07445bc0d5d7cc2c35",
+      "copies_match": [
+        true,
+        true,
+        true
+      ],
+      "post_test_copies_match": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "path": "compatibility/wrapper-current-check.json",
+      "sha256": "e5b567757d2fa663ee278bd502d95420d1e263d74e1e5994413443268400216d",
+      "copies_match": [
+        true,
+        true,
+        true
+      ],
+      "post_test_copies_match": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "path": "docs/NOTES.md",
+      "sha256": "aa52e9810f1f7ce047d333ce7006c15d70379f87c3d720fb7345c98220d7f4e8",
+      "copies_match": [
+        true,
+        true,
+        true
+      ],
+      "post_test_copies_match": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "path": "lsblk-auto.example.conf",
+      "sha256": "1c2f9dd51d46515362d7a766a954ed5664f689d4fd3e00a0d69eeaca4ffc9bb3",
+      "copies_match": [
+        true,
+        true,
+        true
+      ],
+      "post_test_copies_match": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "path": "lsblk-auto.py",
+      "sha256": "7353784acbc85ce30788566a76e894ba18839371aa3825c3ba74110a260803ad",
+      "copies_match": [
+        true,
+        true,
+        true
+      ],
+      "post_test_copies_match": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "path": "tests/benchmark.py",
+      "sha256": "741b1b4b0da4c75395cf9935805cd801e6df1c63ca0456e40b73d4adffbc44b7",
+      "copies_match": [
+        true,
+        true,
+        true
+      ],
+      "post_test_copies_match": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "path": "tests/independent_golden.json",
+      "sha256": "21c77bedf4a458b161d77ad054969cfeb1c2901c388599995e3debfefe3ebc6a",
+      "copies_match": [
+        true,
+        true,
+        true
+      ],
+      "post_test_copies_match": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "path": "tests/independent_golden.py",
+      "sha256": "c69105c3ff10efad44a0f44fc3dd46698dd0afff9ba7bb55f3e40575b52d26c2",
+      "copies_match": [
+        true,
+        true,
+        true
+      ],
+      "post_test_copies_match": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "path": "tests/independent_live.py",
+      "sha256": "acc2ac4b7813b95567f445b567646e80d1cc2199796a079e991a8868749d0dec",
+      "copies_match": [
+        true,
+        true,
+        true
+      ],
+      "post_test_copies_match": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "path": "tests/independent_process.py",
+      "sha256": "bdeeea0effe4882ec0419db8f16b4e8ce7b9b58f59a5d401f23192fcb13b7b5f",
+      "copies_match": [
+        true,
+        true,
+        true
+      ],
+      "post_test_copies_match": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "path": "tests/independent_unicode.json",
+      "sha256": "08566829bcee2ae40939699917800af0696cad018f45a4a22071df108f1f9e51",
+      "copies_match": [
+        true,
+        true,
+        true
+      ],
+      "post_test_copies_match": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "path": "tests/independent_unicode.py",
+      "sha256": "38f8f83c3522878c5af085b40062487fd59b4e1a2b98a8fd9d90e43897730b34",
+      "copies_match": [
+        true,
+        true,
+        true
+      ],
+      "post_test_copies_match": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "path": "tests/original_renderer_checks.py",
+      "sha256": "0a52c56d197f9795369c834793e91d83e921c33dc5cd17090caac82343cf833a",
+      "copies_match": [
+        true,
+        true,
+        true
+      ],
+      "post_test_copies_match": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "path": "tests/test_lsblk_auto.py",
+      "sha256": "e2a189c0fa89eac027c6beb029b514d458597c075e3414168dff191a63021ecf",
+      "copies_match": [
+        true,
+        true,
+        true
+      ],
+      "post_test_copies_match": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "path": "validation/INDEPENDENT_REVIEW.md",
+      "sha256": "1247514f5670f1fabbeb24dcf9101e6ec88f98951a8d5cc998e26d855bc53098",
+      "copies_match": [
+        true,
+        true,
+        true
+      ],
+      "post_test_copies_match": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "path": "validation/focused-tests.txt",
+      "sha256": "ef7e0cf76df60edab89f39822705672dfd60ecf29433edc529d06909c3329b66",
+      "copies_match": [
+        true,
+        true,
+        true
+      ],
+      "post_test_copies_match": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "path": "validation/independent_golden_results.json",
+      "sha256": "3ffccce68e15eb642cf18ad0a43d5e12acc699929c072d3f84f5057f53b20379",
+      "copies_match": [
+        true,
+        true,
+        true
+      ],
+      "post_test_copies_match": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "path": "validation/independent_live_results.json",
+      "sha256": "e5962d80da28a28757a53cfc702889b7ff40bf143ca044f02191414c2ac6ec42",
+      "copies_match": [
+        true,
+        true,
+        true
+      ],
+      "post_test_copies_match": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "path": "validation/independent_process_portability_results.json",
+      "sha256": "efd8d5fb1615208f8d85312fb9712dbcd0b0c71a1e46104e9fd2e16a6010aa44",
+      "copies_match": [
+        true,
+        true,
+        true
+      ],
+      "post_test_copies_match": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "path": "validation/independent_process_results.json",
+      "sha256": "9e19b35fc05647da9342966824f223230e8de66fffa6b7e0902b4cdf45c7c8e6",
+      "copies_match": [
+        true,
+        true,
+        true
+      ],
+      "post_test_copies_match": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "path": "validation/independent_unicode_results.json",
+      "sha256": "633b9385b6ea64b2e1b3608f054eb757ba1d7e60a6e1d86d3055daa96638b03a",
+      "copies_match": [
+        true,
+        true,
+        true
+      ],
+      "post_test_copies_match": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "path": "validation/installation-checks.json",
+      "sha256": "974391bf9d56f0e2e2e192c0073fad2f268a027d78b6fce8177885aea8eeb6a5",
+      "copies_match": [
+        true,
+        true,
+        true
+      ],
+      "post_test_copies_match": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "path": "validation/manifest.json",
+      "sha256": "fc1b76f2bf7851bc4946c5329f01c91440499cdcc366ea5f085aca560864179b",
+      "copies_match": [
+        true,
+        true,
+        true
+      ],
+      "post_test_copies_match": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "path": "validation/performance.json",
+      "sha256": "9f05989b4823930d4137d5df778a7a577c24f6a24a2c4cd04d0ad1f61fe5b431",
+      "copies_match": [
+        true,
+        true,
+        true
+      ],
+      "post_test_copies_match": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "path": "validation/runtime-metadata.json",
+      "sha256": "8d36ab30f3f5d9b68e9141ccb26a485af01afbd031d9e318ae177ae63441eedc",
+      "copies_match": [
+        true,
+        true,
+        true
+      ],
+      "post_test_copies_match": [
+        true,
+        true,
+        true
+      ]
+    }
+  ],
+  "post_test_all_original_members_match": true
+}

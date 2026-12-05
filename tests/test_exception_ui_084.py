@@ -9,13 +9,18 @@ import re
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+import subprocess
+import sys
+from disktest_core import constants
+from disktest_core import engine
+from disktest_core import execution_flow
+
 
 
 class ExceptionUI084Tests(unittest.TestCase):
     def journey(self, scenario, script=(), start="no", extra=(), job="yes"):
         output, prompts, pending, executions = io.StringIO(), [], list(script), []
-        execute = dc.execute
+        execute = execution_flow.execute
         self.approved_configs = []
 
         def record_execution(device, config, runner, probe, ui=None):
@@ -39,19 +44,19 @@ class ExceptionUI084Tests(unittest.TestCase):
                 return job
             if prompt.startswith("Does this model"):
                 return "yes"
-            if prompt.startswith(("Start this procedure", "Collect the diagnostic", "Continue with these changes")):
+            if prompt.startswith(("Start this procedure", "Collect these diagnostics", "Continue with these changes")):
                 if pending:
                     self.fail("Expected review question was never offered: " + repr(pending[0]))
                 return start
-            if prompt.startswith(("Device (", "Brand/OEM", "After ")):
+            if prompt.startswith(("Device", "Brand/OEM", "Next action")):
                 return ""
             self.fail("Unexpected actual prompt: " + prompt)
 
         with contextlib.redirect_stdout(output), mock.patch("builtins.input", side_effect=answer), \
-                mock.patch.object(dc.sys.stdin, "isatty", return_value=True), \
-                mock.patch.object(dc.subprocess, "Popen", side_effect=AssertionError("No physical command")), \
-                mock.patch.object(dc, "execute", side_effect=record_execution):
-            code = dc.main(["--simulate", scenario, "--interactive", "--no-log", "--color", "never",
+                mock.patch.object(sys.stdin, "isatty", return_value=True), \
+                mock.patch.object(subprocess, "Popen", side_effect=AssertionError("No physical command")), \
+                mock.patch.object(execution_flow, "execute", side_effect=record_execution):
+            code = engine.main(["--simulate", scenario, "--interactive", "--no-log", "--color", "never",
                             "--output", "readable"] + list(extra))
         self.assertEqual(pending, [], "Unvisited review inputs")
         return code, prompts, output.getvalue(), executions
@@ -94,7 +99,7 @@ class ExceptionUI084Tests(unittest.TestCase):
                     self.assertFalse(executions)
                     decision = [p for p in prompts if p.startswith("Continue with these changes")]
                     self.assertEqual(len(decision), 1)
-                    self.assertIn("No (Enter)", decision[0])
+                    self.assertIn("[No]", decision[0])
                     self.assertFalse(any(p.startswith("Start this procedure") for p in prompts))
                     self.assertEqual(sum(p.startswith("Quit this run") for p in prompts), 1)
                     self.assertEqual(self.approved_configs, [])
@@ -158,7 +163,7 @@ class ExceptionUI084Tests(unittest.TestCase):
         self.assertFalse(executions)
         self.assertFalse(any(p.startswith("Continue with these changes") for p in prompts))
         order = next(p for p in prompts if p.startswith("Are all these work-order"))
-        self.assertIn("No (Enter)", order)
+        self.assertIn("[No]", order)
 
     def test_help_commands_and_full_plan_do_not_grant_authority(self):
         script = (("Continue with these changes", "?"),
@@ -180,21 +185,22 @@ class ExceptionUI084Tests(unittest.TestCase):
 
     def test_material_settings_change_rebuilds_unapproved_scope(self):
         script = (("Continue with these changes", "settings"),
-            ("Setting", "2"), ("Maximum bytes per verified sample", "512MiB"),
-            ("Setting", "0"))
+            ("Option group", "1"), ("Setting", "2"), ("Maximum bytes per verified sample", "512MiB"),
+            ("Setting", "0"), ("Option group", "0"))
         code, prompts, output, executions = self.journey("diagnostic-gap", script, start="yes")
         self.assertEqual(code, 3, output)
         self.assertEqual(len(executions), 1)
         self.assertEqual(sum(p.startswith("Continue with these changes") for p in prompts), 2)
-        self.assertEqual(self.approved_configs[0].sample_bytes, 512 * dc.MIB)
+        self.assertEqual(self.approved_configs[0].sample_bytes, 512 * constants.MIB)
         self.assertEqual(len(self.approved_configs[0].exceptions), 1)
 
     def test_step_pauses_need_only_enter_and_do_not_repeat_authorization(self):
         code, prompts, output, executions = self.journey("diagnostic-gap", start="yes", extra=("--step",))
         self.assertEqual(code, 3, output)
-        pauses = [p for p in prompts if p.startswith("After ")]
+        pauses = [p for p in prompts if p.startswith("Next action")]
         self.assertTrue(pauses)
-        self.assertTrue(all("press Enter" in p and "Yes / No" not in p for p in pauses))
+        self.assertTrue(all(p == "Next action [Continue]: " for p in pauses))
+        self.assertIn("Continue [Enter] | Back [b] | Quit [q]", output)
         self.assertEqual(sum(p.startswith("Continue with these changes") for p in prompts), 1)
         self.assertGreater(executions[0][0].full_written_bytes, 0)
 

@@ -16,6 +16,9 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tools"))
+from source_metadata import runtime_files, runtime_binding
 
 
 class EvidenceTestResult(unittest.TextTestResult):
@@ -93,7 +96,8 @@ class EvidenceTestResult(unittest.TextTestResult):
 
 
 def revision():
-    paths = {ROOT / "disktest.py"}
+    paths = set(runtime_files(ROOT))
+    paths.update(path for path in (ROOT / "install.py",) if path.is_file())
     paths.update((ROOT / "tests").rglob("*.py"))
     paths.update((ROOT / "tools").rglob("*.py"))
     paths.update(path for path in (ROOT / "tests" / "fixtures").rglob("*")
@@ -111,6 +115,7 @@ def main():
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args()
     before = revision()
+    runtime_before = runtime_binding(ROOT)
     started = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
     tick = time.monotonic()
     suite = unittest.defaultTestLoader.discover(str(ROOT / "tests"))
@@ -123,7 +128,8 @@ def main():
                 len(set(identifiers)) == len(identifiers) and
                 all(row["status"] != "running" for row in result.test_outcomes))
     report = {
-        "schema": 2,
+        "schema": 3,
+        **runtime_before,
         "scope": "Offline fixtures, subprocess/PTY supervision and disposable regular files; no physical disk qualification",
         "started_utc": started,
         "finished_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
@@ -145,6 +151,8 @@ def main():
         "suite_successful": result.wasSuccessful(),
         "source_tests_and_fixtures_unchanged": unchanged,
         "source_sha256": before["disktest.py"],
+        "support_source_hashes": {name: digest for name, digest in before.items()
+                                  if name == "install.py"},
         "test_source_hashes": {name: digest for name, digest in before.items()
                                if name.startswith("tests/") and name.endswith(".py")},
         "tool_source_hashes": {name: digest for name, digest in before.items()
@@ -153,7 +161,7 @@ def main():
                             if name.startswith("docs/")},
         "fixture_and_config_hashes": {name: digest for name, digest in before.items()
                                       if name != "disktest.py" and not name.endswith(".py")
-                                      and not name.startswith("docs/")},
+                                      and not name.startswith(("docs/", "disktest_core/"))},
         "changed_files": sorted(name for name in set(before) | set(after)
                                 if before.get(name) != after.get(name)),
         "status": "passed" if result.wasSuccessful() and unchanged and complete else "failed",

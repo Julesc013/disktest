@@ -1,10 +1,27 @@
 
-[1;36mDISKTEST 0.8.5 | SIMULATION - no real device access[0m
-[2m---------------------------------------------------[0m
-[2m2026-12-04 11:03:40 AEDT[0m
+[1;36mDISKTEST 0.9.0-rc.4 | SIMULATION - no real device access[0m
+[2m--------------------------------------------------------[0m
+[2m2026-12-05 13:43:24 UTC[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
-[1;36mDevice (for example sda or nvme0n1) [/dev/sdz]: [0m
-[2m[11:03:40] [0mChecking identity, sector format, health and whether the drive is in
+Activity files can include device serials and local paths. Concise/normal retain
+summaries; verbose/debug retain complete application events. Nothing is
+uploaded.
+[1mNone | Concise | Normal | Verbose | Debug[0m
+[1;36mLog level [None]: [0mnone
+
+[2mActivity logging: none; no automatic recovery companion. Save the terminal
+buffer if needed.[0m
+
+[1;36mSelect the physical drive[0m
+[2m-------------------------[0m
+This compact list is a snapshot. Match the physical label; the selected drive is
+checked again before approval.
+[1;36m   1  [0m/dev/sdz | 2 GiB             [1mSIMULATED WORKSHOP HDD | sata[0m
+      ID: SIM-SATA-HDD | SYNTHETIC; no physical device access
+[1mPath or row number | filter TEXT | list | refresh | Help [?] | Quit [q][0m
+[1;36mDevice [/dev/sdz]: [0m1
+
+[2m[13:43:24] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -16,7 +33,9 @@ SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 [1;36m  Capacity:  [0m[1m2 GiB (2,147,484,160 bytes)[0m
 [1;36m  Sectors:   [0m512 logical / 4096 physical bytes
 [1;36m  Firmware:  [0m[2mSIM1[0m
-[1;36m  In use:    [0m[2mNo mounts/holders; rechecked before work[0m
+[1;36m  In use:    [0m[2mNo active use observed; rechecked before work[0m
+[1;36m  Layout:    [0m[2mNo recognized signatures; this does not establish an empty or[0m
+[2m             erased disk[0m
 [1;36m  Self-tests: [0msupported
 [1;36m  Health:    [0mdevice reports passed
 [2m  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
@@ -24,11 +43,12 @@ SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 [1mSecurity/encryption configuration: unreported; no unlock, key change or erase is
 performed[0m
 Check model and serial against the physical drive.
-[1mDoes this model and serial match your drive[0m[1;36m [Yes / No (Enter)]: [0myes
+[1mYes [y] | No [n][0m
+[1;36mDoes this model and serial match your drive [No]: [0myes
+
 Use the carrier/label brand; Enter keeps the detected value.
 [1;36mBrand/OEM on the physical label [SIMVENDOR]: [0m
-[1mSave a log file[0m[1;36m [Yes / No (Enter)]: [0mno
-[2mFile logging off; no saved recovery. Save the terminal buffer if needed.[0m
+
 
 [1;36mProcedure for this drive[0m
 [2m------------------------[0m
@@ -36,16 +56,19 @@ Use the carrier/label brand; Enter keeps the detected value.
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD[0m
 [1;31mErases existing partitions and data on this drive.[0m
 [1;36m  Preserve:  [0m[2mSector format, PI and security/encryption configuration[0m
-1. Initial identity and health evidence *
-2. Short internal self-test *
-[1m3. Temporary GPT and scratch partition *[0m
-[1m4. Front sample write and comparison *[0m
-[1m5. Temporary ext4 creation and read-only check *[0m
-[1m6. Required temporary metadata cleanup *[0m
-[1m7. One full zero write with persistence *[0m
-8. Extended self-test if no full host pass completes
-9. Final health, coverage and conclusion *
-[2m* Required evidence. Listed steps are planned, not yet verified.[0m
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+[1m3. * Required: Temporary GPT and scratch partition[0m
+[1m4. * Required: Front sample write and comparison[0m
+[1m5. * Required: Temporary ext4 creation and read-only check[0m
+[1m6. * Required: Required temporary metadata cleanup[0m
+[1m7. * Required: One full zero write with persistence[0m
+8. Conditional: Extended self-test if no full host pass completes
+[2m    Only if no complete host pass was recorded; missing host checks remain
+    required.[0m
+9. * Required: Final health, coverage and conclusion
+[2m* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.[0m
 [1;36m  Coverage:  [0m[1mFull zero write: 2 GiB (2,147,484,160 bytes); full readback off[0m
 [2mWritten bytes count after persistence; a write is not read verification.[0m
 [1;36m  Finish:    [0mNo recognized partition/filesystem signatures
@@ -58,19 +81,32 @@ Use the carrier/label brand; Enter keeps the detected value.
 [1;36m  System:    [0mThis bench is allowed; SAN parts use their specified system.
 [1;36m  Coverage:  [0mAll QO tests included; unavailable/skipped checks remain
              outstanding.
-[1mAre all these work-order checks complete[0m[1;36m [Yes / No (Enter)]: [0myes
+[1mYes [y] | No [n][0m
+[1;36mAre all these work-order checks complete [No]: [0myes
+
 [2mWork order confirmed for this procedure.[0m
-[2mReview: settings / edit / commands / plan / investigate / back[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD[0m
 [1;31mErases existing partitions and data on this drive.[0m
-[1mStart this procedure[0m[1;36m [Yes / No (Enter)]: [0m?
-Yes starts the displayed procedure, including any scoped changes above. No or
-Enter asks whether to quit, with No as the default. y/n are accepted. plan shows
-the full proposed procedure; commands shows exact commands; settings/edit
-changes the proposal; investigate rechecks supported evidence; exceptions
-reviews available scope; limited keeps the original scope when offered. back
-selects the device again. Missing required evidence still prevents PASS.
-[1mStart this procedure[0m[1;36m [Yes / No (Enter)]: [0mplan
+[1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q][0m
+[1;36mStart this procedure [No]: [0m?
+
+
+[1;36mReview help[0m
+[2m------------[0m
+Match the Target to the physical label and check the stated changes. Yes
+approves this exact displayed procedure once. No opens Quit, where No returns
+here. Options edits the proposal; Details explains its coverage and commands.
+Change drive closes this target's record before a new review.
+Type a displayed short label or full word, then Enter. Escape returns one level
+in a nested view and stays here at root Review. Missing required evidence never
+becomes PASS.
+[1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD[0m
+[1;31mErases existing partitions and data on this drive.[0m
+[1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q][0m
+[1;36mStart this procedure [No]: [0mplan
+
 
 [1;36mProcedure for this drive[0m
 [2m------------------------[0m
@@ -78,25 +114,30 @@ selects the device again. Missing required evidence still prevents PASS.
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD[0m
 [1;31mErases existing partitions and data on this drive.[0m
 [1;36m  Preserve:  [0m[2mSector format, PI and security/encryption configuration[0m
-1. Initial identity and health evidence *
-2. Short internal self-test *
-[1m3. Temporary GPT and scratch partition *[0m
-[1m4. Front sample write and comparison *[0m
-[1m5. Temporary ext4 creation and read-only check *[0m
-[1m6. Required temporary metadata cleanup *[0m
-[1m7. One full zero write with persistence *[0m
-8. Extended self-test if no full host pass completes
-9. Final health, coverage and conclusion *
-[2m* Required evidence. Listed steps are planned, not yet verified.[0m
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+[1m3. * Required: Temporary GPT and scratch partition[0m
+[1m4. * Required: Front sample write and comparison[0m
+[1m5. * Required: Temporary ext4 creation and read-only check[0m
+[1m6. * Required: Required temporary metadata cleanup[0m
+[1m7. * Required: One full zero write with persistence[0m
+8. Conditional: Extended self-test if no full host pass completes
+[2m    Only if no complete host pass was recorded; missing host checks remain
+    required.[0m
+9. * Required: Final health, coverage and conclusion
+[2m* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.[0m
 [1;36m  Coverage:  [0m[1mFull zero write: 2 GiB (2,147,484,160 bytes); full readback off[0m
 [2mWritten bytes count after persistence; a write is not read verification.[0m
 [1;36m  Finish:    [0mNo recognized partition/filesystem signatures
 [1;36m  Temperature: [0m[2moff; reported values are still recorded[0m
 [2mWork order confirmed for this procedure.[0m
-[2mReview: settings / edit / commands / plan / investigate / back[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD[0m
 [1;31mErases existing partitions and data on this drive.[0m
-[1mStart this procedure[0m[1;36m [Yes / No (Enter)]: [0mcommands
+[1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q][0m
+[1;36mStart this procedure [No]: [0mcommands
+
 
 [1;36mCommand detail - review before starting[0m
 [2m---------------------------------------[0m
@@ -107,9 +148,9 @@ guessed.
 Identity/use/health checks remain active. Automatic bounded investigation is
 auto. Partial changes are not rolled back.
 short self-test wait: auto, at most 14400 seconds (4.0 hours); no usable device
-estimate.
+estimate. This is a maximum wait deadline, not an expected completion time.
 long self-test wait: auto, at most 14400 seconds (4.0 hours); no usable device
-estimate.
+estimate. This is a maximum wait deadline, not an expected completion time.
 Reported temperatures remain in health evidence and the final summary. No
 temperature-triggered cooling wait or workload stop; drive-reported health
 warnings remain visible.
@@ -119,48 +160,60 @@ warnings remain visible.
 Require confirmed work-order/intended-system checks, then verify tools,
 destructive authorization and audited target identity
 Verify this executable is Flexible I/O Tester
-[2m[11:03:40] [0m[1;36m$ [0m[1;36mfio --version[0m
+[1mPlanned command:[0m
+[1;36m$ fio --version[0m
 Acquire the physical-device lock, then perform the fresh safety gate
 Establish current health and autonomous-test state after the safety gate
-[2m[11:03:40] [0m[1;36m$ [0m[1;36msmartctl --json=o -x /dev/sdz[0m
+[1mPlanned command:[0m
+[1;36m$ smartctl --json=o -x /dev/sdz[0m
 Pin the verified data node before workload commands
 
 [1;36mInitial identity and health evidence[0m
 [2m------------------------------------[0m
 Collect native diagnostic evidence
 [1;33mCondition: If the applicable utility is installed[0m
-[2m[11:03:40] [0m[1;36m$ [0m[1;36mhdparm -I /dev/sdz[0m
+[1mPlanned command:[0m
+[1;36m$ hdparm -I /dev/sdz[0m
 Collect native diagnostic evidence
 [1;33mCondition: If the applicable utility is installed[0m
-[2m[11:03:40] [0m[1;36m$ [0m[1;36msg_inq /dev/sg77[0m
+[1mPlanned command:[0m
+[1;36m$ sg_inq /dev/sg77[0m
 Collect native diagnostic evidence
 [1;33mCondition: If the applicable utility is installed[0m
-[2m[11:03:40] [0m[1;36m$ [0m[1;36msg_inq --page=0x80 /dev/sg77[0m
+[1mPlanned command:[0m
+[1;36m$ sg_inq --page=0x80 /dev/sg77[0m
 Collect native diagnostic evidence
 [1;33mCondition: If the applicable utility is installed[0m
-[2m[11:03:40] [0m[1;36m$ [0m[1;36msg_inq --page=0x83 /dev/sg77[0m
+[1mPlanned command:[0m
+[1;36m$ sg_inq --page=0x83 /dev/sg77[0m
 Collect native diagnostic evidence
 [1;33mCondition: If the applicable utility is installed[0m
-[2m[11:03:40] [0m[1;36m$ [0m[1;36msg_readcap --readonly /dev/sg77[0m
+[1mPlanned command:[0m
+[1;36m$ sg_readcap --readonly /dev/sg77[0m
 Collect native diagnostic evidence
 [1;33mCondition: If the applicable utility is installed[0m
-[2m[11:03:40] [0m[1;36m$ [0m[1;36msg_logs --list /dev/sg77[0m
+[1mPlanned command:[0m
+[1;36m$ sg_logs --list /dev/sg77[0m
 Collect native diagnostic evidence
 [1;33mCondition: If the applicable utility is installed[0m
-[2m[11:03:40] [0m[1;36m$ [0m[1;36msg_logs --all /dev/sg77[0m
+[1mPlanned command:[0m
+[1;36m$ sg_logs --all /dev/sg77[0m
 
 [1;36mShort internal self-test[0m
 [2m------------------------[0m
 Read the current self-test state before deciding whether a start is permitted
-[2m[11:03:40] [0m[1;36m$ [0m[1;36msmartctl --json=o -x /dev/sdz[0m
+[1mPlanned command:[0m
+[1;36m$ smartctl --json=o -x /dev/sdz[0m
 Start short autonomous self-test
 [1;33mCondition: Only after idle state is established; no replacement of an active
 test[0m
-[2m[11:03:40] [0m[1;36m$ [0m[1;36msmartctl -t short /dev/sdz[0m
+[1mPlanned command:[0m
+[1;36m$ smartctl -t short /dev/sdz[0m
 Poll and require a fresh matching successful result
 [1;33mCondition: Repeated every 30.0s, up to 14400.0s; identity/ownership and health
 rechecked each poll[0m
-[2m[11:03:40] [0m[1;36m$ [0m[1;36msmartctl --json=o -x /dev/sdz[0m
+[1mPlanned command:[0m
+[1;36m$ smartctl --json=o -x /dev/sdz[0m
 
 [1;36mTemporary GPT and scratch partition[0m
 [2m-----------------------------------[0m
@@ -168,135 +221,163 @@ Close inherited child descriptors before replacing the parent partition table;
 revalidate observed children
 Create the approved GPT/scratch geometry; safety gate before each partition
 operation
-[2m[11:03:40] [0m[1;36m$ [0m[1;36mparted --script /dev/sdz mklabel gpt[0m
+[1mPlanned command:[0m
+[1;36m$ parted --script /dev/sdz mklabel gpt[0m
 Create the approved GPT/scratch geometry; safety gate before each partition
 operation
-[2m[11:03:40] [0m[1;36m$ [0m[1;36mparted --script /dev/sdz unit B mkpart primary ext4 1048576B[0m
-[1;36m             1074790399B[0m
+[1mPlanned command:[0m
+[1;36m$ parted --script /dev/sdz unit B mkpart primary ext4 1048576B 1074790399B[0m
 Refresh partition discovery
-[2m[11:03:40] [0m[1;36m$ [0m[1;36mpartprobe /dev/sdz[0m
+[1mPlanned command:[0m
+[1;36m$ partprobe /dev/sdz[0m
 Refresh partition discovery
-[2m[11:03:40] [0m[1;36m$ [0m[1;36mudevadm settle --timeout=20[0m
+[1mPlanned command:[0m
+[1;36m$ udevadm settle --timeout=20[0m
 Accept exactly one scratch child at byte offset 1048576 with length 1073741824;
 bind it as <verified-scratch-partition>
 
 [1;36mFront sample write and comparison[0m
 [2m---------------------------------[0m
 Write then compare exactly 1073741824 bytes
-[2m[11:03:40] [0m[1;36m$ [0m[1;36mfio --name=disktest '--filename=<verified-scratch-partition>'[0m
-[1;36m             --ioengine=psync --iodepth=1 --numjobs=1 --direct=1 --offset=0
-             --size=1073741824 --bs=1048576 --rw=write --allow_file_create=0
-             --verify_state_save=0 --verify_dump=0 --verify_fatal=1
-             --exitall_on_error=1 --eta=never --output-format=json
-             --verify=crc32c --do_verify=1 --refill_buffers=1 --end_fsync=1
-             --status-interval=10[0m
+[1mPlanned command:[0m
+[1;36m$ fio --name=disktest '--filename=<verified-scratch-partition>' --ioengine=psync --iodepth=1 --numjobs=1 --thread=1 --direct=1 --offset=0 --size=1073741824 --bs=1048576 --rw=write --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --verify=crc32c --do_verify=1 --refill_buffers=1 --end_fsync=1 --status-interval=10[0m
 Flush this range and the device write cache
-[2m[11:03:40] [0m[1;36m$ [0m[1;36mblockdev --flushbufs '<verified-scratch-partition>'[0m
+[1mPlanned command:[0m
+[1;36m$ blockdev --flushbufs '<verified-scratch-partition>'[0m
 Flush this range and the device write cache
-[2m[11:03:40] [0m[1;36m$ [0m[1;36msg_sync /dev/sg77[0m
+[1mPlanned command:[0m
+[1;36m$ sg_sync /dev/sg77[0m
 
 [1;36mTemporary ext4 creation and read-only check[0m
 [2m-------------------------------------------[0m
 Create temporary ext4 metadata without discard
-[2m[11:03:40] [0m[1;36m$ [0m[1;36mmkfs.ext4 -E nodiscard,lazy_itable_init=1,lazy_journal_init=1[0m
-[1;36m             '<verified-scratch-partition>'[0m
+[1mPlanned command:[0m
+[1;36m$ mkfs.ext4 -E nodiscard,lazy_itable_init=1,lazy_journal_init=1 '<verified-scratch-partition>'[0m
 Flush this range and the device write cache
-[2m[11:03:40] [0m[1;36m$ [0m[1;36mblockdev --flushbufs '<verified-scratch-partition>'[0m
+[1mPlanned command:[0m
+[1;36m$ blockdev --flushbufs '<verified-scratch-partition>'[0m
 Flush this range and the device write cache
-[2m[11:03:40] [0m[1;36m$ [0m[1;36msg_sync /dev/sg77[0m
+[1mPlanned command:[0m
+[1;36m$ sg_sync /dev/sg77[0m
 Check the unmounted filesystem without repairs
-[2m[11:03:40] [0m[1;36m$ [0m[1;36me2fsck -f -n '<verified-scratch-partition>'[0m
+[1mPlanned command:[0m
+[1;36m$ e2fsck -f -n '<verified-scratch-partition>'[0m
 
 [1;36mRequired temporary metadata cleanup[0m
 [2m-----------------------------------[0m
 Flush this range and the device write cache
-[2m[11:03:40] [0m[1;36m$ [0m[1;36mblockdev --flushbufs '<verified-scratch-partition>'[0m
+[1mPlanned command:[0m
+[1;36m$ blockdev --flushbufs '<verified-scratch-partition>'[0m
 Flush this range and the device write cache
-[2m[11:03:40] [0m[1;36m$ [0m[1;36msg_sync /dev/sg77[0m
+[1mPlanned command:[0m
+[1;36m$ sg_sync /dev/sg77[0m
 Clear temporary child signatures before the parent table
-[2m[11:03:40] [0m[1;36m$ [0m[1;36mwipefs --all '<verified-scratch-partition>'[0m
+[1mPlanned command:[0m
+[1;36m$ wipefs --all '<verified-scratch-partition>'[0m
 Flush this range and the device write cache
-[2m[11:03:40] [0m[1;36m$ [0m[1;36mblockdev --flushbufs '<verified-scratch-partition>'[0m
+[1mPlanned command:[0m
+[1;36m$ blockdev --flushbufs '<verified-scratch-partition>'[0m
 Flush this range and the device write cache
-[2m[11:03:40] [0m[1;36m$ [0m[1;36msg_sync /dev/sg77[0m
+[1mPlanned command:[0m
+[1;36m$ sg_sync /dev/sg77[0m
 Close child descriptors, then revalidate before clearing the parent signatures
 Clear parent partition-table signatures
-[2m[11:03:40] [0m[1;36m$ [0m[1;36mwipefs --all /dev/sdz[0m
+[1mPlanned command:[0m
+[1;36m$ wipefs --all /dev/sdz[0m
 Flush this range and the device write cache
-[2m[11:03:40] [0m[1;36m$ [0m[1;36mblockdev --flushbufs /dev/sdz[0m
+[1mPlanned command:[0m
+[1;36m$ blockdev --flushbufs /dev/sdz[0m
 Flush this range and the device write cache
-[2m[11:03:40] [0m[1;36m$ [0m[1;36msg_sync /dev/sg77[0m
+[1mPlanned command:[0m
+[1;36m$ sg_sync /dev/sg77[0m
 Refresh partition discovery; require no remaining children
-[2m[11:03:40] [0m[1;36m$ [0m[1;36mpartprobe /dev/sdz[0m
+[1mPlanned command:[0m
+[1;36m$ partprobe /dev/sdz[0m
 Refresh partition discovery; require no remaining children
-[2m[11:03:40] [0m[1;36m$ [0m[1;36mudevadm settle --timeout=20[0m
+[1mPlanned command:[0m
+[1;36m$ udevadm settle --timeout=20[0m
 Require an explicit empty list of recognized parent signatures
-[2m[11:03:40] [0m[1;36m$ [0m[1;36mwipefs --json /dev/sdz[0m
+[1mPlanned command:[0m
+[1;36m$ wipefs --json /dev/sdz[0m
 
 [1;36mOne full zero write with persistence[0m
 [2m------------------------------------[0m
 Direct-write exactly 2147484160 exposed bytes as zeroes, then fdatasync; no
 overflow writes
-[2m[11:03:40] [0m[1;36m$ [0m[1;36mdd if=/dev/zero of=/dev/sdz bs=4M iflag=fullblock,count_bytes[0m
-[1;36m             count=2147484160 conv=fdatasync,nocreat status=progress
-             oflag=direct[0m
+[1mPlanned command:[0m
+[1;36m$ dd if=/dev/zero of=/dev/sdz bs=4M iflag=fullblock,count_bytes count=2147484160 conv=fdatasync,nocreat status=progress oflag=direct[0m
 Flush this range and the device write cache
-[2m[11:03:40] [0m[1;36m$ [0m[1;36mblockdev --flushbufs /dev/sdz[0m
+[1mPlanned command:[0m
+[1;36m$ blockdev --flushbufs /dev/sdz[0m
 Flush this range and the device write cache
-[2m[11:03:40] [0m[1;36m$ [0m[1;36msg_sync /dev/sg77[0m
+[1mPlanned command:[0m
+[1;36m$ sg_sync /dev/sg77[0m
 
 [1;36mExtended self-test if no full host pass completes[0m
 [2m-------------------------------------------------[0m
 Read the current self-test state before deciding whether a start is permitted
 [1;33mCondition: Only if no complete host read, persisted full write or comparison was
 recorded[0m
-[2m[11:03:40] [0m[1;36m$ [0m[1;36msmartctl --json=o -x /dev/sdz[0m
+[1mPlanned command:[0m
+[1;36m$ smartctl --json=o -x /dev/sdz[0m
 Start long autonomous self-test
 [1;33mCondition: Only if no complete host read, persisted full write or comparison was
 recorded; Only after idle state is established; no replacement of an active test[0m
-[2m[11:03:40] [0m[1;36m$ [0m[1;36msmartctl -t long /dev/sdz[0m
+[1mPlanned command:[0m
+[1;36m$ smartctl -t long /dev/sdz[0m
 Poll and require a fresh matching successful result
 [1;33mCondition: Only if no complete host read, persisted full write or comparison was
 recorded; Repeated every 30.0s, up to 14400.0s; identity/ownership and health
 rechecked each poll[0m
-[2m[11:03:40] [0m[1;36m$ [0m[1;36msmartctl --json=o -x /dev/sdz[0m
+[1mPlanned command:[0m
+[1;36m$ smartctl --json=o -x /dev/sdz[0m
 
 [1;36mFinal health, coverage and conclusion[0m
 [2m-------------------------------------[0m
 Compare final health/error evidence with the baseline
-[2m[11:03:40] [0m[1;36m$ [0m[1;36msmartctl --json=o -x /dev/sdz[0m
+[1mPlanned command:[0m
+[1;36m$ smartctl --json=o -x /dev/sdz[0m
 Collect native diagnostic evidence
 [1;33mCondition: If the applicable utility is installed[0m
-[2m[11:03:40] [0m[1;36m$ [0m[1;36mhdparm -I /dev/sdz[0m
+[1mPlanned command:[0m
+[1;36m$ hdparm -I /dev/sdz[0m
 Collect native diagnostic evidence
 [1;33mCondition: If the applicable utility is installed[0m
-[2m[11:03:40] [0m[1;36m$ [0m[1;36msg_inq /dev/sg77[0m
+[1mPlanned command:[0m
+[1;36m$ sg_inq /dev/sg77[0m
 Collect native diagnostic evidence
 [1;33mCondition: If the applicable utility is installed[0m
-[2m[11:03:40] [0m[1;36m$ [0m[1;36msg_inq --page=0x80 /dev/sg77[0m
+[1mPlanned command:[0m
+[1;36m$ sg_inq --page=0x80 /dev/sg77[0m
 Collect native diagnostic evidence
 [1;33mCondition: If the applicable utility is installed[0m
-[2m[11:03:40] [0m[1;36m$ [0m[1;36msg_inq --page=0x83 /dev/sg77[0m
+[1mPlanned command:[0m
+[1;36m$ sg_inq --page=0x83 /dev/sg77[0m
 Collect native diagnostic evidence
 [1;33mCondition: If the applicable utility is installed[0m
-[2m[11:03:40] [0m[1;36m$ [0m[1;36msg_readcap --readonly /dev/sg77[0m
+[1mPlanned command:[0m
+[1;36m$ sg_readcap --readonly /dev/sg77[0m
 Collect native diagnostic evidence
 [1;33mCondition: If the applicable utility is installed[0m
-[2m[11:03:40] [0m[1;36m$ [0m[1;36msg_logs --list /dev/sg77[0m
+[1mPlanned command:[0m
+[1;36m$ sg_logs --list /dev/sg77[0m
 Collect native diagnostic evidence
 [1;33mCondition: If the applicable utility is installed[0m
-[2m[11:03:40] [0m[1;36m$ [0m[1;36msg_logs --all /dev/sg77[0m
+[1mPlanned command:[0m
+[1;36m$ sg_logs --all /dev/sg77[0m
 Inspect kernel messages from this run
 [1;33mCondition: Live runs only, when the selected kernel-log utility is available;
 unavailable evidence stays a limitation[0m
-[2m[11:03:40] [0m[1;36m$ [0m[1;36mjournalctl --dmesg --since '<run-start-time>' --no-pager -o[0m
-[1;36m             short-iso[0m
+[1mPlanned command:[0m
+[1;36m$ journalctl --dmesg --since '<run-start-time>' --no-pager -o short-iso[0m
 [2mRepeated identity/use/health discovery is additional read-only work. --output
 debug shows those commands and their machine responses too.[0m
-[2mReview: settings / edit / commands / plan / investigate / back[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD[0m
 [1;31mErases existing partitions and data on this drive.[0m
-[1mStart this procedure[0m[1;36m [Yes / No (Enter)]: [0minvestigate
+[1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q][0m
+[1;36mStart this procedure [No]: [0minvestigate
+
 
 [1;35mInvestigating current setup[0m
 [2m---------------------------[0m
@@ -312,7 +393,9 @@ unlock, reset or workload will be issued.
 [1;36m  Capacity:  [0m[1m2 GiB (2,147,484,160 bytes)[0m
 [1;36m  Sectors:   [0m512 logical / 4096 physical bytes
 [1;36m  Firmware:  [0m[2mSIM1[0m
-[1;36m  In use:    [0m[2mNo mounts/holders; rechecked before work[0m
+[1;36m  In use:    [0m[2mNo active use observed; rechecked before work[0m
+[1;36m  Layout:    [0m[2mNo recognized signatures; this does not establish an empty or[0m
+[2m             erased disk[0m
 [1;36m  Self-tests: [0msupported
 [1;36m  Health:    [0mdevice reports passed
 [2m  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
@@ -326,28 +409,33 @@ performed[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD[0m
 [1;31mErases existing partitions and data on this drive.[0m
 [1;36m  Preserve:  [0m[2mSector format, PI and security/encryption configuration[0m
-1. Initial identity and health evidence *
-2. Short internal self-test *
-[1m3. Temporary GPT and scratch partition *[0m
-[1m4. Front sample write and comparison *[0m
-[1m5. Temporary ext4 creation and read-only check *[0m
-[1m6. Required temporary metadata cleanup *[0m
-[1m7. One full zero write with persistence *[0m
-8. Extended self-test if no full host pass completes
-9. Final health, coverage and conclusion *
-[2m* Required evidence. Listed steps are planned, not yet verified.[0m
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+[1m3. * Required: Temporary GPT and scratch partition[0m
+[1m4. * Required: Front sample write and comparison[0m
+[1m5. * Required: Temporary ext4 creation and read-only check[0m
+[1m6. * Required: Required temporary metadata cleanup[0m
+[1m7. * Required: One full zero write with persistence[0m
+8. Conditional: Extended self-test if no full host pass completes
+[2m    Only if no complete host pass was recorded; missing host checks remain
+    required.[0m
+9. * Required: Final health, coverage and conclusion
+[2m* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.[0m
 [1;36m  Coverage:  [0m[1mFull zero write: 2 GiB (2,147,484,160 bytes); full readback off[0m
 [2mWritten bytes count after persistence; a write is not read verification.[0m
 [1;36m  Finish:    [0mNo recognized partition/filesystem signatures
 [1;36m  Temperature: [0m[2moff; reported values are still recorded[0m
 [2mWork order confirmed for this procedure.[0m
-[2mReview: settings / edit / commands / plan / investigate / back[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD[0m
 [1;31mErases existing partitions and data on this drive.[0m
-[1mStart this procedure[0m[1;36m [Yes / No (Enter)]: [0medit
+[1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q][0m
+[1;36mStart this procedure [No]: [0medit
 
-[1;36mEdit procedure steps[0m
-[2m--------------------[0m
+
+[1;36mReview > Individual steps[0m
+[2m-------------------------[0m
 [1m1. ON Initial identity and health evidence *[0m
 [1m2. ON Short internal self-test *[0m
 [1m3. ON Temporary GPT and scratch partition *[0m
@@ -364,41 +452,37 @@ performed[0m
 [1m13. ON Final health, coverage and conclusion *[0m
 [2m14. OFF Approved local SCSI detach[0m
 [1;33m* Required evidence. Turning a required test off leaves HOLD INCOMPLETE.[0m
-[1;36m   0  [0mReturn to plan               [1mEnter[0m
-[1;36mStep number, or done [0]: [0m0
+[1;36m   0  [0m[1mBack to Review[0m
+[1;36mStep [Back]: [0m0
+
 [2mPlan unchanged. Type plan to display it again.[0m
-[2mReview: settings / edit / commands / plan / investigate / back[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD[0m
 [1;31mErases existing partitions and data on this drive.[0m
-[1mStart this procedure[0m[1;36m [Yes / No (Enter)]: [0msettings
+[1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q][0m
+[1;36mStart this procedure [No]: [0moptions
 
-[1;36mOptional test settings[0m
-[2m----------------------[0m
-[1;36mTEST COVERAGE[0m
-[1;36m   1  [0mSelf-tests                   [1mshort[0m
-[1;36m   2  [0mVerified sample size         [1m1 GiB[0m
-[1;36m   3  [0mTemporary partition          [1m1 GiB[0m
-[1;36m   4  [0mAdditional full reads        [1mread off; compare off[0m
-[1;36m   6  [0mIndividual steps             [1medit selections and parameters[0m
-[1;36mRUN CONTROLS[0m
-[1;36m   7  [0mPause after stages           [1moff[0m
-[1;36m   8  [0mTiming / deadlines           [1madjust waits and intervals[0m
-[1;36m   9  [0mAutomatic investigation      [1mauto[0m
-[1;36m  10  [0mTemperature safeguards       [1moff[0m
-[1;36mOUTPUT[0m
-[1;36m  11  [0mDisplay detail               [1mnormal[0m
-[1;36m  12  [0mLog detail                   [1mdebug; logging off[0m
-[1;36m  13  [0mProgress display             [1mauto[0m
 
-[1;36m   0  [0mReturn to plan               [1mEnter[0m
-[1;36mSetting [0]: [0mback
+[1;36mOptions[0m
+[2m------------[0m
+[1;36m   1  [0mTest coverage                [1mtests, ranges and required work[0m
+[1;36m   2  [0mRun behaviour                [1mpauses, timing and investigation[0m
+[1;36m   3  [0mDisplay and recording        [1mscreen, input and optional evidence file[0m
+[1;36m   a  [0mAdvanced                     [1mindividual steps and parameters[0m
+[1;36m   0  [0m[1mBack to Review[0m
+[1;36mOption group [Back]: [0mback
+
 [2mPlan unchanged. Type plan to display it again.[0m
-[2mReview: settings / edit / commands / plan / investigate / back[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD[0m
 [1;31mErases existing partitions and data on this drive.[0m
-[1mStart this procedure[0m[1;36m [Yes / No (Enter)]: [0mno
-No or Enter returns to the pending decision; no work starts.
-[1mQuit this run?[0m[1;36m [Yes / No (Enter)]: [0myes
+[1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q][0m
+[1;36mStart this procedure [No]: [0mno
+
+No returns to the pending decision; no work starts.
+[1mYes [y] | No [n][0m
+[1;36mQuit this run? [No]: [0myes
+
 
 [1;33mResult[0m
 [2m------------[0m

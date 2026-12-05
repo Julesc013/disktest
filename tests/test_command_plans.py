@@ -20,7 +20,7 @@ if os.environ.get('DISKTEST_COMMAND_TEST_SOURCE'):
     sys.modules[spec.name] = dc
     spec.loader.exec_module(dc)
 else:
-    from test_foundation import dc
+    import runtime_fixture as dc
 
 
 def synthetic_config(profile='auto', **kwargs):
@@ -179,7 +179,7 @@ class NvmeCapability(unittest.TestCase):
     def probe(self, payload=None, code=0, interrupted=False):
         runner = mock.Mock(spec=['ui', 'available', 'run', 'audit_output'])
         runner.ui = dc.UI('never', io.StringIO())
-        runner.audit_output = 'compact'
+        runner.ui.output = 'concise'
         runner.available.return_value = True
         runner.run.return_value = dc.CommandResult(['nvme', 'id-ctrl'], code,
             json.dumps(self.identify() if payload is None else payload), interrupted=interrupted)
@@ -200,7 +200,9 @@ class NvmeCapability(unittest.TestCase):
                 dev = self.device()
                 probe.nvme_selftest_support(dev)
                 self.assertIsNone(dev.selftest_supported)
-                self.assertTrue(dev.reasons)
+                self.assertTrue(any(item.code == 'H-SELFTEST-CAPABILITY' and
+                                    set(item.operations) == {'short', 'long'} and not item.hard
+                                    for item in dc.admission_findings(dev)))
                 config = synthetic_config()
                 policy = dc.derive_policy(dev, config)
                 selected = {step.key for step in dc.build_plan(dev, config, policy)}

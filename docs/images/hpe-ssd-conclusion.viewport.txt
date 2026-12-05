@@ -1,27 +1,28 @@
-[11:04:09] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:09] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[11:04:09] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:04:09] OK  Stage 10/10 complete.
+  Activity:  synthetic commands only; no real device accessed
+  Changes:   unpartitioned; verified tail sample payload remains; no
+             sanitization claim
+  Coverage:  2,147,484,160 unique bytes read; 2,146,435,584 written;
+             2,146,435,584 compared; 2,146,435,584 persisted
+  Full readback: full logical read complete; original byte values were not
+                 compared
+  Still required: none in this assessed procedure
+  Next:      Use the recorded work order to complete any deployment or company
+             acceptance checks.
 
 Completed work
 --------------
   Device:    /dev/sdz | SYNTHETIC SIMULATION
   Identity:  VO000960JWZJF | SIM-HPE-SSD
-  Procedure: SSD procedure - verified sample writes and full read
   Steps:     9 complete / 10 planned; 1 not needed | elapsed 0.1s
-  Native time: 0.0s active; 0.0s paused (including discovery commands)
+  Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
+               (including discovery). Firmware/device active time is not
+               measured by this sum.
   Temperature guard: off — temperatures recorded; no thermal pauses/stops
   Temperature: peak observed 32.0C across 14 readings; 0.0s cooling wait
 Verified coverage and condition
   Full zero write: not required by this procedure
   Logical reads: 2,147,484,160 / 2,147,484,160 unique bytes
-  Full readback: full logical read complete; original byte values were not
-                 compared
-  Payload:   2,146,435,584 unique bytes written; 2,146,435,584 compared;
-             2,146,435,584 persisted
   Internal tests: short fresh completion verified
-  Final state: unpartitioned; verified tail sample payload remains; no
-               sanitization claim
 
 Health: before → after
 ----------------------
@@ -32,19 +33,18 @@ Other reported counters unchanged. Existing defects remain findings below.
 Stage results
 -------------
 NOT NEEDED long 0.0s Extended self-test if no full host pass completes
-9 stages completed; --output native shows individual stage timings.
+9 stages completed; --output verbose shows individual stage timings.
   Work order: checked by operator; technical result and company acceptance
               remain distinct
-  Evidence:  Logging off; save the terminal buffer if required
+  Evidence:  File logging off; retained structured evidence can be saved
+             explicitly
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
-
-Result
-------------
-  Target:    /dev/sdz | SIM-HPE-SSD
-PASS — Required tests completed
-  Why:       Every required check in this procedure completed successfully.
+  Result:    PASS — Required tests completed
   Next:      Use the recorded work order to complete any deployment or company
              acceptance checks.
+Done [e] | Details [d] | Save report [s]
+Completed run [Done]: done
+
 

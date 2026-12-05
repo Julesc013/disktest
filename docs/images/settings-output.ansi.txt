@@ -1,10 +1,36 @@
 
-[1;36mDISKTEST 0.8.5 | SIMULATION - no real device access[0m
-[2m---------------------------------------------------[0m
-[2m2026-12-04 11:03:36 AEDT[0m
+[1;36mDISKTEST 0.9.0-rc.4 | SIMULATION - no real device access[0m
+[2m--------------------------------------------------------[0m
+[2m2026-12-05 13:43:22 UTC[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
-[1;36mDevice (for example sda or nvme0n1) [/dev/sdz]: [0m
-[2m[11:03:36] [0mChecking identity, sector format, health and whether the drive is in
+Activity files can include device serials and local paths. Concise/normal retain
+summaries; verbose/debug retain complete application events. Nothing is
+uploaded.
+[1mNone | Concise | Normal | Verbose | Debug[0m
+[1;36mLog level [None]: [0mdebug
+
+[2mA private activity journal is created before drive selection. These setup writes
+remain even if a later target is rejected.[0m
+A new private file is required on proven storage. Existing files are never
+overwritten or appended.
+[1;36mLog destination
+[/home/runner/.local/state/disktest/logs/session-a8d78c55d7d91f501e7753fe31b4fa8
+3-000009.jsonl]: [0m/tmp/disktest-captures-0ctfu_21/settings-output/synthetic-session.log.txt
+
+[1;36m  Log:       [0m/tmp/disktest-captures-0ctfu_21/settings-output/synthetic-session.l
+             og.txt
+[1;36m  Log level: [0mdebug (interactive choice; independent of display)
+
+[1;36mSelect the physical drive[0m
+[2m-------------------------[0m
+This compact list is a snapshot. Match the physical label; the selected drive is
+checked again before approval.
+[1;36m   1  [0m/dev/sdz | 2 GiB             [1mSIMULATED WORKSHOP HDD | sata[0m
+      ID: SIM-SATA-HDD | SYNTHETIC; no physical device access
+[1mPath or row number | filter TEXT | list | refresh | Help [?] | Quit [q][0m
+[1;36mDevice [/dev/sdz]: [0m1
+
+[2m[13:43:22] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -16,7 +42,9 @@ SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 [1;36m  Capacity:  [0m[1m2 GiB (2,147,484,160 bytes)[0m
 [1;36m  Sectors:   [0m512 logical / 4096 physical bytes
 [1;36m  Firmware:  [0m[2mSIM1[0m
-[1;36m  In use:    [0m[2mNo mounts/holders; rechecked before work[0m
+[1;36m  In use:    [0m[2mNo active use observed; rechecked before work[0m
+[1;36m  Layout:    [0m[2mNo recognized signatures; this does not establish an empty or[0m
+[2m             erased disk[0m
 [1;36m  Self-tests: [0msupported
 [1;36m  Health:    [0mdevice reports passed
 [2m  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
@@ -24,11 +52,12 @@ SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 [1mSecurity/encryption configuration: unreported; no unlock, key change or erase is
 performed[0m
 Check model and serial against the physical drive.
-[1mDoes this model and serial match your drive[0m[1;36m [Yes / No (Enter)]: [0myes
+[1mYes [y] | No [n][0m
+[1;36mDoes this model and serial match your drive [No]: [0myes
+
 Use the carrier/label brand; Enter keeps the detected value.
 [1;36mBrand/OEM on the physical label [SIMVENDOR]: [0m
-[1mSave a log file[0m[1;36m [Yes / No (Enter)]: [0mno
-[2mFile logging off; no saved recovery. Save the terminal buffer if needed.[0m
+
 
 [1;36mProcedure for this drive[0m
 [2m------------------------[0m
@@ -36,16 +65,19 @@ Use the carrier/label brand; Enter keeps the detected value.
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD[0m
 [1;31mErases existing partitions and data on this drive.[0m
 [1;36m  Preserve:  [0m[2mSector format, PI and security/encryption configuration[0m
-1. Initial identity and health evidence *
-2. Short internal self-test *
-[1m3. Temporary GPT and scratch partition *[0m
-[1m4. Front sample write and comparison *[0m
-[1m5. Temporary ext4 creation and read-only check *[0m
-[1m6. Required temporary metadata cleanup *[0m
-[1m7. One full zero write with persistence *[0m
-8. Extended self-test if no full host pass completes
-9. Final health, coverage and conclusion *
-[2m* Required evidence. Listed steps are planned, not yet verified.[0m
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+[1m3. * Required: Temporary GPT and scratch partition[0m
+[1m4. * Required: Front sample write and comparison[0m
+[1m5. * Required: Temporary ext4 creation and read-only check[0m
+[1m6. * Required: Required temporary metadata cleanup[0m
+[1m7. * Required: One full zero write with persistence[0m
+8. Conditional: Extended self-test if no full host pass completes
+[2m    Only if no complete host pass was recorded; missing host checks remain
+    required.[0m
+9. * Required: Final health, coverage and conclusion
+[2m* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.[0m
 [1;36m  Coverage:  [0m[1mFull zero write: 2 GiB (2,147,484,160 bytes); full readback off[0m
 [2mWritten bytes count after persistence; a write is not read verification.[0m
 [1;36m  Finish:    [0mNo recognized partition/filesystem signatures
@@ -58,56 +90,122 @@ Use the carrier/label brand; Enter keeps the detected value.
 [1;36m  System:    [0mThis bench is allowed; SAN parts use their specified system.
 [1;36m  Coverage:  [0mAll QO tests included; unavailable/skipped checks remain
              outstanding.
-[1mAre all these work-order checks complete[0m[1;36m [Yes / No (Enter)]: [0myes
+[1mYes [y] | No [n][0m
+[1;36mAre all these work-order checks complete [No]: [0myes
+
 [2mWork order confirmed for this procedure.[0m
-[2mReview: settings / edit / commands / plan / investigate / back[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD[0m
 [1;31mErases existing partitions and data on this drive.[0m
-[1mStart this procedure[0m[1;36m [Yes / No (Enter)]: [0msettings
+[1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q][0m
+[1;36mStart this procedure [No]: [0moptions
 
-[1;36mOptional test settings[0m
-[2m----------------------[0m
-[1;36mTEST COVERAGE[0m
-[1;36m   1  [0mSelf-tests                   [1mshort[0m
-[1;36m   2  [0mVerified sample size         [1m1 GiB[0m
-[1;36m   3  [0mTemporary partition          [1m1 GiB[0m
-[1;36m   4  [0mAdditional full reads        [1mread off; compare off[0m
-[1;36m   6  [0mIndividual steps             [1medit selections and parameters[0m
-[1;36mRUN CONTROLS[0m
-[1;36m   7  [0mPause after stages           [1moff[0m
-[1;36m   8  [0mTiming / deadlines           [1madjust waits and intervals[0m
-[1;36m   9  [0mAutomatic investigation      [1mauto[0m
-[1;36m  10  [0mTemperature safeguards       [1moff[0m
-[1;36mOUTPUT[0m
-[1;36m  11  [0mDisplay detail               [1mnormal[0m
-[1;36m  12  [0mLog detail                   [1mdebug; logging off[0m
-[1;36m  13  [0mProgress display             [1mauto[0m
 
-[1;36m   0  [0mReturn to plan               [1mEnter[0m
-[1;36mSetting [0]: [0m11
-[1;36mDisplay detail [normal] (readable/normal/native/debug): [0m?
-readable: summaries; normal: bounded native excerpts and test results, up to 100
-columns; native: full human reports; debug: raw JSON and repeated probes. Log
-detail is independent. back cancels this edit.
-[1;36mDisplay detail [normal] (readable/normal/native/debug): [0mnormal
-[1;36m  11  [0mDisplay detail               [1mnormal[0m
-[2m0 / Enter Return to plan | menu Show settings[0m
-[1;36mSetting [0]: [0m12
-[1;36mLog detail [debug] (readable/normal/native/debug): [0mdebug
-[1;36m  12  [0mLog detail                   [1mdebug; logging off[0m
-[2m0 / Enter Return to plan | menu Show settings[0m
-[1;36mSetting [0]: [0m13
-[1;36mProgress display [auto] (auto/plain): [0mplain
-[1;36m  13  [0mProgress display             [1mplain[0m
-[2m0 / Enter Return to plan | menu Show settings[0m
-[1;36mSetting [0]: [0m0
+[1;36mOptions[0m
+[2m------------[0m
+[1;36m   1  [0mTest coverage                [1mtests, ranges and required work[0m
+[1;36m   2  [0mRun behaviour                [1mpauses, timing and investigation[0m
+[1;36m   3  [0mDisplay and recording        [1mscreen, input and optional evidence file[0m
+[1;36m   a  [0mAdvanced                     [1mindividual steps and parameters[0m
+[1;36m   0  [0m[1mBack to Review[0m
+[1;36mOption group [Back]: [0m3
+
+
+[1;36mOptions > Display and recording[0m
+[2m-------------------------------[0m
+[1;36m   1  [0mDisplay detail               [1mnormal[0m
+[1;36m   2  [0mActivity log                 [1mdebug:[0m
+[1m                                   /tmp/disktest-captures-0ctfu_21/settings-outp[0m
+[1m                                   ut/synthetic-session.log.txt[0m
+[1;36m   3  [0mProgress display             [1mauto[0m
+[1;36m   4  [0mTerminal colour              [1mauto[0m
+[1;36m   5  [0mInput mode                   [1mline[0m
+[1;36m   6  [0mQualification report         [1moff; explicit retained-evidence export[0m
+[1;36m   0  [0m[1mBack to Options[0m
+[1;36mSetting [Back]: [0m1
+
+[1mConcise | Normal | Verbose | Debug[0m
+[1;36mDisplay detail [Normal]: [0m?
+
+concise: summaries; normal: bounded native excerpts and results; verbose:
+complete human activity; debug: strict JSONL events. File log level is
+independent. back cancels this edit.
+[1mConcise | Normal | Verbose | Debug[0m
+[1;36mDisplay detail [Normal]: [0mnormal
+
+
+[1;36mOptions > Display and recording[0m
+[2m-------------------------------[0m
+[1;36m   1  [0mDisplay detail               [1mnormal[0m
+[1;36m   2  [0mActivity log                 [1mdebug:[0m
+[1m                                   /tmp/disktest-captures-0ctfu_21/settings-outp[0m
+[1m                                   ut/synthetic-session.log.txt[0m
+[1;36m   3  [0mProgress display             [1mauto[0m
+[1;36m   4  [0mTerminal colour              [1mauto[0m
+[1;36m   5  [0mInput mode                   [1mline[0m
+[1;36m   6  [0mQualification report         [1moff; explicit retained-evidence export[0m
+[1;36m   0  [0m[1mBack to Options[0m
+[1;36mSetting [Back]: [0m2
+
+One independent choice: none, concise, normal, verbose or debug. Changing an
+active projection creates a new segment.
+[1mNone | Concise | Normal | Verbose | Debug[0m
+[1;36mLog level [Debug]: [0mdebug
+
+[2mLog choice unchanged.[0m
+
+[1;36mOptions > Display and recording[0m
+[2m-------------------------------[0m
+[1;36m   1  [0mDisplay detail               [1mnormal[0m
+[1;36m   2  [0mActivity log                 [1mdebug:[0m
+[1m                                   /tmp/disktest-captures-0ctfu_21/settings-outp[0m
+[1m                                   ut/synthetic-session.log.txt[0m
+[1;36m   3  [0mProgress display             [1mauto[0m
+[1;36m   4  [0mTerminal colour              [1mauto[0m
+[1;36m   5  [0mInput mode                   [1mline[0m
+[1;36m   6  [0mQualification report         [1moff; explicit retained-evidence export[0m
+[1;36m   0  [0m[1mBack to Options[0m
+[1;36mSetting [Back]: [0m3
+
+[1mAuto | Plain[0m
+[1;36mProgress display [Auto]: [0mplain
+
+[1mChanged Progress display: auto → plain.[0m
+
+[1;36mOptions > Display and recording[0m
+[2m-------------------------------[0m
+[1;36m   1  [0mDisplay detail               [1mnormal[0m
+[1;36m   2  [0mActivity log                 [1mdebug:[0m
+[1m                                   /tmp/disktest-captures-0ctfu_21/settings-outp[0m
+[1m                                   ut/synthetic-session.log.txt[0m
+[1;36m   3  [0mProgress display             [1mplain[0m
+[1;36m   4  [0mTerminal colour              [1mauto[0m
+[1;36m   5  [0mInput mode                   [1mline[0m
+[1;36m   6  [0mQualification report         [1moff; explicit retained-evidence export[0m
+[1;36m   0  [0m[1mBack to Options[0m
+[1;36mSetting [Back]: [0m0
+
+
+[1;36mOptions[0m
+[2m------------[0m
+[1;36m   1  [0mTest coverage                [1mtests, ranges and required work[0m
+[1;36m   2  [0mRun behaviour                [1mpauses, timing and investigation[0m
+[1;36m   3  [0mDisplay and recording        [1mscreen, input and optional evidence file[0m
+[1;36m   a  [0mAdvanced                     [1mindividual steps and parameters[0m
+[1;36m   0  [0m[1mBack to Review[0m
+[1;36mOption group [Back]: [0m0
+
 [2mPlan unchanged. Type plan to display it again.[0m
-[2mReview: settings / edit / commands / plan / investigate / back[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD[0m
 [1;31mErases existing partitions and data on this drive.[0m
-[1mStart this procedure[0m[1;36m [Yes / No (Enter)]: [0mno
-No or Enter returns to the pending decision; no work starts.
-[1mQuit this run?[0m[1;36m [Yes / No (Enter)]: [0myes
+[1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q][0m
+[1;36mStart this procedure [No]: [0mno
+
+No returns to the pending decision; no work starts.
+[1mYes [y] | No [n][0m
+[1;36mQuit this run? [No]: [0myes
+
 
 [1;33mResult[0m
 [2m------------[0m
@@ -116,3 +214,6 @@ No or Enter returns to the pending decision; no work starts.
              executed.
 [1;36m  Next:      [0m[1mRun DiskTest again when ready. Review the same drive and approve[0m
 [1m             the intended procedure.[0m
+[2m[13:43:22] [0mLog saved and synchronized:
+           /tmp/disktest-captures-0ctfu_21/settings-output/synthetic-session.log
+           .txt

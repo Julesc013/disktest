@@ -13,7 +13,16 @@ import shlex
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+import shutil
+from disktest_core import command_builders
+from disktest_core import command_runner
+from disktest_core import engine
+from disktest_core import execution_flow
+from disktest_core import models
+from disktest_core import result_model
+from disktest_core import simulation
+from disktest_core import terminal_ui
+
 
 
 GAP = ("SYNTHETIC OPTIONAL GAP: SCT temperature history is unavailable. "
@@ -24,7 +33,7 @@ class OptionalEvidenceApprovalTests(unittest.TestCase):
     def invoke(self, start_answers, limited=True, hard_reason="", extra=()):
         output, errors, prompts, executions, runners = io.StringIO(), io.StringIO(), [], [], []
         answer_iter = iter(start_answers)
-        actual_runner, actual_discover = dc.SimRunner, dc.SimProbe.discover
+        actual_runner, actual_discover = simulation.SimRunner, simulation.SimProbe.discover
         starts, devices = [], []
 
         def runner_factory(*args, **kwargs):
@@ -52,22 +61,22 @@ class OptionalEvidenceApprovalTests(unittest.TestCase):
                 return "yes"  # Explicit end after the tested decline/navigation.
             if "work-order checks complete" in prompt:
                 return "yes"
-            if prompt.startswith("Start this procedure"):
+            if prompt.startswith(("Start this procedure", "Start with this SMART limitation")):
                 starts.append((prompt, output.getvalue()))
                 return next(answer_iter)
             return ""
 
         def execute(device, config, runner, probe, ui):
             executions.append((copy.deepcopy(device), copy.deepcopy(config)))
-            return dc.Outcome(verdict="LIMITED / REVIEW REQUIRED" if limited else "PASS — PROCEDURE COMPLETED")
+            return result_model.Outcome(verdict="LIMITED / REVIEW REQUIRED" if limited else "PASS — PROCEDURE COMPLETED", disposition="limited" if limited else "pass")
 
         with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors), \
                 mock.patch("builtins.input", side_effect=answer), \
-                mock.patch.object(dc, "SimRunner", side_effect=runner_factory), \
-                mock.patch.object(dc.SimProbe, "discover", discover), \
-                mock.patch.object(dc.shutil, "get_terminal_size", return_value=os.terminal_size((120, 24))), \
-                mock.patch.object(dc, "execute", side_effect=execute):
-            code = dc.main(["--simulate", "sata-ssd", "--interactive", "--no-log", "--color", "never"] + list(extra))
+                mock.patch.object(simulation, "SimRunner", side_effect=runner_factory), \
+                mock.patch.object(simulation.SimProbe, "discover", discover), \
+                mock.patch.object(shutil, "get_terminal_size", return_value=os.terminal_size((120, 24))), \
+                mock.patch.object(execution_flow, "execute", side_effect=execute):
+            code = engine.main(["--simulate", "sata-ssd", "--interactive", "--no-log", "--color", "never"] + list(extra))
         return code, output.getvalue() + errors.getvalue(), prompts, starts, executions, runners
 
     def test_yes_approves_only_after_concrete_gap_and_limited_conclusion_are_displayed(self):
@@ -81,7 +90,7 @@ class OptionalEvidenceApprovalTests(unittest.TestCase):
         self.assertEqual(config.job_check, "yes")
         self.assertEqual(len(starts), 1)
         prompt, preceding = starts[0]
-        self.assertIn("stated SMART limitation", prompt)
+        self.assertEqual(prompt, "Start with this SMART limitation [No]: ")
         self.assertIn("SYNTHETIC OPTIONAL GAP", preceding)
         self.assertIn("Required telemetry gaps prevent PASS", preceding)
         self.assertIn("Erases existing partitions", preceding)
@@ -92,10 +101,10 @@ class OptionalEvidenceApprovalTests(unittest.TestCase):
         self.assertEqual(code, 0, output)
         self.assertEqual(len(executions), 1)
         self.assertFalse(executions[0][1].accept_optional_smart_gap)
-        self.assertNotIn("stated SMART limitation", starts[0][0])
+        self.assertNotIn("SMART limitation", starts[0][0])
 
     def test_no_back_and_settings_never_start_a_procedure(self):
-        for answers in (["n"], ["back"], ["settings", "no"]):
+        for answers in (["n"], ["back", "no"], ["settings", "no"]):
             with self.subTest(answers=answers):
                 code, output, prompts, starts, executions, runners = self.invoke(answers)
                 self.assertEqual(code, 130, output)
@@ -103,9 +112,10 @@ class OptionalEvidenceApprovalTests(unittest.TestCase):
                 self.assertFalse(runners[0].payload_mutations)
                 if answers[0] == "settings":
                     self.assertEqual(len(starts), 2)
-                    self.assertIn("Optional test settings", output)
+                    self.assertIn("Options", output)
                 elif answers[0] == "back":
-                    self.assertEqual(sum(prompt.startswith("Device") for prompt in prompts), 2)
+                    self.assertEqual(sum(prompt.startswith("Device") for prompt in prompts), 1)
+                    self.assertIn("This view has no parent", output)
 
     def test_command_review_still_requires_the_final_yes(self):
         code, output, prompts, starts, executions, runners = self.invoke(["commands", "no"])
@@ -147,11 +157,11 @@ class OrdinaryDiagnosticEvidenceTests(unittest.TestCase):
             "smartctl synthetic fixture", "Model: SYNTHETIC", "",
             "Read SCT Status failed: scsi error unsupported scsi opcode",
             "Read SCT Temperature History failed", "", "Native report ends here"]}}
-        return dc.CommandResult(argv, 4, json.dumps(obj), stderr)
+        return models.CommandResult(argv, 4, json.dumps(obj), stderr)
 
     def test_json_embedded_native_error_and_bitmask_are_visible_without_debug(self):
         output = io.StringIO()
-        runner = dc.Runner(dc.UI("never", output, output="normal"))
+        runner = command_runner.Runner(terminal_ui.UI("never", output, output="normal"))
         result = self.response()
         runner.remember_diagnostic(result)
         self.assertTrue(runner.show_diagnostics())
@@ -166,7 +176,7 @@ class OrdinaryDiagnosticEvidenceTests(unittest.TestCase):
 
     def test_stderr_does_not_hide_separate_embedded_native_error(self):
         output = io.StringIO()
-        runner = dc.Runner(dc.UI("never", output, output="normal"))
+        runner = command_runner.Runner(terminal_ui.UI("never", output, output="normal"))
         runner.remember_diagnostic(self.response("A separate stderr diagnostic\n"))
         runner.show_diagnostics()
         text = " ".join(output.getvalue().split())
@@ -175,18 +185,19 @@ class OrdinaryDiagnosticEvidenceTests(unittest.TestCase):
 
     def test_core_report_prints_its_actual_source_argv_without_requery(self):
         output = io.StringIO()
-        ui = dc.UI("never", output, output="normal")
-        runner = dc.SimRunner("sata-ssd", ui)
-        probe = dc.SimProbe(runner, ui)
-        execution = dc.Execution(runner.device, dc.Config(), runner, probe, ui)
-        source = dc.smart_command(runner.device, core=True)
+        ui = terminal_ui.UI("never", output, output="normal")
+        runner = simulation.SimRunner("sata-ssd", ui)
+        probe = simulation.SimProbe(runner, ui)
+        execution = execution_flow.Execution(runner.device, models.Config(), runner, probe, ui)
+        source = command_builders.smart_command(runner.device, core=True)
         obj = {"_disktest_smart_argv": source,
                "smartctl": {"output": ["SYNTHETIC CORE REPORT", "SMART overall-health: PASSED"]},
                "smart_status": {"passed": True}}
         with mock.patch.object(runner, "run", side_effect=AssertionError("Presentation must reuse captured evidence")):
             execution.present_smart(obj, "Required core SMART evidence")
         text = " ".join(output.getvalue().split())
-        self.assertIn("Source: " + shlex.join(source) + " (captured response)", text)
+        self.assertIn("Source: captured response from this earlier query", text)
+        self.assertIn("$ " + shlex.join(source), text)
         self.assertIn("SYNTHETIC CORE REPORT", text)
         self.assertNotIn(" -x ", text)
 

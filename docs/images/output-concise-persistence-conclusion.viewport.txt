@@ -1,0 +1,50 @@
+Source: captured response from this earlier query:
+$ smartctl --json=o -x /dev/sdz
+Observation C24eee10c322e5e81-000053 | captured 2026-12-05T13:43:39.875849+00:00
+| complete
+  Overall health: device reports passed
+  Temperature: 32 C
+  Reallocated sectors: 0
+  Pending sectors: 0
+  Offline uncorrectable: 0
+  Interface CRC errors: 0
+[13:43:39] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+Captured diagnostic D24eee10c322e5e81-000002 | capture time not recorded
+Captured source: hdparm -I /dev/sdz
+Diagnostic status 1; incomplete capture/operation
+  Device cache synchronization failed: Input/output error [SYNTHETIC]
+[13:43:39] NOTE  EXIT [SYNTHETIC] status=1 elapsed=0.001s
+[13:43:39] NOTE  Diagnostic unavailable/failed; preserved status and output
+                 above, not considered healthy
+[13:43:39] NOTE  Diagnostic indicates a possible path/access fault; further
+                 workload is held: hdparm -I /dev/sdz
+[13:43:39] NOTE  Disposition: preserve this record, inspect the recorded
+                 status/sense evidence, and re-audit before a new run. Partial
+                 destructive stages are never automatically resumed.
+
+Result
+------------
+Testing incomplete: connection needs attention
+  Target:    /dev/sdz | SIM-FLUSH-ERROR
+  Why:       Device cache synchronization failed: Input/output error [SYNTHETIC]
+  Procedure: HDD procedure - one full zero write with persistence
+  Activity:  synthetic commands only; no real device accessed
+  Changes:   mutation attempted; previous contents may have changed;
+             completion/cleanup not yet established; incomplete operation:
+             partial changes possible; no rollback; unconfirmed bytes receive no
+             coverage credit
+  Coverage:  1,073,741,824 unique bytes read; 2,147,484,160 written;
+             1,073,741,824 compared; 1,073,741,824 persisted
+  Full readback: not selected; a zero write does not prove readback
+  Still required: Final health, coverage and conclusion; One full zero write
+                  with persistence
+  Next:      Check this drive's cable, power and controller using a known-good
+             isolated connection. Repeat the affected checks; a path error alone
+             does not identify failed media.
+  Stages:    6 completed / 9 planned; elapsed 0.1s
+  Evidence:  File logging off; retained structured evidence can be saved
+             explicitly
+Details: use --output normal/verbose, or Details after an interactive run.
+Logical-address coverage does not certify future reliability, inaccessible media
+or sanitization.
+

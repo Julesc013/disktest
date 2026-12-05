@@ -15,11 +15,20 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from runner_fixtures import fixture_runner
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from test_foundation import dc
+from disktest_core import constants
+from disktest_core import execution_flow
+from disktest_core import linux_discovery
+from disktest_core import models
+from disktest_core import ownership_locks
+from disktest_core import runtime_errors
+from disktest_core import storage_state
+from disktest_core import terminal_ui
+
 from test_probe import LinuxFixture
 from test_workflow import disk
 
@@ -71,7 +80,7 @@ class TargetTree:
         return "35 27 %s / %s rw,relatime - ext4 /dev/SYNTHETIC rw\n" % (number, mountpoint)
 
     def observe(self, **kwargs):
-        return dc.collect_target_state(self.device, proc_root=str(self.proc), sys_root=str(self.sys), **kwargs)
+        return storage_state.collect_target_state(self.device, proc_root=str(self.proc), sys_root=str(self.sys), **kwargs)
 
     def close(self):
         self.temporary.cleanup()
@@ -122,7 +131,7 @@ def synthetic_os_stats(records):
         if value is not None:
             return value
         return original_path(path, *args, **kwargs)
-    with mock.patch.object(dc.os, "stat", observe), mock.patch.object(Path, "stat", observe_path):
+    with mock.patch.object(os, "stat", observe), mock.patch.object(Path, "stat", observe_path):
         yield
 
 
@@ -132,7 +141,7 @@ class LiveTargetObservationTests(unittest.TestCase):
         self.addCleanup(self.tree.close)
 
     def assert_blocked(self, pattern, **kwargs):
-        with self.assertRaisesRegex(dc.CheckError, pattern):
+        with self.assertRaisesRegex(runtime_errors.CheckError, pattern):
             self.tree.observe(**kwargs)
 
     def test_idle_target_returns_exact_observation_without_hardware_access(self):
@@ -161,7 +170,7 @@ class LiveTargetObservationTests(unittest.TestCase):
                 self.tree.put(self.tree.node / relative, original)
 
     def test_geometry_nonnumeric_and_oversized_evidence_is_blocked(self):
-        for content in ("512.0", "-512", "unknown", "1" * (4 * dc.MIB + 1)):
+        for content in ("512.0", "-512", "unknown", "1" * (4 * constants.MIB + 1)):
             with self.subTest(length=len(content)):
                 self.tree.put(self.tree.node / "queue/logical_block_size", content)
                 self.assert_blocked("geometry changed|bounded input")
@@ -232,7 +241,7 @@ class LiveTargetObservationTests(unittest.TestCase):
                 self.assert_blocked("malformed|mounted")
 
     def test_oversized_mount_table_is_a_hold_not_silent_truncation(self):
-        self.tree.process(mounts=" " * (4 * dc.MIB + 1))
+        self.tree.process(mounts=" " * (4 * constants.MIB + 1))
         self.assert_blocked("Mount namespace inventory exceeds")
 
     def test_unrelated_process_vanishing_before_namespace_stat_is_benign(self):
@@ -279,14 +288,14 @@ class LiveTargetObservationTests(unittest.TestCase):
         process = self.tree.process()
         descriptor = self.tree.put(process / "fd/7", "synthetic descriptor")
         with synthetic_path_stats({str(descriptor): block_record()}):
-            with mock.patch.object(dc.os, "getpgid", return_value=41010):
+            with mock.patch.object(os, "getpgid", return_value=41010):
                 self.tree.observe(owned_pgid=41010)
-            with mock.patch.object(dc.os, "getpgid", return_value=41011):
+            with mock.patch.object(os, "getpgid", return_value=41011):
                 self.assert_blocked("Another process opened", owned_pgid=41010)
 
     def test_unrelated_process_group_lookup_race_is_benign(self):
         self.tree.process()
-        with mock.patch.object(dc.os, "getpgid", side_effect=ProcessLookupError("exited")):
+        with mock.patch.object(os, "getpgid", side_effect=ProcessLookupError("exited")):
             self.tree.observe(owned_pgid=41010)
 
     def test_unrelated_fd_closing_between_directory_list_and_stat_is_benign(self):
@@ -349,7 +358,7 @@ class LiveTargetObservationTests(unittest.TestCase):
                 self.tree.put(self.tree.proc / "swaps", "Filename\tType\tSize\tUsed\tPriority\n%s partition 1024 0 -2\n" % fake_swap)
                 def observe(path, *args, **kwargs):
                     return block_record(number) if str(path) == str(fake_swap) else original(path, *args, **kwargs)
-                with mock.patch.object(dc.os, "stat", observe):
+                with mock.patch.object(os, "stat", observe):
                     self.assert_blocked("backs active swap")
 
     def test_swapfile_on_child_filesystem_is_blocked(self):
@@ -362,7 +371,7 @@ class LiveTargetObservationTests(unittest.TestCase):
             if str(path) == str(fake_swap):
                 return SimpleNamespace(st_mode=stat.S_IFREG | 0o600, st_dev=os.makedev(240, 1))
             return original(path, *args, **kwargs)
-        with mock.patch.object(dc.os, "stat", observe):
+        with mock.patch.object(os, "stat", observe):
             self.assert_blocked("backs active swap")
 
     def test_malformed_swap_evidence_cannot_claim_idle(self):
@@ -394,7 +403,7 @@ class LiveTargetObservationTests(unittest.TestCase):
             original = os.stat
             def named(path, *args, **kwargs):
                 return block_record("240:2") if str(path) == fake_path else original(path, *args, **kwargs)
-            with mock.patch.object(dc.os, "fstat", return_value=block_record()), mock.patch.object(dc.os, "stat", named):
+            with mock.patch.object(os, "fstat", return_value=block_record()), mock.patch.object(os, "stat", named):
                 self.assert_blocked("descriptor binding", pins={fake_path: "/proc/self/fd/%s" % descriptor})
 
     def test_regular_file_cannot_satisfy_a_pinned_block_descriptor(self):
@@ -417,7 +426,7 @@ class CumulativeOwnershipTests(unittest.TestCase):
 
     def group(self):
         runner = SimpleNamespace(pass_fds=[])
-        group = dc.OwnershipSet(runner, self.directory, require_root=False)
+        group = ownership_locks.OwnershipSet(runner, self.directory, require_root=False)
         self.groups.append(group)
         return group
 
@@ -431,14 +440,14 @@ class CumulativeOwnershipTests(unittest.TestCase):
         first, second = self.group(), self.group()
         initial = self.target(wwn="", serial="", model="")
         first.claim(initial)
-        with self.assertRaisesRegex(dc.CheckError, "Another job"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "Another job"):
             second.claim(initial)
         self.assertEqual(second.runner.pass_fds, [])
 
     def test_aliases_with_normalized_wwn_contend_despite_distinct_device_numbers(self):
         first, second = self.group(), self.group()
         first.claim(self.target(unit="0x50000000000000AB"), stable=True)
-        with self.assertRaisesRegex(dc.CheckError, "Another job"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "Another job"):
             second.claim(self.target("240:16", "50000000000000ab", "1:0:0:0"), stable=True)
         self.assertFalse(second.locks)
         self.assertEqual(second.runner.pass_fds, [])
@@ -454,17 +463,17 @@ class CumulativeOwnershipTests(unittest.TestCase):
     def test_nvme_namespaces_share_controller_ownership(self):
         first, second = self.group(), self.group()
         first.claim(self.target(controller="/SYNTHETIC/nvme0", protocol="nvme", nsid=1), stable=True)
-        with self.assertRaisesRegex(dc.CheckError, "Another job"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "Another job"):
             second.claim(self.target("240:16", "5000000000000002", "1:0:0:0",
                                      controller="/SYNTHETIC/nvme0", protocol="nvme", nsid=2), stable=True)
 
     def test_stable_claim_remains_compatible_with_older_physical_key(self):
         target = self.target()
-        legacy = dc.Ownership(target.lock_key(), self.directory, require_root=False)
+        legacy = ownership_locks.Ownership(target.lock_key(), self.directory, require_root=False)
         legacy.acquire()
         self.addCleanup(legacy.close)
         modern = self.group()
-        with self.assertRaisesRegex(dc.CheckError, "Another job"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "Another job"):
             modern.claim(target, stable=True)
         self.assertFalse(modern.locks)
         self.assertEqual(modern.runner.pass_fds, [])
@@ -476,10 +485,10 @@ class CumulativeOwnershipTests(unittest.TestCase):
         previous_keys = set(first.locks)
         previous_fds = list(first.runner.pass_fds)
         stable = self.target()
-        legacy = dc.Ownership(stable.lock_key(), self.directory, require_root=False)
+        legacy = ownership_locks.Ownership(stable.lock_key(), self.directory, require_root=False)
         legacy.acquire()
         self.addCleanup(legacy.close)
-        with self.assertRaisesRegex(dc.CheckError, "Another job"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "Another job"):
             first.claim(stable, stable=True)
         self.assertEqual(set(first.locks), previous_keys)
         self.assertEqual(first.runner.pass_fds, previous_fds)
@@ -490,7 +499,7 @@ class CumulativeOwnershipTests(unittest.TestCase):
     def test_hotplug_instance_cannot_reuse_an_existing_claim(self):
         group = self.group()
         group.claim(self.target())
-        with self.assertRaisesRegex(dc.CheckError, "instance changed"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "instance changed"):
             group.claim(self.target(diskseq="999"), stable=True)
 
     def test_repeated_claim_does_not_duplicate_inherited_descriptors(self):
@@ -525,7 +534,7 @@ class CumulativeOwnershipTests(unittest.TestCase):
             self.assertEqual(child.stdout.readline(), b"ready\n")
             group.close()
             contender = self.group()
-            with self.assertRaisesRegex(dc.CheckError, "Another job"):
+            with self.assertRaisesRegex(runtime_errors.CheckError, "Another job"):
                 contender.claim(target, stable=True)
             child.communicate(b"x", timeout=3)
             self.assertEqual(child.returncode, 0)
@@ -544,12 +553,12 @@ class SupervisedObservationIntegrationTests(unittest.TestCase):
     def setUp(self):
         self.tree = TargetTree()
         self.addCleanup(self.tree.close)
-        self.ui = dc.UI("never", io.StringIO())
-        self.runner = dc.Runner(self.ui, heartbeat=0.1)
+        self.ui = terminal_ui.UI("never", io.StringIO())
+        self.runner = fixture_runner(self.ui, heartbeat=0.1)
         self.runner.cancel_grace = 0.1
         self.runner.kill_grace = 0.2
-        config = dc.Config(platform="generic-linux", profile="read", job_check="yes", self_test="none")
-        self.exe = dc.Execution(self.tree.device, config, self.runner, SimpleNamespace(last_smart={}))
+        config = models.Config(platform="generic-linux", profile="read", job_check="yes", self_test="none")
+        self.exe = execution_flow.Execution(self.tree.device, config, self.runner, SimpleNamespace(last_smart={}))
         self.runner.interactive = False
         self.addCleanup(self.close_pins)
 
@@ -573,9 +582,9 @@ class SupervisedObservationIntegrationTests(unittest.TestCase):
         self.assertEqual(self.exe.outcome.peak_temperature, 40.5)
 
     def test_failed_observation_is_not_cached_as_a_recent_success(self):
-        with mock.patch.object(self.runner, "local_io", side_effect=dc.CheckError("target unavailable")) as helper:
+        with mock.patch.object(self.runner, "local_io", side_effect=runtime_errors.CheckError("target unavailable")) as helper:
             for _ in range(2):
-                with self.assertRaisesRegex(dc.CheckError, "target unavailable"):
+                with self.assertRaisesRegex(runtime_errors.CheckError, "target unavailable"):
                     self.exe.watch_target()
             self.assertEqual(helper.call_count, 2)
             self.assertEqual(self.exe._last_watch, 0.0)
@@ -585,7 +594,7 @@ class SupervisedObservationIntegrationTests(unittest.TestCase):
         state = {"device_numbers": ["240:0"], "namespaces_checked": 0,
                  "processes_observed": 0, "temperatures": [42.0, 60.0]}
         with mock.patch.object(self.runner, "local_io", return_value=state):
-            with self.assertRaisesRegex(dc.CheckError, "temperature.*threshold"):
+            with self.assertRaisesRegex(runtime_errors.CheckError, "temperature.*threshold"):
                 self.exe.watch_target()
         self.assertTrue(self.exe.outcome.thermal_fault)
         self.assertEqual(self.exe.outcome.peak_temperature, 60.0)
@@ -593,7 +602,7 @@ class SupervisedObservationIntegrationTests(unittest.TestCase):
     def test_actual_helper_exempts_controller_itself_and_active_worker(self):
         parent = self.tree.process(os.getpid())
         self.tree.put(parent / "fd/7", "synthetic block descriptor")
-        original = dc.collect_target_state
+        original = storage_state.collect_target_state
         audit = self.tree.root / "helper-audit.jsonl"
         observed_active = []
         def observe(device, pins, owned_pids, owned_pgid, sensor_paths=()):
@@ -617,7 +626,7 @@ class SupervisedObservationIntegrationTests(unittest.TestCase):
             observed_active.append(active.pid)
         self.runner.tick_check = tick
         self.runner.tick_interval = 0.05
-        with mock.patch.object(dc, "collect_target_state", observe):
+        with mock.patch.object(storage_state, "collect_target_state", observe):
             result = self.runner.run([sys.executable, "-c", "import time; time.sleep(.3); print('worker finished')"], timeout=3)
         self.assertEqual(result.returncode, 0)
         self.assertIn("worker finished", result.stdout)
@@ -631,20 +640,20 @@ class SupervisedObservationIntegrationTests(unittest.TestCase):
         self.assertIsNone(self.runner.active)
 
     def test_late_target_mount_stops_worker_before_releasing_any_claim(self):
-        group = dc.OwnershipSet(self.runner, str(self.tree.root / "locks"), require_root=False)
+        group = ownership_locks.OwnershipSet(self.runner, str(self.tree.root / "locks"), require_root=False)
         group.claim(self.tree.device, stable=True)
         self.addCleanup(group.close)
         contender_runner = SimpleNamespace(pass_fds=[])
-        contender = dc.OwnershipSet(contender_runner, str(self.tree.root / "locks"), require_root=False)
+        contender = ownership_locks.OwnershipSet(contender_runner, str(self.tree.root / "locks"), require_root=False)
         self.addCleanup(contender.close)
-        original = dc.collect_target_state
+        original = storage_state.collect_target_state
         worker_pids = []
         def observe(device, pins, owned_pids, owned_pgid, sensor_paths=()):
             # This runs inside the real observer helper and proves inherited
             # lock ownership before raising the newly detected mount conflict.
             try:
                 contender.claim(device, stable=True)
-            except dc.CheckError:
+            except runtime_errors.CheckError:
                 pass
             else:
                 raise AssertionError("Live observer lost the target ownership descriptors")
@@ -657,15 +666,15 @@ class SupervisedObservationIntegrationTests(unittest.TestCase):
             self.exe.watch_target(force=True)
         self.runner.tick_check = tick
         self.runner.tick_interval = 0.05
-        with mock.patch.object(dc, "collect_target_state", observe):
-            with self.assertRaisesRegex(dc.CheckError, "mounted"):
+        with mock.patch.object(storage_state, "collect_target_state", observe):
+            with self.assertRaisesRegex(runtime_errors.CheckError, "mounted"):
                 self.runner.run([sys.executable, "-c", "import time; time.sleep(20)"], timeout=3)
         self.assertTrue(worker_pids)
         self.assertIsNone(self.runner.active)
         for pid in worker_pids:
             with self.assertRaises(ProcessLookupError):
                 os.kill(pid, 0)
-        with self.assertRaisesRegex(dc.CheckError, "Another job"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "Another job"):
             contender.claim(self.tree.device, stable=True)
         self.assertEqual(self.exe.outcome.coverage, {})
         group.close()
@@ -674,7 +683,7 @@ class SupervisedObservationIntegrationTests(unittest.TestCase):
     def test_pin_rejects_actual_regular_file_without_retaining_a_descriptor(self):
         target = self.tree.root / "not-a-block-device"
         target.write_bytes(b"ordinary test file")
-        with self.assertRaisesRegex(dc.CheckError, "not the verified block device"):
+        with self.assertRaisesRegex(runtime_errors.CheckError, "not the verified block device"):
             self.exe.pin(str(target), "240:0")
         self.assertEqual(self.exe.fds, [])
         self.assertEqual(self.exe.pinned, {})
@@ -689,7 +698,7 @@ class SupervisedObservationIntegrationTests(unittest.TestCase):
             # Only the descriptor identity is modeled; open, fork, SCM_RIGHTS,
             # child reaping, descriptor retention and reads use real regular I/O.
             def audited_callback():
-                with mock.patch.object(dc.os, "fstat", return_value=block_record()):
+                with mock.patch.object(os, "fstat", return_value=block_record()):
                     return callback()
             calls.append(label)
             return original(label, audited_callback, **kwargs)
@@ -707,7 +716,7 @@ class SupervisedObservationIntegrationTests(unittest.TestCase):
         target = self.tree.root / "modeled-block-file"
         target.write_bytes(b"disposable fixture")
         self.tree.device.path = str(target)
-        probe = dc.Probe(self.runner, self.ui)
+        probe = linux_discovery.Probe(self.runner, self.ui)
         audit = self.tree.root / "exclusive-open.json"
         original_local = self.runner.local_io
         original_open = os.open
@@ -717,11 +726,11 @@ class SupervisedObservationIntegrationTests(unittest.TestCase):
                 audit.write_text(json.dumps({"pid": os.getpid(), "path": path, "flags": flags}))
                 return original_open(path, flags, *args, **options)
             def modeled_callback():
-                with mock.patch.object(dc.os, "fstat", return_value=block_record()), mock.patch.object(dc.os, "open", observed_open):
+                with mock.patch.object(os, "fstat", return_value=block_record()), mock.patch.object(os, "open", observed_open):
                     return callback()
             calls.append((label, kwargs))
             return original_local(label, modeled_callback, **kwargs)
-        no_users = dc.CommandResult(["fuser", str(target)], 1, "", "", 0.001)
+        no_users = models.CommandResult(["fuser", str(target)], 1, "", "", 0.001)
         with mock.patch.object(probe, "discover", return_value=self.tree.device), \
                 mock.patch.object(self.runner, "available", return_value=True), \
                 mock.patch.object(self.runner, "run", return_value=no_users), \
@@ -739,8 +748,8 @@ class SupervisedObservationIntegrationTests(unittest.TestCase):
     def test_probe_fuser_contract_includes_mapped_management_endpoints(self):
         self.tree.device.sg = "/SYNTHETIC/sg"
         self.tree.device.controller = "/SYNTHETIC/controller"
-        probe = dc.Probe(self.runner, self.ui)
-        no_users = dc.CommandResult(["fuser"], 1, "", "", 0.001)
+        probe = linux_discovery.Probe(self.runner, self.ui)
+        no_users = models.CommandResult(["fuser"], 1, "", "", 0.001)
         with mock.patch.object(probe, "discover", return_value=self.tree.device), \
                 mock.patch.object(self.runner, "available", return_value=True), \
                 mock.patch.object(self.runner, "run", return_value=no_users) as command, \
@@ -761,9 +770,9 @@ class SupervisedObservationIntegrationTests(unittest.TestCase):
             claimed = []
             def occupied(device, stable=False):
                 claimed.append((device.controller, stable))
-                raise dc.CheckError("Another job already owns the mapped controller")
+                raise runtime_errors.CheckError("Another job already owns the mapped controller")
             with mock.patch.object(fixture.probe, "claim", side_effect=occupied):
-                with self.assertRaisesRegex(dc.CheckError, "already owns"):
+                with self.assertRaisesRegex(runtime_errors.CheckError, "already owns"):
                     fixture.probe.discover("nvme7n1")
             self.assertEqual(claimed, [("/dev/nvme7", False)])
             self.assertEqual([argv[0] for argv in fixture.runner.history], ["lsblk"])

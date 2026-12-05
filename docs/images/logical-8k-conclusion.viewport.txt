@@ -1,25 +1,30 @@
+  Changes:   unpartitioned; verified tail sample payload remains; no
+             sanitization claim
+  Coverage:  2,147,491,840 unique bytes read; 1,073,741,824 written;
+             1,073,741,824 compared; 1,073,741,824 persisted
+  Full readback: full logical read complete; original byte values were not
+                 compared
+  Still required: Temporary ext4 creation and read-only check; Front sample
+                  write and comparison; Temporary GPT and scratch partition;
+                  Required temporary metadata cleanup
+  Next:      Use an approved test environment whose filesystem backend supports
+             8192-byte logical sectors, then complete the missing metadata
+             tests. Preserve the drive's current sector format.
+
 Completed work
 --------------
   Device:    /dev/nvme7n1 | SYNTHETIC SIMULATION
   Identity:  SIMULATED WORKSHOP SSD | SIM-NVME-8K
-  Procedure: SSD procedure - limited coverage
   Steps:     5 complete / 6 planned; 1 not needed | elapsed 0.0s
-  Native time: 0.0s active; 0.0s paused (including discovery commands)
+  Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
+               (including discovery). Firmware/device active time is not
+               measured by this sum.
   Temperature guard: off — temperatures recorded; no thermal pauses/stops
   Temperature: peak observed 32.0C across 7 readings; 0.0s cooling wait
-  Still required: Temporary ext4 creation and read-only check; Front sample
-                  write and comparison; Temporary GPT and scratch partition;
-                  Required temporary metadata cleanup
 Verified coverage and condition
   Full zero write: not required by this procedure
   Logical reads: 2,147,491,840 / 2,147,491,840 unique bytes
-  Full readback: full logical read complete; original byte values were not
-                 compared
-  Payload:   1,073,741,824 unique bytes written; 1,073,741,824 compared;
-             1,073,741,824 persisted
   Internal tests: short fresh completion verified
-  Final state: unpartitioned; verified tail sample payload remains; no
-               sanitization claim
 
 Health: before → after
 ----------------------
@@ -30,20 +35,15 @@ Other reported counters unchanged. Existing defects remain findings below.
 Stage results
 -------------
 NOT NEEDED long 0.0s Extended self-test if no full host pass completes
-5 stages completed; --output native shows individual stage timings.
+5 stages completed; --output verbose shows individual stage timings.
   Work order: checked by operator; technical result and company acceptance
               remain distinct
-  Evidence:  Logging off; save the terminal buffer if required
+  Evidence:  File logging off; retained structured evidence can be saved
+             explicitly
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
-
-Result
-------------
-  Target:    /dev/nvme7n1 | SIM-NVME-8K
-Not qualified for release
-  Why:       Temporary GPT and scratch partition: ext4 backend has no validated
-             block-size path on this host
+  Result:    Not qualified for release
   Next:      Use an approved test environment whose filesystem backend supports
              8192-byte logical sectors, then complete the missing metadata
              tests. Preserve the drive's current sector format.

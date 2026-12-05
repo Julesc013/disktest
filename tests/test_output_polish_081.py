@@ -3,7 +3,9 @@ import copy
 import unittest
 from unittest import mock
 
-from test_foundation import dc
+import sys
+from disktest_core import runtime_errors
+
 from test_workflow import execution
 
 
@@ -36,7 +38,7 @@ class ObservationPresentationTests(unittest.TestCase):
 
     def test_cancellation_before_first_stage_does_not_claim_partial_transfer(self):
         exe, _, _ = execution(profile="hdd")
-        with mock.patch.object(exe, "preflight", side_effect=dc.Cancelled("Stopped before work")):
+        with mock.patch.object(exe, "preflight", side_effect=runtime_errors.Cancelled("Stopped before work")):
             outcome = exe.execute()
         self.assertFalse(outcome.partial_io_unknown)
         self.assertFalse(outcome.mutation_attempted)
@@ -46,8 +48,8 @@ class ObservationPresentationTests(unittest.TestCase):
         exe, _, _ = execution(profile="hdd", step=True)
         def stop_after_zero(stage):
             if stage == "zero":
-                raise dc.Cancelled("Stopped after the completed full zero write")
-        with mock.patch.object(dc.sys.stdin, "isatty", return_value=True), mock.patch.object(exe, "boundary", side_effect=stop_after_zero):
+                raise runtime_errors.Cancelled("Stopped after the completed full zero write")
+        with mock.patch.object(sys.stdin, "isatty", return_value=True), mock.patch.object(exe, "boundary", side_effect=stop_after_zero):
             outcome = exe.execute()
         self.assertTrue(outcome.mutation_attempted)
         self.assertFalse(outcome.partial_io_unknown)

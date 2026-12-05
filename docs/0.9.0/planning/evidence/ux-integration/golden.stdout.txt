@@ -1,0 +1,18 @@
+PASS: embedded and sample defaults preserve original column definitions and presentation settings
+PASS: empty (10000 widths)
+PASS: ordinary_partitions (10000 widths)
+PASS: device_mapper_and_loop (10000 widths)
+PASS: shared_multipath_relationships (10000 widths)
+PASS: deep_tree (10000 widths)
+PASS: unicode_combining_cjk_and_emoji (10000 widths)
+PASS: multiple_mountpoints (10000 widths)
+PASS: long_identifiers (10000 widths)
+PASS: required_name_overflow (10000 widths)
+PASS: old_and_new_scalar_types (10000 widths)
+PASS: escaped_ascii_controls (10000 widths)
+PASS: meaningful_spaces (10000 widths)
+PASS: ascii_branches (10000 widths)
+PASS: padding_and_margin (10000 widths)
+PASS: width_caps_alignment_and_equal_priorities (10000 widths)
+PASS: required_secondary_column (10000 widths)
+16/16 fixture configurations passed; 160000 widths compared

@@ -1,9 +1,8 @@
-  outstanding.
+Yes [y] | No [n]
 Are all these work-order checks complete
-[Yes / No (Enter)]: yes
+[No]: yes
+
 Work order confirmed for this procedure.
-Review: settings / edit / commands /
-plan / investigate / back
 
 Scoped continuation
 -------------------
@@ -20,6 +19,7 @@ Scoped continuation
   SIM-DIAGNOSTIC-GAP
   Data:      Erases existing partitions
   and data on this drive.
-limited: keep original scope | ? help
-Continue with these changes
-[Yes / No (Enter)]: 
+Yes [y] | No [n] | Options [o] | Details
+[d] | Change drive [c] | Help [h] | Quit
+[q] | Keep original scope [limited]
+Continue with these changes [No]: 

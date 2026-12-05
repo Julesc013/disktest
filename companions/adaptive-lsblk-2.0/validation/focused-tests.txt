@@ -1,0 +1,48 @@
+test_argparse_errors_route_to_safe_diagnostic_exception (__main__.BackendTests.test_argparse_errors_route_to_safe_diagnostic_exception) ... ok
+test_auto_loads_config_once (__main__.BackendTests.test_auto_loads_config_once) ... ok
+test_malformed_capability_schema_is_not_silently_fallback (__main__.BackendTests.test_malformed_capability_schema_is_not_silently_fallback) ... ok
+test_native_arguments_bypass_config (__main__.BackendTests.test_native_arguments_bypass_config) ... ok
+test_native_env_only_adds_guard_and_machine_locale (__main__.BackendTests.test_native_env_only_adds_guard_and_machine_locale) ... ok
+test_nonlinux_backend_is_explicitly_unsupported (__main__.BackendTests.test_nonlinux_backend_is_explicitly_unsupported) ... ok
+test_old_help_fallback (__main__.BackendTests.test_old_help_fallback) ... ok
+test_one_successful_data_call_with_explicit_device_delimiter (__main__.BackendTests.test_one_successful_data_call_with_explicit_device_delimiter) ... ok
+test_optional_column_fallback_reports_both_actual_queries (__main__.BackendTests.test_optional_column_fallback_reports_both_actual_queries) ... ok
+test_permission_device_and_mixed_failures_never_retry (__main__.BackendTests.test_permission_device_and_mixed_failures_never_retry) ... ok
+test_recursion_marker_fails_before_backend (__main__.BackendTests.test_recursion_marker_fails_before_backend) ... ok
+test_renamed_backend_unknown_column_prefix_and_mixed_error (__main__.BackendTests.test_renamed_backend_unknown_column_prefix_and_mixed_error) ... ok
+test_strict_bad_override_and_self_identity (__main__.BackendTests.test_strict_bad_override_and_self_identity) ... ok
+test_unsupported_required_column_is_not_dropped (__main__.BackendTests.test_unsupported_required_column_is_not_dropped) ... ok
+test_config_precedence_and_xdg (__main__.ConfigurationTests.test_config_precedence_and_xdg) ... ok
+test_embedded_and_sample_match_all_38_fields (__main__.ConfigurationTests.test_embedded_and_sample_match_all_38_fields) ... ok
+test_explicit_missing_and_empty_config_fail (__main__.ConfigurationTests.test_explicit_missing_and_empty_config_fail) ... ok
+test_malformed_and_duplicate_rows_fail (__main__.ConfigurationTests.test_malformed_and_duplicate_rows_fail) ... ok
+test_name_is_mandatory_and_required (__main__.ConfigurationTests.test_name_is_mandatory_and_required) ... ok
+test_sudo_disabled_only (__main__.ConfigurationTests.test_sudo_disabled_only) ... ok
+test_ascii_fast_paths_preserve_controls_and_unicode_widths (__main__.DataAndRenderingTests.test_ascii_fast_paths_preserve_controls_and_unicode_widths) ... ok
+test_control_bidi_and_separator_escaping (__main__.DataAndRenderingTests.test_control_bidi_and_separator_escaping) ... ok
+test_deep_tree_renderer_is_iterative (__main__.DataAndRenderingTests.test_deep_tree_renderer_is_iterative) ... ok
+test_explicit_ascii_encoding_escapes_unencodable_data (__main__.DataAndRenderingTests.test_explicit_ascii_encoding_escapes_unencodable_data) ... ok
+test_invalid_json_fails_cleanly (__main__.DataAndRenderingTests.test_invalid_json_fails_cleanly) ... ok
+test_old_and_new_boolean_rendering (__main__.DataAndRenderingTests.test_old_and_new_boolean_rendering) ... ok
+test_original_renderer_regressions (__main__.DataAndRenderingTests.test_original_renderer_regressions) ... ok
+test_required_width_overflow_is_reported (__main__.DataAndRenderingTests.test_required_width_overflow_is_reported) ... ok
+test_schema_accepts_empty_tree_null_optional_old_and_new_scalars (__main__.DataAndRenderingTests.test_schema_accepts_empty_tree_null_optional_old_and_new_scalars) ... ok
+test_schema_rejects_bad_roots_nodes_children_and_names (__main__.DataAndRenderingTests.test_schema_rejects_bad_roots_nodes_children_and_names) ... ok
+test_table_format_control_escaping_is_opt_in (__main__.DataAndRenderingTests.test_table_format_control_escaping_is_opt_in) ... ok
+test_tree_ascii_only_changes_branches (__main__.DataAndRenderingTests.test_tree_ascii_only_changes_branches) ... ok
+test_bare_redirect_preserves_original_adaptive_behavior (__main__.VersionTwoTests.test_bare_redirect_preserves_original_adaptive_behavior) ... ok
+test_cancellation_after_formatting_cannot_return_success (__main__.VersionTwoTests.test_cancellation_after_formatting_cannot_return_success) ... ok
+test_cancellation_during_creation_cleans_the_child (__main__.VersionTwoTests.test_cancellation_during_creation_cleans_the_child) ... ok
+test_explicit_wrapper_options_still_validate_values (__main__.VersionTwoTests.test_explicit_wrapper_options_still_validate_values) ... ok
+test_header_ellipsis_and_mount_separator_are_opt_in (__main__.VersionTwoTests.test_header_ellipsis_and_mount_separator_are_opt_in) ... ok
+test_historical_and_modern_help_headings (__main__.VersionTwoTests.test_historical_and_modern_help_headings) ... ok
+test_interval_requires_positive_finite_seconds (__main__.VersionTwoTests.test_interval_requires_positive_finite_seconds) ... ok
+test_live_same_json_reuses_validation_but_still_queries (__main__.VersionTwoTests.test_live_same_json_reuses_validation_but_still_queries) ... ok
+test_live_warning_recurs_after_clear_without_unbounded_history (__main__.VersionTwoTests.test_live_warning_recurs_after_clear_without_unbounded_history) ... ok
+test_text_knobs_reject_terminal_controls_and_bad_quoting (__main__.VersionTwoTests.test_text_knobs_reject_terminal_controls_and_bad_quoting) ... ok
+test_tiny_width_explanation_uses_the_actual_minimum_budget (__main__.VersionTwoTests.test_tiny_width_explanation_uses_the_actual_minimum_budget) ... ok
+
+----------------------------------------------------------------------
+Ran 43 tests in 0.029s
+
+OK

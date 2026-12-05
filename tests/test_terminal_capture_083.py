@@ -11,11 +11,14 @@ import json
 import os
 from pathlib import Path
 import pty
+import re
 import select
+import signal
 import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,20 +38,47 @@ NAMES = ("hdd-80x50", "ssd-80x50", "startup-80x24", "startup-40x24", "hdd-40x25"
          "locked-exception-unavailable", "diagnostic-command-exception",
          "diagnostic-exception-eof", "step-pauses", "diagnostic-safe-limited",
          "hdd-60x30", "hdd-100x50", "quit-enter-default", "quit-interrupt-return",
-         "diagnostic-exception-60x30", "recovery-settings-accepted", "recovery-settings-declined")
+         "diagnostic-exception-60x30", "recovery-settings-accepted", "recovery-settings-declined",
+         "keyboard-60x24", "keyboard-80x24", "keyboard-100x24", "keyboard-no-color-80x24",
+         "keyboard-light-80x24", "prompt-retries-line", "prompt-retries-keyboard",
+         "output-concise", "output-concise-persistence", "output-normal", "output-normal-persistence",
+         "output-verbose", "output-verbose-persistence", "output-debug", "output-debug-persistence")
 
 
 class TerminalPromptFramingTests(unittest.TestCase):
     def test_capture_terminal_delivers_ctrl_c_as_a_real_signal(self):
+        for inherited in ("default", "ignored", "blocked"):
+            with self.subTest(inherited=inherited):
+                self.assert_terminal_signal(inherited)
+
+    def assert_terminal_signal(self, inherited):
         master, slave = pty.openpty()
-        script = ("import os,sys\n"
+        # The contract here is the controlling terminal's real SIGINT
+        # delivery. Block it before readiness and consume it with sigwait so
+        # input()/pause's ready-to-block gap cannot lose the Python wakeup.
+        script = ("import os,signal,sys\n"
                   "assert os.tcgetpgrp(0) == os.getpgrp()\n"
-                  "try: input('Ready for Ctrl+C: ')\n"
-                  "except KeyboardInterrupt: print('\\nReceived SIGINT', flush=True)\n"
-                  "else: sys.exit(2)\n")
-        process = startup_capture.capture.launch_pty(
-            [sys.executable, '-u', '-c', script], slave, dict(os.environ))
-        os.close(slave)
+                  "ignored=signal.getsignal(signal.SIGINT)==signal.SIG_IGN\n"
+                  "blocked=signal.SIGINT in signal.pthread_sigmask(signal.SIG_BLOCK,[])\n"
+                  "signal.signal(signal.SIGINT,signal.SIG_DFL)\n"
+                  "signal.pthread_sigmask(signal.SIG_BLOCK,{signal.SIGINT})\n"
+                  "print('Inherited ignored=%s blocked=%s' % (ignored,blocked),flush=True)\n"
+                  "print('Ready for Ctrl+C: ',end='',flush=True)\n"
+                  "received=signal.sigwait({signal.SIGINT})\n"
+                  "assert received==signal.SIGINT\n"
+                  "print('\\nReceived SIGINT',flush=True)\n")
+        previous_handler = signal.getsignal(signal.SIGINT)
+        previous_mask = signal.pthread_sigmask(signal.SIG_BLOCK, [])
+        try:
+            signal.signal(signal.SIGINT, signal.SIG_IGN if inherited == "ignored" else signal.default_int_handler)
+            signal.pthread_sigmask(signal.SIG_BLOCK if inherited == "blocked" else signal.SIG_UNBLOCK,
+                                   {signal.SIGINT})
+            process = startup_capture.capture.launch_pty(
+                [sys.executable, '-u', '-c', script], slave, dict(os.environ))
+        finally:
+            signal.signal(signal.SIGINT, previous_handler)
+            signal.pthread_sigmask(signal.SIG_SETMASK, previous_mask)
+            os.close(slave)
         data = bytearray()
         sent = False
         deadline = time.monotonic() + 5
@@ -66,6 +96,9 @@ class TerminalPromptFramingTests(unittest.TestCase):
                         os.write(master, b'\x03')
                         sent = True
             self.assertTrue(sent, data.decode('utf-8', 'replace'))
+            expected = ('Inherited ignored=%s blocked=%s' %
+                        (inherited == "ignored", inherited == "blocked")).encode()
+            self.assertIn(expected, data)
             self.assertIn(b'Received SIGINT', data)
             self.assertEqual(process.wait(timeout=5), 0)
         finally:
@@ -76,6 +109,11 @@ class TerminalPromptFramingTests(unittest.TestCase):
 
     def test_prompt_reader_tolerates_every_split_of_colored_prompt_bytes(self):
         prompts = [
+            ("Next action [Continue]", "Next action [Continue]:"),
+            ("Continue with these changes [No]", "Continue with these changes [No]:"),
+            ("Start this procedure [No]", "Start this procedure [No]:"),
+            ("Quit this run? [No]", "Quit this run? [No]:"),
+            ("Reuse these settings for a fresh run [No]", "Reuse these settings for a fresh run [No]:"),
             ("Continue with these changes [Yes / No (Enter)]", "Continue with these changes [Yes / No (Enter)]:"),
             ("After baseline: press Enter to continue", "After baseline: press Enter to continue:"),
             ("Start this procedure [Yes / No (Enter)]", "Start this procedure [Yes / No (Enter)]:"),
@@ -93,11 +131,45 @@ class TerminalPromptFramingTests(unittest.TestCase):
                     self.assertIn(result, (None, expected))
                     self.assertEqual(startup_capture.prompt_reader(raw.decode("utf-8")), expected)
 
+    def test_short_keyboard_question_is_ready_only_after_its_final_default_prompt(self):
+        prefix = ("\x1b[?2004hArrows/Tab: focus | Enter: select | Esc: stay here\r\n"
+                  "Yes [y] | > No [n] < | Options [o] | Details [d]\r\n")
+        question = "Start this procedure [No]: "
+        # A footer/choice write alone must not submit an answer before the
+        # final question. This fixture represents RC2's emitted order.
+        self.assertIsNone(startup_capture.prompt_reader(prefix))
+        previous = "\x1b[?2004hStart this procedure [No]: \r\n\x1b[?2004l\r\n"
+        self.assertIsNone(startup_capture.prompt_reader(previous + prefix.split("Yes [y]", 1)[0].rstrip("\r\n")))
+        self.assertIsNone(startup_capture.prompt_reader(prefix + question[:-2]))
+        self.assertEqual(startup_capture.prompt_reader(prefix + question), question.strip())
+        self.assertIsNone(startup_capture.prompt_reader(prefix + question + "\r\n\x1b[?2004l"))
+
     def test_prompt_reader_still_rejects_invalid_complete_controls(self):
-        for control in ("\x1b[2J", "\x1b[1A", "\x1b]0;title\x07"):
+        for control in ("\x1b[2J", "\x1b[1B", "\x1b]0;title\x07"):
             with self.subTest(control=repr(control)):
                 with self.assertRaisesRegex(RuntimeError, "terminal control|cursor/screen control"):
                     startup_capture.prompt_reader(control + "Continue with these changes [Yes / No (Enter)]: ")
+
+    def test_keyboard_redraw_waits_for_complete_footer_and_reads_current_choice(self):
+        title = "Start this procedure"
+        footer = "Arrows/Tab: focus | Enter: select | Esc: stay here"
+        initial = "\x1b[?2004h" + title + "\r\nYes | > No <\r\n" + footer
+        redraw = (initial + "\r\x1b[1A\x1b[1A\r\x1b[2K" + title +
+                  "\r\n\r\x1b[2K> Yes < | No\r\n\r\x1b[2K" + footer)
+        self.assertIsNone(startup_capture.prompt_reader(initial[:-1]))
+        result = startup_capture.prompt_reader(redraw)
+        self.assertIn("> Yes < | No", result)
+        self.assertNotIn("Yes | > No <", result)
+        self.assertTrue(result.endswith(footer))
+        self.assertIsNone(startup_capture.prompt_reader(redraw + "\r\n\x1b[?2004l"))
+
+    def test_keyboard_action_named_details_is_not_a_detail_prompt(self):
+        raw = ("Start this procedure\r\nYes | > No < | Options [o]\r\n"
+               "Details [d] | Change drive [c] | Help [h] | Quit [q]\r\n"
+               "Arrows/Tab: focus | Enter: select | Esc: stay here")
+        pattern = startup_capture.capture.old_gallery.PROMPT_LABEL.pattern + "|Detail"
+        with mock.patch.object(startup_capture.capture.old_gallery, "PROMPT_LABEL", re.compile(pattern)):
+            self.assertTrue(startup_capture.prompt_reader(raw).startswith("Start this procedure"))
 
     def test_incomplete_controls_are_waited_for_but_rejected_at_capture_end(self):
         for control in ("\x1b", "\x1b[", "\x1b[1;36", "\x1b[0"):
@@ -109,6 +181,18 @@ class TerminalPromptFramingTests(unittest.TestCase):
 
 
 class NarrowDecisionViewportTests(unittest.TestCase):
+    def test_separate_choice_row_and_short_default_are_both_required(self):
+        facts = "Issue: gap\nAdds: work\nData: erased\nResult: limited\nTarget: synthetic\n"
+        choices = "Yes [y] | No [n] | Options [o] | Details [d] | Limited [l]\n"
+        question = "Continue with these changes [No]:"
+        startup_capture.require_decision_viewport(facts + choices + question)
+        for changed in (choices.replace("Yes [y]", ""), choices.replace("No [n]", "")):
+            with self.subTest(choices=changed), self.assertRaisesRegex(RuntimeError, "Enter default"):
+                startup_capture.require_decision_viewport(facts + changed + question)
+        for default in ("Yes", "", "No / Yes"):
+            with self.subTest(default=default), self.assertRaisesRegex(RuntimeError, "Enter default"):
+                startup_capture.require_decision_viewport(facts + choices + question.replace("[No]", "[" + default + "]"))
+
     def test_critical_scope_labels_cannot_scroll_above_the_prompt(self):
         # A structural verifier fixture, not an invented screenshot/session.
         lines = ["Issue: synthetic gap", "Adds: synthetic selected operation",
@@ -119,6 +203,25 @@ class NarrowDecisionViewportTests(unittest.TestCase):
             with self.subTest(missing=lines[removed]):
                 with self.assertRaisesRegex(RuntimeError, "Scoped decision"):
                     startup_capture.require_decision_viewport("\n".join(lines[:removed] + lines[removed + 1:]))
+
+    def test_navigation_actions_preserve_the_explicit_default_no_requirement(self):
+        facts = "Issue: gap\nAdds: work\nData: erased\nResult: limited\nTarget: synthetic\n"
+        prompt = "Continue with these changes [Yes / No (Enter) / Options / Details / Change drive / Help / Quit / Limited]:"
+        startup_capture.require_decision_viewport(facts + prompt)
+        for changed in (prompt.replace("No (Enter)", "No"), prompt.replace("Yes / ", ""),
+                        prompt.replace("No (Enter)", "Yes (Enter)")):
+            with self.subTest(prompt=changed), self.assertRaisesRegex(RuntimeError, "Enter default"):
+                startup_capture.require_decision_viewport(facts + changed)
+
+    def test_keyboard_review_keeps_identity_scope_default_and_actions_visible(self):
+        # Structural negative fixtures, not invented screenshots or sessions.
+        required = ("Target: synthetic", "Erases existing partitions and data on this drive.",
+            "Start this procedure", "> No [n] <", "Options [o]", "Details [d]",
+            "Change drive [c]", "Help [h]", "Quit [q]", "Enter: select", "Esc: stay here")
+        startup_capture.require_review_viewport("\n".join(required))
+        for removed in range(len(required)):
+            with self.subTest(missing=required[removed]), self.assertRaisesRegex(RuntimeError, "Keyboard review"):
+                startup_capture.require_review_viewport("\n".join(required[:removed] + required[removed + 1:]))
 
 
 class TerminalCaptureIntegrityTests(unittest.TestCase):
@@ -169,9 +272,9 @@ class TerminalCaptureIntegrityTests(unittest.TestCase):
     def test_current_capture_manifest_accepts_intact_records(self):
         self.verify()
 
-    def test_exception_decision_paths_cannot_be_omitted_from_complete_matrix(self):
+    def test_decision_and_display_paths_cannot_be_omitted_from_complete_matrix(self):
         original = copy.deepcopy(self.manifest["cases"])
-        for name in NAMES[-17:]:
+        for name in NAMES[22:]:
             with self.subTest(missing=name):
                 self.manifest["cases"] = [case for case in original if case["name"] != name]
                 self.summary()
@@ -181,6 +284,11 @@ class TerminalCaptureIntegrityTests(unittest.TestCase):
     def test_gallery_is_bound_by_size_and_digest(self):
         (self.images / "index.html").write_text("<html>Altered</html>")
         with self.assertRaisesRegex(AssertionError, "index.html"):
+            self.verify()
+
+    def test_unlisted_old_image_cannot_survive_as_current_gallery_evidence(self):
+        (self.images / "stale-screen.png").write_bytes(PNG)
+        with self.assertRaisesRegex(AssertionError, "only manifest-bound"):
             self.verify()
 
     def test_transcript_change_cannot_keep_a_valid_image_receipt(self):

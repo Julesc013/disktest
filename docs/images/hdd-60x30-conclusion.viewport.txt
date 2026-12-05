@@ -1,3 +1,6 @@
+  Internal tests: short fresh completion verified
+
+Health: before → after
 ----------------------
   Overall health: PASS → PASS
   Temperature C: 32 → 32
@@ -8,23 +11,20 @@ Stage results
 -------------
 NOT NEEDED long 0.0s Extended self-test if no full host pass
 completes
-8 stages completed; --output native shows individual stage
+8 stages completed; --output verbose shows individual stage
 timings.
   Work order: checked by operator; technical result and
               company acceptance remain distinct
-  Evidence:  Logging off; save the terminal buffer if
-             required
+  Evidence:  File logging off; retained structured evidence
+             can be saved explicitly
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not
 certify future reliability, inaccessible media, sanitization
 or end-to-end protection tags.
-
-Result
-------------
-  Target:    /dev/sdz | SIM-SATA-HDD
-PASS — Required tests completed
-  Why:       Every required check in this procedure
-             completed successfully.
+  Result:    PASS — Required tests completed
   Next:      Use the recorded work order to complete any
              deployment or company acceptance checks.
+Done [e] | Details [d] | Save report [s]
+Completed run [Done]: done
+
 

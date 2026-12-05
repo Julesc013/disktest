@@ -5,6 +5,9 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
 from . import constants
+from . import dispatch
+from . import events
+from . import version
 from . import security as security_module
 from . import usage as usage_module
 
@@ -161,8 +164,7 @@ class Config:
     audit_output: str = "normal"
     progress: str = "auto"
     log_path: Optional[str] = None
-    no_log: bool = False
-    log_level: str = "debug"
+    log_level: str = field(default_factory=lambda: events.default_log_level(version.VERSION))
     log_setup_done: bool = False
     log_origin: str = "release default"
     log_explicit: bool = False
@@ -191,6 +193,8 @@ class Config:
     # Session-specific operator attestations. Never loaded from preferences.
     exceptions: List[Dict[str, Any]] = field(default_factory=list, repr=False)
     _exception_activation: Dict[str, Any] = field(default_factory=dict, repr=False)
+    _report_preflight: Optional[Dict[str, Any]] = field(default=None, repr=False)
+    _target_session_id: str = field(default="", repr=False)
 
 
 class FrozenSettingsMap(dict):
@@ -304,7 +308,8 @@ class CommandResult:
     actor_state: str = "unobserved"
     recovery_route_id: str = ""
     recovery_owner_id: str = ""
-    dispatch_receipt: Optional["DispatchReceipt"] = None
+    dispatch_receipt: Optional[dispatch.DispatchReceipt] = None
+    _diagnostic_id: str = field(default="", repr=False, compare=False)
 
 
 @dataclass

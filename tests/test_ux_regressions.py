@@ -182,7 +182,7 @@ class TranscriptUX(unittest.TestCase):
     def test_legacy_compact_alias_is_readable_before_first_probe(self):
         code, output, prompts, runners = invoke(['--simulate', 'nvme-ssd', '--plan-only', '--audit-output', 'compact', '--color', 'never'])
         self.assertEqual(code, 0)
-        self.assertEqual(runners[0].audit_output, 'concise')
+        self.assertEqual(runners[0].ui.output, 'concise')
         self.assertNotIn('"smartctl":', output)
 
     def test_plain_readable_output_has_no_terminal_control_or_overlong_prose(self):
@@ -275,7 +275,7 @@ class TranscriptUX(unittest.TestCase):
         with mock.patch.object(runner, 'run', return_value=models.CommandResult(['nvme', 'id-ctrl'], 0, json.dumps(data), 'WARNING: synthetic incomplete controller query\n')):
             probe.nvme_selftest_support(dev)
         self.assertIsNone(dev.selftest_supported)
-        self.assertTrue(any('warning' in reason for reason in dev.reasons))
+        self.assertTrue(any(f.code == 'H-SELFTEST-CAPABILITY' and 'warning' in f.message for f in dev.admission_findings))
 
 
 if __name__ == '__main__':

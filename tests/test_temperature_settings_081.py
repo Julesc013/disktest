@@ -13,6 +13,7 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 
+from disktest_core import cli_schema
 from disktest_core import command_runner
 from disktest_core import disk_health
 from disktest_core import engine
@@ -41,14 +42,14 @@ class TemperatureSettingsTests(unittest.TestCase):
 
     def test_config_and_cli_default_to_off(self):
         self.assertEqual(models.Config().max_temperature, 0.0)
-        self.assertEqual(engine.argument_parser().parse_args([]).max_temperature, 0.0)
+        self.assertEqual(cli_schema.argument_parser().parse_args([]).max_temperature, 0.0)
         self.assertEqual(disk_health.temperature_setting(models.Config()), "off")
 
     def test_cli_settings_use_the_shared_temperature_parser(self):
         for text, expected in (("off", 0.0), ("OFF", 0.0), ("none", 0.0),
                                ("auto", None), ("65", 65.0), ("62.5", 62.5)):
             with self.subTest(text=text):
-                value = engine.argument_parser().parse_args(["--max-temperature", text]).max_temperature
+                value = cli_schema.argument_parser().parse_args(["--max-temperature", text]).max_temperature
                 self.assertEqual(value, expected)
                 self.assertEqual(value, value_parsing.parse_temperature_limit(text))
 

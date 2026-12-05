@@ -35,7 +35,7 @@ class NativeShapeProbe(simulation.SimProbe):
 
 
 def setup(scenario="diagnostic-gap", telemetry=None, query_transform=None, **settings):
-    ui = terminal_ui.UI("never", io.StringIO(), output="readable")
+    ui = terminal_ui.UI("never", io.StringIO(), output="concise")
     runner = simulation.SimRunner(scenario, ui)
     if telemetry is not None:
         native = runner.telemetry
@@ -52,7 +52,7 @@ def setup(scenario="diagnostic-gap", telemetry=None, query_transform=None, **set
     probe = NativeShapeProbe(runner, ui)
     device = probe.discover(runner.device.path, verbose=False)
     config = models.Config(simulate=scenario, device=device.path, job_check="yes", audited=True,
-                       no_log=True, expect_serial=device.serial, **settings)
+                       log_level="none", expect_serial=device.serial, **settings)
     plan_model.snapshot_tool_availability(config, device, runner)
     return device, config, runner, probe, ui
 

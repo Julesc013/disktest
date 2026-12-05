@@ -11,8 +11,10 @@ from disktest_core import admission
 from disktest_core import constants
 from disktest_core import engine
 from disktest_core import models
+from disktest_core import cli_schema
 from disktest_core import operator_review
 from disktest_core import plan_model
+from disktest_core import journal as journal_store
 from disktest_core import process_supervision
 from disktest_core import runtime_errors
 from disktest_core import simulation
@@ -23,19 +25,19 @@ from disktest_core import terminal_ui
 class Review08Tests(unittest.TestCase):
     def ui(self):
         output = io.StringIO()
-        return terminal_ui.UI("never", output, log=process_supervision.EvidenceLog()), output
+        return terminal_ui.UI("never", output, log=journal_store.EvidenceLog()), output
 
     def test_exception_argument_requires_every_explicit_confirmation(self):
         good = {"code": "layout-member", "reference": "QO-SYNTHETIC-001", "reason": "Authorized disposable stock",
                 "acknowledge": True, "confirmation": "SIM-SERIAL QO-SYNTHETIC-001"}
-        self.assertEqual(operator_review.parse_exception_request(json.dumps(good)), good)
+        self.assertEqual(cli_schema.parse_exception_request(json.dumps(good)), good)
         for bad in ({}, dict(good, acknowledge=False), dict(good, acknowledge=1),
                     dict(good, confirmation=""), dict(good, reason="hidden\ncommand"),
                     dict(good, force=True)):
             with self.subTest(value=bad), self.assertRaises(argparse.ArgumentTypeError):
-                operator_review.parse_exception_request(json.dumps(bad))
+                cli_schema.parse_exception_request(json.dumps(bad))
         with self.assertRaises(argparse.ArgumentTypeError):
-            operator_review.parse_exception_request('{"code":"one","code":"two"}')
+            cli_schema.parse_exception_request('{"code":"one","code":"two"}')
 
     def test_no_eligible_exception_does_not_ask_for_a_force_switch(self):
         ui, out = self.ui()
@@ -51,7 +53,7 @@ class Review08Tests(unittest.TestCase):
         runner = simulation.SimRunner("inactive-member", ui)
         probe = simulation.SimProbe(runner, ui)
         device = probe.discover(runner.device.path, verbose=False)
-        cfg = models.Config(audited=True, job_check="yes", no_log=True)
+        cfg = models.Config(audited=True, job_check="yes", log_level="none")
         plan_model.snapshot_tool_availability(cfg, device, runner)
         return device, cfg, ui, out
 

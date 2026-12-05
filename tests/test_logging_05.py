@@ -14,6 +14,7 @@ from unittest import mock
 from journal_fixtures import events, messages, stream_bytes
 from disktest_core import engine
 from disktest_core import execution_flow
+from disktest_core import journal as journal_store
 from disktest_core import process_supervision
 from disktest_core import runtime_errors
 
@@ -26,9 +27,9 @@ def allowed_directory(fd, status):
 
 class LogFilenameTests(unittest.TestCase):
     def test_identity_filename_is_portable_and_has_expected_suffix(self):
-        value = process_supervision.suggested_log_name("Dell", "INTEL NVMe 2000GB", "MOCK-123")
+        value = journal_store.suggested_log_name("Dell", "INTEL NVMe 2000GB", "MOCK-123")
         self.assertEqual(value, "Dell_INTEL_NVMe_2000GB_MOCK-123.log.txt")
-        bad = process_supervision.suggested_log_name("../HP/HPE\x1b[31m", "a/b\\c\n\0", "../..")
+        bad = journal_store.suggested_log_name("../HP/HPE\x1b[31m", "a/b\\c\n\0", "../..")
         self.assertNotIn("/", bad)
         self.assertNotIn("\\", bad)
         self.assertNotIn("\x1b", bad)
@@ -36,11 +37,11 @@ class LogFilenameTests(unittest.TestCase):
         self.assertTrue(bad.endswith(".log.txt"))
 
     def test_bounded_long_identity_names_retain_distinguishing_hash(self):
-        one = process_supervision.suggested_log_name("B" * 100, "M" * 500, "S" * 500 + "1")
-        two = process_supervision.suggested_log_name("B" * 100, "M" * 500, "S" * 500 + "2")
+        one = journal_store.suggested_log_name("B" * 100, "M" * 500, "S" * 500 + "1")
+        two = journal_store.suggested_log_name("B" * 100, "M" * 500, "S" * 500 + "2")
         self.assertNotEqual(one, two)
         self.assertLessEqual(len(one.encode("utf-8")), 190)
-        self.assertEqual(process_supervision.suggested_log_name("", None, ""),
+        self.assertEqual(journal_store.suggested_log_name("", None, ""),
                          "UNKNOWN-BRAND_UNKNOWN-MODEL_UNKNOWN-SERIAL.log.txt")
 
 
@@ -65,7 +66,7 @@ class EvidenceLogTests(unittest.TestCase):
         # The same direct methods run inside the production worker; IPC and
         # cross-process fault semantics have dedicated test_logging_07 coverage.
         kwargs.setdefault("isolated", False)
-        log = process_supervision.EvidenceLog(**kwargs)
+        log = journal_store.EvidenceLog(**kwargs)
         self.logs.append(log)
         return log
 
@@ -119,7 +120,7 @@ class EvidenceLogTests(unittest.TestCase):
             if stat.S_ISDIR(os.fstat(fd).st_mode):
                 raise OSError(errno.EIO, "synthetic directory synchronization failure")
             return sync(fd)
-        with mock.patch.object(process_supervision, "EvidenceLog", return_value=log), \
+        with mock.patch.object(journal_store, "EvidenceLog", return_value=log), \
                 mock.patch.object(os, "fsync", side_effect=fail_directory), \
                 mock.patch.object(execution_flow, "execute", side_effect=AssertionError("workload cannot start")) as execute, \
                 contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
@@ -140,10 +141,10 @@ class EvidenceLogTests(unittest.TestCase):
             with self.subTest(level=level):
                 path = self.root / (level + ".txt")
                 log = self.logger(level=level)
-                for category in process_supervision.LOG_CATEGORIES:
+                for category in journal_store.LOG_CATEGORIES:
                     log.write("pre-%s\n" % category, category)
                 log.open(path, allowed_directory)
-                for category in process_supervision.LOG_CATEGORIES:
+                for category in journal_store.LOG_CATEGORIES:
                     log.write("post-%s\n" % category, category)
                 log.close()
                 text = path.read_text()

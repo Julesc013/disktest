@@ -2,6 +2,7 @@
 import io
 import unittest
 
+from disktest_core import cli_schema
 from disktest_core import disk_health
 from disktest_core import engine
 from disktest_core import models
@@ -59,7 +60,7 @@ class SelftestTimingTests(unittest.TestCase):
         self.assertIn("incomplete", text)
 
     def test_cli_default_auto_and_explicit_seconds_are_distinct(self):
-        parser = engine.argument_parser()
+        parser = cli_schema.argument_parser()
         self.assertEqual(parser.parse_args([]).selftest_timeout, 0)
         self.assertEqual(parser.parse_args(["--selftest-timeout", "auto"]).selftest_timeout, 0)
         self.assertEqual(parser.parse_args(["--selftest-timeout", "14400"]).selftest_timeout, 14400)

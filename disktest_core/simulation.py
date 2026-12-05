@@ -5,6 +5,7 @@ import json
 import shlex
 from pathlib import Path
 
+from . import scenario_catalog
 from . import admission
 from . import admission_codes
 from . import command_contracts
@@ -21,55 +22,8 @@ from . import security as security_module
 from . import usage as usage_module
 
 
-SCENARIOS = {
-    "sata-hdd": "512e ATA/SATA HDD; metadata, sample, one full zero write",
-    "sas-hdd": "512-byte native SCSI/SAS HDD; native SCSI diagnostics and tests",
-    "sata-ssd": "512e SATA SSD; front/tail compare samples and full read",
-    "nvme-ssd": "512-byte NVMe namespace, explicit controller/NSID",
-    "nvme-4kn": "4096-byte NVMe namespace with exact final-sector coverage",
-    "nvme-legacy-dell": "Synthetic Intel-model/Dell-label NVMe SSD; blank vendor, explicit unsupported self-tests",
-    "nvme-permission-denied": "Synthetic transcript-shaped NVMe access failure; stop before workload setup",
-    "hpe-hdd": "Known HPE OEM model MM2000JEFRC; common sample/metadata checks and full read by default",
-    "hpe-ssd": "Healthy HPE SSD using the common verified samples, metadata and full-read procedure",
-    "missing-host-tools": "Host transfer tools absent; approved supported extended self-test still runs, without host coverage credit",
-    "read-backend-unavailable": "Host read rejected before transfer; retain missing host evidence and run the already reviewed long fallback",
-    "emc-520": "EMC/DGC 520-byte generic SCSI endpoint; inventory only",
-    "sun-disk": "Embedded SUN OEM model marker; inventory only",
-    "usb-limited": "USB bridge with unavailable passthrough; inventory only",
-    "medium-error": "Medium error during full-range read/compare; stop and diagnose",
-    "crc-error": "ATA interface CRC count increases; review instead of clean PASS",
-    "unsupported-selftest": "Drive explicitly lacks self-tests; supported procedure tests remain available",
-    "identity-change": "Target instance changes after workload; binding invalidated",
-    "discard-error": "Optional SSD discard fails after read; explicit failed stage",
-    "cancel": "Interrupted full read/comparison; incomplete, no automatic mutation retry",
-    "sata-hdd-1k": "Synthetic Linux-exposed 1024-byte logical HDD",
-    "sata-hdd-2k": "Synthetic Linux-exposed 2048-byte logical HDD",
-    "sata-8k-physical": "Synthetic ATA HDD with 512-byte logical and 8192-byte physical sectors",
-    "nvme-8k": "Synthetic kernel exposes 8192-byte logical NVMe; metadata backend may be unavailable",
-    "sas-4kn-pi2": "Synthetic native SCSI 4096-byte data plus separate type-2 protection",
-    "scsi-8k-native": "Native 8192-byte SCSI capacity without an ordinary Linux block route",
-    "ata-pending": "Unchanged pending sectors are an unacceptable current condition",
-    "nvme-worn": "NVMe endurance consumed; useful tests continue but deployment is held",
-    "scsi-history": "Unchanged SCSI defect/error history needs acceptance review",
-    "async-fallback": "Read-only async initialization rejected; equivalent synchronous read",
-    "flush-error": "Full write accepted, persistence barrier fails; no durable-write pass",
-    "unknown-media": "Verified synthetic target with unknown rotation/media class; useful read-only fallback",
-    "encrypted-layout": "Inactive LUKS container preserved; no metadata/payload/discard, permitted full read",
-    "inactive-member": "Inactive non-encrypted RAID metadata; read by default, scoped erasure exception available",
-    "sed-locked": "ATA security enabled and locked; never unlock, erase or change keys",
-    "missing-metadata-tools": "Partition tool absent; independent full coverage remains available, missing requirement stays open",
-    "hpe-unknown-defects": "SCSI SSD optional defect-list query has unknown element count; preserve the evidence gap under common operation gates",
-    "other-disk-events": "Other disk UNMAP errors and kernel help text do not become target faults",
-    "hot-hdd": "Synthetic HDD at 65C; default observation-only mode completes the full zero write",
-    "hot-ssd": "Synthetic SSD at 85C; default observation-only mode completes the full read",
-    "nvme-temperature": "Synthetic NVMe with temperature-only critical flag; off mode completes testing but unresolved final health is held",
-    "diagnostic-gap": "Synthetic SCSI health assessment unavailable; independent identity, geometry and current idle allow a full read, with scoped host-work exception available",
-    "diagnostic-command-gap": "Synthetic unresolved SMART status 4 with independently bound identity and current idle; scoped host-work exception available, final health stays incomplete",
-}
-
-
 def simulated_device(scenario):
-    if scenario not in SCENARIOS:
+    if scenario not in scenario_catalog.SCENARIOS:
         raise runtime_errors.CheckError("Unknown synthetic scenario: " + scenario)
     nvme = scenario in ("nvme-ssd", "nvme-4kn", "nvme-legacy-dell", "nvme-permission-denied", "nvme-8k", "nvme-worn", "async-fallback", "nvme-temperature")
     scsi = scenario in ("sas-hdd", "emc-520", "sun-disk", "sas-4kn-pi2", "scsi-8k-native", "scsi-history", "hpe-unknown-defects", "hpe-ssd",
@@ -269,11 +223,11 @@ class SimRunner(command_runner.Runner):
 
     def _run(self, argv, timeout=0, display=True, announce=True):
         control_state._raise_if_session_stopped(self)
-        if getattr(self, "blocked_reason", "") or self.ui.output_failed:
+        if getattr(self, "blocked_reason", "") or self.ui.audit_failed:
             raise runtime_errors.CheckError("Synthetic commands disabled after audit/supervision failure")
         requested_display = display
-        display = self.display_native(argv, display)
-        announce = announce or self.audit_output in ("debug", "full")
+        display = self.ui.detailed
+        announce = announce or self.ui.debug
         argv = [str(x) for x in argv]
         command_contracts.validate_command_contract(argv)
         provenance = self.command_started(argv)
@@ -408,11 +362,6 @@ class SimRunner(command_runner.Runner):
             result.stdout = "NVMe %s [SYNTHETIC]\n  Controller: %s; NSID: %s\n  Model: %s\n  Serial: %s\n  Critical warning: 0; media errors: 0\n" % (argv[1], self.device.controller, self.device.nsid, self.device.model, self.device.serial)
         else:
             result.stdout = "[SYNTHETIC] %s completed; no hardware operation was performed.\n" % name
-        machine = any(x.startswith("--json") or x == "--output-format=json" for x in argv)
-        for stream, text in (("stdout", result.stdout), ("stderr", result.stderr)):
-            if text:
-                if display:
-                    self.ui.raw(text, log=False)
         presented = self.present_native_result(result, requested_display)
         self.report_suppressed_error(result, display or presented)
         if name == "dd":

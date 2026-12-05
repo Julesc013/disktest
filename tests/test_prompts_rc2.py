@@ -16,6 +16,7 @@ from disktest_core import command_runner
 from disktest_core import constants
 from disktest_core import execution_flow
 from disktest_core import models
+from disktest_core import journal as journal_store
 from disktest_core import process_supervision
 from disktest_core import recovery_control
 from disktest_core import runtime_errors
@@ -219,7 +220,7 @@ class SummaryPresentationTests(unittest.TestCase):
     def test_no_host_work_does_not_imply_a_zero_write_or_retained_host_coverage(self):
         exe, _, _ = execution(profile="hdd")
         exe.device.diagnostic_gap = True
-        for level in ("readable", "normal", "native", "debug"):
+        for level in ("concise", "normal", "verbose", "debug"):
             with self.subTest(level=level):
                 exe.ui.output = level
                 exe.ui.stream.seek(0)
@@ -263,7 +264,7 @@ class SummaryPresentationTests(unittest.TestCase):
 
     def test_concise_summary_does_not_repeat_result_but_expanded_details_end_with_it(self):
         exe, _, _ = execution(profile="hdd")
-        exe.ui.output = "readable"
+        exe.ui.output = "concise"
         with mock.patch.object(exe.ui, "result_footer") as footer:
             exe.summary()
             footer.assert_not_called()
@@ -275,7 +276,7 @@ class RC1SettingsMigrationTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="disktest-rc1-migration-")
         self.addCleanup(temporary.cleanup)
-        self.log = process_supervision.EvidenceLog(isolated=False)
+        self.log = journal_store.EvidenceLog(isolated=False)
         self.ui = terminal_ui.UI("never", io.StringIO(), log=self.log)
         self.runner = simulation.SimRunner("sata-hdd", self.ui)
         self.probe = simulation.SimProbe(self.runner, self.ui)

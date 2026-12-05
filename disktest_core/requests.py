@@ -11,6 +11,52 @@ VERBS = ("wizard", "inspect", "plan", "run", "doctor", "catalog")
 CATALOGS = {"steps": "--list-steps", "systems": "--list-systems", "scenarios": "--list-scenarios"}
 
 
+DISPLAY_ALIASES = {"readable": "concise", "native": "verbose"}
+FORMER_AUDIT_OUTPUT = {"compact": "concise", "full": "debug"}
+HELPER_FLAGS = {"--doctor", "--doctor-json", "--list-steps", "--list-systems",
+                "--list-scenarios", "--check-policy"}
+PRESENTATION_FLAGS = {"--help", "--version", "--output", "--color", "--progress",
+                      "--input-mode", "--log", "--log-level", "--no-log", "--control-terminal"}
+INSPECTION_CONFLICTS = {
+    "--allow-destructive", "--discard", "--remove", "--hotplug-confirmed", "--slot",
+    "--exception", "--set-step", "--step-param", "--plan-only", "--full-compare",
+    "--full-read-required", "--self-test", "--sample-bytes", "--scratch-bytes",
+    "--selftest-timeout", "--read-engine", "--read-depth", "--step", "--advanced",
+    "--report", "--recover",
+}
+
+
+def normalize_display_arguments(args):
+    """Translate retained CLI spellings once, before any command is dispatched."""
+    normalized = []
+    choices = 0
+    index = 0
+    while index < len(args):
+        token = args[index]
+        option, separator, value = token.partition("=")
+        if option not in ("--output", "--audit-output"):
+            normalized.append(token)
+            index += 1
+            continue
+        choices += 1
+        if choices > 1:
+            raise RequestError("Choose one --output value")
+        if not separator:
+            index += 1
+            if index == len(args) or args[index].startswith("-"):
+                raise RequestError(option + " needs a display level")
+            value = args[index]
+        if option == "--audit-output":
+            if value not in FORMER_AUDIT_OUTPUT:
+                raise RequestError("Use --output concise, normal, verbose or debug")
+            value = FORMER_AUDIT_OUTPUT[value]
+        else:
+            value = DISPLAY_ALIASES.get(value, value)
+        normalized.extend(("--output", value))
+        index += 1
+    return normalized
+
+
 class RequestError(ValueError):
     pass
 
@@ -24,11 +70,11 @@ class CommandRequest:
 
 
 def normalize_request(arguments):
-    args = list(arguments)
+    args = normalize_display_arguments(list(arguments))
     explicit = bool(args and args[0] in VERBS)
     verb = args.pop(0) if explicit else ""
     flags = {item.split("=", 1)[0] for item in args if item.startswith("--")}
-    helpers = flags.intersection(("--doctor", "--doctor-json", "--list-steps", "--list-systems", "--list-scenarios", "--check-policy"))
+    helpers = flags.intersection(HELPER_FLAGS)
     if len(helpers) > 1:
         raise RequestError("Choose one helper command per invocation")
     if explicit:
@@ -57,8 +103,7 @@ def normalize_request(arguments):
             if "--plan-only" not in flags:
                 args.append("--plan-only")
         elif verb == "inspect":
-            effects = flags.intersection(("--allow-destructive", "--discard", "--remove", "--hotplug-confirmed",
-                "--exception", "--set-step", "--step-param", "--plan-only", "--full-compare", "--full-read-required"))
+            effects = flags.intersection(INSPECTION_CONFLICTS)
             if effects:
                 raise RequestError("inspect does not execute a procedure; remove " + ", ".join(sorted(effects)))
     else:
@@ -72,9 +117,18 @@ def normalize_request(arguments):
             verb = "plan"
         else:
             verb = "wizard" if not args or "--interactive" in flags else "run"
+    flags = {item.split("=", 1)[0] for item in args if item.startswith("--")}
     helper = verb in ("doctor", "catalog", "validate") or bool(flags.intersection(("--help", "--version")))
-    if helper:
-        conflicts = flags.intersection(("--device", "--simulate", "--allow-destructive", "--yes", "--discard", "--remove", "--exception", "--recover"))
+    if verb in ("doctor", "catalog", "validate"):
+        allowed = PRESENTATION_FLAGS | HELPER_FLAGS
+        if verb in ("catalog", "validate") and any(item in args for item in ("--list-systems", "--check-policy")):
+            allowed = allowed | {"--policy-file"}
+        conflicts = flags - allowed
+        if conflicts:
+            raise RequestError("A device-free helper conflicts with " + ", ".join(sorted(conflicts)))
+    elif helper:
+        conflicts = flags.intersection(("--device", "--simulate", "--allow-destructive",
+                                       "--yes", "--discard", "--remove", "--exception", "--recover"))
         if conflicts:
             raise RequestError("A device-free helper conflicts with " + ", ".join(sorted(conflicts)))
     return CommandRequest(verb, tuple(args), explicit, helper)

@@ -55,6 +55,7 @@ RECOVERY_VERSION_SEMANTICS = {
     "0.9.0-rc.1": "settings-rc1-rc2",
     "0.9.0-rc.2": "settings-rc1-rc2",
     "0.9.0-rc.3": "settings-rc3",
+    "0.9.0-rc.4": "settings-rc3",
 }
 
 
@@ -65,6 +66,7 @@ RECOVERY_COMPATIBILITY = {
     "0.9.0-rc.1": frozenset(("0.8.5", "0.9.0-rc.1")),
     "0.9.0-rc.2": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2")),
     "0.9.0-rc.3": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3")),
+    "0.9.0-rc.4": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4")),
 }
 
 
@@ -96,8 +98,6 @@ def recovery_settings(config):
     """Allowlisted selections only; paths, policy and attestations stay fresh."""
     values = {name: getattr(config, name) for name in settings_module.SETTING_BY_NAME}
     values["max_temperature"] = disk_health.temperature_setting(config)
-    values["audit_output"] = {"full": "debug", "compact": "concise", "readable": "concise", "native": "verbose"}.get(
-        config.audit_output, config.audit_output)
     values.update({name: getattr(config, name) for name in RECOVERY_BOOLEAN_SETTINGS})
     return {"values": values, "step_overrides": copy.deepcopy(config.step_overrides),
             "step_parameters": copy.deepcopy(config.step_parameters), "log_semantics_revision": 2}

@@ -118,7 +118,6 @@ class Execution:
         item = self.evidence.finding(category, summary, state, resolution, evidence,
             step=self.active_step.key if self.active_step else "setup",
             requirement=self.active_step.key if self.active_step and self.active_step.required else "")
-        self.ui.record("Finding: " + json.dumps(item, sort_keys=True) + "\n", "debug")
         return item
 
     @property
@@ -148,8 +147,7 @@ class Execution:
             sense = getattr(self.probe, "last_sense_result", None)
             if sense is not None and sense.provenance is not None:
                 evidence["sense_observation_id"] = sense.provenance.command_id
-        event = self.evidence.resolve(finding, resolution, evidence, state)
-        self.ui.record("Finding closure: " + json.dumps({"id": finding["id"], **event}, sort_keys=True) + "\n", "debug")
+        self.evidence.resolve(finding, resolution, evidence, state)
 
     def open_findings(self):
         return self.evidence.open_findings()
@@ -677,7 +675,7 @@ class Execution:
     def diagnostics(self):
         self.ui.say("Collecting additional native reports; missing optional reports are recorded separately from required test coverage.")
         if self.ui.output == "normal":
-            self.ui.text("Deep controller/inquiry output is available with --output native. Its full command responses are retained when debug logging is enabled.")
+            self.ui.text("Deep controller/inquiry output is available with --output verbose. Its full command responses are retained when debug logging is enabled.")
         for argv in command_builders.diagnostic_commands(self.device):
             self.optional(argv)
         if self.device.protocol == "nvme" and self.device.selftest_supported is False:
@@ -808,7 +806,7 @@ class Execution:
                 raise runtime_errors.CheckError("Self-test is idle but no fresh result was established; %s" % summary)
             if record[1] != wanted:
                 raise runtime_errors.CheckError("Newest self-test result does not match requested short/extended test")
-            if self.ui.debug or self.ui.output == "native":
+            if self.ui.debug or self.ui.output == "verbose":
                 self.ui.say("Audited completion record: " + record[2])
             else:
                 self.ui.say("Self-test result: " + summary)
@@ -1500,7 +1498,7 @@ class Execution:
                 if step.condition:
                     if step.key != "long" or step.condition != "host-coverage-incomplete":
                         raise runtime_errors.CheckError("Unknown conditional operation; review a fresh procedure")
-                    if reporting.completed_host_coverage(self.outcome, self.device.size):
+                    if self.evidence.completed_host_pass():
                         self.outcome.stage_results.append({"key": step.key, "title": step.title,
                                                           "status": "NOT NEEDED", "elapsed": 0.0})
                         self.ui.text("Extended self-test not needed: a full host pass completed.", role="secondary")
@@ -1812,7 +1810,7 @@ class Execution:
             facts += (("Firmware", activity["firmware"]),)
         self.ui.result(result, reason, next_action, verdict=assessment.verdict, role=role,
                        target="%s | %s" % (self.device.path, self.device.serial or self.device.wwn or "unverified"), facts=facts)
-        if self.ui.output in ("readable", "compact") and not details:
+        if self.ui.output == "concise" and not details:
             # Keep the full existing summary in any selected log. The compact
             # screen leads with the same assessment and retains exact facts.
             with self.ui.inspection():
@@ -1822,7 +1820,7 @@ class Execution:
             log = getattr(self.ui, "log", None)
             self.ui.field("Evidence", "Selected log; final synchronization pending: " + log.path
                           if log is not None and log.active else "File logging off; retained structured evidence can be saved explicitly")
-            self.ui.text("Details: use --output normal/native, or Details after an interactive run.", role="secondary")
+            self.ui.text("Details: use --output normal/verbose, or Details after an interactive run.", role="secondary")
             self.ui.text("Logical-address coverage does not certify future reliability, inaccessible media or sanitization.", role="secondary")
         else:
             self._summary_details(assessment)
@@ -1882,7 +1880,7 @@ class Execution:
                 self.ui.text(text, role="success" if state == "COMPLETE" else "warning"
                              if state in ("LIMITED", "SKIPPED", "INTERRUPTED", "STOPPED") else "secondary")
         if complete and not self.ui.detailed:
-            self.ui.text("%s stages completed; --output native shows individual stage timings." % complete,
+            self.ui.text("%s stages completed; --output verbose shows individual stage timings." % complete,
                          role="secondary")
         for category, items in (("Failure", out.failures), ("Review", out.warnings), ("Limitation", out.limitations)):
             for item in dict.fromkeys(items):

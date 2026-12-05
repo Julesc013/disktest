@@ -53,14 +53,11 @@ OPERATIONS = (
 OPERATION_BY_KEY = {item.key: item for item in OPERATIONS}
 
 
-ACTIVE_OPERATIONS = ("short", "prepare", "front", "filesystem", "teardown", "zero",
-                     "compare", "tail", "read", "long", "discard", "remove")
-
-
-MUTATING_OPERATIONS = ("prepare", "front", "filesystem", "teardown", "zero", "tail", "discard", "remove")
-
-
-HOST_TEST_OPERATIONS = ("prepare", "front", "filesystem", "teardown", "zero", "compare", "tail", "read")
+ACTIVE_OPERATIONS = tuple(spec.key for spec in OPERATIONS if spec.effect != "observe")
+MUTATING_OPERATIONS = tuple(spec.key for spec in OPERATIONS
+                            if spec.effect in ("metadata", "payload", "deallocate", "detach"))
+HOST_TEST_OPERATIONS = tuple(spec.key for spec in OPERATIONS
+                             if spec.effect in ("metadata", "payload", "read"))
 
 
 DIAGNOSTIC_EXCEPTION = "H-DIAGNOSTIC-EVIDENCE"

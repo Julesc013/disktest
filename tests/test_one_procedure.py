@@ -9,6 +9,7 @@ import io
 import unittest
 from unittest import mock
 
+from disktest_core import cli_schema
 from disktest_core import command_runner
 from disktest_core import constants
 from disktest_core import engine
@@ -211,7 +212,7 @@ class TargetSystemRecordAcceptance(unittest.TestCase):
 
 class PublicSelectionRemovalAcceptance(unittest.TestCase):
     def test_public_help_has_no_profile_context_or_workflow_picker(self):
-        parser = engine.argument_parser()
+        parser = cli_schema.argument_parser()
         names = {name for action in parser._actions for name in action.option_strings}
         self.assertFalse(names & {'--profile', '--context', '--platform', '--list-platforms'})
         self.assertIn('--job-checked', names)

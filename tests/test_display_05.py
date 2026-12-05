@@ -130,11 +130,12 @@ class DisplayEvidenceTests(unittest.TestCase):
         with mock.patch("sys.stderr", fallback):
             with self.assertRaises(runtime_errors.CheckError):
                 ui.say("Beginning stage")
-            self.assertTrue(ui.output_failed)
+            self.assertTrue(ui.audit_failed)
+            self.assertFalse(ui.output_failed)
             self.assertTrue(ui.log_failed)
             ui.say("FINAL CONCLUSION — INCOMPLETE", "WARN")
         self.assertIn("AUDIT LOG FAILED", fallback.getvalue())
-        self.assertIn("INCOMPLETE", fallback.getvalue())
+        self.assertIn("INCOMPLETE", ui.stream.getvalue())
 
     def test_command_argv_stays_exact_on_narrow_screen_and_in_log(self):
         command = "$ fio --filename=/SYNTHETIC --size=1073741824 --verify=crc32c"

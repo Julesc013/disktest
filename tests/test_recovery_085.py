@@ -18,6 +18,7 @@ from disktest_core import constants
 from disktest_core import execution_flow
 from disktest_core import log_backing
 from disktest_core import models
+from disktest_core import journal as journal_store
 from disktest_core import process_supervision
 from disktest_core import recovery_control
 from disktest_core import result_model
@@ -42,7 +43,7 @@ class Recovery085(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix="disktest-recovery-")
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        self.log = process_supervision.EvidenceLog(isolated=False)
+        self.log = journal_store.EvidenceLog(isolated=False)
         self.ui = terminal_ui.UI("never", io.StringIO(), log=self.log)
         self.runner = simulation.SimRunner("sata-hdd", self.ui)
         self.probe = simulation.SimProbe(self.runner, self.ui)
@@ -343,7 +344,7 @@ class Recovery085(unittest.TestCase):
         self.assertTrue(self.ui.log_failed)
 
     def test_no_log_creates_no_sidecar_and_unknown_geometry_disables_only_recovery(self):
-        inactive = process_supervision.EvidenceLog(isolated=False)
+        inactive = journal_store.EvidenceLog(isolated=False)
         inactive.discard()
         before = set(self.root.iterdir())
         journal = saved_settings.RecoveryJournal(inactive, self.runner, self.device, self.config, now=100)
@@ -369,7 +370,7 @@ class Recovery085(unittest.TestCase):
         self.assertEqual(Path(journal.path).stat().st_nlink, 1)
 
     def test_isolated_log_writer_and_sidecar_worker_keep_independent_descriptors(self):
-        log = process_supervision.EvidenceLog()
+        log = journal_store.EvidenceLog()
         ui = terminal_ui.UI("never", io.StringIO(), log=log)
         runner = command_runner.Runner(ui)
         try:

@@ -179,7 +179,7 @@ class NvmeCapability(unittest.TestCase):
     def probe(self, payload=None, code=0, interrupted=False):
         runner = mock.Mock(spec=['ui', 'available', 'run', 'audit_output'])
         runner.ui = dc.UI('never', io.StringIO())
-        runner.audit_output = 'compact'
+        runner.ui.output = 'concise'
         runner.available.return_value = True
         runner.run.return_value = dc.CommandResult(['nvme', 'id-ctrl'], code,
             json.dumps(self.identify() if payload is None else payload), interrupted=interrupted)

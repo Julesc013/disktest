@@ -9,6 +9,7 @@ import sys
 import time
 from pathlib import Path
 
+from . import journal as journal_store
 from . import admission
 from . import command_output
 from . import constants
@@ -33,7 +34,7 @@ QUALIFICATION_SCHEMA_VERSION = 1
 QUALIFICATION_MAX_BYTES = 16 * constants.MIB
 
 
-class QualificationFile(process_supervision.EvidenceLog):
+class QualificationFile(journal_store.EvidenceLog):
     """One JSON document using the existing exclusive private-file boundary.
 
     This is created inside a supervised local worker. It shares no-follow path,
@@ -53,21 +54,6 @@ class QualificationFile(process_supervision.EvidenceLog):
 
     def _write_close_content(self):
         pass  # The complete JSON document is already written; close still fsyncs.
-
-
-def completed_host_coverage(outcome, capacity):
-    """Only completed exact-capacity host evidence makes the fallback redundant."""
-    ledger = getattr(outcome, "_evidence_ledger", None)
-    if isinstance(ledger, evidence_ledger.EvidenceLedger) and ledger.outcome is outcome:
-        return ledger.capacity == capacity and ledger.completed_host_pass()
-    if type(capacity) is not int or capacity <= 0:
-        return False
-    completed = {key for key in outcome.completed if ":" not in key}
-    def exact(value):
-        return type(value) is int and value == capacity
-    return bool(("zero" in completed and exact(outcome.full_written_bytes) and exact(outcome.persisted_bytes))
-        or ("read" in completed and exact(outcome.read_bytes))
-        or ("compare" in completed and exact(outcome.full_compared_bytes)))
 
 
 def operation_evidence_projection(device, config, policy, outcome):
@@ -245,7 +231,7 @@ def prepare_report_destination(config, device, runner):
         record["target_session"] = getattr(config, "_target_session_id", "")
         return record
     config._report_preflight = process_supervision.supervised_io("Check qualification-report destination", inspect,
-        timeout=30.0, heartbeat=5.0, notice=process_supervision.EvidenceLog._io_notice)
+        timeout=30.0, heartbeat=5.0, notice=process_supervision.audit_notice)
     config.report_path = config._report_preflight["path"]
 
 
@@ -258,7 +244,7 @@ def choose_report_destination(config, device, ui, runner=None):
             config.report_path, config._report_preflight = None, None
             ui.text("Qualification report off; no report file created.")
             return
-        suggested = previous or process_supervision.suggested_log_name(config.brand or disk_health.suggested_brand(device), device.model, device.serial).replace(".log.txt", ".qualification.json")
+        suggested = previous or journal_store.suggested_log_name(config.brand or disk_health.suggested_brand(device), device.model, device.serial).replace(".log.txt", ".qualification.json")
         while True:
             destination = ui.question("Report destination", suggested,
                 hint="Choose a new private file outside this drive. Earlier unrecorded native output cannot be recreated. Back cancels this edit.")
@@ -409,7 +395,7 @@ def save_qualification_report(execution, destination, late=False):
                 writer.close()
                 raise
         try:
-            delivery = process_supervision.supervised_io("Save qualification report", write_document, timeout=30.0, heartbeat=5.0, notice=process_supervision.EvidenceLog._io_notice)
+            delivery = process_supervision.supervised_io("Save qualification report", write_document, timeout=30.0, heartbeat=5.0, notice=process_supervision.audit_notice)
         except (runtime_errors.CheckError, OSError, ValueError, TypeError, KeyboardInterrupt) as exc:
             delivery["reason"] = text_formatting.safe_text(str(exc) or "report save interrupted")
     ui.report_delivery = copy.deepcopy(delivery)

@@ -1,6 +1,7 @@
 """Automatic defaults and evidence presentation; pure fixtures, no storage access."""
 import argparse
 import unittest
+from disktest_core import cli_schema
 from disktest_core import command_contracts
 from disktest_core import disk_health
 from disktest_core import engine
@@ -51,7 +52,7 @@ class TemperatureDefaults(unittest.TestCase):
                 self.assertEqual(disk_health.temperature_limit(self.device(temperature_trip=trip), models.Config(max_temperature=None))[0], 55)
 
     def test_cli_and_settings_use_one_parser(self):
-        parser = engine.argument_parser()
+        parser = cli_schema.argument_parser()
         self.assertIsNone(parser.parse_args(["--max-temperature", "auto"]).max_temperature)
         self.assertEqual(parser.parse_args(["--max-temperature", "off"]).max_temperature, 0)
         self.assertEqual(value_parsing.parse_temperature_limit("none"), 0)

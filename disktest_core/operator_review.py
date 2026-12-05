@@ -33,7 +33,7 @@ def announce_policy_snapshot(config, ui):
     if config.policy_file:
         ui.say("Validated policy snapshot %s; SHA256=%s; loaded once for this plan" %
                (config.policy_data["policy_id"], config.policy_digest))
-        if config.audit_output in ("debug", "full"):
+        if config.audit_output == "debug":
             ui.raw(json.dumps(config.policy_data, indent=2, ensure_ascii=True, sort_keys=True) + "\n")
 
 
@@ -289,23 +289,6 @@ def show_blocked(device, config, policy, ui, probe=None):
     ui.text("No workload, format, write, discard or removal has started. No disk pass/fail verdict is established.", role="strong")
     if config.platform != "generic-linux" or config.target_system or disk_health.brand_flags(device, config.brand) & {"emc", "sun"}:
         print_routing(device, config, ui)
-
-
-def parse_exception_request(text):
-    """Explicit, per-invocation authority input; never loaded from preferences."""
-    if not isinstance(text, str) or len(text.encode("utf-8")) > 8192:
-        raise argparse.ArgumentTypeError("Exception must be a bounded JSON object")
-    try:
-        value = command_output.parse_json(models.CommandResult(["exception-input"], 0, text))
-    except runtime_errors.CheckError as exc:
-        raise argparse.ArgumentTypeError(str(exc))
-    expected = {"code", "reference", "reason", "acknowledge", "confirmation"}
-    if set(value) != expected or value.get("acknowledge") is not True:
-        raise argparse.ArgumentTypeError("Exception requires code, reference, reason, acknowledge:true and exact confirmation")
-    for name in expected - {"acknowledge"}:
-        if not isinstance(value[name], str) or not value[name].strip() or len(value[name]) > 2000 or any(ord(c) < 32 or ord(c) == 127 for c in value[name]):
-            raise argparse.ArgumentTypeError("Exception " + name + " must be bounded nonempty text without controls")
-    return value
 
 
 def exception_preview(device, config, policy=None, plan=None):

@@ -30,6 +30,7 @@ from disktest_core import log_backing
 from disktest_core import models
 from disktest_core import operator_review
 from disktest_core import plan_model
+from disktest_core import journal as journal_store
 from disktest_core import process_supervision
 from disktest_core import reporting
 from disktest_core import result_model
@@ -377,7 +378,7 @@ class EffectiveSettings(unittest.TestCase):
 
     def test_unbound_recording_choice_cannot_open_a_file(self):
         config = models.Config(log_level='debug')
-        log = process_supervision.EvidenceLog()
+        log = journal_store.EvidenceLog()
         log.discard()
         ui = terminal_ui.UI('never', io.StringIO(), log=log)
         with mock.patch.object(log, 'open') as open_log, mock.patch('builtins.input', side_effect=['3', '2', '0', '0']) as questions:
@@ -454,10 +455,10 @@ class TargetSessions(unittest.TestCase):
         self.assertIsNone(snapshot)
 
     def test_change_target_resets_authority_and_uses_fresh_runtime_state(self):
-        ui = terminal_ui.UI('never', io.StringIO(), log=process_supervision.EvidenceLog())
+        ui = terminal_ui.UI('never', io.StringIO(), log=journal_store.EvidenceLog())
         config = models.Config(simulate='sata-ssd', device='/dev/sdz', expect_serial='old', job_check='yes',
                            allow_destructive=True, approved_plan_digest='old', exceptions=[{'old': True}],
-                           step_overrides={'short': 'off'}, no_log=True, input_mode='line')
+                           step_overrides={'short': 'off'}, log_level="none", input_mode='line')
         runner, probe = engine.new_target_runtime(config, ui)
         old_id, old_log = ui.target_session_id, ui.log
         fresh, fresh_probe = engine.change_target_session(config, ui, runner, probe)
@@ -476,7 +477,7 @@ class TargetSessions(unittest.TestCase):
 
     def test_pending_worker_or_started_work_cannot_change_target(self):
         for pending, started in ((object(), False), (None, True)):
-            ui = terminal_ui.UI('never', io.StringIO(), log=process_supervision.EvidenceLog())
+            ui = terminal_ui.UI('never', io.StringIO(), log=journal_store.EvidenceLog())
             config = models.Config(simulate='sata-ssd', approved_plan_digest='unchanged')
             runner, probe = engine.new_target_runtime(config, ui)
             runner.active = pending
@@ -488,7 +489,7 @@ class TargetSessions(unittest.TestCase):
             ui.log.close()
 
     def test_failed_journal_checkpoint_blocks_new_session_and_retains_authority_boundary(self):
-        ui = terminal_ui.UI('never', io.StringIO(), log=process_supervision.EvidenceLog())
+        ui = terminal_ui.UI('never', io.StringIO(), log=journal_store.EvidenceLog())
         config = models.Config(simulate='sata-ssd')
         runner, probe = engine.new_target_runtime(config, ui)
         old_id = ui.target_session_id
@@ -508,9 +509,9 @@ class TargetSessions(unittest.TestCase):
     def test_late_recording_creates_only_the_selected_guarded_file_and_discloses_gap(self):
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory) / 'later.log.txt'
-            ui = terminal_ui.UI('never', io.StringIO(), log=process_supervision.EvidenceLog())
+            ui = terminal_ui.UI('never', io.StringIO(), log=journal_store.EvidenceLog())
             ui.log.discard()
-            config = models.Config(simulate='sata-ssd', interactive=True, no_log=True, log_level='none', log_setup_done=True)
+            config = models.Config(simulate='sata-ssd', interactive=True, log_level='none', log_setup_done=True)
             runner = simulation.SimRunner('sata-ssd', ui)
             with mock.patch('builtins.input', side_effect=['debug', str(target)]), \
                     mock.patch.object(log_backing, 'log_directory_guard', return_value={'fstype': 'simulation', 'volatile': False}):
@@ -655,7 +656,7 @@ class ResultProjectionTests(unittest.TestCase):
         from test_workflow import execution
         from test_display_05 import MemoryLog
         exe, _, _ = execution()
-        exe.ui.output = 'readable'
+        exe.ui.output = 'concise'
         exe.ui.log = MemoryLog()
         exe.ui.log.active = False
         exe.outcome.final_health = {'temperature': 35}

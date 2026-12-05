@@ -50,11 +50,11 @@ class Runner:
         self.paused_seconds = 0.0
         self.last_result = None
         self.dispatch_reservation = None
+        self.recovery_controller = None
         self.capture_limit = 16 * constants.MIB
         self.active = None
         self._active_observer_control = None
         self._active_observer_can_pause = False
-        self.audit_output = 'normal'
         self.pending_diagnostics = []
         self.diagnostics_evicted = 0
         self.last_visible_argv = None
@@ -83,6 +83,7 @@ class Runner:
         self.observation_events = []
         self._observation_ids = set()
         self._terminal_observations = {}
+        self._observation_views = {}
         self._terminal_sources = weakref.WeakValueDictionary()
         self._observation_target_bindings = {}
         self._presented_diagnostics = set()
@@ -140,7 +141,9 @@ class Runner:
         self._observation_ids.add(record["command_id"])
         self._terminal_observations[record["command_id"]] = copy.deepcopy(record)
         self._terminal_sources[record["command_id"]] = result
-        self.observations.append(copy.deepcopy(record))
+        view = copy.deepcopy(record)
+        self.observations.append(view)
+        self._observation_views[record["id"]] = view
         self.ui.event('observation.terminal', record, 'debug', record['command_id'])
         for entry in self.pending_diagnostics:
             if entry.get("source_result") is result:
@@ -153,7 +156,7 @@ class Runner:
         if self._terminal_sources.get(identifier) is not result:
             raise runtime_errors.CheckError("Terminal annotation does not belong to this invocation")
         self._terminal_observations[identifier] = copy.deepcopy(record)
-        prior = next((item for item in self.observations if item["id"] == record["id"]), None)
+        prior = self._observation_views.get(record["id"])
         if prior is not None and prior != record:
             self.observation_events.append({"observation_id": record["id"], "state": "terminal-annotation",
                                             "stop_kind": result.stop_kind, "time": evidence_ledger.EvidenceLedger.timestamp()})
@@ -318,18 +321,17 @@ class Runner:
                                                 getattr(result, stream).encode('utf-8', 'surrogatepass'))
                     self.ui.events.close_stream(provenance.command_id, stream, complete=True)
         if not any(arg.startswith("--json") or arg == "--output-format=json" for arg in provenance.requested_argv):
-            excerpt = (result.stderr or result.stdout)[:512]
+            body = result.stderr or result.stdout
+            excerpt = body[:512]
             if excerpt:
-                self.ui.event("command.excerpt", {"text": text_formatting.safe_output(excerpt),
-                              "truncated": result.truncated or len(result.stderr or result.stdout) > 512},
-                              "native", provenance.command_id)
+                self.ui.event("command.excerpt", {"stream": "stderr" if result.stderr else "stdout",
+                              "decoded_characters": len(excerpt), "truncated": result.truncated or len(body) > 512},
+                              "native", provenance.command_id, summary_text=text_formatting.safe_output(excerpt))
         self.ui.events.finish_command(provenance.command_id, {
             'status': result.returncode, 'interrupted': result.interrupted,
             'timed_out': result.timed_out, 'stop_kind': result.stop_kind,
             'actor_state': result.actor_state, 'elapsed_seconds': result.elapsed,
             'capture_truncated': result.truncated, 'cleanup_causes': result.cleanup_causes})
-        self.ui.record("Command provenance: " + json.dumps(dataclasses.asdict(result.provenance),
-                       sort_keys=True) + "\n", "debug")
         return result
 
     def validate_tool_binding(self, provenance):
@@ -394,25 +396,12 @@ class Runner:
                     dict(getattr(exc, 'stop_details', {}), exception_type=type(exc).__name__)) from exc
             raise
 
-    def display_native(self, argv, requested=True):
-        mode = self.audit_output
-        if mode in ('debug', 'full'):
-            return True
-        machine = any(str(x).startswith('--json') or str(x) == '--output-format=json' for x in argv)
-        if machine:
-            return False
-        if Path(str(argv[0])).name == 'dd' and 'status=progress' in argv:
-            return False
-        if mode in ('verbose', 'native'):
-            return requested
-        return False
-
     def present_native_result(self, result, requested=True):
         """Normal mode shows a completed excerpt instead of an unbounded stream."""
         argv = result.argv
         machine = any(str(x).startswith('--json') or str(x) == '--output-format=json' for x in argv)
         command = Path(str(argv[0])).name
-        if (self.audit_output != 'normal' or not requested or machine
+        if (self.ui.output != 'normal' or not requested or machine
                 or command in ('nvme', 'lspci', 'sg_logs', 'sg_vpd', 'sg_inq', 'hdparm', 'journalctl')
                 or (command == 'dd' and 'status=progress' in argv)):
             return False
@@ -697,7 +686,7 @@ class Runner:
 
     def _run(self, argv, timeout=0.0, display=True, announce=True):
         control_state._raise_if_session_stopped(self)
-        if getattr(self, 'blocked_reason', '') or getattr(self.ui, 'output_failed', False):
+        if getattr(self, 'blocked_reason', '') or self.ui.audit_failed:
             raise runtime_errors.CheckError('Native commands disabled after audit/supervision failure; start a newly audited invocation')
         if self.active is not None:
             raise runtime_errors.CheckError('Nested command launch during active supervision is prohibited')
@@ -709,8 +698,8 @@ class Runner:
         if not argv or not self.available(argv[0]):
             raise runtime_errors.CheckError('Required executable unavailable: ' + (argv[0] if argv else '<empty>'))
         requested_display = display
-        display = self.display_native(argv, display)
-        announce = announce or self.audit_output in ('debug', 'full')
+        display = self.ui.detailed
+        announce = announce or self.ui.debug
         machine = any(x.startswith('--json') or x == '--output-format=json' for x in argv)
         native_progress = Path(argv[0]).name == 'dd' and 'status=progress' in argv
         capture = command_output.CommandOutputCapture(self.capture_limit,
@@ -778,10 +767,6 @@ class Runner:
         last_pause_state = ''
         old_handlers = {s: signal.getsignal(s) for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
 
-        def output_chunk(text, stream):
-            if text and display:
-                self.ui.raw(text, log=False)
-
         def signal_child(signum):
             if proc is not None:
                 try:
@@ -814,7 +799,7 @@ class Runner:
                     cleanup_causes[-1]['later_causes_omitted'] = cleanup_causes[-1].get('later_causes_omitted', 0) + 1
 
         def classify_stop(exc):
-            if getattr(self.ui, 'output_failed', False):
+            if self.ui.audit_failed:
                 return 'output-failure'
             if getattr(exc, 'stop_kind', ''):
                 return exc.stop_kind
@@ -1160,14 +1145,22 @@ class Runner:
                     if not data:
                         self.ui.events.close_stream(provenance.command_id, key.data, complete=True)
                         tail = capture.close(key.data)
-                        output_chunk(tail, key.data)
                         sel.unregister(key.fileobj)
                         key.fileobj.close()
                         continue
                     last_output = now
-                    self.ui.events.native_bytes(provenance.command_id, key.data, data)
+                    try:
+                        self.ui.events.native_bytes(provenance.command_id, key.data, data)
+                    except BaseException:
+                        # The bytes were observed before delivery failed. Preserve
+                        # the owned result and the original failure independently.
+                        try:
+                            capture.feed(key.data, data)
+                        except Exception as capture_error:
+                            secondary(capture_error, 'capture-after-delivery-' + key.data)
+                            capture.truncated = True
+                        raise
                     decoded = capture.feed(key.data, data)
-                    output_chunk(decoded, key.data)
                     if fio_stream and key.data == 'stdout':
                         if fio_stream.frames > fio_frames_seen and progress_total is not None:
                             fio_frames_seen = fio_stream.frames

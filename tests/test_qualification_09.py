@@ -19,6 +19,7 @@ from disktest_core import execution_flow
 from disktest_core import host
 from disktest_core import log_backing
 from disktest_core import models
+from disktest_core import journal as journal_store
 from disktest_core import process_supervision
 from disktest_core import provenance
 from disktest_core import reporting
@@ -36,8 +37,8 @@ class QualificationReports(unittest.TestCase):
         self.base = Path(self.temp.name)
 
     def run_fixture(self, scenario='nvme-4kn', extra=()):
-        stream, log = io.StringIO(), process_supervision.EvidenceLog()
-        ui = terminal_ui.UI('never', stream, output='readable', log=log)
+        stream, log = io.StringIO(), journal_store.EvidenceLog()
+        ui = terminal_ui.UI('never', stream, output='concise', log=log)
         self.addCleanup(log.close)
         args = ['--simulate', scenario, '--job-checked', '--allow-destructive', '--yes',
                 '--no-log', '--color', 'never', '--output', 'readable'] + list(extra)
@@ -105,8 +106,13 @@ class QualificationReports(unittest.TestCase):
             print(json.dumps({'document_type': 'existing-doctor-contract'}))
             return 0
         out = io.StringIO()
-        with contextlib.redirect_stdout(out), mock.patch.object(host, 'doctor_report', side_effect=doctor):
-            status = engine.main(['--doctor-json', '--report', str(path)])
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()), \
+                mock.patch.object(host, 'doctor_report', side_effect=doctor) as call:
+            with self.assertRaises(SystemExit) as rejected:
+                engine.main(['--doctor-json', '--report', str(path)])
+            self.assertEqual(rejected.exception.code, 2)
+            call.assert_not_called()
+            status = engine.main(['--doctor-json'])
         self.assertEqual(status, 0)
         self.assertEqual(json.loads(out.getvalue()), {'document_type': 'existing-doctor-contract'})
         self.assertFalse(path.exists())
@@ -232,7 +238,7 @@ class QualificationReports(unittest.TestCase):
     def test_partial_write_and_sync_failure_are_delivery_failures_not_drive_failures(self):
         _, ui, execution = self.run_fixture()
         before = result_model.outcome_assessment(execution.outcome)
-        original = process_supervision.EvidenceLog._write_bytes_direct
+        original = journal_store.EvidenceLog._write_bytes_direct
         def partial(writer, data):
             original(writer, data[:32])
             raise OSError(errno.ENOSPC, 'synthetic report storage full')
@@ -265,7 +271,7 @@ class QualificationReports(unittest.TestCase):
 
     def test_change_drive_resets_report_destination_and_retained_export_context(self):
         config = models.Config(simulate='sata-hdd', report_path=str(self.base / 'first.json'))
-        ui = terminal_ui.UI('never', io.StringIO(), log=process_supervision.EvidenceLog())
+        ui = terminal_ui.UI('never', io.StringIO(), log=journal_store.EvidenceLog())
         runner, probe = engine.new_target_runtime(config, ui)
         old = config._target_session_id
         reporting.prepare_report_destination(config, runner.device, runner)

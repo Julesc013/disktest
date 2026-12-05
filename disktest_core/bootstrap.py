@@ -11,8 +11,17 @@ def main(argv=None):
     if sys.platform != "linux":
         print("DiskTest 0.9 and 1.0 support Linux only. Native ports are planned for 2.0.", file=sys.stderr)
         return 125
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments == ["--version"]:
+        from . import version
+        print("disktest " + version.VERSION)
+        return 0
+    if arguments in (["--help"], ["-h"]):
+        from . import cli_schema
+        cli_schema.argument_parser().parse_args(arguments)
+        return 0
     from . import engine
-    return engine.main(argv)
+    return engine.main(arguments)
 
 
 def console_main():

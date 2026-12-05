@@ -473,6 +473,9 @@ class UI:
         self.events.add_sink(self._display_event)
         self.machine_stream = self.stream
         self.control_stream = None
+        self.completed_execution = None
+        self.report_delivery = None
+        self.target_session_id = ""
         self.sink_timeout = 2.0
         self.output = output
         self.quiet_depth = 0
@@ -512,29 +515,41 @@ class UI:
                 self.events.add_sink(value.accept_event)
         self._log = value
 
-    def event(self, kind, payload=None, category='display', command_id=''):
+    def event(self, kind, payload=None, category='display', command_id='', summary_text=''):
         try:
-            return self.events.emit(kind, payload, category, command_id)
+            return self.events.emit(kind, payload, category, command_id, summary_text)
         except (runtime_errors.CheckError, OSError, ValueError) as exc:
             self.log_failed = bool(self.log is not None and self.log.failed)
-            self.output_failed = True
+            if not self.log_failed:
+                self.output_failed = True
             self._fallback(('AUDIT LOG FAILED' if self.log_failed else 'AUDIT DELIVERY FAILED') + ': no new work is permitted; settle current custody.\n')
             raise runtime_errors.CheckError('Application event delivery failed: ' + str(exc)) from exc
 
+    @property
+    def audit_failed(self):
+        return self.output_failed or self.log_failed or bool(self.log and getattr(self.log, "failed", False))
+
     def _display_event(self, event):
-        if self.output == 'debug':
-            self._write_stream(self.machine_stream, event.json_line)
-        elif self.output == 'verbose':
-            data = event.as_dict()
-            if data['kind'] != 'message':
-                self._write_stream(self.stream, events_module.render_event(event, 'verbose'))
-            elif data['category'] == 'debug':
-                value = events_module.render_event(event, 'verbose')
-                for line in value.splitlines(keepends=True):
-                    body = line.rstrip('\n')
-                    if not body.startswith('$ '):
-                        body = '\n'.join(text_formatting.wrap_cells(body, self.width))
-                    self._write_stream(self.stream, body + ('\n' if line.endswith('\n') else ''))
+        if self.output_failed:
+            return
+        try:
+            if self.output == 'debug':
+                self._write_stream(self.machine_stream, event.json_line)
+            elif self.output == 'verbose':
+                data = event.as_dict()
+                if data['kind'] != 'message':
+                    self._write_stream(self.stream, events_module.render_event(event, 'verbose'))
+                elif data['category'] == 'debug':
+                    value = events_module.render_event(event, 'verbose')
+                    for line in value.splitlines(keepends=True):
+                        body = line.rstrip('\n')
+                        if not body.startswith('$ '):
+                            body = '\n'.join(text_formatting.wrap_cells(body, self.width))
+                        self._write_stream(self.stream, body + ('\n' if line.endswith('\n') else ''))
+        except (OSError, ValueError) as exc:
+            self.output_failed = True
+            self._fallback("AUDIT OUTPUT FAILED: stopping active work; no later command is permitted.\n")
+            raise runtime_errors.CheckError("Terminal event delivery failed: " + str(exc)) from exc
 
     def _write_stream(self, stream, text):
         """Bound pipe/terminal backpressure without a writer thread or spool."""
@@ -569,16 +584,26 @@ class UI:
             fcntl.fcntl(fd, fcntl.F_SETFL, previous)
 
     @property
+    def output(self):
+        return self._output
+
+    @output.setter
+    def output(self, value):
+        if value not in events_module.DISPLAY_LEVELS:
+            raise runtime_errors.CheckError("Unknown display level: " + str(value))
+        self._output = value
+
+    @property
     def debug(self):
-        return self.output in ("debug", "full")
+        return self.output == "debug"
 
     @property
     def show_native(self):
-        return self.output in ("normal", "verbose", "native", "debug", "full")
+        return self.output in ("normal", "verbose", "debug")
 
     @property
     def detailed(self):
-        return self.output in ("verbose", "native", "debug", "full")
+        return self.output in ("verbose", "debug")
 
     def _refresh_terminal(self):
         try:
@@ -647,7 +672,7 @@ class UI:
             self._fallback("AUDIT OUTPUT FAILED: stopping the active command; no later command is permitted.\n")
             raise runtime_errors.CheckError("Terminal audit output failed: " + str(exc)) from exc
 
-    def record(self, text, category="display", _native=False):
+    def record(self, text, category="display", _native=False, event_fields=None):
         """One semantic message before terminal wrapping or log projection."""
         if self.log_failed or self.output_failed:
             return None  # Further work is blocked; the emergency summary goes to stderr.
@@ -656,7 +681,10 @@ class UI:
         clean = text_formatting.safe_output(text)
         result = None
         for offset in range(0, len(clean), 65536):
-            result = self.event('message', {'text': clean[offset:offset + 65536]}, category)
+            payload = {'text': clean[offset:offset + 65536]}
+            if offset == 0 and event_fields:
+                payload.update(event_fields)
+            result = self.event('message', payload, category)
         return result
 
     def log_native(self, text, machine=False, stream="stdout"):
@@ -706,12 +734,13 @@ class UI:
             initial = indent if text_formatting.display_cells(indent) < self.width - 1 else ""
             self._emit(self._role("\n".join(text_formatting.wrap_cells(clean, self.width, initial, continuation)), role) + "\n")
 
-    def section(self, title, role="section"):
+    def section(self, title, role="section", log=True):
         clean = text_formatting.safe_text(title)
         visible = not self.quiet_depth or self.debug
         if visible:
             self._begin_output()
-        self.record("\n" + clean + "\n" + "-" * min(80, max(12, text_formatting.display_cells(clean))) + "\n")
+        if log:
+            self.record("\n" + clean + "\n" + "-" * min(80, max(12, text_formatting.display_cells(clean))) + "\n")
         if not visible:
             return
         clean = self._terminal_text(clean)
@@ -756,12 +785,13 @@ class UI:
             for row in rows[1:]:
                 self._emit(self._role(row, role) + "\n")
 
-    def field(self, name, value, role=None):
+    def field(self, name, value, role=None, log=True):
         label, text = text_formatting.safe_text(name) + ":", text_formatting.safe_text(value)
         visible = not self.quiet_depth or self.debug
         if visible:
             self._begin_output()
-        self.record("  " + label + " " + text + "\n")
+        if log:
+            self.record("  " + label + " " + text + "\n")
         if not visible:
             return
         label, text = self._terminal_text(label), self._terminal_text(text)
@@ -818,19 +848,30 @@ class UI:
 
     def result(self, result, why, next_action, verdict="", role="warning", target="", next_command=None, facts=()):
         """A plain final decision; the canonical assessment stays in the audit log."""
-        self.record("Result guidance: " + json.dumps({"result": str(result), "why": str(why),
-                    "next": str(next_action), "target": str(target), "verdict": str(verdict), "facts": list(facts)},
-                    sort_keys=True, ensure_ascii=False) + "\n", "debug")
+        guidance = {"result": str(result), "why": str(why), "next": str(next_action),
+                    "target": str(target), "verdict": str(verdict), "facts": list(facts)}
+        if next_command:
+            guidance["next_argv"] = list(next_command)
+        # Persist the whole decision before the first potentially failing
+        # terminal write. Render the same card without recording its body twice.
+        rows = []
         if verdict:
-            self.record(self._stamp() + " FINAL CONCLUSION — " + text_formatting.safe_text(verdict) + "\n")
-        self.section("Result", role=role)
-        self.text(result, role=role)
+            rows.append(self._stamp() + " FINAL CONCLUSION — " + str(verdict))
+        rows.extend(("", "Result", "------------", str(result)))
         if target:
-            self.field("Target", target, role="strong")
-        self.field("Why", why)
+            rows.append("  Target: " + str(target))
+        rows.append("  Why: " + str(why))
+        rows.extend("  %s: %s" % (label, value) for label, value in facts)
+        rows.append("  Next: " + str(next_action))
+        self.record("\n".join(rows) + "\n", event_fields={"result_guidance": guidance})
+        self.section("Result", role=role, log=False)
+        self.text(result, role=role, log=False)
+        if target:
+            self.field("Target", target, role="strong", log=False)
+        self.field("Why", why, log=False)
         for label, value in facts:
-            self.field(label, value)
-        self.field("Next", next_action, role="strong")
+            self.field(label, value, log=False)
+        self.field("Next", next_action, role="strong", log=False)
         if next_command:
             self.command(next_command)
 
@@ -886,10 +927,12 @@ class UI:
             return
         self._emit(clean)
 
-    def native_report(self, text, log=True, omitted=False):
+    def native_report(self, text, log=True, omitted=False, captured=False):
         """Bound the normal display; preserve the original response in the log."""
         if log:
             self.record(text, "native")
+        if captured and self.detailed:
+            return  # Already delivered by the original command's byte events.
         if not self.show_native:
             return
         if self.detailed:
@@ -1096,7 +1139,11 @@ class UI:
                 if not _quit_confirmation and confirm_quit():
                     raise runtime_errors.OperatorQuit("Operator confirmed quit")
                 continue
-            self.record(plain_prompt + text_formatting.safe_text(answer) + "\n")
+            self.event('message', {'text': plain_prompt + text_formatting.safe_text(answer) + "\n",
+                'dialogue': {'label': str(label), 'default': str(default),
+                             'choices': [item.key for item in panel.actions],
+                             'submitted': text_formatting.safe_text(answer),
+                             'entered_default': not bool(answer)}})
             if control_state.CONTROL_MAILBOX.pause_pending:
                 # A pause during durable prompt recording must be reviewed
                 # before the entered answer can approve or end this run.

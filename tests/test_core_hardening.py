@@ -172,7 +172,7 @@ class StrictEvidenceTests(unittest.TestCase):
             with self.subTest(metadata=metadata):
                 runner = mock.Mock(spec=['ui', 'available', 'run', 'audit_output'])
                 runner.ui = terminal_ui.UI('never', io.StringIO())
-                runner.audit_output = 'compact'
+                runner.ui.output = 'concise'
                 runner.available.return_value = True
                 runner.run.return_value = models.CommandResult(['smartctl'], 0, json.dumps(
                     {'smartctl': metadata, 'smart_status': {'passed': True}}))
@@ -184,22 +184,28 @@ class StrictEvidenceTests(unittest.TestCase):
 class AuditOutputTests(unittest.TestCase):
     def test_native_output_cannot_inject_escape_or_overwrite_controls(self):
         output = io.StringIO()
-        terminal_ui.UI('never', output, output='native').raw('Model Ω\n\tSN\x1b[2J\r\x00\u202eEND')
+        terminal_ui.UI('never', output, output='verbose').raw('Model Ω\n\tSN\x1b[2J\r\x00\u202eEND')
         self.assertEqual(output.getvalue(), 'Model Ω\n\tSN\\x1b[2J\\x0d\\x00\\u202eEND')
 
     def test_split_utf8_decoded_incrementally(self):
         output = io.StringIO()
-        runner = fixture_runner(terminal_ui.UI('never', output, output='native'), heartbeat=0)
-        runner.audit_output = 'native'
+        runner = fixture_runner(terminal_ui.UI('never', output, output='verbose'), heartbeat=0)
+        runner.ui.output = 'verbose'
+        captured = []
+        runner.ui.events.add_sink(captured.append)
         code = "import os,time; os.write(1,b'\\xce'); time.sleep(.08); os.write(1,b'\\xa9\\n')"
         result = runner.run([sys.executable, '-c', code], announce=False)
         self.assertEqual(result.stdout, 'Ω\n')
-        self.assertEqual(output.getvalue(), 'Ω\n')
+        self.assertIn('command.output', output.getvalue())
+        import base64
+        rows = [event.as_dict() for event in captured]
+        self.assertEqual(b''.join(base64.b64decode(row['payload']['data']) for row in rows
+                                  if row['kind'] == 'command.output' and row['payload']['stream'] == 'stdout'), 'Ω\n'.encode('utf-8'))
 
     def test_invalid_utf8_is_visible_and_invalid_as_json(self):
         output = io.StringIO()
-        runner = fixture_runner(terminal_ui.UI('never', output, output='native'), heartbeat=0)
-        runner.audit_output = 'native'
+        runner = fixture_runner(terminal_ui.UI('never', output, output='verbose'), heartbeat=0)
+        runner.ui.output = 'verbose'
         result = runner.run([sys.executable, '-c', "import os; os.write(1,b'{\"serial\":\"\\xff\"}')"], announce=False)
         self.assertIn('\\xff', output.getvalue())
         with self.assertRaises(runtime_errors.CheckError):
@@ -209,7 +215,7 @@ class AuditOutputTests(unittest.TestCase):
         class ClosedStream(io.StringIO):
             def write(self, text):
                 raise BrokenPipeError('synthetic terminal closed')
-        ui = terminal_ui.UI('never', ClosedStream(), output='native')
+        ui = terminal_ui.UI('never', ClosedStream(), output='verbose')
         fallback = io.StringIO()
         with mock.patch('sys.stderr', fallback):
             with self.assertRaises(runtime_errors.CheckError):
@@ -245,11 +251,13 @@ class ChildSupervisionTests(unittest.TestCase):
                     pipe.close()
 
     def test_output_exception_reaps_child_and_blocks_future_commands(self):
-        class BrokenUI(terminal_ui.UI):
-            def raw(self, text):
-                raise BrokenPipeError('synthetic closed terminal')
-        runner = fixture_runner(BrokenUI('never', io.StringIO(), output='native'), heartbeat=0)
-        runner.audit_output = 'native'
+        class BrokenStream(io.StringIO):
+            def write(self, text):
+                if 'command.output' in text:
+                    raise BrokenPipeError('synthetic closed terminal')
+                return super().write(text)
+        runner = fixture_runner(terminal_ui.UI('never', BrokenStream(), output='verbose'), heartbeat=0)
+        runner.ui.output = 'verbose'
         children, record = self.record_children()
         old_int, old_term = signal.getsignal(signal.SIGINT), signal.getsignal(signal.SIGTERM)
         try:

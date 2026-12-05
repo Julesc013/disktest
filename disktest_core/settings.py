@@ -118,8 +118,6 @@ def setting_value(name, value):
     if isinstance(value, bool):
         raise runtime_errors.CheckError("A Boolean is not a numeric/choice setting")
     if spec.kind == "choice":
-        if name in ("audit_output", "log_level") and isinstance(value, str):
-            value = {"readable": "concise", "native": "verbose"}.get(value, value)
         if value not in spec.choices:
             raise runtime_errors.CheckError("Choose " + ", ".join(spec.choices))
         return value
@@ -343,7 +341,7 @@ def validate_config(config, device=None):
             validate_setting_canonical(spec.name, getattr(config, spec.name))
         except argparse.ArgumentTypeError as exc:
             raise runtime_errors.CheckError(spec.name + ": " + str(exc)) from exc
-    if (config.no_log or config.log_level == 'none') and config.log_path is not None:
+    if config.log_level == 'none' and config.log_path is not None:
         raise runtime_errors.CheckError("An explicit log path conflicts with log level none")
     if config.report_path is not None and (not isinstance(config.report_path, str) or not config.report_path.strip()
             or len(config.report_path) > 8192 or any(not char.isprintable() for char in config.report_path)

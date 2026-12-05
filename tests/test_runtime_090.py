@@ -290,8 +290,8 @@ class TerminalEvidence090Tests(unittest.TestCase):
                     raise BrokenPipeError('synthetic terminal closed')
                 return super().write(text)
         runner = fixture_runner()
-        runner.ui = terminal_ui.UI('never', Output(), output='native')
-        runner.audit_output = 'native'
+        runner.ui = terminal_ui.UI('never', Output(), output='verbose')
+        runner.ui.output = 'verbose'
         finished = []
         original = runner.command_finished
         def terminal(result, provenance):

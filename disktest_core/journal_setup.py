@@ -5,6 +5,7 @@ import re
 import stat
 from pathlib import Path
 
+from . import journal as journal_store
 from . import events as events_module
 from . import log_backing
 from . import process_supervision
@@ -44,8 +45,8 @@ def enable_recording(config, device, ui, runner):
     if old_log is not None and old_log.path:
         ui.text('Previous segment saved: ' + old_log.path + '. Its earlier writes and coverage remain unchanged.')
     config.log_level, config.log_origin, config.log_explicit = selected, 'explicit settled-boundary choice', True
-    config.log_path, config.log_setup_done, config.no_log = destination, False, selected == 'none'
-    ui.log = process_supervision.EvidenceLog(level=selected)
+    config.log_path, config.log_setup_done = destination, False
+    ui.log = journal_store.EvidenceLog(level=selected)
     ui.event('journal.capture_boundary', {'meaning': 'Recording begins here; earlier discarded or filtered output is unavailable'})
     interactive = config.interactive
     config.interactive = False  # The exact level/path were just reviewed once.
@@ -194,7 +195,6 @@ def configure_logging(config, device, ui, runner, diagnostic=False):
             help_text='none creates no activity file or automatic recovery companion. Logging starts before inventory; its backing is protected from target work. Display level remains independent.')
         config.log_origin = 'interactive choice'
         config.log_explicit = True
-    config.no_log = config.log_level == 'none'  # Read-only compatibility spelling; level owns behavior.
     log.level = config.log_level
     if config.log_level == 'none':
         log.discard()
@@ -256,7 +256,7 @@ def configure_logging(config, device, ui, runner, diagnostic=False):
             action = ui.question('Logging setup', 'change', ('change', 'none', 'cancel'),
                                  hint='Change chooses another exact path. None is an explicit opt-out. Cancel closes setup.')
             if action == 'none':
-                config.log_level, config.log_origin, config.no_log = 'none', 'explicit setup opt-out', True
+                config.log_level, config.log_origin = 'none', 'explicit setup opt-out'
                 log.level = 'none'
                 log.discard()
                 config.log_path, config.log_setup_done = None, True

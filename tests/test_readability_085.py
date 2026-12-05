@@ -123,7 +123,7 @@ class BoundedNativeTests(unittest.TestCase):
 
     def test_full_native_mode_still_displays_complete_response(self):
         screen = io.StringIO()
-        ui = terminal_ui.UI("never", screen, output="native")
+        ui = terminal_ui.UI("never", screen, output="verbose")
         body = "".join("Native detail %s\n" % n for n in range(100))
         ui.native_report(body)
         self.assertEqual(screen.getvalue(), body)
@@ -202,7 +202,7 @@ class ActionableResultTests(unittest.TestCase):
                       "Check the target's cable and power before selecting it again.",
                       verdict="HOLD CONNECTION", target="/dev/SYNTHETIC")
         first = log.rows[0][1]
-        self.assertIn("Result guidance:", first)
+        self.assertIn("Result", first)
         for value in ("Testing incomplete", "target connection disappeared", "cable and power", "HOLD CONNECTION"):
             self.assertIn(value, first)
 

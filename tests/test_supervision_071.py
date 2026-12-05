@@ -20,6 +20,7 @@ import threading
 import runtime_fixture
 from disktest_core import constants
 from disktest_core import control_state
+from disktest_core import journal as journal_store
 from disktest_core import process_supervision
 from disktest_core import runtime_errors
 from disktest_core import terminal_ui
@@ -332,7 +333,7 @@ class SecureLogOpen071(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix='disktest-logopen071-')
         self.root = Path(self.temp.name)
-        self.log = process_supervision.EvidenceLog()
+        self.log = journal_store.EvidenceLog()
         self.log.io_timeout = 0.2
         self.log.io_heartbeat = 0.03
         self.notices = []

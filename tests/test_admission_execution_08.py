@@ -28,7 +28,7 @@ def setup(scenario, **settings):
     probe = simulation.SimProbe(runner, ui)
     device = probe.discover(runner.device.path, verbose=False)
     config = models.Config(simulate=scenario, device=device.path, job_check="yes", audited=True,
-                       no_log=True, expect_serial=device.serial, **settings)
+                       log_level="none", expect_serial=device.serial, **settings)
     plan_model.snapshot_tool_availability(config, device, runner)
     return device, config, runner, probe, ui
 

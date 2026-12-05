@@ -13,6 +13,7 @@ from journal_fixtures import events, messages, stream_bytes
 import sys
 from disktest_core import constants
 from disktest_core import control_state
+from disktest_core import journal as journal_store
 from disktest_core import process_supervision
 from disktest_core import runtime_errors
 
@@ -22,7 +23,7 @@ def allowed_directory(fd, status):
     return stat.S_ISDIR(status.st_mode)
 
 
-class FaultLog(process_supervision.EvidenceLog):
+class FaultLog(journal_store.EvidenceLog):
     def __init__(self, trigger, failure='disk-full', **kwargs):
         super().__init__(**kwargs)
         self.trigger = str(trigger)
@@ -68,7 +69,7 @@ class IsolatedLog07(unittest.TestCase):
 
     def opened(self, fault=None):
         trigger = self.root / ('trigger-%s' % len(self.logs))
-        log = FaultLog(trigger, fault) if fault else process_supervision.EvidenceLog()
+        log = FaultLog(trigger, fault) if fault else journal_store.EvidenceLog()
         self.logs.append(log)
         log.open(self.root / ('audit-%s.txt' % len(self.logs)), allowed_directory)
         self.assertIsNotNone(log._worker_pid)
@@ -177,7 +178,7 @@ class IsolatedLog07(unittest.TestCase):
             if stat.S_ISDIR(os.fstat(fd).st_mode):
                 raise OSError(errno.EIO, 'injected directory failure')
             return actual_sync(fd)
-        log = process_supervision.EvidenceLog()
+        log = journal_store.EvidenceLog()
         self.logs.append(log)
         with mock.patch.object(os, 'fsync', controlled_sync):
             with self.assertRaisesRegex(runtime_errors.CheckError, 'directory entry'):

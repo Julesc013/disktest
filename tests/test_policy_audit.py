@@ -336,7 +336,7 @@ class WholeProgramSignalAudit(unittest.TestCase):
 
     def test_sigterm_is_not_swallowed_by_smart_json_recovery_handler(self):
         runner = mock.Mock(spec=['ui', 'available', 'run', 'audit_output'])
-        runner.ui = terminal_ui.UI('never', io.StringIO()); runner.audit_output = 'compact'
+        runner.ui = terminal_ui.UI('never', io.StringIO()); runner.ui.output = 'concise'
         runner.available.return_value = True
         runner.run.return_value = models.CommandResult(['smartctl'], 0, '{}')
         def invoke_probe(argv):

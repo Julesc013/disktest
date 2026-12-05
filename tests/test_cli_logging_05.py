@@ -9,12 +9,14 @@ from pathlib import Path
 from unittest import mock
 
 from journal_fixtures import events, messages, stream_bytes
+from disktest_core import cli_schema
 from disktest_core import engine
 from disktest_core import execution_flow
 from disktest_core import journal_setup
 from disktest_core import log_backing
 from disktest_core import models
 from disktest_core import operator_review
+from disktest_core import journal as journal_store
 from disktest_core import process_supervision
 from disktest_core import runtime_errors
 from disktest_core import simulation
@@ -57,7 +59,7 @@ class LoggingCLITests(unittest.TestCase):
         return code, output.getvalue(), errors.getvalue(), prompts, runners
 
     def test_defaults_are_thorough_normal_display_and_independent_debug_log(self):
-        parsed = engine.argument_parser().parse_args([])
+        parsed = cli_schema.argument_parser().parse_args([])
         self.assertEqual((parsed.self_test, parsed.recovery, parsed.audit_output,
                           parsed.progress, parsed.log_level, parsed.log_path),
                          ("short", "auto", "normal", "auto", "debug", None))
@@ -157,7 +159,7 @@ class LoggingCLITests(unittest.TestCase):
         path = self.base / "readable.log.txt"
         code, screen, errors, prompts, runners = self.invoke(
             ["--simulate", "sata-ssd", "--job-checked", "--allow-destructive", "--yes", "--output", "debug",
-             "--log", str(path), "--log-level", "readable"])
+             "--log", str(path), "--log-level", "concise"])
         self.assertEqual(code, 0, screen + errors)
         evidence = path.read_text()
         self.assertIn(b'"jobs":', stream_bytes(screen))
@@ -223,14 +225,14 @@ class LoggingCLITests(unittest.TestCase):
 
     def test_preflight_checkpoint_failure_stops_before_any_mutation(self):
         path = self.base / "checkpoint.log.txt"
-        original = process_supervision.EvidenceLog.checkpoint
+        original = journal_store.EvidenceLog.checkpoint
         calls = []
         def checkpoint(log):
             calls.append(True)
             if len(calls) >= 2:
                 raise OSError("synthetic fsync failure")
             return original(log)
-        with mock.patch.object(process_supervision.EvidenceLog, "checkpoint", checkpoint):
+        with mock.patch.object(journal_store.EvidenceLog, "checkpoint", checkpoint):
             code, screen, errors, prompts, runners = self.invoke(
                 ["--simulate", "sata-ssd", "--yes", "--job-checked", "--allow-destructive", "--log", str(path)])
         self.assertEqual(code, 2, screen + errors)
@@ -240,11 +242,11 @@ class LoggingCLITests(unittest.TestCase):
 
     def test_close_failure_overrides_success_exit_and_saved_claim(self):
         path = self.base / "close.log.txt"
-        original = process_supervision.EvidenceLog.close
+        original = journal_store.EvidenceLog.close
         def close(log):
             original(log)
             raise OSError("synthetic close-time sync failure")
-        with mock.patch.object(process_supervision.EvidenceLog, "close", close):
+        with mock.patch.object(journal_store.EvidenceLog, "close", close):
             code, screen, errors, prompts, runners = self.invoke(
                 ["--simulate", "sata-ssd", "--yes", "--job-checked", "--allow-destructive", "--log", str(path)])
         self.assertEqual(code, 2, screen + errors)
@@ -303,7 +305,7 @@ class LoggingCLITests(unittest.TestCase):
 
     def test_output_only_settings_do_not_reset_work_order_or_enable_log(self):
         config = models.Config(job_check="yes", allow_destructive=True)
-        log = process_supervision.EvidenceLog()
+        log = journal_store.EvidenceLog()
         log.discard()
         ui = terminal_ui.UI("never", io.StringIO(), log=log)
         with mock.patch("builtins.input", side_effect=["3", "1", "verbose", "3", "plain", "0", "0"]):

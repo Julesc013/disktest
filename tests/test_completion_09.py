@@ -120,14 +120,14 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(assessment.required_missing, ("read",))
         self.assertEqual(self.outcome.completed, [])
         self.assertEqual(self.outcome.completion_records, [])
-        self.assertFalse(reporting.completed_host_coverage(self.outcome, 8192))
+        self.assertFalse(self.ledger.completed_host_pass())
 
     def test_valid_read_has_one_stage_predicate_and_immutable_public_projection(self):
         result = self.source()
         self.record(result)
         self.ledger.record_stage("read", "full-host-read", [result], {})
         self.assertEqual(self.ledger.assess({"read"}, "read").disposition, "pass")
-        self.assertTrue(reporting.completed_host_coverage(self.outcome, 8192))
+        self.assertTrue(self.ledger.completed_host_pass())
         self.outcome.completion_records[0]["range_bytes"] = 1
         self.outcome.completed.clear()
         self.outcome.read_bytes = 0

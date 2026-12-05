@@ -24,6 +24,7 @@ from unittest import mock
 
 import shutil
 import subprocess
+from disktest_core import scenario_catalog
 from disktest_core import command_builders
 from disktest_core import command_runner
 from disktest_core import disk_health
@@ -85,9 +86,9 @@ class CaptureRunner(command_runner.Runner):
         for stream, body in (("stdout", result.stdout), ("stderr", result.stderr)):
             if body:
                 self.ui.log_native(body, machine=machine, stream=stream)
-                if self.display_native(argv, display):
+                if self.ui.detailed:
                     self.ui.raw(body, log=False)
-        self.report_suppressed_error(result, self.display_native(argv, display))
+        self.report_suppressed_error(result, self.ui.detailed)
         return result
 
 
@@ -239,7 +240,7 @@ def capture(index):
         with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output), \
                 mock.patch.object(simulation, "SimRunner", side_effect=factory), \
                 mock.patch.object(simulation, "SimProbe", side_effect=lambda runner, ui: linux_discovery.Probe(runner, ui)), \
-                mock.patch.dict(simulation.SCENARIOS, {scenario: "Injected Linux/command fixture for this case; all evidence is fabricated."}), \
+                mock.patch.dict(scenario_catalog.SCENARIOS, {scenario: "Injected Linux/command fixture for this case; all evidence is fabricated."}), \
                 mock.patch.object(shutil, "get_terminal_size", return_value=os.terminal_size((120, 30))), \
                 mock.patch.object(execution_flow, "execute", side_effect=AssertionError("No example may execute a qualification stage")), \
                 mock.patch.object(subprocess, "Popen", side_effect=AssertionError("No subprocess may execute in this fixture")), \

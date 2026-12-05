@@ -74,7 +74,7 @@ class ParsingTests(unittest.TestCase):
     def test_killed_smart_query_cannot_supply_healthy_json_evidence(self):
         runner = mock.Mock(spec=["ui", "available", "run", "audit_output"])
         runner.ui = terminal_ui.UI("never", io.StringIO())
-        runner.audit_output = "compact"
+        runner.ui.output = "concise"
         runner.available.return_value = True
         runner.run.return_value = models.CommandResult(["smartctl"], -signal.SIGKILL,
                                                    stdout='{"smart_status":{"passed":true}}')
@@ -171,8 +171,8 @@ class QuestionTests(unittest.TestCase):
 class RunnerTests(unittest.TestCase):
     def setUp(self):
         self.output = io.StringIO()
-        self.runner = fixture_runner(terminal_ui.UI("never", self.output, output="native"), heartbeat=0.05)
-        self.runner.audit_output = "native"
+        self.runner = fixture_runner(terminal_ui.UI("never", self.output, output="verbose"), heartbeat=0.05)
+        self.runner.ui.output = "verbose"
 
     def test_stdout_stderr_and_exact_literal_arguments(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -192,6 +192,7 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(result.returncode, 7)
 
     def test_display_can_be_suppressed_without_losing_parse_evidence(self):
+        self.runner.ui.output = "normal"
         result = self.runner.run([sys.executable, "-c", "print('machine-token-123')"], display=False)
         self.assertIn("machine-token-123", result.stdout)
         # Exact argv is still announced; the output itself is not printed twice.

@@ -9,7 +9,10 @@ import signal
 import sys
 from pathlib import Path
 
+from . import journal as journal_store
 from . import admission
+from . import cli_schema
+from . import scenario_catalog
 from . import command_runner
 from . import control_state
 from . import disk_health
@@ -66,7 +69,7 @@ def finish_qualification_delivery(config, runner, ui):
                 continue
             ui.field("Target", "%s | %s" % (execution.device.path, execution.device.serial or execution.device.wwn), role="strong")
             ui.text("Save retained assessment and observations. Earlier unrecorded native detail cannot be recreated; the report will disclose it.")
-            suggested = process_supervision.suggested_log_name(config.brand or disk_health.suggested_brand(execution.device), execution.device.model, execution.device.serial).replace(".log.txt", ".qualification.json")
+            suggested = journal_store.suggested_log_name(config.brand or disk_health.suggested_brand(execution.device), execution.device.model, execution.device.serial).replace(".log.txt", ".qualification.json")
             destination = ui.question("Report destination", suggested, hint="A new private file outside this drive is required. Back returns to the completed result.")
             previous = getattr(config, "_report_preflight", None)
             config._report_preflight = None  # This explicit late destination receives a fresh guard.
@@ -82,84 +85,6 @@ def finish_qualification_delivery(config, runner, ui):
             return
 
 
-def argument_parser():
-    parser = argparse.ArgumentParser(usage="%(prog)s [wizard|inspect|plan|run|doctor|catalog] [options] [device]", description="One automatic Linux disk-testing procedure with integrated workshop rules. Python 3.8+; optional independent evidence logging.", allow_abbrev=False,
-                                     epilog="No arguments starts the audited wizard. Logging is opt-in; saved recovery restores settings for a fresh run, never prior test completion. --simulate uses no hardware commands.")
-    parser.add_argument("device_ref", nargs="?", help="Exact /dev reference or kernel name, e.g. sda or nvme0n1; never guessed")
-    parser.add_argument("--device", default="", help="Same as positional device; do not provide both")
-    parser.add_argument("--brand", default="", help="Audited physical-label/OEM brand; can strengthen restrictions, never remove measured restrictions")
-    parser.add_argument("--job-checked", dest="job_check", action="store_const", const="yes", default="unknown",
-                        help="Confirm reviewed QO/instructions, part/carrier match, permitted local intended-system testing, and that the displayed coverage meets the order; this does not authorize erasing data")
-    parser.add_argument("--intended-system", dest="platform", default="generic-linux", help="Optional known required-system restriction (see --list-systems). The default only proposes a local procedure; --job-checked or interactive confirmation must establish that it is appropriate")
-    parser.add_argument("--order-ref", default="", help="Operator-audited Quality Order reference")
-    parser.add_argument("--part-number", default="", help="Physical/carrier part number checked against QO and any compatibility matrix")
-    parser.add_argument("--target-system", default="", help="Optional recorded destination-system name. Required system acceptance is separate from permitted local tests. Never a remote connection target")
-    for setting in ("order-reviewed", "part-match", "system-match", "full-write-required"):
-        parser.add_argument("--" + setting, choices=("unknown", "yes", "no"), default="unknown", help="Operator attestation; not automatically measured or inferred")
-    parser.add_argument("--policy-file", default="", help="Explicit trusted UTF-8 JSON restrictions/manual routes; no executable actions or safety bypass")
-    parser.add_argument("--preferences-file", default="", help="Opt-in versioned display/performance/recovery/temperature defaults; CLI overrides them; never saves device approval or skipped tests")
-    parser.add_argument("--recover", dest="recover_path", default="", metavar="PATH", help="Review a matching saved .recovery.json record and reuse settings in a newly approved run; no old write/coverage credit")
-    parser.add_argument("--list-systems", action="store_true", help="Show known required test systems without touching a device; not a procedure selector")
-    parser.add_argument("--check-policy", action="store_true", help="Validate the selected policy file and print its digest; no device access")
-    for name in ("serial", "id", "model", "vendor", "firmware", "protocol", "transport", "media"):
-        parser.add_argument("--expect-" + name, default="", help="Required exact observed %s; mismatch holds" % name)
-    parser.add_argument("--expect-rpm", type=int, default=None, help="Exact measured RPM; 0 for an SSD")
-    parser.add_argument("--expect-logical", type=int, default=None, help="Exact logical sector bytes")
-    parser.add_argument("--expect-physical", type=int, default=None, help="Exact physical sector bytes")
-    parser.add_argument("--expect-size", type=text_formatting.parse_size, default=None, help="Exact exposed capacity in bytes")
-    parser.add_argument("--allow-destructive", action="store_true", help="Authorize the displayed procedure's metadata/payload changes after identity and work-order gates")
-    parser.add_argument("--yes", action="store_true", help="Accept the printed plan; never bypasses eligibility/identity gates")
-    parser.add_argument("--accept-optional-smart-gap", action="store_true", help="Compatibility acknowledgement of a reviewed telemetry limitation; never ignores identity/health/checksum errors or supplies missing evidence")
-    parser.add_argument("--plan-only", action="store_true", help="Print plan and stop; discovery is read-only")
-    parser.add_argument("--interactive", action="store_true", help="Review the drive, automatically derived procedure and work-order checks before starting")
-    parser.add_argument("--advanced", action="store_true", help="Open optional settings during the wizard")
-    settings_module.add_setting_argument(parser, "self_test", help_text="Default short with a supported long fallback if no full host pass completes. Explicit long/both always includes the extended test")
-    settings_module.add_setting_argument(parser, "sample_bytes", help_text="Maximum front/tail sample size, default 1GiB")
-    settings_module.add_setting_argument(parser, "scratch_bytes", help_text="Maximum temporary partition size, default 1GiB")
-    parser.add_argument("--discard", action="store_true", help="Optional final discard after an eligible SSD test, subject to device capability and site policy")
-    parser.add_argument("--remove", choices=("none", "scsi"), default="none", help="Optional OS detach of mapped local SCSI target only")
-    parser.add_argument("--hotplug-confirmed", action="store_true", help="Operator independently verified this exact slot supports live physical removal")
-    parser.add_argument("--slot", default="", help="Physical slot/bay recorded for optional removal")
-    settings_module.add_setting_argument(parser, "timeout", help_text="Per-workload soft deadline seconds, 0=automatic bound; child exit is still awaited")
-    settings_module.add_setting_argument(parser, "selftest_timeout", metavar="auto|SECONDS",
-                        help_text="Default auto: device estimate +50%% +30 min, minimum 4 h / maximum 7 days; no estimate uses 4 h. Explicit seconds are never extended. Expiry is incomplete, not media failure")
-    for name in ("poll_seconds", "heartbeat", "watch_seconds", "stall_seconds", "cooldown_seconds"):
-        settings_module.add_setting_argument(parser, name)
-    settings_module.add_setting_argument(parser, "max_temperature", metavar="off|auto|C",
-                        help_text="Default off: record temperatures without temperature-triggered pause/stop. auto enables 55C HDD / 70C SSD workshop limits or a lower reported trip threshold; a positive Celsius value sets your limit. Enabled safeguards use mapped hwmon during I/O, otherwise boundary checks")
-    parser.add_argument("--step", action="store_true", help="Pause after each completed stage; Enter continues the approved plan, Ctrl+C opens quit controls; off by default")
-    settings_module.add_setting_argument(parser, "recovery", help_text="Default auto: one bounded read-only investigation after a failure; never repair, reset or write retry")
-    settings_module.add_setting_argument(parser, "retries", help_text="Additional transient read-only diagnostic attempts, 0..5; never blind write retries")
-    parser.add_argument("--full-read-required", action="store_true", help="Require an additional full read on HDD; full compare satisfies this if selected")
-    parser.add_argument("--full-compare", action="store_true", help="Add full zero readback/comparison to the ordinary HDD write; off by default")
-    settings_module.add_setting_argument(parser, "read_engine", help_text="SSD fio read engine; auto prefers available libaio, otherwise psync; io_uring explicit")
-    settings_module.add_setting_argument(parser, "read_depth", help_text="Async SSD queue depth 1..64; 0 adapts conservatively; synchronous engines use 1")
-    parser.add_argument("--set-step", action="append", type=settings_module.parse_step_selection, default=[], metavar="STEP=on|off|auto", help="Edit a procedure step; omitted required evidence prevents PASS")
-    parser.add_argument("--step-param", action="append", type=settings_module.parse_step_parameter, default=[], metavar="STEP.PARAMETER=VALUE", help="Set an operation-local typed parameter; use edit for supported names")
-    parser.add_argument("--list-steps", action="store_true", help="Print operation IDs, effects and editable parameters without a device")
-    doctor_group = parser.add_mutually_exclusive_group()
-    doctor_group.add_argument("--doctor", action="store_true", help="Read-only host/tool report; does not access any target or install software")
-    doctor_group.add_argument("--doctor-json", action="store_true", help="Machine-readable host/tool report on stdout; no target access or installation")
-    settings_module.add_setting_argument(parser, "color")
-    settings_module.add_setting_argument(parser, "audit_output", flag="--output",
-                        help_text="normal (default): bounded results up to 100 columns; concise: short summary; verbose: complete human activity; debug: strict JSONL events")
-    settings_module.add_setting_argument(parser, "progress")
-    settings_module.add_setting_argument(parser, "input_mode")
-    log_group = parser.add_mutually_exclusive_group()
-    log_group.add_argument("--log", dest="log_path", nargs="?", const="", default=None, metavar="PATH", help="Choose a new private activity-log destination; defaults are protected account state storage (direct root: /var/log/disktest). No overwrite or append")
-    log_group.add_argument("--no-log", action="store_true", help="Alias for --log-level none: no activity file or automatic recovery companion")
-    settings_module.add_setting_argument(parser, "log_level", help_text="none/concise/normal/verbose/debug; operational default debug in 0.9. Concise/normal are summaries; verbose/debug complete. Device-free helpers/simulations default none")
-    parser.add_argument("--control-terminal", action="store_true", help="Explicit human /dev/tty control channel for interactive --output debug; stdin must be that controlling terminal")
-    parser.add_argument("--report", dest="report_path", default=None, metavar="PATH",
-                        help="Opt-in final qualification JSON file after an executed procedure; new private path outside the target, never overwritten. Delivery status is separate from the drive result")
-    parser.add_argument("--audit-output", dest="legacy_output", choices=("full", "compact"), default=None,
-                        help="Compatibility alias: compact=concise, full=debug")
-    parser.add_argument("--simulate", choices=tuple(simulation.SCENARIOS), default="", help="Use a synthetic in-memory backend; no real command or device access")
-    parser.add_argument("--list-scenarios", action="store_true")
-    parser.add_argument("--exception", dest="exception_requests", action="append", type=operator_review.parse_exception_request, default=[], metavar="JSON",
-                        help="Explicit scoped exception object: code, reference, reason, acknowledge:true, confirmation:'SERIAL REFERENCE'. Never overrides hard safety or format/security restrictions.")
-    parser.add_argument("--version", action="version", version="disktest " + version_module.VERSION)
-    return parser
 
 
 def offer_session_recovery(config, device, runner, ui, explicit_path=""):
@@ -233,7 +158,7 @@ def offer_session_recovery(config, device, runner, ui, explicit_path=""):
     admission.expect_identity(device, config)
     candidate.audited = config.audited
     candidate.interactive = True
-    runner.heartbeat, runner.audit_output = candidate.heartbeat, candidate.audit_output
+    runner.heartbeat = candidate.heartbeat
     ui.output, ui.color_mode, ui.progress_mode = candidate.audit_output, candidate.color, candidate.progress
     ui.input_mode = candidate.input_mode
     if log is not None:
@@ -246,7 +171,6 @@ def new_target_runtime(config, ui):
     """A distinct target session has fresh worker, probe and observation state."""
     runner = simulation.SimRunner(config.simulate, ui, config.heartbeat) if config.simulate else command_runner.Runner(ui, config.heartbeat)
     runner.interactive = bool(sys.stdin.isatty())
-    runner.audit_output = config.audit_output
     probe = simulation.SimProbe(runner, ui) if config.simulate else linux_discovery.Probe(runner, ui)
     probe.exclusive_discovery = not config.simulate
     ui.target_session_id = os.urandom(16).hex()
@@ -290,7 +214,7 @@ def change_target_session(config, ui, runner, probe, execution_started=False):
 
 def _run_main(argv=None, ui=None):
     arguments = list(sys.argv[1:] if argv is None else argv)
-    parser = argument_parser()
+    parser = cli_schema.argument_parser()
     removed = {
         "--profile": "There is one procedure. Its steps are derived from the drive; omit --profile.",
         "--context": "Company rules apply on every run. Omit --context; there is no technical/company choice.",
@@ -314,13 +238,12 @@ def _run_main(argv=None, ui=None):
     if args.doctor or args.doctor_json or args.list_steps or args.list_scenarios:
         helper_ui = ui or terminal_ui.UI()
         helper_ui.output = args.audit_output
-        helper_config = models.Config(log_path=args.log_path, log_level=args.log_level, no_log=args.no_log,
+        helper_config = models.Config(log_path=args.log_path, log_level=args.log_level,
                                audit_output=args.audit_output, log_explicit=True)
         helper_config.log_level, helper_config.log_origin = events_module.resolve_log_level(version_module.VERSION, 'doctor' if args.doctor or args.doctor_json else 'catalog',
             explicit_level=explicit_log_level, explicit_path=args.log_path, no_log=args.no_log)
-        helper_config.no_log = helper_config.log_level == 'none'
         if helper_ui.log is None:
-            helper_ui.log = process_supervision.EvidenceLog(level=helper_config.log_level)
+            helper_ui.log = journal_store.EvidenceLog(level=helper_config.log_level)
         if helper_config.log_level == 'none':
             helper_ui.log.level = 'none'
             helper_ui.log.discard()
@@ -336,7 +259,7 @@ def _run_main(argv=None, ui=None):
                 helper_ui.text("%-12s %-11s %s | parameters: %s" % (spec.key, spec.effect, spec.title, ", ".join(spec.parameters) or "none"))
             return 0
         helper_ui.text('Synthetic fixtures only; none execute real commands or access real devices.')
-        for name, meaning in simulation.SCENARIOS.items():
+        for name, meaning in scenario_catalog.SCENARIOS.items():
             helper_ui.text('%-24s %s' % (name, meaning))
         return 0
     if args.device_ref and args.device:
@@ -359,11 +282,7 @@ def _run_main(argv=None, ui=None):
         values["discard"] = True
     list_systems = values.pop("list_systems")
     check_policy = values.pop("check_policy")
-    legacy = values.pop("legacy_output")
-    if legacy is not None:
-        if any(x == "--output" or x.startswith("--output=") for x in arguments):
-            parser.error("Use --output or the legacy --audit-output alias, not both")
-        values["audit_output"] = "debug" if legacy == "full" else "concise"
+    no_log = values.pop("no_log")
     config = models.Config(**values)
     preferences = settings_module.PreferenceSelections()
     if config.preferences_file:
@@ -372,7 +291,7 @@ def _run_main(argv=None, ui=None):
             supplied = {argument.split("=", 1)[0] for argument in arguments if argument.startswith("--")}
             explicit = {action.dest for action in parser._actions if supplied.intersection(action.option_strings)}
             for name, value in preferences.items():
-                if name not in explicit and not (name == "audit_output" and legacy is not None):
+                if name not in explicit:
                     setattr(config, name, value)
         except (runtime_errors.CheckError, OSError, ValueError, argparse.ArgumentTypeError) as exc:
             (ui or terminal_ui.UI()).result("Not started — saved preferences need attention", str(exc),
@@ -387,10 +306,9 @@ def _run_main(argv=None, ui=None):
         command_scope = 'catalog' if list_systems else 'validate'
     config.log_level, config.log_origin = events_module.resolve_log_level(version_module.VERSION, command_scope,
         explicit_level=explicit_log_level, explicit_path=config.log_path,
-        saved_level=preferences.get('log_level'), no_log=config.no_log)
+        saved_level=preferences.get('log_level'), no_log=no_log)
     config.log_explicit = ('--log-level' in supplied or '--no-log' in supplied or
                           '--log' in supplied or 'log_level' in preferences and not preferences.log_choice_required)
-    config.no_log = config.log_level == 'none'
     if preferences.log_choice_required and not config.log_explicit and command_scope not in ('catalog', 'validate', 'doctor', 'simulation'):
         if not config.interactive:
             raise runtime_errors.CheckError(preferences.migration_notice)
@@ -464,7 +382,7 @@ def _run_main(argv=None, ui=None):
         return 2
     runner, probe = new_target_runtime(config, ui)
     if config.simulate:
-        ui.text("SYNTHETIC: " + simulation.SCENARIOS[config.simulate])
+        ui.text("SYNTHETIC: " + scenario_catalog.SCENARIOS[config.simulate])
         config.device = config.device or runner.device.path
     execution_started = False
     try:
@@ -638,7 +556,7 @@ def _run_main(argv=None, ui=None):
                             break
                         if action in ("options", "settings", "edit"):
                             config = operator_review.settings_menu(config, device, ui, runner) if action != "edit" else operator_review.edit_steps(config, device, ui)
-                            runner.heartbeat, runner.audit_output = config.heartbeat, config.audit_output
+                            runner.heartbeat = config.heartbeat
                             break
                         # One deliberate Yes is both the scoped exception and
                         # approval to start this exact proposed procedure.
@@ -653,7 +571,6 @@ def _run_main(argv=None, ui=None):
                     if action not in ("options", "settings", "edit", "investigate", "exceptions", "limited"):
                         break
                 runner.heartbeat = config.heartbeat
-                runner.audit_output = config.audit_output
                 ui.output = config.audit_output
                 if config.report_path:
                     reporting.prepare_report_destination(config, device, runner)
@@ -709,7 +626,7 @@ def _run_main(argv=None, ui=None):
 
 def _main(argv=None):
     """Finalize the current target's log after explicit session transitions."""
-    log = process_supervision.EvidenceLog()
+    log = journal_store.EvidenceLog()
     ui = terminal_ui.UI(log=log)
     code = 2
     try:

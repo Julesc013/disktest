@@ -24,6 +24,7 @@ from disktest_core import command_output
 from disktest_core import constants
 from disktest_core import execution_flow
 from disktest_core import models
+from disktest_core import journal as journal_store
 from disktest_core import process_supervision
 from disktest_core import runtime_errors
 from disktest_core import simulation
@@ -58,14 +59,14 @@ class RunnerEvidencePipelineTests(unittest.TestCase):
 
     def pipeline(self, display="normal", log_level="debug", stream=None, heartbeat=0, log_class=None):
         path = self.root / ("evidence-%s.log.txt" % len(self.logs))
-        log = (log_class or process_supervision.EvidenceLog)(level=log_level)
+        log = (log_class or journal_store.EvidenceLog)(level=log_level)
         # This guard authorizes only the ordinary disposable fixture directory.
         log.open(path, lambda fd, st: st.st_dev == self.root.stat().st_dev)
         self.logs.append(log)
         screen = stream if stream is not None else io.StringIO()
         ui = terminal_ui.UI("never", screen, output=display, log=log)
         runner = fixture_runner(ui, heartbeat=heartbeat)
-        runner.audit_output = display
+        runner.ui.output = display
         return runner, screen, log, path
 
     def test_normal_display_hides_json_but_default_debug_log_has_exact_body(self):
@@ -134,7 +135,7 @@ class RunnerEvidencePipelineTests(unittest.TestCase):
     def test_full_log_does_not_hide_in_memory_capture_truncation(self):
         body = "BEGIN-RAW-OUTPUT-" + "x" * 500 + "-END-RAW-OUTPUT\n"
         script = self.script("import sys\nsys.stdout.write(%r)\n" % body)
-        runner, _, log, path = self.pipeline(display="readable")
+        runner, _, log, path = self.pipeline(display="concise")
         runner.capture_limit = 32
         result = runner.run([script])
         log.close()
@@ -214,7 +215,7 @@ print('IDENTIFY-FIXTURE-COMPLETE')
         script = self.script("import os,time\nos.write(1,b'FAIL-NATIVE-LOG-WRITE\\n')\ntime.sleep(30)\n")
         # Inject the fault before the audit worker is forked. Patching an
         # unrelated parent-process os.write after fork cannot affect its child.
-        class NativeFailureLog(process_supervision.EvidenceLog):
+        class NativeFailureLog(journal_store.EvidenceLog):
             def _write_bytes_direct(self, data):
                 if b'"kind":"command.output"' in bytes(data):
                     raise OSError(errno.ENOSPC, "synthetic evidence volume full")
@@ -236,7 +237,8 @@ print('IDENTIFY-FIXTURE-COMPLETE')
                     runner.run([script])
                 self.assertTrue(log.failed)
                 self.assertTrue(runner.ui.log_failed)
-                self.assertTrue(runner.ui.output_failed)
+                self.assertTrue(runner.ui.audit_failed)
+                self.assertFalse(runner.ui.output_failed)
                 self.assertEqual(len(children), 1)
                 self.assertIsNotNone(children[0].poll())
                 self.assertIsNone(runner.active)

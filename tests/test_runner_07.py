@@ -97,9 +97,9 @@ class PtySession:
         code = "\n".join([
             'import sys,importlib.util,dataclasses,json,contextlib',
             'sys.path.insert(0,%r);sys.path.insert(0,%r);import runtime_fixture as d' % (str(ROOT),str(ROOT / 'tests')),
-            'r=d.Runner(d.UI(%r,output="native"),heartbeat=.2)' % color,
+            'r=d.Runner(d.UI(%r,output="verbose"),heartbeat=.2)' % color,
             'r.process_model=lambda argv: d.command_process_model(argv) if d.Path(argv[0]).name in d.NATIVE_PROCESS_MODELS else "same-session"',
-            'r.audit_output="native";r.interactive=True;r.pause_mode=%r;r.operation_label="Disposable test worker";r.target_label="REGULAR-FILE-FIXTURE"' % mode,
+            'r.ui.output="verbose";r.interactive=True;r.pause_mode=%r;r.operation_label="Disposable test worker";r.target_label="REGULAR-FILE-FIXTURE"' % mode,
             'r.cancel_grace=.25;r.kill_grace=.6',
             'r.resume_check=lambda: print("RESUME_CHECK_OK",flush=True)',
             setup,
@@ -124,7 +124,7 @@ class PtySession:
                 ' print("FINAL_RESULT "+json.dumps(dataclasses.asdict(result)),flush=True)',
                 ' return d.Outcome(verdict="INCOMPLETE")',
                 'from disktest_core import execution_flow; execution_flow.execute=controlled_execute',
-                'raise SystemExit(d.main(["--simulate","sata-hdd","--yes","--job-checked","--allow-destructive","--no-log","--color","never"]))',
+                'raise SystemExit(d.main(["--simulate","sata-hdd","--yes","--job-checked","--allow-destructive","--no-log","--output","verbose","--color","never"]))',
             ])
         pid, fd = pty.fork()
         if pid == 0:
@@ -160,7 +160,7 @@ class PtySession:
             # Terminal mode restoration is a nonprinting CSI sequence; it
             # must not hide the independently printed worker PID marker.
             plain = re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]', '', self.text)
-            match = re.search(r'\r\nWORKER_READY (\d+)', plain)
+            match = re.search(r'\r\n(?:  \| )?WORKER_READY (\d+)', plain)
             if match:
                 break
             self.drain(.05)
@@ -217,7 +217,7 @@ class InterruptPTYTests(unittest.TestCase):
         self.assertGreaterEqual(result['pause_seconds'],.15)
         self.assertIn('WORKER_DONE %s' % pid,result['stdout'])
         self.assertIn('RESUME_CHECK_OK',s.text)
-        self.assertEqual(s.text.count('\r\nWORKER_READY '),1)
+        self.assertEqual(len(re.findall(r'\r\n(?:  \| )?WORKER_READY ', s.text)),1)
 
     def test_skip_waits_for_exit_and_cannot_be_a_success(self):
         s=self.session(duration=15);pid=s.ready();s.interrupt();s.wait('Worker state: paused');s.answer('s')
@@ -325,7 +325,7 @@ class InterruptPTYTests(unittest.TestCase):
     def test_invalid_choice_reprompts_without_restarting(self):
         s=self.session(duration=.8);s.ready();s.interrupt();s.wait('Worker state: paused');s.answer('nonsense')
         s.wait('Choose a displayed action.');s.answer('r');self.assertEqual(s.result()['returncode'],0)
-        self.assertEqual(s.text.count('\r\nWORKER_READY '),1)
+        self.assertEqual(len(re.findall(r'\r\n(?:  \| )?WORKER_READY ', s.text)),1)
 
     def test_sigterm_outside_menu_cancels_no_prompt(self):
         s=self.session(duration=15);s.ready();os.kill(s.pid,signal.SIGTERM)
@@ -363,13 +363,13 @@ class RunnerSafetyTests(unittest.TestCase):
         self.assertFalse(r.skipped);self.assertFalse(r.pause_requested);self.assertEqual(r.pause_seconds,0)
 
     def test_noninteractive_sigint_cancels_without_prompt(self):
-        ui=terminal_ui.UI('never',io.StringIO(),output='native');runner=fixture_runner(ui,heartbeat=0)
+        ui=terminal_ui.UI('never',io.StringIO(),output='verbose');runner=fixture_runner(ui,heartbeat=0)
         code='import os,signal,time; print("ready",flush=True); os.kill(os.getppid(),signal.SIGINT); time.sleep(5)'
         result=runner.run([sys.executable,'-c',code])
         self.assertTrue(result.interrupted);self.assertNotIn('Resume this run',ui.stream.getvalue())
 
     def test_callback_failure_stops_worker_and_latches(self):
-        runner=fixture_runner(terminal_ui.UI('never',io.StringIO(),output='native'),heartbeat=0)
+        runner=fixture_runner(terminal_ui.UI('never',io.StringIO(),output='verbose'),heartbeat=0)
         def fail(): raise runtime_errors.CheckError('synthetic temperature limit')
         runner.tick_interval=.1;runner.tick_check=fail
         with self.assertRaises(runtime_errors.CheckError): runner.run([sys.executable,'-c','import time; time.sleep(10)'])

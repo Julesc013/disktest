@@ -12,6 +12,7 @@ import sys
 from disktest_core import engine
 from disktest_core import execution_flow
 from disktest_core import models
+from disktest_core import journal as journal_store
 from disktest_core import process_supervision
 from disktest_core import result_model
 from disktest_core import saved_settings
@@ -26,7 +27,7 @@ class RecoveryFlow085(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix="disktest-recovery-flow-")
         self.addCleanup(self.temp.cleanup)
         self.directory = Path(self.temp.name)
-        log = process_supervision.EvidenceLog(isolated=False)
+        log = journal_store.EvidenceLog(isolated=False)
         ui = terminal_ui.UI("never", io.StringIO(), log=log)
         runner = simulation.SimRunner("sata-hdd", ui)
         device = simulation.SimProbe(runner, ui).discover(runner.device.path, verbose=False)

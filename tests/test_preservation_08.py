@@ -4,6 +4,7 @@ import io
 import unittest
 from unittest import mock
 import subprocess
+from disktest_core import scenario_catalog
 from disktest_core import command_builders
 from disktest_core import command_contracts
 from disktest_core import command_runner
@@ -143,7 +144,7 @@ class CommandPreservationTests(unittest.TestCase):
             self.assert_rejected(bad)
 
     def test_all_builtin_command_plans_fit_the_same_contract(self):
-        for scenario in simulation.SCENARIOS:
+        for scenario in scenario_catalog.SCENARIOS:
             dev = simulation.simulated_device(scenario)
             config = models.Config(allow_destructive=True, job_check="yes", self_test="both")
             policy = plan_model.derive_policy(dev, config)

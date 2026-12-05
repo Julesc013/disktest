@@ -6,6 +6,7 @@ import unittest
 from unittest import mock
 
 import shutil
+from disktest_core import cli_schema
 from disktest_core import command_contracts
 from disktest_core import engine
 from disktest_core import execution_flow
@@ -94,7 +95,7 @@ class HostInventoryTests(unittest.TestCase):
 
     def test_human_and_json_switches_are_mutually_exclusive(self):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as caught:
-            engine.argument_parser().parse_args(["--doctor", "--doctor-json"])
+            cli_schema.argument_parser().parse_args(["--doctor", "--doctor-json"])
         self.assertEqual(caught.exception.code, 2)
 
 

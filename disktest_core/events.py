@@ -21,6 +21,7 @@ MAX_CHUNK_BYTES = 64 * 1024
 class Event:
     """An immutable serialized record; decoded views cannot mutate its payload."""
     encoded: str
+    summary_text: str = ""  # Derived excerpt used only by a summary projection.
 
     def as_dict(self):
         return json.loads(self.encoded)
@@ -46,7 +47,7 @@ class EventStream:
         if sink in self._sinks:
             self._sinks.remove(sink)
 
-    def emit(self, kind, payload=None, category='display', command_id=''):
+    def emit(self, kind, payload=None, category='display', command_id='', summary_text=''):
         self.sequence += 1
         data = {'schema': SCHEMA_REVISION, 'session': self.session_id,
                 'sequence': self.sequence, 'target_epoch': self.target_epoch,
@@ -54,7 +55,7 @@ class EventStream:
                 'kind': str(kind), 'category': str(category),
                 'command_id': str(command_id), 'payload': payload or {}}
         event = Event(json.dumps(data, ensure_ascii=True, sort_keys=True,
-                                 separators=(',', ':'), allow_nan=False))
+                                 separators=(',', ':'), allow_nan=False), str(summary_text))
         failure = None
         for sink in tuple(self._sinks):
             try:
@@ -129,12 +130,27 @@ def render_event(event, level):
     if kind == 'message':
         return payload.get('text', '')
     prefix = '[%s #%s] %s' % (data['session'][:8], data['sequence'], kind)
+    if kind == 'command.excerpt' and level == 'normal':
+        return prefix + ' ' + event.summary_text + '\n'
     if kind == 'command.output':
         raw = base64.b64decode(payload['data'].encode('ascii'), validate=True)
-        # bytes repr is reversible, so literal backslashes and invalid UTF-8
-        # remain distinguishable without allowing terminal controls to execute.
-        return '%s %s offset=%s bytes=%s %r\n' % (
-            prefix, payload['stream'], payload['offset'], payload['bytes'], raw)
+        header = '%s %s offset=%s bytes=%s' % (
+            prefix, payload['stream'], payload['offset'], payload['bytes'])
+        try:
+            content = raw.decode('utf-8')
+        except UnicodeDecodeError:
+            content = None
+        if content is not None and all(char.isprintable() or char in "\n\t" for char in content):
+            # Prefix every line and record the final newline explicitly. A
+            # reader can reconstruct the exact UTF-8 bytes without a second body.
+            newline = content.endswith("\n")
+            lines = content.split("\n")
+            if newline:
+                lines.pop()
+            return header + " utf8-lines final-newline=%s\n" % ("yes" if newline else "no") + "".join(
+                "  | " + line + "\n" for line in lines)
+        # The byte literal is reversible and exposes all control/invalid bytes.
+        return header + " bytes-literal %r\n" % raw
     return prefix + ' ' + json.dumps(payload, ensure_ascii=True, sort_keys=True) + '\n'
 
 

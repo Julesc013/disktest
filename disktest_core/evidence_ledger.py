@@ -40,8 +40,12 @@ class EvidenceLedger:
         self.strict = runner is not None
         self._findings = []
         self._finding_views = []
+        self._finding_by_view = {}
         self._ranges = {}
+        self._stage_ranges = {}
         self._completions = []
+        self._completion_by_id = {}
+        self._range_sources = set()
         self._stages = {}
         self.not_before = time.monotonic()
 
@@ -49,7 +53,6 @@ class EvidenceLedger:
         if self._completions or self._stages:
             raise runtime_errors.CheckError("Completed evidence cannot be rebound to another invocation or target")
         self.runner, self.target, self.strict = runner, target, True
-        self.outcome._evidence_ledger = self
 
     def completed_host_pass(self):
         kinds = {"zero": ("write", "persist"), "read": ("read",), "compare": ("compare",)}
@@ -86,22 +89,16 @@ class EvidenceLedger:
     def _stage_full(self, step, kinds):
         if type(self.capacity) is not int or self.capacity <= 0:
             return False
-        for kind in kinds:
-            ranges = []
-            for record in self._completions:
-                if record["kind"] == kind and record["step"] == step:
-                    ranges = result_model.merge_ranges(ranges, record["range_start"], record["range_bytes"], self.capacity)
-            if ranges != [(0, self.capacity)]:
-                return False
-        return True
+        return all(self._stage_ranges.get((step, kind)) == [(0, self.capacity)] for kind in kinds)
 
     def _owned_finding(self, finding):
-        for view, record in zip(self._finding_views, self._findings):
-            if view is finding:
-                if view != record:
-                    raise runtime_errors.CheckError("Finding projection changed outside its recorded lifecycle")
-                return record
-        raise runtime_errors.CheckError("Finding transition must refer to an event owned by this invocation")
+        pair = self._finding_by_view.get(id(finding))
+        if pair is None or pair[0] is not finding:
+            raise runtime_errors.CheckError("Finding transition must refer to an event owned by this invocation")
+        view, record = pair
+        if view != record:
+            raise runtime_errors.CheckError("Finding projection changed outside its recorded lifecycle")
+        return record
 
     def publish_findings(self):
         # The dictionaries exposed for presentation are copies, never the
@@ -135,8 +132,10 @@ class EvidenceLedger:
                 "source_observation_ids": [evidence["provenance"]["command_id"]]
                     if isinstance(evidence, dict) and isinstance(evidence.get("provenance"), dict)
                     and evidence["provenance"].get("command_id") else []}
-        self._findings.append(copy.deepcopy(item))
+        owned = copy.deepcopy(item)
+        self._findings.append(owned)
         self._finding_views.append(item)
+        self._finding_by_view[id(item)] = (item, owned)
         self.outcome.findings.append(item)
         if self.runner is not None:
             self.runner.ui.event('finding.created', item, 'debug')
@@ -291,12 +290,13 @@ class EvidenceLedger:
             if any(previous["provenance"]["finished_monotonic"] > current["provenance"]["started_monotonic"]
                    for previous, current in zip(records, records[1:])):
                 raise runtime_errors.CheckError("Completion commands were not captured in their required sequence")
-            if any(item["kind"] == kind and item["source_observation_ids"] == ids for item in self._completions):
+            source_key = (kind, tuple(ids))
+            if source_key in self._range_sources:
                 raise runtime_errors.CheckError("This command already supplied that completion kind")
             predicate = completion_checks.validate_range_completion(kind, start, length, sources, scope, self.target)
             dependency_ids = []
             for dependency in dependencies:
-                match = next((item for item in self._completions if item["id"] == dependency), None)
+                match = self._completion_by_id.get(dependency)
                 if match is None or match["kind"] != "write" or match["range_start"] != start or match["range_bytes"] != length:
                     raise runtime_errors.CheckError("Persistence must reference the accepted write of this exact range")
                 if match["completed_monotonic"] > records[0]["provenance"]["started_monotonic"]:
@@ -310,6 +310,11 @@ class EvidenceLedger:
                 "scope": copy.deepcopy(scope), "source_observation_ids": ids,
                 "dependencies": dependency_ids, "completed_monotonic": records[-1]["provenance"]["finished_monotonic"],
                 "time": self.timestamp()}
+            stage_key = (step, kind)
+            stage_ranges = result_model.merge_ranges(self._stage_ranges.get(stage_key, []), start, length, self.capacity)
+            self._stage_ranges[stage_key] = stage_ranges
+            self._range_sources.add(source_key)
+            self._completion_by_id[record["id"]] = record
             self._completions.append(record)
         else:
             record = None
@@ -318,7 +323,13 @@ class EvidenceLedger:
         counter = self.COVERAGE_FIELDS[kind]
         if counter is not None:
             setattr(self.outcome, counter, result_model.coverage_bytes(ranges))
-        self.outcome.completion_records[:] = copy.deepcopy(self._completions)
+        if record is not None:
+            if len(self.outcome.completion_records) == len(self._completions) - 1:
+                self.outcome.completion_records.append(copy.deepcopy(record))
+            else:
+                self.publish_completion()
+            if self.runner is not None:
+                self.runner.ui.event("coverage.accepted", record, "debug")
         return copy.deepcopy(record)
 
     def record_stage(self, key, predicate, sources, details, limited=False, since=None):
@@ -342,7 +353,7 @@ class EvidenceLedger:
             if needed and not self._stage_full(key, needed):
                 raise runtime_errors.CheckError("Stage completion lacks its exact independently recorded full range")
             if key in ("front", "tail"):
-                kinds = {item["kind"] for item in self._completions if item["step"] == key}
+                kinds = {kind for step, kind in self._stage_ranges if step == key}
                 if not {"write", "read", "compare", "persist"} <= kinds:
                     raise runtime_errors.CheckError("Sample completion lacks separate write, readback, comparison or persistence evidence")
             if key not in ("baseline", "inventory", "post", "remove") and not observations:
@@ -352,8 +363,11 @@ class EvidenceLedger:
             "predicate": predicate, "target_epoch": self.target.epoch, "limited": limited,
             "source_observation_ids": identifiers, "details": copy.deepcopy(details), "time": self.timestamp()}
         self._stages[key] = copy.deepcopy(row)
+        self._completion_by_id[row["id"]] = row
         self._completions.append(row)
         self.publish_completion()
+        if self.runner is not None:
+            self.runner.ui.event("stage.accepted", row, "debug")
         return copy.deepcopy(row)
 
     def missing_requirements(self, required, ignore_remove=False):
@@ -381,8 +395,6 @@ class EvidenceLedger:
 
     def assess(self, required, profile, transfer_required=False):
         self.publish_findings()
-        if self.strict:
-            self.publish_completion()
         missing = tuple(self.missing_requirements(required))
         notices = tuple(self.open_notices())
         findings = tuple(item["id"] for item in self.open_findings())

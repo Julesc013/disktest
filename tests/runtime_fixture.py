@@ -11,7 +11,7 @@ from disktest_core.models import Child
 from disktest_core.models import CommandResult
 from disktest_core.models import Config
 from disktest_core.models import Device
-from disktest_core.process_supervision import EvidenceLog
+from disktest_core.journal import EvidenceLog
 from disktest_core.execution_flow import Execution
 from disktest_core.constants import GIB
 from disktest_core.constants import MIB

@@ -7,6 +7,7 @@ from unittest import mock
 
 import unicodedata
 from disktest_core import command_output
+from disktest_core import journal as journal_store
 from disktest_core import process_supervision
 from disktest_core import runtime_errors
 from disktest_core import terminal_ui
@@ -139,7 +140,7 @@ class EventProjectionRC3Tests(unittest.TestCase):
         for level in ('concise', 'normal', 'verbose', 'debug'):
             with tempfile.TemporaryDirectory() as directory:
                 path = Path(directory) / 'selected.log'
-                log = process_supervision.EvidenceLog(level=level, isolated=False)
+                log = journal_store.EvidenceLog(level=level, isolated=False)
                 output = io.StringIO()
                 ui = terminal_ui.UI('never', output, output='debug', log=log)
                 ui.text('startup')

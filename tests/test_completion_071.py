@@ -13,6 +13,7 @@ from pathlib import Path
 from unittest import mock
 
 import time
+from disktest_core import cli_schema
 from disktest_core import command_builders
 from disktest_core import engine
 from disktest_core import execution_flow
@@ -212,7 +213,7 @@ class CompletionPresentationAndSettingsTests(unittest.TestCase):
         self.assertEqual(runner.history, [])
 
     def test_new_timing_options_parse_and_validate(self):
-        parser = engine.argument_parser()
+        parser = cli_schema.argument_parser()
         args = parser.parse_args(["--watch-seconds", "5", "--stall-seconds", "90", "--cooldown-seconds", "60"])
         self.assertEqual((args.watch_seconds, args.stall_seconds, args.cooldown_seconds), (5, 90, 60))
         settings_module.validate_config(models.Config(watch_seconds=5, stall_seconds=90, cooldown_seconds=60))

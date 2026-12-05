@@ -36,6 +36,7 @@ class Probe:
         self.recovery = recovery_control.recovery_controller(runner)
         self.last_smart = {}
         self.last_smart_result = None
+        self.last_sense_result = None
         self.last_smart_issues = []
         self.last_smart_findings = []
         self.last_smart_limitations = []
@@ -119,12 +120,12 @@ class Probe:
         if result.returncode and self.ui.quiet_depth and not self.ui.debug and hasattr(self.runner, "remember_diagnostic"):
             self.runner.remember_diagnostic(result)
         if result.interrupted or result.timed_out or result.returncode < 0:
-            self.ui.native_report(result.stdout + result.stderr)
+            self.ui.native_report(result.stdout + result.stderr, log=False, captured=True)
             raise runtime_errors.Cancelled("SMART query interrupted, killed or deadline exceeded; stale or partial output is not valid evidence")
         try:
             obj = disk_health.smart_response(result)
         except runtime_errors.CheckError as exc:
-            self.ui.native_report(result.stdout + result.stderr)
+            self.ui.native_report(result.stdout + result.stderr, log=False, captured=True)
             if hasattr(self.runner, "remember_diagnostic"):
                 self.runner.remember_diagnostic(result, str(exc))
             self.last_smart_issues = ["smartctl response unavailable or not machine-readable: " + str(exc)]
@@ -342,7 +343,7 @@ class Probe:
             # One documented representation fallback. Every omitted identity
             # field still needs native corroboration; namespace use is checked
             # below even when this old lsblk exposes only one mountpoint.
-            self.ui.native_report(result.stdout + result.stderr)
+            self.ui.native_report(result.stdout + result.stderr, log=False, captured=True)
             self.ui.say("lsblk lacks an optional inventory column; retrying core JSON fields with native/sysfs corroboration", "RECOVERY")
             core_columns = "NAME,KNAME,MAJ:MIN,TYPE,SIZE,MODEL,SERIAL,TRAN,RO,LOG-SEC,PHY-SEC,MOUNTPOINT"
             route = self.recovery.route("inventory-syntax", result, path,
@@ -351,7 +352,7 @@ class Probe:
                                        timeout=30, display=verbose, announce=True)
             legacy_columns = True
         if result.returncode or result.interrupted or result.timed_out:
-            self.ui.native_report(result.stdout + result.stderr)
+            self.ui.native_report(result.stdout + result.stderr, log=False, captured=True)
             raise runtime_errors.CheckError("lsblk inventory failed; update tool compatibility before testing")
         obj = command_output.parse_json(result)
         nodes = []

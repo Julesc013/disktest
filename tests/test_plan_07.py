@@ -13,6 +13,7 @@ import tempfile
 import unittest
 from unittest import mock
 
+from disktest_core import cli_schema
 from disktest_core import command_builders
 from disktest_core import constants
 from disktest_core import disk_health
@@ -316,7 +317,7 @@ class ApprovalAndEditorTests(unittest.TestCase):
                 settings.parse_step_parameter(bad)
 
     def test_parser_and_config_defaults_match(self):
-        args, config = engine.argument_parser().parse_args([]), models.Config()
+        args, config = cli_schema.argument_parser().parse_args([]), models.Config()
         for name in ("self_test", "read_engine", "read_depth", "retries", "full_compare", "full_read_required"):
             self.assertEqual(getattr(args, name), getattr(config, name))
 

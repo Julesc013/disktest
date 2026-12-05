@@ -22,13 +22,13 @@ FAMILIES = ("sata-hdd", "sas-hdd", "sata-ssd", "nvme-ssd", "hpe-hdd", "sas-4kn-p
 
 
 def environment(scenario, runner_type=simulation.SimRunner, **settings):
-    ui = terminal_ui.UI("never", io.StringIO(), output="compact", progress="plain")
+    ui = terminal_ui.UI("never", io.StringIO(), output="concise", progress="plain")
     runner = runner_type(scenario, ui)
     probe = simulation.SimProbe(runner, ui)
     device = probe.discover(runner.device.path, verbose=False)
     config = models.Config(simulate=scenario, device=device.path,
                        allow_destructive=True, job_check="yes", audited=True,
-                       no_log=True, expect_serial=device.serial, **settings)
+                       log_level="none", expect_serial=device.serial, **settings)
     plan_model.snapshot_tool_availability(config, device, runner)
     policy = plan_model.derive_policy(device, config)
     plan_model.approve_plan(device, config, policy)

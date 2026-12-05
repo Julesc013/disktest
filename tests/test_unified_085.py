@@ -12,7 +12,7 @@ from disktest_core import execution_flow
 from disktest_core import models
 from disktest_core import operation_catalog
 from disktest_core import plan_model
-from disktest_core import reporting
+from disktest_core import evidence_ledger
 from disktest_core import result_model
 from disktest_core import simulation
 
@@ -155,7 +155,7 @@ class ConditionalFirmware085(unittest.TestCase):
         self.assertNotIn("read", outcome.completed)
         self.assertIn("read", outcome.required_missing)
         self.assertLess(outcome.read_bytes, device.size)
-        self.assertFalse(reporting.completed_host_coverage(outcome, device.size))
+        self.assertFalse(workflow.evidence.completed_host_pass())
         self.assertFalse(outcome.verdict.startswith("PASS"))
 
     def test_material_condition_change_invalidates_start_approval(self):
@@ -226,23 +226,18 @@ class ConditionalFirmware085(unittest.TestCase):
                 self.assertFalse(outcome.verdict.startswith("PASS"))
 
     def test_only_complete_exact_host_stage_can_suppress_fallback(self):
-        capacity = 4096
-        for key, fields in (("zero", {"full_written_bytes": capacity, "persisted_bytes": capacity}),
-                            ("read", {"read_bytes": capacity}),
-                            ("compare", {"full_compared_bytes": capacity})):
-            with self.subTest(key=key):
-                outcome = result_model.Outcome(completed=[key], **fields)
-                self.assertTrue(reporting.completed_host_coverage(outcome, capacity))
-                for completed in ([], [key + ":limited"], ["front", "tail"]):
-                    altered = dataclasses.replace(outcome, completed=completed)
-                    self.assertFalse(reporting.completed_host_coverage(altered, capacity))
-                for field in fields:
-                    for value in (capacity - 1, capacity + 1, float(capacity), True):
-                        altered = copy.deepcopy(outcome)
-                        setattr(altered, field, value)
-                        self.assertFalse(reporting.completed_host_coverage(altered, capacity))
-                for invalid_capacity in (0, -1, True, float(capacity)):
-                    self.assertFalse(reporting.completed_host_coverage(outcome, invalid_capacity))
+        for scenario in ("sata-hdd", "sata-ssd"):
+            outcome, workflow, runner, text = complete(scenario)
+            with self.subTest(scenario=scenario):
+                self.assertTrue(workflow.evidence.completed_host_pass(), text)
+                # The public mutable projection is not execution authority.
+                outcome.completed.clear()
+                outcome.read_bytes = 0
+                outcome.full_written_bytes = 0
+                self.assertTrue(workflow.evidence.completed_host_pass())
+        for capacity in (4096, 0, -1, True, float(4096)):
+            forged = result_model.Outcome(completed=["read"], read_bytes=4096)
+            self.assertFalse(evidence_ledger.EvidenceLedger(forged, capacity).completed_host_pass())
 
 
 if __name__ == "__main__":

@@ -144,7 +144,7 @@ class FieldSmartRecovery084(unittest.TestCase):
             probe._enrich(runner.device, verbose=False)
             dev = probe.discover(runner.device.path, verbose=False)
             config = models.Config(simulate="sas-hdd", device=dev.path, platform="generic-linux",
-                allow_destructive=True, job_check="yes", audited=True, no_log=True,
+                allow_destructive=True, job_check="yes", audited=True, log_level="none",
                 expect_serial=dev.serial)
             plan_model.snapshot_tool_availability(config, dev, runner)
             policy = plan_model.derive_policy(dev, config)

@@ -12,6 +12,7 @@ import unittest
 from unittest import mock
 
 import argparse
+from disktest_core import cli_schema
 from disktest_core import disk_health
 from disktest_core import engine
 from disktest_core import models
@@ -30,7 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class SettingsSchemaTests(unittest.TestCase):
     def test_cli_defaults_and_choices_match_the_typed_schema(self):
-        parser = engine.argument_parser()
+        parser = cli_schema.argument_parser()
         defaults = parser.parse_args([])
         actions = {action.dest: action for action in parser._actions}
         self.assertEqual(len(settings.SETTING_SPECS), len(settings.SETTING_BY_NAME))
@@ -46,7 +47,7 @@ class SettingsSchemaTests(unittest.TestCase):
             path = Path(directory) / "preferences.json"
             path.write_text(json.dumps({"schema_version": 1, "preferences": values}))
             parsed, _, _ = settings.read_preferences_file(str(path))
-            self.assertEqual(parsed, {name: settings.setting_value(name, value)
+            self.assertEqual(parsed, {name: settings.setting_value(name, "verbose" if name == "audit_output" else value)
                                       for name, value in values.items()})
             for name in ("allow_destructive", "yes", "device", "job_check", "exceptions",
                          "step_overrides", "self_test", "sample_bytes", "discard"):
@@ -59,7 +60,7 @@ class SettingsSchemaTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises((runtime_errors.CheckError, argparse.ArgumentTypeError)):
                 settings.setting_value("watch_seconds", value)
         with mock.patch("sys.stderr", io.StringIO()), self.assertRaises(SystemExit) as caught:
-            engine.argument_parser().parse_args(["--watch-seconds", "61"])
+            cli_schema.argument_parser().parse_args(["--watch-seconds", "61"])
         self.assertEqual(caught.exception.code, 2)
 
     def test_effective_step_read_combination_is_validated_without_changing_base(self):

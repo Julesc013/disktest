@@ -138,7 +138,7 @@ class DeliveryRC3Tests(unittest.TestCase):
         result = subprocess.run([str(command), "--version"], text=True, capture_output=True,
                                 preexec_fn=drop, cwd=str(self.root), timeout=8)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(json.loads(result.stdout)["version"], "0.9.0-rc.4")
+        self.assertEqual(result.stdout.strip(), "disktest 0.9.0-rc.4")
         pip("uninstall", "-y", "disktest")
         self.assertFalse(command.exists())
         self.assertEqual(marker.read_text(), "preserve")

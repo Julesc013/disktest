@@ -11,6 +11,8 @@ from unittest import mock
 
 import shutil
 import subprocess
+from disktest_core import admission
+from disktest_core import operation_catalog
 from disktest_core import command_output
 from disktest_core import disk_health
 from disktest_core import evidence_ledger
@@ -383,7 +385,12 @@ class NativeObservationReconciliationTests(unittest.TestCase):
                 self.assertEqual(dev.media, "unknown")
                 self.assertIsNone(dev.native_capacity["logical"])
                 self.assertIsNone(dev.native_capacity["size"])
-                self.assertEqual(len(dev.reasons), 4)
+                findings = admission.admission_findings(dev)
+                self.assertEqual(len(findings), 4)
+                media = [item for item in findings if item.code == "H-MEDIA"]
+                self.assertEqual(len(media), 1)
+                self.assertEqual(media[0].operations, operation_catalog.MUTATING_OPERATIONS)
+                self.assertEqual(len([item for item in findings if item.hard]), 3)
 
 
 if __name__ == "__main__":

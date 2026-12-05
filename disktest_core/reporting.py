@@ -228,7 +228,7 @@ def prepare_report_destination(config, device, runner):
     def inspect():
         record = inspect_report_destination(config.report_path, device, runner.simulated)
         record["source"] = provenance_module.source_identity()
-        record["target_session"] = getattr(config, "_target_session_id", "")
+        record["target_session"] = config._target_session_id
         return record
     config._report_preflight = process_supervision.supervised_io("Check qualification-report destination", inspect,
         timeout=30.0, heartbeat=5.0, notice=process_supervision.audit_notice)
@@ -237,7 +237,7 @@ def prepare_report_destination(config, device, runner):
 
 def choose_report_destination(config, device, ui, runner=None):
     """Choose an optional future export without creating a file or changing scope."""
-    previous, preflight = config.report_path, getattr(config, "_report_preflight", None)
+    previous, preflight = config.report_path, config._report_preflight
     try:
         if ui.question("Save a qualification report after this run", "yes" if previous else "no", ("yes", "no"),
                 hint="Optional JSON assessment and retained observations. It is separate from the full native log and does not grant future approval.") != "yes":
@@ -301,7 +301,7 @@ def qualification_report(execution, exported_source, late=False):
     log = getattr(execution.ui, "log", None)
     recorded = bool(log is not None and getattr(log, "path", ""))
     native_unavailable = not recorded or any(item.get("raw_reference", {}).get("retention") != "debug-log-and-result" for item in observations)
-    preflight = getattr(config, "_report_preflight", None) or {}
+    preflight = config._report_preflight or {}
     initial_source = copy.deepcopy(preflight.get("source"))
     continuous = (initial_source.get("sha256") == exported_source.get("sha256")) if initial_source else None
     context = getattr(runner, "target_context", None)
@@ -316,7 +316,7 @@ def qualification_report(execution, exported_source, late=False):
                     "platform": sys.platform, "kernel_release": os.uname().release,
                     "source_before_execution": initial_source, "source_at_export": copy.deepcopy(exported_source),
                     "source_sha256_unchanged_since_preflight": continuous},
-        "session": {"id": getattr(config, "_target_session_id", getattr(runner, "invocation_id", "")),
+        "session": {"id": config._target_session_id or getattr(runner, "invocation_id", ""),
                     "started_utc": getattr(execution, "started_utc", ""), "finished_utc": getattr(execution, "finished_utc", ""),
                     "internal_errors": copy.deepcopy(out.internal_errors),
                     "failures": list(out.session_failures),
@@ -370,10 +370,10 @@ def save_qualification_report(execution, destination, late=False):
         # supervised after device work has settled; no device query is allowed.
         def write_document():
             checked = inspect_report_destination(destination, execution.device, runner.simulated)
-            previous = getattr(config, "_report_preflight", None) or {}
+            previous = config._report_preflight or {}
             if previous and (previous.get("path") != checked["path"] or
                              previous.get("parent_identity") != checked["parent_identity"] or
-                             previous.get("target_session") != getattr(config, "_target_session_id", "")):
+                             previous.get("target_session") != config._target_session_id):
                 raise runtime_errors.CheckError("Report destination or target session changed after preflight; select a fresh destination")
             source = provenance_module.source_identity()
             document = qualification_report(execution, source, late=late)

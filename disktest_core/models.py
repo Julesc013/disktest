@@ -197,6 +197,26 @@ class Config:
     _target_session_id: str = field(default="", repr=False)
 
 
+# Both approval contracts must bind this same set of material parameters.
+# A session exception additionally binds the requested scope and work-order
+# write requirement. Presentation, log delivery and live resources are not
+# material parameters; independent plan/exception evidence is still bound by
+# their respective owners.
+MATERIAL_PARAMETER_FIELDS = (
+    "sample_bytes", "scratch_bytes", "self_test", "timeout", "selftest_timeout",
+    "poll_seconds", "max_temperature", "recovery", "retries", "read_engine",
+    "read_depth", "discard", "remove", "watch_seconds", "stall_seconds",
+    "cooldown_seconds", "brand", "platform", "target_system", "part_number",
+    "full_read_required", "full_compare",
+)
+EXCEPTION_CONTEXT_FIELDS = ("profile", "full_write_required")
+
+
+def material_parameters(config, exception=False):
+    names = MATERIAL_PARAMETER_FIELDS + (EXCEPTION_CONTEXT_FIELDS if exception else ())
+    return {name: getattr(config, name) for name in names}
+
+
 class FrozenSettingsMap(dict):
     """An immutable dict-shaped snapshot for existing pure validation consumers."""
     def _immutable(self, *args, **kwargs):

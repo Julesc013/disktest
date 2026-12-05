@@ -576,11 +576,7 @@ def plan_fingerprint(device, config, policy=None, steps=None):
         "acceptance_gaps": policy.acceptance_gaps,
         "requirements": sorted(plan_requirements(device, config, policy)),
         "steps": [dataclasses.asdict(step) for step in steps],
-        "parameters": {name: getattr(config, name) for name in (
-            "sample_bytes", "scratch_bytes", "self_test", "timeout", "selftest_timeout", "poll_seconds",
-            "max_temperature", "recovery", "retries", "read_engine", "read_depth", "discard", "remove",
-            "watch_seconds", "stall_seconds", "cooldown_seconds",
-            "brand", "platform", "target_system", "part_number", "full_read_required", "full_compare")},
+        "parameters": models.material_parameters(config),
         "overrides": config.step_overrides, "step_parameters": config.step_parameters,
         "backends": config.command_backends, "tool_features": config.tool_features,
         "commands": [[row.argv for row in stage.rows] for stage in command_plan(device, config, policy, steps)],

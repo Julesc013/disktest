@@ -7,6 +7,8 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import shutil
+import tempfile
 import sys
 import unittest
 from unittest import mock
@@ -95,6 +97,52 @@ class CanonicalInputTests(unittest.TestCase):
                           ["catalog", "steps", "--set-step", "zero=on"]):
             with self.subTest(args=arguments), self.assertRaises(requests.RequestError):
                 requests.normalize_request(arguments)
+
+    def test_documented_exec_wrapper_preserves_source_argv_and_exit_status(self):
+        with tempfile.TemporaryDirectory(prefix="disktest wrapper ") as folder:
+            root = Path(folder)
+            source = root / "source folder"
+            source.mkdir()
+            shutil.copy2(ROOT / "disktest.py", source / "disktest.py")
+            shutil.copytree(ROOT / "disktest_core", source / "disktest_core",
+                            ignore=shutil.ignore_patterns("__pycache__"))
+            wrapper = root / "test command"
+            wrapper.write_text('#!/bin/sh\nexec "$DISKTEST_PYTHON" -I -S "$DISKTEST_SOURCE" "$@"\n')
+            wrapper.chmod(0o700)
+            env = dict(os.environ, DISKTEST_PYTHON=sys.executable,
+                       DISKTEST_SOURCE=str(source / "disktest.py"))
+            for arguments in (["--version"], ["catalog", "steps"],
+                              ["inspect", "--simulate", "sata-ssd", "--no-log",
+                               "--expect-model", "a different model with spaces"]):
+                direct = subprocess.run([sys.executable, "-I", "-S", str(source / "disktest.py")] + arguments,
+                                        env=env, cwd=str(root), capture_output=True, text=True, timeout=20)
+                wrapped = subprocess.run([str(wrapper)] + arguments, env=env, cwd=str(root),
+                                         capture_output=True, text=True, timeout=20)
+                # The rejected expectation takes the normal synthetic path and
+                # must not turn into a successful wrapper exit.
+                self.assertEqual(wrapped.returncode, direct.returncode, wrapped.stderr)
+                if "--expect-model" in arguments:
+                    self.assertNotEqual(wrapped.returncode, 0)
+                else:
+                    self.assertEqual(wrapped.stdout, direct.stdout)
+                    self.assertEqual(wrapped.stderr, direct.stderr)
+
+    def test_material_parameter_projection_preserves_both_review_scopes(self):
+        import dataclasses
+        config = models.Config()
+        common = models.material_parameters(config)
+        bound = models.material_parameters(config, exception=True)
+        self.assertEqual(len(common), 22)
+        self.assertEqual(set(bound) - set(common), {"profile", "full_write_required"})
+        self.assertEqual({name: bound[name] for name in common}, common)
+        self.assertLessEqual(set(bound), {item.name for item in dataclasses.fields(config)})
+        # Presentation and file delivery do not change this parameter scope.
+        config.audit_output = "debug"
+        config.log_path = "/fixture"
+        self.assertEqual(models.material_parameters(config, exception=True), bound)
+        config.read_depth = 16
+        self.assertNotEqual(models.material_parameters(config), common)
+        self.assertNotEqual(models.material_parameters(config, exception=True), bound)
 
     def test_release_default_and_reviewed_settings_producers(self):
         with mock.patch.object(version, "VERSION", "1.0.0"):

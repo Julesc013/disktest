@@ -34,7 +34,7 @@ class RecoveryFlow085(unittest.TestCase):
         self.device = device
         config = models.Config(simulate="sata-hdd", device=device.path, audited=True,
                            job_check="yes", allow_destructive=True, self_test="both",
-                           full_read_required=True, audit_output="readable")
+                           full_read_required=True, audit_output="concise")
         log.open(self.directory / "previous.log.txt", lambda fd, info: stat.S_ISDIR(info.st_mode))
         journal = saved_settings.RecoveryJournal(log, runner, device, config)
         outcome = result_model.Outcome(verdict="HOLD INCOMPLETE — INTERRUPTED", disposition="interrupted", completed=["baseline"],

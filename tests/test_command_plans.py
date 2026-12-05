@@ -200,7 +200,9 @@ class NvmeCapability(unittest.TestCase):
                 dev = self.device()
                 probe.nvme_selftest_support(dev)
                 self.assertIsNone(dev.selftest_supported)
-                self.assertTrue(dev.reasons)
+                self.assertTrue(any(item.code == 'H-SELFTEST-CAPABILITY' and
+                                    set(item.operations) == {'short', 'long'} and not item.hard
+                                    for item in dc.admission_findings(dev)))
                 config = synthetic_config()
                 policy = dc.derive_policy(dev, config)
                 selected = {step.key for step in dc.build_plan(dev, config, policy)}

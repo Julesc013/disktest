@@ -71,7 +71,7 @@ def finish_qualification_delivery(config, runner, ui):
             ui.text("Save retained assessment and observations. Earlier unrecorded native detail cannot be recreated; the report will disclose it.")
             suggested = journal_store.suggested_log_name(config.brand or disk_health.suggested_brand(execution.device), execution.device.model, execution.device.serial).replace(".log.txt", ".qualification.json")
             destination = ui.question("Report destination", suggested, hint="A new private file outside this drive is required. Back returns to the completed result.")
-            previous = getattr(config, "_report_preflight", None)
+            previous = config._report_preflight
             config._report_preflight = None  # This explicit late destination receives a fresh guard.
             try:
                 reporting.save_qualification_report(execution, destination, late=True)
@@ -299,7 +299,7 @@ def _run_main(argv=None, ui=None):
                 verdict="PREFERENCES HOLD", role="danger")
             return 2
     config.interactive = config.interactive or request.verb == "wizard" or bool(recover_path) or config.advanced or not arguments or (not config.device and not config.simulate) or (sys.stdin.isatty() and not config.yes and not config.plan_only)
-    command_scope = getattr(config, 'command', 'wizard')
+    command_scope = config.command
     if config.simulate:
         command_scope = 'simulation'
     elif list_systems or check_policy:

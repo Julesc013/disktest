@@ -306,12 +306,7 @@ def _exception_binding(device, config):
     """Session exception binds immutable target and material plan inputs."""
     material = {"version": version_module.VERSION, "identity": device.identity(), "policy": config.policy_digest,
                 "policy_data": config.policy_data,
-                "parameters": {name: getattr(config, name) for name in (
-                    "profile", "brand", "platform", "target_system", "part_number", "full_write_required",
-                    "sample_bytes", "scratch_bytes", "self_test", "timeout", "selftest_timeout",
-                    "poll_seconds", "max_temperature", "recovery", "retries", "read_engine", "read_depth",
-                    "discard", "remove", "full_read_required", "full_compare", "watch_seconds",
-                    "stall_seconds", "cooldown_seconds")},
+                "parameters": models.material_parameters(config, exception=True),
                 "step_overrides": config.step_overrides, "step_parameters": config.step_parameters,
                 "backends": config.command_backends, "features": config.tool_features,
                 "diagnostic_gap": device.diagnostic_gap}

@@ -486,11 +486,27 @@ class Planner:
         runtime = read_file(source / "disktest.py")
         launcher = read_file(source / "tools/disktest_launcher.py")
         installer = read_file(Path(__file__))
-        version = runtime_version(runtime)
+        modules = {}
+        package = source / "disktest_core"
+        if (package / "engine.py").is_file():
+            if package.is_symlink() or not all((package / name).is_file() for name in
+                    ("__init__.py", "version.py", "bootstrap.py", "engine.py")):
+                raise InstallError("Incomplete ordinary application package")
+            for path in sorted(package.rglob("*")):
+                if "__pycache__" in path.parts or path.suffix in (".pyc", ".pyo"):
+                    continue
+                if path.is_symlink():
+                    raise InstallError("Linked application module/resource is not supported")
+                if path.is_file():
+                    if len(modules) >= 512:
+                        raise InstallError("Application package exceeds the supported member bound")
+                    modules[path.relative_to(source).as_posix()] = read_file(path)
+        version = runtime_version(modules.get("disktest_core/version.py", runtime))
         selected = None
         previous = self.load(product)
         if inventory is None:
-            inventory = previous.get("inventory", True)
+            inventory = (previous.get("inventory", False)
+                         if previous.get("inventory_policy") == "explicit-only" else False)
         if provider is None and (previous.get("provider") or {}).get("ownership") == "external":
             provider = previous["provider"]["argv"][0]
         if provider == "":
@@ -509,12 +525,15 @@ class Planner:
                                   "ownership": "lsblk-auto product"})
         config = json_bytes({"schema": 1, "engine": "disktest.py", "interpreter": interpreter,
                              "inventory": bool(inventory), "inventory_seconds": 10.0, "provider": selected})
-        identity = digest(runtime + launcher + installer + config)[:16]
+        module_hashes = {name: digest(data) for name, data in sorted(modules.items())}
+        identity = digest(runtime + launcher + installer + config + json_bytes(module_hashes))[:16]
         base = "share/disktest/versions/" + version + "-" + identity
         files = dict(self.load(product)["files"])
         for name, data, mode in (("disktest.py", runtime, 0o644), ("launcher.py", launcher, 0o644),
                                  ("launcher.json", config, 0o644), ("install.py", installer, 0o644)):
             self.add(product, base + "/" + name, data, mode, "staged complete version", files)
+        for name, data in sorted(modules.items()):
+            self.add(product, base + "/" + name, data, 0o644, "staged application module/resource", files)
         blocks = self.plan_shell(product, shell_files, base, interpreter, inventory=bool(inventory))
         for entry, listing in (("disktest", False), ("disktest-inventory", True)):
             self.add(product, "bin/" + entry, executable_wrapper(base + "/launcher.py", interpreter,
@@ -522,7 +541,8 @@ class Planner:
         self.finish_manifest(product, version, files, blocks,
                              {"active_version_directory": base, "interpreter": interpreter,
                               "provider": selected, "configuration_sources": [base + "/launcher.json"],
-                              "runtime_sha256": digest(runtime), "inventory": bool(inventory)})
+                              "runtime_sha256": digest(runtime), "runtime_module_hashes": module_hashes,
+                              "inventory": bool(inventory), "inventory_policy": "explicit-only"})
 
     def install_companion(self, package, interpreter, shell_files=()):
         product = "lsblk-auto"
@@ -697,7 +717,7 @@ def unpack_disktest(raw, destination, expected_version=None):
     manifest = json.loads(files["RELEASE_MANIFEST.json"])
     if manifest.get("schema") != 1 or not isinstance(manifest.get("files"), list):
         raise InstallError("Unsupported DiskTest release manifest")
-    version = runtime_version(files.get("disktest.py", b""))
+    version = runtime_version(files.get("disktest_core/version.py", files.get("disktest.py", b"")))
     if (manifest.get("version") != version or top != "DiskTest-" + version + "-python" or
             expected_version is not None and version != expected_version):
         raise InstallError("Package and selected runtime versions disagree")
@@ -734,7 +754,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", nargs="?", default="install", choices=("install", "uninstall", "recover", "rollback"))
     parser.add_argument("--product", choices=PRODUCTS + ("both",), default="disktest")
-    parser.add_argument("--scope", choices=("user", "system", "portable", "custom"), default="user")
+    parser.add_argument("--scope", choices=("user", "system", "portable", "custom"),
+                        help="Default: user for ordinary accounts; root must choose a scope or prefix")
     parser.add_argument("--prefix", type=Path, help="Explicit destination; custom Scripts directories are supported")
     parser.add_argument("--source", type=Path, default=Path(__file__).resolve().parent, help="Local DiskTest source directory or verified release ZIP")
     parser.add_argument("--lsblk-package", type=Path, help="Original unchanged lsblk-auto-2.0.zip")
@@ -755,6 +776,13 @@ def main(argv=None):
     parser.add_argument("--json", action="store_true", help="Emit the preview/result as JSON")
     args = parser.parse_args(argv)
     try:
+        if args.scope is None:
+            if args.prefix is not None:
+                args.scope = "custom"
+            elif os.geteuid() == 0:
+                raise InstallError("Root installation requires explicit --scope system/user/portable or --prefix")
+            else:
+                args.scope = "user"
         if args.scope == "system" and os.geteuid() != 0:
             raise InstallError("System installation requires an explicitly elevated invocation")
         if args.scope == "custom" and args.prefix is None:

@@ -1,0 +1,15 @@
+[build-system]
+requires = []
+build-backend = "disktest_build"
+backend-path = ["."]
+
+[project]
+name = "disktest"
+dynamic = ["version"]
+description = "Linux storage qualification with guarded execution and attributable evidence"
+readme = "README.md"
+requires-python = ">=3.8"
+classifiers = ["Operating System :: POSIX :: Linux", "Programming Language :: Python :: 3"]
+
+[project.urls]
+Source = "https://github.com/Julesc013/disktest"

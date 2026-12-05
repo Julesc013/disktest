@@ -42,3 +42,36 @@ Profiler temporary copies now preserve the complete authored runtime tree.
 Validation on Python 3.12: 3 new module-mutation/missing-input/link/static-reader
 regressions, 5 metadata methods, 19 receipt methods and 13 profiler methods pass.
 No application extraction or new distro execution is claimed by this increment.
+
+## Bootstrap and delivery proof increment
+
+The ordinary package bootstrap and observed-source identity owner are implemented.
+The source-entry template becomes the thin `disktest.py` after runtime integration;
+it requires Linux/Python 3.8, suppresses application bytecode, and for root proves
+initial `-I -S` startup plus administrator-controlled interpreter/source/archive
+and parents before application imports. The same entry bytes run inside `.pyz`.
+Wheel commands are deliberately unprivileged, use their own isolated-prefix
+interpreter with literal shell exec, and refuse root with supported-route guidance.
+
+The dependency-free PEP 517 backend produces a reproducible standard wheel and
+minimal build sdist. `build_formats.py` builds those and the executable `.pyz` from
+the existing complete committed source ZIP, with one version/source identity and
+a delivery manifest. The existing installer stages and owns every module/resource
+under the same recoverable transaction. Root must name a scope or prefix. The
+engine now owns default inventory after journal setup; an independent explicit
+`disktest-inventory` command remains available.
+
+Six delivery methods pass on actual CPython 3.8.20, 3.12.16 and 3.15.2. They use
+real source/zipapp/managed subprocesses, hostile startup hooks with positive
+controls, a real privileged mutable-source refusal when run as root, deterministic
+artifacts/RECORD hashes, and offline wheel install/upgrade/remove in virtual
+environments including paths with spaces. The wheel ordinary-user check drops
+only the test child to an unprivileged UID when the harness itself is root.
+All 30 existing installer and 27 launcher methods also pass on Python 3.12.
+These package fixtures do not yet establish parity of the final migrated engine.
+
+The first wheel test found a real shebang-with-spaces failure in raw `#!python`
+wheel scripts; the reviewed prefix-relative shell wrapper corrects it. The first
+3.8 fixture used copied virtualenv executables incompatible with this standalone
+interpreter's library RUNPATH; standard Linux symlink virtualenvs now exercise
+the actual runtime without that fixture error.

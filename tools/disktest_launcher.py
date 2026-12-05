@@ -78,7 +78,7 @@ def absolute_from(base, value):
 def load_config(path=None):
     base = Path(__file__).resolve().parent.parent
     data = {"schema": SCHEMA, "engine": str(base / "disktest.py"),
-            "interpreter": sys.executable, "inventory": True,
+            "interpreter": sys.executable, "inventory": False,
             "inventory_seconds": 10.0, "provider": None}
     if path is None:
         return data
@@ -588,7 +588,16 @@ def engine_argv(config, arguments):
     if not Path(engine).is_file() or not os.access(interpreter, os.X_OK):
         raise LaunchError("DiskTest runtime or Python interpreter is unavailable")
     if os.geteuid() == 0 and not (trusted_path(engine) and trusted_path(interpreter, True)):
-        raise LaunchError("Elevated launch requires administrator-owned runtime and interpreter paths; use an explicitly reviewed direct invocation")
+        raise LaunchError("Elevated launch requires administrator-owned runtime and interpreter paths; use a managed system installation")
+    package = Path(engine).parent / "disktest_core"
+    if package.exists():
+        if package.is_symlink() or not package.is_dir():
+            raise LaunchError("DiskTest package path is linked or unavailable")
+        if not all((package / name).is_file() for name in ("__init__.py", "bootstrap.py", "engine.py", "version.py")):
+            raise LaunchError("DiskTest package is incomplete; reinstall the complete selected version")
+        for path in package.rglob("*"):
+            if path.is_symlink() or (path.is_file() and os.geteuid() == 0 and not trusted_path(path)):
+                raise LaunchError("Elevated launch requires administrator-owned application modules and resources")
     return [interpreter, "-I", "-S", engine] + list(arguments)
 
 

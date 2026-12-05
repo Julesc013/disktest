@@ -44,3 +44,31 @@ logic; zero failures/errors/skips. The historical RC2 test for a not-yet-reviewe
 RC3 reader now names RC4, while its RC2 rejection of RC3 source is preserved.
 
 Next: typed internal defects, independent eligible finalizers and owned dispatch.
+
+## Internal failures, typed holds and independent finalization
+
+CD-02/CD-03: unexpected exceptions and supervisor defects retain bounded type,
+cause-chain and stack-location context without frame locals, stop ordinary
+optional investigation and preserve prior evidence. Execution independently
+attempts eligible descriptor/lease release, final checkpoint and summary. Numeric
+FD ownership is retired before close; ambiguous close failure never retries a
+possibly reused descriptor. Unknown native custody retains all resource/observer
+ownership. Each attempted finalizer has an explicit completed/failed record.
+
+Late checkpoint/render/cleanup errors live in session results and make the session
+exit fail without rewriting an already valid drive assessment. An assessment
+defect itself yields an explicit internal HOLD and still reaches finalizers.
+Observer ports retire only after custody settles. Typed identity/authority/consumer
+reasons replace the audited message regex; mandatory operation validators no
+longer have a missing-symbol fallback path.
+
+Validation: 217 methods executed under Python 3.12 (28.546 seconds): 215 passed,
+zero failures/errors, two unavailable native fio methods. Both skipped methods
+require the genuine Flexible I/O Tester (pinned full/tail coverage and native
+pause submission checks); this stream does not claim them passed. New regressions
+include descriptor reuse, independent later cleanup, chained internal faults,
+late projection failures, assessment failure, unknown custody and wording-independent
+typed stops. Full candidate/native/interpreter qualification remains with integration.
+
+Next: replace recovery history inference with explicit owned dispatch receipts;
+finish control mailbox and closed operation-catalog contracts.

@@ -32,6 +32,7 @@ import termios
 import time
 import textwrap
 import threading
+import traceback
 import pwd
 import unicodedata
 import weakref
@@ -81,6 +82,50 @@ class SupervisionError(CheckError):
     def __init__(self, message, details=None):
         super().__init__(message)
         self.stop_details = dict(details or {})
+
+
+class AuthorityConflict(CheckError):
+    """The reviewed authority no longer covers the proposed operation."""
+    stop_kind = "authority-conflict"
+
+
+def bounded_exception_context(error):
+    """Retain types, explicit causes and code locations without frame locals."""
+    chain, seen = [], set()
+    current = error
+    while current is not None and id(current) not in seen and len(chain) < 8:
+        seen.add(id(current))
+        try:
+            message = str(current)
+        except Exception:
+            message = "Exception message could not be rendered"
+        frames = traceback.extract_tb(current.__traceback__, limit=12)
+        chain.append({"type": type(current).__name__, "message": message[:2000],
+                      "message_truncated": len(message) > 2000,
+                      "frames": [{"file": Path(frame.filename).name, "line": frame.lineno,
+                                  "function": frame.name} for frame in frames]})
+        current = current.__cause__ or (None if current.__suppress_context__ else current.__context__)
+    return {"chain": chain, "chain_truncated": current is not None}
+
+
+@dataclass(frozen=True)
+class FinalizationAction:
+    action: str
+    status: str
+    error: Optional[Dict[str, Any]] = None
+
+
+@dataclass
+class FinalizationReport:
+    """Owned cleanup outcomes; one failed action cannot suppress another."""
+    actions: List[FinalizationAction] = field(default_factory=list)
+
+
+class FinalizationError(CheckError):
+    """Independent resource release errors, with the original causes retained."""
+    def __init__(self, message, causes):
+        super().__init__(message)
+        self.causes = tuple(causes)
 
 
 class Cancelled(CheckError):
@@ -511,6 +556,10 @@ class Outcome:
     recovery_events: List[Dict[str, Any]] = field(default_factory=list)
     completion_records: List[Dict[str, Any]] = field(default_factory=list)
     operation_states: List[Dict[str, Any]] = field(default_factory=list)
+    internal_errors: List[Dict[str, Any]] = field(default_factory=list)
+    session_failures: List[str] = field(default_factory=list)
+    finalization_report: List[Dict[str, Any]] = field(default_factory=list)
+    session_interrupted: bool = False
 
 
 def merge_ranges(ranges, start, length, capacity):
@@ -980,7 +1029,7 @@ def validate_command_contract(argv):
         raise CheckError("Command contract requires a nonempty argument vector")
     name, args = Path(argv[0]).name, list(argv[1:])
     def reject(detail):
-        raise CheckError("Preservation contract rejects %s: %s" % (name, detail))
+        raise AuthorityConflict("Preservation contract rejects %s: %s" % (name, detail))
     # A pure documentation query has no device operand. A version flag mixed
     # with mutating flags is deliberately not an escape from validation.
     if (args in (["--version"], ["--help"], ["-V"]) or name == "fio" and args in (["--enghelp"], ["--cmdhelp=thread"])
@@ -6455,7 +6504,7 @@ class Ownership:
 
     def acquire(self):
         if not self.key:
-            raise CheckError("No trustworthy physical identity for ownership")
+            raise AuthorityConflict("No trustworthy physical identity for ownership")
         if self.require_root and os.geteuid() != 0:
             raise CheckError("Live qualification requires root; no automatic elevation")
         directory = Path(self.directory)
@@ -6466,26 +6515,30 @@ class Ownership:
         st = directory.lstat()
         expected_uid = 0 if self.require_root else os.geteuid()
         if not stat.S_ISDIR(st.st_mode) or st.st_uid != expected_uid or st.st_mode & 0o022:
-            raise CheckError("Unsafe ownership directory: " + self.directory)
+            raise AuthorityConflict("Unsafe ownership directory: " + self.directory)
         name = hashlib.sha256(self.key.encode()).hexdigest() + ".lock"
         flags = os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
         fd = os.open(str(directory / name), flags, 0o600)
         fst = os.fstat(fd)
         if not stat.S_ISREG(fst.st_mode) or fst.st_uid != expected_uid or fst.st_nlink != 1:
             os.close(fd)
-            raise CheckError("Unsafe ownership file")
+            raise AuthorityConflict("Unsafe ownership file")
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
             os.close(fd)
-            raise CheckError("Another job already owns this physical device/controller")
+            raise TargetStateStop("consumer-conflict", "Another job already owns this physical device/controller")
         self.fd = fd
         return fd
 
     def close(self):
         if self.fd is not None:
-            os.close(self.fd)
+            descriptor = self.fd
+            # A failed close can already have released the numeric descriptor.
+            # Retire ownership before attempting it; a later cleanup must never
+            # close a newly reused number.
             self.fd = None
+            os.close(descriptor)
 
     def __enter__(self):
         self.acquire()
@@ -6510,7 +6563,7 @@ class OwnershipSet:
     def claim(self, device, stable=False):
         anchor = (device.sys_path, device.major_minor, device.diskseq)
         if self.anchor is not None and self.anchor != anchor:
-            raise CheckError("Device instance changed while discovery ownership was held")
+            raise IdentityConflict("Device instance changed while discovery ownership was held")
         keys = {"kernel-node:" + device.major_minor}
         if device.sys_path:
             # SCSI block/generic endpoints share the /device directory.
@@ -6541,12 +6594,19 @@ class OwnershipSet:
         self.anchor = anchor
 
     def close(self):
-        for lock in reversed(list(self.locks.values())):
-            if lock.fd in self.runner.pass_fds:
-                self.runner.pass_fds.remove(lock.fd)
-            lock.close()
+        owned = list(reversed(list(self.locks.values())))
         self.locks.clear()
         self.anchor = None
+        errors = []
+        for lock in owned:
+            if lock.fd in self.runner.pass_fds:
+                self.runner.pass_fds.remove(lock.fd)
+            try:
+                lock.close()
+            except BaseException as exc:
+                errors.append(exc)
+        if errors:
+            raise FinalizationError("One or more ownership leases could not be closed", errors) from errors[0]
 
 
 def read_text(path, default=""):
@@ -7506,8 +7566,9 @@ class Probe:
 
     def release(self):
         if self.ownership is not None:
-            self.ownership.close()
+            ownership = self.ownership
             self.ownership = None
+            ownership.close()
 
     def smart(self, device, announce=True):
         try:
@@ -8239,25 +8300,25 @@ class Probe:
     def _revalidate(self, expected):
         current = self.discover(expected.path, verbose=False)
         if current.identity() != expected.identity():
-            raise CheckError("Target identity, geometry, instance or controller changed; binding invalidated")
+            raise IdentityConflict("Target identity, geometry, instance or controller changed; binding invalidated")
         for attribute in ("firmware", "protocol", "transport", "peripheral", "sg"):
             if getattr(current, attribute) != getattr(expected, attribute):
-                raise CheckError("Target %s changed; the approved procedure is no longer valid" % attribute)
+                raise IdentityConflict("Target %s changed; the approved procedure is no longer valid" % attribute)
         if (type(current.selftest_supported) is bool and type(expected.selftest_supported) is bool
                 and current.selftest_supported != expected.selftest_supported):
             raise CheckError("Target selftest_supported changed between known capability observations; review the contradictory evidence before continuing")
         running, _record, _status = selftest_state(self.last_smart, current.protocol)
         if running is True:
-            raise CheckError("An autonomous self-test is active; no overlapping workload or removal is authorized")
+            raise TargetStateStop("consumer-conflict", "An autonomous self-test is active; no overlapping workload or removal is authorized")
         if running is None and current.selftest_supported is not False:
-            raise CheckError("Autonomous self-test activity cannot be established; no overlapping workload is authorized")
+            raise TargetStateStop("observer-unavailable", "Autonomous self-test activity cannot be established; no overlapping workload is authorized")
         busy = current.mounts + current.holders + [finding.message for finding in admission_findings(current)
             if finding.hard and set(ACTIVE_OPERATIONS) <= set(finding.operations)]
         busy += ["multipath alias " + x for x in current.aliases]
         for child in current.children:
             busy += child.mounts + child.holders
         if busy:
-            raise CheckError("Target is not exclusively eligible: " + "; ".join(busy))
+            raise TargetStateStop("consumer-conflict", "Target is not exclusively eligible: " + "; ".join(busy))
         paths = list(dict.fromkeys([current.path] + [c.path for c in current.children] +
                                   [path for path in (current.sg, current.controller) if path]))
         if not self.runner.available("fuser"):
@@ -8270,17 +8331,17 @@ class Probe:
             for attempt in range(3):
                 result = self.runner.run(["fuser"] + paths, timeout=15, display=False, announce=True)
                 if result.returncode not in (0, 1) or result.interrupted or result.timed_out or result.truncated:
-                    raise CheckError("Process-user check failed")
+                    raise TargetStateStop("observer-unavailable", "Process-user check failed")
                 if result.returncode == 1 and result.stderr.strip():
-                    raise CheckError("Process-user check reported diagnostic errors")
+                    raise TargetStateStop("observer-unavailable", "Process-user check reported diagnostic errors")
                 users = {int(x) for x in re.findall(r"\b\d+\b", result.stdout)}
                 if result.returncode == 0 and not users:
-                    raise CheckError("Process-user check found use without an auditable PID")
+                    raise TargetStateStop("observer-unavailable", "Process-user check found use without an auditable PID")
                 foreign = users - {os.getpid()}
                 if not foreign:
                     break
                 if attempt == 2:
-                    raise CheckError("Other processes hold target: " + ", ".join(str(x) for x in sorted(foreign)))
+                    raise TargetStateStop("consumer-conflict", "Other processes hold target: " + ", ".join(str(x) for x in sorted(foreign)))
                 self.ui.say("Target is briefly open by PID %s; waiting 0.25s before rechecking (%s/2)" %
                             (", ".join(str(x) for x in sorted(foreign)), attempt + 1), "RECOVERY")
                 if not self.runner.simulated:
@@ -8294,14 +8355,14 @@ class Probe:
                     opened = os.fstat(exclusive)
                     actual = "%s:%s" % (os.major(opened.st_rdev), os.minor(opened.st_rdev))
                     if not stat.S_ISBLK(opened.st_mode) or actual != current.major_minor:
-                        raise CheckError("Exclusive-open target binding changed")
+                        raise IdentityConflict("Exclusive-open target binding changed")
                     return {"major_minor": actual}
                 finally:
                     os.close(exclusive)
             try:
                 self.runner.local_io("Checking kernel exclusive use", exclusive_probe, timeout=30.0)
             except OSError as exc:
-                raise CheckError("Kernel exclusive-use probe failed: %s" % exc)
+                raise TargetStateStop("observer-unavailable", "Kernel exclusive-use probe failed: %s" % exc)
         return current
 
 
@@ -10456,7 +10517,7 @@ def approve_plan(device, config, policy=None, steps=None):
 
 def validate_approved_plan(device, config, policy=None, steps=None):
     if config.approved_plan_digest and config.approved_plan_digest != plan_fingerprint(device, config, policy, steps):
-        raise CheckError("The approved procedure changed; stop and review a new plan before any further operation")
+        raise AuthorityConflict("The approved procedure changed; stop and review a new plan before any further operation")
     return True
 
 
@@ -10878,7 +10939,7 @@ def investigate_setup(device, config, probe, ui):
         with controller.context(route):
             observed = probe.discover(device.path, verbose=True)
     if observed.identity() != device.identity():
-        raise CheckError("Target identity or format changed during investigation; select and audit the device again")
+        raise IdentityConflict("Target identity or format changed during investigation; select and audit the device again")
     expect_identity(observed, config)
     config.approved_plan_digest = ""
     print_device_card(observed, ui)
@@ -11681,13 +11742,13 @@ def expect_identity(device, config):
                               (config.expect_transport, device.transport), (config.expect_media, device.media),
                               (config.expect_vendor, device.vendor), (config.expect_firmware, device.firmware)) :
         if setting and setting != observed:
-            raise CheckError("Audited expectation %r contradicts observed %r; no active testing authorized" % (setting, observed))
+            raise IdentityConflict("Audited expectation %r contradicts observed %r; no active testing authorized" % (setting, observed))
     for name, setting, observed in (("RPM", config.expect_rpm, device.rpm),
                                     ("logical sector", config.expect_logical, device.logical),
                                     ("physical sector", config.expect_physical, device.physical),
                                     ("capacity", config.expect_size, device.size)):
         if setting is not None and setting != observed:
-            raise CheckError("Audited %s %r contradicts observed %r" % (name, setting, observed))
+            raise IdentityConflict("Audited %s %r contradicts observed %r" % (name, setting, observed))
 
 
 def _selftest_state(obj, protocol):
@@ -11764,7 +11825,7 @@ def validate_smart_binding(device, obj):
     serial_match = isinstance(serial, str) and bool(device.serial) and serial.strip() == device.serial
     wwn_match = bool(normalized_wwn(device.wwn)) and wwn == normalized_wwn(device.wwn)
     if not serial_match and not wwn_match:
-        raise CheckError("Fresh SMART identity cannot be bound to the approved serial or WWN")
+        raise IdentityConflict("Fresh SMART identity cannot be bound to the approved serial or WWN")
     for key, expected in (("serial_number", device.serial), ("model_name", device.model),
                           ("product", device.model), ("vendor", device.vendor),
                           ("firmware_version", device.firmware), ("revision", device.firmware)):
@@ -11935,7 +11996,7 @@ def validate_scratch_binding(expected, children):
     def binding(child):
         return (child.path, child.major_minor, child.start, child.size)
     if len(children) != 1 or binding(children[0]) != binding(expected):
-        raise CheckError("Scratch partition binding changed: expected the reviewed path, device number, start and length with no additional children")
+        raise IdentityConflict("Scratch partition binding changed: expected the reviewed path, device number, start and length with no additional children")
 
 
 def process_identity_evidence(process, descriptor=None):
@@ -12475,7 +12536,11 @@ def qualification_report(execution, exported_source, late=False):
                     "source_before_execution": initial_source, "source_at_export": copy.deepcopy(exported_source),
                     "source_sha256_unchanged_since_preflight": continuous},
         "session": {"id": getattr(config, "_target_session_id", getattr(runner, "invocation_id", "")),
-                    "started_utc": getattr(execution, "started_utc", ""), "finished_utc": getattr(execution, "finished_utc", "")},
+                    "started_utc": getattr(execution, "started_utc", ""), "finished_utc": getattr(execution, "finished_utc", ""),
+                    "internal_errors": copy.deepcopy(out.internal_errors),
+                    "failures": list(out.session_failures),
+                    "finalization": copy.deepcopy(out.finalization_report),
+                    "exit_code": outcome_exit(out)},
         "target": target, "tools": tools,
         "procedure": {"profile": execution.policy.profile, "policy_sha256": config.policy_digest,
                       "approved_plan_sha256": config.approved_plan_digest,
@@ -12650,8 +12715,10 @@ class Execution:
         self._stage_proof = None
         self.recovery_journal = None
         self._recovery_notice = ""
-        self.required_steps = set(plan_requirements(device, config, self.policy)) if "plan_requirements" in globals() else set(s.key for s in self.plan)
+        self.finalization = FinalizationReport()
+        self.required_steps = set(plan_requirements(device, config, self.policy))
         self.runner.interactive = bool(sys.stdin.isatty())
+        self._previous_observer_ports = (self.runner.resume_check, self.runner.tick_check)
         self.runner.resume_check = self.resume_guard
         self.runner.tick_check = self.watch_target
         self.runner.tick_interval = min(30.0, config.watch_seconds)
@@ -12850,7 +12917,7 @@ class Execution:
                 info = os.fstat(fd)
                 major = "%s:%s" % (os.major(info.st_rdev), os.minor(info.st_rdev))
                 if not stat.S_ISBLK(info.st_mode) or major != expected_major:
-                    raise CheckError("Opened target is not the verified block device")
+                    raise IdentityConflict("Opened target is not the verified block device")
                 return {"major_minor": major}, (fd,)
             except BaseException:
                 os.close(fd)
@@ -12879,7 +12946,7 @@ class Execution:
         if self._topology_pending:
             raise CheckError("Scratch topology transition is incomplete; no next workload is authorized")
         checkpoint_log(self.ui, self.device, self.runner)
-        if "validate_approved_plan" in globals() and getattr(self.base_config, "approved_plan_digest", ""):
+        if self.base_config.approved_plan_digest:
             validate_approved_plan(self.device, self.base_config, self.policy, self.plan)
         if self.ui.debug:
             self.ui.say("Revalidating identity, geometry, instance, mounts, holders and process users before this operation")
@@ -12892,14 +12959,9 @@ class Execution:
                                          if note not in self.outcome.diagnostic_notes]
         expect_identity(current, self.config)
         key = self.active_step.key if self.active_step else ""
-        if "operation_gate_reasons" in globals():
-            reasons = operation_gate_reasons(current, self.base_config, key)
-            if reasons:
-                raise ReviewRequired("Operation held: " + "; ".join(str(item) for item in reasons))
-        else:
-            policy = derive_policy(current, self.config)
-            if policy.profile != self.policy.profile:
-                raise CheckError("Eligibility or permitted write profile changed")
+        reasons = operation_gate_reasons(current, self.base_config, key)
+        if reasons:
+            raise ReviewRequired("Operation held: " + "; ".join(str(item) for item in reasons))
         new_gaps = [note for note in current.telemetry_limitations if note not in self.device.telemetry_limitations]
         if new_gaps and ((self.active_step is not None and self.active_step.mutation) or
                          (self.active_step is None and any(step.mutation for step in self.plan))):
@@ -13050,7 +13112,7 @@ class Execution:
         except (CheckError, AttributeError):
             if retain_prior_error:
                 return
-            raise CheckError("Diagnostic health response has changed or unbound target identity")
+            raise IdentityConflict("Diagnostic health response has changed or unbound target identity")
         if {diagnostic_health_key(attempt) for attempt in attempts} != set(self.diagnostic_baselines):
             raise ReviewRequired("Diagnostic health query routes changed or disappeared; review is required")
         for attempt in attempts:
@@ -13103,7 +13165,7 @@ class Execution:
         command, effect = Path(argv[0]).name, command_effect(argv)
         mutates = effect in ("metadata", "payload-write", "deallocate")
         if mutates and self.active_step is not None and not self.active_step.mutation:
-            raise CheckError("Backend effects exceed the approved operation: " + self.active_step.key)
+            raise AuthorityConflict("Backend effects exceed the approved operation: " + self.active_step.key)
         if mutates:
             self.outcome.mutation_attempted = True
             self.outcome.final_state = "mutation attempted; previous contents may have changed; completion/cleanup not yet established"
@@ -13276,7 +13338,7 @@ class Execution:
         for limitation in gaps:
             if limitation not in self.outcome.limitations:
                 self.outcome.limitations.append(limitation)
-        if gaps and self.active_step and self.active_step.mutation and "operation_gate_reasons" in globals():
+        if gaps and self.active_step and self.active_step.mutation:
             reasons = operation_gate_reasons(self.device, self.base_config, self.active_step.key)
             if reasons:
                 raise ReviewRequired("Required SMART evidence for this mutation is unavailable: " + "; ".join(reasons))
@@ -13418,7 +13480,7 @@ class Execution:
         self.required(commands[1], timeout=25)
         current = self.probe.discover(self.device.path, verbose=False)
         if current.identity() != self.device.identity() or current.sg != self.device.sg:
-            raise CheckError("Target identity changed during partition refresh")
+            raise IdentityConflict("Target identity changed during partition refresh")
         self.check_diagnostic_health()
         return current
 
@@ -13662,7 +13724,7 @@ class Execution:
             return
         if self.device.identity() != self.kernel_epoch:
             self.outcome.stopped_unsafe = True
-            raise CheckError("Target identity changed; kernel events cannot be attributed to the approved epoch")
+            raise IdentityConflict("Target identity changed; kernel events cannot be attributed to the approved epoch")
         context = self.kernel_context
         structured = backend == "journalctl" and bool(context.get("cursor"))
         argv = (["journalctl", "--dmesg", "--boot=" + context["boot_id"],
@@ -13734,7 +13796,7 @@ class Execution:
         if self.device.media == "hdd":
             self.required(stop_command(self.device), timeout=120)
         if not self.runner.simulated and read_text(Path(self.device.sys_path) / "diskseq") != self.device.diskseq:
-            raise CheckError("Device instance changed before detach; no removal performed")
+            raise IdentityConflict("Device instance changed before detach; no removal performed")
         # Clear inherited data descriptors only after all work and flushes completed.
         for fd in self.fds:
             self.runner.pass_fds.remove(fd)
@@ -13957,13 +14019,12 @@ class Execution:
         expect_identity(current, self.config)
         if current.identity() != self.device.identity():
             self.outcome.stopped_unsafe = True
-            raise CheckError("Target identity changed during compatibility investigation")
+            raise IdentityConflict("Target identity changed during compatibility investigation")
         temperature_guard(self.device, self.config, current.health)
         self.check_health_delta(current.health)
-        if "operation_gate_reasons" in globals():
-            reasons = operation_gate_reasons(current, self.base_config, "")
-            if reasons:
-                return False
+        reasons = operation_gate_reasons(current, self.base_config, "")
+        if reasons:
+            return False
         try:
             self.recovery.authorize(route)
         except RecoveryDenied:
@@ -13995,6 +14056,71 @@ class Execution:
         if journal is not None and not journal.enabled and journal.path and journal.failure_reason != self._recovery_notice:
             self._recovery_notice = journal.failure_reason
             self.ui.text(journal.failure_reason + "; keep the primary log and review a new procedure manually.", role="warning")
+
+    def internal_failure(self, error, phase="execution"):
+        record = dict(bounded_exception_context(error), phase=phase)
+        self.outcome.internal_errors.append(record)
+        first = record["chain"][0]
+        message = "Internal %s failure: %s: %s" % (phase, first["type"], first["message"])
+        self.outcome.failures.append(message)
+        self.runner.blocked_reason = message
+        self.outcome.diagnostic_notes.append(
+            "An internal application defect stopped progression. No optional device investigation was started; existing evidence and worker custody are retained.")
+        try:
+            self.ui.record("Internal fault: " + json.dumps(record, sort_keys=True) + "\n", "debug")
+        except BaseException as secondary:
+            self.outcome.session_failures.append("Internal-fault projection failed: " + type(secondary).__name__)
+
+    def finalize_action(self, name, action):
+        """Attempt one eligible action exactly once and retain any secondary error."""
+        try:
+            action()
+            result = FinalizationAction(name, "completed")
+        except BaseException as exc:
+            detail = bounded_exception_context(exc)
+            if isinstance(exc, FinalizationError):
+                detail["independent_causes"] = [bounded_exception_context(item) for item in exc.causes]
+            result = FinalizationAction(name, "failed", detail)
+            first = detail["chain"][0]
+            self.outcome.session_failures.append("%s: %s: %s" % (name, first["type"], first["message"]))
+            self.outcome.session_interrupted |= isinstance(exc, (Cancelled, KeyboardInterrupt))
+        self.finalization.actions.append(result)
+        self.outcome.finalization_report = [dataclasses.asdict(item) for item in self.finalization.actions]
+        return result.status == "completed"
+
+    def finalize_execution(self, procedure_finished, active_step):
+        """Settle independent resources only after native worker custody is known."""
+        if getattr(self.runner, "active", None) is not None:
+            detail = {"reason": "Native worker custody remains unresolved; descriptors and leases remain held"}
+            self.finalization.actions.append(FinalizationAction("resource release", "held", detail))
+            self.outcome.session_failures.append(detail["reason"])
+            self.outcome.finalization_report = [dataclasses.asdict(item) for item in self.finalization.actions]
+        else:
+            descriptors, self.fds = list(dict.fromkeys(self.fds)), []
+            for index, fd in enumerate(descriptors):
+                if fd in self.runner.pass_fds:
+                    self.runner.pass_fds.remove(fd)
+                self.finalize_action("close target descriptor %s" % (index + 1), lambda fd=fd: os.close(fd))
+            lock, self.lock = self.lock, None
+            if lock is not None and lock.fd is not None:
+                if lock.fd in self.runner.pass_fds:
+                    self.runner.pass_fds.remove(lock.fd)
+                self.finalize_action("release operation lease", lock.close)
+            if getattr(self.probe, "ownership", None) is not None:
+                self.finalize_action("release discovery leases", self.probe.release)
+        status = "finished" if procedure_finished else "interrupted" if self.outcome.disposition == "interrupted" else "stopped"
+        self.finalize_action("final evidence checkpoint", lambda: self.checkpoint_session(
+            status=status, stage=active_step.key if active_step is not None else "",
+            message=self.outcome.failures[-1] if self.outcome.failures else ""))
+        self.finished_monotonic = time.monotonic()
+        self.finished_utc = EvidenceLedger.timestamp()
+        self.finalize_action("final summary", self.summary)
+        # Retire only this execution's ports. Never overwrite an independently
+        # installed later owner while settling an older execution.
+        if self.runner.active is None and self.runner.resume_check == self.resume_guard:
+            self.runner.resume_check = self._previous_observer_ports[0]
+        if self.runner.active is None and self.runner.tick_check == self.watch_target:
+            self.runner.tick_check = self._previous_observer_ports[1]
 
     def execute(self):
         active_step = None
@@ -14049,7 +14175,7 @@ class Execution:
                         self.ui.say("The worker has exited. Revalidating and completing device-scoped persistence barriers before any later operation.")
                         current = self.gate()
                         if self.partition is not None and not any(c.path == self.partition.path and c.major_minor == self.partition.major_minor and c.start == self.partition.start and c.size == self.partition.size for c in current.children):
-                            raise CheckError("Scratch partition binding changed after skip; no later mutation is authorized")
+                            raise IdentityConflict("Scratch partition binding changed after skip; no later mutation is authorized")
                         self.flush(self.part_target() if step.key == "front" else self.target())
                         self.outcome.final_state += "; skipped worker settled with persistence barriers, but incomplete coverage is not credited"
                     self.checkpoint_session()
@@ -14096,14 +14222,17 @@ class Execution:
         except ReviewRequired as exc:
             self.outcome.warnings.append(str(exc))
             self.investigate()
-        except (CheckError, OSError, ValueError) as exc:
+        except SupervisionError as exc:
+            self.outcome.partial_io_unknown |= active_step is not None
+            self.internal_failure(exc, "supervision")
+        except (CheckError, OSError) as exc:
             self.outcome.partial_io_unknown |= active_step is not None
             message = str(exc)
             terminal = getattr(exc, 'command_result', None)
             if terminal is not None:
                 self.last_result = terminal
             stop_kind = getattr(exc, 'stop_kind', '')
-            if stop_kind in TARGET_STOP_KINDS - {'thermal-stop'} or re.search(r"identity.*changed|instance changed|binding.*changed|mounted|another.*owns|holder|ownership|approved procedure changed|effects exceed", message, re.I):
+            if stop_kind in TARGET_STOP_KINDS - {'thermal-stop'} or stop_kind == "authority-conflict":
                 self.outcome.stopped_unsafe = True
             if stop_kind == 'thermal-stop':
                 self.outcome.thermal_fault = True
@@ -14111,6 +14240,11 @@ class Execution:
                 self.outcome.final_state += "; incomplete operation: partial changes possible; no rollback"
             self.outcome.failures.append(message)
             self.investigate()
+        except Exception as exc:
+            self.outcome.partial_io_unknown |= active_step is not None
+            if self.outcome.mutation_attempted and self.outcome.partial_io_unknown:
+                self.outcome.final_state += "; internal failure during operation: partial changes possible; no rollback"
+            self.internal_failure(exc)
         finally:
             self.config = self.base_config
             self.base_config._exception_activation = {}
@@ -14118,36 +14252,17 @@ class Execution:
                 self.outcome.stage_results.append({"key": active_step.key, "title": active_step.title,
                                                    "status": "INTERRUPTED" if "INTERRUPTED" in self.outcome.verdict else "STOPPED",
                                                    "elapsed": time.monotonic() - stage_started})
-            self.outcome.verdict = self.conclude()
-            # Native supervision does not return while an owned worker is alive.
-            # Inherited descriptors retain locks if the parent itself dies.
-            for fd in list(self.fds):
-                if fd in self.runner.pass_fds:
-                    self.runner.pass_fds.remove(fd)
-                os.close(fd)
-            self.fds = []
-            if self.lock is not None and self.lock.fd is not None:
-                if self.lock.fd in self.runner.pass_fds:
-                    self.runner.pass_fds.remove(self.lock.fd)
-                self.lock.close()
-            if getattr(self.probe, "ownership", None) is not None:
-                self.probe.release()
-            status = "finished" if procedure_finished else "interrupted" if "INTERRUPTED" in self.outcome.verdict else "stopped"
             try:
-                self.checkpoint_session(status=status, stage=active_step.key if active_step is not None else "",
-                                        message=self.outcome.failures[-1] if self.outcome.failures else "")
-            except (CheckError, OSError, ValueError, KeyboardInterrupt) as exc:
-                # An auxiliary-file failure is returned as data by the journal.
-                # Reaching here means the primary log or supervisor failed, or
-                # the operator interrupted: preserve that as incomplete evidence.
-                self.outcome.failures.append("Final evidence checkpoint did not finish: " + str(exc))
-                self.outcome.verdict = "HOLD INCOMPLETE — INTERRUPTED" if isinstance(exc, (Cancelled, KeyboardInterrupt)) else self.outcome.verdict
-                if isinstance(exc, (Cancelled, KeyboardInterrupt)):
-                    self.outcome.disposition = "interrupted"
                 self.outcome.verdict = self.conclude()
-            self.finished_monotonic = time.monotonic()
-            self.finished_utc = EvidenceLedger.timestamp()
-            self.summary()
+            except Exception as exc:
+                self.internal_failure(exc, "assessment")
+                # An unsuccessful assessment cannot manufacture a device PASS.
+                self.outcome.verdict = "HOLD INCOMPLETE — INTERNAL ERROR"
+                self.outcome.disposition = "hold-incomplete"
+                self.outcome.assessment = OutcomeAssessment(self.outcome.verdict,
+                    tuple(self.outcome.required_missing), (), tuple(self.outcome.failures),
+                    "hold-incomplete", 3)
+            self.finalize_execution(procedure_finished, active_step)
         return self.outcome
 
     def boundary(self, stage):
@@ -14165,6 +14280,14 @@ class Execution:
                 self.ui.say("Already completed work cannot be undone; back reviews the existing plan only.", "WARN")
 
     def investigate(self):
+        if self.outcome.internal_errors:
+            return
+        try:
+            self._investigate()
+        except Exception as exc:
+            self.internal_failure(exc, "investigation")
+
+    def _investigate(self):
         self.ui.say("Progression stopped. No automatic cleanup, reset, format or write retry.", "WARN")
         if hasattr(self.runner, "show_diagnostics"):
             self.runner.show_diagnostics()
@@ -14189,7 +14312,7 @@ class Execution:
         def recheck():
             current = self.recovery_observe(route, lambda: self.probe.discover(self.device.path, verbose=False))
             if current.identity() != self.device.identity() or current.sg != self.device.sg:
-                raise CheckError("Original target binding changed; replacement-device evidence is not attributed to this test")
+                raise IdentityConflict("Original target binding changed; replacement-device evidence is not attributed to this test")
             try:
                 self.check_diagnostic_health()
             except CheckError as exc:
@@ -14221,7 +14344,7 @@ class Execution:
                 with self.recovery.safety():
                     current = self.probe.discover(self.device.path, verbose=False)
                 if current.identity() != self.device.identity() or current.sg != self.device.sg:
-                    raise CheckError("Target changed during investigation; no more queries are attributed to it")
+                    raise IdentityConflict("Target changed during investigation; no more queries are attributed to it")
                 try:
                     self.check_diagnostic_health()
                 except CheckError as exc:
@@ -14274,7 +14397,7 @@ class Execution:
             with self.recovery.safety():
                 current = self.revalidate()
             if current.identity() != self.device.identity() or current.sg != self.device.sg:
-                raise CheckError("Targeted reread binding changed; no further workload is authorized")
+                raise IdentityConflict("Targeted reread binding changed; no further workload is authorized")
             expect_identity(current, self.base_config)
             reasons = diagnostic_read_reasons(current, self.base_config)
             if reasons:
@@ -14317,6 +14440,8 @@ class Execution:
                   tuple(format(value, ",") for value in (out.read_bytes, out.written_bytes, out.compared_bytes, out.persisted_bytes))),
                  ("Full readback", readback_description(out, self.device, self.required_steps)),
                  ("Still required", missing))
+        if out.session_failures:
+            facts += (("Session finalization", "; ".join(out.session_failures)),)
         if any(row.get("key") in ("short", "long") and row.get("status") not in ("COMPLETE", "NOT RUN", "NOT NEEDED")
                for row in out.stage_results):
             facts += (("Firmware", activity["firmware"]),)
@@ -14877,9 +15002,9 @@ class SimProbe(Probe):
             self.runner.device.serial = "SIM-REPLACEMENT-DO-NOT-USE"
         current = self.discover(expected.path, verbose=False)
         if current.identity() != expected.identity():
-            raise CheckError("Synthetic target identity/instance changed; binding invalidated before next operation")
+            raise IdentityConflict("Synthetic target identity/instance changed; binding invalidated before next operation")
         if current.mounts or current.holders or current.reasons:
-            raise CheckError("Synthetic target has unresolved ownership/eligibility")
+            raise TargetStateStop("consumer-conflict", "Synthetic target has unresolved ownership/eligibility")
         return current
 
 
@@ -15235,6 +15360,10 @@ def offer_session_recovery(config, device, runner, ui, explicit_path=""):
 
 
 def outcome_exit(outcome):
+    if outcome.session_interrupted:
+        return 130
+    if outcome.session_failures:
+        return 2
     return outcome_assessment(outcome).exit_code
 
 

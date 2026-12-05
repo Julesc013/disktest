@@ -1,4 +1,4 @@
-File logging off; no saved recovery. Save the terminal buffer if needed.
+
 
 Procedure for this drive
 ------------------------

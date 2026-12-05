@@ -1,8 +1,25 @@
 
-DISKTEST 0.9.0-rc.2 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.3 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-04 22:45:34 AEDT
+2026-12-05 11:17:31 UTC
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
+Activity files can include device serials and local paths. Concise/normal retain
+summaries; verbose/debug retain complete application events. Nothing is
+uploaded.
+None | Concise | Normal | Verbose | Debug
+Log level [None]: debug
+
+A private activity journal is created before drive selection. These setup writes
+remain even if a later target is rejected.
+A new private file is required on proven storage. Existing files are never
+overwritten or appended.
+Log destination
+[/home/runner/.local/state/disktest/logs/session-25b70922e7a6af2110b0fbb6e90f52f
+5-000009.jsonl]: /tmp/disktest-captures-dcphi63r/logging-opt-in/synthetic-session.log.txt
+
+  Log:       /tmp/disktest-captures-dcphi63r/logging-opt-in/synthetic-session.lo
+             g.txt
+  Log level: debug (interactive choice; independent of display)
 
 Select the physical drive
 -------------------------
@@ -13,7 +30,7 @@ checked again before approval.
 Path or row number | filter TEXT | list | refresh | Help [?] | Quit [q]
 Device [/dev/sdz]: 1
 
-[22:45:34] Checking identity, sector format, health and whether the drive is in
+[11:17:31] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -25,7 +42,9 @@ Selected drive
   Capacity:  2 GiB (2,147,484,160 bytes)
   Sectors:   512 logical / 4096 physical bytes
   Firmware:  SIM1
-  In use:    No mounts/holders; rechecked before work
+  In use:    No active use observed; rechecked before work
+  Layout:    No recognized signatures; this does not establish an empty or
+             erased disk
   Self-tests: supported
   Health:    device reports passed
   Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
@@ -39,18 +58,6 @@ Does this model and serial match your drive [No]: yes
 Use the carrier/label brand; Enter keeps the detected value.
 Brand/OEM on the physical label [SIMVENDOR]: 
 
-Yes [y] | No [n]
-Save a log file [No]: yes
-
-A new private UTF-8 file is required; existing files are never overwritten.
-Choose storage outside the disk being tested.
-Log destination
-[/workspace/scratch/c636b71a5387/disktest-rc2-final-captures/SIMVENDOR_SIMULATED
-_WORKSHOP_HDD_SIM-SATA-HDD.log.txt]: /tmp/disktest-captures-j7rlcnnd/logging-opt-in/synthetic-session.log.txt
-
-  Log:       /tmp/disktest-captures-j7rlcnnd/logging-opt-in/synthetic-session.lo
-             g.txt
-  Log detail: debug (independent of the display)
 
 Procedure for this drive
 ------------------------
@@ -105,6 +112,6 @@ Not started — you chose to quit
              executed.
   Next:      Run DiskTest again when ready. Review the same drive and approve
              the intended procedure.
-[22:45:35] Log saved and synchronized:
-           /tmp/disktest-captures-j7rlcnnd/logging-opt-in/synthetic-session.log.
+[11:17:32] Log saved and synchronized:
+           /tmp/disktest-captures-dcphi63r/logging-opt-in/synthetic-session.log.
            txt

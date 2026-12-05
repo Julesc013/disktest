@@ -1,3 +1,5 @@
+  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
+  uncorrectable: 0 | Interface CRC errors: 0
 Security/encryption configuration: unreported; no unlock, key change or erase is
 performed
 Check model and serial against the physical drive.
@@ -7,15 +9,13 @@ Does this model and serial match your drive [No]: yes
 Use the carrier/label brand; Enter keeps the detected value.
 Brand/OEM on the physical label [SIMVENDOR]: 
 
-Yes [y] | No [n]
-Save a log file [No]: no
-
-File logging off; no saved recovery. Save the terminal buffer if needed.
 
 Procedure for this drive
 ------------------------
   Procedure: HDD procedure - limited coverage
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-INACTIVE-MEMBER
+  Existing layout: signatures: linux_raid_member; contents have not been
+                   inspected
 No host data writes are planned.
   Preserve:  Sector format, PI and security/encryption configuration
 Review: Existing storage-member metadata may belong to retained data or an

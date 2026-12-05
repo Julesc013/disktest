@@ -1,50 +1,50 @@
-Options
-------------
-   1  Test coverage                tests, ranges and required work
-   2  Run behaviour                pauses, timing and investigation
-   3  Display and recording        screen, input and optional evidence file
-   a  Advanced                     individual steps and parameters
-   0  Back to Review
-Option group [Back]: 3
+
+DISKTEST 0.9.0-rc.3 | SIMULATION - no real device access
+--------------------------------------------------------
+2026-12-05 11:17:14 UTC
+SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
+Activity files can include device serials and local paths. Concise/normal retain
+summaries; verbose/debug retain complete application events. Nothing is
+uploaded.
+None | Concise | Normal | Verbose | Debug
+Log level [None]: 
 
 
-Options > Display and recording
--------------------------------
-   1  Display detail               normal
-   2  Recording                    on:
-                                   /tmp/disktest-captures-j7rlcnnd/settings-outp
-                                   ut/synthetic-session.log.txt
-   3  Log detail                   debug
-   4  Progress display             auto
-   5  Terminal colour              auto
-   6  Input mode                   line
-   7  Qualification report         off; explicit retained-evidence export
-   0  Back to Options
-Setting [Back]: 1
-
-Readable | Normal | Native | Debug
-Display detail [Normal]: ?
-
-readable: summaries; normal: bounded native excerpts and test results, up to 100
-columns; native: full human reports; debug: raw JSON and repeated probes. Log
-detail is independent. back cancels this edit.
-Readable | Normal | Native | Debug
-Display detail [Normal]: normal
 
 
-Options > Display and recording
--------------------------------
-   1  Display detail               normal
-   2  Recording                    on:
-                                   /tmp/disktest-captures-j7rlcnnd/settings-outp
-                                   ut/synthetic-session.log.txt
-   3  Log detail                   debug
-   4  Progress display             auto
-   5  Terminal colour              auto
-   6  Input mode                   line
-   7  Qualification report         off; explicit retained-evidence export
-   0  Back to Options
-Setting [Back]: 3
 
-Readable | Normal | Native | Debug
-Log detail [Debug]: 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

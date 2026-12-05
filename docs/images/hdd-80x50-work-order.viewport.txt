@@ -1,3 +1,7 @@
+  In use:    No active use observed; rechecked before work
+  Layout:    No recognized signatures; this does not establish an empty or
+             erased disk
+  Self-tests: supported
   Health:    device reports passed
   Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
   uncorrectable: 0 | Interface CRC errors: 0
@@ -10,10 +14,6 @@ Does this model and serial match your drive [No]: yes
 Use the carrier/label brand; Enter keeps the detected value.
 Brand/OEM on the physical label [SIMVENDOR]: 
 
-Yes [y] | No [n]
-Save a log file [No]: no
-
-File logging off; no saved recovery. Save the terminal buffer if needed.
 
 Procedure for this drive
 ------------------------

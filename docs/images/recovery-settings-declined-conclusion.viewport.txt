@@ -12,7 +12,7 @@ Completed work
 --------------
   Device:    /dev/sdz | SYNTHETIC SIMULATION
   Identity:  SIMULATED WORKSHOP HDD | SIM-SATA-HDD
-  Steps:     8 complete / 9 planned; 1 not needed | elapsed 0.2s
+  Steps:     8 complete / 9 planned; 1 not needed | elapsed 0.1s
   Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
                (including discovery). Firmware/device active time is not
                measured by this sum.

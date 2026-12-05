@@ -1,10 +1,22 @@
 
-[1;36mDISKTEST 0.9.0-rc.2 | SIMULATION - no
+[1;36mDISKTEST 0.9.0-rc.3 | SIMULATION - no
 real device access[0m
 [2m----------------------------------------[0m
-[2m2026-12-04 22:44:36 AEDT[0m
+[2m2026-12-05 11:16:43 UTC[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata,
 sample, one full zero write
+Activity files can include device
+serials and local paths. Concise/normal
+retain summaries; verbose/debug retain
+complete application events. Nothing is
+uploaded.
+[1mNone | Concise | Normal | Verbose |
+Debug[0m
+[1;36mLog level [None]: [0mnone
+
+[2mActivity logging: none; no automatic
+recovery companion. Save the terminal
+buffer if needed.[0m
 
 [1;36mSelect the physical drive[0m
 [2m-------------------------[0m
@@ -19,7 +31,7 @@ is checked again before approval.
 | refresh | Help [?] | Quit [q][0m
 [1;36mDevice [/dev/sdz]: [0m1
 
-[2m[22:44:36] [0mChecking identity, sector
+[2m[11:16:43] [0mChecking identity, sector
   format, health and whether the drive
   is in use...
 
@@ -33,8 +45,11 @@ is checked again before approval.
 [1;36m  Sectors:   [0m512 logical / 4096 physical
   bytes
 [1;36m  Firmware:  [0m[2mSIM1[0m
-[1;36m  In use:    [0m[2mNo mounts/holders;[0m
+[1;36m  In use:    [0m[2mNo active use observed;[0m
 [2m  rechecked before work[0m
+[1;36m  Layout:    [0m[2mNo recognized signatures;[0m
+[2m  this does not establish an empty or
+  erased disk[0m
 [1;36m  Self-tests: [0msupported
 [1;36m  Health:    [0mdevice reports passed
 [2m  Temperature: 32 C | Reallocated
@@ -55,11 +70,6 @@ the detected value.
 [1;36mBrand/OEM on the physical label
 [SIMVENDOR]: [0m
 
-[1mYes [y] | No [n][0m
-[1;36mSave a log file [No]: [0mno
-
-[2mFile logging off; no saved recovery.
-Save the terminal buffer if needed.[0m
 
 [1;36mProcedure for this drive[0m
 [2m------------------------[0m

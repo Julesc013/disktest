@@ -1,7 +1,7 @@
-Yes [y] | No [n]
-Save a log file [No]: no
 
-File logging off; no saved recovery. Save the terminal buffer if needed.
+Use the carrier/label brand; Enter keeps the detected value.
+Brand/OEM on the physical label [SIMVENDOR]: 
+
 
 Procedure for this drive
 ------------------------

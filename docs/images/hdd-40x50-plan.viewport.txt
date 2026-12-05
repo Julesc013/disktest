@@ -1,7 +1,7 @@
-Save a log file [No]: no
+the detected value.
+Brand/OEM on the physical label
+[SIMVENDOR]: 
 
-File logging off; no saved recovery.
-Save the terminal buffer if needed.
 
 Procedure for this drive
 ------------------------

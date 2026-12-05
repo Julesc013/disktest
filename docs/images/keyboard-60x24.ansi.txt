@@ -1,9 +1,18 @@
 
-[1;36mDISKTEST 0.9.0-rc.2 | SIMULATION - no real device access[0m
+[1;36mDISKTEST 0.9.0-rc.3 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-04 22:44:47 AEDT[0m
+[2m2026-12-05 11:16:52 UTC[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full
 zero write
+Activity files can include device serials and local paths.
+Concise/normal retain summaries; verbose/debug retain
+complete application events. Nothing is uploaded.
+[?2004h[2KArrows/Tab: focus | Enter: select | Esc: Back
+[2K> None < | Concise | Normal | Verbose | Debug
+[2KLog level [None]: 
+[?2004l
+[2mActivity logging: none; no automatic recovery companion.
+Save the terminal buffer if needed.[0m
 
 [1;36mSelect the physical drive[0m
 [2m-------------------------[0m
@@ -18,7 +27,7 @@ the selected drive is checked again before approval.
 [?2004h[2KEnter: accept | Esc: stay here
 [2KDevice [/dev/sdz]: 
 [?2004l
-[2m[22:44:47] [0mChecking identity, sector format, health and
+[2m[11:16:52] [0mChecking identity, sector format, health and
            whether the drive is in use...
 
 [1;36mSelected drive[0m
@@ -30,7 +39,9 @@ the selected drive is checked again before approval.
 [1;36m  Capacity:  [0m[1m2 GiB (2,147,484,160 bytes)[0m
 [1;36m  Sectors:   [0m512 logical / 4096 physical bytes
 [1;36m  Firmware:  [0m[2mSIM1[0m
-[1;36m  In use:    [0m[2mNo mounts/holders; rechecked before work[0m
+[1;36m  In use:    [0m[2mNo active use observed; rechecked before work[0m
+[1;36m  Layout:    [0m[2mNo recognized signatures; this does not[0m
+[2m             establish an empty or erased disk[0m
 [1;36m  Self-tests: [0msupported
 [1;36m  Health:    [0mdevice reports passed
 [2m  Temperature: 32 C | Reallocated sectors: 0 | Pending
@@ -47,12 +58,6 @@ Use the carrier/label brand; Enter keeps the detected value.
 [?2004h[2KEnter: accept | Esc: Back
 [2KBrand/OEM on the physical label [SIMVENDOR]: 
 [?2004l
-[?2004h[2KArrows/Tab: focus | Enter: select | Esc: Back
-[2KYes [y] | > No [n] <
-[2KSave a log file [No]: 
-[?2004l
-[2mFile logging off; no saved recovery. Save the terminal
-buffer if needed.[0m
 
 [1;36mProcedure for this drive[0m
 [2m------------------------[0m

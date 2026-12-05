@@ -1,24 +1,24 @@
-   a  Advanced                     individual steps and parameters
-   0  Back to Review
-Option group [Back]: 0
-
-Plan unchanged. Type plan to display it again.
-  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
-Erases existing partitions and data on this drive.
-Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
-Quit [q]
-Start this procedure [No]: no
-
-No returns to the pending decision; no work starts.
-Yes [y] | No [n]
-Quit this run? [No]: yes
-
-
-Result
-------------
-Not started — you chose to quit
-  Why:       The proposed work was not approved; no qualification stage
-             executed.
-  Next:      Run DiskTest again when ready. Review the same drive and approve
-             the intended procedure.
++00:00"}
+{"category":"display","command_id":"","kind":"message","payload":{"text":"  Evid
+ence: File logging off; retained structured evidence can be saved explicitly\n"}
+,"schema":1,"sequence":803,"session":"de541081b5bcdb0f10c72506cfcde15a","target_
+epoch":"bd0c25fb45518abb88ff048c","time_utc":"2026-12-05T11:17:43.065445+00:00"}
+{"category":"display","command_id":"","kind":"message","payload":{"text":"  Reco
+very: Off; no saved recovery\n"},"schema":1,"sequence":804,"session":"de541081b5
+bcdb0f10c72506cfcde15a","target_epoch":"bd0c25fb45518abb88ff048c","time_utc":"20
+26-12-05T11:17:43.065493+00:00"}
+{"category":"display","command_id":"","kind":"message","payload":{"text":"Covera
+ge refers to exposed logical addresses. It does not certify future reliability, 
+inaccessible media, sanitization or end-to-end protection tags.\n"},"schema":1,"
+sequence":805,"session":"de541081b5bcdb0f10c72506cfcde15a","target_epoch":"bd0c2
+5fb45518abb88ff048c","time_utc":"2026-12-05T11:17:43.065534+00:00"}
+{"category":"display","command_id":"","kind":"message","payload":{"text":"  Resu
+lt: PASS \u2014 Required tests completed\n"},"schema":1,"sequence":806,"session"
+:"de541081b5bcdb0f10c72506cfcde15a","target_epoch":"bd0c25fb45518abb88ff048c","t
+ime_utc":"2026-12-05T11:17:43.065591+00:00"}
+{"category":"display","command_id":"","kind":"message","payload":{"text":"  Next
+: Use the recorded work order to complete any deployment or company acceptance c
+hecks.\n"},"schema":1,"sequence":807,"session":"de541081b5bcdb0f10c72506cfcde15a
+","target_epoch":"bd0c25fb45518abb88ff048c","time_utc":"2026-12-05T11:17:43.0656
+36+00:00"}
 

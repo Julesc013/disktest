@@ -1,7 +1,7 @@
 --------------
   Device:    /dev/sdz | SYNTHETIC SIMULATION
   Identity:  SIMULATED WORKSHOP HDD | SIM-FLUSH-ERROR
-  Steps:     6 complete / 9 planned | elapsed 0.2s
+  Steps:     6 complete / 9 planned | elapsed 0.1s
   Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
                (including discovery). Firmware/device active time is not
                measured by this sum.
@@ -24,16 +24,16 @@ STOPPED zero 0.0s One full zero write with persistence
 NOT RUN long 0.0s Extended self-test if no full host pass completes
 NOT RUN post 0.0s Final health, coverage and conclusion
 6 stages completed; --output native shows individual stage timings.
-[22:45:44] NOTE  Failure: Command failed with status 1: sg_sync /dev/sg77
-[22:45:44] NOTE  Review: Supplementary diagnostic unresolved: hdparm -I /dev/sdz
-[22:45:44] NOTE  Review: Diagnostic indicates a possible path/access fault;
+[11:17:40] NOTE  Failure: Command failed with status 1: sg_sync /dev/sg77
+[11:17:40] NOTE  Review: Supplementary diagnostic unresolved: hdparm -I /dev/sdz
+[11:17:40] NOTE  Review: Diagnostic indicates a possible path/access fault;
                  further workload is held: hdparm -I /dev/sdz
-[22:45:44] NOTE  Limitation: Investigation incomplete: Optional recovery
+[11:17:40] NOTE  Limitation: Investigation incomplete: Optional recovery
                  allowance is exhausted
 F001 UNRESOLVED [path-or-media]: Native command failed
 F002 UNRESOLVED [path-or-media]: Additional report failed; checking a compatible
 alternative — Compatible report did not close the original failure
-[22:45:44] NOTE  An incomplete operation may have transferred additional bytes.
+[11:17:40] NOTE  An incomplete operation may have transferred additional bytes.
                  Those bytes are not credited; partial changes have no automatic
                  rollback.
   Work order: checked by operator; technical result and company acceptance

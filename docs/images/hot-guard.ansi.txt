@@ -1,10 +1,12 @@
 
-[1;36mDISKTEST 0.9.0-rc.2 | SIMULATION - no real device access[0m
+[1;36mDISKTEST 0.9.0-rc.3 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-04 22:46:08 AEDT[0m
+[2m2026-12-05 11:18:01 UTC[0m
 SYNTHETIC: Synthetic HDD at 65C; default observation-only mode completes the
 full zero write
-[2m[22:46:08] [0mChecking identity, sector format, health and whether the drive is in
+[2mActivity logging: none; no automatic recovery companion. Save the terminal
+buffer if needed.[0m
+[2m[11:18:01] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -16,14 +18,15 @@ full zero write
 [1;36m  Capacity:  [0m[1m2 GiB (2,147,484,160 bytes)[0m
 [1;36m  Sectors:   [0m512 logical / 4096 physical bytes
 [1;36m  Firmware:  [0m[2mSIM1[0m
-[1;36m  In use:    [0m[2mNo mounts/holders; rechecked before work[0m
+[1;36m  In use:    [0m[2mNo active use observed; rechecked before work[0m
+[1;36m  Layout:    [0m[2mNo recognized signatures; this does not establish an empty or[0m
+[2m             erased disk[0m
 [1;36m  Self-tests: [0msupported
 [1;36m  Health:    [0mdevice reports passed
 [2m  Temperature: 65 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
   uncorrectable: 0 | Interface CRC errors: 0[0m
 [1mSecurity/encryption configuration: unreported; no unlock, key change or erase is
 performed[0m
-[2mFile logging off; no saved recovery. Save the terminal buffer if needed.[0m
 
 [1;36mProcedure for this drive[0m
 [2m------------------------[0m
@@ -49,20 +52,20 @@ optional steps do not replace missing requirements.[0m
 [1;36m  Finish:    [0mNo recognized partition/filesystem signatures
 [1;36m  Temperature: [0m[1mstop at 55.0 C — operator setting[0m
 [2mWork order confirmed for this procedure.[0m
-[2m[22:46:08] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mfio --version[0m
+[2m[11:18:01] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mfio --version[0m
 fio-3.38
-[2m[22:46:08] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[22:46:08] [0m[1;33mNOTE  [0m[1;33mProgression stopped. No automatic cleanup, reset, format or[0m
+[2m[11:18:01] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[11:18:01] [0m[1;33mNOTE  [0m[1;33mProgression stopped. No automatic cleanup, reset, format or[0m
 [1;33m                 write retry.[0m
-[2m[22:46:08] [0m[1;31mSTOP  [0m[1;31mTemperature 65.0C reached the 55.0C stop threshold[0m
-[2m[22:46:08] [0mRead-only investigation: optional native queries share the remaining
+[2m[11:18:01] [0m[1;31mSTOP  [0m[1;31mTemperature 65.0C reached the 55.0C stop threshold[0m
+[2m[11:18:01] [0mRead-only investigation: optional native queries share the remaining
            recovery allowance.
 
 [1;36mRead-only investigation evidence[0m
 [2m--------------------------------[0m
 [1mSource: captured response from this earlier query:[0m
 [1;36m$ smartctl --json=o -x /dev/sdz[0m
-[2mObservation Cfb10a8d832e91afc-000005 | captured 2026-12-04T11:46:08.523087+00:00
+[2mObservation Cec5421cf2c282f4c-000005 | captured 2026-12-05T11:18:01.922677+00:00
 | complete[0m
 smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
 === START OF INFORMATION SECTION ===
@@ -73,16 +76,16 @@ Serial Number: SIM-HOT-HDD
 Self-test idle; newest completed result sequence 10
 Temperature: 65 Celsius [SYNTHETIC]
 [2mNative detail omitted from this display; no complete file log is active. Use
---output native to show full reports.[0m
+--output verbose to show full reports.[0m
   Overall health: device reports passed
   Temperature: 65 C
   Reallocated sectors: 0
   Pending sectors: 0
   Offline uncorrectable: 0
   Interface CRC errors: 0
-[2m[22:46:08] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mhdparm -I /dev/sdz[0m
-[2m[22:46:08] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[22:46:08] [0m[1;33mNOTE  [0m[1;33mDisposition: preserve this record, inspect the recorded[0m
+[2m[11:18:01] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mhdparm -I /dev/sdz[0m
+[2m[11:18:01] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[11:18:01] [0m[1;33mNOTE  [0m[1;33mDisposition: preserve this record, inspect the recorded[0m
 [1;33m                 status/sense evidence, and re-audit before a new run. Partial
                  destructive stages are never automatically resumed.[0m
 
@@ -137,8 +140,8 @@ Temperature: 65 Celsius [SYNTHETIC]
 [2mNOT RUN zero 0.0s One full zero write with persistence[0m
 [2mNOT RUN long 0.0s Extended self-test if no full host pass completes[0m
 [2mNOT RUN post 0.0s Final health, coverage and conclusion[0m
-[2m[22:46:08] [0m[1;33mNOTE  [0m[1;33mFailure: Temperature 65.0C reached the 55.0C stop threshold[0m
-[2m[22:46:08] [0m[1;33mNOTE  [0m[1;33mLimitation: Investigation incomplete: Optional recovery[0m
+[2m[11:18:01] [0m[1;33mNOTE  [0m[1;33mFailure: Temperature 65.0C reached the 55.0C stop threshold[0m
+[2m[11:18:01] [0m[1;33mNOTE  [0m[1;33mLimitation: Investigation incomplete: Optional recovery[0m
 [1;33m                 allowance is exhausted[0m
 [1;36m  Work order: [0mchecked by operator; technical result and company acceptance
               remain distinct

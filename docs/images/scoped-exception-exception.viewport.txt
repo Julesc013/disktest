@@ -1,5 +1,5 @@
-  Procedure: HDD procedure - limited coverage
-  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-INACTIVE-MEMBER
+  Existing layout: signatures: linux_raid_member; contents have not been
+                   inspected
 No host data writes are planned.
   Preserve:  Sector format, PI and security/encryption configuration
 Review: Existing storage-member metadata may belong to retained data or an

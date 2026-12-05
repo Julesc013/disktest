@@ -1,12 +1,12 @@
-Choose storage outside the disk being tested.
-Log destination
-[/workspace/scratch/c636b71a5387/disktest-rc2-final-captures/SIMVENDOR_SIMULATED
-_WORKSHOP_HDD_SIM-SATA-HDD.log.txt]: /tmp/disktest-captures-j7rlcnnd/logging-opt
--in/synthetic-session.log.txt
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+Check model and serial against the physical drive.
+Yes [y] | No [n]
+Does this model and serial match your drive [No]: yes
 
-  Log:       /tmp/disktest-captures-j7rlcnnd/logging-opt-in/synthetic-session.lo
-             g.txt
-  Log detail: debug (independent of the display)
+Use the carrier/label brand; Enter keeps the detected value.
+Brand/OEM on the physical label [SIMVENDOR]: 
+
 
 Procedure for this drive
 ------------------------

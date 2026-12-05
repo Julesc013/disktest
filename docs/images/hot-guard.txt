@@ -1,10 +1,12 @@
 
-DISKTEST 0.9.0-rc.2 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.3 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-04 22:46:08 AEDT
+2026-12-05 11:18:01 UTC
 SYNTHETIC: Synthetic HDD at 65C; default observation-only mode completes the
 full zero write
-[22:46:08] Checking identity, sector format, health and whether the drive is in
+Activity logging: none; no automatic recovery companion. Save the terminal
+buffer if needed.
+[11:18:01] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -16,14 +18,15 @@ Selected drive
   Capacity:  2 GiB (2,147,484,160 bytes)
   Sectors:   512 logical / 4096 physical bytes
   Firmware:  SIM1
-  In use:    No mounts/holders; rechecked before work
+  In use:    No active use observed; rechecked before work
+  Layout:    No recognized signatures; this does not establish an empty or
+             erased disk
   Self-tests: supported
   Health:    device reports passed
   Temperature: 65 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
   uncorrectable: 0 | Interface CRC errors: 0
 Security/encryption configuration: unreported; no unlock, key change or erase is
 performed
-File logging off; no saved recovery. Save the terminal buffer if needed.
 
 Procedure for this drive
 ------------------------
@@ -49,20 +52,20 @@ Written bytes count after persistence; a write is not read verification.
   Finish:    No recognized partition/filesystem signatures
   Temperature: stop at 55.0 C — operator setting
 Work order confirmed for this procedure.
-[22:46:08] STEP  CMD [SYNTHETIC] fio --version
+[11:18:01] STEP  CMD [SYNTHETIC] fio --version
 fio-3.38
-[22:46:08] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[22:46:08] NOTE  Progression stopped. No automatic cleanup, reset, format or
+[11:18:01] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:18:01] NOTE  Progression stopped. No automatic cleanup, reset, format or
                  write retry.
-[22:46:08] STOP  Temperature 65.0C reached the 55.0C stop threshold
-[22:46:08] Read-only investigation: optional native queries share the remaining
+[11:18:01] STOP  Temperature 65.0C reached the 55.0C stop threshold
+[11:18:01] Read-only investigation: optional native queries share the remaining
            recovery allowance.
 
 Read-only investigation evidence
 --------------------------------
 Source: captured response from this earlier query:
 $ smartctl --json=o -x /dev/sdz
-Observation Cfb10a8d832e91afc-000005 | captured 2026-12-04T11:46:08.523087+00:00
+Observation Cec5421cf2c282f4c-000005 | captured 2026-12-05T11:18:01.922677+00:00
 | complete
 smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
 === START OF INFORMATION SECTION ===
@@ -73,16 +76,16 @@ Serial Number: SIM-HOT-HDD
 Self-test idle; newest completed result sequence 10
 Temperature: 65 Celsius [SYNTHETIC]
 Native detail omitted from this display; no complete file log is active. Use
---output native to show full reports.
+--output verbose to show full reports.
   Overall health: device reports passed
   Temperature: 65 C
   Reallocated sectors: 0
   Pending sectors: 0
   Offline uncorrectable: 0
   Interface CRC errors: 0
-[22:46:08] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
-[22:46:08] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[22:46:08] NOTE  Disposition: preserve this record, inspect the recorded
+[11:18:01] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+[11:18:01] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:18:01] NOTE  Disposition: preserve this record, inspect the recorded
                  status/sense evidence, and re-audit before a new run. Partial
                  destructive stages are never automatically resumed.
 
@@ -137,8 +140,8 @@ NOT RUN teardown 0.0s Required temporary metadata cleanup
 NOT RUN zero 0.0s One full zero write with persistence
 NOT RUN long 0.0s Extended self-test if no full host pass completes
 NOT RUN post 0.0s Final health, coverage and conclusion
-[22:46:08] NOTE  Failure: Temperature 65.0C reached the 55.0C stop threshold
-[22:46:08] NOTE  Limitation: Investigation incomplete: Optional recovery
+[11:18:01] NOTE  Failure: Temperature 65.0C reached the 55.0C stop threshold
+[11:18:01] NOTE  Limitation: Investigation incomplete: Optional recovery
                  allowance is exhausted
   Work order: checked by operator; technical result and company acceptance
               remain distinct

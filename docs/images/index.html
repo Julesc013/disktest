@@ -1,7 +1,7 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>
-<title>DiskTest 0.9.0-rc.2 — actual terminal evidence</title><style>body{font:16px/1.5 system-ui,sans-serif;color:#172332;background:#f5f7fa;margin:2rem}main{max-width:110rem;margin:auto}h1,h2{line-height:1.2}p{max-width:90ch}nav{display:flex;flex-wrap:wrap;gap:.5rem 1rem}a{color:#145a9e}section{margin:3rem 0}figure{display:inline-block;vertical-align:top;margin:0 1rem 2rem 0;max-width:100%}img{max-width:100%;height:auto;border-radius:5px}figcaption{font-size:.9rem}code{overflow-wrap:anywhere}</style><main>
-<h1>DiskTest 0.9.0-rc.2 — actual terminal evidence</h1><p>Every screen comes from actual executable output. Hardware replies are synthetic; these sessions test decisions, navigation, display and failure handling, not controller or drive qualification. Resize views replay emitted cells without inventing historical terminal reflow.</p>
-<p>Runtime SHA-256: <code>13d0681c807627d29d5c6b451ff1ba04b4b43f02c069164e7301db27922b4feb</code></p><nav>
+<title>DiskTest 0.9.0-rc.3 — actual terminal evidence</title><style>body{font:16px/1.5 system-ui,sans-serif;color:#172332;background:#f5f7fa;margin:2rem}main{max-width:110rem;margin:auto}h1,h2{line-height:1.2}p{max-width:90ch}nav{display:flex;flex-wrap:wrap;gap:.5rem 1rem}a{color:#145a9e}section{margin:3rem 0}figure{display:inline-block;vertical-align:top;margin:0 1rem 2rem 0;max-width:100%}img{max-width:100%;height:auto;border-radius:5px}figcaption{font-size:.9rem}code{overflow-wrap:anywhere}</style><main>
+<h1>DiskTest 0.9.0-rc.3 — actual terminal evidence</h1><p>Every screen comes from actual executable output. Hardware replies are synthetic; these sessions test decisions, navigation, display and failure handling, not controller or drive qualification. Resize views replay emitted cells without inventing historical terminal reflow.</p>
+<p>Runtime SHA-256: <code>1a8ae2b941e90e6ee3c0a15bcc8c76fbebb3943c7328658fea3930b21c7b2d20</code></p><nav>
 <a href="#hdd-80x50">hdd-80x50</a>
 <a href="#ssd-80x50">ssd-80x50</a>
 <a href="#startup-80x24">startup-80x24</a>
@@ -46,12 +46,12 @@
 <a href="#no-color-80x50">no-color-80x50</a>
 <a href="#resize">resize</a>
 <a href="#redirected">redirected</a>
-<a href="#output-readable">output-readable</a>
-<a href="#output-readable-persistence">output-readable-persistence</a>
+<a href="#output-concise">output-concise</a>
+<a href="#output-concise-persistence">output-concise-persistence</a>
 <a href="#output-normal">output-normal</a>
 <a href="#output-normal-persistence">output-normal-persistence</a>
-<a href="#output-native">output-native</a>
-<a href="#output-native-persistence">output-native-persistence</a>
+<a href="#output-verbose">output-verbose</a>
+<a href="#output-verbose-persistence">output-verbose-persistence</a>
 <a href="#output-debug">output-debug</a>
 <a href="#output-debug-persistence">output-debug-persistence</a>
 <a href="#hpe">hpe</a>
@@ -299,13 +299,13 @@
 <section id="redirected"><h2>redirected</h2><p>80 × 50 cells · exit 0 · redirected stdout · <a href="redirected.txt">Printable transcript</a> · <a href="redirected.ansi.txt">Exact bytes</a></p>
 <figure><img loading="lazy" src="redirected-conclusion.png" alt="redirected / conclusion"><figcaption>redirected / conclusion</figcaption></figure>
 </section>
-<section id="output-readable"><h2>output-readable</h2><p>80 × 24 cells · exit 130 · PTY · <a href="output-readable.txt">Printable transcript</a> · <a href="output-readable.ansi.txt">Exact bytes</a></p>
-<figure><img loading="lazy" src="output-readable-settings.png" alt="output-readable / settings"><figcaption>output-readable / settings</figcaption></figure>
-<figure><img loading="lazy" src="output-readable-start.png" alt="output-readable / start"><figcaption>output-readable / start</figcaption></figure>
-<figure><img loading="lazy" src="output-readable-conclusion.png" alt="output-readable / conclusion"><figcaption>output-readable / conclusion</figcaption></figure>
+<section id="output-concise"><h2>output-concise</h2><p>80 × 24 cells · exit 130 · PTY · <a href="output-concise.txt">Printable transcript</a> · <a href="output-concise.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="output-concise-settings.png" alt="output-concise / settings"><figcaption>output-concise / settings</figcaption></figure>
+<figure><img loading="lazy" src="output-concise-start.png" alt="output-concise / start"><figcaption>output-concise / start</figcaption></figure>
+<figure><img loading="lazy" src="output-concise-conclusion.png" alt="output-concise / conclusion"><figcaption>output-concise / conclusion</figcaption></figure>
 </section>
-<section id="output-readable-persistence"><h2>output-readable-persistence</h2><p>80 × 50 cells · exit 3 · PTY · <a href="output-readable-persistence.txt">Printable transcript</a> · <a href="output-readable-persistence.ansi.txt">Exact bytes</a></p>
-<figure><img loading="lazy" src="output-readable-persistence-conclusion.png" alt="output-readable-persistence / conclusion"><figcaption>output-readable-persistence / conclusion</figcaption></figure>
+<section id="output-concise-persistence"><h2>output-concise-persistence</h2><p>80 × 50 cells · exit 3 · PTY · <a href="output-concise-persistence.txt">Printable transcript</a> · <a href="output-concise-persistence.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="output-concise-persistence-conclusion.png" alt="output-concise-persistence / conclusion"><figcaption>output-concise-persistence / conclusion</figcaption></figure>
 </section>
 <section id="output-normal"><h2>output-normal</h2><p>80 × 24 cells · exit 130 · PTY · <a href="output-normal.txt">Printable transcript</a> · <a href="output-normal.ansi.txt">Exact bytes</a></p>
 <figure><img loading="lazy" src="output-normal-settings.png" alt="output-normal / settings"><figcaption>output-normal / settings</figcaption></figure>
@@ -315,20 +315,18 @@
 <section id="output-normal-persistence"><h2>output-normal-persistence</h2><p>80 × 50 cells · exit 3 · PTY · <a href="output-normal-persistence.txt">Printable transcript</a> · <a href="output-normal-persistence.ansi.txt">Exact bytes</a></p>
 <figure><img loading="lazy" src="output-normal-persistence-conclusion.png" alt="output-normal-persistence / conclusion"><figcaption>output-normal-persistence / conclusion</figcaption></figure>
 </section>
-<section id="output-native"><h2>output-native</h2><p>80 × 24 cells · exit 130 · PTY · <a href="output-native.txt">Printable transcript</a> · <a href="output-native.ansi.txt">Exact bytes</a></p>
-<figure><img loading="lazy" src="output-native-settings.png" alt="output-native / settings"><figcaption>output-native / settings</figcaption></figure>
-<figure><img loading="lazy" src="output-native-start.png" alt="output-native / start"><figcaption>output-native / start</figcaption></figure>
-<figure><img loading="lazy" src="output-native-conclusion.png" alt="output-native / conclusion"><figcaption>output-native / conclusion</figcaption></figure>
+<section id="output-verbose"><h2>output-verbose</h2><p>80 × 24 cells · exit 130 · PTY · <a href="output-verbose.txt">Printable transcript</a> · <a href="output-verbose.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="output-verbose-settings.png" alt="output-verbose / settings"><figcaption>output-verbose / settings</figcaption></figure>
+<figure><img loading="lazy" src="output-verbose-start.png" alt="output-verbose / start"><figcaption>output-verbose / start</figcaption></figure>
+<figure><img loading="lazy" src="output-verbose-conclusion.png" alt="output-verbose / conclusion"><figcaption>output-verbose / conclusion</figcaption></figure>
 </section>
-<section id="output-native-persistence"><h2>output-native-persistence</h2><p>80 × 50 cells · exit 3 · PTY · <a href="output-native-persistence.txt">Printable transcript</a> · <a href="output-native-persistence.ansi.txt">Exact bytes</a></p>
-<figure><img loading="lazy" src="output-native-persistence-conclusion.png" alt="output-native-persistence / conclusion"><figcaption>output-native-persistence / conclusion</figcaption></figure>
+<section id="output-verbose-persistence"><h2>output-verbose-persistence</h2><p>80 × 50 cells · exit 3 · PTY · <a href="output-verbose-persistence.txt">Printable transcript</a> · <a href="output-verbose-persistence.ansi.txt">Exact bytes</a></p>
+<figure><img loading="lazy" src="output-verbose-persistence-conclusion.png" alt="output-verbose-persistence / conclusion"><figcaption>output-verbose-persistence / conclusion</figcaption></figure>
 </section>
-<section id="output-debug"><h2>output-debug</h2><p>80 × 24 cells · exit 130 · PTY · <a href="output-debug.txt">Printable transcript</a> · <a href="output-debug.ansi.txt">Exact bytes</a></p>
-<figure><img loading="lazy" src="output-debug-settings.png" alt="output-debug / settings"><figcaption>output-debug / settings</figcaption></figure>
-<figure><img loading="lazy" src="output-debug-start.png" alt="output-debug / start"><figcaption>output-debug / start</figcaption></figure>
+<section id="output-debug"><h2>output-debug</h2><p>80 × 24 cells · exit 0 · redirected stdout · <a href="output-debug.txt">Printable transcript</a> · <a href="output-debug.ansi.txt">Exact bytes</a></p>
 <figure><img loading="lazy" src="output-debug-conclusion.png" alt="output-debug / conclusion"><figcaption>output-debug / conclusion</figcaption></figure>
 </section>
-<section id="output-debug-persistence"><h2>output-debug-persistence</h2><p>80 × 50 cells · exit 3 · PTY · <a href="output-debug-persistence.txt">Printable transcript</a> · <a href="output-debug-persistence.ansi.txt">Exact bytes</a></p>
+<section id="output-debug-persistence"><h2>output-debug-persistence</h2><p>80 × 50 cells · exit 3 · redirected stdout · <a href="output-debug-persistence.txt">Printable transcript</a> · <a href="output-debug-persistence.ansi.txt">Exact bytes</a></p>
 <figure><img loading="lazy" src="output-debug-persistence-conclusion.png" alt="output-debug-persistence / conclusion"><figcaption>output-debug-persistence / conclusion</figcaption></figure>
 </section>
 <section id="hpe"><h2>hpe</h2><p>80 × 50 cells · exit 0 · PTY · <a href="hpe.txt">Printable transcript</a> · <a href="hpe.ansi.txt">Exact bytes</a></p>

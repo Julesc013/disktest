@@ -1,3 +1,4 @@
+
 Work-order check
 ----------------
   Order:     QO specifications and additional instructions reviewed.
@@ -29,22 +30,21 @@ Option group [Back]: 3
 Options > Display and recording
 -------------------------------
    1  Display detail               normal
-   2  Recording                    on:
-                                   /tmp/disktest-captures-j7rlcnnd/settings-outp
+   2  Activity log                 debug:
+                                   /tmp/disktest-captures-dcphi63r/settings-outp
                                    ut/synthetic-session.log.txt
-   3  Log detail                   debug
-   4  Progress display             auto
-   5  Terminal colour              auto
-   6  Input mode                   line
-   7  Qualification report         off; explicit retained-evidence export
+   3  Progress display             auto
+   4  Terminal colour              auto
+   5  Input mode                   line
+   6  Qualification report         off; explicit retained-evidence export
    0  Back to Options
 Setting [Back]: 1
 
-Readable | Normal | Native | Debug
+Concise | Normal | Verbose | Debug
 Display detail [Normal]: ?
 
-readable: summaries; normal: bounded native excerpts and test results, up to 100
-columns; native: full human reports; debug: raw JSON and repeated probes. Log
-detail is independent. back cancels this edit.
-Readable | Normal | Native | Debug
+concise: summaries; normal: bounded native excerpts and results; verbose:
+complete human activity; debug: strict JSONL events. File log level is
+independent. back cancels this edit.
+Concise | Normal | Verbose | Debug
 Display detail [Normal]: 

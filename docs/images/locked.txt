@@ -1,9 +1,11 @@
 
-DISKTEST 0.9.0-rc.2 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.3 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-04 22:46:02 AEDT
+2026-12-05 11:17:56 UTC
 SYNTHETIC: ATA security enabled and locked; never unlock, erase or change keys
-[22:46:02] Checking identity, sector format, health and whether the drive is in
+Activity logging: none; no automatic recovery companion. Save the terminal
+buffer if needed.
+[11:17:56] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -15,7 +17,9 @@ Selected drive
   Capacity:  2 GiB (2,147,484,160 bytes)
   Sectors:   512 logical / 4096 physical bytes
   Firmware:  SIM1
-  In use:    No mounts/holders; rechecked before work
+  In use:    No active use observed; rechecked before work
+  Layout:    No recognized signatures; this does not establish an empty or
+             erased disk
   Self-tests: supported
   Health:    device reports passed
   Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
@@ -23,7 +27,6 @@ Selected drive
 ATA security: supported=yes; enabled=yes; locked=yes; frozen=no
 ATA access-control state does not establish TCG encryption/key state; all
 security configuration is preserved
-File logging off; no saved recovery. Save the terminal buffer if needed.
 
 Available diagnostics and testing restrictions
 ----------------------------------------------
@@ -50,7 +53,7 @@ Initial SMART / health evidence
 -------------------------------
 Source: captured response from this earlier query:
 $ smartctl --json=o -x /dev/sdz
-Observation C3905d912e9cfb616-000001 | captured 2026-12-04T11:46:02.239391+00:00
+Observation C6d2423d5ebcc631e-000001 | captured 2026-12-05T11:17:56.753698+00:00
 | complete
 smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
 === START OF INFORMATION SECTION ===
@@ -61,36 +64,36 @@ Serial Number: SIM-SED-LOCKED
 199 UDMA_CRC_Error_Count 0
 Self-test idle; newest completed result sequence 10
 Native detail omitted from this display; no complete file log is active. Use
---output native to show full reports.
+--output verbose to show full reports.
   Overall health: device reports passed
   Temperature: 32 C
   Reallocated sectors: 0
   Pending sectors: 0
   Offline uncorrectable: 0
   Interface CRC errors: 0
-[22:46:02] Collecting additional native reports; missing optional reports are
+[11:17:56] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output native. Its full
 command responses are retained when debug logging is enabled.
-[22:46:02] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
-[22:46:02] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[22:46:02] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[22:46:02] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[22:46:02] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[22:46:02] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[22:46:02] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[22:46:02] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[22:46:02] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+[11:17:56] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+[11:17:56] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:17:56] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[11:17:56] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:17:56] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[11:17:56] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:17:56] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[11:17:56] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:17:56] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
 Last logical block address=4194304
 Logical block length=512 bytes
 Exposed capacity=2147484160 bytes
-[22:46:02] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[22:46:02] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[22:46:02] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[22:46:02] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[22:46:02] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[22:46:02] OK  Stage 1/2 complete.
+[11:17:56] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:17:56] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[11:17:56] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:17:56] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[11:17:56] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:17:56] OK  Stage 1/2 complete.
 
 Step 2 of 2 - Check final health and errors; report completed coverage and
 result.
@@ -100,7 +103,7 @@ Final SMART / health evidence
 -----------------------------
 Source: captured response from this earlier query:
 $ smartctl --json=o -x /dev/sdz
-Observation C3905d912e9cfb616-000010 | captured 2026-12-04T11:46:02.261664+00:00
+Observation C6d2423d5ebcc631e-000010 | captured 2026-12-05T11:17:56.768893+00:00
 | complete
 smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
 === START OF INFORMATION SECTION ===
@@ -111,37 +114,37 @@ Serial Number: SIM-SED-LOCKED
 199 UDMA_CRC_Error_Count 0
 Self-test idle; newest completed result sequence 10
 Native detail omitted from this display; no complete file log is active. Use
---output native to show full reports.
+--output verbose to show full reports.
   Overall health: device reports passed
   Temperature: 32 C
   Reallocated sectors: 0
   Pending sectors: 0
   Offline uncorrectable: 0
   Interface CRC errors: 0
-[22:46:02] Health comparison: no new issue found in the checked fields
-[22:46:02] Collecting additional native reports; missing optional reports are
+[11:17:56] Health comparison: no new issue found in the checked fields
+[11:17:56] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output native. Its full
 command responses are retained when debug logging is enabled.
-[22:46:02] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
-[22:46:02] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[22:46:02] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[22:46:02] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[22:46:02] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[22:46:02] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[22:46:02] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[22:46:02] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[22:46:02] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+[11:17:56] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+[11:17:56] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:17:56] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[11:17:56] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:17:56] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[11:17:56] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:17:56] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[11:17:56] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:17:56] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
 Last logical block address=4194304
 Logical block length=512 bytes
 Exposed capacity=2147484160 bytes
-[22:46:02] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[22:46:02] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[22:46:02] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[22:46:02] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[22:46:02] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[22:46:02] OK  Stage 2/2 complete.
+[11:17:56] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:17:56] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[11:17:56] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:17:56] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[11:17:56] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[11:17:56] OK  Stage 2/2 complete.
 
 Result
 ------------
@@ -186,7 +189,7 @@ Other reported counters unchanged. Existing defects remain findings below.
 Stage results
 -------------
 2 stages completed; --output native shows individual stage timings.
-[22:46:02] NOTE  Limitation: ATA security is enabled and locked; no automatic
+[11:17:56] NOTE  Limitation: ATA security is enabled and locked; no automatic
                  unlock or erasure
   Work order: checked by operator; technical result and company acceptance
               remain distinct

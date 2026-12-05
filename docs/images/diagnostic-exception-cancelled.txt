@@ -1,13 +1,25 @@
 
-DISKTEST 0.9.0-rc.2 | SIMULATION - no
+DISKTEST 0.9.0-rc.3 | SIMULATION - no
 real device access
 ----------------------------------------
-2026-12-04 22:45:30 AEDT
+2026-12-05 11:17:27 UTC
 SYNTHETIC: Synthetic SCSI health
 assessment unavailable; independent
 identity, geometry and current idle
 allow a full read, with scoped host-work
 exception available
+Activity files can include device
+serials and local paths. Concise/normal
+retain summaries; verbose/debug retain
+complete application events. Nothing is
+uploaded.
+None | Concise | Normal | Verbose |
+Debug
+Log level [None]: none
+
+Activity logging: none; no automatic
+recovery companion. Save the terminal
+buffer if needed.
 
 Select the physical drive
 -------------------------
@@ -23,7 +35,7 @@ Path or row number | filter TEXT | list
 | refresh | Help [?] | Quit [q]
 Device [/dev/sdz]: 1
 
-[22:45:30] Checking identity, sector
+[11:17:27] Checking identity, sector
   format, health and whether the drive
   is in use...
 
@@ -37,8 +49,11 @@ Selected drive
   Sectors:   512 logical / 512 physical
   bytes
   Firmware:  SIM1
-  In use:    No mounts/holders;
+  In use:    No active use observed;
   rechecked before work
+  Layout:    No recognized signatures;
+  this does not establish an empty or
+  erased disk
   Self-tests: supported
   Health:    unavailable; this is not a
   healthy-drive result
@@ -60,11 +75,6 @@ the detected value.
 Brand/OEM on the physical label
 [SIMVENDOR]: 
 
-Yes [y] | No [n]
-Save a log file [No]: no
-
-File logging off; no saved recovery.
-Save the terminal buffer if needed.
 
 Procedure for this drive
 ------------------------

@@ -1,8 +1,3 @@
-   a  Advanced                     individual steps and parameters
-   0  Back to Review
-Option group [Back]: 0
-
-Plan unchanged. Type plan to display it again.
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
 Erases existing partitions and data on this drive.
 Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
@@ -13,6 +8,11 @@ No returns to the pending decision; no work starts.
 Yes [y] | No [n]
 Quit this run? [No]: yes
 
+Result guidance: {"facts": [], "next": "Run DiskTest again when ready. Review
+the same drive and approve the intended procedure.", "result": "Not started —
+you chose to quit", "target": "", "verdict": "NOT STARTED — operator declined;
+no workload executed", "why": "The proposed work was not approved; no
+qualification stage executed."}
 
 Result
 ------------

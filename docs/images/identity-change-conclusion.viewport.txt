@@ -8,7 +8,7 @@ Completed work
 --------------
   Device:    /dev/sdz | SYNTHETIC SIMULATION
   Identity:  SIMULATED WORKSHOP HDD | SIM-IDENTITY-CHANGE
-  Steps:     2 complete / 9 planned | elapsed 0.1s
+  Steps:     2 complete / 9 planned | elapsed 0.0s
   Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
                (including discovery). Firmware/device active time is not
                measured by this sum.
@@ -30,11 +30,11 @@ NOT RUN zero 0.0s One full zero write with persistence
 NOT RUN long 0.0s Extended self-test if no full host pass completes
 NOT RUN post 0.0s Final health, coverage and conclusion
 2 stages completed; --output native shows individual stage timings.
-[22:46:05] NOTE  Failure: Synthetic target identity/instance changed; binding
+[11:17:59] NOTE  Failure: Synthetic target identity/instance changed; binding
                  invalidated before next operation
-[22:46:05] NOTE  Limitation: Current target/ownership is unresolved; prior
+[11:17:59] NOTE  Limitation: Current target/ownership is unresolved; prior
                  evidence retained without optional investigation
-[22:46:05] NOTE  An incomplete operation may have transferred additional bytes.
+[11:17:59] NOTE  An incomplete operation may have transferred additional bytes.
                  Those bytes are not credited; partial changes have no automatic
                  rollback.
   Work order: checked by operator; technical result and company acceptance

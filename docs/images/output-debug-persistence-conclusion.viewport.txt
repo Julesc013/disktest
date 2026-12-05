@@ -1,50 +1,50 @@
-Verified coverage and condition
-  Full zero write: not completed
-  Logical reads: 1,073,741,824 / 2,147,484,160 unique bytes
-  Internal tests: short fresh completion verified
-
-Health: before → after
-----------------------
-  Overall health: PASS → PASS
-  Temperature C: 32 → 32
-  ATA 5 raw: 0 → 0
-  ATA 187 raw: 0 → 0
-  ATA 197 raw: 0 → 0
-  ATA 198 raw: 0 → 0
-  ATA 199 raw: 0 → 0
-
-Stage results
--------------
-COMPLETE baseline 0.0s Initial identity and health evidence
-COMPLETE short 0.0s Short internal self-test
-COMPLETE prepare 0.0s Temporary GPT and scratch partition
-COMPLETE front 0.0s Front sample write and comparison
-COMPLETE filesystem 0.0s Temporary ext4 creation and read-only check
-COMPLETE teardown 0.0s Required temporary metadata cleanup
-STOPPED zero 0.0s One full zero write with persistence
-NOT RUN long 0.0s Extended self-test if no full host pass completes
-NOT RUN post 0.0s Final health, coverage and conclusion
-[22:45:48] NOTE  Failure: Command failed with status 1: sg_sync /dev/sg77
-[22:45:48] NOTE  Review: Supplementary diagnostic unresolved: hdparm -I /dev/sdz
-[22:45:48] NOTE  Review: Diagnostic indicates a possible path/access fault;
-                 further workload is held: hdparm -I /dev/sdz
-[22:45:48] NOTE  Limitation: Investigation incomplete: Optional recovery
-                 allowance is exhausted
-F001 UNRESOLVED [path-or-media]: Native command failed
-F002 UNRESOLVED [path-or-media]: Additional report failed; checking a compatible
-alternative — Compatible report did not close the original failure
-[22:45:48] NOTE  An incomplete operation may have transferred additional bytes.
-                 Those bytes are not credited; partial changes have no automatic
-                 rollback.
-  Work order: checked by operator; technical result and company acceptance
-              remain distinct
-  Evidence:  File logging off; retained structured evidence can be saved
-             explicitly
-  Recovery:  Off; no saved recovery
-Coverage refers to exposed logical addresses. It does not certify future
-reliability, inaccessible media, sanitization or end-to-end protection tags.
-  Result:    Testing incomplete: connection needs attention
-  Next:      Check this drive's cable, power and controller using a known-good
-             isolated connection. Repeat the affected checks; a path error alone
-             does not identify failed media.
+823f3d701e42f421f8c426370b6c","target_epoch":"8dd47e972e9979f5bc961ce8","time_ut
+c":"2026-12-05T11:17:44.173323+00:00"}
+{"category":"display","command_id":"","kind":"message","payload":{"text":"[11:17
+:44] NOTE  Limitation: Investigation incomplete: Optional recovery allowance is 
+exhausted\n"},"schema":1,"sequence":759,"session":"f5ce823f3d701e42f421f8c426370
+b6c","target_epoch":"8dd47e972e9979f5bc961ce8","time_utc":"2026-12-05T11:17:44.1
+73392+00:00"}
+{"category":"display","command_id":"","kind":"message","payload":{"text":"F001 U
+NRESOLVED [path-or-media]: Native command failed\n"},"schema":1,"sequence":760,"
+session":"f5ce823f3d701e42f421f8c426370b6c","target_epoch":"8dd47e972e9979f5bc96
+1ce8","time_utc":"2026-12-05T11:17:44.173454+00:00"}
+{"category":"display","command_id":"","kind":"message","payload":{"text":"F002 U
+NRESOLVED [path-or-media]: Additional report failed; checking a compatible alter
+native \u2014 Compatible report did not close the original failure\n"},"schema":
+1,"sequence":761,"session":"f5ce823f3d701e42f421f8c426370b6c","target_epoch":"8d
+d47e972e9979f5bc961ce8","time_utc":"2026-12-05T11:17:44.173505+00:00"}
+{"category":"display","command_id":"","kind":"message","payload":{"text":"[11:17
+:44] NOTE  An incomplete operation may have transferred additional bytes. Those 
+bytes are not credited; partial changes have no automatic rollback.\n"},"schema"
+:1,"sequence":762,"session":"f5ce823f3d701e42f421f8c426370b6c","target_epoch":"8
+dd47e972e9979f5bc961ce8","time_utc":"2026-12-05T11:17:44.173585+00:00"}
+{"category":"display","command_id":"","kind":"message","payload":{"text":"  Work
+ order: checked by operator; technical result and company acceptance remain dist
+inct\n"},"schema":1,"sequence":763,"session":"f5ce823f3d701e42f421f8c426370b6c",
+"target_epoch":"8dd47e972e9979f5bc961ce8","time_utc":"2026-12-05T11:17:44.173654
++00:00"}
+{"category":"display","command_id":"","kind":"message","payload":{"text":"  Evid
+ence: File logging off; retained structured evidence can be saved explicitly\n"}
+,"schema":1,"sequence":764,"session":"f5ce823f3d701e42f421f8c426370b6c","target_
+epoch":"8dd47e972e9979f5bc961ce8","time_utc":"2026-12-05T11:17:44.173711+00:00"}
+{"category":"display","command_id":"","kind":"message","payload":{"text":"  Reco
+very: Off; no saved recovery\n"},"schema":1,"sequence":765,"session":"f5ce823f3d
+701e42f421f8c426370b6c","target_epoch":"8dd47e972e9979f5bc961ce8","time_utc":"20
+26-12-05T11:17:44.173800+00:00"}
+{"category":"display","command_id":"","kind":"message","payload":{"text":"Covera
+ge refers to exposed logical addresses. It does not certify future reliability, 
+inaccessible media, sanitization or end-to-end protection tags.\n"},"schema":1,"
+sequence":766,"session":"f5ce823f3d701e42f421f8c426370b6c","target_epoch":"8dd47
+e972e9979f5bc961ce8","time_utc":"2026-12-05T11:17:44.173851+00:00"}
+{"category":"display","command_id":"","kind":"message","payload":{"text":"  Resu
+lt: Testing incomplete: connection needs attention\n"},"schema":1,"sequence":767
+,"session":"f5ce823f3d701e42f421f8c426370b6c","target_epoch":"8dd47e972e9979f5bc
+961ce8","time_utc":"2026-12-05T11:17:44.173916+00:00"}
+{"category":"display","command_id":"","kind":"message","payload":{"text":"  Next
+: Check this drive's cable, power and controller using a known-good isolated con
+nection. Repeat the affected checks; a path error alone does not identify failed
+ media.\n"},"schema":1,"sequence":768,"session":"f5ce823f3d701e42f421f8c426370b6
+c","target_epoch":"8dd47e972e9979f5bc961ce8","time_utc":"2026-12-05T11:17:44.173
+965+00:00"}
 

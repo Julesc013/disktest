@@ -3195,29 +3195,49 @@ def clip_cells(value, width):
 
 
 def wrap_cells(value, width, initial_indent="", subsequent_indent=""):
-    """Wrap prose by cells; keep every character, including long identifiers."""
+    """Wrap whitespace-normalized prose in linear character work.
+
+    A glyph wider than the available row is emitted intact; width is never a
+    reason to discard a character. Indents are caller-owned and may themselves
+    exceed the requested width. Commands use their separate exact renderer.
+    """
     width = max(1, width)
     result, line = [], initial_indent
     prefix = initial_indent
+    prefix_width = display_cells(prefix)
+    continuation_width = display_cells(subsequent_indent)
+    used = prefix_width
     for word in str(value).split():
-        separator = " " if display_cells(line) > display_cells(prefix) else ""
-        if display_cells(line + separator + word) <= width:
+        cells = [0 if unicodedata.combining(char) else
+                 2 if unicodedata.east_asian_width(char) in ("W", "F") else 1
+                 for char in word]
+        word_width = sum(cells)
+        separator = " " if used > prefix_width else ""
+        if used + len(separator) + word_width <= width:
             line += separator + word
+            used += len(separator) + word_width
             continue
         if line != prefix:
             result.append(line)
-            prefix = subsequent_indent
-            line = prefix
-        while display_cells(prefix + word) > width:
-            room = max(1, width - display_cells(prefix))
-            part = clip_cells(word, room)
-            if not part:
-                part = word[0]
-            result.append(prefix + part)
-            word = word[len(part):]
-            prefix = subsequent_indent
-            line = prefix
-        line += word
+            prefix, prefix_width = subsequent_indent, continuation_width
+            line, used = prefix, prefix_width
+        start = 0
+        while prefix_width + word_width > width:
+            room = max(1, width - prefix_width)
+            end, taken = start, 0
+            while end < len(word) and taken + cells[end] <= room:
+                taken += cells[end]
+                end += 1
+            if end == start:
+                end, taken = start + 1, cells[start]
+            result.append(prefix + word[start:end])
+            start, word_width = end, word_width - taken
+            prefix, prefix_width = subsequent_indent, continuation_width
+            line, used = prefix, prefix_width
+            if start == len(word):
+                break
+        line += word[start:]
+        used += word_width
     if line != prefix or not result:
         result.append(line)
     return result
@@ -4545,65 +4565,97 @@ def readonly_diagnostic_fallback(argv, result):
 
 
 class FioJSONStream:
-    """Bounded incremental parser for fio's documented concatenated snapshots.
+    """Bounded, linear framing for fio's concatenated JSON snapshots.
 
-    A snapshot is progress, never completion. Only the supervised zero exit plus
-    complete final object and strict range/job validation can qualify the work.
-    Non-JSON text or malformed/oversized documents remain evidence errors.
+    Framing visits each supplied character once and decodes only complete
+    objects. Strict semantic parsing remains independent of framing; progress
+    never establishes completed work. UTF-8 bytes, nesting and incomplete EOF
+    are bounded separately. A sticky failure cannot be healed by a later frame.
     """
     def __init__(self, limit=2 * MIB):
         self.limit = max(1, limit)
-        self.buffer = ''
+        self._text = io.StringIO()
+        self._bytes = 0
+        self._depth = 0
+        self._quoted = False
+        self._escaped = False
         self.last_text = ''
         self.last_data = None
         self.frames = 0
         self.error = ''
-        self.decoder = json.JSONDecoder()
+        self.framing_character_visits = 0
+
+    @property
+    def buffer(self):
+        """A diagnostic snapshot; the streaming loop never copies its prefix."""
+        return self._text.getvalue()
 
     def feed(self, text):
         if self.error:
             return
-        self.buffer = (self.buffer + text).lstrip()
-        while self.buffer.strip():
-            self.buffer = self.buffer.lstrip()
-            if not self.buffer.startswith('{'):
-                self.error = 'Unexpected non-JSON text in fio result stream'
+        if not isinstance(text, str):
+            raise TypeError('fio stream fragments must be decoded text')
+        start = 0 if self._depth else None
+        for index, char in enumerate(text):
+            self.framing_character_visits += 1
+            if not self._depth:
+                if char.isspace():
+                    continue
+                if char != '{':
+                    self.error = 'Unexpected non-JSON text in fio result stream'
+                    break
+                start = index
+            scalar = ord(char)
+            if 0xD800 <= scalar <= 0xDFFF:
+                self.error = 'Invalid Unicode scalar in fio JSON document'
                 break
-            try:
-                bounded_json_text(self.buffer)
-            except (ValueError, TypeError) as exc:
-                self.error = 'Invalid fio JSON document: ' + str(exc)
-                break
-            try:
-                _obj, end = self.decoder.raw_decode(self.buffer)
-            except (ValueError, RecursionError):
-                if len(self.buffer.encode('utf-8')) > self.limit:
-                    self.error = 'fio JSON document exceeds the bounded capture limit'
-                break
-            frame = self.buffer[:end]
-            if len(frame.encode('utf-8')) > self.limit:
+            self._bytes += 1 if scalar < 128 else 2 if scalar < 2048 else 3 if scalar < 65536 else 4
+            if self._bytes > self.limit:
                 self.error = 'fio JSON document exceeds the bounded capture limit'
                 break
-            try:
-                obj = strict_json_loads(frame)
-            except (ValueError, TypeError, RecursionError):
-                self.error = 'Ambiguous or malformed fio JSON document'
-                break
-            if not isinstance(obj, dict) or not isinstance(obj.get('jobs'), list):
-                self.error = 'fio JSON document has no job results'
-                break
-            self.last_text, self.last_data = frame, obj
-            self.frames += 1
-            self.buffer = self.buffer[end:]
-        if not self.buffer.strip():
-            self.buffer = ''
-        if self.error:
-            self.buffer = self.buffer.encode('utf-8')[-self.limit:].decode('utf-8', 'replace')
+            if self._quoted:
+                if self._escaped:
+                    self._escaped = False
+                elif char == '\\':
+                    self._escaped = True
+                elif char == '"':
+                    self._quoted = False
+            elif char == '"':
+                self._quoted = True
+            elif char in '[{':
+                self._depth += 1
+                if self._depth > MAX_JSON_NESTING:
+                    self.error = 'Invalid fio JSON document: maximum nesting depth exceeded'
+                    break
+            elif char in ']}':
+                self._depth -= 1
+                if not self._depth:
+                    self._text.write(text[start:index + 1])
+                    frame = self._text.getvalue()
+                    try:
+                        obj = strict_json_loads(frame)
+                    except (ValueError, TypeError, RecursionError):
+                        self.error = 'Ambiguous or malformed fio JSON document'
+                        break
+                    if not isinstance(obj, dict) or not isinstance(obj.get('jobs'), list):
+                        self.error = 'fio JSON document has no job results'
+                        break
+                    self.last_text, self.last_data = frame, obj
+                    self.frames += 1
+                    self._text = io.StringIO()
+                    self._bytes = 0
+                    start = None
+        if not self.error and start is not None:
+            self._text.write(text[start:])
+        elif self.error:
+            # Already retained fragments are bounded. The failing fragment is
+            # deliberately not copied; terminal validation reports the failure.
+            self._text = io.StringIO(self._text.getvalue()[:self.limit])
 
     def finish(self):
         if self.error:
             raise CheckError(self.error)
-        if self.buffer.strip() or self.last_data is None or not self.last_data.get('jobs'):
+        if self._depth or self.last_data is None or not self.last_data.get('jobs'):
             raise CheckError('Missing or incomplete terminal fio JSON result')
         return self.last_data
 

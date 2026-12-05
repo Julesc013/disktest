@@ -9,21 +9,31 @@ non-Linux ports become 2.0 investigation; log selection is
 none/concise/normal/verbose/debug and defaults on (debug 0.9, verbose 1.0);
 Python 3.8 is preferred when safe/practical; source/portable/user/system use and
 target-selection warnings need deeper design. Read the
-[active amendment](0.9.0/rc3/amendment-02/README.md). This turn is investigation,
-design, plan and dev commits, not runtime implementation. Starting dev/remote is
+[active amendment](0.9.0/rc3/amendment-02/README.md),
+[integrated report](0.9.0/rc3/amendment-02/AMENDMENT.md),
+[implementation plan](0.9.0/rc3/amendment-02/PLAN.md) and
+[fresh-chat handoff](0.9.0/rc3/amendment-02/HANDOFF.md). Investigation/design and
+the active plan are complete; this turn contains documentation/dev commits,
+not runtime implementation. Starting dev/remote is
 `0cefc93d0e34281c8881c023d78790d67ad118c3`; runtime remains published RC2.
-Do not start the old F00/F01 Windows/opt-in programme without this amendment.
+The charter remote commit is `6a8a1cd643805cb75c0aa1ecd2d7ef0b472e1fa7`;
+integration/validation commits follow it. Inspect the actual remote ref and
+[documentation receipt](0.9.0/rc3/amendment-02/VALIDATION.json) when resuming.
+The next development action is **A-WP-00/A-WP-01**: integrated contracts and
+small protected-journal/privileged-entry proofs, plus reproduced-defect repairs
+with independent regressions. No new runtime/distro/hardware pass or release is
+claimed. Do not resume the old Windows/opt-in-log programme.
 
 ## Completed RC3 first follow-up — 5 December 2026
 
-The owner now authorizes necessary breaking changes and requests a second report
+Historical direction for this completed first follow-up authorized necessary breaking changes and requested a second report
 and plan covering a four-mode output proposal, complete independent human/machine
 logs, CLI/interface redesign, other Linux distributions, mandatory Windows 10
 support as a target, desirable Windows 7, Intel macOS and BSD feasibility. Read
 [the follow-up entry point](0.9.0/rc3/followup/README.md),
 [decisions](0.9.0/rc3/followup/DECISIONS.md),
-[active plan](0.9.0/rc3/followup/PLAN.md) and
-[fresh-chat handoff](0.9.0/rc3/followup/HANDOFF.md). Report/design/plan and independent
+[historical plan](0.9.0/rc3/followup/PLAN.md) and
+[historical handoff](0.9.0/rc3/followup/HANDOFF.md). Report/design/plan and independent
 documentation/source checks are complete; the
 [receipt](0.9.0/rc3/followup/VALIDATION.json) records their exact scope/hashes.
 The known report-integration remote commit is
@@ -31,8 +41,8 @@ The known report-integration remote commit is
 Inspect actual local/remote HEAD and status when resuming.
 No runtime port or refactor has begun. The follow-up supersedes old output names,
 retention/build assumptions and ordering, while original measured evidence stays
-unchanged. The next development action is **F00/F01**: new contract/proof decisions
-and independent regressions for reproduced defects, then the mapped implementation.
+unchanged. Its former next action was F00/F01; the active amendment above now
+starts A-WP-00/A-WP-01 and supersedes the conflicting product scope.
 
 ## Completed first RC3 architecture review — 5 December 2026
 
@@ -48,7 +58,7 @@ packages and explicit validation gates, with reproduced synthetic measurements.
 RC3 runtime changes are proposed, not implemented; the runtime remains RC2.
 Independent final documentation/source/receipt validation passed after two
 specific citation/dispatch-contract corrections. The next implementation action
-was RC3-WP-01; the active follow-up now starts F00/F01. The RC2 publication record below
+was RC3-WP-01; amendment 02 now starts A-WP-00/A-WP-01. The RC2 publication record below
 remains the immutable delivered baseline.
 
 ## Current RC2 publication checkpoint — 4 December 2026

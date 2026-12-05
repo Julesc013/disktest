@@ -1,13 +1,24 @@
 # RC3 first design: retained ownership and correctness contracts
 
-**Follow-up precedence, 5 December 2026:** [DECISIONS.md](followup/DECISIONS.md)
-and [PLAN.md](followup/PLAN.md) are the active architecture/sequence. This first
-design retains useful ownership and correctness detail. The conflicting output
-and packaging sections below have been replaced with explicit follow-up pointers;
-its original form remains in Git at `8f3b4aa`. No runtime change is implied.
+**Historical record — [amendment 02](amendment-02/README.md) is active.**
+Resume from its [handoff](amendment-02/HANDOFF.md) and
+[plan](amendment-02/PLAN.md), beginning **A-WP-00/A-WP-01**.
+The current contract is default-on logging with **none, concise, normal, verbose,
+debug** choices: debug in 0.9, verbose in 1.0, independent of display.
+**0.9 and 1.0 are Linux-only; non-Linux work is deferred to 2.0.** Retain
+**Python 3.8** unless a necessary change has a specific, justified compatibility
+cost. Earlier conflicting recommendations below, including opt-in logs,
+mandatory Windows work and F00/F01 entry, are historical. Source findings,
+measurements and immutable identities retain their original scope.
 
-Status: **proposed design, 5 December 2026 AEDT**. This document specifies the
-implementation target; it does not claim that these changes are present in RC2.
+The historical [first follow-up decisions](followup/DECISIONS.md) and
+[plan](followup/PLAN.md) previously superseded this design; amendment 02 now owns
+current architecture and sequence. This first design retains useful ownership
+and correctness detail. Its original form remains in Git at `8f3b4aa`.
+No runtime change is implied.
+
+Historical status: **proposed design, 5 December 2026 AEDT**. This document records
+the implementation target at that stage; it does not claim these changes are in RC2.
 The [report](REPORT.md) establishes the evidence and the
 [implementation plan](IMPLEMENTATION-PLAN.md) orders the work. Existing
 [architecture](../../ARCHITECTURE.md), [contribution rules](../../../CONTRIBUTING.md)
@@ -290,12 +301,15 @@ non-negotiable acceptance conditions.
 
 ## 5. Complete output: superseded contract
 
-The active specification is [follow-up DECISIONS §4](followup/DECISIONS.md#4-output-schema-delivery-and-failure-rules)
-and [the detailed output audit/design](followup/audits/OUTPUT-AND-CLI.md).
+The active specification is [amendment 02](amendment-02/AMENDMENT.md) and its
+[logging contract](amendment-02/audits/LOGGING.md). The following table records
+the historical [first follow-up decisions](followup/DECISIONS.md#4-output-schema-delivery-and-failure-rules)
+and [output audit/design](followup/audits/OUTPUT-AND-CLI.md); its opt-in/two-format
+log policy is superseded by the active five-way default-on choice.
 The former readable/normal/native/debug projection and log-level table, bounded
 full-history retention and normal/native log equivalence are superseded.
 
-| Surface | Current proposed contract |
+| Surface | Historical follow-up contract |
 | --- | --- |
 | Concise display | Required decisions/warnings/results and durable short stage history; bounded transient UI region |
 | Normal display | Operational explanation and relevant bounded excerpts; default screen |
@@ -318,7 +332,8 @@ drive assessment. Private exact local capture, structured secret handling and
 redacted share copies have distinct contracts. Human command displays name their
 shell; canonical argv/API parameters remain execution truth.
 
-Follow-up F04/F05 and FG01–FG07 are the current implementation/acceptance gates.
+Follow-up F04/F05 and FG01–FG07 were the implementation/acceptance gates at that
+stage; the [amendment 02 plan](amendment-02/PLAN.md) owns current sequencing.
 
 ## 6. Bounded parsing, rendering and release tooling
 
@@ -364,8 +379,11 @@ hit/source age in debug where it changes interpretation.
 
 ## 7. Ordinary modules and reproducible deployment: superseded build design
 
-Use [follow-up FD09/FD10 and package boundaries](followup/DECISIONS.md#3-portable-domain-and-native-ownership)
-and [F06](followup/PLAN.md#f06--finish-ordinary-modules-reproducible-packaging-and-installation).
+Use the current [Linux packaging contract](amendment-02/audits/LINUX-PACKAGING.md)
+and [amendment plan](amendment-02/PLAN.md). The historical
+[follow-up package boundaries](followup/DECISIONS.md#3-portable-domain-and-native-ownership)
+and [F06](followup/PLAN.md#f06--finish-ordinary-modules-reproducible-packaging-and-installation)
+retain background design detail where consistent with those decisions.
 The original custom source-flattening manifest, restricted import forms, globally
 unique emitted names and generated source map are no longer required.
 
@@ -387,8 +405,9 @@ active instruction to generate a flattened source file.
 
 Maintain an inventory with consumer, reason, owner, test, support boundary and
 removal condition. Keep cooperative legacy locks, supported native syntax and
-interpreter fallback behavior until follow-up FD09 records the new runtime
-disposition. Python 3.8 is not an immutable future floor. ABI constants are not configurable policy. Do not infer that a fallback
+interpreter fallback behavior under the amendment's retained Python 3.8 contract.
+A higher minimum requires a specific necessary change and justified compatibility
+cost. ABI constants are not configurable policy. Do not infer that a fallback
 is unnecessary merely because the review host never exercises it.
 
 For saved settings, replace release-specific conditionals with a closed migration

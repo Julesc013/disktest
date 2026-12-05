@@ -1,5 +1,16 @@
 # DiskTest RC3 code scrutiny and overhaul report
 
+**Historical record — [amendment 02](amendment-02/README.md) is active.**
+Resume from its [handoff](amendment-02/HANDOFF.md) and
+[plan](amendment-02/PLAN.md), beginning **A-WP-00/A-WP-01**.
+The current contract is default-on logging with **none, concise, normal, verbose,
+debug** choices: debug in 0.9, verbose in 1.0, independent of display.
+**0.9 and 1.0 are Linux-only; non-Linux work is deferred to 2.0.** Retain
+**Python 3.8** unless a necessary change has a specific, justified compatibility
+cost. Earlier conflicting recommendations below, including opt-in logs,
+mandatory Windows work and F00/F01 entry, are historical. Source findings,
+measurements and immutable identities retain their original scope.
+
 **Review date:** 5 December 2026, AEDT. **Status:** completed source review and
 proposed design/implementation programme; RC3 runtime changes are not implemented
 by this report. The reviewed runtime remains `0.9.0-rc.2`.

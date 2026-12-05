@@ -1,10 +1,20 @@
 # RC3 first implementation plan: retained defect detail
 
-**Active plan:** [follow-up PLAN.md](followup/PLAN.md), with its full
-[original-package crosswalk](followup/PLAN.md#4-crosswalk-to-all-original-packages).
-The sequence and conflicting output/deployment decisions here are historical.
-Use follow-up F00/F01 to start development; preserve this file’s detailed defect
-work only where consistent with [DECISIONS.md](followup/DECISIONS.md).
+**Historical record — [amendment 02](amendment-02/README.md) is active.**
+Resume from its [handoff](amendment-02/HANDOFF.md) and
+[plan](amendment-02/PLAN.md), beginning **A-WP-00/A-WP-01**.
+The current contract is default-on logging with **none, concise, normal, verbose,
+debug** choices: debug in 0.9, verbose in 1.0, independent of display.
+**0.9 and 1.0 are Linux-only; non-Linux work is deferred to 2.0.** Retain
+**Python 3.8** unless a necessary change has a specific, justified compatibility
+cost. Earlier conflicting recommendations below, including opt-in logs,
+mandatory Windows work and F00/F01 entry, are historical. Source findings,
+measurements and immutable identities retain their original scope.
+
+**Active plan:** [amendment 02 PLAN.md](amendment-02/PLAN.md). The
+[first follow-up crosswalk](followup/PLAN.md#4-crosswalk-to-all-original-packages)
+records the previous mapping. Preserve this file's detailed defect work only
+where consistent with [the current amendment](amendment-02/AMENDMENT.md).
 
 Status: **planned, not implemented**, 5 December 2026 AEDT. The audited source
 is the published RC2 identified in [README.md](README.md). Work-package IDs here
@@ -18,8 +28,8 @@ not replace the existing 0.9 requirement register or downgrade an existing gate.
 
 ## 1. Delivery strategy
 
-The original three-tranche order is superseded by follow-up F00–F13, which adds
-early platform/package proof slices and the newly authorized breaking contracts.
+The original three-tranche order was superseded by follow-up F00–F13, whose
+sequence and platform scope are now superseded by amendment 02.
 Retain the defect work below through its explicit crosswalk. A partial candidate
 requires a recorded scope disposition before publication, with remaining work
 named; it cannot claim a completed overhaul or mark an unperformed package/native
@@ -350,7 +360,7 @@ distinguish test-double behavior from the real artifact. A measured improvement
 in one subsystem does not compensate for a failed correctness gate elsewhere.
 
 The historical implementation action after this first review was **RC3-WP-01**;
-the current entry is follow-up **F00/F01**. Retained defect detail: land the
+the current entry is amendment 02 **A-WP-00/A-WP-01**. Retained defect detail: land the
 small scalar-validation, finalization and parser-scaling regressions with their
 positive controls, then implement their bounded fixes in WP-02/03/04. Decomposition
 follows those contracts; it does not precede understanding them.

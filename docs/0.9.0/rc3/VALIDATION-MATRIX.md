@@ -1,13 +1,25 @@
 # RC3 validation matrix and release gates
 
-**Follow-up integration:** [PLAN.md §3](followup/PLAN.md#3-acceptance-additions-and-replacements)
-adds FG01–FG14 and replaces conflicting output/build/resource assumptions.
-Use its [work-package crosswalk](followup/PLAN.md#4-crosswalk-to-all-original-packages);
-original package numbers below identify historical owners, not current ordering.
+**Historical record — [amendment 02](amendment-02/README.md) is active.**
+Resume from its [handoff](amendment-02/HANDOFF.md) and
+[plan](amendment-02/PLAN.md), beginning **A-WP-00/A-WP-01**.
+The current contract is default-on logging with **none, concise, normal, verbose,
+debug** choices: debug in 0.9, verbose in 1.0, independent of display.
+**0.9 and 1.0 are Linux-only; non-Linux work is deferred to 2.0.** Retain
+**Python 3.8** unless a necessary change has a specific, justified compatibility
+cost. Earlier conflicting recommendations below, including opt-in logs,
+mandatory Windows work and F00/F01 entry, are historical. Source findings,
+measurements and immutable identities retain their original scope.
+
+**Historical follow-up integration:** [PLAN.md §3](followup/PLAN.md#3-acceptance-additions-and-replacements)
+added FG01–FG14 and replaced earlier output/build/resource assumptions. Its
+[work-package crosswalk](followup/PLAN.md#4-crosswalk-to-all-original-packages)
+and the original package numbers below identify historical owners. Use the
+[amendment 02 plan](amendment-02/PLAN.md) for current gates and sequencing.
 
 Status: **proposed acceptance contract**, 5 December 2026 AEDT. Existing audit
 results are listed in [REPORT.md](REPORT.md); this matrix does not claim an RC3
-implementation has passed. The work-package owners and sequencing are in
+implementation has passed. The historical work-package detail remains in
 [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md).
 
 ## 1. Evidence rules

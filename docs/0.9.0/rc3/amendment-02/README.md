@@ -1,7 +1,7 @@
 # RC3 amendment 02: Linux delivery, default logging and target selection
 
-**Started:** 5 December 2026 AEDT. **Status:** investigation/design in progress;
-no runtime implementation. This is the active amendment requested after the
+**Started:** 5 December 2026 AEDT. **Status:** investigated design and implementation
+plan; no runtime implementation. This is the active amendment requested after the
 [first follow-up](../followup/README.md). Its latest owner direction supersedes
 conflicting earlier recommendations; original source measurements remain evidence.
 
@@ -26,6 +26,24 @@ conflicting earlier recommendations; original source measurements remain evidenc
 - This turn is another report/design/plan amendment committed to dev for a fresh
   development chat. It does not implement or publish RC3.
 
+## Deliverables and next action
+
+| Document | Purpose |
+| --- | --- |
+| [AMENDMENT.md](AMENDMENT.md) | Integrated report, fourteen decisions, logging/selection/packaging contracts and supersession map |
+| [PLAN.md](PLAN.md) | Fourteen staged work packages, sixteen acceptance gates, Linux matrix, justified breaks and all 22 original findings mapped |
+| [HANDOFF.md](HANDOFF.md) | Fresh-chat entry, exact baseline, retained guarantees and concrete first development action |
+| [Logging audit](audits/LOGGING.md) | Default-on choice, early journal, capture/summary truth, owner/access and migration evidence |
+| [Linux packaging audit](audits/LINUX-PACKAGING.md) | Existing installer, source/pyz/installed routes, Python 3.8, privilege and distro qualification |
+| [Target-selection audit](audits/TARGET-SELECTION.md) | Existing blank selection, usage/layout, active-use holds, logging retries and truthful warnings |
+| [VALIDATION.json](VALIDATION.json) | Final documentation/source-integrity receipt; not runtime or platform qualification |
+
+Start **A-WP-00/A-WP-01** in the next development chat: freeze the integrated
+contracts and prove difficult logging/bootstrap boundaries while repairing
+reproduced defects with independent regressions. Earlier F00/F01 requirements
+for mandatory Windows support and opt-in logs are superseded. No current runtime
+behavior changes merely because this plan exists.
+
 ## Baseline and work ownership
 
 Starting dev/remote: `0cefc93d0e34281c8881c023d78790d67ad118c3`, clean. Runtime is
@@ -44,4 +62,6 @@ an existing installed-command installer and a blank default target; neither
 should be misreported as wholly absent. Preserve independent Adaptive LSBLK and
 all existing target/evidence/custody/installation trust guarantees.
 
-Until integration is complete, do not implement from either partly revised plan.
+Original source findings/measurements and historical validation receipts remain
+unchanged. Earlier navigation documents now point here; their old receipts bind
+their historical committed snapshots, not these later navigation edits.

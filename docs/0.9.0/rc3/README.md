@@ -1,9 +1,20 @@
 # DiskTest RC3 architecture review and implementation design
 
-**Later owner direction:** the completed [follow-up report/design/plan](followup/README.md)
-supersedes conflicting output, CLI, runtime/deployment and platform proposals here.
-Start from [its handoff](followup/HANDOFF.md) and F00/F01. This first review’s
-findings and measured receipts remain RC2 evidence; they do not certify a port.
+**Historical record — [amendment 02](amendment-02/README.md) is active.**
+Resume from its [handoff](amendment-02/HANDOFF.md) and
+[plan](amendment-02/PLAN.md), beginning **A-WP-00/A-WP-01**.
+The current contract is default-on logging with **none, concise, normal, verbose,
+debug** choices: debug in 0.9, verbose in 1.0, independent of display.
+**0.9 and 1.0 are Linux-only; non-Linux work is deferred to 2.0.** Retain
+**Python 3.8** unless a necessary change has a specific, justified compatibility
+cost. Earlier conflicting recommendations below, including opt-in logs,
+mandatory Windows work and F00/F01 entry, are historical. Source findings,
+measurements and immutable identities retain their original scope.
+
+The [first follow-up](followup/README.md) superseded parts of this review before
+amendment 02. Both remain historical research; current precedence and development
+entry are identified above. The follow-up's [VALIDATION.json](followup/VALIDATION.json)
+describes its committed historical snapshot, not these later navigation edits.
 
 Started 5 December 2026 (AEDT), at the owner's request for a comprehensive code
 review and a concrete refactoring, decomposition, optimisation, hardening and
@@ -19,7 +30,8 @@ maintenance plan.
   workflows; the later checkpoint records public-download verification.
 
 This package records a completed source review and proposed RC3 changes. Its
-status and exact next action are in [WORK.md](WORK.md). Runtime changes remain
+historical status is in [WORK.md](WORK.md); use amendment 02 for the next action.
+Runtime changes described by this review remain
 unimplemented. Findings identify concrete symbols, evidence, impact, confidence
 and an acceptance test. Measured results, inferences and proposed targets are
 distinguished explicitly.

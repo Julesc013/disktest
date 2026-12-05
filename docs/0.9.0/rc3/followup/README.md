@@ -1,11 +1,25 @@
 # RC3 follow-up: breaking changes, output contracts and platform support
 
+**Historical record — [amendment 02](../amendment-02/README.md) is active.**
+Resume from its [handoff](../amendment-02/HANDOFF.md) and
+[plan](../amendment-02/PLAN.md), beginning **A-WP-00/A-WP-01**.
+The current contract is default-on logging with **none, concise, normal, verbose,
+debug** choices: debug in 0.9, verbose in 1.0, independent of display.
+**0.9 and 1.0 are Linux-only; non-Linux work is deferred to 2.0.** Retain
+**Python 3.8** unless a necessary change has a specific, justified compatibility
+cost. Earlier conflicting recommendations below, including opt-in logs,
+mandatory Windows work and F00/F01 entry, are historical. Source findings,
+measurements and immutable identities retain their original scope.
+
 Started 5 December 2026 AEDT. **Status: report/design/plan and independent
 documentation/source validation complete; no runtime implementation or new
 platform qualification.** This package extends
 the [first RC3 review](../README.md) at the owner's request.
 
 ## Latest user direction
+
+This section records the direction for the first follow-up. Amendment 02 now
+supersedes its logging enablement, platform scope and runtime-baseline proposals.
 
 The owner authorizes necessary breaking changes to internals, CLI/interface,
 configuration, compatibility and deployment for the next candidate. The required
@@ -44,10 +58,11 @@ target identity, ownership, process custody or persistence works on another OS.
    superseded first-review decisions, typed ownership and CLI/schema migrations.
 3. [PLAN.md](PLAN.md): F00–F13, FG01–FG14, every original package mapped, meaningful
    test/qualification and commit boundaries.
-4. [HANDOFF.md](HANDOFF.md): fresh-chat entry, immutable source, preserved owner
-   direction, remaining gates and concrete next action.
+4. [HANDOFF.md](HANDOFF.md): historical source checkpoint with a redirect to the
+   [current fresh-chat handoff](../amendment-02/HANDOFF.md).
 5. [VALIDATION.json](VALIDATION.json): documentation/source checks, scope limits
-   and hashes of the validated documents.
+   and hashes of the committed historical snapshot. It does not validate later
+   navigation/supersession edits and is intentionally unchanged.
 
 ## Specialist evidence and design
 

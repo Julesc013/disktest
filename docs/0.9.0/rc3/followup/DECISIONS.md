@@ -1,8 +1,19 @@
 # RC3 follow-up decision record and architecture contract
 
-**Date:** 5 December 2026 AEDT. **State:** reviewed design for the next development
-session; no runtime implementation. This document resolves differences between
-the owner's latest direction and the [first design](../DESIGN.md).
+**Historical record — [amendment 02](../amendment-02/README.md) is active.**
+Resume from its [handoff](../amendment-02/HANDOFF.md) and
+[plan](../amendment-02/PLAN.md), beginning **A-WP-00/A-WP-01**.
+The current contract is default-on logging with **none, concise, normal, verbose,
+debug** choices: debug in 0.9, verbose in 1.0, independent of display.
+**0.9 and 1.0 are Linux-only; non-Linux work is deferred to 2.0.** Retain
+**Python 3.8** unless a necessary change has a specific, justified compatibility
+cost. Earlier conflicting recommendations below, including opt-in logs,
+mandatory Windows work and F00/F01 entry, are historical. Source findings,
+measurements and immutable identities retain their original scope.
+
+**Date:** 5 December 2026 AEDT. **Historical state:** reviewed design at the first
+follow-up checkpoint; no runtime implementation. This document records the
+direction at that stage relative to the [first design](../DESIGN.md).
 
 **Requirement** means the owner specified it or it preserves an established
 correctness invariant. **Recommendation** means the design selected for planning,
@@ -10,6 +21,11 @@ subject to its listed proof gate. **Open gate** means a decision needs identifie
 evidence; it is not permission to silently take a weaker path.
 
 ## 1. Decisions and precedence
+
+The table is a historical decision record. In particular, FD03's opt-in logging,
+FD07's mandatory Windows scope and FD09's modern-floor proposal are superseded by
+[amendment 02](../amendment-02/AMENDMENT.md). Its plan owns current gates; an old
+requirement/open-gate label below does not restore the superseded scope.
 
 | ID | Status | Contract |
 | --- | --- | --- |

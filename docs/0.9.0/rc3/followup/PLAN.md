@@ -1,11 +1,26 @@
 # RC3 integrated implementation, qualification and maintenance plan
 
+**Historical record — [amendment 02](../amendment-02/README.md) is active.**
+Resume from its [handoff](../amendment-02/HANDOFF.md) and
+[plan](../amendment-02/PLAN.md), beginning **A-WP-00/A-WP-01**.
+The current contract is default-on logging with **none, concise, normal, verbose,
+debug** choices: debug in 0.9, verbose in 1.0, independent of display.
+**0.9 and 1.0 are Linux-only; non-Linux work is deferred to 2.0.** Retain
+**Python 3.8** unless a necessary change has a specific, justified compatibility
+cost. Earlier conflicting recommendations below, including opt-in logs,
+mandatory Windows work and F00/F01 entry, are historical. Source findings,
+measurements and immutable identities retain their original scope.
+
 **Date:** 5 December 2026 AEDT. **Status:** proposed work, not completed runtime
-implementation. Read [DECISIONS.md](DECISIONS.md) first. This is the active sequence
-for the next chat; the [original work packages](../IMPLEMENTATION-PLAN.md) retain
-their useful defect detail but no longer define conflicting output/build policy.
+implementation. This is the historical sequence under [DECISIONS.md](DECISIONS.md).
+Use the [amendment 02 plan](../amendment-02/PLAN.md) for the next chat; this plan
+and the [original packages](../IMPLEMENTATION-PLAN.md) retain useful defect detail.
 
 ## 1. Delivery strategy
+
+The strategy and F00–F13/FG01–FG14 below record the first follow-up. Windows and
+other non-Linux work is now deferred to 2.0; none of its old mandatory labels
+creates a 0.9/1.0 prerequisite. Current work starts A-WP-00/A-WP-01.
 
 Run one staged programme on dev with frequent coherent commits. Start from the
 published RC2 behavior and the source-bound first-review witnesses. Close the
@@ -376,6 +391,7 @@ multi-gigabyte synthetic logs after compact receipts are saved. Inspect remote
 heads before updates and preserve intervening work. No force push or historical
 release rewriting is implied by breaking product changes.
 
-The next chat begins with **F00/F01**, not a mechanical file split, UI facelift
-or release command. Finish the tests and proofs necessary for each next action,
-then commit it. Do not describe partial platform availability as completed support.
+The next chat begins with **A-WP-00/A-WP-01** in the
+[amendment 02 plan](../amendment-02/PLAN.md), not the historical F00/F01 entry.
+Finish the tests and proofs necessary for each current action, then commit it.
+Do not describe partial platform availability as completed support.

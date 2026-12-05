@@ -1,12 +1,27 @@
 # RC3 follow-up report: breaking changes, complete output and platform design
 
+**Historical record — [amendment 02](../amendment-02/README.md) is active.**
+Resume from its [handoff](../amendment-02/HANDOFF.md) and
+[plan](../amendment-02/PLAN.md), beginning **A-WP-00/A-WP-01**.
+The current contract is default-on logging with **none, concise, normal, verbose,
+debug** choices: debug in 0.9, verbose in 1.0, independent of display.
+**0.9 and 1.0 are Linux-only; non-Linux work is deferred to 2.0.** Retain
+**Python 3.8** unless a necessary change has a specific, justified compatibility
+cost. Earlier conflicting recommendations below, including opt-in logs,
+mandatory Windows work and F00/F01 entry, are historical. Source findings,
+measurements and immutable identities retain their original scope.
+
 **Reviewed:** 5 December 2026 AEDT. **Status:** completed research and proposed
 design; runtime implementation and new platform qualification have not started.
 The source baseline is dev `8f3b4aac26467ad4c93ffeb42ece45032591c8e9`, whose
-runtime remains the published `0.9.0-rc.2` bytes. See [the handoff](HANDOFF.md)
-for exact identities, repository state and the next development action.
+runtime remains the published `0.9.0-rc.2` bytes. See [the historical handoff](HANDOFF.md)
+for exact identities and repository state at that checkpoint; use the amendment
+02 handoff above for the next development action.
 
 ## 1. Recommendation
+
+The recommendation below records the first follow-up's scope. Amendment 02
+supersedes its mandatory non-Linux work, opt-in logging and proposed Python floor.
 
 Use RC3 to make the necessary breaking changes, with an explicit new contract
 for the CLI, events, schemas, modules and native platform boundaries. Keep one
@@ -329,11 +344,12 @@ workshop configuration and first Windows proof results are available.
 
 ## 8. Next development action
 
-Start from [HANDOFF.md](HANDOFF.md), verify dev/remote/worktree and read
-[DECISIONS.md](DECISIONS.md). Begin **F00/F01 in [PLAN.md](PLAN.md)**: freeze the
-contract/inventory needed for breaking changes, add focused regression assertions
-for reproduced defects, and conduct the bounded runtime/package/Windows proof
-slices. Then migrate the existing implementation in coherent commits.
+Start from the [amendment 02 handoff](../amendment-02/HANDOFF.md), verify
+dev/remote/worktree and read its [active contract](../amendment-02/AMENDMENT.md).
+Begin **A-WP-00/A-WP-01 in the current [plan](../amendment-02/PLAN.md)**. The
+earlier F00/F01 entry and Windows proof prerequisites are historical; preserve
+the reproduced defect work through the current mapping and qualify Linux/package
+boundaries before making new support claims.
 
 This package finishes the requested report and plan. It does not publish RC3,
 change RC2 runtime behavior or close any unperformed native/hardware gate.

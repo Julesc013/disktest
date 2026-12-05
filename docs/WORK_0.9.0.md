@@ -1,12 +1,18 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
-Updated 5 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
+Updated 6 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
-## RC 4 active checkpoint — 5 December 2026 AEDT
+## Current checkpoint — RC 4 published; postpublication fix is on `dev`
 
-RC 3 remains the immutable comparison baseline. RC 4 now has the decomposed runtime, typed admission/result producers, canonical request/log/display contracts, indexed retained evidence, shared material parameter projection, expanded Linux userspace controls and current owner-based requirement map. [RC4 audit, changes and plan](0.9.0/rc4/REPORT-AND-PLAN.md) · [RC4 operator notes](RELEASE_0.9.0-rc.4.md)
+RC 4 was published as an immutable prerelease from commit `ab611498f3c0c3a3e660eca3ac373bc44a391170` (tree `e12c6ea34178b0be5bbcc413da8ce5cbb8d5854d`). The exact-source software matrix passed on Python 3.8.18, 3.12.16 and 3.15.2; all seven named Linux userspace lanes passed. The source decomposition, typed findings/results, canonical request and logging contracts, target-selection holds, indexed evidence, shared material parameter projection, delivery formats and requirement map are in the candidate. RC 3 remains the immutable performance/comparison baseline. See the [RC4 residual audit and plan](0.9.0/rc4/REPORT-AND-PLAN.md), [publication verification](0.9.0/rc4/PUBLICATION-VERIFICATION.md), [RC4 operator notes](RELEASE_0.9.0-rc.4.md), and [current qualification status](0.9.0/QUALIFICATION-STATUS.md).
 
-Development baseline was `86d42ccef6dedcd8619458edcafad39e5b7415b5`. Initial extraction and integrated runs exposed preserved regression/fixture failures; focused corrections landed. Resume by checking the exact dev/ref/tree and actual current test/CI receipts. Generate the source-bound terminal gallery before freezing the candidate branch. Do not infer either the final software gate or publication from a version string. G5 physical and unassisted operator evidence remains external; do not merge into main or retag a published candidate.
+The public RC4 `VALIDATION.json` records 1,871 methods per actual interpreter with zero failures/errors/skips, 43 synthetic CLI scenarios, 4,833 package checks per interpreter, 61 native regular-file checks, the paired RC3 performance gate and seven Linux userspaces. All six checksum-listed public assets passed `sha256sum -c SHA256SUMS`; the source archive's extracted-package verifier passed 4,829 local checks.
+
+RC4 is **not** stable 0.9.0; GitHub latest stable remains v0.8.5. Postpublication code review found duplicated command-start and completion presentation in verbose/debug output. The correction is in local source commit `9e76123740c31b073ab707c156e7e2000402b1c5` and mirrored on GitHub `dev` at `6e165a40fce00bacbceb692f8640660899826933` with identical source tree `645cb687113b05928d6e371f8e4c9e64d5673303`; it keeps exact argument/status data in one structured lifecycle event and renders one human projection. The exact patched source passed 1,874 local methods with 13 fio-dependent skips and a byte-stability check; full candidate matrix, new version/build, package receipts and refreshed gallery are still required. The detailed [postpublication report](0.9.0/rc4/PUBLICATION-VERIFICATION.md) and [suite receipt](0.9.0/receipts/dev-command-lifecycle-followup.json) identify its scope. RC4 remains immutable.
+
+The remaining release gates include the authorized workshop evidence: named expendable drives and controllers/firmware, actual physical outcomes and unassisted operator tasks; booted SystemRescue and security-policy qualification also remain outside the userspace tests. After G5, qualify a distinct stable source. The 1.0 verbose-default rule is implemented, but no 1.0 package has been released or qualified. Windows, macOS, BSD and other Unix ports remain 2.0 investigations.
+
+The exact code correction is in local commit `9e76123740c31b073ab707c156e7e2000402b1c5` and mirrored GitHub commit `6e165a40fce00bacbceb692f8640660899826933` (identical source tree `645cb687113b05928d6e371f8e4c9e64d5673303`). This checkpoint and the publication report are a documentation-only follow-up after that commit. The public RC4 tag and assets remain unchanged. A future candidate must have its own immutable version and full qualification.
 
 ## RC 3 release checkpoint — 5 December 2026
 

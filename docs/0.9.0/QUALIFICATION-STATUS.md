@@ -1,5 +1,13 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## RC 4 qualification and release
+
+[RC 4 report and plan](rc4/REPORT-AND-PLAN.md) · [Operator notes](../RELEASE_0.9.0-rc.4.md) · [Exact RC 4 release](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.4)
+
+RC 4 supersedes the prior candidate's runtime, not its historical receipts. The published candidate's VALIDATION.json must identify exact source, all three real interpreters, 43 synthetic CLI scenarios, complete source-bound gallery, native regular-file checks, actual paired performance gates against RC3 and the seven named userspaces with expanded disposable-file and journal routes. Publication requires those gates to pass and produces all four distribution formats with checksums. The independent postpublication record on dev establishes the downloaded bytes. This in-package guide identifies the required evidence rather than predicting a future workflow result.
+
+Stable 0.9.0 and 1.0 still require named physical/controller and unassisted operator acceptance and a separate stable-source validation. No physical bench or booted rescue test was performed for the RC4 software work. The latest verified stable at RC4 intake remained v0.8.5.
+
 ## Published RC 3
 
 **DiskTest 0.9.0 RC 3 is published and independently verified.** All seven public assets passed integrity checks and all four distribution formats were reproduced from the released commit. Stable remains **v0.8.5**. [RC 3 publication report](RC3-PUBLICATION-VERIFICATION.md) · [Independent receipt](rc3/receipts/publication-verification.json)

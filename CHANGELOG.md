@@ -4,6 +4,14 @@ Published release assets and validation receipts identify the exact delivered
 source. Historical entries describe their own revisions, not a validation of
 later changes.
 
+## 0.9.0-rc.4 — 6 December 2026
+
+- Replace the transferred engine monolith with explicit runtime owners, acyclic imports, lightweight help/version and owner-based tests. Preserve independent safety/custody/coverage validators.
+- Replace prose-derived admission scope and result disposition with typed producer records; index owned finding/completion and observation identities and avoid repeated history copies.
+- Normalize legacy CLI output spellings only at the external boundary; unify canonical output/log selection, reject irrelevant helper flags, preserve explicit saved selections, deliver complete nonduplicated native and dialogue events.
+- Separate terminal/journal/process supervision and tighten failure handling so observed bytes survive a failed display, required sink failures block later operations and workers settle before finalization.
+- Extend seven named Linux userspace/delivery journeys with real target-free doctor journals and available regular-file utilities; regenerate terminal captures and reconcile all 129 original requirements to their current source owners. [Release notes](docs/RELEASE_0.9.0-rc.4.md)
+
 ## 0.9.0-rc.3 — 5 December 2026
 
 - Start a protected invocation journal before drive selection. Choose none, concise, normal, verbose or debug independently of terminal detail. Retain target epochs, bounded recovery and fresh approval.

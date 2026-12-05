@@ -14,18 +14,18 @@ This matrix describes the 0.9.0 software candidate and retained supported scope.
 | Evidence | Exact command results, captured-observation provenance, independently selectable activity logs and settings-recovery sidecars and qualification JSON, separate required/completed coverage and source-bound release reports | Command metadata is not cryptographic executable attestation; unknown versions remain unknown; saved records do not authorize crash resume or import old completion |
 | Installation and inventory | Previewed user/custom/system/portable installation, explicit Bash/Zsh hooks, independently owned products and explicit advisory inventory and journal-first internal inventory | External providers/configuration remain externally owned; inventory text never supplies target authority; elevated launch skips user providers |
 
-## Environment-specific evidence in RC 3
+## Environment-specific RC 4 qualification matrix
 
 | Environment | Candidate check | Qualification boundary |
 | --- | --- | --- |
 | CPython 3.8, 3.12, 3.15 on Linux | Full offline suite, all synthetic CLI cases and extracted package | Exact patch releases and per-method outcomes are recorded in VALIDATION.json |
-| Debian 13, Ubuntu 24.04 | Source, pyz, managed install, host utility discovery and removal | The exact userspace images share the CI kernel |
-| Arch Linux base, Fedora 44, Rocky Linux 9 | Same offline delivery and simulated inspection journeys | Image digests identify the tested snapshots. SELinux enforcement, Btrfs and vendor kernels need separate evidence |
-| Alpine 3.23 | Minimal musl userspace, ordinary Python utilities and missing-tool handling | The doctor result enumerates actually present commands |
-| SystemRescue 13.03 amd64 | Exact ISO hash, extracted userspace, portable root entry and installed entry | Boot media, persistent overlay, actual controller access and reboot persistence remain unverified |
+| Debian 13, Ubuntu 24.04 | Source, pyz, managed lifecycle, actual doctor journals, exact disposable-file utility controls | The exact userspace images share the CI kernel |
+| Arch Linux base, Fedora 44, Rocky Linux 9 | Same delivery, synthetic inspection, doctor journaling and native regular-file controls | Image digests identify the tested snapshots. SELinux enforcement, Btrfs and vendor kernels need separate evidence |
+| Alpine 3.23 | Minimal musl userspace, delivery, native regular-file controls and missing-tool handling | The doctor result enumerates actually present commands |
+| SystemRescue 13.03 amd64 | Exact ISO hash, extracted userspace, portable/installed entries, available real file utilities and explicit absent fio route | Boot media, persistent overlay, actual controller access and reboot persistence remain unverified |
 | Physical Debian workshop | Operator and hardware acceptance procedure | Unverified until the named expendable device and actual results are recorded |
 
-The receipt distinguishes a passed check from an unavailable operation with a missing utility and an available tool whose hardware behavior remains unverified. The sdist and wheel use Python packaging. Native deb/rpm products are not part of this RC. [Release notes](RELEASE_0.9.0-rc.3.md)
+These are the required RC4 checks. Only the actual source-bound published receipt records which executions passed. In the six container lanes the regular-file controls include exact zero/read, supported direct read, fio, and temporary ext4 creation, read-only filesystem check and signature observation. SystemRescue exercises available utilities and reports absent capability explicitly. The receipt distinguishes a passed check from an unavailable operation with a missing utility and an available tool whose hardware behavior remains unverified. The sdist and wheel use Python packaging. Native deb/rpm products are not part of this RC. [Release notes](RELEASE_0.9.0-rc.4.md)
 
 ## Device and connection paths
 

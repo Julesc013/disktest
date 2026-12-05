@@ -7,11 +7,13 @@ The installer offers independent DiskTest and Adaptive LSBLK actions. Its defaul
 | Download | How to use it |
 | --- | --- |
 | Source ZIP | Extract the whole directory and run `python3 -I -S disktest.py --version`. It includes the installer, operator guides and offline validation inputs. |
-| Portable pyz | Run `python3 -I -S DiskTest-0.9.0-rc.3.pyz --version` without extraction. Linux and Python 3.8 or newer are required. |
-| Wheel | In an ordinary user virtual environment run `python -m pip install --no-index --no-deps disktest-0.9.0rc3-py3-none-any.whl`. The console refuses elevated use. |
+| Portable pyz | Run `python3 -I -S DiskTest-0.9.0-rc.4.pyz --version` without extraction. Linux and Python 3.8 or newer are required. |
+| Wheel | In an ordinary user virtual environment run `python -m pip install --no-index --no-deps disktest-0.9.0rc4-py3-none-any.whl`. The console refuses elevated use. |
 | Source distribution | The PEP 517 source package contains the dependency-free build backend. Use it to rebuild a wheel offline with a local packaging frontend. |
 
 For a workshop installation, verify the release checksums, extract the source into an administrator-controlled directory and preview the system install with `sudo /usr/bin/python3 -I -S install.py --scope system`. Repeat with `--apply` to activate it. Ordinary users default to their user scope. Root must supply a scope or explicit prefix.
+
+The names above illustrate the RC4 formats; use actual names from the release you choose. For a single asset, compare its SHA-256 with its exact entry in the downloaded release checksum list. To verify the entire release, put all six listed files and the checksum list in one directory and use `sha256sum -c SHA256SUMS`. Linux with Python 3.8 or newer is required; use a maintained interpreter when available. Native .deb/.rpm packages and package repository hosting are not promised by the GitHub distributions.
 
 ## Local installation
 
@@ -92,8 +94,38 @@ Uninstall removes only the selected product's unchanged owned files and unchange
 Offline/local input is the default. Explicit acquisition uses a product tag and exact asset, never the repository-wide latest endpoint:
 
 ```sh
-python3 -I -S install.py --download-tag v0.9.0-rc.3 --allow-prerelease --expected-sha256 SELECTED-ARCHIVE-SHA256
+python3 -I -S install.py --download-tag v0.9.0-rc.4 --allow-prerelease --expected-sha256 SELECTED-ARCHIVE-SHA256
 python3 -I -S install.py --product lsblk-auto --download-tag adaptive-lsblk-v2.0.0
 ```
 
 These examples select identities; they do not assert that a particular release has already been published. A prerelease tag also needs explicit `--allow-prerelease`. Drafts, missing/ambiguous assets, wrong versions and hash mismatches are refused. Network acquisition completes before destination changes. An unavailable release/network leaves the working installation intact. SHA-256 verifies bytes against the selected expected identity; an unsigned checksum is not signature authentication. Nothing is downloaded or updated at normal tool startup.
+
+## Customize without adding an alternate runtime
+
+For an ordinary user's source-folder wrapper, use a POSIX shell and exec the
+same launcher, preserving the argument vector and process/exit behavior:
+
+```sh
+#!/bin/sh
+exec "$DISKTEST_PYTHON" -I -S "$DISKTEST_SOURCE" "$@"
+```
+
+Set the two variables to the absolute interpreter and extracted source
+launcher paths (including paths with spaces). Use the complete source folder,
+or set the source to the verified portable pyz. Try `--version`, `catalog
+steps` and synthetic inspection first. Prefer the managed `disktest` command
+when no special wrapper is needed; the managed installation also avoids the
+need for an alias. Do not elevate an untrusted or user-writable wrapper,
+interpreter or source tree.
+
+For normal configuration, copy and edit `preferences.example.json` and
+explicitly pass `--preferences-file PATH`. A reviewed policy file may add
+restrictions or requirements, not commands or approvals. [Settings and
+policy](SETTINGS_AND_POLICY.md) lists each supported choice.
+
+For program changes, edit the relevant owner in `disktest_core/` (see the
+[architecture guide](ARCHITECTURE.md)). Keep the launcher and source folder
+together, run synthetic previews and the offline suite from the checkout, and
+build a new versioned distribution rather than patching managed installation
+files. The build and verification workflow binds the modified source to its
+own receipt; old release evidence never qualifies edited code.

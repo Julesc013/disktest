@@ -2,6 +2,12 @@
 
 The [live CSV](requirement-status.csv) maps **all 129 unique R3 requirement IDs** to source anchors, named software coverage, explicit dispositions and remaining evidence. It is separate from the immutable [planning register](planning/requirements.csv), whose original requirements, acceptance text and planning statuses remain unchanged.
 
+## Current RC4 map
+
+Every original ID is retained. The current `implementation_refs` now names the actual module owner. The removed `completed_host_coverage` fallback is replaced by the owned evidence-ledger decision. The added `rc4_state` and `rc4_evidence_refs` distinguish current source mapping, reviewed exclusions, documentation and unperformed external tasks. Release-specific proof comes from the [RC4 attachment](https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.4/VALIDATION.json) and [RC4 audit and plan](rc4/REPORT-AND-PLAN.md); the independent companion keeps its own immutable verification. The earlier `software_verification`, `publication_verification`, `publication_evidence_refs` and `remaining_gate` columns retain their historical RC1 checkpoint meanings. The released attachment and subsequent dev receipt establish actual RC4 results; source-map presence alone is not a test result.
+
+## Historical RC1 reconciliation
+
 **The 0.9.0-rc.1 candidate is published and its G4 software and G6 candidate-publication evidence is verified.** Both the DiskTest candidate and independent Adaptive LSBLK 2.0.0 distribution bind source commit `257e718aa019cae839d88c14adf098da449c8e70`, tree `ca0db26deec018fd2236ea23132e4496171a7b1a`. The DiskTest runtime SHA-256 is `ce840803ca88d1757f99c7f19de1782fc64bf2d0396de3d81032a0d0a5d61d42`. Named hardware and unassisted operator qualification, **G5, remains open and unperformed**; stable 0.9.0 is not qualified by these software results.
 
 The [publication verification report](PUBLICATION-VERIFICATION.md), [DiskTest public-asset receipt](receipts/publication-verification.json) and [independent companion receipt](receipts/companion-publication-verification.json) retain the delivery checks. The published [DiskTest VALIDATION.json](https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.1/VALIDATION.json) and [COMPANION_VALIDATION.json](https://github.com/Julesc013/disktest/releases/download/adaptive-lsblk-v2.0.0/COMPANION_VALIDATION.json) remain the authoritative source-bound software records. Later documentation reconciliation does not change the immutable publication source or retest its runtime.
@@ -22,6 +28,7 @@ The earlier local verification checkpoint `300057205fbaafbd04225aed2aa7f2b2d2b7f
 | `publication_evidence_refs` | Repository-relative public-verification report and product receipts, plus the immutable public validation attachment appropriate to the row |
 | `remaining_gate` | Unperformed external tasks, conditional/deferred boundaries or ongoing review duties after the recorded G4/G6 candidate checks |
 | `disposition_notes` | Implemented behavior, limits, retained requirements and the concrete unfinished boundary |
+| `rc4_state`, `rc4_evidence_refs` | Current-owner mapping and candidate evidence boundary; released method results and external-gate dispositions remain independently checkable |
 
 `mapped` still means a concrete implementation and relevant coverage have been located. `local_suite_passed_3000572` and its gallery/profile/companion variants retain their historical meanings. The new `mapped_tests_passed_release_matrix_257e718` status means every mapped DiskTest test module or named method was found in the passing catalog of **each actual publication interpreter**; it is not blanket closure of every requirement clause. Companion variants additionally reference the separate 120-method companion receipt at that same source. `candidate_software_verified` and `candidate_publication_verified` replace the former receipt-gated implementation labels only where those specific software or delivery checks have now occurred. External hardware/operator rows remain `external_not_performed`; conditional and deferred implementation statuses are unchanged.
 

@@ -4,7 +4,9 @@ Updated 5 December 2026 (AEDT). This file is the live recovery entry point. Read
 
 ## RC 4 active checkpoint — 5 December 2026 AEDT
 
-RC 3 is public and remains the immutable comparison baseline. The owner requests the remaining overhaul for RC 4. Start with the [RC 4 residual audit and plan](0.9.0/rc4/REPORT-AND-PLAN.md). Baseline dev `86d42ccef6dedcd8619458edcafad39e5b7415b5`; the subsequent plan commit is documentation-only. Initial work: audit symbol ownership, migrate the former monolith, close concrete legacy and output gaps, refresh the active requirement map, qualify and publish. G5 named physical and unassisted operator evidence is still pending.
+RC 3 remains the immutable comparison baseline. RC 4 now has the decomposed runtime, typed admission/result producers, canonical request/log/display contracts, indexed retained evidence, shared material parameter projection, expanded Linux userspace controls and current owner-based requirement map. [RC4 audit, changes and plan](0.9.0/rc4/REPORT-AND-PLAN.md) · [RC4 operator notes](RELEASE_0.9.0-rc.4.md)
+
+Development baseline was `86d42ccef6dedcd8619458edcafad39e5b7415b5`. Initial extraction and integrated runs exposed preserved regression/fixture failures; focused corrections landed. Resume by checking the exact dev/ref/tree and actual current test/CI receipts. Generate the source-bound terminal gallery before freezing the candidate branch. Do not infer either the final software gate or publication from a version string. G5 physical and unassisted operator evidence remains external; do not merge into main or retag a published candidate.
 
 ## RC 3 release checkpoint — 5 December 2026
 

@@ -1,6 +1,6 @@
 # DiskTest 0.9.0 candidate architecture and maintenance guide
 
-This guide describes the implementation in [disktest_core/engine.py](../disktest_core/engine.py). It uses searchable class and function names rather than line numbers, so ordinary edits do not invalidate navigation. The [diagnostics guide](DIAGNOSTICS_AND_LIMITS.md) explains what the evidence can establish; this document explains where those decisions happen and how to change them safely.
+This guide describes the authored [disktest_core package](../disktest_core), with [engine.py](../disktest_core/engine.py) as the workflow composition root. It uses searchable class and function names rather than line numbers, so ordinary edits do not invalidate navigation. The [diagnostics guide](DIAGNOSTICS_AND_LIMITS.md) explains what the evidence can establish; this document explains where those decisions happen and how to change them safely.
 
 ## 1. What runs and what is separate
 
@@ -11,7 +11,11 @@ Optional JSON preferences, policy and settings-recovery files are data inputs, n
 | File area | Purpose | Loaded during an ordinary live run? |
 | --- | --- | --- |
 | `disktest.py` and `disktest_core/bootstrap.py` | Isolated source, portable and installed startup | Yes |
-| `disktest_core/engine.py` | Restrictions, operation implementations, simulation and native custody | Yes |
+| `disktest_core/engine.py` | Composition, target-session workflow and lifecycle, not tool implementation | Yes |
+| `disktest_core/cli_schema.py`, `requests.py`, `models.py`, `settings.py` | Defined CLI, canonical request, data and typed settings contracts | Yes; simple version/help avoid the execution stack |
+| `disktest_core/linux_discovery.py`, `storage_state.py`, `disk_health.py`, `admission.py` | Linux observations, parsed evidence and scoped admission | Yes |
+| `disktest_core/operation_catalog.py`, `plan_model.py`, `execution_flow.py`, `command_runner.py` | Operations, reviewed plans, execution, native dispatch | Yes |
+| `disktest_core/evidence_ledger.py`, `result_model.py`, `journal.py`, `terminal_ui.py` | Independent evidence/assessment, journal and terminal delivery | Yes |
 | `disktest_core/events.py`, `usage.py` and `requests.py` | Ordered events, observed usage/layout and normalized workflow choices | Yes |
 | `tools/disktest_launcher.py` | Optional installed entry point and bounded advisory inventory | Only through that entry point; direct engine invocation remains supported |
 | `install.py` and `companions/` | Explicit staged product installation and independently frozen optional renderer | Installer only when requested; no startup installation or update |
@@ -84,27 +88,22 @@ The attestation must still be valid when a new plan starts. `approve_plan()` act
 
 ## 4. Source navigation
 
-| Work area | Start with these symbols | Responsibility |
+The owners below replace the old global namespace. Relative runtime dependencies are acyclic; tests exercise actual owners. Immutable input data, side-effecting processes and evidence projections are separate. An effect registry does not by itself authorize a command; the independent admission, command grammar, ownership and completion checks remain separate.
+
+| Work area | Module owners | Important contracts |
 | --- | --- | --- |
-| Invocation and review | `SettingSpec`, `SETTING_SPECS`, `argument_parser`, `validate_config`, `audit_settings`, `_run_main`, `main` | Shared typed settings, validated input, work-order review, plan loop, entry/exit |
-| Presentation | `UI`, `UIAction`, `UIPanel`, `TerminalInputDecoder`, `ControlInput`, `settings_rows`, `display_cells`, `wrap_cells`, `result_guidance` | Shared keyboard/line actions, effective settings, safe decision generations, local redraw, exact commands and result-first presentation |
-| Optional log | `EvidenceLog`, `log_directory_guard`, `checkpoint_log`, `configure_logging` | Safe file creation, backing-storage checks, bounded writer supervision, record finalization |
-| Saved settings | `RecoveryJournal`, `discover_recovery_records`, `parse_recovery_record`, `restore_recovery_settings`, `offer_session_recovery` | Bounded private sidecars, atomic snapshots, matching target/policy, fresh procedure without inherited authority or coverage |
-| Qualification export | `QualificationFile`, `qualification_report`, `save_qualification_report`, `finish_qualification_delivery` | Separate versioned opt-in report, late retained-evidence export and independent delivery status |
-| Native process control | `Runner`, `CommandOutputCapture`, `supervised_io`, `owned_group_states`, `FioJSONStream` | Launch, bounded output decoding, progress, deadlines, pause/cancel, worker exit, local blocking I/O |
-| Local coordination | `Ownership`, `OwnershipSet`, `collect_target_state` | Cooperative leases and fresh target/consumer observations |
-| Discovery | `Probe.discover`, `Probe._discover`, `Probe._enrich`, `Probe.revalidate`, `reconcile_native_identity`, `reconcile_native_geometry` | Kernel/native/current-use observations; pure identity and geometry reconciliation separated from I/O |
-| Health and continuity | `Probe._smart`, `smart_response`, `decode_health`, `compare_health`, `validate_smart_binding` | SMART query recovery, parsing, units, identity/protection continuity, health deltas |
-| Protection and security | `protection_observation`, `security_observation`, `compare_security`, `block_geometry_reason` | Preserve known configuration and reject contradictory observations |
-| Admission and exceptions | `scope_admission_findings`, `admission_findings`, `exception_candidates`, `grant_exception`, `validate_exception` | Operation-specific restrictions and tightly scoped session attestations |
-| Policy and routes | `validate_policy_document`, `read_policy_file`, `routing_decision`, `derive_policy` | Reviewed source data, intended-system requirements, restrictive rules |
-| Planning | `OPERATIONS`, `operation_states`, `plan_requirements`, `build_plan`, `command_plan` | One evaluated sequence, visible omissions, independent obligations, command preview |
-| Approval binding | `plan_fingerprint`, `approve_plan`, `validate_approved_plan` | Bind the reviewed target, effects, ranges, settings, backends, and obligations |
-| Command construction | `smart_command`, `fio_commands`, `zero_command`, `discard_command`, `flush_commands`, `step_command_rows` | Exact tool-specific argument vectors and preview rows |
-| Command preservation | `validate_command_contract`, `command_process_model`, `command_effect`, `command_failure_causes`, `compatibility_rejection` | Reject forbidden storage options/effects, unsupported actor contracts and recovery that erases mixed original causes |
-| Optional recovery | `RECOVERY_ROUTES`, `RecoveryController`, `RecoveryRoute`, `validate_recovery_command` | One Auto/Ask/Stop contract, route/shared reservations and monotonic bounds across discovery, syntax, investigation, wait and read alternatives |
-| Execution and result | `Execution`, `EvidenceLedger`, `OutcomeAssessment` | Gates, dispatch, finding/coverage transitions, bounded investigation, conclusion and summary |
-| Safe demonstration | `SCENARIOS`, `simulated_device`, `SimRunner`, `SimProbe` | Synthetic observations and command responses through the common workflow |
+| Entry and request | [bootstrap.py](../disktest_core/bootstrap.py), [cli_schema.py](../disktest_core/cli_schema.py), [requests.py](../disktest_core/requests.py), [engine.py](../disktest_core/engine.py) | Isolated entry, lightweight help/version, normalized verbs, invalid-scope rejection, target-session lifecycle |
+| Configuration | [models.py](../disktest_core/models.py), [settings.py](../disktest_core/settings.py), [value_parsing.py](../disktest_core/value_parsing.py) | Config, SettingSpec, typed validation, detached effective operation settings |
+| Discovery | [linux_discovery.py](../disktest_core/linux_discovery.py), [storage_state.py](../disktest_core/storage_state.py), [host.py](../disktest_core/host.py), [usage.py](../disktest_core/usage.py) | Kernel/native identity, geometry, current use and layout, target-free host inspection |
+| Health and security | [disk_health.py](../disktest_core/disk_health.py), [security.py](../disktest_core/security.py) | SMART and sense parsing, continuity, protection, geometry, security |
+| Admission and policy | [admission_codes.py](../disktest_core/admission_codes.py), [admission.py](../disktest_core/admission.py), [policy_rules.py](../disktest_core/policy_rules.py) | Stable typed finding producers, unknown restrictive findings, narrow exception scope, restrictive policy |
+| Operation/plan | [operation_catalog.py](../disktest_core/operation_catalog.py), [plan_model.py](../disktest_core/plan_model.py), [command_builders.py](../disktest_core/command_builders.py), [command_contracts.py](../disktest_core/command_contracts.py) | Named operation effect and dependencies, selection, approval fingerprint, exact argv and independent syntax/effects |
+| Execution/recovery | [execution_flow.py](../disktest_core/execution_flow.py), [recovery_control.py](../disktest_core/recovery_control.py), [dispatch.py](../disktest_core/dispatch.py), [completion_checks.py](../disktest_core/completion_checks.py) | Execute only reviewed work, bounded alternatives, owned command dispatch and exact completion |
+| Process custody | [command_runner.py](../disktest_core/command_runner.py), [command_output.py](../disktest_core/command_output.py), [process_supervision.py](../disktest_core/process_supervision.py), [ownership_locks.py](../disktest_core/ownership_locks.py), [control_state.py](../disktest_core/control_state.py) | Actor tracking, supervision, byte capture, incremental frame parsing, local leases and safe interruption |
+| Evidence/result | [evidence_ledger.py](../disktest_core/evidence_ledger.py), [result_model.py](../disktest_core/result_model.py), [provenance.py](../disktest_core/provenance.py), [reporting.py](../disktest_core/reporting.py) | Finding/coverage history and indexes, owned terminal observations, disposition, immutable assessment and guarded report |
+| UI and output | [terminal_ui.py](../disktest_core/terminal_ui.py), [operator_review.py](../disktest_core/operator_review.py), [text_formatting.py](../disktest_core/text_formatting.py), [events.py](../disktest_core/events.py) | Semantic choices, layout, one render projection per event, complete or explicitly filtered streams |
+| Journal/recovery | [journal.py](../disktest_core/journal.py), [journal_setup.py](../disktest_core/journal_setup.py), [log_backing.py](../disktest_core/log_backing.py), [saved_settings.py](../disktest_core/saved_settings.py) | Protected log lifetime, destination checks, synchronized activity recording and reviewed saved selections |
+| Simulation | [scenario_catalog.py](../disktest_core/scenario_catalog.py), [simulation.py](../disktest_core/simulation.py) | Data-only scenario catalog and synthetic backend observing the common boundaries |
 
 ## 5. How a reviewed operation becomes a command
 
@@ -140,7 +139,7 @@ Interactive Ctrl+C opens or retains a status/pause decision; repeated Ctrl+C mus
 
 `RecoveryJournal` adds optional private snapshots only beside an enabled log. Its bounded schema contains selected settings and historical stage context, tied to stable observed identity/geometry/protection/security and the current policy digest. Supervised reads reject malformed, linked, changed or unsafe files. Supervised atomic publication uses the held off-target parent and follows primary-log synchronization. Auxiliary snapshot errors disable saved recovery without inventing a disk fault; existing log/supervisor failures retain their restrictions. Automatic discovery is limited to the selected directory and recent unfinished records; explicit `--recover PATH` still requires an interactive review. Restoration validates selections into a new `Config`, clears authority and backend observations, preserves current required coverage, and creates no completed-stage ledger. See [run recovery](RUN_RECOVERY.md).
 
-`EvidenceLedger` owns finding, coverage and assessment transitions behind the existing `Execution` entry points. It copies original and closure evidence, rejects closure of another invocation's finding, and rejects unknown coverage categories or nonintegral/invalid bounds. `OutcomeAssessment` captures a frozen decision snapshot. `Execution.finding()`, `resolve_finding()`, `open_findings()`, and `open_notices()` retain their tested call interfaces. `record_thermal_health()` separates a recorded firmware thermal event from an enabled guard interruption; only complete explicit final health can close the former. `runtime_smart_issues_allowed()` recognizes only the exact thermal-only status allowed by the chosen setting. `conclude()` applies safety/media/thermal/path dispositions and then checks requirements and remaining unresolved evidence. `summary()` explains coverage, stages, health changes, final state, disposition, and next action. A normal policy restriction is context, not a repaired fault.
+`EvidenceLedger` owns finding, coverage and assessment transitions behind the existing `Execution` entry points. It copies original and closure evidence, rejects closure of another invocation's finding, and rejects unknown coverage categories or nonintegral/invalid bounds. `OutcomeAssessment` captures a frozen decision snapshot. `Execution.finding()`, `resolve_finding()`, `open_findings()`, and `open_notices()` retain their tested call interfaces. `record_thermal_health()` separates a recorded firmware thermal event from an enabled guard interruption; only complete explicit final health can close the former. `runtime_smart_issues_allowed()` recognizes only the exact thermal-only status allowed by the chosen setting. `conclude()` applies safety/media/thermal/path dispositions and then checks requirements and remaining unresolved evidence. `summary()` explains coverage, stages, health changes, final state, disposition, and next action. A normal policy restriction is context, not a repaired fault. Typed admission codes and dispositions control decisions; display text does not grant scope or success. Unknown/untyped findings are conservatively restrictive.
 
 ## 7. Extending the tool without adding another decision system
 
@@ -172,20 +171,18 @@ Do not add a model to a broad success allowlist to make a failing case pass. Fix
 
 ## 8. Structural debt that remains
 
-The engine still contains substantial discovery and execution code. Pure event, usage, request, provenance and bootstrap owners have moved into separate modules.
+RC4 removes the former 16,509-line engine namespace, not the complexity of Linux drive qualification. Its composition root is about 700 lines and the largest workflow owner is about 1,920 lines. A structural test rejects cyclic relative imports and duplicated core owners. A shared runtime remains more important than arbitrary target file lengths.
 
-| Existing debt | Practical consequence | Appropriate future change |
-| --- | --- | --- |
-| Broad `Execution` and `Probe` classes after the 0.8.3 ledger/output extraction | Protocol discovery and operation-specific workflow remain substantial; a new fast-return branch can omit a boundary check | Continue extracting bounded observation/backend components behind the tested entry points; keep one approval model |
-| Operation metadata is centralized only in part | Tool requirements, command preview, builders, and handlers still span explicit functions | Consolidate into typed backend contracts gradually, retaining golden preview-versus-execution and effect tests |
-| Some legacy reason/warning lists remain | `_scoped_legacy_reason()` classifies recognized legacy text; verdict compatibility still needs `open_notices()` | Migrate producers to stable finding codes and typed evidence, retaining unknown findings as holds |
-| Runtime findings and several observations remain dictionaries | Ledger transitions and copied evidence are checked, but every nested source/time/unit field is not a frozen typed record | Extend validated records without discarding the original audit trail or conflating observations with decisions |
-| Conditional procedure editors and per-operation parameters remain separate from the shared `SettingSpec` schema | Some multi-field or operation-specific changes still need explicit editor logic | Extend the shared schema only where semantics match; retain validation of effective step settings and keep authorization out of defaults |
-| Protocol parsing and recovery remain inside a large file | Native version quirks are easy to scatter | Keep exact parser fixtures and source references; extract protocol adapters when their interfaces are stable |
-| Saved settings and historical stage context are not a restart ledger | Recovery can simplify a fresh approved run but cannot reuse old coverage or resume a write offset | Any future continuation across process exit needs a separately reviewed effect/persistence proof and current-state design |
-| Built-in rule data and synthetic scenarios live beside runtime code | The file is larger and some source updates require a release | Further measured module extraction could improve maintenance while retaining one-file deployment |
+| Remaining design pressure | Current contract and why it remains |
+| --- | --- |
+| Execution, Probe, Runner and protocol parsers remain substantial coordinators | They now have separate module ownership. Further extraction needs a concrete responsibility or measured correctness benefit; do not split one operation's custody and evidence across competing coordinators. |
+| Mutable aggregate configuration and mixed producer records | Effective operation snapshots are detached and immutable; persistence and approval are explicit projections. Several live aggregate data records still use checked dictionaries. A stricter typed payload must preserve original evidence, units, provenance and reviewed permission. |
+| Some backend-specific command preview and independent completion validation remain distinct | Code-owned operation metadata and builders reduce drift, but the second validation of actual effects and observed completion is intentional defense in depth. Do not remove it as duplication. |
+| Long-running complete journals and retained command/evidence histories grow with observations | Indexed identity lookup, incremental coverage and detached record publication remove demonstrated repeated history scans/copies. Byte-bounded parsers, queue and excerpt contracts remain. This is not a global constant-memory claim; do not silently truncate a requested complete journal. |
+| Explicit compatibility | Known saved settings and documented CLI spellings migrate at external boundaries. The local historical lease name is intentional cross-version coordination. Keep old receipts and unchanged companion bytes. Test and tool filenames carrying a historical release number are evidence identities, not alternate runtime engines. |
+| Restart and backend extensions | A saved record prepares a fresh reviewed run; it never resumes an old write or transfers old permission or coverage. Native extensions remain governed by the conditional-scope and physical evidence plan. |
 
-These are maintainability improvements, not reasons to weaken existing gates or rewrite tested supervision in one large change. The imported dataclasses and standard-library functions do not themselves enforce correctness; the contracts and positive/negative tests carry that responsibility.
+The [RC4 residual audit](0.9.0/rc4/REPORT-AND-PLAN.md) records concrete changes, evidence and remaining qualifications.
 
 ## 9. Features deliberately not claimed in 0.9
 
@@ -202,4 +199,4 @@ The [conditional-scope record](0.9.0/CONDITIONAL-SCOPE.md) names the 0.9 decisio
 
 ## 10. Release evidence is an explicit interface
 
-`tests/run_suite_08.py` records every executed method, including skips and failed subtests, together with runtime/test/tool/fixture/configuration/template hashes. The release consumes this exact receipt rather than inferring success from a count. `tools/qualify_software083.py` connects passed method IDs to every physical checklist item and explicitly keeps all physical results unexecuted. The package manifest and extracted-package verifier bind delivered bytes to the committed tree. `tools/assemble_validation.py` combines the required interpreter, CLI, native, profile and package receipts; product publishers preserve exact source/asset identity and immutable releases. Candidate publication remains separate from automatic stable publication on main. See [current qualification status](0.9.0/QUALIFICATION-STATUS.md), the [live requirement map](0.9.0/REQUIREMENT-STATUS.md) and [support scope](SUPPORT_MATRIX.md).
+`tests/run_suite_08.py` records every executed method, including skips and failed subtests, together with runtime/test/tool/fixture/configuration/template hashes. The release consumes this exact receipt rather than inferring success from a count. The historical harness filename is retained because earlier receipts and workflow tooling identify it; it is not a legacy application entry point. `tools/qualify_software083.py` connects passed method IDs to every physical checklist item and explicitly keeps all physical results unexecuted. The package manifest and extracted-package verifier bind delivered bytes to the committed tree. `tools/assemble_validation.py` combines the required interpreter, CLI, native, profile and package receipts; product publishers preserve exact source/asset identity and immutable releases. Candidate publication remains separate from automatic stable publication on main. See [current qualification status](0.9.0/QUALIFICATION-STATUS.md), the [live requirement map](0.9.0/REQUIREMENT-STATUS.md) and [support scope](SUPPORT_MATRIX.md).

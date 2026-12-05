@@ -1,7 +1,7 @@
 # DiskTest maintenance and qualification roadmap
 
 This roadmap records maintenance and qualification beyond the **0.9.0 software
-candidate**. Complete the current [0.9 requirement map](0.9.0/REQUIREMENT-STATUS.md)
+candidate**. Use the current [0.9 requirement map](0.9.0/REQUIREMENT-STATUS.md)
 and [qualification gates](0.9.0/QUALIFICATION-STATUS.md) before treating its
 software or publication work as finished. Optional new backends keep their
 explicit [conditional dispositions](0.9.0/CONDITIONAL-SCOPE.md).
@@ -33,13 +33,13 @@ disposition defects take priority over presentation or performance refinements.
 | High when observed | Correct specific compatibility failures from native tools, older devices or the workshop controller | D06, D10, V04 | Preserve the captured failing response as a fixture, pass the smallest relevant regression and repeat the affected physical case; do not introduce a model-wide success exception |
 | High when observed | Resolve false refusals, incorrect coverage or unnecessary repeated startup output | X04, X05, X07 | Demonstrate the original failure and corrected outcome with the same approved procedure; preserve hard restrictions and fresh approval boundaries |
 | Maintenance | Continue decomposing broad discovery and execution responsibilities; consolidate decision maps where their semantics match | A01, A03, A12, X02, X07 | Smaller cohesive components behind existing entry points, unchanged required effects and regression outcomes, and a justified reduction in duplicated logic |
-| Maintenance | Replace remaining legacy reason strings and mutable observations with validated finding/evidence records | A03, E07 | Preserve source, target, timing and units; unresolved or unattributed evidence cannot silently become success |
+| Maintenance | Further validate remaining mutable observation payloads and their units/provenance | A03, E07 | Preserve source, target, timing and units; unresolved or unattributed evidence cannot silently become success |
 | Measurement first | Reduce repeated expensive probes and tune supported read-engine settings for the actual bench | A13, X05, V10 | Before/after traces on the same hardware and workload, unchanged safety observations and exact coverage, and bounded throughput/CPU/memory results |
 
 The [architecture guide](ARCHITECTURE.md#8-structural-debt-that-remains) describes
 the current component boundaries. A refactor needs a concrete maintenance or
 correctness benefit; file size or test totals alone do not justify a rewrite.
-Keep the single-file deployment, accepted defaults, optional logging and
+Keep the source-folder and single-file portable delivery, accepted defaults, independent default-on logging and
 standard-library runtime unless a separately reviewed change establishes why
 they should change.
 
@@ -70,8 +70,11 @@ be enabled.
 
 ## Release progression
 
+0.9 candidate work consolidates the Linux runtime, defaults, review and distribution. Stable 0.9 requires its distinct source and applicable G5 external gates. In 1.0, unset operational file logging changes from debug to verbose (the version policy already selects that default); reviewed explicit choices are preserved. Linux and Python 3.8 remain the intended application scope through 1.0. Package repository publishing and native deb/rpm packages are optional, not substitutes for qualified portable/managed delivery. Windows 10/7, Intel macOS, BSD and other Unix support are 2.0 investigations and require platform-specific safety and qualification, not claims based on Linux alternate commands.
+
+
 Develop and checkpoint changes on `dev`. The exact
-`release/disktest-0.9.0-rc.1` route publishes an explicitly non-latest prerelease
+`release/disktest-VERSION` route publishes an explicitly non-latest prerelease
 after its required software validation. Main has an automatic stable publisher;
 do not use that route to bypass the named stable-promotion gates. Publish
 packages and permanent receipts from the actual validated source and verify

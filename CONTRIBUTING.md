@@ -6,7 +6,7 @@ DiskTest is a storage-testing tool with destructive operations. Changes must pre
 
 Work on dev with focused commits. Publish an RC from its exact release/disktest-VERSION branch after candidate validation. Main is the stable publication route. Preserve published tags and asset bytes.
 
-The runtime lives in disktest_core. Keep the source launcher, executable pyz and managed entry on the common bootstrap. Use the authored package, installer, tests and source-identity tools together. Retain Python 3.8 coverage and record named Linux image results. [RC 3 requirements](docs/0.9.0/rc3/amendment-02/README.md)
+The runtime lives in disktest_core. The former engine is now a composition root. Import and test the actual module owner; do not establish a hidden monkey-patching or reexport contract. Keep the source launcher, executable pyz and managed entry on the common bootstrap. Use the authored package, installer, tests and source-identity tools together. Retain Python 3.8 coverage and record named Linux image results. [Active amendment](docs/0.9.0/rc3/amendment-02/README.md) · [RC 4 audit and follow-up](docs/0.9.0/rc4/REPORT-AND-PLAN.md) · [Module owners](docs/ARCHITECTURE.md#4-source-navigation)
 
 Before submitting a change:
 

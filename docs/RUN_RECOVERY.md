@@ -152,7 +152,7 @@ option. See [settings and policy](SETTINGS_AND_POLICY.md) and
 
 ## Supported saved-settings versions
 
-RC 3 accepts validated schema 1 recovery records from 0.8.5, 0.9.0-rc.1, 0.9.0-rc.2 and 0.9.0-rc.3. Each producer version has an explicit settings interpretation.
+RC 4 accepts validated schema 1 recovery records from 0.8.5 and the reviewed 0.9.0 RC 1–RC 4 producers. Each producer version has an explicit settings interpretation.
 Other old, future and custom versions are rejected with an instruction to retain
 the earlier evidence and select settings afresh. Matching a version-shaped string
 is not evidence of a compatible settings contract.

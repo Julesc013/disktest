@@ -41,3 +41,93 @@ Completion is assessed from the actual code, tests, release and remaining proof 
 The original 389 definitions now live in 36 cohesive modules extracted from the former engine, in addition to the previously authored modules. The new engine is 787 lines of composition. The largest coordination module is 1,922 lines. Static relative dependencies are acyclic. The bootstrap, runtime version, ordinary import layout, exact public module hash binding and historical source reader remain shared. Current regression assertions and mocks use the actual module owners; the small static test namespace serves historical capture tools and child-process fixture snippets only.
 
 The first complete local run executed all 1,858 methods and found seven migration issues in fixtures (three outdated imports, two synthetic proc-path patches, and two subprocess patches aimed at the old namespace). The seven independent existing methods passed after correcting their respective owners. No runtime defect was waived and no test removed. The full corrected candidate suite still needs to run against the final RC 4 source.
+
+## Integrated RC4 source audit
+
+These observations refer to the authored application after the RC4 owner,
+request, output and evidence work. They measure maintainability, not safety
+or runtime performance by themselves.
+
+| Measure (physical lines, AST imports/handlers) | Published RC3 | RC4 source |
+| --- | ---: | ---: |
+| Authored package Python modules, including init | 8 | 47 |
+| Total authored package physical lines | 16,986 | 17,691 |
+| engine.py | 16,509 | 704 before final small projection cleanup |
+| Largest module | 16,509 | 1,920 (execution_flow.py) |
+| Full module-relative dependency cycles | One shared monolith, not meaningful as a decomposition measure | 0 |
+| Bare / Exception / BaseException handlers | 43 | 45 |
+
+The composition file is about 95.7% smaller, while overall authored physical
+lines increased about 4.2%: explicit imports, separation and checked boundaries
+add lines. It would be misleading to say the product became 95% smaller.
+
+The broad-handler audit checked their owners and behavior. The remaining
+handlers are concentrated in worker settlement, independent cleanup/finalization,
+boundary serialization, audit delivery and error reporting. These catches are
+not interchangeable with normal policy/error classification; some must catch
+interruption as well as ordinary exceptions to stop or retain an owned worker.
+They are not removed simply to lower a metric. Expected failures use the typed
+error paths, unexpected failures are propagated or assessed as internal/
+incomplete, and a failed sink is not evidence of synchronization.
+
+### Disposition of the residuals
+
+| ID | Integrated source and proof obligation |
+| --- | --- |
+| R4-01 | Former engine responsibilities now have explicit package owners. The structural contract checks acyclic relative imports, no wildcard imports, unique principal owners and lightweight version/help. Tests patch the real owner, not an engine façade. [Architecture](../../ARCHITECTURE.md) |
+| R4-02 | Scope comes from producer-selected admission codes; unknown free-form reasons remain fully restrictive. Typed disposition is independent of rendered verdict. Direct mode aliases and duplicate no-log state were removed; only documented input/recovery boundaries translate old spellings. Helper scopes reject ignored workload or export flags. |
+| R4-03 | Finding closure and terminal-observation lookup use identity indexes; accepted completion sources and stage unions own their incremental state. A public projection cannot prove host completion. Config/command lifecycle attributes are declared, and plan and exception parameter projection shares one owned field list without changing either authority scope. A live Config still aggregates several roles; immutable operation views, reviewed persistence and target-epoch resets are explicit. Remaining mixed nested records need evidence-led typed extensions, not a new competing decision model. |
+| R4-04 | Native output is represented once in complete projections; summary excerpts are filtered independently. The decision card precedes terminal delivery, sink failure is retained, and observed bytes reach result capture even after a display failure. Concise, normal, verbose, debug are canonical. None is a log choice, not a second toggle. The independently verified regenerated synthetic gallery is required before publication. |
+| R4-05 | Expanded named userspace harness tests exact bytes, direct read, fio psync, ext4/fsck/signature on disposable files, source/portable/managed synthetic inspection and actual target-free doctor journal on tmpfs. A local Debian disposable 32 MiB trial passed the four native controls (fio 3.41). The hosted matrix, not the local result, qualifies the named images. |
+| R4-06 | Mapped 79 unique old script symbol anchors across all 129 original requirements to their actual owners; replaced the removed completion inference with the ledger-owned check. Active guides, landing page, installation/customization, recovery, roadmap and release notes describe actual boundaries. Explicit POSIX exec-wrapper controls compare source argument/status preservation using paths containing spaces. |
+| R4-07 | Candidate publication is gated on the exact-source matrix, verified screenshots, paired performance comparison, packaging and independent public-download checking. It does not change the stable release or establish physical G5. |
+
+### Human-facing amendment coverage (A01–A14)
+
+| Contract | Source state | Remaining claim boundary |
+| --- | --- | --- |
+| A01 Linux scope | Linux through 1.0; no speculative non-Linux port | 2.0 platform-specific research |
+| A02–A04 recording choices/default/projections | Four canonical displays, five independent log levels including none; default debug in 0.9, version rule verbose in 1.0; complete application events with raw bytes once | A 1.0 source needs its own qualification; complete journal covers only selected capture segments |
+| A05 early journal and epochs | Protected invocation journal, fresh target session, strict backing guard | Unresolved shared or unknown backing still holds target admission |
+| A06–A07 target choices/warnings | Empty initial/new-target default, typed usage/layout, fresh identity review; layout warnings separated from active-use/preservation limits | Actual unassisted workshop operator acceptance; no Yes can prove missing authority/current-use facts |
+| A08–A10 delivery and interpreter | Shared isolated bootstrap, source folder, pyz, managed user/system/custom/portable and Python packaging; retain 3.8 | Exact source must pass each real interpreter; elevated path trust remains required |
+| A11 Linux environments | Seven named userspace qualifications; real regular-file controls and logs added | No vendor-kernel, SELinux-enforcement, booted rescue/persistence or physical controller claim |
+| A12 distributed formats | Source ZIP, pyz, sdist, wheel and exact manifests | Native deb/rpm lifecycle, apt/dnf repository or PyPI hosting remain conditional/unshipped |
+| A13 customization | Documented exec wrapper, explicit preferences/restrictive policy and authored-source owner workflow; literal arguments and status tested | Edited source must earn its own receipts; no arbitrary executable policy or user-path elevation |
+| A14 correctness and recovery | Shared and independently validated operation/custody/evidence contracts; frequent checkpoints; fixed comparison gate | Measured software performance is not a universal bound or physical speed claim |
+
+Original RC3 findings ARCH-01–06, CD-01–07, PERF-01–04, TOOL-01–03,
+QA-01 and DESIGN-01 retain their individual historical baseline and reviewed
+status in [RC3 implementation work](../rc3/IMPLEMENTATION-WORK.md). RC4 further
+addresses ARCH-02/03/05/06, CD-01/04/07, PERF-03/04, TOOL-03 and DESIGN-01:
+shared material fields, stable scoped findings and result, native/summary
+projection separation, retained state indexing, and actual package-bound
+module ownership. The prior exact integer/default/dispatch, lifecycle, parser,
+wrapper, package hash and batched-build fixes remain tested. No new large
+generic plugin/configuration framework is introduced.
+
+### What cannot be declared finished by software tests
+
+Stable 0.9 and 1.0 have not been published; the 1.0 default is selected by
+the existing version rule and exercised through controlled version tests.
+Named hardware/controller/firmware, real work-order evidence, actual
+interruption/boot/persistence of rescue media and the unassisted novice trial
+(A-G13/G5) need the authorized workshop. Higher-scale retained state and
+performance must be measured on representative long workloads. Optional native
+package formats, non-Linux ports, native unusual-format readers, alternate
+discard routes, global HBA scheduling and automatic mutation crash resume have
+their existing explicit conditional or deferred contracts. No source refactor
+is a proof that previously unsupported hardware can be operated on.
+
+### Regression checkpoints
+
+The integrated prequalification run executed 1,868 methods in 150.975 s with
+unchanged runtime/test/fixture inputs. It recorded 16 failed assertions/subtests
+and one error. These were outdated fixture expectations for a typed NVMe/media
+finding, a now-known RC4 reader, a noncanonical direct fixture setting and the
+new lightweight wheel version path. The actual old expectation failures were
+retained locally and the corrected tests assert typed scopes, safe routing,
+explicit unknown future migration, recovery without authority, and actual
+version output. No assertion was removed as a workaround. The focused suite
+and wrapper/version controls then exercised these corrections. Full final
+qualification remains required on the frozen release source.

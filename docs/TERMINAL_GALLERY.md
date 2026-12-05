@@ -1,4 +1,4 @@
-# DiskTest 0.9.0 RC 3 terminal gallery
+# DiskTest 0.9.0 RC 4 terminal gallery
 
 Every frame comes from an actual DiskTest process driven through a Linux terminal or a redirected descriptor. The hardware backend is synthetic. The complete matrix records 75 journeys, including the separately identified 0.8.1 comparison. The manifest records the exact image and prompt counts, runtime hashes, arguments, terminal sizes, responses, viewport bytes and PNG digests. [Browse all captures](images/index.html) · [Capture manifest](images/startup-manifest.json)
 
@@ -32,7 +32,7 @@ Debug machine stdout preserves each JSON event on one line. Interactive control 
 From a full Git checkout with Python, Pillow, DejaVu fonts and the retained 0.8.1 baseline commit available, run the following command. It uses synthetic scenarios throughout.
 
 ```sh
-python3 -B tools/capture_startup.py --baseline --output /tmp/disktest-rc3-gallery
+python3 -B tools/capture_startup.py --baseline --output /tmp/disktest-rc4-gallery
 ```
 
-Current captures verify against the complete authored runtime. The baseline capture verifies against its own pinned commit. Earlier gallery reviews and timings belong to their original versions. [RC 2 gallery](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.2/docs/TERMINAL_GALLERY.md) · [RC 3 qualification](0.9.0/QUALIFICATION-STATUS.md)
+Current captures verify against the complete authored runtime. The baseline capture verifies against its own pinned commit. Earlier gallery reviews and timings belong to their original versions. [RC 3 gallery](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.3/docs/TERMINAL_GALLERY.md) · [Current qualification](0.9.0/QUALIFICATION-STATUS.md)

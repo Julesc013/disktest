@@ -2,6 +2,10 @@
 
 Updated 5 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## RC 4 active checkpoint — 5 December 2026 AEDT
+
+RC 3 is public and remains the immutable comparison baseline. The owner requests the remaining overhaul for RC 4. Start with the [RC 4 residual audit and plan](0.9.0/rc4/REPORT-AND-PLAN.md). Baseline dev `86d42ccef6dedcd8619458edcafad39e5b7415b5`; the subsequent plan commit is documentation-only. Initial work: audit symbol ownership, migrate the former monolith, close concrete legacy and output gaps, refresh the active requirement map, qualify and publish. G5 named physical and unassisted operator evidence is still pending.
+
 ## RC 3 release checkpoint — 5 December 2026
 
 **DiskTest 0.9.0 RC 3 is published and independently verified.** The release branch and tag identify `d1015f08dddd9c60c0c54335c12881382d926b56`. All seven public downloads matched their expected digests. A fresh exact-source build reproduced every distribution format. The latest stable release is **v0.8.5**. The remaining qualification concerns physical benches, booted rescue media and unassisted operators. [Publication report](0.9.0/RC3-PUBLICATION-VERIFICATION.md) · [Independent verification receipt](0.9.0/rc3/receipts/publication-verification.json)

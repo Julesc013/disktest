@@ -2,7 +2,6 @@
 """Run the complete DiskTest source folder or portable archive, without installing."""
 import sys
 sys.dont_write_bytecode = True
-sys.pycache_prefix = "/dev/null/disktest-bytecode"
 if sys.version_info < (3, 8) or sys.platform != "linux":
     print("DiskTest requires Linux and Python 3.8 or newer.", file=sys.stderr)
     raise SystemExit(125)
@@ -59,6 +58,28 @@ if os.geteuid() == 0:
         print("Elevated DiskTest requires administrator-owned source/archive, interpreter "
               "and nonreplaceable parent directories. Use a managed system installation.", file=sys.stderr)
         raise SystemExit(125)
+if not _archive:
+    from importlib.machinery import PathFinder, SourceFileLoader
+
+    class _AuthoredSourceLoader(SourceFileLoader):
+        def get_code(self, fullname):
+            path = self.get_filename(fullname)
+            return self.source_to_code(self.get_data(path), path)
+
+    class _AuthoredSourceFinder:
+        @staticmethod
+        def find_spec(fullname, path=None, target=None):
+            if fullname != "disktest_core" and not fullname.startswith("disktest_core."):
+                return None
+            spec = PathFinder.find_spec(fullname, path)
+            if spec is None or not isinstance(spec.loader, SourceFileLoader):
+                raise ImportError("DiskTest requires its authored application source: " + fullname)
+            spec.loader = _AuthoredSourceLoader(fullname, spec.origin)
+            return spec
+
+    # Only application imports require fresh authored bytes. The isolated
+    # interpreter keeps its ordinary standard-library bytecode cache.
+    sys.meta_path.insert(0, _AuthoredSourceFinder)
 sys.path.insert(0, _base)
 try:
     from disktest_core.bootstrap import main

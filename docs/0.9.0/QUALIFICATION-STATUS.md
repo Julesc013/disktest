@@ -1,6 +1,8 @@
 # DiskTest 0.9.0 candidate qualification status
 
-## RC 3 qualification
+## Published RC 3
+
+**DiskTest 0.9.0 RC 3 is published and independently verified.** All seven public assets passed integrity checks and all four distribution formats were reproduced from the released commit. Stable remains **v0.8.5**. [RC 3 publication report](RC3-PUBLICATION-VERIFICATION.md) · [Independent receipt](rc3/receipts/publication-verification.json)
 
 The RC 3 release attachment is the exact-source record for the software suite, CLI scenarios, native regular-file checks, performance comparisons, distribution userspaces and extracted-package verification. Each environment is identified in that receipt. The native checks use disposable regular files. The named Debian workshop controller, actual drives and firmware, booted rescue media, and unassisted novice operator remain separate qualification work. [RC 3 notes](../RELEASE_0.9.0-rc.3.md) · [Release evidence](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.3)
 

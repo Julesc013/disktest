@@ -4,7 +4,7 @@ Updated 5 December 2026 (AEDT). This file is the live recovery entry point. Read
 
 ## RC 3 release checkpoint — 5 December 2026
 
-The recovered implementation is on dev. The runtime version authority is disktest_core/version.py. Release the immutable RC only through release/disktest-0.9.0-rc.3 and keep main and the stable 0.8.5 tag separate. The candidate workflow validates the committed tree, rebuilds four delivery formats and verifies the published downloads.
+**DiskTest 0.9.0 RC 3 is published and independently verified.** The release branch and tag identify `d1015f08dddd9c60c0c54335c12881382d926b56`. All seven public downloads matched their expected digests. A fresh exact-source build reproduced every distribution format. The latest stable release is **v0.8.5**. The remaining qualification concerns physical benches, booted rescue media and unassisted operators. [Publication report](0.9.0/RC3-PUBLICATION-VERIFICATION.md) · [Independent verification receipt](0.9.0/rc3/receipts/publication-verification.json)
 
 For recovery, inspect the dev and candidate heads, Actions jobs, the release tag and the release’s public assets. Never infer publication from a branch, tag or draft alone. [RC 3 release evidence](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.3) · [Implemented scope and residuals](0.9.0/rc3/IMPLEMENTATION-WORK.md) · [Operator changes](RELEASE_0.9.0-rc.3.md)
 

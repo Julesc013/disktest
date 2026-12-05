@@ -1,8 +1,7 @@
 # RC3 review recovery checkpoint
 
 **Historical record — [amendment 02](amendment-02/README.md) is active.**
-Resume from its [handoff](amendment-02/HANDOFF.md) and
-[plan](amendment-02/PLAN.md), beginning **A-WP-00/A-WP-01**.
+The [RC 3 publication report](../RC3-PUBLICATION-VERIFICATION.md) records the released implementation and outstanding bench trials. Its [planning handoff](amendment-02/HANDOFF.md) and [work packages](amendment-02/PLAN.md) retain the original development sequence.
 The current contract is default-on logging with **none, concise, normal, verbose,
 debug** choices: debug in 0.9, verbose in 1.0, independent of display.
 **0.9 and 1.0 are Linux-only; non-Linux work is deferred to 2.0.** Retain

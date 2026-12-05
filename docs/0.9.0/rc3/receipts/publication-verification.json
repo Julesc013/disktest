@@ -1,0 +1,168 @@
+{
+  "asset_count": 7,
+  "assets": {
+    "DELIVERY_MANIFEST.json": {
+      "bytes": 2253,
+      "sha256": "ca0e93c580705ad1091a989b290e1a89ad318377c4a99ae54a9a08cd589724b2"
+    },
+    "DiskTest-0.9.0-rc.3-python.zip": {
+      "bytes": 36458414,
+      "sha256": "732c5640164ecc55c0daf258125c9d666fa6749abf4f14df6eca2aab7b89411c"
+    },
+    "DiskTest-0.9.0-rc.3.pyz": {
+      "bytes": 994708,
+      "sha256": "8768c247a3abd526d427a0d86823f726551529d648bb804ee236595ee83c3d3b"
+    },
+    "SHA256SUMS": {
+      "bytes": 550,
+      "sha256": "e43763caed06daf6d8546e4f816b8d91bee62bd6d2469c8538db9db0d3169afc"
+    },
+    "VALIDATION.json": {
+      "bytes": 4243843,
+      "sha256": "dfeeb01a1b171fc7567ad83a60a144d59ac16fe7704ebda91403ef52d8421a9e"
+    },
+    "disktest-0.9.0rc3-py3-none-any.whl": {
+      "bytes": 1017681,
+      "sha256": "0027298abad8c5b23c7ae98079cfbcd3b8e3b69ed0bd983ab119c4aa07ad1eb7"
+    },
+    "disktest-0.9.0rc3.tar.gz": {
+      "bytes": 266507,
+      "sha256": "3ab4a9c22a91b6eb341cc4bec6d00dbc7434e993b18cd937c382f63eeb417a3d"
+    }
+  },
+  "candidate_branch": "d1015f08dddd9c60c0c54335c12881382d926b56",
+  "candidate_workflow_completed_at": "2026-12-05T11:36:50Z",
+  "candidate_workflow_conclusion": "success",
+  "checksum_manifest": "matched all six listed downloads",
+  "cli_scenarios": {
+    "3.12": 43,
+    "3.15": 43,
+    "3.8": 43
+  },
+  "commit": "d1015f08dddd9c60c0c54335c12881382d926b56",
+  "exact_source_rebuild": "four distribution files and delivery manifest reproduced byte for byte",
+  "hosted_python": {
+    "3.12": "3.12.16",
+    "3.15": "3.15.2",
+    "3.8": "3.8.18"
+  },
+  "interpreters": {
+    "3.12": [
+      1858,
+      "passed",
+      4649
+    ],
+    "3.15": [
+      1858,
+      "passed",
+      4649
+    ],
+    "3.8": [
+      1858,
+      "passed",
+      4649
+    ]
+  },
+  "linux": {
+    "alpine": "sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2",
+    "arch": "sha256:2c5ac1ad1892a11f26b77c0de62d15556ab4b11e97c166db9706f13e35ab77a7",
+    "debian": "sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0",
+    "fedora": "sha256:9d1f283ffdc69d178a94530f56aa5933c87179e457cfbd626c76ea5ca80546a1",
+    "rocky": "sha256:bb5755f96bec05ff26165e779ec843d7167544be9e50770508f307019a6d05c4",
+    "systemrescue": "sha256:b71b98ba6b92145524cb1a72206b9888a59861ad6fb05d127faf618ca0136891",
+    "ubuntu": "sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391"
+  },
+  "main_branch": "bb5dda89f516231fb27edff3dd56f7c3e63a52c2",
+  "native": 61,
+  "native_commands": 68,
+  "native_unavailable": [],
+  "notes_match_committed_bytes": true,
+  "package_members": {
+    "3.12": "verified 841 payload files",
+    "3.15": "verified 841 payload files",
+    "3.8": "verified 841 payload files"
+  },
+  "performance": {
+    "applied": true,
+    "contract": "rc3-p04-v1",
+    "failures": [],
+    "minimum_repeats": 10,
+    "noise_policy": "One retained alternating paired run; no automatic rerun or discarded sample",
+    "rules": {
+      "peak_rss_kib": {
+        "absolute_increase": 8192,
+        "relative_increase": 0.1
+      },
+      "wall_seconds": {
+        "absolute_increase": 0.025,
+        "relative_increase": 0.15
+      }
+    },
+    "schema": 1,
+    "status": "passed"
+  },
+  "physical": false,
+  "post_download": {
+    "commit": "d1015f08dddd9c60c0c54335c12881382d926b56",
+    "doctor_target_accessed": false,
+    "extracted_source": {
+      "checks": 4649,
+      "checksums": "verified 841 payload files",
+      "status": "passed",
+      "suite_input": "decoded published interpreter receipt",
+      "zip_crc": "passed"
+    },
+    "managed_preview_install_uninstall": true,
+    "operating_system": "Debian GNU/Linux 13 (trixie)",
+    "physical_qualification_performed": false,
+    "python_version": "3.12.16",
+    "runtime_tree_sha256": "839047b8e02327ea827943f752923ccd56972efaacd4f7aab40c9eaf20402e16",
+    "source_pyz_managed": {
+      "managed": {
+        "synthetic_inspection": "passed",
+        "version": "disktest 0.9.0-rc.3"
+      },
+      "pyz": {
+        "synthetic_inspection": "passed",
+        "version": "disktest 0.9.0-rc.3"
+      },
+      "source": {
+        "synthetic_inspection": "passed",
+        "version": "disktest 0.9.0-rc.3"
+      }
+    },
+    "verified_at_utc": "2026-12-05T11:37:56+00:00",
+    "wheel": {
+      "offline_build_from_downloaded_sdist": "byte-identical to supplied wheel",
+      "offline_installed_version": "0.9.0-rc.3",
+      "synthetic_inspection": "passed",
+      "uninstalled": true
+    }
+  },
+  "public_asset_sizes_and_github_sha256": "matched",
+  "public_release": "https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.3",
+  "published_at": "2026-12-05T11:36:46Z",
+  "release_id": 470267135,
+  "runtime": "839047b8e02327ea827943f752923ccd56972efaacd4f7aab40c9eaf20402e16",
+  "stable_latest": "v0.8.5",
+  "suite_counts": {
+    "3.12": {
+      "error_entries": 0,
+      "failure_entries": 0,
+      "skips": 0
+    },
+    "3.15": {
+      "error_entries": 0,
+      "failure_entries": 0,
+      "skips": 0
+    },
+    "3.8": {
+      "error_entries": 0,
+      "failure_entries": 0,
+      "skips": 0
+    }
+  },
+  "tag": "v0.9.0-rc.3",
+  "tree": "761a21985ae5e2bef32acbbb304ed3fd75642698",
+  "workflow": "https://github.com/Julesc013/disktest/actions/runs/47514735938"
+}

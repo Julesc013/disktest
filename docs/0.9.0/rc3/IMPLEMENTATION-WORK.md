@@ -6,6 +6,10 @@ The owner has now authorized implementation, testing, documentation and release
 of **0.9.0-rc.3**. Amendment 02 is the active product contract. This checkpoint
 records implementation work; historical audit receipts remain unchanged.
 
+## Published candidate
+
+The RC 3 release and its seven public assets passed independent verification. The release commit, per-interpreter totals, Linux image evidence and fresh installation checks are recorded in the [publication report](../RC3-PUBLICATION-VERIFICATION.md). The entries below preserve the implementation history.
+
 ## Integrated candidate
 
 Recovery preserved the core, output and packaging worktrees. The source launcher, pyz and managed install now use the same package. Operation tool roles and dispatch come from the registered operation. Independent effect and evidence validators remain in the engine. A separate PTY regression verifies line prompting on the control terminal and parses all redirected debug events through EOF.
@@ -82,7 +86,7 @@ authenticated GitHub connector can publish exact Git trees and detailed commits
 using expected-head updates. A local commit is not remotely durable until the
 remote tree/ref has been checked. Never replace a published RC tag or asset.
 
-## Next action
+## Initial action at recovery
 
 Land independently tested defect families and bootstrap proofs, then integrate
 the common target/request/event contracts. All RC3 software, package, image and

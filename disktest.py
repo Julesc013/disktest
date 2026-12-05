@@ -9198,7 +9198,7 @@ PLATFORMS = {
          "Resolve MD/storage-intended parts against the array policy before selecting a server."], ["wiki", "allocation"]),
     "hp-proliant": _platform("HP/HPE ProLiant acceptance", "Matching ProLiant generation and HP Insight Diagnostics",
         ["Follow the reviewed platform volume/diagnostics lifecycle.",
-         "The project no-payload-write restriction is not bypassed by selecting this route."], ["wiki", "project"]),
+         "HP/HPE uses a full logical read by default. Permitted samples and optional full zeroing still require the evaluated policy, work-order checks and fresh effect approval."], ["wiki", "project"]),
     "hpe-unspecified": _platform("Unresolved HP/HPE offering", "Identify server versus storage offering and approved fixture",
         ["An HP/HPE brand alone does not identify ProLiant versus MSA or another offering."], ["allocation", "project"]),
     "ibm-system-x": _platform("IBM System x acceptance", "Compatible x3650 generation and reviewed DSA procedure",
@@ -10897,6 +10897,35 @@ def setting_value(name, value):
     return number
 
 
+def validate_setting_canonical(name, value):
+    """Validate an already parsed setting without normalizing its type or meaning.
+
+    Input parsers may accept text such as ``auto`` or ``1GiB``. Internal config
+    values must instead have their canonical types, with exact integer sizes.
+    The same registered choices and numeric parsers own both boundaries.
+    """
+    spec = SETTING_BY_NAME[name]
+    if spec.kind == "parameter":
+        return validate_parameter_canonical(name, value)
+    if spec.kind == "temperature":
+        if value is None:
+            return
+        if type(value) not in (int, float):
+            raise CheckError(name + " must be a finite nonnegative number or automatic")
+        finite_number(value, True)
+        return
+    if spec.kind == "choice":
+        if type(value) is not str or value not in spec.choices:
+            raise CheckError(name + ": choose " + ", ".join(spec.choices))
+        return
+    if spec.kind == "retries":
+        if type(value) is not int:
+            raise CheckError(name + " must be an exact integer")
+    elif type(value) not in (int, float):
+        raise CheckError(name + " must be numeric seconds, not text or a Boolean")
+    setting_value(name, value)
+
+
 def setting_display(config, name):
     value = getattr(config, name)
     if name == "max_temperature":
@@ -11074,6 +11103,24 @@ def parameter_value(name, value):
     if kind == "selftest":
         return 0.0 if type(value) in (int, float) and value == 0 else parse_selftest_timeout(value)
     return finite_number(value, kind == "seconds")
+
+
+def validate_parameter_canonical(name, value):
+    """Check the canonical side of a code-owned operation parameter."""
+    if name not in PARAMETERS:
+        raise CheckError("Unknown parameter " + name)
+    kind, choices = PARAMETERS[name][1:]
+    if kind == "choice":
+        if type(value) is not str or value not in choices:
+            raise CheckError(name + ": choose " + ", ".join(choices))
+    elif kind in ("size", "scratch", "depth"):
+        if type(value) is not int:
+            raise CheckError(name + " must be an exact integer")
+        parameter_value(name, value)
+    else:
+        if type(value) not in (int, float):
+            raise CheckError(name + " must be numeric seconds, not text or a Boolean")
+        parameter_value(name, value)
 
 
 def step_config(config, key):
@@ -14832,12 +14879,11 @@ def validate_read_settings(engine, depth, context="Read settings"):
 
 
 def validate_config(config, device=None):
-    if config.input_mode not in ("auto", "keyboard", "line"):
-        raise CheckError("Unknown input mode; choose auto, keyboard or line")
-    if config.audit_output not in ("readable", "normal", "native", "debug", "full", "compact"):
-        raise CheckError("Unknown display detail")
-    if config.progress not in ("auto", "plain") or config.log_level not in LOG_LEVELS or config.recovery not in ("auto", "ask", "stop"):
-        raise CheckError("Unknown progress, log or investigation setting")
+    for spec in SETTING_SPECS:
+        try:
+            validate_setting_canonical(spec.name, getattr(config, spec.name))
+        except argparse.ArgumentTypeError as exc:
+            raise CheckError(spec.name + ": " + str(exc)) from exc
     if config.no_log and config.log_path is not None:
         raise CheckError("Choose --log or --no-log, never both")
     if config.report_path is not None and (not isinstance(config.report_path, str) or not config.report_path.strip()
@@ -14857,26 +14903,8 @@ def validate_config(config, device=None):
         value = getattr(config, name)
         if not isinstance(value, str) or len(value) > 2000 or any(ord(c) < 32 or ord(c) == 127 for c in value):
             raise CheckError(name + " must be bounded text without control characters")
-    for name in ("timeout", "selftest_timeout", "poll_seconds", "heartbeat", "watch_seconds", "stall_seconds", "cooldown_seconds"):
-        if isinstance(getattr(config, name), bool):
-            raise CheckError(name + " must be numeric seconds, not a Boolean")
-        finite_number(getattr(config, name), name in ("timeout", "selftest_timeout", "stall_seconds", "cooldown_seconds"))
-    if not 1 <= config.watch_seconds <= 60:
-        raise CheckError("Target observation interval must be from 1 through 60 seconds")
-    if config.max_temperature is not None:
-        if type(config.max_temperature) not in (int, float):
-            raise CheckError("Temperature setting must be a finite nonnegative number or automatic, not a Boolean/text")
-        finite_number(config.max_temperature)
-    for name in ("sample_bytes", "scratch_bytes"):
-        value = getattr(config, name)
-        if type(value) is not int or value <= 0 or value > 2 ** 63 - 1:
-            raise CheckError(name + " must be an exact positive integer <=2^63-1")
-    if config.scratch_bytes < 32 * MIB:
-        raise CheckError("Scratch partition must be at least 32MiB")
     if device is not None and conventional_block_length(device.logical) and config.sample_bytes < device.logical:
         raise CheckError("Sample must contain at least one whole logical sector")
-    if type(config.retries) is not int or not 0 <= config.retries <= 5:
-        raise CheckError("Diagnostic retries must be an integer from 0 through 5")
     validate_read_settings(config.read_engine, config.read_depth)
     if not isinstance(config.step_overrides, dict) or not isinstance(config.step_parameters, dict):
         raise CheckError("Step selections/parameters must be mappings")
@@ -14886,8 +14914,12 @@ def validate_config(config, device=None):
         if key not in OPERATION_BY_KEY or not isinstance(parameters, dict):
             raise CheckError("Unknown operation/parameter mapping")
         for name, value in parameters.items():
-            if name not in OPERATION_BY_KEY[key].parameters or parameter_value(name, value) != value:
+            if name not in OPERATION_BY_KEY[key].parameters:
                 raise CheckError("Invalid typed parameter for " + key + "." + name)
+            try:
+                validate_parameter_canonical(name, value)
+            except argparse.ArgumentTypeError as exc:
+                raise CheckError("Invalid typed parameter for " + key + "." + name + ": " + str(exc)) from exc
             if name == "sample_bytes" and device is not None and conventional_block_length(device.logical) and value < device.logical:
                 raise CheckError("Step sample must contain at least one whole logical block")
         validate_read_settings(parameters.get("read_engine", config.read_engine),

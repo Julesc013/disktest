@@ -73,6 +73,21 @@ class CanonicalSettingsRC3Tests(unittest.TestCase):
         self.assertNotIn("zero", selected)
 
 
+class OperationCatalogRC3Tests(unittest.TestCase):
+    def test_all_registered_operations_have_implemented_handlers_and_resolvable_tools(self):
+        device, config = dc.simulated_device("sata-ssd"), dc.Config()
+        for operation in dc.OPERATIONS:
+            self.assertTrue(callable(getattr(dc.Execution, operation.handler)))
+            self.assertTrue(all(not name.endswith("-tool") for name in dc.operation_tools(device, config, operation.key)))
+        device.protocol = "nvme"
+        config.command_backends = {"read": "fio", "refresh": "blockdev", "mkfs": "mke2fs"}
+        self.assertEqual(dc.operation_tools(device, config, "read"), {"fio"})
+        self.assertEqual(dc.operation_tools(device, config, "short"), {"nvme"})
+        self.assertEqual(dc.operation_tools(device, config, "filesystem"), {"mke2fs", "e2fsck", "blockdev", "nvme"})
+        with self.assertRaises(dc.CheckError):
+            dc.operation_tools(device, config, "unregistered")
+
+
 class SettingsOwnershipRC3Tests(unittest.TestCase):
     def make_config(self, overrides=False):
         return dc.Config(tool_snapshot={"fio": True}, command_backends={"read": "fio"},

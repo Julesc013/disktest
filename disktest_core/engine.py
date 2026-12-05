@@ -565,23 +565,36 @@ class OperationSpec:
     parameters: Tuple[str, ...] = ()
     handler: str = ""
     arguments: Tuple[str, ...] = ()
+    tool_roles: Tuple[str, ...] = ()
 
 
 OPERATIONS = (
     OperationSpec("baseline", "Initial identity and health evidence", handler="baseline_evidence"),
-    OperationSpec("short", "Short internal self-test", "self-test", parameters=("selftest_timeout", "poll_seconds"), handler="run_selftest", arguments=("short",)),
-    OperationSpec("prepare", "Temporary GPT and scratch partition", "metadata", parameters=("scratch_bytes",), handler="prepare"),
-    OperationSpec("front", "Front sample write and comparison", "payload", ("prepare",), ("sample_bytes",), "front_sample"),
-    OperationSpec("filesystem", "Temporary ext4 creation and read-only check", "metadata", ("prepare",), handler="filesystem"),
-    OperationSpec("teardown", "Required temporary metadata cleanup", "metadata", ("prepare",), handler="teardown"),
-    OperationSpec("zero", "One full zero write with persistence", "payload", parameters=("timeout",), handler="zero"),
-    OperationSpec("compare", "Full zero readback and comparison", "read", ("zero",), ("timeout",), "compare_full_zero"),
-    OperationSpec("tail", "Tail sample write and comparison", "payload", parameters=("sample_bytes",), handler="tail_sample"),
-    OperationSpec("read", "One full logical read", "read", parameters=("timeout", "read_engine", "read_depth"), handler="full_read"),
-    OperationSpec("long", "Extended internal self-test", "self-test", parameters=("selftest_timeout", "poll_seconds"), handler="run_selftest", arguments=("long",)),
-    OperationSpec("discard", "Optional final deallocation", "deallocate", ("front", "tail", "read"), ("timeout",), "final_discard"),
+    OperationSpec("short", "Short internal self-test", "self-test", parameters=("selftest_timeout", "poll_seconds"), handler="run_selftest", arguments=("short",),
+                  tool_roles=("selftest-tool",)),
+    OperationSpec("prepare", "Temporary GPT and scratch partition", "metadata", parameters=("scratch_bytes",), handler="prepare",
+                  tool_roles=("parted", "refresh-tool", "udevadm", "wipefs", "blockdev", "barrier-tool")),
+    OperationSpec("front", "Front sample write and comparison", "payload", ("prepare",), ("sample_bytes",), "front_sample",
+                  tool_roles=("fio", "blockdev", "barrier-tool")),
+    OperationSpec("filesystem", "Temporary ext4 creation and read-only check", "metadata", ("prepare",), handler="filesystem",
+                  tool_roles=("filesystem-tool", "e2fsck", "blockdev", "barrier-tool")),
+    OperationSpec("teardown", "Required temporary metadata cleanup", "metadata", ("prepare",), handler="teardown",
+                  tool_roles=("wipefs", "refresh-tool", "udevadm", "blockdev", "barrier-tool")),
+    OperationSpec("zero", "One full zero write with persistence", "payload", parameters=("timeout",), handler="zero",
+                  tool_roles=("dd", "blockdev", "barrier-tool")),
+    OperationSpec("compare", "Full zero readback and comparison", "read", ("zero",), ("timeout",), "compare_full_zero",
+                  tool_roles=("fio",)),
+    OperationSpec("tail", "Tail sample write and comparison", "payload", parameters=("sample_bytes",), handler="tail_sample",
+                  tool_roles=("fio", "blockdev", "barrier-tool")),
+    OperationSpec("read", "One full logical read", "read", parameters=("timeout", "read_engine", "read_depth"), handler="full_read",
+                  tool_roles=("read-tool",)),
+    OperationSpec("long", "Extended internal self-test", "self-test", parameters=("selftest_timeout", "poll_seconds"), handler="run_selftest", arguments=("long",),
+                  tool_roles=("selftest-tool",)),
+    OperationSpec("discard", "Optional final deallocation", "deallocate", ("front", "tail", "read"), ("timeout",), "final_discard",
+                  tool_roles=("blkdiscard", "blockdev", "barrier-tool")),
     OperationSpec("post", "Final health, coverage and conclusion", handler="post"),
-    OperationSpec("remove", "Approved local SCSI detach", "detach", handler="approved_detach"),
+    OperationSpec("remove", "Approved local SCSI detach", "detach", handler="approved_detach",
+                  tool_roles=("sg_start", "sg_sync", "blockdev")),
 )
 OPERATION_BY_KEY = {item.key: item for item in OPERATIONS}
 
@@ -7342,8 +7355,7 @@ def core_smart_evidence_error(original, current):
         need(exact_int(size) is not None and exact_int(old_size) is not None and size > 0 and size == old_size, "core capacity changed or is missing")
         need(current.get("smart_support", {}).get("available") is True and current["smart_support"].get("enabled") is True, "SMART availability/enabled state is not proven")
         need(current.get("smart_status", {}).get("passed") is True and original.get("smart_status", {}).get("passed") is True, "current healthy SMART status is not established")
-        if "compare_security" in globals():
-            compare_security(security_observation(original), current)
+        compare_security(security_observation(original), current)
         table = current.get("ata_smart_attributes", {}).get("table")
         need(isinstance(table, list) and bool(table), "core ATA attributes are missing")
         before, after = decode_health(original), decode_health(current)
@@ -10666,21 +10678,14 @@ def plan_requirements(device, config, policy=None):
 
 def operation_tools(device, config, key):
     barrier = "nvme" if device.protocol == "nvme" else "sg_sync" if device.sg or device.protocol == "scsi" else "hdparm"
-    tools = {
-        "baseline": (), "post": (),
-        "short": ("nvme",) if device.protocol == "nvme" else ("smartctl",),
-        "long": ("nvme",) if device.protocol == "nvme" else ("smartctl",),
-        "prepare": ("parted", config.command_backends.get("refresh", "partprobe"), "udevadm", "wipefs", "blockdev", barrier),
-        "front": ("fio", "blockdev", barrier),
-        "filesystem": (config.command_backends.get("mkfs", "mkfs.ext4"), "e2fsck", "blockdev", barrier),
-        "teardown": ("wipefs", config.command_backends.get("refresh", "partprobe"), "udevadm", "blockdev", barrier),
-        "zero": ("dd", "blockdev", barrier),
-        "compare": ("fio",), "tail": ("fio", "blockdev", barrier),
-        "read": (config.command_backends.get("read", "dd"),),
-        "discard": ("blkdiscard", "blockdev", barrier),
-        "remove": ("sg_start", "sg_sync", "blockdev"),
-    }
-    return set(tools.get(key, ()))
+    spec = OPERATION_BY_KEY.get("baseline" if key == "inventory" else key)
+    if spec is None:
+        raise CheckError("No registered tool contract for operation " + str(key))
+    backends = {"selftest-tool": "nvme" if device.protocol == "nvme" else "smartctl",
+                "barrier-tool": barrier, "refresh-tool": config.command_backends.get("refresh", "partprobe"),
+                "filesystem-tool": config.command_backends.get("mkfs", "mkfs.ext4"),
+                "read-tool": config.command_backends.get("read", "dd")}
+    return {backends.get(role, role) for role in spec.tool_roles}
 
 
 def operation_states(device, config, policy=None):

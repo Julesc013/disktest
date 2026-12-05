@@ -16,8 +16,9 @@ import zipfile
 
 
 ROOT_FILES = frozenset(("disktest.py", "install.py", "README.md", "CONTRIBUTING.md", "CHANGELOG.md",
+                        "AGENTS.md", "pyproject.toml", "disktest_build.py",
                         "policy.example.json", "preferences.example.json"))
-PUBLIC_DIRS = frozenset(("docs", "tests", "tools"))
+PUBLIC_DIRS = frozenset(("docs", "tests", "tools", "disktest_core"))
 EXCLUDED_PARTS = frozenset(("__pycache__", "evidence", "private", "raw_private",
                             "raw-logs", "raw_logs", ".git"))
 
@@ -177,7 +178,7 @@ def build_release(root, output_dir, expected_version=None):
     payload = {name: blobs[object_id] for name, object_id in objects.items()}
     if not {"disktest.py", "README.md"}.issubset(payload):
         raise PackageError("The committed release must contain disktest.py and README.md.")
-    version = release_version(payload["disktest.py"])
+    version = release_version(payload.get("disktest_core/version.py", payload["disktest.py"]))
     if expected_version is not None and version != expected_version:
         raise PackageError("Expected version %s; committed runtime is %s." % (expected_version, version))
     package_name = "DiskTest-" + version + "-python"

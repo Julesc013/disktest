@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from validate_cli08 import runtime_metadata
+from source_metadata import runtime_binding, verify_runtime_binding
 
 
 def digest(path):
@@ -33,6 +34,7 @@ def verify_startup_captures(root, version, source_hash, require):
             'Published captures use the complete versioned terminal matrix')
     require(capture['program_version'] == version and capture['source_sha256'] == source_hash,
             'Startup captures bind the current executable version and source bytes')
+    verify_runtime_binding(capture, root, require)
     require(bool(capture['generator_inputs']) and bool(capture['cases']),
             'Startup capture manifest records its generators and actual sessions')
     for name, expected in capture['generator_inputs'].items():
@@ -225,6 +227,7 @@ def verify(root, suite_report=None):
     suite = None
     if suite_report is not None:
         report = json.loads(suite_report.read_text())
+        verify_runtime_binding(report, root, require)
         require(report['status'] == 'passed' and report['suite_successful'] and
                 report['source_tests_and_fixtures_unchanged'] and
                 report['source_sha256'] == source_hash and
@@ -277,7 +280,8 @@ def verify(root, suite_report=None):
                      'stdout_sha256': hashlib.sha256(result.stdout.encode()).hexdigest(),
                      'stderr_sha256': hashlib.sha256(result.stderr.encode()).hexdigest()})
     require(digest(source) == source_hash, 'Runtime remained unchanged through verification')
-    return {'release': version, 'status': 'passed', 'runtime_sha256': source_hash,
+    return {'schema': 2, **runtime_binding(root),
+            'release': version, 'status': 'passed', 'runtime_sha256': source_hash,
             'utc': datetime.now(timezone.utc).isoformat(timespec='seconds'),
             'python_version': platform.python_version(), 'check_count': len(checks),
             'checks': checks, 'checksums': checksum_status, 'suite_receipt': suite,

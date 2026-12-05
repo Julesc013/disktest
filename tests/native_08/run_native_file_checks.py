@@ -30,6 +30,9 @@ ROOT = options.tool_root.resolve() if options.tool_root else None
 OUTPUT = options.output_dir.resolve()
 OUTPUT.mkdir(parents=True, exist_ok=True)
 PROJECT = BASE.parent.parent
+sys.path.insert(0, str(PROJECT / "tools"))
+from source_metadata import runtime_binding
+RUNTIME_BINDING = runtime_binding(PROJECT)
 spec = importlib.util.spec_from_file_location("disktest", str(PROJECT / "disktest.py"))
 disk = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = disk
@@ -288,13 +291,15 @@ if __name__ == "__main__":
         failure = {"type": type(exc).__name__, "message": str(exc), "traceback": traceback.format_exc()}
         raise
     finally:
-        unchanged = hashlib.sha256((PROJECT / "disktest.py").read_bytes()).hexdigest() == SOURCE_DIGEST
+        unchanged = (hashlib.sha256((PROJECT / "disktest.py").read_bytes()).hexdigest() == SOURCE_DIGEST
+                     and RUNTIME_BINDING == runtime_binding(PROJECT))
         harness_unchanged = hashlib.sha256(Path(__file__).read_bytes()).hexdigest() == HARNESS_DIGEST
         final_tools = executable_provenance()
         tools_unchanged = initial_tools == final_tools
         if not unchanged or not harness_unchanged or not tools_unchanged:
             status = "invalid-source-changed"
         (OUTPUT / "native_regular_file_results.json").write_text(json.dumps({
+            "schema": 2, **RUNTIME_BINDING,
             "scope": "Native command builders and byte-accounting only; disposable regular files, no physical device testing",
             "status": status, "checks": CHECKS, "commands": EVENTS, "unavailable": UNAVAILABLE,
             "failure": failure,

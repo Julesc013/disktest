@@ -28,3 +28,17 @@ globals. Root will apply the source move after runtime changes settle. Named
 Linux image recipes and CI execution remain separate from physical/controller
 qualification; this local environment currently provides Python 3.12 but not
 Python 3.8/3.15, fio, Docker or Podman.
+
+## Authored-source provenance increment
+
+`tools/source_metadata.py` statically reads the one version authority and scenario
+registry, without importing application code. Schema-3 suite and publication
+receipts carry a separate schema-1 authored runtime map and deterministic tree
+digest. CLI, qualification, native-file, profiling, captures and extracted-package
+receipts also bind that map. New modular inputs cannot validate against a legacy
+launcher-only hash. Historical monolithic fixtures remain explicitly readable.
+Profiler temporary copies now preserve the complete authored runtime tree.
+
+Validation on Python 3.12: 3 new module-mutation/missing-input/link/static-reader
+regressions, 5 metadata methods, 19 receipt methods and 13 profiler methods pass.
+No application extraction or new distro execution is claimed by this increment.

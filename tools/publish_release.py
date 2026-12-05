@@ -18,6 +18,7 @@ from build_release import (PackageError, atomic_write, build_release, checksum_t
                            clean_snapshot, digest, git, release_version)
 from publish_historical import (GitHubCLI, PublicationError, release_record, require,
                                 tag_commit, verify_release_access)
+from source_metadata import runtime_declarations, runtime_binding, verify_runtime_binding
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,12 +36,13 @@ in this attachment; publication does not pretend to recover those raw buffers.
     from profile_release083 import verify_report
     from validate_cli08 import EXPECTED, runtime_metadata
     source_hash = digest((root / "disktest.py").read_bytes())
-    require(isinstance(record, dict) and record.get("schema") == 2 and
+    require(isinstance(record, dict) and record.get("schema") in (2, 3) and
             record.get("version") == version and record.get("commit") == commit and
             record.get("runtime_sha256") == source_hash and
             record.get("physical_qualification_performed") is False and
             record.get("package") == package,
             "Validation attachment is not bound to the exact version, commit and package")
+    verify_runtime_binding(record, root, require)
     interpreters = record.get("interpreters")
     require(isinstance(interpreters, dict) and set(interpreters) == REQUIRED_INTERPRETERS,
             "Validation must contain the complete release interpreter matrix")
@@ -65,6 +67,7 @@ in this attachment; publication does not pretend to recover those raw buffers.
             require(without_time(qualification) == without_time(rebuilt),
                     "Qualification receipt differs from its independently rebuilt mapping")
             cli = evidence.get("cli", {})
+            verify_runtime_binding(cli, root, require)
             require(isinstance(cli, dict) and cli.get("status") == "passed" and
                     cli.get("version") == version and cli.get("source_sha256") == source_hash and
                     cli.get("source_unchanged") is True and cli.get("harness_unchanged") is True and
@@ -101,7 +104,7 @@ def local_release(root, directory, commit, notes):
             "The exact 40-character release commit is required")
     clean_snapshot(root, commit)
     source = git(root, "show", commit + ":disktest.py")
-    version = release_version(source)
+    version = runtime_declarations(root / "disktest.py")["VERSION"]
     notes = Path(notes).resolve()
     expected_notes = root / "docs" / ("RELEASE_" + version + ".md")
     require(notes == expected_notes, "Release notes must be the committed document for this version")

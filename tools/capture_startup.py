@@ -21,6 +21,8 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from source_metadata import runtime_binding
 sys.path.insert(0, str(ROOT / "tests"))
 import generate_previews_07 as capture
 
@@ -546,6 +548,7 @@ def main():
     destination.mkdir(parents=True, exist_ok=True)
     source, runtime = ROOT / "disktest.py", capture.load_runtime()
     before = digest(source)
+    runtime_before = runtime_binding(ROOT)
     labels = [capture.BASE_PROMPT_PATTERN]
     metadata_labels = [spec.label for spec in runtime.SETTING_SPECS]
     metadata_labels += [value[0] for value in runtime.PARAMETERS.values()]
@@ -578,7 +581,7 @@ def main():
     selected = [case for case in available if not args.case or case["name"] in args.case]
     if set(args.case) - {case["name"] for case in selected}:
         parser.error("Unknown capture case")
-    manifest = {"schema_version": 2, "program_version": runtime.VERSION,
+    manifest = {"schema_version": 2, **runtime_before, "program_version": runtime.VERSION,
         "captured_at": datetime.datetime.now(datetime.timezone.utc).isoformat(), "source_sha256": before,
         "hardware": "synthetic fixtures; no real disk commands or workload",
         "method": "Actual PTY/redirected bytes replayed by retained terminal-cell renderer",
@@ -599,7 +602,7 @@ def main():
                     capture.SCRIPT = source
             else:
                 manifest["cases"].append(capture_one(case, runtime, Path(temporary), destination))
-    if digest(source) != before:
+    if digest(source) != before or runtime_before != runtime_binding(ROOT):
         raise RuntimeError("Runtime changed during capture; regenerate before publication")
     if any(digest(ROOT / name) != value for name, value in manifest["generator_inputs"].items()):
         raise RuntimeError("Capture generator changed during capture; regenerate before publication")

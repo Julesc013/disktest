@@ -22,6 +22,9 @@ import sys
 import tempfile
 import time
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_metadata import metadata_sources, runtime_files, runtime_binding, verify_runtime_binding
+
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE_COMMIT = "bb5dda89f516231fb27edff3dd56f7c3e63a52c2"
@@ -271,8 +274,9 @@ def verify_report(root, report):
             report.get("report_type") == "synthetic_process_performance" and report.get("status") == "passed",
             "Expected a passed schema-1 performance receipt")
     current = (root / "disktest.py").read_bytes()
-    require(report.get("version") == literal_version(current),
+    require(report.get("version") == literal_version(metadata_sources(root / "disktest.py")[0].read_bytes()),
             "Performance receipt version differs from the runtime")
+    verify_runtime_binding(report, root, require)
     require(report.get("source_sha256") == digest(current), "Runtime changed since profiling")
     require(report.get("harness_sha256") == digest(Path(__file__).read_bytes()), "Profiler changed since execution")
     require(all(report.get(key) is True for key in ("source_unchanged", "harness_unchanged", "temporary_source_copies_unchanged")),
@@ -343,7 +347,8 @@ def profile(root, reference="v0.8.5", repeats=5, timeout=30):
     if type(timeout) not in (int, float) or not math.isfinite(timeout) or not 1 <= timeout <= 120:
         raise ProfileError("Per-process timeout must be from 1 through 120 seconds")
     current = (root / "disktest.py").read_bytes()
-    version = literal_version(current)
+    version = literal_version(metadata_sources(root / "disktest.py")[0].read_bytes())
+    runtime_before = runtime_binding(root)
     commit, baseline = baseline_source(root, reference)
     harness_path = Path(__file__).resolve()
     harness_hash = digest(harness_path.read_bytes())
@@ -357,6 +362,13 @@ def profile(root, reference="v0.8.5", repeats=5, timeout=30):
             directory.mkdir()
             paths[label] = directory / "disktest.py"
             paths[label].write_bytes(source)
+            if label == "current":
+                for path in runtime_files(root):
+                    if path == root / "disktest.py":
+                        continue
+                    destination = directory / path.relative_to(root)
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    destination.write_bytes(path.read_bytes())
         for case in CASES:
             samples = {"baseline": [], "current": []}
             warmups = {}
@@ -387,12 +399,15 @@ def profile(root, reference="v0.8.5", repeats=5, timeout=30):
                 "arguments": command_for(Path("disktest.py"), case)[4:],
                 "expected_exit": case["exit"], "expected_text": list(case["required"]),
                 "warmups": warmups, "samples": samples, "summary": summary, "comparison": comparison})
-        copies_unchanged = digest(paths["baseline"].read_bytes()) == digest(baseline) and digest(paths["current"].read_bytes()) == digest(current)
-    source_unchanged = digest((root / "disktest.py").read_bytes()) == digest(current)
+        copies_unchanged = (digest(paths["baseline"].read_bytes()) == digest(baseline)
+                            and runtime_binding(paths["current"].parent) == runtime_before)
+    source_unchanged = (digest((root / "disktest.py").read_bytes()) == digest(current)
+                        and runtime_binding(root) == runtime_before)
     harness_unchanged = digest(harness_path.read_bytes()) == harness_hash
     success = source_unchanged and harness_unchanged and copies_unchanged and all(
         sample["status"] == "passed" for row in rows for values in row["samples"].values() for sample in values)
-    return {"schema_version": 1, "report_type": "synthetic_process_performance", "version": version,
+    return {"schema_version": 1, **runtime_before,
+        "report_type": "synthetic_process_performance", "version": version,
         "status": "passed" if success else "failed", "started_utc": started,
         "finished_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
         "source_sha256": digest(current), "source_unchanged": source_unchanged,

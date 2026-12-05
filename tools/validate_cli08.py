@@ -16,6 +16,9 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_metadata import runtime_declarations, runtime_binding
+
 
 ROOT = Path(__file__).resolve().parent.parent
 EXPECTED = {
@@ -77,20 +80,7 @@ def sha(path):
 
 def runtime_metadata(script):
     """Read literal version/fixture declarations without running the program."""
-    values = {}
-    for item in ast.parse(script.read_text()).body:
-        if isinstance(item, ast.Assign):
-            for target in item.targets:
-                if isinstance(target, ast.Name) and target.id in ('VERSION', 'SCENARIOS'):
-                    if target.id in values:
-                        raise RuntimeError('Ambiguous runtime declaration: ' + target.id)
-                    if target.id == 'SCENARIOS' and isinstance(item.value, ast.Dict):
-                        keys = [ast.literal_eval(key) if key is not None else None
-                                for key in item.value.keys]
-                        if (any(not isinstance(key, str) or not key for key in keys)
-                                or len(set(keys)) != len(keys)):
-                            raise RuntimeError('Scenario dictionary contains duplicate or invalid literal keys')
-                    values[target.id] = ast.literal_eval(item.value)
+    values = runtime_declarations(script)
     version, scenarios = values.get('VERSION'), values.get('SCENARIOS')
     if (not isinstance(version, str) or not version or
             not isinstance(scenarios, (dict, tuple, list)) or not scenarios or
@@ -163,6 +153,7 @@ def main():
     destination.mkdir(parents=True, exist_ok=True)
     script = ROOT / 'disktest.py'
     before = sha(script)
+    runtime_before = runtime_binding(script.parent)
     harness_before = sha(Path(__file__))
     version, scenarios = runtime_metadata(script)
 
@@ -186,9 +177,10 @@ def main():
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         cases = list(pool.map(run, scenarios))
-    unchanged = before == sha(script)
+    unchanged = before == sha(script) and runtime_before == runtime_binding(script.parent)
     harness_unchanged = harness_before == sha(Path(__file__))
-    report = {'version': version, 'source_sha256': before, 'source_unchanged': unchanged,
+    report = {'schema': 2, **runtime_before,
+              'version': version, 'source_sha256': before, 'source_unchanged': unchanged,
               'harness_sha256': harness_before, 'harness_unchanged': harness_unchanged,
               'python_version': platform.python_version(), 'concurrent_process_limit': 4,
               'utc': datetime.now(timezone.utc).isoformat(timespec='seconds'),

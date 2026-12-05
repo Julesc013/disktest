@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 from qualification_catalog import CASES, CHECKS
+from source_metadata import runtime_declarations, runtime_binding, verify_runtime_binding
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,14 +29,10 @@ def sha(path):
 
 
 def literal_version(root):
-    values = [ast.literal_eval(node.value)
-              for node in ast.parse((root / "disktest.py").read_text(encoding="utf-8")).body
-              if isinstance(node, ast.Assign)
-              and any(isinstance(target, ast.Name) and target.id == "VERSION"
-                      for target in node.targets)]
-    if len(values) != 1 or not isinstance(values[0], str):
+    value = runtime_declarations(root / "disktest.py").get("VERSION")
+    if not isinstance(value, str):
         raise QualificationError("Runtime needs one literal VERSION")
-    return values[0]
+    return value
 
 
 def test_catalog(root):
@@ -77,8 +74,9 @@ def build_report(root, receipt, receipt_sha256):
     require(isinstance(receipt, dict), "Suite receipt must be an object")
     require(receipt.get("status") == "passed" and receipt.get("suite_successful") is True,
             "A successful suite receipt is required")
-    require(receipt.get("schema") == 2 and receipt.get("test_outcomes_complete_and_unique") is True,
-            "A complete schema-2 suite receipt is required")
+    require(receipt.get("schema") in (2, 3) and receipt.get("test_outcomes_complete_and_unique") is True,
+            "A complete versioned suite receipt is required")
+    verify_runtime_binding(receipt, root, require)
     require(receipt.get("source_tests_and_fixtures_unchanged") is True,
             "Suite inputs changed during execution")
     require(receipt.get("source_sha256") == sha(root / "disktest.py"),
@@ -182,7 +180,7 @@ def build_report(root, receipt, receipt_sha256):
                 "case_boundary": CASES[case_id]["boundary"],
             })
     return {
-        "schema_version": 1, "version": literal_version(root),
+        "schema_version": 2, **runtime_binding(root), "version": literal_version(root),
         "document_type": "software_qualification_traceability",
         "generated_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
         "status": "passed", "source_sha256": sha(root / "disktest.py"),

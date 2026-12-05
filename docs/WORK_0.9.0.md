@@ -6,7 +6,7 @@ Updated 5 December 2026 (AEDT). This file is the live recovery entry point. Read
 
 The recovered implementation is on dev. The runtime version authority is disktest_core/version.py. Release the immutable RC only through release/disktest-0.9.0-rc.3 and keep main and the stable 0.8.5 tag separate. The candidate workflow validates the committed tree, rebuilds four delivery formats and verifies the published downloads.
 
-For recovery, inspect the dev and candidate heads, Actions jobs, the release tag and the release’s public assets. Never infer publication from a branch, tag or draft alone. [RC 3 release evidence](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.3) · [Implemented scope and residuals](rc3/IMPLEMENTATION-WORK.md) · [Operator changes](RELEASE_0.9.0-rc.3.md)
+For recovery, inspect the dev and candidate heads, Actions jobs, the release tag and the release’s public assets. Never infer publication from a branch, tag or draft alone. [RC 3 release evidence](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.3) · [Implemented scope and residuals](0.9.0/rc3/IMPLEMENTATION-WORK.md) · [Operator changes](RELEASE_0.9.0-rc.3.md)
 
 ## Archived RC3 amendment 02 — 5 December 2026
 

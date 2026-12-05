@@ -27,7 +27,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "disktest.py"
 DEST = ROOT / "mock_buffers"
 SOURCE_SHA256 = hashlib.sha256(SCRIPT.read_bytes()).hexdigest()
-PROGRAM_VERSION = re.search(r'^VERSION = "([^"]+)"', SCRIPT.read_text(), re.M).group(1)
+sys.path.insert(0, str(ROOT / "tools"))
+from source_metadata import runtime_declarations
+PROGRAM_VERSION = runtime_declarations(SCRIPT)["VERSION"]
 COMPANIONS = []
 CAPTURE_COUNTS = {"pty": 0, "pipe": 0}
 

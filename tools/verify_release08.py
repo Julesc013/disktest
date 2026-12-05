@@ -101,8 +101,8 @@ def verify_startup_captures(root, version, source_hash, require):
              'recovery-settings-declined', 'keyboard-60x24', 'keyboard-80x24', 'keyboard-100x24',
              'keyboard-no-color-80x24', 'keyboard-light-80x24',
              'prompt-retries-line', 'prompt-retries-keyboard',
-             'output-readable', 'output-readable-persistence', 'output-normal', 'output-normal-persistence',
-             'output-native', 'output-native-persistence', 'output-debug', 'output-debug-persistence'}.issubset(case_names),
+             'output-concise', 'output-concise-persistence', 'output-normal', 'output-normal-persistence',
+             'output-verbose', 'output-verbose-persistence', 'output-debug', 'output-debug-persistence'}.issubset(case_names),
             'Terminal matrix covers ordinary startup, advanced navigation, terminal modes, scoped exception decisions, validation retries and every verbosity')
     artifact_check(capture['gallery'])
     require({path.name for path in images.iterdir() if path.is_file()} ==

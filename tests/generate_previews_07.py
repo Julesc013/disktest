@@ -64,7 +64,12 @@ CASES = {
 
 
 def load_runtime():
-    spec = importlib.util.spec_from_file_location('preview_disktest07', str(ROOT / 'disktest_core/engine.py'))
+    if SCRIPT == ROOT / 'disktest.py':
+        if str(ROOT) not in sys.path:
+            sys.path.insert(0, str(ROOT))
+        from disktest_core import engine
+        return engine
+    spec = importlib.util.spec_from_file_location('preview_disktest07', str(SCRIPT))
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)

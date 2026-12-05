@@ -60,6 +60,8 @@ class JourneyAnswers(ORIGINAL_ANSWERS):
             return self.device_answer
         if prompt.startswith("Brand/OEM"):
             return ""
+        if prompt.startswith("Log level"):
+            return "debug" if self.log_path else "none"
         if prompt.startswith(("Save a log", "Save diagnostic")):
             return "yes" if self.log_path else "no"
         if prompt.startswith("Log destination") and self.log_path:
@@ -204,7 +206,7 @@ def cases():
     add("settings-controls", script=timing, images=("timing", "temperature"))
     add("settings-output", log=True, script=(("Start this procedure", "options"), ("Option group", "3"),
         ("Setting", "1"), ("Display detail", "?"), ("Display detail", "normal"),
-        ("Setting", "3"), ("Log detail", "debug"), ("Setting", "4"),
+        ("Setting", "2"), ("Log level", "debug"), ("Setting", "3"),
         ("Progress display", "plain"), ("Setting", "0"), ("Option group", "0")),
         images=("options", "display-help", "logging-detail"))
     add("settings-ssd-performance", "sata-ssd", script=(("Start this procedure", "options"), ("Option group", "1"),
@@ -248,11 +250,15 @@ def cases():
     add("no-color-80x50", extra=("--color", "never", "--progress", "plain"), script=settings, images=("plan", "settings"))
     add("resize", script=settings, images=("identity", "settings", "start"))
     add("redirected", "sata-ssd", interactive=False, expected=0, redirected=True, images=("conclusion",))
-    for verbosity in ("readable", "normal", "native", "debug"):
-        add("output-" + verbosity, rows=24, script=settings,
-            extra=("--output", verbosity), images=("settings", "start", "conclusion"))
+    for verbosity in ("concise", "normal", "verbose", "debug"):
+        if verbosity == "debug":
+            add("output-debug", rows=24, interactive=False, expected=0, redirected=True,
+                extra=("--output", "debug"), images=("conclusion",))
+        else:
+            add("output-" + verbosity, rows=24, script=settings,
+                extra=("--output", verbosity), images=("settings", "start", "conclusion"))
         add("output-" + verbosity + "-persistence", scenario="flush-error",
-            interactive=False, expected=3, extra=("--output", verbosity), images=("conclusion",))
+            interactive=False, expected=3, redirected=verbosity == "debug", extra=("--output", verbosity), images=("conclusion",))
     full_read_evidence = ("Front sample write and comparison", "Tail sample write and comparison",
         "Full readback: full logical read complete", "Internal tests: short fresh completion verified",
         "Extended self-test not needed: a full host pass completed.")
@@ -295,7 +301,7 @@ def frame_offsets(raw, prompts):
             ("Option group", "options"), ("Setting", "settings"), ("Detail", "details"),
             ("Step", "edit"), ("short selection", "step-options"),
             ("Temperature safeguards", "temperature"), ("Log detail", "logging-detail"),
-            ("Log destination", "log-destination"),
+            ("Log level", "logging-detail"), ("Log destination", "log-destination"),
             ("Quit this run", "quit"),
             ("Reuse these settings for a fresh run", "recovery"),
             ("Continue with these changes", "exception"), ("After ", "step-pause"),
@@ -392,8 +398,7 @@ def capture_one(case, runtime, temporary, destination):
     answers = JourneyAnswers(case["script"], case["start"], log_path,
                              device_answer="" if case.get("baseline") else "1")
     capture.WizardAnswers = lambda edit=True: answers
-    # Interactive runs exercise the real optional log question (default no),
-    # rather than suppressing a normal first-run decision with --no-log.
+    # Exercise the five-level interactive selector and retain only synthetic journals.
     extra = ["--output", "normal"] + ([] if case["interactive"] else ["--no-log"]) + case["extra"]
     if not case.get("baseline"):
         extra += ["--input-mode", case.get("input_mode", "line")]
@@ -427,6 +432,12 @@ def capture_one(case, runtime, temporary, destination):
     plain = capture.old_gallery.printable_terminal(raw.decode("utf-8", "strict"))
     complete_result = ("FINAL CONCLUSION" in plain if case.get("baseline") else
                        bool(re.search(r"\nResult\n-+\n", plain)) and "Why:" in plain and "Next:" in plain)
+    if case["name"].startswith("output-debug"):
+        events = [json.loads(line) for line in raw.splitlines()]
+        if not events or [event["sequence"] for event in events] != list(range(1, len(events) + 1)):
+            raise RuntimeError("Debug stdout lost event framing or order")
+        messages = "".join(row["payload"].get("text", "") for row in events if row["kind"] == "message")
+        complete_result = "Why:" in messages and "Next:" in messages
     if "Traceback" in plain or not complete_result:
         raise RuntimeError("Incomplete captured result: " + case["name"])
     for evidence in case.get("required", ()):
@@ -503,7 +514,7 @@ def capture_one(case, runtime, temporary, destination):
         record["images"].append(details)
     if log_path:
         evidence = log_path.read_text(encoding="utf-8")
-        if "LOG CLOSED" not in evidence or "Log saved and synchronized" not in plain:
+        if not any(json.loads(line)["kind"] == "journal.close" for line in evidence.splitlines()) or "Log saved and synchronized" not in plain:
             raise RuntimeError("Opt-in log did not close and synchronize")
         record["log_check"] = {"closed_cleanly": True, "bytes": log_path.stat().st_size,
             "sha256": digest(log_path), "log_retained": False, "reason": "Temporary synthetic log; transcript retains the actual result"}
@@ -559,7 +570,7 @@ def main():
             # Current freeform inputs move range/format help before the short
             # question. Keep full labels for the authentic historical reader.
             labels.append(re.escape(question[1]))
-    labels += [r"Option group", r"Detail", r"Completed run", r"Device \(path, number, or filter TEXT\)",
+    labels += [r"Log level", r"New log destination", r"Option group", r"Detail", r"Completed run", r"Device \(path, number, or filter TEXT\)",
         r"Device", r"Step", r"Parameter to adjust", r"Collect these diagnostics", r"Start with this SMART limitation",
         r"Advanced setting", r"Require an additional full logical read", r"Add full zero readback/comparison",
         r"Drive self-tests", r"Pause after every completed stage", r"Discard after testing",

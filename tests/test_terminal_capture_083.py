@@ -41,8 +41,8 @@ NAMES = ("hdd-80x50", "ssd-80x50", "startup-80x24", "startup-40x24", "hdd-40x25"
          "diagnostic-exception-60x30", "recovery-settings-accepted", "recovery-settings-declined",
          "keyboard-60x24", "keyboard-80x24", "keyboard-100x24", "keyboard-no-color-80x24",
          "keyboard-light-80x24", "prompt-retries-line", "prompt-retries-keyboard",
-         "output-readable", "output-readable-persistence", "output-normal", "output-normal-persistence",
-         "output-native", "output-native-persistence", "output-debug", "output-debug-persistence")
+         "output-concise", "output-concise-persistence", "output-normal", "output-normal-persistence",
+         "output-verbose", "output-verbose-persistence", "output-debug", "output-debug-persistence")
 
 
 class TerminalPromptFramingTests(unittest.TestCase):

@@ -1,8 +1,8 @@
 
-[1;36mDISKTEST 0.9.0-rc.3 | SIMULATION - no
+[1;36mDISKTEST 0.9.0-rc.4 | SIMULATION - no
 real device access[0m
 [2m----------------------------------------[0m
-[2m2026-12-05 11:16:44 UTC[0m
+[2m2026-12-05 13:42:59 UTC[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata,
 sample, one full zero write
 Activity files can include device
@@ -31,7 +31,7 @@ is checked again before approval.
 | refresh | Help [?] | Quit [q][0m
 [1;36mDevice [/dev/sdz]: [0m1
 
-[2m[11:16:44] [0mChecking identity, sector
+[2m[13:42:59] [0mChecking identity, sector
   format, health and whether the drive
   is in use...
 

@@ -27,14 +27,14 @@ Other reported counters unchanged. Existing defects remain findings below.
 
 Stage results
 -------------
-2 stages completed; --output native shows individual stage timings.
-[11:17:51] NOTE  Limitation: Workshop OEM restriction: emc
-[11:17:51] NOTE  Limitation: Logical data length 520 B is not supported by these
+2 stages completed; --output verbose shows individual stage timings.
+[13:43:49] NOTE  Limitation: Workshop OEM restriction: emc
+[13:43:49] NOTE  Limitation: Logical data length 520 B is not supported by these
                  ordinary Linux I/O backends; collect native capacity/protection
                  evidence without converting format
-[11:17:51] NOTE  Limitation: Endpoint is generic, not an established ordinary
+[13:43:49] NOTE  Limitation: Endpoint is generic, not an established ordinary
                  disk data endpoint
-[11:17:51] NOTE  Limitation: Synthetic generic endpoint has no established
+[13:43:49] NOTE  Limitation: Synthetic generic endpoint has no established
                  ordinary block-data target
   Work order: checked by operator; technical result and company acceptance
               remain distinct

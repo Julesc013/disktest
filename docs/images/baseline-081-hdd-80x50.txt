@@ -1,12 +1,12 @@
 
 DISKTEST 0.8.1 | SIMULATION - no real device access
 ---------------------------------------------------
-2026-12-05 11:18:02 UTC
+2026-12-05 13:43:56 UTC
 Display: normal. Progress: auto. File logging is optional and selected
 separately.
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Device (for example sda or nvme0n1) [/dev/sdz]: 
-[11:18:02] Checking identity, sector format, health and whether the drive is in
+[13:43:56] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -153,5 +153,5 @@ ERASES existing partitions and data on this drive.
 Choices: yes / no / investigate / exceptions / commands / edit / settings / back
 Start this procedure [no]: no
 Declined. No qualification stage executed.
-[11:18:02] FINAL CONCLUSION — NOT STARTED — operator declined; no workload
+[13:43:56] FINAL CONCLUSION — NOT STARTED — operator declined; no workload
            executed

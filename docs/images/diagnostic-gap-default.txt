@@ -1,7 +1,7 @@
 
-DISKTEST 0.9.0-rc.3 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.4 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-05 11:17:20 UTC
+2026-12-05 13:43:26 UTC
 SYNTHETIC: Synthetic SCSI health assessment unavailable; independent identity,
 geometry and current idle allow a full read, with scoped host-work exception
 available
@@ -23,7 +23,7 @@ checked again before approval.
 Path or row number | filter TEXT | list | refresh | Help [?] | Quit [q]
 Device [/dev/sdz]: 1
 
-[11:17:20] Checking identity, sector format, health and whether the drive is in
+[13:43:26] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive

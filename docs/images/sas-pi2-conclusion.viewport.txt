@@ -33,7 +33,7 @@ Other reported counters unchanged. Existing defects remain findings below.
 Stage results
 -------------
 NOT NEEDED long 0.0s Extended self-test if no full host pass completes
-8 stages completed; --output native shows individual stage timings.
+8 stages completed; --output verbose shows individual stage timings.
 Device protection: type 2; 8 metadata bytes per logical block
 Protection metadata is separate from logical data bytes; end-to-end PI
 verification is not established by this workload

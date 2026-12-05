@@ -31,7 +31,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 debug:
-                                   /tmp/disktest-captures-dcphi63r/settings-outp
+                                   /tmp/disktest-captures-0ctfu_21/settings-outp
                                    ut/synthetic-session.log.txt
    3  Progress display             auto
    4  Terminal colour              auto

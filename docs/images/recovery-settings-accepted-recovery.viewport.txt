@@ -8,7 +8,7 @@ checked again before approval.
 Path or row number | filter TEXT | list | refresh | Help [?] | Quit [q]
 Device [/dev/sdz]: 1
 
-[11:17:07] Checking identity, sector format, health and whether the drive is in
+[13:43:17] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive

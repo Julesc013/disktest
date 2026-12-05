@@ -44,7 +44,7 @@ Not started — you chose to quit
              executed.
   Next:      Run DiskTest again when ready. Review the same drive and approve
              the intended procedure.
-[11:17:32] Log saved and synchronized:
-           /tmp/disktest-captures-dcphi63r/logging-opt-in/synthetic-session.log.
+[13:43:35] Log saved and synchronized:
+           /tmp/disktest-captures-0ctfu_21/logging-opt-in/synthetic-session.log.
            txt
 

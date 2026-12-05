@@ -1,7 +1,7 @@
 
-[1;36mDISKTEST 0.9.0-rc.3 | SIMULATION - no real device access[0m
+[1;36mDISKTEST 0.9.0-rc.4 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-05 11:17:31 UTC[0m
+[2m2026-12-05 13:43:35 UTC[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -14,10 +14,10 @@ remain even if a later target is rejected.[0m
 A new private file is required on proven storage. Existing files are never
 overwritten or appended.
 [1;36mLog destination
-[/home/runner/.local/state/disktest/logs/session-25b70922e7a6af2110b0fbb6e90f52f
-5-000009.jsonl]: [0m/tmp/disktest-captures-dcphi63r/logging-opt-in/synthetic-session.log.txt
+[/home/runner/.local/state/disktest/logs/session-b5d7b557b23500309da90aadf20a2ed
+d-000009.jsonl]: [0m/tmp/disktest-captures-0ctfu_21/logging-opt-in/synthetic-session.log.txt
 
-[1;36m  Log:       [0m/tmp/disktest-captures-dcphi63r/logging-opt-in/synthetic-session.lo
+[1;36m  Log:       [0m/tmp/disktest-captures-0ctfu_21/logging-opt-in/synthetic-session.lo
              g.txt
 [1;36m  Log level: [0mdebug (interactive choice; independent of display)
 
@@ -30,7 +30,7 @@ checked again before approval.
 [1mPath or row number | filter TEXT | list | refresh | Help [?] | Quit [q][0m
 [1;36mDevice [/dev/sdz]: [0m1
 
-[2m[11:17:31] [0mChecking identity, sector format, health and whether the drive is in
+[2m[13:43:35] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -112,6 +112,6 @@ No returns to the pending decision; no work starts.
              executed.
 [1;36m  Next:      [0m[1mRun DiskTest again when ready. Review the same drive and approve[0m
 [1m             the intended procedure.[0m
-[2m[11:17:32] [0mLog saved and synchronized:
-           /tmp/disktest-captures-dcphi63r/logging-opt-in/synthetic-session.log.
+[2m[13:43:35] [0mLog saved and synchronized:
+           /tmp/disktest-captures-0ctfu_21/logging-opt-in/synthetic-session.log.
            txt

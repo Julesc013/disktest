@@ -1,24 +1,24 @@
 +00:00"}
 {"category":"display","command_id":"","kind":"message","payload":{"text":"  Evid
 ence: File logging off; retained structured evidence can be saved explicitly\n"}
-,"schema":1,"sequence":803,"session":"de541081b5bcdb0f10c72506cfcde15a","target_
-epoch":"bd0c25fb45518abb88ff048c","time_utc":"2026-12-05T11:17:43.065445+00:00"}
+,"schema":1,"sequence":744,"session":"b1994b564e722ac5097d59ed620fc722","target_
+epoch":"6f90d794a69e2c47d15e6d97","time_utc":"2026-12-05T13:43:43.016360+00:00"}
 {"category":"display","command_id":"","kind":"message","payload":{"text":"  Reco
-very: Off; no saved recovery\n"},"schema":1,"sequence":804,"session":"de541081b5
-bcdb0f10c72506cfcde15a","target_epoch":"bd0c25fb45518abb88ff048c","time_utc":"20
-26-12-05T11:17:43.065493+00:00"}
+very: Off; no saved recovery\n"},"schema":1,"sequence":745,"session":"b1994b564e
+722ac5097d59ed620fc722","target_epoch":"6f90d794a69e2c47d15e6d97","time_utc":"20
+26-12-05T13:43:43.016399+00:00"}
 {"category":"display","command_id":"","kind":"message","payload":{"text":"Covera
 ge refers to exposed logical addresses. It does not certify future reliability, 
 inaccessible media, sanitization or end-to-end protection tags.\n"},"schema":1,"
-sequence":805,"session":"de541081b5bcdb0f10c72506cfcde15a","target_epoch":"bd0c2
-5fb45518abb88ff048c","time_utc":"2026-12-05T11:17:43.065534+00:00"}
+sequence":746,"session":"b1994b564e722ac5097d59ed620fc722","target_epoch":"6f90d
+794a69e2c47d15e6d97","time_utc":"2026-12-05T13:43:43.016432+00:00"}
 {"category":"display","command_id":"","kind":"message","payload":{"text":"  Resu
-lt: PASS \u2014 Required tests completed\n"},"schema":1,"sequence":806,"session"
-:"de541081b5bcdb0f10c72506cfcde15a","target_epoch":"bd0c25fb45518abb88ff048c","t
-ime_utc":"2026-12-05T11:17:43.065591+00:00"}
+lt: PASS \u2014 Required tests completed\n"},"schema":1,"sequence":747,"session"
+:"b1994b564e722ac5097d59ed620fc722","target_epoch":"6f90d794a69e2c47d15e6d97","t
+ime_utc":"2026-12-05T13:43:43.016477+00:00"}
 {"category":"display","command_id":"","kind":"message","payload":{"text":"  Next
 : Use the recorded work order to complete any deployment or company acceptance c
-hecks.\n"},"schema":1,"sequence":807,"session":"de541081b5bcdb0f10c72506cfcde15a
-","target_epoch":"bd0c25fb45518abb88ff048c","time_utc":"2026-12-05T11:17:43.0656
-36+00:00"}
+hecks.\n"},"schema":1,"sequence":748,"session":"b1994b564e722ac5097d59ed620fc722
+","target_epoch":"6f90d794a69e2c47d15e6d97","time_utc":"2026-12-05T13:43:43.0165
+11+00:00"}
 

@@ -1,7 +1,7 @@
 
-DISKTEST 0.9.0-rc.3 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.4 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-05 11:17:22 UTC
+2026-12-05 13:43:28 UTC
 SYNTHETIC: Synthetic SCSI health assessment unavailable; independent identity,
 geometry and current idle allow a full read, with scoped host-work exception
 available
@@ -23,7 +23,7 @@ checked again before approval.
 Path or row number | filter TEXT | list | refresh | Help [?] | Quit [q]
 Device [/dev/sdz]: 1
 
-[11:17:22] Checking identity, sector format, health and whether the drive is in
+[13:43:28] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -107,7 +107,7 @@ Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
 Quit [q]
 Start this procedure [No]: yes
 
-[11:17:22] NOTE  Health finding: Current overall health was not established
+[13:43:28] NOTE  Health finding: Current overall health was not established
 
 Step 1 of 3 - Record starting health and supported native diagnostics.
 ----------------------------------------------------------------------
@@ -116,7 +116,7 @@ Initial SMART / health evidence
 -------------------------------
 Source: captured response from this earlier query:
 $ smartctl --json=o -x -d scsi /dev/sdz
-Observation Cf3d6401d957c31f1-000006 | captured 2026-12-05T11:17:22.659525+00:00
+Observation C68e40649402ee6af-000006 | captured 2026-12-05T13:43:28.774456+00:00
 | complete
 Self-test idle; newest completed result sequence 10
 Overall health assessment unavailable [SYNTHETIC]
@@ -128,38 +128,38 @@ Native detail omitted from this display; no complete file log is active. Use
   Uncorrected read errors: 0
   Uncorrected write errors: 0
   Uncorrected verify errors: 0
-[11:17:22] Collecting additional native reports; missing optional reports are
+[13:43:28] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
-Deep controller/inquiry output is available with --output native. Its full
+Deep controller/inquiry output is available with --output verbose. Its full
 command responses are retained when debug logging is enabled.
-[11:17:22] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[11:17:22] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:22] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[11:17:22] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:22] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[11:17:22] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:22] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+[13:43:28] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[13:43:28] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:28] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[13:43:28] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:28] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[13:43:28] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:28] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
 Last logical block address=4194304
 Logical block length=512 bytes
 Exposed capacity=2147484160 bytes
-[11:17:22] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:22] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[11:17:22] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:22] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[11:17:22] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:22] OK  Stage 1/3 complete.
+[13:43:28] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:28] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[13:43:28] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:28] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[13:43:28] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:28] OK  Stage 1/3 complete.
 
 Step 2 of 3 - Read the entire exposed disk: 2 GiB (2,147,484,160 bytes).
 ------------------------------------------------------------------------
-[11:17:22] STEP  CMD [SYNTHETIC] dd if=/dev/sdz of=/dev/null bs=4M iflag=direct,fullblock,count_bytes count=2147484160 status=progress
+[13:43:28] STEP  CMD [SYNTHETIC] dd if=/dev/sdz of=/dev/null bs=4M iflag=direct,fullblock,count_bytes count=2147484160 status=progress
 Host read [SYNTHETIC] [##########] 100.0% 2GiB/2GiB 204.8MiB/s ETA ~0m00s
 512+1 records in
 512+1 records out
 2147484160 bytes (synthetic) copied, 10.000 s, 215 MB/s
-[11:17:22] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:22] OK  Exact direct-read coverage: 2147484160 bytes
-[11:17:22] OK  Stage 2/3 complete.
+[13:43:28] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:28] OK  Exact direct-read coverage: 2147484160 bytes
+[13:43:28] OK  Stage 2/3 complete.
 
 Step 3 of 3 - Check final health and errors; report completed coverage and
 result.
@@ -169,7 +169,7 @@ Final SMART / health evidence
 -----------------------------
 Source: captured response from this earlier query:
 $ smartctl --json=o -x -d scsi /dev/sdz
-Observation Cf3d6401d957c31f1-000019 | captured 2026-12-05T11:17:22.680004+00:00
+Observation C68e40649402ee6af-000019 | captured 2026-12-05T13:43:28.786957+00:00
 | complete
 Self-test idle; newest completed result sequence 10
 Overall health assessment unavailable [SYNTHETIC]
@@ -181,28 +181,28 @@ Native detail omitted from this display; no complete file log is active. Use
   Uncorrected read errors: 0
   Uncorrected write errors: 0
   Uncorrected verify errors: 0
-[11:17:22] Health comparison: Current overall health was not established
-[11:17:22] Collecting additional native reports; missing optional reports are
+[13:43:28] Health comparison: Current overall health was not established
+[13:43:28] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
-Deep controller/inquiry output is available with --output native. Its full
+Deep controller/inquiry output is available with --output verbose. Its full
 command responses are retained when debug logging is enabled.
-[11:17:22] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[11:17:22] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:22] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[11:17:22] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:22] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[11:17:22] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:22] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+[13:43:28] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[13:43:28] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:28] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[13:43:28] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:28] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[13:43:28] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:28] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
 Last logical block address=4194304
 Logical block length=512 bytes
 Exposed capacity=2147484160 bytes
-[11:17:22] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:22] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[11:17:22] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:22] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[11:17:22] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:22] OK  Stage 3/3 complete.
+[13:43:28] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:28] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[13:43:28] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:28] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[13:43:28] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:28] OK  Stage 3/3 complete.
 
 Result
 ------------
@@ -246,9 +246,9 @@ Other reported counters unchanged. Existing defects remain findings below.
 
 Stage results
 -------------
-3 stages completed; --output native shows individual stage timings.
-[11:17:22] NOTE  Review: Current overall health was not established
-[11:17:22] NOTE  Limitation: Required diagnostic evidence is incomplete: current
+3 stages completed; --output verbose shows individual stage timings.
+[13:43:28] NOTE  Review: Current overall health was not established
+[13:43:28] NOTE  Limitation: Required diagnostic evidence is incomplete: current
                  overall health is unavailable
   Work order: checked by operator; technical result and company acceptance
               remain distinct

@@ -11,7 +11,7 @@ Stage results
 -------------
 NOT NEEDED long 0.0s Extended self-test if no full host pass
 completes
-8 stages completed; --output native shows individual stage
+8 stages completed; --output verbose shows individual stage
 timings.
   Work order: checked by operator; technical result and
               company acceptance remain distinct

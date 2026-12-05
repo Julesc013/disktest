@@ -1,7 +1,7 @@
 
-DISKTEST 0.9.0-rc.3 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.4 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-05 11:17:49 UTC
+2026-12-05 13:43:47 UTC
 SYNTHETIC: Host transfer tools absent; approved supported extended self-test
 still runs, without host coverage credit
 Activity files can include device serials and local paths. Concise/normal retain
@@ -22,7 +22,7 @@ checked again before approval.
 Path or row number | filter TEXT | list | refresh | Help [?] | Quit [q]
 Device [/dev/sdz]: 1
 
-[11:17:49] Checking identity, sector format, health and whether the drive is in
+[13:43:47] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -101,7 +101,7 @@ Initial SMART / health evidence
 -------------------------------
 Source: captured response from this earlier query:
 $ smartctl --json=o -x /dev/sdz
-Observation C28d699b2c527b77f-000003 | captured 2026-12-05T11:17:49.261353+00:00
+Observation Cd76d4cd9ff465a60-000003 | captured 2026-12-05T13:43:47.287730+00:00
 | complete
 smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
 === START OF INFORMATION SECTION ===
@@ -119,82 +119,82 @@ Native detail omitted from this display; no complete file log is active. Use
   Pending sectors: 0
   Offline uncorrectable: 0
   Interface CRC errors: 0
-[11:17:49] Collecting additional native reports; missing optional reports are
+[13:43:47] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
-Deep controller/inquiry output is available with --output native. Its full
+Deep controller/inquiry output is available with --output verbose. Its full
 command responses are retained when debug logging is enabled.
-[11:17:49] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+[13:43:47] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
 Last logical block address=4194304
 Logical block length=512 bytes
 Exposed capacity=2147484160 bytes
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] OK  Stage 1/7 complete.
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] OK  Stage 1/7 complete.
 
 Step 2 of 7 - Run a short internal drive self-test and wait for a fresh result.
 -------------------------------------------------------------------------------
 short self-test wait: auto, at most 14400 seconds (4.0 hours); no usable device
 estimate. This is a maximum wait deadline, not an expected completion time.
-[11:17:49] STEP  CMD [SYNTHETIC] smartctl -t short /dev/sdz
+[13:43:47] STEP  CMD [SYNTHETIC] smartctl -t short /dev/sdz
 [SYNTHETIC] Device self-test command accepted; completion requires a fresh
 result.
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
 short self-test RUNNING; elapsed 0s; 10% complete; ETA unknown
-[11:17:49] Self-test result: Completed without error
+[13:43:47] Self-test result: Completed without error
 Captured self-test entry (structured native response): {"lifetime_hours": 1011,
 "num": 1, "remaining_percent": 0, "status": {"string": [line shortened]
 Native detail omitted from this display; no complete file log is active. Use
 --output verbose to show full reports.
-[11:17:49] OK  Fresh short self-test completed successfully after observed
+[13:43:47] OK  Fresh short self-test completed successfully after observed
                running state
-[11:17:49] OK  Stage 2/7 complete.
+[13:43:47] OK  Stage 2/7 complete.
 
 Step 3 of 7 - Replace the partition table with GPT; create a temporary 1 GiB
 partition.
 --------------------------------------------------------------------------------
-[11:17:49] STEP  CMD [SYNTHETIC] parted --script /dev/sdz mklabel gpt
+[13:43:47] STEP  CMD [SYNTHETIC] parted --script /dev/sdz mklabel gpt
 [SYNTHETIC] Partition table updated.
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] STEP  CMD [SYNTHETIC] parted --script /dev/sdz unit B mkpart primary ext4 1048576B 1074790399B
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] STEP  CMD [SYNTHETIC] parted --script /dev/sdz unit B mkpart primary ext4 1048576B 1074790399B
 [SYNTHETIC] Partition table updated.
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] STEP  CMD [SYNTHETIC] partprobe /dev/sdz
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] STEP  CMD [SYNTHETIC] partprobe /dev/sdz
 [SYNTHETIC] partprobe completed; no hardware operation was performed.
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] STEP  CMD [SYNTHETIC] udevadm settle --timeout=20
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] STEP  CMD [SYNTHETIC] udevadm settle --timeout=20
 [SYNTHETIC] udevadm completed; no hardware operation was performed.
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] Verified scratch partition /dev/sdz1: offset=1048576
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] Verified scratch partition /dev/sdz1: offset=1048576
            length=1073741824
-[11:17:49] OK  Stage 3/7 complete.
+[13:43:47] OK  Stage 3/7 complete.
 
 Step 4 of 7 - Create ext4 without discard; check it unmounted without repairs.
 ------------------------------------------------------------------------------
-[11:17:49] STEP  CMD [SYNTHETIC] mkfs.ext4 -E nodiscard,lazy_itable_init=1,lazy_journal_init=1 /dev/sdz1
+[13:43:47] STEP  CMD [SYNTHETIC] mkfs.ext4 -E nodiscard,lazy_itable_init=1,lazy_journal_init=1 /dev/sdz1
 mke2fs 1.47.0 [SYNTHETIC]
 Creating filesystem; discard disabled; lazy inode/journal initialization
 selected.
 Writing superblocks and filesystem accounting information: done
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] STEP  CMD [SYNTHETIC] blockdev --flushbufs /dev/sdz1
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] STEP  CMD [SYNTHETIC] blockdev --flushbufs /dev/sdz1
 [SYNTHETIC] blockdev completed; no hardware operation was performed.
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] STEP  CMD [SYNTHETIC] sg_sync /dev/sg77
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] STEP  CMD [SYNTHETIC] sg_sync /dev/sg77
 [SYNTHETIC] sg_sync completed; no hardware operation was performed.
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] STEP  CMD [SYNTHETIC] e2fsck -f -n /dev/sdz1
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] STEP  CMD [SYNTHETIC] e2fsck -f -n /dev/sdz1
 e2fsck 1.47.0 [SYNTHETIC]
 Pass 1: Checking inodes, blocks, and sizes
 Pass 2: Checking directory structure
@@ -202,45 +202,45 @@ Pass 3: Checking directory connectivity
 Pass 4: Checking reference counts
 Pass 5: Checking group summary information
 Synthetic filesystem: clean; no modifications requested.
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] OK  Stage 4/7 complete.
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] OK  Stage 4/7 complete.
 
 Step 5 of 7 - Remove temporary filesystem signatures and partition table; verify
 cleanup.
 --------------------------------------------------------------------------------
-[11:17:49] STEP  CMD [SYNTHETIC] blockdev --flushbufs /dev/sdz1
+[13:43:47] STEP  CMD [SYNTHETIC] blockdev --flushbufs /dev/sdz1
 [SYNTHETIC] blockdev completed; no hardware operation was performed.
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] STEP  CMD [SYNTHETIC] sg_sync /dev/sg77
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] STEP  CMD [SYNTHETIC] sg_sync /dev/sg77
 [SYNTHETIC] sg_sync completed; no hardware operation was performed.
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] STEP  CMD [SYNTHETIC] wipefs --all /dev/sdz1
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] STEP  CMD [SYNTHETIC] wipefs --all /dev/sdz1
 /dev/sdz1: synthetic signatures erased
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] STEP  CMD [SYNTHETIC] blockdev --flushbufs /dev/sdz1
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] STEP  CMD [SYNTHETIC] blockdev --flushbufs /dev/sdz1
 [SYNTHETIC] blockdev completed; no hardware operation was performed.
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] STEP  CMD [SYNTHETIC] sg_sync /dev/sg77
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] STEP  CMD [SYNTHETIC] sg_sync /dev/sg77
 [SYNTHETIC] sg_sync completed; no hardware operation was performed.
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] STEP  CMD [SYNTHETIC] wipefs --all /dev/sdz
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] STEP  CMD [SYNTHETIC] wipefs --all /dev/sdz
 /dev/sdz: synthetic signatures erased
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] STEP  CMD [SYNTHETIC] blockdev --flushbufs /dev/sdz
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] STEP  CMD [SYNTHETIC] blockdev --flushbufs /dev/sdz
 [SYNTHETIC] blockdev completed; no hardware operation was performed.
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] STEP  CMD [SYNTHETIC] sg_sync /dev/sg77
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] STEP  CMD [SYNTHETIC] sg_sync /dev/sg77
 [SYNTHETIC] sg_sync completed; no hardware operation was performed.
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] STEP  CMD [SYNTHETIC] partprobe /dev/sdz
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] STEP  CMD [SYNTHETIC] partprobe /dev/sdz
 [SYNTHETIC] partprobe completed; no hardware operation was performed.
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] STEP  CMD [SYNTHETIC] udevadm settle --timeout=20
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] STEP  CMD [SYNTHETIC] udevadm settle --timeout=20
 [SYNTHETIC] udevadm completed; no hardware operation was performed.
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] STEP  CMD [SYNTHETIC] wipefs --json /dev/sdz
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] OK  Stage 5/7 complete.
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] STEP  CMD [SYNTHETIC] wipefs --json /dev/sdz
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] OK  Stage 5/7 complete.
 No full host pass completed. Running the reviewed extended self-test fallback;
 missing host checks remain incomplete.
 
@@ -249,19 +249,19 @@ result.
 --------------------------------------------------------------------------------
 long self-test wait: auto, at most 14400 seconds (4.0 hours); no usable device
 estimate. This is a maximum wait deadline, not an expected completion time.
-[11:17:49] STEP  CMD [SYNTHETIC] smartctl -t long /dev/sdz
+[13:43:47] STEP  CMD [SYNTHETIC] smartctl -t long /dev/sdz
 [SYNTHETIC] Device self-test command accepted; completion requires a fresh
 result.
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
 long self-test RUNNING; elapsed 0s; 10% complete; ETA unknown
-[11:17:49] Self-test result: Completed without error
+[13:43:47] Self-test result: Completed without error
 Captured self-test entry (structured native response): {"lifetime_hours": 1012,
 "num": 1, "remaining_percent": 0, "status": {"string": [line shortened]
 Native detail omitted from this display; no complete file log is active. Use
 --output verbose to show full reports.
-[11:17:49] OK  Fresh long self-test completed successfully after observed
+[13:43:47] OK  Fresh long self-test completed successfully after observed
                running state
-[11:17:49] OK  Stage 6/7 complete.
+[13:43:47] OK  Stage 6/7 complete.
 
 Step 7 of 7 - Check final health and errors; report completed coverage and
 result.
@@ -271,7 +271,7 @@ Final SMART / health evidence
 -----------------------------
 Source: captured response from this earlier query:
 $ smartctl --json=o -x /dev/sdz
-Observation C28d699b2c527b77f-000049 | captured 2026-12-05T11:17:49.342052+00:00
+Observation Cd76d4cd9ff465a60-000049 | captured 2026-12-05T13:43:47.345341+00:00
 | complete
 smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
 === START OF INFORMATION SECTION ===
@@ -289,30 +289,30 @@ Native detail omitted from this display; no complete file log is active. Use
   Pending sectors: 0
   Offline uncorrectable: 0
   Interface CRC errors: 0
-[11:17:49] Health comparison: no new issue found in the checked fields
-[11:17:49] Collecting additional native reports; missing optional reports are
+[13:43:47] Health comparison: no new issue found in the checked fields
+[13:43:47] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
-Deep controller/inquiry output is available with --output native. Its full
+Deep controller/inquiry output is available with --output verbose. Its full
 command responses are retained when debug logging is enabled.
-[11:17:49] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+[13:43:47] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
 Last logical block address=4194304
 Logical block length=512 bytes
 Exposed capacity=2147484160 bytes
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[11:17:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:17:49] OK  Stage 7/7 complete.
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[13:43:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:47] OK  Stage 7/7 complete.
 
 Result
 ------------
@@ -352,7 +352,7 @@ Other reported counters unchanged. Existing defects remain findings below.
 
 Stage results
 -------------
-7 stages completed; --output native shows individual stage timings.
+7 stages completed; --output verbose shows individual stage timings.
   Work order: checked by operator; technical result and company acceptance
               remain distinct
   Evidence:  File logging off; retained structured evidence can be saved

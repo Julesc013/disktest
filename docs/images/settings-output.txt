@@ -1,7 +1,7 @@
 
-DISKTEST 0.9.0-rc.3 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.4 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-05 11:17:14 UTC
+2026-12-05 13:43:22 UTC
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -14,10 +14,10 @@ remain even if a later target is rejected.
 A new private file is required on proven storage. Existing files are never
 overwritten or appended.
 Log destination
-[/home/runner/.local/state/disktest/logs/session-7b3d0e43580e4e524b4903b70864b5e
-7-000009.jsonl]: /tmp/disktest-captures-dcphi63r/settings-output/synthetic-session.log.txt
+[/home/runner/.local/state/disktest/logs/session-a8d78c55d7d91f501e7753fe31b4fa8
+3-000009.jsonl]: /tmp/disktest-captures-0ctfu_21/settings-output/synthetic-session.log.txt
 
-  Log:       /tmp/disktest-captures-dcphi63r/settings-output/synthetic-session.l
+  Log:       /tmp/disktest-captures-0ctfu_21/settings-output/synthetic-session.l
              og.txt
   Log level: debug (interactive choice; independent of display)
 
@@ -30,7 +30,7 @@ checked again before approval.
 Path or row number | filter TEXT | list | refresh | Help [?] | Quit [q]
 Device [/dev/sdz]: 1
 
-[11:17:14] Checking identity, sector format, health and whether the drive is in
+[13:43:22] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -115,7 +115,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 debug:
-                                   /tmp/disktest-captures-dcphi63r/settings-outp
+                                   /tmp/disktest-captures-0ctfu_21/settings-outp
                                    ut/synthetic-session.log.txt
    3  Progress display             auto
    4  Terminal colour              auto
@@ -138,7 +138,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 debug:
-                                   /tmp/disktest-captures-dcphi63r/settings-outp
+                                   /tmp/disktest-captures-0ctfu_21/settings-outp
                                    ut/synthetic-session.log.txt
    3  Progress display             auto
    4  Terminal colour              auto
@@ -158,7 +158,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 debug:
-                                   /tmp/disktest-captures-dcphi63r/settings-outp
+                                   /tmp/disktest-captures-0ctfu_21/settings-outp
                                    ut/synthetic-session.log.txt
    3  Progress display             auto
    4  Terminal colour              auto
@@ -176,7 +176,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 debug:
-                                   /tmp/disktest-captures-dcphi63r/settings-outp
+                                   /tmp/disktest-captures-0ctfu_21/settings-outp
                                    ut/synthetic-session.log.txt
    3  Progress display             plain
    4  Terminal colour              auto
@@ -214,6 +214,6 @@ Not started — you chose to quit
              executed.
   Next:      Run DiskTest again when ready. Review the same drive and approve
              the intended procedure.
-[11:17:14] Log saved and synchronized:
-           /tmp/disktest-captures-dcphi63r/settings-output/synthetic-session.log
+[13:43:22] Log saved and synchronized:
+           /tmp/disktest-captures-0ctfu_21/settings-output/synthetic-session.log
            .txt

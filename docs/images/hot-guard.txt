@@ -1,12 +1,12 @@
 
-DISKTEST 0.9.0-rc.3 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.4 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-05 11:18:01 UTC
+2026-12-05 13:43:56 UTC
 SYNTHETIC: Synthetic HDD at 65C; default observation-only mode completes the
 full zero write
 Activity logging: none; no automatic recovery companion. Save the terminal
 buffer if needed.
-[11:18:01] Checking identity, sector format, health and whether the drive is in
+[13:43:56] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -52,20 +52,20 @@ Written bytes count after persistence; a write is not read verification.
   Finish:    No recognized partition/filesystem signatures
   Temperature: stop at 55.0 C — operator setting
 Work order confirmed for this procedure.
-[11:18:01] STEP  CMD [SYNTHETIC] fio --version
+[13:43:56] STEP  CMD [SYNTHETIC] fio --version
 fio-3.38
-[11:18:01] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:18:01] NOTE  Progression stopped. No automatic cleanup, reset, format or
+[13:43:56] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:56] NOTE  Progression stopped. No automatic cleanup, reset, format or
                  write retry.
-[11:18:01] STOP  Temperature 65.0C reached the 55.0C stop threshold
-[11:18:01] Read-only investigation: optional native queries share the remaining
+[13:43:56] STOP  Temperature 65.0C reached the 55.0C stop threshold
+[13:43:56] Read-only investigation: optional native queries share the remaining
            recovery allowance.
 
 Read-only investigation evidence
 --------------------------------
 Source: captured response from this earlier query:
 $ smartctl --json=o -x /dev/sdz
-Observation Cec5421cf2c282f4c-000005 | captured 2026-12-05T11:18:01.922677+00:00
+Observation C6e1c0c7cf3775004-000005 | captured 2026-12-05T13:43:56.334979+00:00
 | complete
 smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
 === START OF INFORMATION SECTION ===
@@ -83,9 +83,9 @@ Native detail omitted from this display; no complete file log is active. Use
   Pending sectors: 0
   Offline uncorrectable: 0
   Interface CRC errors: 0
-[11:18:01] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
-[11:18:01] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[11:18:01] NOTE  Disposition: preserve this record, inspect the recorded
+[13:43:56] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+[13:43:56] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[13:43:56] NOTE  Disposition: preserve this record, inspect the recorded
                  status/sense evidence, and re-audit before a new run. Partial
                  destructive stages are never automatically resumed.
 
@@ -140,8 +140,8 @@ NOT RUN teardown 0.0s Required temporary metadata cleanup
 NOT RUN zero 0.0s One full zero write with persistence
 NOT RUN long 0.0s Extended self-test if no full host pass completes
 NOT RUN post 0.0s Final health, coverage and conclusion
-[11:18:01] NOTE  Failure: Temperature 65.0C reached the 55.0C stop threshold
-[11:18:01] NOTE  Limitation: Investigation incomplete: Optional recovery
+[13:43:56] NOTE  Failure: Temperature 65.0C reached the 55.0C stop threshold
+[13:43:56] NOTE  Limitation: Investigation incomplete: Optional recovery
                  allowance is exhausted
   Work order: checked by operator; technical result and company acceptance
               remain distinct

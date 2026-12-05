@@ -1,7 +1,7 @@
 
-DISKTEST 0.9.0-rc.3 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.4 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-05 11:17:31 UTC
+2026-12-05 13:43:35 UTC
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -14,10 +14,10 @@ remain even if a later target is rejected.
 A new private file is required on proven storage. Existing files are never
 overwritten or appended.
 Log destination
-[/home/runner/.local/state/disktest/logs/session-25b70922e7a6af2110b0fbb6e90f52f
-5-000009.jsonl]: /tmp/disktest-captures-dcphi63r/logging-opt-in/synthetic-session.log.txt
+[/home/runner/.local/state/disktest/logs/session-b5d7b557b23500309da90aadf20a2ed
+d-000009.jsonl]: /tmp/disktest-captures-0ctfu_21/logging-opt-in/synthetic-session.log.txt
 
-  Log:       /tmp/disktest-captures-dcphi63r/logging-opt-in/synthetic-session.lo
+  Log:       /tmp/disktest-captures-0ctfu_21/logging-opt-in/synthetic-session.lo
              g.txt
   Log level: debug (interactive choice; independent of display)
 
@@ -30,7 +30,7 @@ checked again before approval.
 Path or row number | filter TEXT | list | refresh | Help [?] | Quit [q]
 Device [/dev/sdz]: 1
 
-[11:17:31] Checking identity, sector format, health and whether the drive is in
+[13:43:35] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -112,6 +112,6 @@ Not started — you chose to quit
              executed.
   Next:      Run DiskTest again when ready. Review the same drive and approve
              the intended procedure.
-[11:17:32] Log saved and synchronized:
-           /tmp/disktest-captures-dcphi63r/logging-opt-in/synthetic-session.log.
+[13:43:35] Log saved and synchronized:
+           /tmp/disktest-captures-0ctfu_21/logging-opt-in/synthetic-session.log.
            txt

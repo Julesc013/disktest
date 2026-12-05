@@ -33,8 +33,8 @@ Other reported counters unchanged. Existing defects remain findings below.
 
 Stage results
 -------------
-2 stages completed; --output native shows individual stage timings.
-[11:17:56] NOTE  Limitation: ATA security is enabled and locked; no automatic
+2 stages completed; --output verbose shows individual stage timings.
+[13:43:52] NOTE  Limitation: ATA security is enabled and locked; no automatic
                  unlock or erasure
   Work order: checked by operator; technical result and company acceptance
               remain distinct

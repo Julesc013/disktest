@@ -6,10 +6,10 @@ assets=$(realpath "$2")
 receipt=$3
 image=$(python3 -c 'import sys;sys.path.insert(0,"tools");from qualify_linux import IMAGES; print(IMAGES[sys.argv[1]])' "$lane")
 case "$lane" in
-  debian|ubuntu) setup='apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3' ;;
-  arch) setup='pacman -Syu --noconfirm --needed python' ;;
-  fedora|rocky) setup='dnf -y install python3' ;;
-  alpine) setup='apk add --no-cache python3' ;;
+  debian|ubuntu) setup='apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3 coreutils util-linux e2fsprogs fio' ;;
+  arch) setup='pacman -Syu --noconfirm --needed python coreutils util-linux e2fsprogs fio' ;;
+  fedora|rocky) setup='dnf -y install python3 util-linux e2fsprogs fio' ;;
+  alpine) setup='apk add --no-cache python3 coreutils util-linux e2fsprogs fio' ;;
   systemrescue) setup='' ;;
   *) exit 2 ;;
 esac

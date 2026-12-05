@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise the release formats in an identified Linux userspace, with synthetic targets only."""
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -8,6 +9,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import stat
 import sys
 import tempfile
 import zipfile
@@ -27,7 +29,8 @@ RESCUE_SHA256 = "b71b98ba6b92145524cb1a72206b9888a59861ad6fb05d127faf618ca013689
 
 def command(argv):
     result = subprocess.run([str(value) for value in argv], stdin=subprocess.DEVNULL,
-                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120, text=True)
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120, text=True,
+                            env={**os.environ, "LC_ALL": "C", "LANG": "C"})
     if result.returncode:
         raise ValueError("Command failed (%s): %s\n%s\n%s" %
                          (result.returncode, argv, result.stdout[-1200:], result.stderr[-1200:]))
@@ -36,6 +39,95 @@ def command(argv):
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def verify_journal(path):
+    """Verify immutable event sequence and independently reconstruct observed streams."""
+    rows = [json.loads(line) for line in path.read_text().splitlines()]
+    if not rows or rows[-1]["kind"] != "journal.close":
+        raise ValueError("Incomplete invocation journal")
+    sequences = [row["sequence"] for row in rows]
+    if sequences != list(range(sequences[0], sequences[0] + len(rows))):
+        raise ValueError("Incomplete or duplicated journal sequence")
+    streams = {}
+    for row in rows:
+        if row["kind"] == "command.start":
+            for stream in ("stdout", "stderr"):
+                streams[(row["command_id"], stream)] = (0, hashlib.sha256())
+        elif row["kind"] == "command.output":
+            payload = row["payload"]
+            key = (row["command_id"], payload["stream"])
+            count, digest = streams[key]
+            data = base64.b64decode(payload["data"], validate=True)
+            if payload["offset"] != count or payload["bytes"] != len(data):
+                raise ValueError("Native byte stream has a gap")
+            digest.update(data)
+            streams[key] = (count + len(data), digest)
+        elif row["kind"] == "command.stream_close":
+            payload = row["payload"]
+            count, digest = streams.pop((row["command_id"], payload["stream"]))
+            if not payload["observed_eof"] or payload["bytes"] != count or payload["sha256"] != digest.hexdigest():
+                raise ValueError("Native stream closure is incomplete")
+    if streams:
+        raise ValueError("Unsettled native stream")
+    return {"events": len(rows), "sha256": sha(path), "status": "passed"}
+
+
+def native_file_smoke(source, root):
+    """Actual code-owned command builders, confined to one disposable regular file."""
+    sys.path.insert(0, str(source))
+    from disktest_core import command_builders, models
+    target = root / "native-check.img"
+    size = 32 * 1024 * 1024
+    target.write_bytes(b"\xa5" * size)
+
+    def checked(argv):
+        info = target.lstat()
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or target.parent != root:
+            raise ValueError("Native test file is outside its owned disposable scope")
+        return subprocess.run(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, timeout=90, text=True,
+                              env={**os.environ, "LC_ALL": "C", "LANG": "C"})
+
+    zero = checked(command_builders.zero_command(str(target), size))
+    if zero.returncode or target.stat().st_size != size or target.read_bytes() != b"\0" * size:
+        raise ValueError("Exact regular-file zero write failed: " + zero.stderr[-1000:])
+    result = {"zero": {"status": "passed", "bytes": size}}
+    read = checked(command_builders.read_command(str(target), size))
+    counts = re.findall(r"(\d+) bytes", read.stderr)
+    if read.returncode or not counts or int(counts[-1]) != size:
+        raise ValueError("Exact regular-file direct read failed: " + read.stderr[-1000:])
+    result["read"] = {"status": "passed", "bytes": size}
+    if shutil.which("fio"):
+        version = command(["fio", "--version"]).strip()
+        if not version.startswith("fio-"):
+            raise ValueError("The fio executable is not the Flexible I/O Tester")
+        device = models.Device(path=str(target), logical=512, physical=512, size=size)
+        transferred = 0
+        for argv, length in command_builders.fio_commands(device, str(target), 0, size, "read"):
+            reply = checked(argv)
+            if reply.returncode:
+                raise ValueError("Regular-file fio sync read failed: " + reply.stderr[-1000:])
+            transferred += command_builders.fio_coverage(json.loads(reply.stdout), length, "read")[0]
+        if transferred != size:
+            raise ValueError("The fio read did not cover the whole fixture")
+        result["fio"] = {"status": "passed", "bytes": size, "version": version}
+    else:
+        result["fio"] = {"status": "unavailable", "reason": "fio absent from the extracted userspace"}
+    # A force flag is needed only for this ordinary regular-file filesystem
+    # fixture. This is not the appliance's block-device procedure.
+    mkfs = command_builders.mkfs_command(str(target))
+    made = checked(mkfs[:1] + ["-F"] + mkfs[1:])
+    fsck = checked(command_builders.fsck_command(str(target)))
+    signature = checked(["wipefs", "--no-act", "--json", str(target)])
+    if made.returncode or fsck.returncode or signature.returncode:
+        raise ValueError("Regular-file ext4/signature verification failed")
+    types = {row.get("type") for row in json.loads(signature.stdout).get("signatures", [])}
+    if "ext4" not in types:
+        raise ValueError("The created ext4 signature was not independently reported")
+    result["ext4"] = {"status": "passed", "signature": "ext4", "fsck_status": fsck.returncode}
+    target.unlink()
+    return result
 
 
 def qualify(assets, lane, image_id):
@@ -68,10 +160,20 @@ def qualify(assets, lane, image_id):
             inspection = command(entry + ["inspect", "--simulate", "sata-ssd", "--yes", "--no-log", "--color", "never"])
             if "No qualification workload was started" not in " ".join(inspection.split()):
                 raise ValueError("Incomplete synthetic inspection for " + route)
-            routes[route] = {"version": reported, "synthetic_inspection": "passed"}
+            journal = root / (route + ".jsonl")
+            command(entry + ["inspect", "--simulate", "sata-ssd", "--yes", "--color", "never",
+                             "--log-level", "debug", "--log", journal])
+            routes[route] = {"version": reported, "synthetic_inspection": "passed", "journal": verify_journal(journal)}
         doctor = json.loads(command(python + [portable, "--doctor-json"]))
         if doctor["target_accessed"] or doctor["hardware_qualification_performed"]:
             raise ValueError("Host inventory scope changed")
+        with tempfile.TemporaryDirectory(prefix="disktest-volatile-", dir="/dev/shm") as volatile:
+            real_log = Path(volatile) / "doctor.jsonl"
+            logged_doctor = json.loads(command(python + [portable, "doctor", "--json", "--log-level", "debug", "--log", real_log]))
+            if logged_doctor["target_accessed"] or logged_doctor["hardware_qualification_performed"]:
+                raise ValueError("Target-free real log setup accessed a target")
+            volatile_journal = verify_journal(real_log)
+        native = native_file_smoke(source, root)
         command(python + [source / "install.py", "uninstall", "--prefix", prefix, "--apply"])
         if (prefix / "bin/disktest").exists():
             raise ValueError("Uninstall retained the managed entry")
@@ -79,6 +181,7 @@ def qualify(assets, lane, image_id):
             "commit": manifest["commit"], "runtime_tree_sha256": manifest["runtime_tree_sha256"],
             "version": version, "status": "passed", "routes": routes, "install_preview_apply_remove": True,
             "os_release": Path("/etc/os-release").read_text(), "doctor": doctor,
+            "native_regular_files": native, "volatile_journal": volatile_journal,
             "scope": "Linux userspace under the runner kernel; no physical device or boot qualification"}
 
 
@@ -89,14 +192,28 @@ def verify(matrix, manifest):
         identity = row.get("image_identity", "")
         routes = row.get("routes", {})
         doctor = row.get("doctor", {})
+        native = row.get("native_regular_files", {})
+        def journal_bound(value):
+            return (isinstance(value, dict) and value.get("status") == "passed"
+                    and type(value.get("events")) is int and value["events"] > 0
+                    and re.fullmatch(r"[0-9a-f]{64}", value.get("sha256", "")) is not None)
         required = (row.get("lane") == lane, row.get("image") == IMAGES[lane],
                     re.fullmatch(r"sha256:[0-9a-f]{64}", identity) is not None,
                     lane != "systemrescue" or identity == "sha256:" + RESCUE_SHA256,
                     all(row.get(key) == manifest[key] for key in ("commit", "runtime_tree_sha256", "version")),
                     row.get("status") == "passed", row.get("install_preview_apply_remove") is True,
                     bool(row.get("os_release")), set(routes) == {"source", "pyz", "managed"},
-                    all(x == {"version": "disktest " + manifest["version"], "synthetic_inspection": "passed"}
-                        for x in routes.values()), doctor.get("target_accessed") is False,
+                    all(x.get("version") == "disktest " + manifest["version"] and
+                        x.get("synthetic_inspection") == "passed" and journal_bound(x.get("journal"))
+                        for x in routes.values()), journal_bound(row.get("volatile_journal")),
+                    set(native) == {"zero", "read", "fio", "ext4"},
+                    all(native.get(key, {}).get("status") == "passed" and
+                        native[key].get("bytes") == 32 * 1024 * 1024 for key in ("zero", "read")),
+                    native.get("ext4") == {"status": "passed", "signature": "ext4", "fsck_status": 0},
+                    (native.get("fio", {}).get("status") == "passed" and
+                     native["fio"].get("bytes") == 32 * 1024 * 1024 and str(native["fio"].get("version", "")).startswith("fio-")
+                     or lane == "systemrescue" and native.get("fio", {}).get("status") == "unavailable" and bool(native["fio"].get("reason"))),
+                    doctor.get("target_accessed") is False,
                     doctor.get("hardware_qualification_performed") is False,
                     doctor.get("operation_authorization") is False, bool(doctor.get("tools")))
         if not all(required):

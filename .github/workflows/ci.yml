@@ -77,9 +77,39 @@ jobs:
           path: evidence/
           retention-days: 7
           if-no-files-found: error
+  linux-userspace:
+    name: Linux userspace · ${{ matrix.lane }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [debian, ubuntu, arch, fedora, rocky, alpine, systemrescue]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Build the committed delivery assets
+        run: python3 -B tools/build_formats.py --output-dir dist
+      - name: Install ISO readers for the verified rescue userspace
+        if: matrix.lane == 'systemrescue'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xorriso squashfs-tools
+      - name: Exercise source, pyz, managed install and host inventory offline
+        env:
+          LANE: ${{ matrix.lane }}
+        run: bash tools/qualify_linux_image.sh "$LANE" dist "$RUNNER_TEMP/$LANE.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: linux-${{ matrix.lane }}
+          path: ${{ runner.temp }}/${{ matrix.lane }}.json
+          if-no-files-found: error
+          retention-days: 7
   assemble:
     name: Complete release evidence
-    needs: offline
+    needs: [offline, linux-userspace]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
@@ -105,6 +135,7 @@ jobs:
             gh run download "$GITHUB_RUN_ID" --name "validation-$version" --dir "$RUNNER_TEMP/validation-$version"
           done
           version=$(python -I -S -B disktest.py --version | cut -d ' ' -f 2)
+          gh run download "$GITHUB_RUN_ID" --pattern "linux-*" --dir "$RUNNER_TEMP/linux-userspace" --merge-multiple
           python -B tools/assemble_validation.py \
             --evidence-root "$RUNNER_TEMP" \
             --python 3.8 --python 3.12 --python 3.15 \

@@ -43,6 +43,9 @@ in this attachment; publication does not pretend to recover those raw buffers.
             record.get("package") == package,
             "Validation attachment is not bound to the exact version, commit and package")
     verify_runtime_binding(record, root, require)
+    if (root / "tools/qualify_linux.py").is_file() and (root / "disktest_core/version.py").is_file():
+        from qualify_linux import verify
+        verify(record.get("linux_userspace", {}), record)
     interpreters = record.get("interpreters")
     require(isinstance(interpreters, dict) and set(interpreters) == REQUIRED_INTERPRETERS,
             "Validation must contain the complete release interpreter matrix")

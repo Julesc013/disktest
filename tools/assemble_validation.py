@@ -221,6 +221,11 @@ def assemble(root, evidence_root, versions, archive_path, commit, workflow_url):
     require(performance.get("interpreter", {}).get("version", "").startswith("3.12."),
             "Software profile interpreter does not match the required CI job")
     receipt["software_performance"] = performance
+    if (root / "tools/qualify_linux.py").is_file() and (root / "disktest_core/version.py").is_file():
+        from qualify_linux import IMAGES, verify
+        matrix = {lane: read_json(evidence_root / "linux-userspace" / (lane + ".json")) for lane in IMAGES}
+        verify(matrix, receipt)
+        receipt["linux_userspace"] = matrix
     receipt["package"] = validate_archive(archive_path, root, version, commit)
     return receipt
 

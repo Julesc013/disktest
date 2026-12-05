@@ -2,7 +2,19 @@
 
 Updated 5 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
-## Active RC3 follow-up — 5 December 2026
+## Active RC3 amendment 02 — 5 December 2026
+
+The latest direction changes the earlier follow-up: Linux-only through 0.9/1.0;
+non-Linux ports become 2.0 investigation; log selection is
+none/concise/normal/verbose/debug and defaults on (debug 0.9, verbose 1.0);
+Python 3.8 is preferred when safe/practical; source/portable/user/system use and
+target-selection warnings need deeper design. Read the
+[active amendment](0.9.0/rc3/amendment-02/README.md). This turn is investigation,
+design, plan and dev commits, not runtime implementation. Starting dev/remote is
+`0cefc93d0e34281c8881c023d78790d67ad118c3`; runtime remains published RC2.
+Do not start the old F00/F01 Windows/opt-in programme without this amendment.
+
+## Completed RC3 first follow-up — 5 December 2026
 
 The owner now authorizes necessary breaking changes and requests a second report
 and plan covering a four-mode output proposal, complete independent human/machine

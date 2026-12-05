@@ -69,3 +69,19 @@ Land independently tested defect families and bootstrap proofs, then integrate
 the common target/request/event contracts. All RC3 software, package, image and
 publication gates are pending at this checkpoint. Physical/operator G5 remains
 separate from the software prerelease.
+
+## Typed usage/layout integration
+
+The new pure `disktest_core/usage.py` owns immutable usage and layout snapshots.
+Discovery retains each original restrictive admission reason while recording
+typed active/unknown witnesses for swap, namespace, Btrfs, ZFS and shared topology.
+The card and plan use those same snapshots. Partitions/signatures describe
+recognized structure, never readable contents or an empty/erased disk. Actual
+root/boot roles come only from observed mounts; names and EFI signatures confer
+no role. Independent target/effect admission remains unchanged.
+
+Preparation validation on CPython 3.12.16: 12 new usage/layout methods, 17 existing
+probe methods and 40 existing admission methods passed, zero failures/errors/skips.
+These are synthetic observations and logic checks, not physical qualification.
+Next: typed command requests and bounded inspect/plan/helper behavior, followed
+by integrated logging/bootstrap and the exact-source full matrix.

@@ -38,6 +38,7 @@ import weakref
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+from disktest_core.usage import UsageEvidence, UsageAssessment, LayoutSummary, assess_usage, summarize_layout
 
 VERSION = "0.9.0-rc.2"
 MIB = 1024 ** 2
@@ -189,6 +190,9 @@ class Device:
     native_capacity: Dict[str, Any] = field(default_factory=dict)
     admission_findings: List[AdmissionFinding] = field(default_factory=list)
     storage_signatures: List[Dict[str, str]] = field(default_factory=list)
+    usage_evidence: List[UsageEvidence] = field(default_factory=list)
+    usage_checked: bool = False
+    signature_probe_complete: bool = False
     security: Dict[str, Any] = field(default_factory=dict)
     diagnostic_gap: Dict[str, Any] = field(default_factory=dict)
     diagnostic_health: List[Dict[str, Any]] = field(default_factory=list)
@@ -7838,7 +7842,7 @@ class Probe:
         # Cheap topology and ownership inputs are re-read on every gate.
         swaps = read_text("/proc/swaps", "UNREADABLE")
         if swaps == "UNREADABLE":
-            dev.reasons.append("Cannot inspect swap state")
+            record_usage_evidence(dev, "swap-unavailable", "unknown", "Cannot inspect swap state")
         targets = {path} | {os.path.realpath(c.path) for c in dev.children}
         target_ids = {major_minor} | {c.major_minor for c in dev.children}
         for line in swaps.splitlines()[1:]:
@@ -7847,15 +7851,15 @@ class Probe:
                 continue
             swap_path = re.sub(r"\\([0-7]{3})", lambda match: chr(int(match.group(1), 8)), fields[0])
             if os.path.realpath(swap_path) in targets:
-                dev.reasons.append("Target or child is active swap")
+                record_usage_evidence(dev, "active-swap", "active", "Target or child is active swap", endpoint=swap_path, role="swap")
                 continue
             try:
                 swap_stat = os.stat(swap_path)
                 number = swap_stat.st_rdev if stat.S_ISBLK(swap_stat.st_mode) else swap_stat.st_dev
                 if "%s:%s" % (os.major(number), os.minor(number)) in target_ids:
-                    dev.reasons.append("An active swap file/device is backed by this target")
+                    record_usage_evidence(dev, "swap-backing", "active", "An active swap file/device is backed by this target", endpoint=swap_path, role="swap backing")
             except OSError:
-                dev.reasons.append("Cannot resolve an active swap backing device; ownership is uncertain")
+                record_usage_evidence(dev, "swap-backing-unknown", "unknown", "Cannot resolve an active swap backing device; ownership is uncertain")
         zfs_loaded = Path("/sys/module/zfs").exists()
         # Mountpoints alone miss other mount namespaces and multi-device filesystems.
         # Inspect every visible namespace, deduplicating the usual single namespace.
@@ -7864,7 +7868,7 @@ class Probe:
             processes = list(Path("/proc").iterdir())
         except OSError:
             processes = []
-            dev.reasons.append("Cannot enumerate process mount namespaces")
+            record_usage_evidence(dev, "namespace-inventory", "unknown", "Cannot enumerate process mount namespaces")
         for process in processes:
             if not process.name.isdecimal():
                 continue
@@ -7878,14 +7882,14 @@ class Probe:
             except FileNotFoundError:
                 continue  # Process exited during this read-only survey.
             except (OSError, UnicodeError):
-                dev.reasons.append("Cannot inspect a visible process mount namespace")
+                record_usage_evidence(dev, "namespace-unavailable", "unknown", "Cannot inspect a visible process mount namespace")
                 continue
             for line in mountinfo.splitlines():
                 fields = line.split()
                 if len(fields) < 6 or "-" not in fields:
-                    dev.reasons.append("A mount namespace returned malformed mount information")
+                    record_usage_evidence(dev, "namespace-malformed", "unknown", "A mount namespace returned malformed mount information")
                 elif fields[2] in target_ids:
-                    dev.reasons.append("Target or child is mounted in process namespace " + process.name)
+                    record_usage_evidence(dev, "namespace-mounted", "active", "Target or child is mounted in process namespace " + process.name, endpoint=fields[4], role="root mount in visible namespace" if fields[4] == "/" else "boot mount in visible namespace" if fields[4] in ("/boot", "/boot/efi") else "")
         btrfs = Path("/sys/fs/btrfs")
         if btrfs.exists():
             try:
@@ -7896,17 +7900,18 @@ class Probe:
                     for member in members.iterdir():
                         member_id = read_text(member / "dev")
                         if not member_id:
-                            dev.reasons.append("Cannot resolve an active Btrfs member")
+                            record_usage_evidence(dev, "btrfs-backing-unknown", "unknown", "Cannot resolve an active Btrfs member")
                         elif member_id in target_ids:
-                            dev.reasons.append("Target or child is a mounted Btrfs filesystem member")
+                            record_usage_evidence(dev, "btrfs-member", "active", "Target or child is a mounted Btrfs filesystem member")
             except OSError:
-                dev.reasons.append("Cannot audit mounted Btrfs member state")
+                record_usage_evidence(dev, "btrfs-unavailable", "unknown", "Cannot audit mounted Btrfs member state")
         # Observe current signatures without blkid's cache. Existing members and
         # encryption containers restrict writes; they do not prohibit useful reads.
         member_types = {"btrfs", "zfs_member", "lvm1_member", "lvm2_member", "bcache",
                         "bcachefs", "ceph_bluestore", "drbd", "vdo", "vmfs", "vmfs_volume_member",
                         "mpath_member", "crypto_luks"}
-        if not self.runner.available("wipefs"):
+        dev.signature_probe_complete = bool(self.runner.available("wipefs"))
+        if not dev.signature_probe_complete:
             dev.admission_findings.append(AdmissionFinding("H-SIGNATURE-PROBE", "existing-layout",
                 "wipefs unavailable; current storage membership cannot be audited", MUTATING_OPERATIONS, False))
         else:
@@ -7935,7 +7940,7 @@ class Probe:
                 dev.storage_signatures.append({"type": cached, "path": str(candidate.get("name") or path), "source": "lsblk"})
         if zfs_loaded and any(record["type"] == "zfs_member" for record in dev.storage_signatures):
             if not self.runner.available("zpool"):
-                dev.reasons.append("This target has a ZFS member signature and ZFS is loaded; zpool is unavailable to establish whether it is active")
+                record_usage_evidence(dev, "zfs-unavailable", "unknown", "This target has a ZFS member signature and ZFS is loaded; zpool is unavailable to establish whether it is active")
             else:
                 active = self.runner.run(["zpool", "status", "-P", "-L"], timeout=30, display=False, announce=True)
                 try:
@@ -7951,11 +7956,14 @@ class Probe:
                             continue
                         identifier = "%s:%s" % (os.major(value.st_rdev), os.minor(value.st_rdev))
                         if identifier in target_ids:
-                            dev.reasons.append("Target or child is an active ZFS pool member")
+                            record_usage_evidence(dev, "zfs-active", "active", "Target or child is an active ZFS pool member")
                 except (CheckError, OSError) as exc:
-                    dev.reasons.append("Cannot prove this ZFS member inactive: " + str(exc))
+                    record_usage_evidence(dev, "zfs-inactive-unknown", "unknown", "Cannot prove this ZFS member inactive: " + str(exc))
         if dev.transport in ("fc", "iscsi", "fcoe") or "virtual" in sys_path or "multipath" in sys_path:
-            dev.reasons.append("Shared/virtual/fabric topology requires a dedicated external ownership procedure")
+            record_usage_evidence(dev, "shared-topology", "unknown", "Shared/virtual/fabric topology requires a dedicated external ownership procedure")
+        dev.usage_checked = not any(item.state == "unknown" for item in dev.usage_evidence)
+        dev.signature_probe_complete = dev.signature_probe_complete and not any(
+            item.code == "H-SIGNATURE-PROBE" for item in dev.admission_findings)
         self._enrich(dev, verbose)
         scope_admission_findings(dev)
         self.claim(dev, stable=True)
@@ -10380,6 +10388,17 @@ def health_lines(health):
     return lines
 
 
+def record_usage_evidence(device, code, state, detail, source="Linux discovery", endpoint="", role=""):
+    """Keep the independent restrictive gate and its typed presentation witness."""
+    device.reasons.append(detail)
+    device.usage_evidence.append(UsageEvidence(code, state, detail, source, endpoint, role))
+
+
+def target_facts(device):
+    """One detached explanation for cards, plans, reports and CLI output."""
+    return assess_usage(device, admission_findings(device)), summarize_layout(device)
+
+
 def print_device_card(device, ui):
     ui.section("Selected drive")
     ui.field("Device", device.path, role="strong")
@@ -10392,8 +10411,14 @@ def print_device_card(device, ui):
     ui.field("Capacity", "%s (%s bytes)" % (readable_bytes(device.size), format(device.size, ",")), role="strong")
     ui.field("Sectors", "%s logical / %s physical bytes" % (device.logical, device.physical))
     ui.field("Firmware", device.firmware or "not reported", role="secondary")
-    in_use = device.mounts or device.holders or any(c.mounts or c.holders for c in device.children)
-    ui.field("In use", "YES - test blocked" if in_use else "No mounts/holders; rechecked before work", role="danger" if in_use else "secondary")
+    usage, layout = target_facts(device)
+    ui.field("In use", usage.summary, role="danger" if usage.state == "active" else "warning" if usage.state == "unknown" else "secondary")
+    if usage.roles:
+        ui.field("System use", ", ".join(usage.roles), role="danger")
+    for evidence in usage.evidence:
+        ui.text(evidence.detail, "  ", role="warning")
+    ui.field("Layout", layout.summary, role="warning" if layout.state != "unrecognized" else "secondary")
+    ui.record("Target usage/layout: " + json.dumps({"usage": dataclasses.asdict(usage), "layout": dataclasses.asdict(layout)}, sort_keys=True) + "\n", "debug")
     ui.field("Self-tests", "already active - wait for its result" if device.selftest_active is True else "unsupported" if device.selftest_supported is False else "supported" if device.selftest_supported is True else device.selftest_source or "support not yet established")
     health = health_lines(device.health)
     summary = health[0][len("Overall health: "):] if health[0].startswith("Overall health: ") else health[0]
@@ -10462,6 +10487,11 @@ def print_plan(device, config, policy, steps, ui, commands=False, proposal=False
     ui.section("Proposed procedure (not yet approved)" if proposal else "Procedure for this drive")
     ui.field("Procedure", plan_name(policy.profile, device, steps, policy.required_keys), role="strong")
     ui.field("Target", "%s | %s | serial %s" % (device.path, device.model, device.serial), role="strong")
+    usage, layout = target_facts(device)
+    if usage.state != "inactive":
+        ui.field("Current use", usage.summary, role="warning")
+    if layout.state == "detected":
+        ui.field("Existing layout", layout.summary, role="warning")
     if any(step.mutation for step in steps):
         ui.text("Erases existing partitions and data on this drive.", role="danger")
     else:
@@ -14308,7 +14338,8 @@ def simulated_device(scenario):
                  rpm=0 if ssd else 7200, logical=logical, physical=max(4096, logical) if not scsi else logical,
                  size=(2 * GIB // logical + 1) * logical,
                  controller="/dev/nvme7" if nvme else "", nsid=1 if nvme else 0,
-                 sg="" if nvme else "/dev/sg77", diskseq="7701", selftest_supported=True)
+                 sg="" if nvme else "/dev/sg77", diskseq="7701", selftest_supported=True,
+                 usage_checked=True, signature_probe_complete=True)
     if scenario == "hpe-hdd":
         dev.vendor, dev.model = "ATA", "MM2000JEFRC"
     if scenario == "sata-8k-physical":
@@ -14348,6 +14379,8 @@ def simulated_device(scenario):
         dev.selftest_supported = False
         dev.selftest_source = "Synthetic identity-matched OACS=0x0006, bit 4=0"
     if scenario == "nvme-permission-denied":
+        dev.usage_checked = False
+        dev.usage_evidence.append(UsageEvidence("namespace-unavailable", "unknown", "Cannot inspect a visible process mount namespace", "SYNTHETIC"))
         dev.selftest_supported = None
         dev.selftest_source = "Unknown: controller access denied in this fixture"
         dev.reasons += ["Cannot inspect a visible process mount namespace",

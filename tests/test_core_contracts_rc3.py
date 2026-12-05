@@ -105,6 +105,18 @@ class SettingsOwnershipRC3Tests(unittest.TestCase):
                 self.assertEqual(view._exception_activation["binding"]["state"], "original")
                 self.assertEqual(view.timeout, 12 if overrides else 0)
 
+    def test_one_review_reuses_immutable_base_but_next_review_sees_edits(self):
+        config = dc.Config()
+        snapshot = dc.step_config(config, None)
+        self.assertIs(dc.step_config(snapshot, "read"), snapshot)
+        config.step_parameters["read"] = {"read_depth": 4}
+        selected = dc.step_config(config, "read")
+        self.assertEqual(selected.read_depth, 4)
+        self.assertEqual(snapshot.read_depth, 0)
+        config.step_parameters["read"]["read_depth"] = 8
+        self.assertEqual(selected.read_depth, 4)
+        self.assertEqual(dc.step_config(config, "read").read_depth, 8)
+
     def test_effective_scratch_inheritance_and_nested_replacement_are_valid(self):
         config = self.make_config(True)
         for key in ("prepare", "front", "filesystem", "teardown"):

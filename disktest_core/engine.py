@@ -424,6 +424,8 @@ class FrozenSettingsMap(dict):
 
 
 def _freeze_settings_value(value):
+    if value is None or type(value) in (str, bool, int, float, bytes) or isinstance(value, FrozenSettingsMap):
+        return value
     if isinstance(value, dict):
         return FrozenSettingsMap({key: _freeze_settings_value(item) for key, item in value.items()})
     if isinstance(value, (list, tuple)):
@@ -1766,11 +1768,17 @@ def recovery_controller(runner, config=None):
 
 def safe_text(value):
     """Render identifiers without allowing device strings to control a terminal."""
+    value = str(value)
+    if value.isprintable():
+        return value
     return "".join(c if c.isprintable() else "\\x%02x" % ord(c) for c in str(value))
 
 
 def safe_output(text):
     """Keep line structure while exposing terminal-control bytes as visible escapes."""
+    text = str(text)
+    if text.replace("\n", "").replace("\t", "").isprintable():
+        return text
     def escaped(char):
         value = ord(char)
         if char in "\n\t" or char.isprintable():
@@ -10582,6 +10590,8 @@ def step_command_rows(device, config, key, policy=None):
 
 
 def command_plan(device, config, policy, steps=None):
+    # Command rows share one detached base during this single synchronous projection.
+    config = step_config(config, None)
     stages = [PlanStage("preflight", "Final safety and tool checks", False,
                         step_command_rows(device, config, "preflight", policy))]
     for step in steps if steps is not None else build_plan(device, config, policy):
@@ -11601,6 +11611,8 @@ def step_config(config, key):
         if "scratch_bytes" in prepare:
             values["scratch_bytes"] = prepare["scratch_bytes"]
     values.update(config.step_parameters.get(key, {}))
+    if isinstance(config, EffectiveOperationSettings) and not values:
+        return config
     fields = {item.name: getattr(config, item.name) for item in dataclasses.fields(Config)}
     fields.update(values)
     return EffectiveOperationSettings(**fields)

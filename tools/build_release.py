@@ -82,6 +82,59 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def read_git_blobs(root, object_ids):
+    """Read immutable blobs in one bounded Git process, checking its wire format.
+
+    Object identifiers come from ls-tree, never caller-supplied rev expressions.
+    One request/response pair is consumed before sending the next request so a
+    large source tree cannot deadlock two full pipes or buffer a second archive.
+    """
+    requested = list(dict.fromkeys(object_ids))
+    if any(re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", value) is None for value in requested):
+        raise PackageError("Invalid Git blob identifier")
+    if not requested:
+        return {}
+    result = {}
+    with tempfile.TemporaryFile() as errors:
+        process = subprocess.Popen(["git", "-C", str(root), "cat-file", "--batch"],
+                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                   stderr=errors)
+        try:
+            for object_id in requested:
+                process.stdin.write((object_id + "\n").encode("ascii"))
+                process.stdin.flush()
+                header = process.stdout.readline(256)
+                match = re.fullmatch(rb"([0-9a-f]{40}|[0-9a-f]{64}) blob ([0-9]+)\n", header)
+                if match is None or match[1].decode("ascii") != object_id:
+                    raise PackageError("Malformed or mismatched Git batch object header")
+                size = int(match[2])
+                if size > 64 * 1024 * 1024:
+                    raise PackageError("Public source member exceeds the 64 MiB bound")
+                data = process.stdout.read(size)
+                if len(data) != size or process.stdout.read(1) != b"\n":
+                    raise PackageError("Truncated Git batch object")
+                algorithm = hashlib.sha1 if len(object_id) == 40 else hashlib.sha256
+                observed = algorithm(b"blob " + str(size).encode("ascii") + b"\0" + data).hexdigest()
+                if observed != object_id:
+                    raise PackageError("Git batch object content does not match its identifier")
+                result[object_id] = data
+            process.stdin.close()
+            if process.stdout.read(1):
+                raise PackageError("Unexpected trailing Git batch output")
+            if process.wait(timeout=30):
+                raise PackageError("Git batch object reader failed")
+        except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+            raise PackageError("Cannot read committed Git blobs: " + str(error)) from error
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+            if not process.stdin.closed:
+                process.stdin.close()
+            process.stdout.close()
+    return result
+
+
 def checksum_text(files):
     return "".join(digest(files[name]) + "  " + name + "\n" for name in sorted(files)).encode("utf-8")
 
@@ -92,6 +145,8 @@ def atomic_write(path, data):
         with tempfile.NamedTemporaryFile(dir=str(path.parent), prefix=".disktest-package-", delete=False) as stream:
             temporary = Path(stream.name)
             stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
         os.replace(str(temporary), str(path))
     finally:
         if temporary is not None and temporary.exists():
@@ -102,7 +157,7 @@ def build_release(root, output_dir, expected_version=None):
     root, output_dir = Path(root).resolve(), Path(output_dir).resolve()
     commit = clean_snapshot(root)
     tree = git(root, "rev-parse", commit + "^{tree}").decode("ascii").strip()
-    payload, modes, tracked = {}, {}, set()
+    payload, modes, tracked, objects = {}, {}, set(), {}
     for entry in git(root, "ls-tree", "-rz", commit).split(b"\0"):
         if not entry:
             continue
@@ -116,8 +171,10 @@ def build_release(root, output_dir, expected_version=None):
         if kind != "blob" or mode not in ("100644", "100755"):
             raise PackageError("Unsupported tracked mode/type (links and submodules are forbidden): " + name)
         if public_path(name):
-            payload[name] = git(root, "cat-file", "blob", object_id)
+            objects[name] = object_id
             modes[name] = mode
+    blobs = read_git_blobs(root, objects.values())
+    payload = {name: blobs[object_id] for name, object_id in objects.items()}
     if not {"disktest.py", "README.md"}.issubset(payload):
         raise PackageError("The committed release must contain disktest.py and README.md.")
     version = release_version(payload["disktest.py"])

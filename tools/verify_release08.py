@@ -114,6 +114,32 @@ def verify_startup_captures(root, version, source_hash, require):
             'Terminal summary counts actual evidence without claiming hardware qualification')
 
 
+def verify_checksums(root, require):
+    """Check exact relative membership; nested SHA256SUMS are ordinary payloads."""
+    checksum_status = 'not present: source-tree check only'
+    checksum_file = root / 'SHA256SUMS'
+    if checksum_file.exists():
+        names = set()
+        for line in checksum_file.read_text().splitlines():
+            expected, name = line.split('  ', 1)
+            relative = Path(name)
+            require(re.fullmatch(r'[0-9a-f]{64}', expected) is not None and
+                    name not in names and not relative.is_absolute() and
+                    '..' not in relative.parts and name != 'SHA256SUMS',
+                    'Unique bounded checksum path: ' + name)
+            names.add(name)
+            path = root / relative
+            require(path.is_file() and not path.is_symlink() and digest(path) == expected,
+                    'Delivered checksum matches: ' + name)
+        actual = {str(p.relative_to(root)) for p in root.rglob('*')
+                  if p.is_file() and '.git' not in p.relative_to(root).parts and
+                  '__pycache__' not in p.relative_to(root).parts and p.relative_to(root).as_posix() != 'SHA256SUMS'}
+        require(actual == names, 'Checksum manifest covers every delivered payload file exactly once')
+        checksum_status = 'verified %d payload files' % len(names)
+
+    return checksum_status
+
+
 def verify(root, suite_report=None):
     root = root.resolve()
     source = root / 'disktest.py'
@@ -194,26 +220,7 @@ def verify(root, suite_report=None):
         require(bool(payload_names) and 'disktest.py' in payload_names,
                 'Release manifest includes the executable payload')
 
-    checksum_status = 'not present: source-tree check only'
-    checksum_file = root / 'SHA256SUMS'
-    if checksum_file.exists():
-        names = set()
-        for line in checksum_file.read_text().splitlines():
-            expected, name = line.split('  ', 1)
-            relative = Path(name)
-            require(re.fullmatch(r'[0-9a-f]{64}', expected) is not None and
-                    name not in names and not relative.is_absolute() and
-                    '..' not in relative.parts and name != 'SHA256SUMS',
-                    'Unique bounded checksum path: ' + name)
-            names.add(name)
-            path = root / relative
-            require(path.is_file() and not path.is_symlink() and digest(path) == expected,
-                    'Delivered checksum matches: ' + name)
-        actual = {str(p.relative_to(root)) for p in root.rglob('*')
-                  if p.is_file() and '.git' not in p.relative_to(root).parts and
-                  '__pycache__' not in p.relative_to(root).parts and p.name != 'SHA256SUMS'}
-        require(actual == names, 'Checksum manifest covers every delivered payload file exactly once')
-        checksum_status = 'verified %d payload files' % len(names)
+    checksum_status = verify_checksums(root, require)
 
     suite = None
     if suite_report is not None:

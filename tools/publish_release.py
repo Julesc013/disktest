@@ -89,7 +89,7 @@ in this attachment; publication does not pretend to recover those raw buffers.
                         re.fullmatch(r"[0-9a-f]{64}", row["buffer_sha256"]),
                         "CLI scenario outcome or retained buffer receipt is invalid")
     validate_native(record.get("native_regular_files", {}), root, source_hash)
-    verify_report(root, record.get("software_performance", {}))
+    verify_report(root, record.get("software_performance", {}), require_applied=(root / "disktest_core/version.py").is_file())
 
 
 def file_info(path, label=None):
@@ -103,7 +103,6 @@ def local_release(root, directory, commit, notes):
     require(isinstance(commit, str) and re.fullmatch(r"[0-9a-f]{40}", commit),
             "The exact 40-character release commit is required")
     clean_snapshot(root, commit)
-    source = git(root, "show", commit + ":disktest.py")
     version = runtime_declarations(root / "disktest.py")["VERSION"]
     notes = Path(notes).resolve()
     expected_notes = root / "docs" / ("RELEASE_" + version + ".md")
@@ -113,23 +112,39 @@ def local_release(root, directory, commit, notes):
     require(notes_bytes == git(root, "show", commit + ":" + notes.relative_to(root).as_posix()),
             "Release notes differ from the release commit")
     with tempfile.TemporaryDirectory(prefix="disktest-publish-package-") as temporary:
-        rebuilt, manifest = build_release(root, Path(temporary), version)
-        archive = directory / rebuilt.name
-        archive_info = file_info(archive, "DiskTest " + version + " (python)")
-        require(archive.read_bytes() == rebuilt.read_bytes(),
-                "Release ZIP differs from an independent build of the exact commit")
+        rebuilt_dir = Path(temporary)
+        if (root / "disktest_core/version.py").is_file():
+            from build_formats import build_formats
+            delivery = build_formats(root, rebuilt_dir, version)
+            names = list(delivery["files"]) + ["DELIVERY_MANIFEST.json"]
+            archive = directory / delivery["formats"]["source"]
+            tree = delivery["tree"]
+        else:
+            rebuilt, manifest = build_release(root, rebuilt_dir, version)
+            archive = directory / rebuilt.name
+            names = [archive.name]
+            tree = manifest["tree"]
+        files = {}
+        for name in names:
+            path = directory / name
+            files[name] = file_info(path, "DiskTest " + version + " (python)" if name == archive.name else name)
+            require(path.read_bytes() == (rebuilt_dir / name).read_bytes(),
+                    name + " differs from an independent build of the exact commit")
+    archive_info = files[archive.name]
     validation = directory / "VALIDATION.json"
     validation_info = file_info(validation, "Software validation receipts")
     from assemble_validation import read_json
     record = read_json(validation)
     package = {"file": archive.name, "bytes": archive_info["bytes"],
-               "sha256": archive_info["sha256"], "commit": commit, "tree": manifest["tree"]}
+               "sha256": archive_info["sha256"], "commit": commit, "tree": tree}
     validate_receipt(root, record, version, commit, package)
     checksums = directory / "SHA256SUMS"
     checksums_info = file_info(checksums, "SHA-256 checksums")
-    require(checksums.read_bytes() == checksum_text({archive.name: archive.read_bytes(),
-                                                    validation.name: validation.read_bytes()}),
-            "SHA256SUMS must bind exactly the ZIP and validation attachment")
+    files[validation.name] = validation_info
+    expected_checksums = checksum_text({name: (directory / name).read_bytes() for name in files})
+    require(checksums.read_bytes() == expected_checksums,
+            "SHA256SUMS must bind exactly the delivered formats and validation attachment")
+    files[checksums.name] = checksums_info
     clean_snapshot(root, commit)
     candidate_title = re.fullmatch(r"([0-9]+\.[0-9]+\.[0-9]+)-rc\.([0-9]+)", version)
     title = ("DiskTest %s RC %s" % candidate_title.groups()
@@ -137,8 +152,7 @@ def local_release(root, directory, commit, notes):
     return {"version": version, "tag": "v" + version, "commit": commit,
             "title": title, "notes": notes_info,
             "body": notes_bytes.decode("utf-8"), "root": str(root),
-            "files": {archive.name: archive_info, validation.name: validation_info,
-                      checksums.name: checksums_info}}
+            "files": files}
 
 
 def unchanged_local(local):

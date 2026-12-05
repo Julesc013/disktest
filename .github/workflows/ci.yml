@@ -59,11 +59,11 @@ jobs:
       - name: Verify public source and packaged CLI
         run: python -B tools/verify_release08.py --root . --suite-report evidence/suite-${{ matrix.python }}.json --output evidence/verification-${{ matrix.python }}.json
       - name: Build reproducible release package
-        run: python -B tools/build_release.py --output-dir dist
+        run: python -B tools/build_formats.py --output-dir dist
       - name: Verify the extracted release package
         run: |
           set -euo pipefail
-          version=$(python -I -B disktest.py --version | cut -d ' ' -f 2)
+          version=$(python -I -S -B disktest.py --version | cut -d ' ' -f 2)
           python -m zipfile -e "dist/DiskTest-${version}-python.zip" "$RUNNER_TEMP/disktest-package"
           python -B tools/verify_release08.py \
             --root "$RUNNER_TEMP/disktest-package/DiskTest-${version}-python" \
@@ -100,11 +100,11 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          python -B tools/build_release.py --output-dir dist
+          python -B tools/build_formats.py --output-dir dist
           for version in 3.8 3.12 3.15; do
             gh run download "$GITHUB_RUN_ID" --name "validation-$version" --dir "$RUNNER_TEMP/validation-$version"
           done
-          version=$(python -I -B disktest.py --version | cut -d ' ' -f 2)
+          version=$(python -I -S -B disktest.py --version | cut -d ' ' -f 2)
           python -B tools/assemble_validation.py \
             --evidence-root "$RUNNER_TEMP" \
             --python 3.8 --python 3.12 --python 3.15 \
@@ -112,7 +112,7 @@ jobs:
             --commit "$GITHUB_SHA" \
             --workflow-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
             --output dist/VALIDATION.json
-          (cd dist && sha256sum VALIDATION.json >> SHA256SUMS)
+          (cd dist && sha256sum VALIDATION.json >> SHA256SUMS && LC_ALL=C sort -k2,2 -o SHA256SUMS SHA256SUMS)
           python -B - <<'PY'
           import os
           from pathlib import Path

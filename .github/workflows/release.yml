@@ -38,7 +38,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Build verified release commit
-        run: python -B tools/build_release.py --output-dir dist
+        run: python -B tools/build_formats.py --output-dir dist
       - name: Preserve release validation receipts
         env:
           GH_TOKEN: ${{ github.token }}
@@ -48,7 +48,7 @@ jobs:
           gh run download "$GITHUB_RUN_ID" --name validation-3.8 --dir "$RUNNER_TEMP/validation-3.8"
           gh run download "$GITHUB_RUN_ID" --name validation-3.12 --dir "$RUNNER_TEMP/validation-3.12"
           gh run download "$GITHUB_RUN_ID" --name validation-3.15 --dir "$RUNNER_TEMP/validation-3.15"
-          version=$(python -I -B disktest.py --version | cut -d ' ' -f 2)
+          version=$(python -I -S -B disktest.py --version | cut -d ' ' -f 2)
           python -B tools/assemble_validation.py \
             --evidence-root "$RUNNER_TEMP" \
             --python 3.8 --python 3.12 --python 3.15 \
@@ -56,14 +56,14 @@ jobs:
             --commit "$GITHUB_SHA" \
             --workflow-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
             --output dist/VALIDATION.json
-          (cd dist && sha256sum VALIDATION.json >> SHA256SUMS)
+          (cd dist && sha256sum VALIDATION.json >> SHA256SUMS && LC_ALL=C sort -k2,2 -o SHA256SUMS SHA256SUMS)
       - name: Publish Python package from main
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          version=$(python -I -B disktest.py --version | cut -d ' ' -f 2)
+          version=$(python -I -S -B disktest.py --version | cut -d ' ' -f 2)
           python -B tools/publish_release.py \
             --repo "$GH_REPO" \
             --directory dist \

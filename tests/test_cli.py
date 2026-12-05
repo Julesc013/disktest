@@ -148,9 +148,9 @@ class WizardTests(unittest.TestCase):
     def test_device_then_one_identity_review_then_consequential_choices(self):
         code, prompts, output = self.run_wizard(self.approve)
         self.assertEqual(code, 0, output)
-        expected = ("Device", "Does this model and serial match your drive", "Brand/OEM on the physical label")
+        expected = ("Log level", "Device", "Does this model and serial match your drive", "Brand/OEM on the physical label")
         self.assertLessEqual(len(prompts), 6, prompts)
-        for prompt, prefix in zip(prompts[:3], expected):
+        for prompt, prefix in zip(prompts[:4], expected):
             self.assertTrue(prompt.startswith(prefix), (prefix, prompts))
             self.assertIn("[", prompt)
         self.assertEqual(sum(prompt.startswith("Are all these work-order") for prompt in prompts), 1, prompts)
@@ -184,7 +184,7 @@ class WizardTests(unittest.TestCase):
         self.assertEqual(sum(p.startswith("Device") for p in prompts), 2)
         self.assertEqual(sum(p.startswith("Does this model and serial match your drive") for p in prompts), 2)
         self.assertEqual(executions, [(True, "SIM-SATA-HDD", "SIM-SATA-HDD")])
-        self.assertIn("Closing the reviewed target session", output)
+        self.assertIn("Closing the reviewed target epoch", output)
 
     def test_back_at_root_review_stays_before_one_execution(self):
         def response(prompt, seen):

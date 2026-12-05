@@ -310,10 +310,7 @@ class Device:
                 self.physical, self.major_minor, self.diskseq, self.controller, self.nsid,
                 self.protection.get("type"), self.protection.get("bytes_per_logical_block"),
                 tuple(sorted(self.protection.get("kernel", {}).items())),
-                security_fingerprint(self.security) if "security_fingerprint" in globals() else
-                tuple(sorted((key, self.security.get(key)) for key in
-                             ("supported", "enabled", "locked", "frozen", "master_password_id")
-                             if self.security.get(key) is not None)))
+                security_fingerprint(self.security))
 
     def unique_id(self):
         return self.wwn or (self.serial + "|" + self.model if self.serial and self.model else "")
@@ -2384,7 +2381,7 @@ class EvidenceLog:
             'last_synchronized_sequence': self.last_synchronized_sequence,
             'status': 'close requested; synchronization follows this event'})
 
-    def validate_location(self, directory_guard):
+    def validate_location(self, directory_guard, *, selecting=False):
         """Revalidate for the current target, especially after Back/reselection."""
         if not self.active:
             return
@@ -2398,7 +2395,10 @@ class EvidenceLog:
             if not allowed:
                 raise CheckError("Log directory is not confirmed separate from the current tested disk")
         except (OSError, ValueError, CheckError) as exc:
-            raise CheckError('Log and target independence could not be established: ' + str(exc)) from exc
+            reason = 'Log and target independence could not be established: ' + str(exc)
+            if not selecting:
+                self._fail(reason, exc)
+            raise CheckError(reason) from exc
 
     def checkpoint(self):
         """Synchronize evidence at stage boundaries rather than each chunk."""
@@ -3970,7 +3970,7 @@ class UI:
         except (CheckError, OSError, ValueError) as exc:
             self.log_failed = bool(self.log is not None and self.log.failed)
             self.output_failed = True
-            self._fallback('AUDIT DELIVERY FAILED: no new work is permitted; settle current custody.\n')
+            self._fallback(('AUDIT LOG FAILED' if self.log_failed else 'AUDIT DELIVERY FAILED') + ': no new work is permitted; settle current custody.\n')
             raise CheckError('Application event delivery failed: ' + str(exc)) from exc
 
     def _display_event(self, event):
@@ -4096,6 +4096,8 @@ class UI:
 
     def record(self, text, category="display", _native=False):
         """One semantic message before terminal wrapping or log projection."""
+        if self.log_failed or self.output_failed:
+            return None  # Further work is blocked; the emergency summary goes to stderr.
         if self.quiet_depth and category in ("display", "native"):
             category = "debug"
         clean = safe_output(text)
@@ -4105,9 +4107,8 @@ class UI:
         return result
 
     def log_native(self, text, machine=False, stream="stdout"):
-        # Runner captures original bytes before decode on every drain path.
-        # Decoded native rendering must not duplicate the captured body.
-        return None
+        # Standalone reports have no native command stream of their own.
+        self.record(text, 'debug' if machine else 'native')
 
     def finish_progress(self, log=True):
         if log and self._progress_last and self._progress_last != self._progress_log_last:
@@ -5449,6 +5450,7 @@ class Runner:
         self.interactive = False
         self.pause_mode = 'boundary'
         self.resume_check = None
+        self.blocked_reason = ""
         self.operation_label = ''
         self.target_label = ''
         self.cancel_grace = 10.0
@@ -5704,6 +5706,12 @@ class Runner:
                     self.ui.events.native_bytes(provenance.command_id, stream,
                                                 getattr(result, stream).encode('utf-8', 'surrogatepass'))
                     self.ui.events.close_stream(provenance.command_id, stream, complete=True)
+        if not any(arg.startswith("--json") or arg == "--output-format=json" for arg in provenance.requested_argv):
+            excerpt = (result.stderr or result.stdout)[:512]
+            if excerpt:
+                self.ui.event("command.excerpt", {"text": safe_output(excerpt),
+                              "truncated": result.truncated or len(result.stderr or result.stdout) > 512},
+                              "native", provenance.command_id)
         self.ui.events.finish_command(provenance.command_id, {
             'status': result.returncode, 'interrupted': result.interrupted,
             'timed_out': result.timed_out, 'stop_kind': result.stop_kind,
@@ -6127,11 +6135,10 @@ class Runner:
         proc = sel = None
         last_output = last_heartbeat = last_progress = last_check = started
         progress_tail = ''
-        progress_total = progress_measurement = last_stream = None
+        progress_total = progress_measurement = None
         progress_high_water = 0
         progress_active_at = None
         stall_reason = ''
-        progress_cr = {'stdout': False, 'stderr': False}
         if native_progress and any(part.startswith('iflag=') and 'count_bytes' in part for part in argv):
             count_arg = next((part[6:] for part in argv if part.startswith('count=')), '')
             if count_arg.isdecimal():
@@ -6161,17 +6168,7 @@ class Runner:
         old_handlers = {s: signal.getsignal(s) for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
 
         def output_chunk(text, stream):
-            nonlocal last_stream
-            if not text:
-                return
-            if last_stream != stream:
-                self.ui.log_native('\n--- ' + stream + ' ---\n', machine=machine or native_progress)
-                last_stream = stream
-            logged = text
-            if native_progress:
-                logged, progress_cr[stream] = progress_log_chunk(text, progress_cr[stream])
-            self.ui.log_native(logged, machine=machine or native_progress, stream=stream)
-            if display:
+            if text and display:
                 self.ui.raw(text, log=False)
 
         def signal_child(signum):
@@ -12292,7 +12289,7 @@ def verify_selected_log_backing(ui, device, simulated=False):
     """Selection can be rejected while a healthy invocation journal stays open."""
     log = getattr(ui, "log", None)
     if log is not None and log.active:
-        log.validate_location(lambda fd, info: log_directory_guard(fd, info, device, simulated=simulated))
+        log.validate_location(lambda fd, info: log_directory_guard(fd, info, device, simulated=simulated), selecting=True)
 
 
 def checkpoint_log(ui, device=None, runner=None):
@@ -15252,8 +15249,6 @@ class SimRunner(Runner):
         machine = any(x.startswith("--json") or x == "--output-format=json" for x in argv)
         for stream, text in (("stdout", result.stdout), ("stderr", result.stderr)):
             if text:
-                self.ui.log_native("\n--- " + stream + " [SYNTHETIC] ---\n", machine=machine)
-                self.ui.log_native(text, machine=machine, stream=stream)
                 if display:
                     self.ui.raw(text, log=False)
         presented = self.present_native_result(result, requested_display)
@@ -15686,6 +15681,9 @@ def configure_logging(config, device, ui, runner, diagnostic=False):
             ui.event('logging.selection', {'path': log.path, 'level': log.level, 'origin': config.log_origin,
                      'owner_uid': identity['uid'], 'owner_gid': identity['gid'], 'owner_route': identity['route'],
                      'operator_access_verified': True, 'backing': log.directory_observation})
+            if device is not None:
+                ui.event('target.identity', {'path': device.path, 'serial': device.serial, 'model': device.model,
+                         'wwn': device.wwn, 'size': device.size})
             ui.field('Log', log.path)
             ui.field('Log level', log.level + ' (' + config.log_origin + '; independent of display)')
             if identity['route'] == 'direct-root':
@@ -15875,12 +15873,24 @@ def collect_host_capabilities(runner=None):
                     record["reason"] = "Version query did not complete with untruncated evidence"
             except (CheckError, OSError) as exc:
                 record.update(status="unverified", reason=safe_text(str(exc)))
+        record["next_action"] = ("Review the distribution package providing " + name + " for dependent operations"
+                                 if record["status"] == "missing" else
+                                 "Inspect this utility's version output and supported flags on this host"
+                                 if record["status"] == "unverified" else
+                                 "Actual operation features and device eligibility are checked at use")
         records.append(record)
+    route = "portable-archive" if ".pyz/" in __file__ else "package-directory"
     return {"schema_version": 1, "report_type": "host_capability_inventory", "version": VERSION,
             "observed_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
             "host": {"platform": sys.platform, "kernel": os.uname().release,
                      "architecture": os.uname().machine, "python": sys.version.split()[0],
-                     "page_size_bytes": os.sysconf("SC_PAGE_SIZE"), "effective_uid": os.geteuid()},
+                     "page_size_bytes": os.sysconf("SC_PAGE_SIZE"), "effective_uid": os.geteuid(),
+                     "interpreter": os.path.realpath(sys.executable),
+                     "pidfd_api_present": callable(getattr(os, "pidfd_open", None)),
+                     "procfs_present": os.path.isdir("/proc/self/fd")},
+            "delivery": {"engine_route": route, "engine_path": __file__, "isolated": bool(sys.flags.isolated),
+                         "site_disabled": bool(sys.flags.no_site)},
+            "log_backing": {"status": "unverified", "reason": "A destination and selected target are required for a separation proof"},
             "installation": {"scope": "Advisory ownership/mode check of this script and its parent directories",
                              "issues": installation_trust()},
             "tools": records, "target_accessed": False, "hardware_qualification_performed": False,
@@ -15902,7 +15912,7 @@ def doctor_report(ui, machine=False):
         return 0
     host = report["host"]
     ui.field("Host", "%s | kernel %s | %s" % (host["platform"], host["kernel"], host["architecture"]))
-    ui.field("Python", host["python"])
+    ui.field("Python", host["python"] + " | " + host.get("interpreter", sys.executable))
     ui.field("Page size", str(host["page_size_bytes"]) + " bytes")
     issues = report["installation"]["issues"]
     ui.field("Install chain", "root-owned and not group/world writable" if not issues else "review required for permanent privileged use")
@@ -15917,6 +15927,8 @@ def doctor_report(ui, machine=False):
         if record["status"] == "unverified":
             value += " [query status %s]" % record["returncode"]
         ui.field(record["name"], value)
+        if record["status"] != "reported" and record.get("next_action"):
+            ui.text(record["next_action"])
     ui.text("Missing utilities affect their dependent steps. Version presence is not hardware qualification.")
     ui.text("Permanent privileged use requires a root-owned script and parent directories. Use --doctor-json for a machine-readable inventory.")
     return 0
@@ -15946,7 +15958,7 @@ def change_target_session(config, ui, runner, probe, execution_started=False):
     if previous_log is not None and previous_log.active:
         ui.event('target.closed', {'reason': 'operator selected another drive',
                                  'qualification_started': False})
-        previous_log.checkpoint()
+        checkpoint_log(ui)
     ui.text('Closing the reviewed target epoch before selecting another drive. The invocation journal remains open.')
     probe.release()
     ui.events.bind_target('', {'state': 'awaiting fresh selection'})
@@ -16105,6 +16117,9 @@ def _run_main(argv=None, ui=None):
     try:
         if config.policy_file:
             config.policy_data, config.policy_digest, config.policy_file = read_policy_file(config.policy_file)
+        if list_systems or check_policy:
+            config.interactive = False
+            configure_logging(config, None, ui, Runner(ui))
         if list_systems:
             for pid, entry in platform_catalog(config).items():
                 ui.say("%-20s %s | %s" % (pid, "LOCAL IF ELIGIBLE" if pid == "generic-linux" else "MANUAL / INVENTORY", entry["title"]))
@@ -16413,6 +16428,8 @@ def _main(argv=None):
             ui._fallback("Result: Evidence incomplete\nWhy: The requested log or display could not be finalized.\nNext: Keep the partial log and recorded stage results; resolve the output/storage failure before restarting.\n")
         elif current_log.closed_cleanly:
             ui.say("Log saved and synchronized: " + current_log.path)
+        if ui.control_stream is not None:
+            ui.control_stream.close()
     return code
 
 

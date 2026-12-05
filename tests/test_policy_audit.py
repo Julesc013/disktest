@@ -348,8 +348,7 @@ class WholeProgramSignalAudit(unittest.TestCase):
              mock.patch.object(dc.os, 'geteuid', return_value=0), \
              mock.patch.object(dc.Runner, 'run', side_effect=listing_only) as run:
             result = dc.main([])
-        self.assertEqual(run.call_count, 1)
-        self.assertEqual(run.call_args.args[0], inventory)
+        run.assert_not_called()  # The log choice precedes target inventory.
         self.assertEqual(result, 130)
         self.assertIn('SIGTERM', output.getvalue())
 

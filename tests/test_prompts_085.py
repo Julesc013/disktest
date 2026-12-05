@@ -11,6 +11,13 @@ from test_foundation import dc
 class MemoryLog:
     def __init__(self):
         self.rows = []
+        self.failed = False
+        self.events = dc.EventStream(self.accept_event)
+
+    def accept_event(self, event):
+        record = event.as_dict()
+        if record["kind"] == "message":
+            self.write(record["payload"]["text"], record["category"])
 
     def write(self, text, category="display"):
         self.rows.append((category, text))

@@ -9,6 +9,7 @@ import shlex
 import unittest
 from unittest import mock
 
+from journal_fixtures import events, messages, stream_bytes
 from test_foundation import dc
 from test_display_05 import Terminal
 import test_execution_05 as pipeline_fixture
@@ -53,8 +54,8 @@ class NativePipelineTests(unittest.TestCase):
         result = runner.run([script])
         log.close()
         self.assertEqual(result.stdout, "NO-FINAL-NEWLINE")
-        self.assertIn("NO-FINAL-NEWLINE\nCommand provenance:", path.read_text())
-        self.assertRegex(path.read_text(), r"\n\[\d\d:\d\d:\d\d\] Command ended")
+        self.assertEqual(stream_bytes(path), b"NO-FINAL-NEWLINE")
+        self.assertEqual([r["payload"]["status"] for r in events(path) if r["kind"] == "command.terminal"], [0])
         self.assertIn("NO-FINAL-NEWLINE\n", screen.getvalue())
 
     def test_partial_json_keeps_exact_capture_and_ends_before_audit_record(self):
@@ -67,7 +68,7 @@ class NativePipelineTests(unittest.TestCase):
         self.assertEqual(result.stdout, original)
         self.assertEqual(dc.parse_json(result)["reported_bytes"], 9007199254740993)
         self.assertEqual(screen.getvalue(), "")
-        self.assertIn(original + "\nCommand provenance:", path.read_text())
+        self.assertEqual(stream_bytes(path), original.encode())
 
     def test_cr_progress_is_printable_and_capture_and_final_evidence_are_unchanged(self):
         pieces = [b"\r512 bytes copied, 1 s, 512 B/s\r",
@@ -79,11 +80,8 @@ class NativePipelineTests(unittest.TestCase):
         result = runner.run([script] + dc.read_command("/SYNTHETIC-ONLY", 1536)[1:])
         log.close()
         self.assertEqual(result.stderr, b"".join(pieces).decode())
-        evidence = path.read_text()
-        self.assertNotIn("\\x0d", evidence)
-        self.assertNotIn("\r", evidence)
-        for value in (512, 1024, 1536):
-            self.assertIn("\n%d bytes copied," % value, evidence)
+        self.assertEqual(stream_bytes(path, "stderr"), b"".join(pieces))
+        self.assertNotIn("\r", path.read_text())
         self.assertEqual(screen.getvalue().count("3+0 records in"), 1)
         self.assertEqual(screen.getvalue().count("3+0 records out"), 1)
         self.assertIn("Command ended: status=0", screen.getvalue())
@@ -94,8 +92,9 @@ class NativePipelineTests(unittest.TestCase):
         runner.ui.transfer(512, 1024, 1, force=True)
         runner.ui.log_native("remaining native response\n", machine=True)
         log.close()
-        evidence = path.read_text()
-        self.assertRegex(evidence, r"partial native response\n\[\d\d:\d\d:\d\d\] progress")
+        evidence = messages(path)
+        self.assertIn("partial native response", evidence)
+        self.assertLess(evidence.index("partial native response"), evidence.index(" progress "))
         self.assertIn("remaining native response\n", evidence)
 
     def test_failed_machine_command_is_announced_once_with_its_real_error(self):

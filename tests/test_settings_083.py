@@ -151,10 +151,10 @@ class TransactionalEditorTests(unittest.TestCase):
         self.assertFalse(any("cooling budget" in prompt.lower() for prompt in prompts))
 
     def test_interactive_choices_accept_case_without_weakening_cli_choices(self):
-        config, _, _ = self.menu(["3", "1", "NATIVE", "0", "0"])
-        self.assertEqual(config.audit_output, "native")
+        config, _, _ = self.menu(["3", "1", "VERBOSE", "0", "0"])
+        self.assertEqual(config.audit_output, "verbose")
         with self.assertRaises(dc.CheckError):
-            dc.setting_value("audit_output", "NATIVE")
+            dc.setting_value("audit_output", "VERBOSE")
 
     def test_back_from_binary_settings_cancels_only_the_current_field(self):
         for key, scenario, config in (("5", "sata-ssd", dc.Config(discard=True)),

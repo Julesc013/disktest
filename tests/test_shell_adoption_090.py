@@ -29,7 +29,7 @@ class ShellAdoptionTests(InstallFixture):
         self.startup = self.root / 'startup with spaces'
         self.python = str(Path(sys.executable).resolve())
         planner = installer.Planner(self.prefix)
-        planner.install_disktest(self.source, self.python, shell_files=(('bash', self.startup),))
+        planner.install_disktest(self.source, self.python, inventory=True, shell_files=(('bash', self.startup),))
         with installer.Transaction(self.prefix) as transaction:
             transaction.apply(planner.actions, ['disktest'])
         self.sessions = []

@@ -15,15 +15,21 @@ from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = importlib.util.spec_from_file_location("disktest_display_05", ROOT / "disktest_core/engine.py")
-dc = importlib.util.module_from_spec(SPEC)
-sys.modules[SPEC.name] = dc
-SPEC.loader.exec_module(dc)
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from disktest_core import engine as dc
 
 
 class MemoryLog:
     def __init__(self):
         self.rows = []
+        self.failed = False
+        self.events = dc.EventStream(self.accept_event)
+
+    def accept_event(self, event):
+        record = event.as_dict()
+        if record["kind"] == "message":
+            self.write(record["payload"]["text"], record["category"])
 
     def write(self, text, category="display"):
         self.rows.append((category, text))
@@ -108,8 +114,9 @@ class DisplayEvidenceTests(unittest.TestCase):
         self.assertIn("Ω", "".join(text for _, text in log.rows))
 
     def test_log_failure_latches_and_later_summary_is_best_effort(self):
-        class BrokenLog:
+        class BrokenLog(MemoryLog):
             def write(self, text, category="display"):
+                self.failed = True
                 raise OSError("synthetic log volume full")
         ui = dc.UI("never", io.StringIO(), log=BrokenLog())
         fallback = io.StringIO()

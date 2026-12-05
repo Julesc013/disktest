@@ -53,6 +53,8 @@ class SmartSenseRunner:
         self.sense = fixed_sense() if sense is None else sense
         self.code, self.missing, self.history = code, missing, []
         self.pass_fds = []
+        self.resume_check = None
+        self.tick_check = None
 
     def available(self, name):
         return not (self.missing and name == "sg_requests")

@@ -446,8 +446,8 @@ class TargetSessions(unittest.TestCase):
         fresh, fresh_probe = dc.change_target_session(config, ui, runner, probe)
         self.assertIsNot(fresh, runner)
         self.assertIsNot(fresh_probe, probe)
-        self.assertIsNot(ui.log, old_log)
-        self.assertTrue(old_log.closed)
+        self.assertIs(ui.log, old_log)
+        self.assertFalse(old_log.closed)
         self.assertNotEqual(ui.target_session_id, old_id)
         self.assertEqual((config.device, config.expect_serial, config.approved_plan_digest), ('', '', ''))
         self.assertEqual(config.job_check, 'unknown')
@@ -470,39 +470,41 @@ class TargetSessions(unittest.TestCase):
             self.assertEqual(config.approved_plan_digest, 'unchanged')
             ui.log.close()
 
-    def test_failed_old_log_close_blocks_new_session_and_retains_authority_boundary(self):
+    def test_failed_journal_checkpoint_blocks_new_session_and_retains_authority_boundary(self):
         ui = dc.UI('never', io.StringIO(), log=dc.EvidenceLog())
         config = dc.Config(simulate='sata-ssd')
         runner, probe = dc.new_target_runtime(config, ui)
         old_id = ui.target_session_id
-        with mock.patch.object(ui.log, 'close', side_effect=dc.CheckError('synthetic close failure')), \
+        with tempfile.TemporaryDirectory() as directory:
+            ui.log.open(str(dc.Path(directory) / 'activity.jsonl'), lambda fd, st: True)
+            with mock.patch.object(ui.log, 'checkpoint', side_effect=dc.CheckError('synthetic checkpoint failure')), \
                 mock.patch.object(probe, 'release') as release, \
                 mock.patch.object(dc, 'new_target_runtime') as create, \
-                mock.patch.object(ui, '_fallback'), self.assertRaisesRegex(dc.CheckError, 'finalization failed'):
-            dc.change_target_session(config, ui, runner, probe)
+                mock.patch.object(ui, '_fallback'), self.assertRaisesRegex(dc.CheckError, 'checkpoint/location failed'):
+                dc.change_target_session(config, ui, runner, probe)
+            ui.log.close()
         release.assert_not_called()
         create.assert_not_called()
         self.assertEqual(ui.target_session_id, old_id)
         self.assertTrue(ui.log_failed)
-        ui.log.close()
 
     def test_late_recording_creates_only_the_selected_guarded_file_and_discloses_gap(self):
         with tempfile.TemporaryDirectory() as directory:
             target = dc.Path(directory) / 'later.log.txt'
             ui = dc.UI('never', io.StringIO(), log=dc.EvidenceLog())
             ui.log.discard()
-            config = dc.Config(simulate='sata-ssd', interactive=True, no_log=True, log_setup_done=True)
+            config = dc.Config(simulate='sata-ssd', interactive=True, no_log=True, log_level='none', log_setup_done=True)
             runner = dc.SimRunner('sata-ssd', ui)
-            with mock.patch('builtins.input', return_value=str(target)), \
+            with mock.patch('builtins.input', side_effect=['debug', str(target)]), \
                     mock.patch.object(dc, 'log_directory_guard', return_value={'fstype': 'simulation', 'volatile': False}):
                 dc.enable_recording(config, runner.device, ui, runner)
             self.assertTrue(ui.log.active)
             self.assertEqual(ui.log.path, str(target))
             ui.log.close()
             text = target.read_text()
-            self.assertIn('Earlier discarded native output is unavailable', text)
+            self.assertIn('journal.capture_boundary', text)
             self.assertIn(runner.device.serial, text)
-            self.assertIn('LOG CLOSED', text)
+            self.assertIn('journal.close', text)
 
 
 class SupervisedKeyboardControls(unittest.TestCase):

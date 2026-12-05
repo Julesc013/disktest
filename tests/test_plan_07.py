@@ -337,7 +337,7 @@ class PreferencesTests(unittest.TestCase):
                 self.read_document({"schema_version": 1, "preferences": {name: "unsafe"}})
 
     def test_invalid_schema_values_and_bounds_rejected(self):
-        for document in ({"schema_version": True, "preferences": {}}, {"schema_version": 2, "preferences": {}},
+        for document in ({"schema_version": True, "preferences": {}}, {"schema_version": 3, "preferences": {}},
                          {"schema_version": 1, "preferences": {"retries": 6}},
                          {"schema_version": 1, "preferences": {"heartbeat": True}},
                          {"schema_version": 1, "preferences": {"read_depth": 65}},

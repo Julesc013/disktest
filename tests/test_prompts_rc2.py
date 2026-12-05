@@ -209,7 +209,12 @@ class SummaryPresentationTests(unittest.TestCase):
                 exe.ui.stream.seek(0)
                 exe.ui.stream.truncate()
                 exe.summary()
-                text = " ".join(exe.ui.stream.getvalue().split())
+                rendered = exe.ui.stream.getvalue()
+                if level == "debug":
+                    from journal_fixtures import events
+                    rendered = "".join(row["payload"]["text"] for row in events(rendered)
+                                       if row["kind"] == "message" and row["category"] == "display")
+                text = " ".join(rendered.split())
                 self.assertIn("not established; no host coverage credited", text)
                 self.assertIn("No host coverage was credited.", text)
                 self.assertNotIn("a zero write", text)

@@ -9,6 +9,7 @@ import time
 import unittest
 from unittest import mock
 
+from journal_fixtures import events, messages, stream_bytes
 from test_foundation import dc
 
 
@@ -79,8 +80,8 @@ class IsolatedLog07(unittest.TestCase):
         log.checkpoint()
         self.assertTrue(log.close())
         content = Path(log.path).read_bytes()
-        self.assertIn('first second\nUnicode Ω\n\\x1b[31m\\x0d\\x00\n'.encode(), content)
-        self.assertIn(b'LOG CLOSED', content)
+        self.assertIn('first second\nUnicode Ω\n\\x1b[31m\\x0d\\x00\n'.encode(), messages(Path(log.path)).encode())
+        self.assertEqual(events(Path(log.path))[-1]['kind'], 'journal.close')
         with self.assertRaises(ProcessLookupError):
             os.kill(pid, 0)
 
@@ -122,7 +123,7 @@ class IsolatedLog07(unittest.TestCase):
         with self.assertRaises(dc.CheckError):
             log.write('abcdefghijk')
         self.assertEqual(log.bytes_written, before + 4)
-        self.assertTrue(Path(log.path).read_bytes().endswith(b'abcd'))
+        self.assertEqual(Path(log.path).read_bytes()[before:], b'{"ca')
         self.assertFalse(log.close())
         self.assertFalse(log.closed_cleanly)
 
@@ -228,7 +229,7 @@ class IsolatedLog07(unittest.TestCase):
                 log.write('complete acknowledged evidence\n')
             self.assertTrue(dc.CONTROL_MAILBOX.pause_pending)
             self.assertFalse(log.failed)
-            self.assertTrue(Path(log.path).read_bytes().endswith(b'complete acknowledged evidence\n'))
+            self.assertEqual(events(Path(log.path))[-1]['payload']['text'], 'complete acknowledged evidence\n')
         finally:
             self.assertEqual(os.waitpid(sender, 0)[1], 0)
 
@@ -261,11 +262,12 @@ class IsolatedLog07(unittest.TestCase):
 
     def test_large_debug_record_is_bounded_and_no_clean_result_is_claimed(self):
         log, _ = self.opened()
-        with self.assertRaisesRegex(dc.CheckError, 'bounded writer message'):
-            log.write('Ω' * (2 * dc.MIB))
-        self.assertTrue(log.failed)
-        self.assertFalse(log.close())
-
+        value = "Ω" * (2 * dc.MIB)
+        log.write(value)
+        self.assertTrue(log.close())
+        rows = [row["payload"]["text"] for row in events(Path(log.path)) if row["kind"] == "message"]
+        self.assertEqual("".join(rows), value)
+        self.assertTrue(all(len(row) <= 65536 for row in rows))
 
 if __name__ == '__main__':
     unittest.main()

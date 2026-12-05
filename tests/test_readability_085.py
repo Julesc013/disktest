@@ -7,6 +7,7 @@ import shlex
 import unittest
 from unittest import mock
 
+from journal_fixtures import events, messages, stream_bytes
 from test_foundation import dc
 from test_display_05 import MemoryLog, Terminal
 import test_execution_05 as pipeline_fixture
@@ -75,8 +76,8 @@ class BoundedNativeTests(unittest.TestCase):
         log.close()
         text = screen.getvalue()
         self.assertEqual(result.stdout, body)
-        self.assertIn(body, path.read_text())
-        self.assertEqual(path.read_text().count("fatal: target cache"), 1)
+        self.assertEqual(stream_bytes(path), body.encode())
+        self.assertEqual(stream_bytes(path).count(b"fatal: target cache"), 1)
         self.assertIn("target cache synchronization failed", text)
         self.assertIn("Input/output error", text)
         self.assertIn("Native detail omitted", text)
@@ -93,7 +94,7 @@ class BoundedNativeTests(unittest.TestCase):
         text = " ".join(screen.getvalue().split())
         self.assertIn("fatal: final target identity mismatch", text)
         self.assertIn("no complete file log is active", text)
-        self.assertIn("--output native", text)
+        self.assertIn("--output verbose", text)
         self.assertLess(len(screen.getvalue().splitlines()), 20)
 
     def test_long_line_keeps_diagnostic_context_and_original_log(self):

@@ -44,7 +44,10 @@ class QualificationReports(unittest.TestCase):
         self.assertTrue(data['simulated'])
         self.assertEqual(stat.S_IMODE(destination.stat().st_mode), 0o600)
         self.assertEqual((destination.stat().st_uid, destination.stat().st_gid), (os.geteuid(), os.getegid()))
-        self.assertEqual(data['runtime']['source_at_export']['sha256'], hashlib.sha256((ROOT / 'disktest.py').read_bytes()).hexdigest())
+        source = data['runtime']['source_at_export']
+        self.assertEqual(source['runtime_source_hashes']['disktest.py'], hashlib.sha256((ROOT / 'disktest.py').read_bytes()).hexdigest())
+        self.assertEqual(source['runtime_source_hashes']['disktest_core/engine.py'], hashlib.sha256((ROOT / 'disktest_core/engine.py').read_bytes()).hexdigest())
+        self.assertEqual(source['sha256'], source['runtime_tree_sha256'])
         self.assertIs(data['runtime']['source_sha256_unchanged_since_preflight'], True)
         self.assertEqual(data['target']['serial'], execution.device.serial)
         self.assertEqual(data['procedure']['approved_plan_sha256'], execution.base_config.approved_plan_digest)

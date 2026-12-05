@@ -66,8 +66,8 @@ class StartupTests(unittest.TestCase):
     def test_presentation_change_preserves_the_same_confirmed_procedure(self):
         config = dc.Config(job_check="yes", allow_destructive=True,
                            approved_plan_digest="existing-approval")
-        config, _, _ = self.menu(["3", "1", "readable", "0", "0"], config)
-        self.assertEqual(config.audit_output, "readable")
+        config, _, _ = self.menu(["3", "1", "concise", "0", "0"], config)
+        self.assertEqual(config.audit_output, "concise")
         self.assertEqual(config.job_check, "yes")
         self.assertTrue(config.allow_destructive)
 

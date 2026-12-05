@@ -16,6 +16,7 @@ import tempfile
 import unittest
 from runner_fixtures import fixture_runner
 from unittest import mock
+from journal_fixtures import events, messages, stream_bytes
 from test_foundation import dc
 from test_display_05 import Terminal
 from test_workflow import ModelRunner
@@ -68,14 +69,14 @@ class RunnerEvidencePipelineTests(unittest.TestCase):
         self.assertNotIn("JSON-EVIDENCE-UNIQUE", screen.getvalue())
         self.assertIn("--output-format=json", screen.getvalue())
         evidence = path.read_text()
-        self.assertIn("--- stdout ---\n" + body, evidence)
-        self.assertEqual(evidence.count("JSON-EVIDENCE-UNIQUE"), 1)
+        self.assertEqual(stream_bytes(path), body.encode())
+        self.assertEqual(stream_bytes(path).count(b"JSON-EVIDENCE-UNIQUE"), 1)
         self.assertIn("status=0", evidence)
         self.assertNotIn("\x1b", evidence)
 
     def test_readable_screen_and_normal_log_keep_independent_human_detail(self):
         script = self.script("print('NATIVE-DETAIL-ONLY-IN-LOG')\n")
-        runner, screen, log, path = self.pipeline(display="readable", log_level="normal")
+        runner, screen, log, path = self.pipeline(display="concise", log_level="normal")
         runner.run([script])
         log.close()
         self.assertNotIn("NATIVE-DETAIL-ONLY-IN-LOG", screen.getvalue())
@@ -84,7 +85,7 @@ class RunnerEvidencePipelineTests(unittest.TestCase):
 
     def test_native_screen_does_not_force_native_detail_into_readable_log(self):
         script = self.script("print('NATIVE-DETAIL-ONLY-ON-SCREEN')\n")
-        runner, screen, log, path = self.pipeline(display="native", log_level="readable")
+        runner, screen, log, path = self.pipeline(display="verbose", log_level="concise")
         runner.run([script])
         log.close()
         self.assertIn("NATIVE-DETAIL-ONLY-ON-SCREEN", screen.getvalue())
@@ -101,10 +102,8 @@ class RunnerEvidencePipelineTests(unittest.TestCase):
         self.assertEqual(result.stdout, "OUT-Ω-END\n")
         self.assertEqual(result.stderr, "STDERR-EVIDENCE\x1b[2J\rEND\n")
         evidence = path.read_text()
-        self.assertIn("--- stdout ---\nOUT-Ω-END\n", evidence)
-        self.assertIn("--- stderr ---\nSTDERR-EVIDENCE\\x1b[2J\\x0dEND\n", evidence)
-        self.assertEqual(evidence.count("OUT-Ω-END"), 1)
-        self.assertEqual(evidence.count("STDERR-EVIDENCE"), 1)
+        self.assertEqual(stream_bytes(path), result.stdout.encode())
+        self.assertEqual(stream_bytes(path, "stderr"), result.stderr.encode())
         self.assertNotIn("\x1b", evidence)
         self.assertNotIn("\r", evidence)
 
@@ -117,7 +116,7 @@ class RunnerEvidencePipelineTests(unittest.TestCase):
         self.assertEqual(screen.getvalue(), "")
         evidence = path.read_text()
         self.assertIn(script, evidence)
-        self.assertIn("QUIET-COMPLETE-EVIDENCE", evidence)
+        self.assertIn(b"QUIET-COMPLETE-EVIDENCE", stream_bytes(path))
         self.assertIn("status=0", evidence)
         self.assertEqual(result.returncode, 0)
 
@@ -130,7 +129,7 @@ class RunnerEvidencePipelineTests(unittest.TestCase):
         log.close()
         self.assertTrue(result.truncated)
         self.assertEqual(result.stdout, body[-32:])
-        self.assertIn(body, path.read_text())
+        self.assertEqual(stream_bytes(path), body.encode())
         with self.assertRaises(dc.CheckError):
             dc.parse_json(result)
 
@@ -162,8 +161,8 @@ os.write(2,b'\\n7+0 records in\\n7+0 records out\\n3584 bytes (fixture) copied, 
         self.assertLess(visible.index("7+0 records in"), visible.index("Command ended"))
         evidence = path.read_text()
         self.assertNotIn("\x1b", evidence)
-        self.assertIn("\n512 bytes", evidence)
-        self.assertNotIn("\\x0d512 bytes", evidence)
+        self.assertIn(b"512 bytes", stream_bytes(path, "stderr"))
+        self.assertEqual(stream_bytes(path, "stderr").count(b"\r512 bytes"), 1)
         self.assertIn("reported=3584 bytes; total=3584 bytes", evidence)
         self.assertIn("status=0", evidence)
 
@@ -206,7 +205,7 @@ print('IDENTIFY-FIXTURE-COMPLETE')
         # unrelated parent-process os.write after fork cannot affect its child.
         class NativeFailureLog(dc.EvidenceLog):
             def _write_bytes_direct(self, data):
-                if b"FAIL-NATIVE-LOG-WRITE" in bytes(data):
+                if b'"kind":"command.output"' in bytes(data):
                     raise OSError(errno.ENOSPC, "synthetic evidence volume full")
                 return super()._write_bytes_direct(data)
         runner, _, log, _ = self.pipeline(log_class=NativeFailureLog)
@@ -230,7 +229,7 @@ print('IDENTIFY-FIXTURE-COMPLETE')
                 self.assertEqual(len(children), 1)
                 self.assertIsNotNone(children[0].poll())
                 self.assertIsNone(runner.active)
-                self.assertIn("AUDIT LOG FAILED", fallback.getvalue())
+                self.assertIn("Evidence log failed", fallback.getvalue())
                 with self.assertRaisesRegex(dc.CheckError, "disabled"):
                     runner.run([sys.executable, "-c", "pass"])
                 self.assertEqual(len(children), 1)

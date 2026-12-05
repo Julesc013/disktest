@@ -21,10 +21,9 @@ from unittest import mock
 from runner_fixtures import fixture_runner
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = importlib.util.spec_from_file_location("disktest", str(ROOT / "disktest_core/engine.py"))
-dc = importlib.util.module_from_spec(SPEC)
-sys.modules[SPEC.name] = dc
-SPEC.loader.exec_module(dc)
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from disktest_core import engine as dc
 
 
 class ParsingTests(unittest.TestCase):

@@ -11,6 +11,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from journal_fixtures import events, messages, stream_bytes
 from test_foundation import dc
 
 
@@ -91,7 +92,7 @@ class EvidenceLogTests(unittest.TestCase):
         self.assertEqual(log.level, "debug")
         positions = [text.index(value) for value in ("first display", "second native", "third JSON", "fourth runtime")]
         self.assertEqual(positions, sorted(positions))
-        self.assertIn("LOG CLOSED", text)
+        self.assertEqual(events(self.path)[-1]["kind"], "journal.close")
         self.assertTrue(log.closed_cleanly)
         self.assertEqual(stat.S_IMODE(self.path.stat().st_mode), 0o600)
 
@@ -130,8 +131,8 @@ class EvidenceLogTests(unittest.TestCase):
         self.assertTrue(self.path.exists())
 
     def test_log_verbosity_filters_prelude_and_live_output_independently(self):
-        for level, native, debug in (("readable", False, False), ("normal", True, False),
-                                      ("native", True, False), ("debug", True, True)):
+        for level, native, debug in (("concise", False, False), ("normal", True, False),
+                                      ("verbose", True, True), ("debug", True, True)):
             with self.subTest(level=level):
                 path = self.root / (level + ".txt")
                 log = self.logger(level=level)
@@ -155,7 +156,7 @@ class EvidenceLogTests(unittest.TestCase):
         log.open(self.path, allowed_directory)
         log.close()
         data = self.path.read_bytes()
-        self.assertIn("prefix suffix\n\t\\x1b[31m\\x0d\\x00\\u202eΩ\n".encode(), data)
+        self.assertIn("prefix suffix\n\t\\x1b[31m\\x0d\\x00\\u202eΩ\n".encode(), messages(self.path).encode())
         self.assertNotIn(b"\x1b", data)
         self.assertNotIn(b"\r", data)
         self.assertNotIn(b"\0", data)
@@ -246,7 +247,7 @@ class EvidenceLogTests(unittest.TestCase):
         with mock.patch.object(dc.os, "write", side_effect=lambda fd, data: original_write(fd, data[:3])):
             log.write("PARTIAL-WRITE-CONTENT\n")
         log.close()
-        self.assertIn("PARTIAL-WRITE-CONTENT\n", self.path.read_text())
+        self.assertIn("PARTIAL-WRITE-CONTENT\n", messages(self.path))
         self.assertEqual(log.bytes_written, self.path.stat().st_size)
 
     def test_enospc_latches_failure_and_blocks_all_later_writes(self):
@@ -371,19 +372,19 @@ class EvidenceLogTests(unittest.TestCase):
             os.fstat(descriptors[0])
 
     def test_level_changes_are_validated_and_visible_in_active_log(self):
-        log = self.logger(level="readable")
+        log = self.logger(level="concise")
         log.open(self.path, allowed_directory)
-        log.level = "debug"
-        log.write("now raw evidence", "debug")
-        with self.assertRaises(dc.CheckError):
-            log.level = "silent"
-        self.assertEqual(log.level, "debug")
+        for choice in ("debug", "silent"):
+            with self.assertRaises(dc.CheckError):
+                log.level = choice
+        self.assertEqual(log.level, "concise")
+        log.write("summary retained")
+        log.write("raw excluded", "debug")
         with self.assertRaises(dc.CheckError):
             log.discard()
         log.close()
-        text = self.path.read_text()
-        self.assertIn("LOG DETAIL: readable -> debug", text)
-        self.assertIn("now raw evidence", text)
+        self.assertIn("summary retained", self.path.read_text())
+        self.assertNotIn("raw excluded", self.path.read_text())
 
     def test_close_sync_failure_is_reported_and_descriptors_are_closed(self):
         log = self.logger()

@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import sys
 import unittest
+from journal_fixtures import messages, stream_bytes
 from unittest import mock
 
 from test_foundation import ROOT, dc
@@ -45,7 +46,7 @@ class TranscriptUX(unittest.TestCase):
         probe.assert_not_called()
         run.assert_not_called()
         prompt.assert_not_called()
-        self.assertIn('sudo python3 ', out.getvalue())
+        self.assertIn('sudo /usr/local/bin/disktest', out.getvalue())
         self.assertIn('administrator access required', out.getvalue())
         self.assertIn('No disk command was run', ' '.join(out.getvalue().split()))
         self.assertLessEqual(len(out.getvalue().splitlines()), 20)
@@ -56,7 +57,7 @@ class TranscriptUX(unittest.TestCase):
                 lambda prompt, seen: 'no' if prompt.startswith('Save diagnostic evidence') else '')
         self.assertEqual(code, 130, output)
         execute.assert_not_called()
-        self.assertTrue(prompts[0].startswith('Device'))
+        self.assertTrue(prompts[0].startswith('Log level'))
         self.assertTrue(prompts[-2].startswith('Collect these diagnostics'))
         self.assertTrue(prompts[-1].startswith('Quit this run?'))
         self.assertIn('Permission denied', ' '.join(output.split()))
@@ -163,13 +164,13 @@ class TranscriptUX(unittest.TestCase):
             with self.subTest(args=args):
                 code, output, prompts, runners = invoke(['--simulate', 'nvme-ssd', '--job-checked', '--allow-destructive', '--yes', '--color', 'never'] + args)
                 self.assertEqual(code, 0, output[-2000:])
-                self.assertIn('"nvme_smart_health_information_log":', output)
-                self.assertIn('Revalidating identity, geometry', output)
+                self.assertIn(b'"nvme_smart_health_information_log":', stream_bytes(output))
+                self.assertIn('Revalidating identity, geometry', messages(output))
 
     def test_legacy_compact_alias_is_readable_before_first_probe(self):
         code, output, prompts, runners = invoke(['--simulate', 'nvme-ssd', '--plan-only', '--audit-output', 'compact', '--color', 'never'])
         self.assertEqual(code, 0)
-        self.assertEqual(runners[0].audit_output, 'readable')
+        self.assertEqual(runners[0].audit_output, 'concise')
         self.assertNotIn('"smartctl":', output)
 
     def test_plain_readable_output_has_no_terminal_control_or_overlong_prose(self):

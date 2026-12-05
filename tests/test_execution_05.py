@@ -83,7 +83,8 @@ class RunnerEvidencePipelineTests(unittest.TestCase):
         evidence = path.read_text()
         self.assertEqual(stream_bytes(path), body.encode())
         self.assertEqual(stream_bytes(path).count(b"JSON-EVIDENCE-UNIQUE"), 1)
-        self.assertIn("status=0", evidence)
+        self.assertEqual([row["payload"]["status"] for row in events(path)
+                          if row["kind"] == "command.terminal"], [0])
         self.assertNotIn("\x1b", evidence)
 
     def test_readable_screen_and_normal_log_keep_independent_human_detail(self):
@@ -129,7 +130,8 @@ class RunnerEvidencePipelineTests(unittest.TestCase):
         evidence = path.read_text()
         self.assertIn(script, evidence)
         self.assertIn(b"QUIET-COMPLETE-EVIDENCE", stream_bytes(path))
-        self.assertIn("status=0", evidence)
+        self.assertEqual([row["payload"]["status"] for row in events(path)
+                          if row["kind"] == "command.terminal"], [0])
         self.assertEqual(result.returncode, 0)
 
     def test_full_log_does_not_hide_in_memory_capture_truncation(self):
@@ -176,7 +178,8 @@ os.write(2,b'\\n7+0 records in\\n7+0 records out\\n3584 bytes (fixture) copied, 
         self.assertIn(b"512 bytes", stream_bytes(path, "stderr"))
         self.assertEqual(stream_bytes(path, "stderr").count(b"\r512 bytes"), 1)
         self.assertIn("reported=3584 bytes; total=3584 bytes", evidence)
-        self.assertIn("status=0", evidence)
+        self.assertEqual([row["payload"]["status"] for row in events(path)
+                          if row["kind"] == "command.terminal"], [0])
 
     def test_real_optional_query_retry_keeps_both_commands_statuses_and_bodies(self):
         script = self.script("""import sys
@@ -203,10 +206,12 @@ print('IDENTIFY-FIXTURE-COMPLETE')
         self.assertEqual(runner.history[1], ["nvme", "id-ctrl", "/dev/nvme999"])
         evidence = path.read_text()
         self.assertIn("unknown option -H", evidence)
-        self.assertIn("status=2", evidence)
         self.assertIn("IDENTIFY-FIXTURE-COMPLETE", evidence)
-        self.assertIn("status=0", evidence)
-        self.assertLess(evidence.index("status=2"), evidence.index("IDENTIFY-FIXTURE-COMPLETE"))
+        rows = events(path)
+        terminals = [row for row in rows if row["kind"] == "command.terminal"]
+        starts = [row for row in rows if row["kind"] == "command.start"]
+        self.assertEqual([row["payload"]["status"] for row in terminals], [2, 0])
+        self.assertLess(terminals[0]["sequence"], starts[1]["sequence"])
         self.assertIn("compatibility", screen.getvalue())
         self.assertNotIn("IDENTIFY-FIXTURE-COMPLETE", screen.getvalue())
         self.assertTrue(ex.outcome.diagnostic_notes)

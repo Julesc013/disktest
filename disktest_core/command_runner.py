@@ -331,7 +331,9 @@ class Runner:
             'status': result.returncode, 'interrupted': result.interrupted,
             'timed_out': result.timed_out, 'stop_kind': result.stop_kind,
             'actor_state': result.actor_state, 'elapsed_seconds': result.elapsed,
-            'capture_truncated': result.truncated, 'cleanup_causes': result.cleanup_causes})
+            'capture_truncated': result.truncated, 'cleanup_causes': result.cleanup_causes,
+            'skipped': result.skipped, 'paused_seconds': result.pause_seconds,
+            'simulated': provenance.simulated})
         return result
 
     def validate_tool_binding(self, provenance):
@@ -722,11 +724,13 @@ class Runner:
         self.dispatch_entered(argv, provenance.command_id)
         self.history.append(list(argv))
         if announce:
-            self.ui.say('$ ' + shlex.join(argv))
+            # The command.start event is the single logged/presented invocation
+            # in verbose/debug projections. Lower display levels still need the
+            # direct terminal prompt, but it must not create a duplicate event.
+            if self.ui.output != 'verbose':
+                self.ui.say('$ ' + shlex.join(argv), log=False)
             if not self.ui.quiet_depth or self.ui.debug:
                 self.last_visible_argv = tuple(argv)
-        else:
-            self.ui.record(self.ui._stamp() + ' $ ' + shlex.join(argv) + '\n', 'debug')
         started = time.monotonic()
         # Utility execution must not inherit Python injection, shell startup,
         # dynamic loader or application-specific override variables.
@@ -1365,10 +1369,13 @@ class Runner:
             if pause_seconds:
                 suffix += ', paused=%.2fs' % pause_seconds
             if announce:
-                self.ui.say('Command ended: status=%s, elapsed=%.2fs%s' % (code, elapsed, suffix),
-                            'INFO' if code == 0 and not interrupted and not timed_out else 'WARN')
-            else:
-                self.ui.record(self.ui._stamp() + ' Command ended: status=%s, elapsed=%.2fs%s\n' % (code, elapsed, suffix), 'debug')
+                # command.terminal carries the same result to every log and
+                # renders the verbose line; retain only the direct lower-level
+                # terminal presentation here.
+                if self.ui.output != 'verbose':
+                    self.ui.say('Command ended: status=%s, elapsed=%.2fs%s' % (code, elapsed, suffix),
+                                'INFO' if code == 0 and not interrupted and not timed_out else 'WARN',
+                                log=False)
         except BaseException as exc:
             retain_failure(exc)
             update_failure_result(terminal=True)

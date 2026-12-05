@@ -9,7 +9,10 @@ import datetime
 import hashlib
 import json
 import os
+import shlex
 from dataclasses import dataclass
+
+from . import text_formatting
 
 SCHEMA_REVISION = 1
 DISPLAY_LEVELS = ('concise', 'normal', 'verbose', 'debug')
@@ -76,10 +79,11 @@ class EventStream:
             raise ValueError('Command event identity must be new and nonempty')
         for name in ('stdout', 'stderr'):
             self._streams[(command_id, name)] = [0, hashlib.sha256()]
-        payload = {'argv': list(argv), 'executable': str(executable), 'simulated': bool(simulated),
+        arguments = list(argv)
+        payload = {'argv': arguments, 'executable': str(executable), 'simulated': bool(simulated),
                    'input_encoding': 'base64', 'input': None if supplied_input is None else
                    base64.b64encode(supplied_input).decode('ascii')}
-        return self.emit('command.start', payload, 'debug', command_id)
+        return self.emit('command.start', payload, 'display', command_id)
 
     def native_bytes(self, command_id, stream, data):
         if not isinstance(data, bytes):
@@ -123,6 +127,36 @@ def render_event(event, level):
         return event.json_line
     data = event.as_dict()
     category, kind, payload = data['category'], data['kind'], data['payload']
+    try:
+        timestamp = datetime.datetime.fromisoformat(data['time_utc']).astimezone().strftime(
+            '%Y-%m-%d %H:%M:%S %Z')
+    except (KeyError, TypeError, ValueError, OverflowError):
+        timestamp = str(data.get('time_utc', 'time unavailable'))
+    if kind == 'command.start':
+        if level == 'concise':
+            return ''
+        prefix = '[%s #%s %s]' % (data['session'][:8], data['sequence'], timestamp)
+        marker = 'CMD [SYNTHETIC] ' if payload.get('simulated') else '$ '
+        display = marker + shlex.join(payload.get('argv', ()))
+        display = text_formatting.safe_output(display)
+        return prefix + ' ' + display + '\n'
+    if kind == 'command.terminal':
+        prefix = '[%s #%s %s]' % (data['session'][:8], data['sequence'], timestamp)
+        status = payload.get('status', 'unknown')
+        label = 'EXIT [SYNTHETIC]' if payload.get('simulated') else 'Command ended'
+        suffix = ', skipped' if payload.get('skipped') else ', cancelled/deadline' if (
+            payload.get('interrupted') or payload.get('timed_out')) else ''
+        if payload.get('paused_seconds'):
+            suffix += ', paused=%.2fs' % payload['paused_seconds']
+        line = '%s: status=%s' % (label, status)
+        if level != 'concise':
+            line += ', elapsed=%.2fs' % float(payload.get('elapsed_seconds', 0.0))
+            line += suffix
+        if level == 'verbose':
+            detail = {key: payload.get(key) for key in (
+                'stop_kind', 'actor_state', 'capture_truncated', 'cleanup_causes')}
+            line += '; ' + json.dumps(detail, ensure_ascii=True, sort_keys=True)
+        return prefix + ' ' + text_formatting.safe_output(line) + '\n'
     if level in ('concise', 'normal') and (category == 'debug' or kind == 'command.output'):
         return ''
     if level == 'concise' and category == 'native':

@@ -880,14 +880,15 @@ class UI:
         self.field("Result", result, role=role)
         self.field("Next", next_action, role="strong")
 
-    def say(self, text, level="INFO", role=None):
+    def say(self, text, level="INFO", role=None, log=True):
         clean = text_formatting.safe_text(text)
         label = {"INFO": "", "PASS": "OK", "WARN": "NOTE", "FAIL": "STOP", "STEP": "STEP"}.get(level, level)
         prefix = self._stamp() + " " + ((label + "  ") if label else "")
         visible = not self.quiet_depth or self.debug
         if visible:
             self._begin_output()
-        self.record(prefix + clean + "\n")
+        if log:
+            self.record(prefix + clean + "\n")
         if not visible:
             return
         clean = self._terminal_text(clean)

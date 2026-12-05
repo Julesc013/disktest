@@ -234,9 +234,8 @@ class SimRunner(command_runner.Runner):
         self.dispatch_entered(argv, provenance.command_id)
         self.history.append(list(argv))
         if announce:
-            self.ui.say("CMD [SYNTHETIC] " + shlex.join(argv), "STEP")
-        else:
-            self.ui.record(self.ui._stamp() + " CMD [SYNTHETIC] " + shlex.join(argv) + "\n", "debug")
+            if self.ui.output != "verbose":
+                self.ui.say("CMD [SYNTHETIC] " + shlex.join(argv), "STEP", log=False)
         name = Path(argv[0]).name
         result = models.CommandResult(argv, 0, elapsed=0.001)
         opts = {part.split("=", 1)[0].lstrip("-"): part.split("=", 1)[1] for part in argv[1:] if "=" in part}
@@ -369,11 +368,10 @@ class SimRunner(command_runner.Runner):
             if not display and self.ui.show_native:
                 self.ui.native_report(command_output.dd_completion_text(result.stderr), log=False)
         if announce:
-            self.ui.say("EXIT [SYNTHETIC] status=%s elapsed=%.3fs%s" %
-                        (result.returncode, result.elapsed, " interrupted" if result.interrupted else ""),
-                        "INFO" if result.returncode == 0 else "WARN")
-        else:
-            self.ui.record(self.ui._stamp() + " EXIT [SYNTHETIC] status=%s elapsed=%.3fs\n" % (result.returncode, result.elapsed), "debug")
+            if self.ui.output != "verbose":
+                self.ui.say("EXIT [SYNTHETIC] status=%s elapsed=%.3fs%s" %
+                            (result.returncode, result.elapsed, " interrupted" if result.interrupted else ""),
+                            "INFO" if result.returncode == 0 else "WARN", log=False)
         return self.command_finished(result, provenance)
 
 

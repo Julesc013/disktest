@@ -14,8 +14,9 @@ import unittest
 from unittest import mock
 
 from disktest_core import (
-    cli_schema, command_runner, engine, events, evidence_ledger, models, requests,
-    result_model, runtime_errors, saved_settings, settings, terminal_ui, version,
+    cli_schema, command_builders, command_runner, engine, events, evidence_ledger,
+    models, requests, result_model, runtime_errors, saved_settings, settings,
+    simulation, terminal_ui, version,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -155,6 +156,57 @@ class CanonicalInputTests(unittest.TestCase):
 
 
 class CompleteEventTests(unittest.TestCase):
+    def test_command_invocation_is_one_verbose_and_debug_record(self):
+        stream = io.StringIO()
+        ui = terminal_ui.UI("never", stream, output="verbose")
+        rows = []
+        ui.events.add_sink(rows.append)
+        runner = command_runner.Runner(ui)
+        argv = ["smartctl", "--device", "sat", "/dev/disk with spaces"]
+        runner.command_started(argv)
+
+        self.assertEqual(stream.getvalue().count("$ smartctl"), 1)
+        self.assertEqual(stream.getvalue().count("/dev/disk with spaces"), 1)
+        self.assertEqual(len(rows), 1)
+        start = rows[0]
+        self.assertEqual(start.as_dict()["kind"], "command.start")
+        self.assertEqual(start.as_dict()["category"], "display")
+        self.assertEqual(events.render_event(start, "concise"), "")
+        self.assertEqual(events.render_event(start, "normal").count("$ smartctl"), 1)
+        self.assertEqual(events.render_event(start, "verbose").count("$ smartctl"), 1)
+        machine = json.loads(events.render_event(start, "debug"))
+        self.assertEqual(machine["payload"]["argv"], argv)
+        self.assertNotIn("display_text", machine["payload"])
+
+    def test_unlogged_prompt_stays_visible_without_emitting_duplicate_event(self):
+        stream = io.StringIO()
+        ui = terminal_ui.UI("never", stream, output="normal")
+        rows = []
+        ui.events.add_sink(rows.append)
+        ui.say("$ fixture --read-only", log=False)
+        self.assertIn("$ fixture --read-only", stream.getvalue())
+        self.assertEqual(rows, [])
+
+    def test_simulated_verbose_command_lifecycle_is_rendered_once(self):
+        stream = io.StringIO()
+        ui = terminal_ui.UI("never", stream, output="verbose")
+        rows = []
+        ui.events.add_sink(rows.append)
+        runner = simulation.SimRunner("sata-ssd", ui)
+        result = runner.run(command_builders.smart_command(runner.device))
+
+        self.assertEqual(result.returncode, 0)
+        visible = stream.getvalue()
+        self.assertEqual(visible.count("CMD [SYNTHETIC] smartctl"), 1)
+        self.assertEqual(visible.count("EXIT [SYNTHETIC]: status=0"), 1)
+        self.assertFalse(any(item.as_dict()["kind"] == "message" and
+                             str(item.as_dict()["payload"].get("text", "")).startswith((
+                                 "CMD [SYNTHETIC]", "EXIT [SYNTHETIC]")) for item in rows))
+        terminal = next(item for item in rows if item.as_dict()["kind"] == "command.terminal")
+        self.assertTrue(terminal.as_dict()["payload"]["simulated"])
+        self.assertIn("EXIT [SYNTHETIC]", events.render_event(terminal, "verbose"))
+        self.assertEqual(json.loads(events.render_event(terminal, "debug"))["payload"]["status"], 0)
+
     def test_complete_render_has_one_native_body_and_normal_excerpt_is_separate(self):
         stream = io.StringIO()
         ui = terminal_ui.UI("never", stream, output="verbose")

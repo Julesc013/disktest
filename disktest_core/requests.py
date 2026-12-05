@@ -80,6 +80,8 @@ def normalize_request(arguments):
     if explicit:
         if verb == "doctor":
             if "--json" in args:
+                if helpers:
+                    raise RequestError("Choose one doctor output form")
                 args.remove("--json")
                 args.append("--doctor-json")
             elif not helpers:

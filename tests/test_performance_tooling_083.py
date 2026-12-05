@@ -77,16 +77,37 @@ class ProfileBoundaryTests(unittest.TestCase):
     def test_baseline_still_requires_published_version_085(self):
         for version in ("0.8.3", "0.8.4-dev.1", "0.8.4"):
             with self.subTest(version=version), mock.patch.object(profile.subprocess, "check_output",
-                    side_effect=[("a" * 40 + "\n").encode(), ('VERSION = %r\n' % version).encode()]):
+                    return_value=("a" * 40 + "\n").encode()), mock.patch.object(profile, "read_baseline_files",
+                        return_value={"disktest.py": ('VERSION = %r\n' % version).encode()}):
                 with self.assertRaisesRegex(profile.ProfileError, "baseline must declare an approved published version"):
                     profile.baseline_source(ROOT, "v0.8.5")
 
     def test_same_version_cannot_substitute_another_baseline_commit_or_bytes(self):
         for commit in (profile.BASELINE_COMMIT, "b" * 40):
             with self.subTest(commit=commit), mock.patch.object(profile.subprocess, "check_output",
-                    side_effect=[(commit + "\n").encode(), b'VERSION = "0.8.5"\n']):
+                    return_value=(commit + "\n").encode()), mock.patch.object(profile, "read_baseline_files",
+                        return_value={"disktest.py": b'VERSION = "0.8.5"\n'}):
                 with self.assertRaisesRegex(profile.ProfileError, "reviewed immutable"):
                     profile.baseline_source(ROOT, "v0.8.5")
+
+    def test_packaged_baseline_binds_every_member_not_only_the_launcher(self):
+        # Use a disposable synthetic package to prove the binding independently
+        # of whether a downloaded source ZIP contains a Git checkout.
+        files = {"disktest.py": b"entry point", "disktest_core/version.py": b'VERSION = "0.9.0-rc.3"\n',
+                 "disktest_core/engine.py": b"fixture core"}
+        commit = "a" * 40
+        binding = profile.runtime_binding_from_hashes({k: profile.digest(v) for k, v in files.items()})
+        expected = (commit, profile.digest(files["disktest.py"]), binding["runtime_tree_sha256"])
+        with mock.patch.dict(profile.REFERENCE_BASELINES, {"0.9.0-rc.3": expected}), \
+                mock.patch.object(profile.subprocess, "check_output", return_value=(commit + "\n").encode()), \
+                mock.patch.object(profile, "read_baseline_files", return_value=files):
+            bundle = profile.baseline_source(ROOT, "v0.9.0-rc.3")
+            self.assertEqual(bundle["binding"], binding)
+            self.assertEqual(profile.baseline_receipt(bundle, "v0.9.0-rc.3")["runtime_source_hashes"],
+                             binding["runtime_source_hashes"])
+            files["disktest_core/engine.py"] = b"changed core, same launcher"
+            with self.assertRaisesRegex(profile.ProfileError, "complete runtime tree"):
+                profile.baseline_source(ROOT, "v0.9.0-rc.3")
 
     @unittest.skipUnless(sys.platform == "linux" and hasattr(os, "wait4"), "Linux per-child accounting")
     def test_actual_fresh_python_child_has_individual_cpu_rss_and_output_receipt(self):
@@ -124,6 +145,11 @@ class ProfileBoundaryTests(unittest.TestCase):
 
 
 class ProfileReceiptTests(unittest.TestCase):
+    def fake_baseline(self):
+        files = {"disktest.py": b'VERSION = "0.8.5"\n'}
+        return {"commit": "a" * 40, "version": "0.8.5", "files": files,
+                "binding": profile.runtime_binding_from_hashes({k: profile.digest(v) for k, v in files.items()})}
+
     def fake_measure(self, argv, timeout, cwd):
         scenario = argv[argv.index("--simulate") + 1]
         case = next(item for item in profile.CASES if item["scenario"] == scenario and
@@ -144,7 +170,7 @@ class ProfileReceiptTests(unittest.TestCase):
                 root = Path(temporary)
                 source = ('VERSION = %r\n' % version).encode()
                 (root / "disktest.py").write_bytes(source)
-                with mock.patch.object(profile, "baseline_source", return_value=("a" * 40, b'VERSION = "0.8.5"\n')), \
+                with mock.patch.object(profile, "baseline_source", return_value=self.fake_baseline()), \
                         mock.patch.object(profile, "measure", side_effect=self.fake_measure):
                     report = profile.profile(root, repeats=1)
                     self.assertEqual(report["version"], version)
@@ -162,7 +188,7 @@ class ProfileReceiptTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             (root / "disktest.py").write_text('VERSION = "0.8.3"\n')
-            with mock.patch.object(profile, "baseline_source", return_value=("a" * 40, b'VERSION = "0.8.5"\n')), \
+            with mock.patch.object(profile, "baseline_source", return_value=self.fake_baseline()), \
                     mock.patch.object(profile, "measure", side_effect=self.fake_measure):
                 report = profile.profile(root, repeats=2)
                 self.assertEqual(profile.verify_report(root, report)["measured_processes"], 20)
@@ -170,6 +196,7 @@ class ProfileReceiptTests(unittest.TestCase):
                     lambda item: item.update(source_sha256="0" * 64),
                     lambda item: item.update(harness_sha256="0" * 64),
                     lambda item: item["baseline"].update(commit="b" * 40),
+                    lambda item: item["baseline"].update(runtime_tree_sha256="b" * 64),
                     lambda item: item["measurement"].update(repeats_per_source_and_case=3),
                     lambda item: item["measurement"].update(collector_resources_included=True),
                     lambda item: item["cases"][0]["samples"]["current"][0].pop("collector_rss_kib_before_launch"),

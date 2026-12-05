@@ -23,17 +23,26 @@ import tempfile
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from source_metadata import metadata_sources, runtime_files, runtime_binding, verify_runtime_binding
+from source_metadata import (metadata_sources, runtime_files, runtime_binding,
+                             runtime_binding_from_hashes, verify_runtime_binding)
 
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE_COMMIT = "bb5dda89f516231fb27edff3dd56f7c3e63a52c2"
 BASELINE_SHA256 = "61a7d7aa81a37c7b22acb08caec9528f7530038594e5dc3457b4ea46d7151109"
+# Each approved reference binds its commit, launcher and complete authored tree.
+# Historical monolithic sources have a one-member runtime manifest.
 REFERENCE_BASELINES = {
-    "0.8.5": (BASELINE_COMMIT, BASELINE_SHA256),
+    "0.8.5": (BASELINE_COMMIT, BASELINE_SHA256,
+        "e386551babc2f6918ab0ae2784ebd54d7642c2d0ceaba887fe72c9f944d61bd3"),
     "0.9.0-rc.2": ("78ca6ece36e40464babc7e9bd76958fb7a380866",
-        "13d0681c807627d29d5c6b451ff1ba04b4b43f02c069164e7301db27922b4feb"),
+        "13d0681c807627d29d5c6b451ff1ba04b4b43f02c069164e7301db27922b4feb",
+        "f5467501aa187e39017e0bbc9d66ea4ede67acd92a5e7be2ded1efdac7cd6355"),
+    "0.9.0-rc.3": ("d1015f08dddd9c60c0c54335c12881382d926b56",
+        "1a8ae2b941e90e6ee3c0a15bcc8c76fbebb3943c7328658fea3930b21c7b2d20",
+        "839047b8e02327ea827943f752923ccd56972efaacd4f7aab40c9eaf20402e16"),
 }
+DEFAULT_BASELINE = "v0.9.0-rc.3"
 GATE_RULES = {
     "wall_seconds": {"relative_increase": 0.15, "absolute_increase": 0.025},
     "peak_rss_kib": {"relative_increase": 0.10, "absolute_increase": 8192},
@@ -88,6 +97,31 @@ def literal_version(source):
     return version
 
 
+def read_baseline_files(root, commit):
+    """Read the exact authored runtime from Git without a mutable checkout."""
+    # Import the existing checked batch reader only in the profiler. The
+    # lightweight per-process resource collector never needs the build stack.
+    from build_release import git, read_git_blobs, public_path, PackageError
+    objects = {}
+    try:
+        for entry in git(root, "ls-tree", "-rz", commit, "--", "disktest.py", "disktest_core").split(b"\0"):
+            if not entry:
+                continue
+            metadata, raw_name = entry.split(b"\t", 1)
+            mode, kind, object_id = metadata.decode("ascii").split()
+            name = raw_name.decode("utf-8")
+            if kind != "blob" or mode not in ("100644", "100755"):
+                raise ProfileError("Baseline contains an unsupported runtime member")
+            if public_path(name):
+                objects[name] = object_id
+        blobs = read_git_blobs(root, objects.values())
+    except (PackageError, UnicodeError) as exc:
+        raise ProfileError("Cannot read the exact baseline runtime tree: " + str(exc)) from exc
+    if "disktest.py" not in objects:
+        raise ProfileError("Baseline lacks its entry point")
+    return {name: blobs[object_id] for name, object_id in objects.items()}
+
+
 def baseline_source(root, reference):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]*", reference):
         raise ProfileError("Baseline must be a tag, branch or commit reference, without revision expressions")
@@ -96,17 +130,22 @@ def baseline_source(root, reference):
             cwd=str(root), stderr=subprocess.PIPE, timeout=10).decode("ascii").strip()
         if not re.fullmatch(r"[0-9a-f]{40,64}", commit):
             raise ProfileError("Git did not resolve an immutable baseline commit")
-        source = subprocess.check_output(["git", "show", commit + ":disktest.py"],
-            cwd=str(root), stderr=subprocess.PIPE, timeout=10)
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError) as exc:
-        raise ProfileError("Cannot read baseline from local Git. Fetch the selected published tag first; RC3 uses "
-                           "git fetch origin refs/tags/v0.9.0-rc.2:refs/tags/v0.9.0-rc.2") from exc
-    version = literal_version(source)
+        raise ProfileError("Cannot read baseline from local Git. Fetch the selected published tag first: " + reference) from exc
+    files = read_baseline_files(root, commit)
+    version = literal_version(files.get("disktest_core/version.py", files["disktest.py"]))
     if version not in REFERENCE_BASELINES:
-        raise ProfileError("The comparison baseline must declare an approved published version: 0.8.5 or 0.9.0-rc.2")
-    if (commit, digest(source)) != REFERENCE_BASELINES[version]:
-        raise ProfileError("The comparison baseline must match its reviewed immutable commit and runtime bytes")
-    return commit, source
+        raise ProfileError("The comparison baseline must declare an approved published version: " +
+                           ", ".join(REFERENCE_BASELINES))
+    binding = runtime_binding_from_hashes({name: digest(data) for name, data in files.items()})
+    if (commit, digest(files["disktest.py"]), binding["runtime_tree_sha256"]) != REFERENCE_BASELINES[version]:
+        raise ProfileError("The comparison baseline must match its reviewed immutable commit and complete runtime tree")
+    return {"commit": commit, "version": version, "files": files, "binding": binding}
+
+
+def baseline_receipt(baseline, reference):
+    return {"version": baseline["version"], "requested_ref": reference, "commit": baseline["commit"],
+            "source_sha256": digest(baseline["files"]["disktest.py"]), **baseline["binding"]}
 
 
 def command_for(script, case):
@@ -308,9 +347,9 @@ def verify_report(root, report, require_applied=False):
     def require(condition, message):
         if not condition:
             raise ProfileError(message)
-    require(isinstance(report, dict) and report.get("schema_version") == 2 and
+    require(isinstance(report, dict) and report.get("schema_version") == 3 and
             report.get("report_type") == "synthetic_process_performance" and report.get("status") == "passed",
-            "Expected a passed schema-2 performance receipt")
+            "Expected a passed schema-3 performance receipt")
     current = (root / "disktest.py").read_bytes()
     require(report.get("version") == literal_version(metadata_sources(root / "disktest.py")[0].read_bytes()),
             "Performance receipt version differs from the runtime")
@@ -325,9 +364,9 @@ def verify_report(root, report, require_applied=False):
     require(not require_applied or report["performance_gate_applied"], "Release requires applied performance gates")
     base = report.get("baseline", {})
     require(isinstance(base, dict) and isinstance(base.get("requested_ref"), str), "Baseline reference is missing")
-    commit, source = baseline_source(root, base["requested_ref"])
-    require(base.get("version") == literal_version(source) and base.get("commit") == commit and
-            base.get("source_sha256") == digest(source), "Baseline source/commit does not match Git")
+    baseline = baseline_source(root, base["requested_ref"])
+    require(base == baseline_receipt(baseline, base["requested_ref"]),
+            "Baseline source/commit or complete runtime tree does not match Git")
     measurement = report.get("measurement", {})
     count = measurement.get("repeats_per_source_and_case")
     require(type(count) is int and 1 <= count <= 15 and measurement.get("warmups_per_source_and_case") == 1 and
@@ -381,10 +420,10 @@ def verify_report(root, report, require_applied=False):
     require(gates["status"] == ("passed" if report["performance_gate_applied"] else "not-configured"),
             "Performance budget is failed or unavailable")
     return {"status": "passed", "case_count": len(rows), "measured_processes": len(rows) * count * 2,
-            "source_sha256": report["source_sha256"], "baseline_commit": commit}
+            "source_sha256": report["source_sha256"], "baseline_commit": baseline["commit"]}
 
 
-def profile(root, reference="v0.9.0-rc.2", repeats=10, timeout=30, apply_gates=False):
+def profile(root, reference=DEFAULT_BASELINE, repeats=10, timeout=30, apply_gates=False):
     root = Path(root).resolve()
     if type(repeats) is not int or not 1 <= repeats <= 15:
         raise ProfileError("Repeat count must be an integer from 1 through 15")
@@ -395,7 +434,7 @@ def profile(root, reference="v0.9.0-rc.2", repeats=10, timeout=30, apply_gates=F
     current = (root / "disktest.py").read_bytes()
     version = literal_version(metadata_sources(root / "disktest.py")[0].read_bytes())
     runtime_before = runtime_binding(root)
-    commit, baseline = baseline_source(root, reference)
+    baseline = baseline_source(root, reference)
     harness_path = Path(__file__).resolve()
     harness_hash = digest(harness_path.read_bytes())
     started = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
@@ -403,18 +442,15 @@ def profile(root, reference="v0.9.0-rc.2", repeats=10, timeout=30, apply_gates=F
     rows = []
     with tempfile.TemporaryDirectory(prefix="disktest-profile-") as temporary:
         paths = {}
-        for label, source in (("baseline", baseline), ("current", current)):
+        current_files = {path.relative_to(root).as_posix(): path.read_bytes() for path in runtime_files(root)}
+        for label, files in (("baseline", baseline["files"]), ("current", current_files)):
             directory = Path(temporary) / label
             directory.mkdir()
             paths[label] = directory / "disktest.py"
-            paths[label].write_bytes(source)
-            if label == "current":
-                for path in runtime_files(root):
-                    if path == root / "disktest.py":
-                        continue
-                    destination = directory / path.relative_to(root)
-                    destination.parent.mkdir(parents=True, exist_ok=True)
-                    destination.write_bytes(path.read_bytes())
+            for name, data in files.items():
+                destination = directory / name
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_bytes(data)
         for case in CASES:
             samples = {"baseline": [], "current": []}
             warmups = {}
@@ -445,7 +481,7 @@ def profile(root, reference="v0.9.0-rc.2", repeats=10, timeout=30, apply_gates=F
                 "arguments": command_for(Path("disktest.py"), case)[5:],
                 "expected_exit": case["exit"], "expected_text": list(case["required"]),
                 "warmups": warmups, "samples": samples, "summary": summary, "comparison": comparison})
-        copies_unchanged = (digest(paths["baseline"].read_bytes()) == digest(baseline)
+        copies_unchanged = (runtime_binding(paths["baseline"].parent) == baseline["binding"]
                             and runtime_binding(paths["current"].parent) == runtime_before)
     source_unchanged = (digest((root / "disktest.py").read_bytes()) == digest(current)
                         and runtime_binding(root) == runtime_before)
@@ -454,15 +490,14 @@ def profile(root, reference="v0.9.0-rc.2", repeats=10, timeout=30, apply_gates=F
         sample["status"] == "passed" for row in rows for values in row["samples"].values() for sample in values)
     gates = evaluate_performance_gates(rows, repeats, apply_gates)
     success = success and gates["status"] in ("passed", "not-configured")
-    return {"schema_version": 2, **runtime_before,
+    return {"schema_version": 3, **runtime_before,
         "report_type": "synthetic_process_performance", "version": version,
         "status": "passed" if success else "failed", "started_utc": started,
         "finished_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
         "source_sha256": digest(current), "source_unchanged": source_unchanged,
         "harness_sha256": harness_hash, "harness_unchanged": harness_unchanged,
         "temporary_source_copies_unchanged": copies_unchanged,
-        "baseline": {"version": literal_version(baseline), "requested_ref": reference, "commit": commit,
-                     "source_sha256": digest(baseline)},
+        "baseline": baseline_receipt(baseline, reference),
         "interpreter": {"path": sys.executable, "version": platform.python_version(),
                         "implementation": platform.python_implementation(), "flags": ["-I", "-B", "-S"]},
         "host": {"platform": platform.platform(), "machine": platform.machine(),
@@ -492,7 +527,7 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--output", type=Path)
     mode.add_argument("--verify", type=Path, help="Verify a retained receipt against current source/tool and local Git baseline")
-    parser.add_argument("--baseline-ref", default="v0.9.0-rc.2")
+    parser.add_argument("--baseline-ref", default=DEFAULT_BASELINE)
     parser.add_argument("--repeats", type=int, default=10)
     parser.add_argument("--apply-gates", action="store_true", help="Enforce rc3-p04-v1 with >=10 samples; required by release aggregation")
     parser.add_argument("--timeout", type=float, default=30)

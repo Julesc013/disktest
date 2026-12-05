@@ -131,3 +131,40 @@ explicit unknown future migration, recovery without authority, and actual
 version output. No assertion was removed as a workaround. The focused suite
 and wrapper/version controls then exercised these corrections. Full final
 qualification remains required on the frozen release source.
+
+The corrected integrated suite passed **1,870 methods** in 152.268 seconds
+with unchanged inputs. A subsequent gallery run exposed a capture-harness
+double specification of the display mode. The capture harness now uses the
+actual default for ordinary cases and one explicit mode in the named
+verbosity cases. The expanded seven hosted Linux userspaces at the earlier
+development checkpoint all passed their new regular-file and journal
+contracts. They will be repeated against the exact candidate.
+
+The performance profiler also had a real historical single-file assumption:
+its previous baseline was a monolithic RC2. RC4's baseline loader now reads the
+complete immutable package at RC3's verified Git commit via the established
+checked batch reader, binds all member hashes, and checks both temporary
+runtime copies before/after measurement. A changed package member with an
+unchanged launcher fails the new negative control. Conflicting doctor output
+forms reject at the canonical request boundary. All 44 focused performance,
+capture and RC4 contract methods passed after these repairs.
+
+The [local paired performance receipt](receipts/local-performance.json)
+contains 100 measured fresh synthetic processes and ten excluded warm-ups,
+with the original unchanged gates applied. Its separately verified complete
+RC3 baseline is d1015f08, runtime tree SHA-256
+839047b8e02327ea827943f752923ccd56972efaacd4f7aab40c9eaf20402e16.
+
+| Workflow | RC3 median wall, ms | RC4 median wall, ms |
+| --- | ---: | ---: |
+| HDD default | 382.273 | 320.215 |
+| SSD default | 392.041 | 326.345 |
+| Restricted OEM | 283.263 | 243.494 |
+| Encrypted read | 298.154 | 254.113 |
+| Plan-only startup | 300.483 | 217.279 |
+
+Median peak resident memory fell from 74,624 KiB in each baseline case to
+24,408–24,536 KiB in current cases (fresh temporary authored source, no new
+bytecode). Both wall and memory gates passed. This is a controlled synthetic
+software comparison on this host, not a prediction of bench-speed or long-run
+memory bounds. The final hosted gate retains its own actual samples.

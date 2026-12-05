@@ -94,6 +94,7 @@ class CanonicalInputTests(unittest.TestCase):
         for arguments in (["inspect", "sdz", "--self-test", "long"],
                           ["inspect", "sdz", "--report", "/tmp/fixture.json"],
                           ["doctor", "--json", "--job-checked"],
+                          ["doctor", "--json", "--doctor"],
                           ["catalog", "steps", "--set-step", "zero=on"]):
             with self.subTest(args=arguments), self.assertRaises(requests.RequestError):
                 requests.normalize_request(arguments)

@@ -77,12 +77,16 @@ def runtime_digest(root):
     return hashlib.sha256(json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
 
 
-def runtime_binding(root):
-    files = runtime_hashes(root)
+def runtime_binding_from_hashes(files):
+    """Bind already verified authored member hashes with the shared schema."""
     encoded = json.dumps({"schema": 1, "files": files}, sort_keys=True,
                          separators=(",", ":")).encode("utf-8")
     return {"runtime_source_schema": 1, "runtime_source_hashes": files,
             "runtime_tree_sha256": hashlib.sha256(encoded).hexdigest()}
+
+
+def runtime_binding(root):
+    return runtime_binding_from_hashes(runtime_hashes(root))
 
 
 def verify_runtime_binding(record, root, require):

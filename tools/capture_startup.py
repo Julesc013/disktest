@@ -399,7 +399,7 @@ def capture_one(case, runtime, temporary, destination):
                              device_answer="" if case.get("baseline") else "1")
     capture.WizardAnswers = lambda edit=True: answers
     # Exercise the five-level interactive selector and retain only synthetic journals.
-    extra = ["--output", "normal"] + ([] if case["interactive"] else ["--no-log"]) + case["extra"]
+    extra = ([] if case["interactive"] else ["--no-log"]) + case["extra"]
     if not case.get("baseline"):
         extra += ["--input-mode", case.get("input_mode", "line")]
     recovery_inputs = recovery_fixture(runtime, capture.DEST / "prior-session") if case.get("recovery") else ()

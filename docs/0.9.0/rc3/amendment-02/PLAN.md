@@ -154,7 +154,8 @@ Remove `log.active` as an accidental gate on harmless selection retry.
 
 Use validated user state storage; for verified sudo operators derive private
 state from the account database and verify the operator-owned parent. For direct
-root use private root-owned system storage with explicit access/copy guidance.
+root with no claimed operator use private root-owned system storage with explicit
+access/copy guidance; a malformed/conflicting claimed operator instead stops setup.
 Prove first-run directory setup under verified operator authority, never chown
 existing directories, and refuse an unexpected owner fallback. Verify actual
 operator traversal/readability. Preserve held-directory/no-follow/exclusive-

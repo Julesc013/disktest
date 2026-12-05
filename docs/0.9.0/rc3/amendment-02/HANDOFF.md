@@ -10,9 +10,12 @@ before relying on any remembered chat. The latest owner direction is captured in
 Repository: `Julesc013/disktest`. Work on `dev`, preserving intervening work and
 uncommitted changes. This amendment started at
 `0cefc93d0e34281c8881c023d78790d67ad118c3`. Its initial documentation charter was
-committed remotely as `6a8a1cd643805cb75c0aa1ecd2d7ef0b472e1fa7`. Later integration
-and validation commits follow it; inspect the actual remote ref. A checkpoint
-cannot embed its own eventual commit SHA.
+committed remotely as `6a8a1cd643805cb75c0aa1ecd2d7ef0b472e1fa7`. Specialist audits
+are in `3e401c8bd3ad58f553a5157b52be169345047d2d`; report/plan/navigation integration
+is `b70f99d92dfe321ad0dbf7d2f57319f337b6e7a6`, tree
+`957208cf47e2c50dcbc31bb2e19769ea93012ea5`. The final validation/checkpoint commit
+follows that integration; inspect the actual remote ref. A checkpoint cannot
+embed its own eventual commit SHA.
 
 Runtime remains published **0.9.0-rc.2**, source
 `78ca6ece36e40464babc7e9bd76958fb7a380866`, SHA-256

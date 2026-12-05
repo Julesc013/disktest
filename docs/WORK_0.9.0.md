@@ -17,7 +17,9 @@ the active plan are complete; this turn contains documentation/dev commits,
 not runtime implementation. Starting dev/remote is
 `0cefc93d0e34281c8881c023d78790d67ad118c3`; runtime remains published RC2.
 The charter remote commit is `6a8a1cd643805cb75c0aa1ecd2d7ef0b472e1fa7`;
-integration/validation commits follow it. Inspect the actual remote ref and
+audits are `3e401c8bd3ad58f553a5157b52be169345047d2d`, and report/plan integration
+is `b70f99d92dfe321ad0dbf7d2f57319f337b6e7a6`. The final validation checkpoint
+follows it. Inspect the actual remote ref and
 [documentation receipt](0.9.0/rc3/amendment-02/VALIDATION.json) when resuming.
 The next development action is **A-WP-00/A-WP-01**: integrated contracts and
 small protected-journal/privileged-entry proofs, plus reproduced-defect repairs

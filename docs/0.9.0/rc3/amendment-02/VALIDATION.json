@@ -1,0 +1,287 @@
+{
+  "schema": "disktest.rc3.amendment02.documentation-review",
+  "schema_version": 1,
+  "reviewed_at": "2026-12-05T15:54:20+11:00",
+  "timezone": "Australia/Melbourne (AEDT)",
+  "status": "PASS",
+  "scope": "Documentation/source integrity, not runtime, installation, distro, hardware or release qualification",
+  "baseline_commit": "0cefc93d0e34281c8881c023d78790d67ad118c3",
+  "charter_remote_commit": "6a8a1cd643805cb75c0aa1ecd2d7ef0b472e1fa7",
+  "audit_remote_commit": "3e401c8bd3ad58f553a5157b52be169345047d2d",
+  "integration_remote_commit": "b70f99d92dfe321ad0dbf7d2f57319f337b6e7a6",
+  "integration_tree": "957208cf47e2c50dcbc31bb2e19769ea93012ea5",
+  "checkpoint_binding": "The containing Git commit binds this receipt; document hashes below bind final reviewed bytes. This receipt does not embed its own future commit/hash. Historical receipts remain bound to their historical snapshots.",
+  "runtime": {
+    "version": "0.9.0-rc.2",
+    "source_commit": "78ca6ece36e40464babc7e9bd76958fb7a380866",
+    "sha256": "13d0681c807627d29d5c6b451ff1ba04b4b43f02c069164e7301db27922b4feb",
+    "unchanged": true
+  },
+  "root_checks": {
+    "markdown_files": 28,
+    "local_link_occurrences": 253,
+    "anchor_occurrences": 38,
+    "reference_definitions": 194,
+    "explicit_reference_uses": 107,
+    "known_shortcut_reference_uses": 227,
+    "pinned_source_occurrences": 210,
+    "unique_pinned_source_files": 31,
+    "source_commits": 3,
+    "original_findings_mapped": 22,
+    "work_packages": 14,
+    "acceptance_gates": 16,
+    "whitespace_errors": false,
+    "documentation_only_allowlist": true,
+    "errors": [],
+    "pending_links": []
+  },
+  "independent_review": {
+    "review": "Independent RC3 amendment-02 documentation and source-integrity review",
+    "status": "pass_with_explicit_pending_receipt_limit",
+    "baseline_commit": "0cefc93d0e34281c8881c023d78790d67ad118c3",
+    "head_observed_during_review": "5fde4d90aa6bafbcd707c942abd90243ef15b2c5",
+    "review_window_utc": {
+      "start": "2026-12-05 04:48:45",
+      "last_verified_time": "2026-12-05 04:52:04"
+    },
+    "scope": {
+      "amendment_markdown_documents": 7,
+      "historical_navigation_documents": 11,
+      "markdown_documents_total": 18,
+      "new_specialist_audits": 3,
+      "historical_navigation_files": [
+        "docs/0.9.0/rc3/README.md",
+        "docs/0.9.0/rc3/WORK.md",
+        "docs/0.9.0/rc3/DESIGN.md",
+        "docs/0.9.0/rc3/IMPLEMENTATION-PLAN.md",
+        "docs/0.9.0/rc3/VALIDATION-MATRIX.md",
+        "docs/0.9.0/rc3/REPORT.md",
+        "docs/0.9.0/rc3/followup/README.md",
+        "docs/0.9.0/rc3/followup/REPORT.md",
+        "docs/0.9.0/rc3/followup/DECISIONS.md",
+        "docs/0.9.0/rc3/followup/PLAN.md",
+        "docs/0.9.0/rc3/followup/HANDOFF.md"
+      ]
+    },
+    "counts": {
+      "reference_definitions": 84,
+      "reference_uses": 102,
+      "local_link_occurrences": 208,
+      "local_anchor_occurrences": 36,
+      "external_link_occurrences": 105,
+      "unique_immutable_source_ranges_in_new_audits": 51,
+      "unique_bound_source_files_in_new_audits": 7,
+      "protected_baseline_files_compared_byte_and_mode": 894,
+      "adaptive_related_baseline_files_included": 32,
+      "tracked_paths_changed_from_baseline_at_structural_pass": 21,
+      "untracked_paths_at_structural_pass": 0,
+      "work_packages": 14,
+      "acceptance_gates": 16,
+      "original_findings": 22,
+      "unmapped_original_findings": 0,
+      "allowed_pending_validation_link_occurrences_at_structural_pass": 2
+    },
+    "identity": {
+      "runtime_sha256": "13d0681c807627d29d5c6b451ff1ba04b4b43f02c069164e7301db27922b4feb",
+      "historical_followup_validation_sha256": "b3a90b39c4d86d0a91c345844b3e4cd0cdd40c2a59d390199476cc7d66cbc1e7",
+      "documentation_snapshot_sha256": "e38825b81a3d754782e971e83794002100200cc22529a3ead654980c1369fa54",
+      "documentation_snapshot_method": "SHA256 of Python json.dumps({relative Markdown path: SHA256(file bytes)}, sort_keys=True).encode(), using the 18 reviewed documents at the independent structural pass."
+    },
+    "methods": [
+      "Read-only standard-library Python inspection; no project module imports or runtime execution.",
+      "Removed fenced examples and inline code for Markdown reference/link extraction; validated normalized reference labels, local destinations and GitHub-style heading anchors.",
+      "Required each source URL in the three new audits to pin a 40-character Git commit and line range; resolved git show commit:path and checked line bounds.",
+      "Compared every baseline-tracked file outside the authorized documentation surface to its Git blob hash, executable bit and symlink mode; all 894 matched.",
+      "Checked baseline diff and untracked paths against the authorized documentation surface.",
+      "Checked all 14 work-package IDs, 16 gate IDs and inclusion of all 22 original findings in the active plan.",
+      "Manually reviewed integrated amendment, plan, handoff, audit contracts and historical navigation for scope and next-action consistency.",
+      "Ran git diff --check against the starting baseline; passed."
+    ],
+    "semantic_outcome": {
+      "material_contradictions_found": [],
+      "confirmed_contracts": [
+        "Default-on five-way logging, independent display, debug for unset 0.9 and verbose for unset 1.0; explicit choices retained.",
+        "Ordinary validated XDG/account state, verified-sudo account-private state with first-run directory/access proof, and private direct-root /var/log storage remain distinct.",
+        "Protected journal before bulk inventory, fresh target epochs, backing separation including managed inspection, and truthful earlier-write history.",
+        "Blank target defaults, layout versus active-use/unknown distinctions, and no repeated-confirmation override.",
+        "Linux-only 0.9/1.0, non-Linux deferred to 2.0, retained Python 3.8 absent justified need.",
+        "Source/pyz/installed parity and pre-import privileged-entry trust are proof gates, not claimed completed support.",
+        "Current next action A-WP-00/A-WP-01, preserving reproduced correctness/performance work and historical evidence."
+      ]
+    },
+    "errors": [],
+    "pending_and_limits": {
+      "only_pending_target_at_structural_pass": "docs/0.9.0/rc3/amendment-02/VALIDATION.json",
+      "pending_references_from": [
+        "docs/0.9.0/rc3/amendment-02/README.md",
+        "docs/0.9.0/rc3/amendment-02/HANDOFF.md"
+      ],
+      "target_later_observed_to_exist": true,
+      "validation_receipt_content_reviewed_or_certified_complete": false,
+      "final_checkpoint_receipt_additions": "Covered by root final integration validation, not by the independent structural snapshot above.",
+      "external_web_link_availability_rechecked": false,
+      "source_reference_limit": "Validated immutable source availability and line bounds; this is not a fresh proof of every cited source claim.",
+      "runtime_tests_or_platform_qualification_performed": false,
+      "physical_disk_operations_performed": false,
+      "remote_ref_or_release_verification_repeated": false,
+      "repository_edits_or_commits_by_this_review": false
+    },
+    "post_snapshot_semantic_clarification": {
+      "checked_at_utc": "2026-12-05 04:53:51",
+      "outcome": "resolved",
+      "issue": "No valid invoking operator could ambiguously include a malformed/conflicting claimed operator.",
+      "verified_clarification": "Direct-root default applies when no operator is claimed. Malformed/conflicting claimed operator identity stops setup with guidance; it never silently selects the root-only route.",
+      "files_reviewed": {
+        "docs/0.9.0/rc3/amendment-02/AMENDMENT.md": "c3f80cb59fa2291b4157e286887db96daf22b572ee98bd8568bfb50af0f8c222",
+        "docs/0.9.0/rc3/amendment-02/PLAN.md": "7ecb5e5994775b30611ae628e82579618765408956c0f496306ef8a3fe342a4b",
+        "docs/0.9.0/rc3/amendment-02/audits/LOGGING.md": "5bb56711eeaa55477f37817cb0237436f33b3bdc5939998ca24c76a3476c9b85"
+      },
+      "scope_limit": "Bounded semantic re-read only. The structural counts and snapshot fingerprint above remain those of the earlier independent pass; root owns final integration/receipt validation."
+    }
+  },
+  "review_corrections": [
+    "One protected invocation journal and fresh target epochs replace competing lifecycle alternatives.",
+    "Early setup write footprint and bounded pre-sink coverage are explicit.",
+    "Operator log access, verified owner fallback and first-run directory bootstrap are proof-gated.",
+    "Privileged source/pyz/wheel trust must be established before interpreter application imports.",
+    "Shared work-package gate subsets avoid circular dependencies; full integration closes later.",
+    "Original provisional performance budgets require calibration/adoption and explicit gate receipt semantics.",
+    "Historical navigation supersedes conflicting scope while preserving source identities and measurement receipts."
+  ],
+  "unchanged_scope": [
+    "runtime",
+    "tests",
+    "tools",
+    "installer and managed launcher",
+    "workflows",
+    "captures and tutorial samples",
+    "original findings and measurement receipts",
+    "historical validation JSON",
+    "Adaptive LSBLK product bytes"
+  ],
+  "not_performed": [
+    "RC3 runtime or installer implementation",
+    "new runtime test suite",
+    "new performance benchmark",
+    "new Linux image/native package qualification",
+    "native non-Linux implementation or execution",
+    "physical disk/controller testing",
+    "unassisted operator qualification",
+    "new-runtime image/tutorial regeneration",
+    "new release publication"
+  ],
+  "validated_documents": [
+    {
+      "path": "docs/0.9.0/rc3/DESIGN.md",
+      "sha256": "46b7f2daafd9c81b184fed023b966fdd794991447ef35e08e66cf2bf2925f218"
+    },
+    {
+      "path": "docs/0.9.0/rc3/IMPLEMENTATION-PLAN.md",
+      "sha256": "803c1308f94725c9d6d98663855b0991ad8b60072cd8bb640cecdc9b9675fff3"
+    },
+    {
+      "path": "docs/0.9.0/rc3/README.md",
+      "sha256": "d64a35534bfba8763ed1dd40e692467d53c559a22cab727293e873b832b7b1f0"
+    },
+    {
+      "path": "docs/0.9.0/rc3/REPORT.md",
+      "sha256": "7f929523bc30e24002cc94bc362a0813f83e0b5dd23d00a2db04ba4b6258052b"
+    },
+    {
+      "path": "docs/0.9.0/rc3/VALIDATION-MATRIX.md",
+      "sha256": "459d19750a45da5f7bd376aa9bb1c88db89c762ee2cc927a9d8b5bac81d3dab6"
+    },
+    {
+      "path": "docs/0.9.0/rc3/WORK.md",
+      "sha256": "87e12f721b578d7f55d0a6565c545d9fb64bc8766374aa7956aa1f081fdf56f2"
+    },
+    {
+      "path": "docs/0.9.0/rc3/amendment-02/AMENDMENT.md",
+      "sha256": "c3f80cb59fa2291b4157e286887db96daf22b572ee98bd8568bfb50af0f8c222"
+    },
+    {
+      "path": "docs/0.9.0/rc3/amendment-02/HANDOFF.md",
+      "sha256": "d566b89a776a78300e9270b4c52184cbd0afb24a078188a71883cb684f4a9949"
+    },
+    {
+      "path": "docs/0.9.0/rc3/amendment-02/PLAN.md",
+      "sha256": "7ecb5e5994775b30611ae628e82579618765408956c0f496306ef8a3fe342a4b"
+    },
+    {
+      "path": "docs/0.9.0/rc3/amendment-02/README.md",
+      "sha256": "f82a7c0cdf83b1ccdad9c8addcd882b5dc21e70ec0beead6f4a22f5f1f6598ab"
+    },
+    {
+      "path": "docs/0.9.0/rc3/amendment-02/audits/LINUX-PACKAGING.md",
+      "sha256": "f48025d00cd761c1a8089e1260e9d285fb4d88214df26307592ba03e36a62958"
+    },
+    {
+      "path": "docs/0.9.0/rc3/amendment-02/audits/LOGGING.md",
+      "sha256": "5bb56711eeaa55477f37817cb0237436f33b3bdc5939998ca24c76a3476c9b85"
+    },
+    {
+      "path": "docs/0.9.0/rc3/amendment-02/audits/TARGET-SELECTION.md",
+      "sha256": "ca1708c9acafdb5c5253a377fcb3607b96300a1862598ade0009cbed8c031b1a"
+    },
+    {
+      "path": "docs/0.9.0/rc3/audits/ARCHITECTURE-AND-DATA.md",
+      "sha256": "3daa2f96109e4cecd81c82deb1db1a1449a08fb3669cc327865fb3eae539ec69"
+    },
+    {
+      "path": "docs/0.9.0/rc3/audits/CONTROL-AND-DEBUG.md",
+      "sha256": "e58f25f0de0844f7a877451838e11153aaf48bfe6818f20606cb1bac7b188943"
+    },
+    {
+      "path": "docs/0.9.0/rc3/audits/PERFORMANCE-AND-VALIDATION.md",
+      "sha256": "45916571feca8632ab40b1343665f81fc484f47b27fae591ee6a2970d06ef22f"
+    },
+    {
+      "path": "docs/0.9.0/rc3/followup/DECISIONS.md",
+      "sha256": "7632e404148fdef7336718397dee6769f81af2c54b05f491483faed1ef86d5bf"
+    },
+    {
+      "path": "docs/0.9.0/rc3/followup/HANDOFF.md",
+      "sha256": "f2972b171e66fe8259df9f61fd41a3594c01a10ff06478c70340f024e93fbfe6"
+    },
+    {
+      "path": "docs/0.9.0/rc3/followup/PLAN.md",
+      "sha256": "0731d30cc91c8cfdc571f9086be931705b938080dcadc3e90b00e020c3cd3f9e"
+    },
+    {
+      "path": "docs/0.9.0/rc3/followup/README.md",
+      "sha256": "1b17349e83588477916fc442f10cc13615c4c19673b6a864d10ed8f8bdf946d2"
+    },
+    {
+      "path": "docs/0.9.0/rc3/followup/REPORT.md",
+      "sha256": "59f89538743d1297337746632617d0f9e8c4dad104ee39d69435ac5e46089cee"
+    },
+    {
+      "path": "docs/0.9.0/rc3/followup/audits/OUTPUT-AND-CLI.md",
+      "sha256": "982783dd07b9bb041d226a6b3b5ff932654c13e6710f61d01b6a92c305bf92ee"
+    },
+    {
+      "path": "docs/0.9.0/rc3/followup/audits/UNIX-PLATFORM-FEASIBILITY.md",
+      "sha256": "f29ae7ab26a11fdbcaf3521613a9732d71964eb0842af2ad951b02223614133c"
+    },
+    {
+      "path": "docs/0.9.0/rc3/followup/audits/WINDOWS-FEASIBILITY.md",
+      "sha256": "2dba897b4b38ccc8269583a1645c6887a0a19f32218bd7de2be88da539b7b2fe"
+    },
+    {
+      "path": "docs/0.9.0/rc3/measurements/PERFORMANCE-README.md",
+      "sha256": "b4fdbd9bb022eeec5c0dc6e6fc8fb13a1db61663a2e77068fa8ca84c869822c7"
+    },
+    {
+      "path": "AGENTS.md",
+      "sha256": "6a2e6239116dbd42ee4a917be91bf0cafa1d17024acee077a4cdc1e299c3bfa6"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "sha256": "85e37f0826157b3f0b73a18356defdd957859b2493db5775443e868043975477"
+    },
+    {
+      "path": "docs/WORK_0.9.0.md",
+      "sha256": "4c2f50e55e7d7226e4a98a1c67689d41d1411b18681003796a078bce1c2353df"
+    }
+  ]
+}

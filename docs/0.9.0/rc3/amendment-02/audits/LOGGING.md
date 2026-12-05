@@ -166,10 +166,13 @@ destination; never retain EUID ownership silently. This is tighter admission,
 not new permission to change another account's existing files or directories.
 [C10]
 
-For direct root or a session with no valid invoking operator, use the separate
+For direct root with no claimed invoking operator, use the separate
 root-owned `/var/log/disktest` default, with private root-only directories/logs.
 State that privileged access or an explicit guarded copy is required to read/share
-them; do not promise automatic operator readability. Unknown/mismatched expected
+them; do not promise automatic operator readability. Absent operator identity is
+different from malformed/conflicting claimed identity: the latter stops setup
+with guidance, rather than silently selecting the direct-root route.
+Unknown/mismatched expected
 ownership or an unusable destination requires precise setup/alternate-path
 guidance, not guessing a home or account. Every route still requires positive
 backing proof; a conventional user/system path does not broaden the filesystem

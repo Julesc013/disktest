@@ -174,8 +174,11 @@ silently leaving a root-owned file in an operator destination.
 First-run directory creation is a separate proof gate: create missing application
 directories under verified operator authority, never chown existing directories,
 or stop with exact setup/alternate-path guidance until that route is qualified.
-For direct root without a valid invoking operator, recommend private root-owned
-`/var/log/disktest` logs and explicit root-only access/copy guidance. Do not imply
+For direct root with no claimed invoking operator, recommend private root-owned
+`/var/log/disktest` logs and explicit root-only access/copy guidance. Distinguish
+absent operator identity from malformed or conflicting claimed identity: the
+latter stops setup with guidance rather than silently becoming direct-root mode.
+Do not imply
 ordinary operator readability for that route. Verify traversal and actual file
 access from the intended account; a correctly owned file under an inaccessible
 parent is insufficient. A validated explicit path remains available. Every

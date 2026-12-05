@@ -55,7 +55,7 @@ rollback or recovery after loss of power.
 
 ## Reuse settings from a previous run
 
-File logging is optional. When enabled, DiskTest writes a separate private
+Operational runs default to a debug journal in 0.9. With an active journal, DiskTest writes a separate private
 `disktest-<run-id>.recovery.json` file beside the selected log. It records the
 observed stable identity, geometry, protection/security state, current policy
 digest, selected settings, last recorded stage and bounded progress context.
@@ -69,8 +69,8 @@ from this record is imported into the new execution ledger.
 
 For the ordinary interactive workflow:
 
-1. Select the drive and check its physical identity as usual.
-2. Enable logging in the directory holding the previous recovery record.
+1. Choose an activity log in the directory holding the previous recovery record.
+2. Select the drive and check its physical identity.
 3. Review **Previous run found**, including the matching drive, saved age and
    recorded stage.
 4. Answer **Reuse these settings for a fresh run**. No or Enter keeps the current
@@ -152,8 +152,7 @@ option. See [settings and policy](SETTINGS_AND_POLICY.md) and
 
 ## Supported saved-settings versions
 
-Schema 1 records are accepted only from this exact runtime version, the reviewed
-0.8.5 release, or the exact `0.9.0-rc.1` candidate when running `0.9.0-rc.2`.
+RC 3 accepts validated schema 1 recovery records from 0.8.5, 0.9.0-rc.1, 0.9.0-rc.2 and 0.9.0-rc.3. Each producer version has an explicit settings interpretation.
 Other old, future and custom versions are rejected with an instruction to retain
 the earlier evidence and select settings afresh. Matching a version-shaped string
 is not evidence of a compatible settings contract.
@@ -170,5 +169,4 @@ existing selection, including Auto/Ask/Stop and the exact retries value from 0â€
 The new input mode starts at Auto. The review explains that every optional route
 now uses the shared `min(16, 8 Ã— retries)` allowance; no used allowance, old consent,
 completion or successful result is imported. Unknown, added and missing old fields
-are rejected. Preferences remain their separate schema 1 format with partial
-allowlisted defaults; they do not carry a prior run or execution authority.
+are rejected. Preferences use a separate schema 2 format with allowlisted selections. A schema 1 preference file requires an explicit new logging choice when its old enable/detail combination is ambiguous. Neither format carries execution authority.

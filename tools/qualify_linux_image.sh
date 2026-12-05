@@ -34,7 +34,14 @@ else
   docker build --platform linux/amd64 --tag "disktest-proof:$lane" "$scratch"
   prepared="disktest-proof:$lane"
 fi
+# Release builders deliberately produce private files. Populate a read-only
+# public-asset mount without granting the container host DAC override.
+mkdir "$scratch/downloads"
+for item in "$assets"/*; do
+  install -m 0444 "$item" "$scratch/downloads/"
+done
+chmod 0555 "$scratch/downloads"
 docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
-  --volume "$assets:/assets:ro" --volume "$PWD/tools/qualify_linux.py:/qualify.py:ro" \
+  --volume "$scratch/downloads:/assets:ro" --volume "$PWD/tools/qualify_linux.py:/qualify.py:ro" \
   --entrypoint /usr/bin/python3 "$prepared" -I -S -B /qualify.py \
   --assets /assets --lane "$lane" --image-identity "$identity" > "$receipt"

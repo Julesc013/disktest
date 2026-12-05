@@ -2524,7 +2524,7 @@ def recovery_settings(config):
     """Allowlisted selections only; paths, policy and attestations stay fresh."""
     values = {name: getattr(config, name) for name in SETTING_BY_NAME}
     values["max_temperature"] = temperature_setting(config)
-    values["audit_output"] = {"full": "debug", "compact": "readable"}.get(
+    values["audit_output"] = {"full": "debug", "compact": "concise", "readable": "concise", "native": "verbose"}.get(
         config.audit_output, config.audit_output)
     values.update({name: getattr(config, name) for name in RECOVERY_BOOLEAN_SETTINGS})
     return {"values": values, "step_overrides": copy.deepcopy(config.step_overrides),
@@ -8094,6 +8094,7 @@ class Probe:
                 raise CheckError("Generic endpoint does not match its sysfs device number")
             syspath = classpath / "device"
             dev.sys_path = os.path.realpath(str(syspath))
+            verify_selected_log_backing(self.ui, dev)
             dev.vendor = read_text(syspath / "vendor")
             dev.model = read_text(syspath / "model")
             dev.firmware = read_text(syspath / "rev")
@@ -8105,6 +8106,8 @@ class Probe:
             return dev
         if not stat.S_ISBLK(st.st_mode):
             raise CheckError("Target is not a block device or mapped SCSI generic endpoint")
+        number = "%s:%s" % (os.major(st.st_rdev), os.minor(st.st_rdev))
+        verify_selected_log_backing(self.ui, Device(path, Path(path).name, number))
         columns = "NAME,KNAME,MAJ:MIN,TYPE,SIZE,MODEL,SERIAL,VENDOR,REV,TRAN,ROTA,RO,LOG-SEC,PHY-SEC,MOUNTPOINTS,WWN,PKNAME,FSTYPE"
         result = self.runner.run(["lsblk", "--bytes", "--json", "--paths", "--output", columns],
                                  timeout=30, display=verbose, announce=True)
@@ -11333,6 +11336,8 @@ def setting_value(name, value):
     if isinstance(value, bool):
         raise CheckError("A Boolean is not a numeric/choice setting")
     if spec.kind == "choice":
+        if name in ("audit_output", "log_level") and isinstance(value, str):
+            value = {"readable": "concise", "native": "verbose"}.get(value, value)
         if value not in spec.choices:
             raise CheckError("Choose " + ", ".join(spec.choices))
         return value
@@ -12281,6 +12286,13 @@ def health_comparison_rows(before, after, full=False):
         if full or key in important or left.get(key) != right.get(key):
             rows.append(("ATA " + key + " raw", left.get(key, "unavailable"), right.get(key, "unavailable")))
     return rows
+
+
+def verify_selected_log_backing(ui, device, simulated=False):
+    """Selection can be rejected while a healthy invocation journal stays open."""
+    log = getattr(ui, "log", None)
+    if log is not None and log.active:
+        log.validate_location(lambda fd, info: log_directory_guard(fd, info, device, simulated=simulated))
 
 
 def checkpoint_log(ui, device=None, runner=None):
@@ -16073,11 +16085,18 @@ def _run_main(argv=None, ui=None):
     if config.audit_output == 'debug' and config.interactive:
         if not config.control_terminal or not sys.stdin.isatty():
             raise CheckError('Interactive debug JSONL requires --control-terminal and terminal stdin; otherwise use a complete noninteractive request')
+        if ui.machine_stream.isatty():
+            raise CheckError("Redirect debug stdout to a file or pipe before using the interactive control terminal")
         fd = os.open('/dev/tty', os.O_WRONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
-        if not os.isatty(fd) or os.fstat(fd).st_rdev != os.fstat(sys.stdin.fileno()).st_rdev:
+        try:
+            # tcgetpgrp on input requires that it is our controlling terminal.
+            # /dev/tty is an alias and has a different st_rdev than its PTY slave.
+            if os.tcgetpgrp(sys.stdin.fileno()) != os.getpgrp() or os.tcgetpgrp(fd) != os.getpgrp():
+                raise CheckError('The explicit control channel requires foreground controlling-terminal input')
+            ui.control_stream = os.fdopen(fd, 'w', encoding='utf-8', buffering=1)
+        except BaseException:
             os.close(fd)
-            raise CheckError('The explicit control channel is not the input controlling terminal')
-        ui.control_stream = os.fdopen(fd, 'w', encoding='utf-8', buffering=1)
+            raise
         ui.stream = ui.control_stream
     if preferences.migration_notice:
         ui.text(preferences.migration_notice, role='warning')
@@ -16111,7 +16130,7 @@ def _run_main(argv=None, ui=None):
     ui.text(datetime.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S %Z"), role="secondary")
     ui.record("Runtime: Python %s | platform %s | effective uid %s\n" % (sys.version.replace("\n", " "), sys.platform, os.geteuid()), "debug")
     if config.preferences_file:
-        ui.record("Preferences schema=1; SHA256=" + config.preferences_digest + "; path=" + config.preferences_file + "\n", "debug")
+        ui.record("Preferences SHA256=" + config.preferences_digest + "; path=" + config.preferences_file + "\n", "debug")
     ui.record("Display: %s. Progress: %s. File logging is selected separately.\n" % (config.audit_output, config.progress), "debug")
     if not config.simulate and os.geteuid() != 0:
         ui.result("Not started — administrator access required",
@@ -16138,6 +16157,7 @@ def _run_main(argv=None, ui=None):
                 device = probe.discover(config.device, verbose=True)
                 _raise_if_session_stopped(runner)
                 check_target_selection(device, selected)
+                verify_selected_log_backing(ui, device, simulated=runner.simulated)
                 config.device = device.path
                 print_device_card(device, ui)
                 if (device.telemetry_limitations or device.recovered_diagnostics) and hasattr(runner, "show_diagnostics"):
@@ -16329,12 +16349,13 @@ def _run_main(argv=None, ui=None):
                 raise
             except (CheckError, argparse.ArgumentTypeError) as exc:
                 _raise_if_session_stopped(runner)
-                if config.interactive and not ui.output_failed and not ui.log.failed and not execution_started and runner.active is None:
+                if config.interactive and not ui.output_failed and not ui.log.failed and not execution_started and runner.active is None and not runner.blocked_reason:
                     ui.event('target.selection_rejected', {'reference': config.device, 'reason': str(exc)})
                     ui.say(human_error(str(exc)), "FAIL")
                     action = ui.question("Select the device again", "no", ("yes", "no"), quit_on_no=True)
                     if action == "yes":
                         probe.release()
+                        ui.events.bind_target('', {'state': 'selection rejected'})
                         config.job_check, config.audited, config.allow_destructive = "unknown", False, False
                         config.exceptions = []
                         config.brand = original_brand

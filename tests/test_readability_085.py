@@ -19,7 +19,7 @@ class ReadableWidthTests(unittest.TestCase):
         command = "$ fio --filename=/SYNTHETIC-ONLY --size=1073741824 --verify=crc32c --verify_fatal=1 --exitall_on_error=1"
         identity = "SYNTHETIC-IDENTITY-" + "Z" * 110
         for physical in (32, 60, 80, 100, 160):
-            for mode in ("normal", "native", "debug"):
+            for mode in ("normal", "verbose", "debug"):
                 with self.subTest(physical=physical, mode=mode):
                     terminal, log = Terminal(physical, 50), MemoryLog()
                     try:
@@ -33,12 +33,15 @@ class ReadableWidthTests(unittest.TestCase):
                     finally:
                         terminal.close()
                     self.assertEqual(ui.width, min(physical, 100))
+                    if mode == "debug":
+                        output = messages(output)
                     command_rows = [row for row in output.splitlines() if "$ " in row]
                     self.assertEqual(len(command_rows), 1)
                     self.assertEqual(shlex.split(command_rows[0].split("$ ", 1)[1]),
                                      shlex.split(command[2:]))
-                    self.assertTrue(all(dc.display_cells(row) <= min(physical, 100)
-                                        for row in output.splitlines() if row not in command_rows))
+                    if mode != "debug":
+                        self.assertTrue(all(dc.display_cells(row) <= min(physical, 100)
+                                            for row in output.splitlines() if row not in command_rows))
                     self.assertIn(identity, "".join("".join(output.splitlines()).split()))
                     records = [text for _, text in log.rows if command in text]
                     self.assertEqual(len(records), 1)

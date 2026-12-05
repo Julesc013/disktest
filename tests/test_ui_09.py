@@ -338,7 +338,7 @@ class ExactCommands(unittest.TestCase):
         self.assertEqual(code, 2)
         question.assert_not_called()
         command = next(line[2:] for line in out.getvalue().splitlines() if line.startswith('$ '))
-        self.assertEqual(shlex.split(command), ['sudo', 'python3', str(dc.Path(dc.__file__).resolve())] + args)
+        self.assertEqual(shlex.split(command), ['sudo', '/usr/local/bin/disktest'] + args)
 
 
 class EffectiveSettings(unittest.TestCase):
@@ -358,17 +358,17 @@ class EffectiveSettings(unittest.TestCase):
         self.assertIn('No setting changed', out.getvalue())
         self.assertTrue(next(step for step in dc.operation_states(device, config) if step.key == 'read').required)
 
-    def test_disabled_log_detail_does_not_edit_or_enable_recording(self):
+    def test_unbound_recording_choice_cannot_open_a_file(self):
         config = dc.Config(log_level='debug')
         log = dc.EvidenceLog()
         log.discard()
         ui = dc.UI('never', io.StringIO(), log=log)
-        with mock.patch.object(log, 'open') as open_log, mock.patch('builtins.input', side_effect=['3', '3', '0', '0']) as questions:
+        with mock.patch.object(log, 'open') as open_log, mock.patch('builtins.input', side_effect=['3', '2', '0', '0']) as questions:
             dc.settings_menu(config, dc.simulated_device('sata-ssd'), ui)
         open_log.assert_not_called()
         self.assertEqual(config.log_level, 'debug')
         self.assertFalse(any(call.args[0].startswith('Log detail') for call in questions.call_args_list))
-        self.assertIn('inactive (recording off)', ui.stream.getvalue())
+        self.assertIn('no file was created', ' '.join(ui.stream.getvalue().split()))
 
     def test_rows_are_consecutive_snapshot_choices_without_an_hdd_discard_alias(self):
         device, config = dc.simulated_device('sata-hdd'), dc.Config()
@@ -398,7 +398,7 @@ class EffectiveSettings(unittest.TestCase):
         config = dc.Config(job_check='yes', allow_destructive=True, approved_plan_digest='kept')
         ui = dc.UI('never', io.StringIO())
         with mock.patch.object(dc.Probe, 'discover') as discover, \
-                mock.patch('builtins.input', side_effect=['3', '6', 'line', '5', 'never', '0', '0']):
+                mock.patch('builtins.input', side_effect=['3', '5', 'line', '4', 'never', '0', '0']):
             dc.settings_menu(config, dc.simulated_device('sata-ssd'), ui)
         discover.assert_not_called()
         self.assertEqual((config.input_mode, ui.input_mode), ('line', 'line'))

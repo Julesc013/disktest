@@ -3989,7 +3989,12 @@ class UI:
             if data['kind'] != 'message':
                 self._write_stream(self.stream, render_event(event, 'verbose'))
             elif data['category'] == 'debug':
-                self._write_stream(self.stream, render_event(event, 'verbose'))
+                value = render_event(event, 'verbose')
+                for line in value.splitlines(keepends=True):
+                    body = line.rstrip('\n')
+                    if not body.startswith('$ '):
+                        body = '\n'.join(wrap_cells(body, self.width))
+                    self._write_stream(self.stream, body + ('\n' if line.endswith('\n') else ''))
 
     def _write_stream(self, stream, text):
         """Bound pipe/terminal backpressure without a writer thread or spool."""

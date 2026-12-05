@@ -99,3 +99,113 @@ class LinearWrappingRC3Tests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class EventProjectionRC3Tests(unittest.TestCase):
+    def test_event_payload_is_immutable_and_projection_scope_is_explicit(self):
+        import base64
+        from disktest_core.events import EventStream, render_event
+        retained = []
+        stream = EventStream(retained.append, session_id='synthetic')
+        original = {'answer': ['yes']}
+        event = stream.emit('decision', original)
+        original['answer'].append('changed')
+        copied = event.as_dict()
+        copied['payload']['answer'].append('also changed')
+        self.assertEqual(event.as_dict()['payload'], {'answer': ['yes']})
+        stream.start_command('C1', ['tool', 'literal;argument'])
+        raw = b'line\r\n\x00\xff\\xff'
+        stream.native_bytes('C1', 'stdout', raw)
+        output = retained[-1]
+        self.assertEqual(base64.b64decode(output.as_dict()['payload']['data']), raw)
+        self.assertEqual(render_event(output, 'concise'), '')
+        self.assertEqual(render_event(output, 'normal'), '')
+        self.assertIn(repr(raw), render_event(output, 'verbose'))
+        self.assertEqual(json.loads(render_event(output, 'debug')), output.as_dict())
+        stream.close_stream('C1', 'stdout')
+        self.assertEqual(retained[-1].as_dict()['payload']['bytes'], len(raw))
+
+    def test_debug_ui_and_file_are_jsonl_and_summary_has_no_hidden_raw(self):
+        import io
+        import tempfile
+        from pathlib import Path
+        for level in ('concise', 'normal', 'verbose', 'debug'):
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / 'selected.log'
+                log = dc.EvidenceLog(level=level, isolated=False)
+                output = io.StringIO()
+                ui = dc.UI('never', output, output='debug', log=log)
+                ui.text('startup')
+                log.open(path, lambda fd, status: {'fstype': 'synthetic', 'volatile': False})
+                ui.events.start_command('C1', ['tool'])
+                ui.events.native_bytes('C1', 'stdout', b'private-native-body')
+                ui.events.finish_command('C1', {'status': 0})
+                ui.text('Result remains separate from file projection')
+                log.close()
+                machine = [json.loads(line) for line in output.getvalue().splitlines()]
+                self.assertTrue(any(event['kind'] == 'command.output' for event in machine))
+                self.assertEqual(len(list(Path(directory).iterdir())), 1)
+                retained = path.read_text()
+                if level in ('concise', 'normal'):
+                    self.assertNotIn('private-native-body', retained)
+                    self.assertIn('filtered-summary', retained)
+                elif level == 'verbose':
+                    self.assertIn('private-native-body', retained)
+                else:
+                    records = [json.loads(line) for line in retained.splitlines()]
+                    self.assertEqual(records[-1]['kind'], 'journal.close')
+                    self.assertEqual([x['sequence'] for x in records], sorted(x['sequence'] for x in records))
+
+    def test_real_native_bytes_survive_decode_failure_and_exceptional_drain(self):
+        import base64
+        import hashlib
+        import io
+        import sys
+        from runner_fixtures import fixture_runner
+        output = io.StringIO()
+        ui = dc.UI('never', output, output='debug', progress='plain')
+        runner = fixture_runner(dc, ui, heartbeat=0)
+        argv = [sys.executable, '-c', "import os; os.write(1,b'A\\x00\\xff' * 30000); os.write(2,b'error\\r\\n')"]
+        original = dc.CommandOutputCapture.feed
+        called = [False]
+        def fail_once(capture, stream, data):
+            if not called[0]:
+                called[0] = True
+                raise ValueError('synthetic decoder failure')
+            return original(capture, stream, data)
+        with mock.patch.object(dc.CommandOutputCapture, 'feed', fail_once), self.assertRaises(dc.CheckError):
+            runner.run(argv)
+        self.assertIsNone(runner.active)
+        records = [json.loads(line) for line in output.getvalue().splitlines()]
+        chunks = [x['payload'] for x in records if x['kind'] == 'command.output' and x['payload']['stream'] == 'stdout']
+        observed = b''.join(base64.b64decode(x['data']) for x in chunks)
+        self.assertTrue(observed)
+        self.assertTrue((b'A\x00\xff' * 30000).startswith(observed))
+        position = 0
+        for chunk in chunks:
+            self.assertEqual(chunk['offset'], position)
+            position += chunk['bytes']
+        closes = [x['payload'] for x in records if x['kind'] == 'command.stream_close' and x['payload']['stream'] == 'stdout']
+        self.assertEqual(len(closes), 1)
+        self.assertEqual(closes[0]['bytes'], len(observed))
+        self.assertEqual(closes[0]['sha256'], hashlib.sha256(observed).hexdigest())
+
+    def test_pipe_backpressure_has_a_bounded_failure_and_restores_flags(self):
+        import fcntl
+        import io
+        import os
+        import time
+        read_fd, write_fd = os.pipe()
+        try:
+            previous = fcntl.fcntl(write_fd, fcntl.F_GETFL)
+            ui = dc.UI('never', io.StringIO())
+            ui.sink_timeout = 0.05
+            with os.fdopen(os.dup(write_fd), 'w', buffering=1) as stream:
+                started = time.monotonic()
+                with self.assertRaises(OSError):
+                    ui._write_stream(stream, 'x' * (1024 * 1024))
+                self.assertLess(time.monotonic() - started, 1.0)
+            self.assertEqual(fcntl.fcntl(write_fd, fcntl.F_GETFL), previous)
+        finally:
+            os.close(write_fd)
+            os.close(read_fd)

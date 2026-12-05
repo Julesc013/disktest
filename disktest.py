@@ -41,6 +41,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from disktest_core.usage import UsageEvidence, UsageAssessment, LayoutSummary, assess_usage, summarize_layout
 from disktest_core.requests import CommandRequest, RequestError, normalize_request
+from disktest_core.events import EventStream, DISPLAY_LEVELS, LOG_LEVELS, render_event
 
 VERSION = "0.9.0-rc.2"
 MIB = 1024 ** 2
@@ -752,6 +753,8 @@ class EvidenceLedger:
         self._findings.append(copy.deepcopy(item))
         self._finding_views.append(item)
         self.outcome.findings.append(item)
+        if self.runner is not None:
+            self.runner.ui.event('finding.created', item, 'debug')
         return item
 
     def resolve(self, finding, resolution, evidence=None, state="resolved"):
@@ -782,6 +785,8 @@ class EvidenceLedger:
         record.update(state=state, resolution=str(resolution))
         finding.clear()
         finding.update(copy.deepcopy(record))
+        if self.runner is not None:
+            self.runner.ui.event('finding.transition', {'finding_id': record['id'], 'transition': event}, 'debug')
         return copy.deepcopy(event)
 
     def validate_closure(self, finding, state, evidence):
@@ -1449,6 +1454,7 @@ class RecoveryController:
                   "shared_used": self.used, "shared_limit": self.shared_limit}
         record.update(copy.deepcopy(details))
         self.events.append(record)
+        self.ui.event('recovery.transition', record, 'debug')
         return record
 
     def route(self, kind, original=None, target_epoch="", reason="", cap=None):
@@ -1651,7 +1657,6 @@ def safe_output(text):
 # Optional evidence logging. This fragment uses the program's existing stdlib
 # imports, CheckError, and safe_output; no third-party package is required.
 
-LOG_LEVELS = ("readable", "normal", "native", "debug")
 LOG_CATEGORIES = ("display", "native", "debug", "progress")
 LOCAL_IO_PAUSE_REQUESTED = False
 
@@ -1717,6 +1722,9 @@ class EvidenceLog:
         self._owner = None
         self.directory_observation = {}
         self._level = "debug"
+        self.events = EventStream(self.accept_event)
+        self.last_written_sequence = 0
+        self.last_synchronized_sequence = 0
         self.level = level
 
     @staticmethod
@@ -1994,19 +2002,18 @@ class EvidenceLog:
     @level.setter
     def level(self, value):
         if value not in LOG_LEVELS:
-            raise CheckError("Unknown log detail; choose readable, normal, native or debug")
-        previous = self._level
+            raise CheckError("Unknown log level; choose none, concise, normal, verbose or debug")
+        if self.active and self._level != value:
+            raise CheckError("Changing a live log projection requires finalizing its segment at a settled boundary")
         self._level = value
-        if self.active and previous != value:
-            self.write("\n[%s] LOG DETAIL: %s -> %s\n" % (self._stamp(), previous, value))
 
     @staticmethod
     def _stamp():
         return datetime.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S %Z")
 
     def _accept(self, category):
-        return category in ("display", "progress") or self.level == "debug" or (
-            category == "native" and self.level in ("normal", "native"))
+        return self.level != 'none' and (category in ("display", "progress") or
+            self.level in ("verbose", "debug") or category == 'native' and self.level == 'normal')
 
     def _fail(self, reason, cause=None):
         self.failed = True
@@ -2057,32 +2064,38 @@ class EvidenceLog:
             self._fail(str(exc), exc)
 
     def write(self, text, category="display"):
-        """Preserve chunk/newline structure; controls are visible escapes."""
+        """Publish application text once, before any projection is selected."""
         if category not in LOG_CATEGORIES:
             raise CheckError("Unknown evidence-log category: " + str(category))
-        if self.discarded:
+        clean = safe_output(text)
+        result = None
+        for offset in range(0, len(clean), 65536):
+            result = self.events.emit('message', {'text': clean[offset:offset + 65536]}, category)
+        return result
+
+    def accept_event(self, event):
+        if self.discarded or self.level == 'none':
             return
         if self.failed:
             raise CheckError(self.failure_reason + "; logging remains blocked")
         if self.closed:
             raise CheckError("Evidence log was already closed; later evidence cannot be recorded")
-        if self.active and not self._accept(category):
-            return
-        data = safe_output(text).encode("utf-8")
-        if not data:
-            return
         if self.active:
-            self._write_bytes(data)
+            data = render_event(event, self.level).encode('utf-8')
+            if data:
+                self._write_bytes(data)
+                self.last_written_sequence = event.as_dict()['sequence']
             return
+        data_size = len(event.json_line.encode('utf-8'))
         if self.prelude_truncated:
             return
-        if self.buffered_bytes + len(data) > self.max_buffer_bytes or len(self._prelude) >= self.max_buffer_records:
+        if self.buffered_bytes + data_size > self.max_buffer_bytes or len(self._prelude) >= self.max_buffer_records:
             self.prelude_truncated = True
             self._prelude.clear()
             self.buffered_bytes = 0
             return
-        self._prelude.append((category, data))
-        self.buffered_bytes += len(data)
+        self._prelude.append(event)
+        self.buffered_bytes += data_size
 
     def open(self, path, directory_guard, owner=None):
         """Create and initialize the requested log outside the control process.
@@ -2096,10 +2109,13 @@ class EvidenceLog:
         def create():
             self.isolated = False
             try:
+                self.events._sinks = [self.accept_event]
                 self._open_direct(path, directory_guard, owner)
                 return {'path': self.path, 'filename': self.filename,
                         'file_identity': self._file_identity, 'owner': self._owner,
-                        'bytes_written': self.bytes_written,
+                        'bytes_written': self.bytes_written, 'event_sequence': self.events.sequence,
+                        'last_written_sequence': self.last_written_sequence,
+                        'last_synchronized_sequence': self.last_synchronized_sequence,
                         'directory_observation': self.directory_observation}, (self.fd, self.directory_fd)
             except BaseException as exc:
                 exc.local_io_details = {'failed': self.failed, 'failure_reason': self.failure_reason}
@@ -2119,6 +2135,9 @@ class EvidenceLog:
         self.path, self.filename = result['path'], result['filename']
         self._file_identity, self._owner = tuple(result['file_identity']), tuple(result['owner'])
         self.bytes_written = result['bytes_written']
+        self.events.sequence = max(self.events.sequence, result['event_sequence'])
+        self.last_written_sequence = result['last_written_sequence']
+        self.last_synchronized_sequence = result['last_synchronized_sequence']
         self.directory_observation = result['directory_observation']
         self._prelude = []
         self.buffered_bytes = 0
@@ -2222,16 +2241,22 @@ class EvidenceLog:
         return self.path
 
     def _write_open_content(self, prelude):
-        """Content hook; secure creation, ownership and synchronization stay shared."""
-        self.write("DISKTEST EVIDENCE LOG\nCreated: %s\nDetail: %s\n" % (self._stamp(), self.level))
-        self.write("Plain UTF-8; terminal controls are escaped. Native transfer progress uses separate lines instead of carriage-return rewrites. Buffered setup records follow in their original order.\n\n")
-        for category, data in prelude:
-            if self._accept(category):
-                self._write_bytes(data)
-        self.write("\n[%s] LOG OPENED: %s\n" % (self._stamp(), self.path))
+        """Replay the bounded prelude before the opening event, preserving order."""
+        for event in prelude:
+            self.accept_event(event)
+        self.events.emit('journal.open', {'path': self.path, 'level': self.level,
+            'coverage': 'complete-application-events' if self.level in ('verbose', 'debug') else 'filtered-summary',
+            'representation': 'jsonl' if self.level == 'debug' else 'human-readable',
+            'native_bytes': 'base64 chunks in JSONL; reversible bytes literals in verbose',
+            'persistence': 'volatile' if self.directory_observation.get('volatile') else 'local-filesystem',
+            'prelude': 'bounded application observations; interpreter/pre-sink failures are outside coverage',
+            'prior_target_writes': 'Journal setup writes precede target admission and are not undone by reselection'})
 
     def _write_close_content(self):
-        self.write("\n[%s] LOG CLOSED. Qualification outcome and limitations are reported above.\n" % self._stamp())
+        self.events.emit('journal.close', {'path': self.path, 'level': self.level,
+            'last_written_sequence': self.last_written_sequence,
+            'last_synchronized_sequence': self.last_synchronized_sequence,
+            'status': 'close requested; synchronization follows this event'})
 
     def validate_location(self, directory_guard):
         """Revalidate for the current target, especially after Back/reselection."""
@@ -2259,6 +2284,7 @@ class EvidenceLog:
             else:
                 self._verify_file_direct()
                 os.fsync(self.fd)
+            self.last_synchronized_sequence = self.last_written_sequence
         except (OSError, ValueError) as exc:
             self._fail(str(exc), exc)
 
@@ -3757,7 +3783,12 @@ class UI:
         self.stream = stream if stream is not None else sys.stdout
         self.output_failed = False
         self.log_failed = False
-        self.log = log
+        self._log = log
+        self.events = log.events if log is not None else EventStream()
+        self.events.add_sink(self._display_event)
+        self.machine_stream = self.stream
+        self.control_stream = None
+        self.sink_timeout = 2.0
         self.output = output
         self.quiet_depth = 0
         self.color_mode = color
@@ -3782,16 +3813,82 @@ class UI:
         self._refresh_terminal()
 
     @property
+    def log(self):
+        return self._log
+
+    @log.setter
+    def log(self, value):
+        previous = getattr(self, '_log', None)
+        if hasattr(self, 'events'):
+            if previous is not None:
+                self.events.remove_sink(previous.accept_event)
+            if value is not None:
+                value.events = self.events
+                self.events.add_sink(value.accept_event)
+        self._log = value
+
+    def event(self, kind, payload=None, category='display', command_id=''):
+        try:
+            return self.events.emit(kind, payload, category, command_id)
+        except (CheckError, OSError, ValueError) as exc:
+            self.log_failed = bool(self.log is not None and self.log.failed)
+            self.output_failed = True
+            self._fallback('AUDIT DELIVERY FAILED: no new work is permitted; settle current custody.\n')
+            raise CheckError('Application event delivery failed: ' + str(exc)) from exc
+
+    def _display_event(self, event):
+        if self.output == 'debug':
+            self._write_stream(self.machine_stream, event.json_line)
+        elif self.output == 'verbose':
+            data = event.as_dict()
+            if data['kind'] != 'message':
+                self._write_stream(self.stream, render_event(event, 'verbose'))
+            elif data['category'] == 'debug':
+                self._write_stream(self.stream, render_event(event, 'verbose'))
+
+    def _write_stream(self, stream, text):
+        """Bound pipe/terminal backpressure without a writer thread or spool."""
+        try:
+            fd = stream.fileno()
+        except (AttributeError, OSError, ValueError, io.UnsupportedOperation):
+            stream.write(text)
+            stream.flush()
+            return
+        encoding = getattr(stream, 'encoding', None) or 'utf-8'
+        data = text.encode(encoding, 'backslashreplace')
+        previous = fcntl.fcntl(fd, fcntl.F_GETFL)
+        selector = selectors.SelectSelector()
+        deadline = time.monotonic() + self.sink_timeout
+        try:
+            fcntl.fcntl(fd, fcntl.F_SETFL, previous | os.O_NONBLOCK)
+            selector.register(fd, selectors.EVENT_WRITE)
+            offset = 0
+            while offset < len(data):
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise OSError(errno.ETIMEDOUT, 'terminal/pipe sink did not accept its bounded record')
+                try:
+                    count = os.write(fd, data[offset:])
+                    if count <= 0:
+                        raise OSError(errno.EIO, 'terminal/pipe sink made no progress')
+                    offset += count
+                except (BlockingIOError, InterruptedError):
+                    selector.select(min(0.05, remaining))
+        finally:
+            selector.close()
+            fcntl.fcntl(fd, fcntl.F_SETFL, previous)
+
+    @property
     def debug(self):
         return self.output in ("debug", "full")
 
     @property
     def show_native(self):
-        return self.output in ("normal", "native", "debug", "full")
+        return self.output in ("normal", "verbose", "native", "debug", "full")
 
     @property
     def detailed(self):
-        return self.output in ("native", "debug", "full")
+        return self.output in ("verbose", "native", "debug", "full")
 
     def _refresh_terminal(self):
         try:
@@ -3844,13 +3941,14 @@ class UI:
             pass
 
     def _emit(self, text):
+        if self.output == 'debug' and self.control_stream is None:
+            return
         if self.output_failed:
             self._fallback(text)
             return
         try:
             text = self._terminal_text(text)
-            self.stream.write(text)
-            self.stream.flush()
+            self._write_stream(self.control_stream if self.output == 'debug' else self.stream, text)
             if text:
                 self._line_open = not text.endswith("\n")
         except (OSError, ValueError) as exc:
@@ -3860,33 +3958,19 @@ class UI:
             raise CheckError("Terminal audit output failed: " + str(exc)) from exc
 
     def record(self, text, category="display", _native=False):
-        """Log before filtering/wrapping; terminal controls never reach the file."""
-        if self.log is None or self.log_failed:
-            return
+        """One semantic message before terminal wrapping or log projection."""
         if self.quiet_depth and category in ("display", "native"):
             category = "debug"
-        try:
-            # A command may finish without a newline (fuser does this), or a
-            # progress event may interrupt a native fragment. Keep our records
-            # on their own lines without modifying the captured command bytes.
-            if self._native_log_open and not _native:
-                self.log.write("\n", category=self._native_log_category)
-                self._native_log_open = False
-            self.log.write(safe_output(text), category=category)
-            if _native and text:
-                self._native_log_open = not str(text).endswith("\n")
-                self._native_log_category = category
-        except (CheckError, OSError, ValueError) as exc:
-            self.log_failed = True
-            self.output_failed = True
-            self._progress_active = False
-            self._fallback("AUDIT LOG FAILED: stopping the active command; no later command is permitted.\n")
-            raise CheckError("Evidence log failed: " + str(exc)) from exc
+        clean = safe_output(text)
+        result = None
+        for offset in range(0, len(clean), 65536):
+            result = self.event('message', {'text': clean[offset:offset + 65536]}, category)
+        return result
 
     def log_native(self, text, machine=False, stream="stdout"):
-        # Exact command/stream boundaries are supplied by Runner. Do not inject
-        # prefixes into split UTF-8/native chunks, which would alter their lines.
-        self.record(text, "debug" if machine or self.quiet_depth else "native", _native=True)
+        # Runner captures original bytes before decode on every drain path.
+        # Decoded native rendering must not duplicate the captured body.
+        return None
 
     def finish_progress(self, log=True):
         if log and self._progress_last and self._progress_last != self._progress_log_last:
@@ -4134,11 +4218,11 @@ class UI:
         if shortened:
             log = self.log
             retained = bool(log is not None and getattr(log, "active", False)
-                            and getattr(log, "level", "") in ("normal", "native", "debug")
+                            and getattr(log, "level", "") in ("verbose", "debug")
                             and not self.log_failed and not getattr(log, "failed", False))
             self.text("Native detail omitted from this display; " +
                       ("the complete response is retained in the log." if retained else
-                       "no complete file log is active. Use --output native to show full reports."),
+                       "no complete file log is active. Use --output verbose to show full reports."),
                       role="secondary")
 
     def progress(self, value, force=False, final=False, category="progress", log_text=None):
@@ -5224,6 +5308,7 @@ class Runner:
         self._active_observer_can_pause = False
         self.audit_output = 'normal'
         self.pending_diagnostics = []
+        self.diagnostics_evicted = 0
         self.last_visible_argv = None
         self.interactive = False
         self.pause_mode = 'boundary'
@@ -5267,6 +5352,7 @@ class Runner:
                       "readonly": device.readonly, "mounts": tuple(device.mounts), "holders": tuple(device.holders)}
         epoch = hashlib.sha256((self.invocation_id + json.dumps(payload, sort_keys=True)).encode("utf-8")).hexdigest()[:24]
         self.target_context = TargetContext(epoch=epoch, **fields)
+        self.ui.events.bind_target(epoch, dataclasses.asdict(self.target_context))
         return self.target_context
 
     def observation_record(self, result):
@@ -5305,6 +5391,7 @@ class Runner:
         self._terminal_observations[record["command_id"]] = copy.deepcopy(record)
         self._terminal_sources[record["command_id"]] = result
         self.observations.append(copy.deepcopy(record))
+        self.ui.event('observation.terminal', record, 'debug', record['command_id'])
         for entry in self.pending_diagnostics:
             if entry.get("source_result") is result:
                 entry["observation"] = copy.deepcopy(record)
@@ -5400,6 +5487,7 @@ class Runner:
         event = {"observation_id": before["id"], "state": "recovered-optional",
                  "equivalent_observation_id": after["id"], "reason": str(reason), "time": EvidenceLedger.timestamp()}
         self.observation_events.append(event)
+        self.ui.event('observation.recovery', event, 'debug', before['command_id'])
         for entry in self.pending_diagnostics:
             if entry.get("source_result") is original:
                 entry["recovery"] = copy.deepcopy(event)
@@ -5424,10 +5512,13 @@ class Runner:
             if identity and cached is not None and cached[0] == identity:
                 version, version_state = cached[1], "reported"
         self.command_sequence += 1
-        return CommandProvenance(tuple(argv), executable, identity, version, version_state,
+        provenance = CommandProvenance(tuple(argv), executable, identity, version, version_state,
             datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="microseconds"),
             simulated=self.simulated, command_id="C%s-%06d" % (self.invocation_id, self.command_sequence),
             target_context=self.target_context, started_monotonic=time.monotonic())
+        self.ui.events.start_command(provenance.command_id, argv, executable=executable,
+                                     supplied_input=None, simulated=self.simulated)
+        return provenance
 
     def command_finished(self, result, provenance):
         """Attach immutable provenance and retain version observations by file."""
@@ -5457,6 +5548,17 @@ class Runner:
         if self.simulated and result.actor_state == "unobserved":
             result.actor_state = "terminated"
         self.record_observation(result)
+        if self.simulated:
+            for stream in ('stdout', 'stderr'):
+                if self.ui.events.has_open_stream(provenance.command_id, stream):
+                    self.ui.events.native_bytes(provenance.command_id, stream,
+                                                getattr(result, stream).encode('utf-8', 'surrogatepass'))
+                    self.ui.events.close_stream(provenance.command_id, stream, complete=True)
+        self.ui.events.finish_command(provenance.command_id, {
+            'status': result.returncode, 'interrupted': result.interrupted,
+            'timed_out': result.timed_out, 'stop_kind': result.stop_kind,
+            'actor_state': result.actor_state, 'elapsed_seconds': result.elapsed,
+            'capture_truncated': result.truncated, 'cleanup_causes': result.cleanup_causes})
         self.ui.record("Command provenance: " + json.dumps(dataclasses.asdict(result.provenance),
                        sort_keys=True) + "\n", "debug")
         return result
@@ -5532,7 +5634,7 @@ class Runner:
             return False
         if Path(str(argv[0])).name == 'dd' and 'status=progress' in argv:
             return False
-        if mode == 'native':
+        if mode in ('verbose', 'native'):
             return requested
         return False
 
@@ -5580,10 +5682,23 @@ class Runner:
             entry = {"source_result": result}
             self.pending_diagnostics.append(entry)
         entry.update(observation=observation, reason=str(reason), lines=selected, shortened=shortened)
-        self.pending_diagnostics = self.pending_diagnostics[-16:]
+        self.ui.event('diagnostic.retained', {'observation': observation, 'reason': str(reason),
+                      'excerpt': selected, 'excerpt_shortened': shortened}, 'debug')
+        evicted = max(0, len(self.pending_diagnostics) - 16)
+        if evicted:
+            self.diagnostics_evicted += evicted
+            self.ui.event('diagnostic.excerpt_evicted', {'count': evicted,
+                          'total': self.diagnostics_evicted, 'retained': 16,
+                          'meaning': 'Only the bounded display queue; full selected events remain governed by the sink contract'}, 'display')
+            self.pending_diagnostics = self.pending_diagnostics[-16:]
 
     def show_diagnostics(self):
         pending, self.pending_diagnostics = self.pending_diagnostics, []
+        if self.diagnostics_evicted:
+            self.ui.text('%s earlier diagnostic excerpts were evicted from the bounded display queue. '
+                         'This display is incomplete; only a healthy complete log retains all observed events.' % self.diagnostics_evicted,
+                         role='warning')
+            self.diagnostics_evicted = 0
         for entry in pending:
             observation = entry["observation"]
             argv, status = observation["argv"], observation["status"]
@@ -5930,6 +6045,10 @@ class Runner:
         def secondary(exc, phase):
             item = {'phase': phase, 'exception_type': type(exc).__name__,
                     'message': safe_text(str(exc))[:4096]}
+            try:
+                self.ui.event('command.cleanup_failure', item, 'debug', provenance.command_id)
+            except Exception:
+                pass  # The failed delivery is itself a held session condition.
             if item not in cleanup_causes:
                 if len(cleanup_causes) < 32:
                     cleanup_causes.append(item)
@@ -6120,6 +6239,10 @@ class Runner:
                         data = b''
                     if data:
                         had_data = True
+                        try:
+                            self.ui.events.native_bytes(provenance.command_id, stream, data)
+                        except Exception as exc:
+                            secondary(exc, 'raw-event-' + stream)
                         if stream not in disabled_capture:
                             try:
                                 capture.feed(stream, data)
@@ -6128,6 +6251,10 @@ class Runner:
                                 disabled_capture.add(stream)
                                 capture.truncated = True
                     else:
+                        try:
+                            self.ui.events.close_stream(provenance.command_id, stream, complete=True)
+                        except Exception as exc:
+                            secondary(exc, 'raw-close-' + stream)
                         if stream not in capture.closed and stream not in disabled_capture:
                             try:
                                 capture.close(stream)
@@ -6270,12 +6397,14 @@ class Runner:
                         continue
                     data = os.read(key.fileobj.fileno(), 65536)
                     if not data:
+                        self.ui.events.close_stream(provenance.command_id, key.data, complete=True)
                         tail = capture.close(key.data)
                         output_chunk(tail, key.data)
                         sel.unregister(key.fileobj)
                         key.fileobj.close()
                         continue
                     last_output = now
+                    self.ui.events.native_bytes(provenance.command_id, key.data, data)
                     decoded = capture.feed(key.data, data)
                     output_chunk(decoded, key.data)
                     if fio_stream and key.data == 'stdout':
@@ -11029,10 +11158,10 @@ SETTING_SPECS = (
                 "auto uses bounded safe diagnostics and known equivalent alternatives; ask asks first; stop adds no investigation. Original evidence is retained. Ambiguous writes are never retried automatically.", True),
     SettingSpec("retries", "Additional read-only diagnostic attempts", "retries", help_text=
                 "0 through 5 additional attempts for eligible transient diagnostics. This never authorizes a write retry.", persistent=True, menu_label="Diagnostic retries"),
-    SettingSpec("audit_output", "Display detail", "choice", LOG_LEVELS,
-                "readable: summaries; normal: bounded native excerpts and test results, up to 100 columns; native: full human reports; debug: raw JSON and repeated probes. Log detail is independent.", True),
+    SettingSpec("audit_output", "Display detail", "choice", DISPLAY_LEVELS,
+                "concise: summaries; normal: bounded native excerpts and results; verbose: complete human activity; debug: strict JSONL events. File log level is independent.", True),
     SettingSpec("log_level", "Log detail", "choice", LOG_LEVELS,
-                "readable keeps decisions and progress; normal/native also retain human native output; debug retains machine responses and repeated probes. This changes detail only; it does not enable logging.", True),
+                "none disables activity files; concise/normal are declared summaries; verbose is complete human activity; debug is the same complete event scope as JSONL. Changes require a settled log segment.", True),
     SettingSpec("progress", "Progress display", "choice", ("auto", "plain"),
                 "auto updates one row where supported and adapts to window changes; plain appends periodic lines for a permanent buffer.", True),
     SettingSpec("color", "Terminal colour", "choice", ("auto", "always", "never"),

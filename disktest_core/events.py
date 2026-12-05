@@ -1,0 +1,138 @@
+"""Immutable application events and explicit projections, without execution authority.
+
+Events are observations, never approvals or completed coverage. The sequencer
+retains no history. Required sinks consume bounded records synchronously; the
+existing supervised writer owns file delivery and its deadline/custody contract.
+"""
+import base64
+import datetime
+import hashlib
+import json
+import os
+from dataclasses import dataclass
+
+SCHEMA_REVISION = 1
+DISPLAY_LEVELS = ('concise', 'normal', 'verbose', 'debug')
+LOG_LEVELS = ('none',) + DISPLAY_LEVELS
+MAX_CHUNK_BYTES = 64 * 1024
+
+
+@dataclass(frozen=True)
+class Event:
+    """An immutable serialized record; decoded views cannot mutate its payload."""
+    encoded: str
+
+    def as_dict(self):
+        return json.loads(self.encoded)
+
+    @property
+    def json_line(self):
+        return self.encoded + '\n'
+
+
+class EventStream:
+    def __init__(self, sink=None, session_id=None):
+        self.session_id = session_id or os.urandom(16).hex()
+        self.sequence = 0
+        self.target_epoch = ''
+        self._sinks = [] if sink is None else [sink]
+        self._streams = {}
+
+    def add_sink(self, sink):
+        if sink not in self._sinks:
+            self._sinks.append(sink)
+
+    def remove_sink(self, sink):
+        if sink in self._sinks:
+            self._sinks.remove(sink)
+
+    def emit(self, kind, payload=None, category='display', command_id=''):
+        self.sequence += 1
+        data = {'schema': SCHEMA_REVISION, 'session': self.session_id,
+                'sequence': self.sequence, 'target_epoch': self.target_epoch,
+                'time_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                'kind': str(kind), 'category': str(category),
+                'command_id': str(command_id), 'payload': payload or {}}
+        event = Event(json.dumps(data, ensure_ascii=True, sort_keys=True,
+                                 separators=(',', ':'), allow_nan=False))
+        failure = None
+        for sink in tuple(self._sinks):
+            try:
+                sink(event)
+            except Exception as exc:
+                if failure is None:
+                    failure = exc
+        if failure is not None:
+            raise failure
+        return event
+
+    def bind_target(self, epoch, facts=None):
+        self.target_epoch = str(epoch)
+        return self.emit('target.context', facts or {})
+
+    def start_command(self, command_id, argv, executable='', supplied_input=None, simulated=False):
+        if not command_id or any((command_id, name) in self._streams for name in ('stdout', 'stderr')):
+            raise ValueError('Command event identity must be new and nonempty')
+        for name in ('stdout', 'stderr'):
+            self._streams[(command_id, name)] = [0, hashlib.sha256()]
+        payload = {'argv': list(argv), 'executable': str(executable), 'simulated': bool(simulated),
+                   'input_encoding': 'base64', 'input': None if supplied_input is None else
+                   base64.b64encode(supplied_input).decode('ascii')}
+        return self.emit('command.start', payload, 'debug', command_id)
+
+    def native_bytes(self, command_id, stream, data):
+        if not isinstance(data, bytes):
+            raise TypeError('Native output events require bytes before decoding')
+        key = (command_id, stream)
+        if key not in self._streams:
+            raise ValueError('Native output has no open command stream')
+        state = self._streams[key]
+        for at in range(0, len(data), MAX_CHUNK_BYTES):
+            chunk = data[at:at + MAX_CHUNK_BYTES]
+            offset = state[0]
+            state[0] += len(chunk)
+            state[1].update(chunk)
+            self.emit('command.output', {'stream': stream, 'offset': offset,
+                       'bytes': len(chunk), 'encoding': 'base64',
+                       'data': base64.b64encode(chunk).decode('ascii')}, 'native', command_id)
+
+    def has_open_stream(self, command_id, stream):
+        return (command_id, stream) in self._streams
+
+    def close_stream(self, command_id, stream, complete=True):
+        key = (command_id, stream)
+        state = self._streams.pop(key, None)
+        if state is None:
+            return None
+        return self.emit('command.stream_close', {'stream': stream, 'bytes': state[0],
+                         'sha256': state[1].hexdigest(), 'observed_eof': bool(complete)},
+                         'debug', command_id)
+
+    def finish_command(self, command_id, result):
+        for stream in ('stdout', 'stderr'):
+            self.close_stream(command_id, stream, complete=False)
+        return self.emit('command.terminal', result, 'display', command_id)
+
+
+def render_event(event, level):
+    """Project one event. Summary selection cannot manufacture full coverage."""
+    if level == 'none':
+        return ''
+    if level == 'debug':
+        return event.json_line
+    data = event.as_dict()
+    category, kind, payload = data['category'], data['kind'], data['payload']
+    if level in ('concise', 'normal') and (category == 'debug' or kind == 'command.output'):
+        return ''
+    if level == 'concise' and category == 'native':
+        return ''
+    if kind == 'message':
+        return payload.get('text', '')
+    prefix = '[%s #%s] %s' % (data['session'][:8], data['sequence'], kind)
+    if kind == 'command.output':
+        raw = base64.b64decode(payload['data'].encode('ascii'), validate=True)
+        # bytes repr is reversible, so literal backslashes and invalid UTF-8
+        # remain distinguishable without allowing terminal controls to execute.
+        return '%s %s offset=%s bytes=%s %r\n' % (
+            prefix, payload['stream'], payload['offset'], payload['bytes'], raw)
+    return prefix + ' ' + json.dumps(payload, ensure_ascii=True, sort_keys=True) + '\n'

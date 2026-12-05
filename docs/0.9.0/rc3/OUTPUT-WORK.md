@@ -26,3 +26,27 @@ word contract while separate controls independently verify long tokens.
 Next: immutable event schema and raw command-stream events, complete versus
 summary projections, default-on protected invocation journals and deliberate
 settings migration. The current processing commit does not claim those changes.
+
+## Event and stream boundary
+
+Added `disktest_core/events.py`: immutable serialized records, one invocation
+sequence, target identity, exact argv, reversible 64 KiB byte chunks, per-stream
+positions/digests/EOF and explicit terminal events. The stream retains no history;
+summary projections omit raw events by choice, while verbose/debug cover the same
+event scope. Native bytes are observed before decoding in normal and exceptional
+drains. Recovery/finding/diagnostic transitions are explicit, including bounded
+excerpt eviction. The existing single-process supervised file writer remains the
+custody boundary. Terminal/pipe backpressure now has a bounded nonblocking write
+path and preserves descriptor flags.
+
+Ten new focused methods pass, including actual controlled-process decoder failure
+and exceptional drain, immutable payload mutation attempts, raw binary round-trip,
+summary-versus-complete files and pipe saturation. A synthetic full SSD invocation
+produced 829 parseable, ordered JSONL events. This does not qualify physical I/O.
+
+This intermediate commit deliberately does not qualify the candidate: legacy
+logging tests still expect plain text debug, one-record rejection instead of
+bounded chunking, or obsolete MemoryLog fakes. The actual mixed simulated/native
+PTY witness exposed duplicate synthetic replay after real stream EOF; the source
+now checks the explicit open-stream state before synthetic-only replay. Default
+logging, early setup, settings migration and old assertion migration follow.

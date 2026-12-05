@@ -135,7 +135,9 @@ jobs:
             gh run download "$GITHUB_RUN_ID" --name "validation-$version" --dir "$RUNNER_TEMP/validation-$version"
           done
           version=$(python -I -S -B disktest.py --version | cut -d ' ' -f 2)
-          gh run download "$GITHUB_RUN_ID" --pattern "linux-*" --dir "$RUNNER_TEMP/linux-userspace" --merge-multiple
+          for lane in debian ubuntu arch fedora rocky alpine systemrescue; do
+            gh run download "$GITHUB_RUN_ID" --name "linux-$lane" --dir "$RUNNER_TEMP/linux-userspace"
+          done
           python -B tools/assemble_validation.py \
             --evidence-root "$RUNNER_TEMP" \
             --python 3.8 --python 3.12 --python 3.15 \

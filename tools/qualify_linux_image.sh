@@ -40,7 +40,7 @@ mkdir "$scratch/downloads"
 for item in "$assets"/*; do
   install -m 0444 "$item" "$scratch/downloads/"
 done
-chmod 0555 "$scratch/downloads"
+chmod 0755 "$scratch/downloads"
 docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
   --volume "$scratch/downloads:/assets:ro" --volume "$PWD/tools/qualify_linux.py:/qualify.py:ro" \
   --entrypoint /usr/bin/python3 "$prepared" -I -S -B /qualify.py \

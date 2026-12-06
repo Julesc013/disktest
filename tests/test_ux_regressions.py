@@ -232,13 +232,22 @@ class TranscriptUX(unittest.TestCase):
         self.assertIn('Choose a displayed option; ? for help.', ' '.join(out.getvalue().split()))
 
     def test_explicitly_unsupported_optional_selftest_never_runs_or_fails_the_drive(self):
-        code, output, prompts, runners = invoke(['--simulate', 'nvme-legacy-dell', '--job-checked', '--brand', 'Dell', '--self-test', 'both', '--allow-destructive', '--yes', '--color', 'never'])
-        self.assertEqual(code, 0, output)
-        self.assertIn('Required tests completed', output)
-        self.assertIn('explicitly unsupported', output)
-        self.assertFalse(any(a[0] == 'nvme' and a[1] in ('device-self-test', 'self-test-log') for a in runners[0].history))
-        self.assertTrue(runners[0].full_read)
-        self.assertTrue(runners[0].payload_mutations)
+        for request, expected in (([], 0), (['--self-test', 'both'], 3)):
+            with self.subTest(request=request):
+                code, output, prompts, runners = invoke(['--simulate', 'nvme-legacy-dell', '--job-checked', '--brand', 'Dell', '--allow-destructive', '--yes', '--color', 'never'] + request)
+                self.assertEqual(code, expected, output)
+                if request:
+                    self.assertIn('Still required:', output)
+                    self.assertIn('Extended internal self-test', output)
+                    self.assertIn('Short internal self-test', output)
+                    self.assertNotIn('Required tests completed', output)
+                else:
+                    self.assertIn('Required tests completed', output)
+                self.assertIn('explicitly unsupported', output)
+                self.assertNotIn('FAIL MEDIA', output)
+                self.assertFalse(any(a[0] == 'nvme' and a[1] in ('device-self-test', 'self-test-log') for a in runners[0].history))
+                self.assertTrue(runners[0].full_read)
+                self.assertTrue(runners[0].payload_mutations)
 
     def test_native_warning_with_zero_status_is_visible_and_stops_work(self):
         output = io.StringIO()

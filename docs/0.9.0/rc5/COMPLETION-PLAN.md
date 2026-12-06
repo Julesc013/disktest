@@ -118,8 +118,9 @@ limits. Do not restart this completed correction from historical intake text.
 
 **Current procedure closure:** the specialist baseline/read/post cap is committed
 at `c44cbe3`, truthful runner control status at `fa8f277` and native capacity
-consistency at `527661d`, each with independent focused review. Finish explicit
-self-test selection provenance, regenerate source-bound captures and qualify
+consistency at `527661d`, each with independent focused review. Narrow explicit
+self-test selection provenance is corrected at `a3b40ca`; the broader canonical
+origin model remains open below. Regenerate source-bound captures and qualify
 the integrated source. Implement reviewed target-bound reclassification separately;
 resolve the earlier preparation-stage discard proposal against the current
 optional-final ordering. The [adaptive decisions](ADAPTIVE-PROCEDURE-DECISIONS.md)
@@ -144,8 +145,12 @@ and 1.0 reader/producer pairs, preserving strict unknown/future/downgrade
 rejection. Sixty-one focused methods and independent recovery/logging controls
 exercise actual record production/restore under patched versions. Only selections
 are adopted; authority, coverage, leases and old approvals remain fresh. Actual
-stable-version package/default/migration rehearsal is still required; these
-tests do not execute future stable binaries.
+stable-version package/default/migration rehearsal has now passed on isolated
+actual packages derived from `40cd378`: 710 audit checks, four reproducible
+formats per version, packaged producers/readers and ordinary-user lifecycle.
+See the [retained rehearsal](receipts/stable-rehearsal-20261207.json). Its base
+galleries predate regeneration; it does not qualify full stable source or
+system installation. The earlier version-patched tests remain separately scoped.
 
 **Done when:** CLI/preferences/editor/config/recovery roundtrips share declared
 semantics; accepted old choices are preserved; changed material scope revokes

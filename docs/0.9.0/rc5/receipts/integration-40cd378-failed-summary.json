@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "date_aedt": "2026-12-07",
+  "scope": "Preserved local full-suite failure before expectation correction; not candidate qualification",
+  "source_commit": "40cd378323a3cb9f316043469b94c16ba60486b4",
+  "runtime_tree_sha256": "3be638b48af45ffbf8e5f7dfafb8710134df0e646f95975753993563b9c9a0e7",
+  "original_receipt_sha256": "bbe2ffd632320244c0f02b95ec6e727ad7b1bd9280025e7e88e77d86ffad539e",
+  "retained_file": "integration-40cd378-failed.json.gz",
+  "retained_sha256": "966deae9a7c6ac520bc3a301221ea70136fae5505a54c5a44df0c02be4bee1b3",
+  "python_version": "3.12.16",
+  "methods": 2047,
+  "duration_seconds": 133.111,
+  "outcomes": {
+    "passed": 2031,
+    "skipped": 14,
+    "failed": 2
+  },
+  "failure_entries": 2,
+  "error_entries": 0,
+  "failure_tests": [
+    "test_rc4_contracts.CanonicalInputTests.test_material_parameter_projection_preserves_both_review_scopes",
+    "test_ux_regressions.TranscriptUX.test_explicitly_unsupported_optional_selftest_never_runs_or_fails_the_drive"
+  ],
+  "skips": [
+    {
+      "test": "test_active_observation_090.ActiveObservation090Tests.test_observer_timeout_stops_native_before_helper_settlement",
+      "reason": "Native Flexible I/O Tester is unavailable"
+    },
+    {
+      "test": "test_active_observation_090.ActiveObservation090Tests.test_pause_reaches_native_before_observer_returns",
+      "reason": "Native Flexible I/O Tester is unavailable"
+    },
+    {
+      "test": "test_active_observation_090.ActiveObservation090Tests.test_sigint_without_active_input_stops_native_even_on_a_tty",
+      "reason": "Native Flexible I/O Tester is unavailable"
+    },
+    {
+      "test": "test_active_observation_090.ActiveObservation090Tests.test_termination_stops_native_before_helper_settlement",
+      "reason": "Native Flexible I/O Tester is unavailable"
+    },
+    {
+      "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_io_uring_host_availability_stays_distinct_from_completed_coverage",
+      "reason": "Native Flexible I/O Tester is unavailable"
+    },
+    {
+      "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_killed_fio_leader_has_no_surviving_job_or_credited_range",
+      "reason": "Native Flexible I/O Tester is unavailable"
+    },
+    {
+      "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_libaio_exact_coverage_default_and_explicit_depths_with_aligned_tails",
+      "reason": "Native Flexible I/O Tester is unavailable"
+    },
+    {
+      "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_libaio_submission_pause_resume_keeps_exact_pin_and_lock",
+      "reason": "Native Flexible I/O Tester is unavailable"
+    },
+    {
+      "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_native_fio_keeps_cooperative_lock_after_controller_is_killed",
+      "reason": "Native Flexible I/O Tester is unavailable"
+    },
+    {
+      "test": "test_rc5_fio.FioRC5Recovery.test_actual_file_supervisor_accepts_reproduced_pure_rejection_or_direct_read",
+      "reason": "Native Flexible I/O Tester is unavailable"
+    },
+    {
+      "test": "test_runner_07.InterruptPTYTests.test_native_fio_read_pause_resume_exact_coverage",
+      "reason": "Native Flexible I/O Tester with status-interval is unavailable"
+    },
+    {
+      "test": "test_runner_07.InterruptPTYTests.test_native_fio_stream_live_progress_and_bounded_final_document",
+      "reason": "Native Flexible I/O Tester with status-interval is unavailable"
+    },
+    {
+      "test": "test_runtime_090.NativeProcessContract090Tests.test_production_pinned_fio_modes_keep_exact_main_and_tail_coverage",
+      "reason": "Native Flexible I/O Tester is unavailable"
+    },
+    {
+      "test": "test_runtime_090.NativeProcessContract090Tests.test_production_pinned_fio_pause_stops_actual_submissions",
+      "reason": "Native Flexible I/O Tester is unavailable"
+    }
+  ],
+  "source_tests_and_fixtures_unchanged": true,
+  "diagnosis": [
+    "The material-parameter projection now includes the reviewed self-test origin; the fixed numeric field-count assertion was stale.",
+    "An old UI case explicitly requested both unavailable self-tests but still expected PASS; default optional and explicit required choices must be asserted separately."
+  ],
+  "physical_tests_performed": 0
+}

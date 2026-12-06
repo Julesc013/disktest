@@ -31,6 +31,11 @@ from disktest_core import constants, ownership_locks, runtime_errors, value_pars
 
 
 CAPACITY = 8 * 1024 * 1024
+COMMAND_TIMEOUT = 30
+# This starts after the capture's final resume/quit decision. Allow the whole
+# command budget plus bounded fixture settlement and debug-journal closure;
+# PtySession.result() alone retains its short, general-test eight-second wait.
+RESULT_TIMEOUT = COMMAND_TIMEOUT + 10
 CASES = tuple((name + '-%sx40' % columns, kind, columns, 40)
               for name, kind in (('native-dd', 'dd_direct'), ('native-stalled-dd', 'dd_read_stall'),
                                  ('continuing-boundary', 'boundary'))
@@ -106,6 +111,11 @@ def wait_for_status(session, path, predicate, seconds=8):
     raise RuntimeError('Expected control status was not observed before the fixture deadline')
 
 
+def wait_for_result(session):
+    session.wait('FINAL_RESULT ', deadline=RESULT_TIMEOUT)
+    return session.result()
+
+
 def render_frame(destination, name, raw, end, columns, rows, title):
     screen = renderer.replay(raw, columns, rows, end=end)
     picture = renderer.png_view(screen, title, 'ACTUAL RUNNER PTY / DISPOSABLE FIXTURE')
@@ -144,7 +154,7 @@ def capture_case(case, destination):
                  'r.run=run_and_close\n')
         session = PtySession(check, native='' if kind == 'boundary' else kind,
                              mode='boundary' if kind == 'boundary' else 'worker',
-                             duration=1.6, timeout=30, setup=setup, lock=True,
+                             duration=1.6, timeout=COMMAND_TIMEOUT, setup=setup, lock=True,
                              color='always', columns=columns, rows=rows)
         frames = []
         try:
@@ -193,7 +203,7 @@ def capture_case(case, destination):
                     session.answer('yes')
                 else:
                     session.answer('yes')
-            result = session.result()
+            result = wait_for_result(session)
             check.assertEqual(result['actor_state'], 'terminated')
             check.assertEqual(result['interrupted'], kind == 'dd_read_stall')
             check.assertFalse(result['timed_out'])

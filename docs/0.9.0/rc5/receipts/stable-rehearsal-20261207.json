@@ -1,0 +1,234 @@
+{
+  "actual_recovery_cross_pair_cases": 27,
+  "actual_recovery_negative_cases": 6,
+  "actual_recovery_production_cases": 9,
+  "artifact_retention": "Package binaries, extracted sources and disposable environments remain in the original external scratch attempt directories; this compact bundle retains manifests, exact command streams except reproducible source TARs, scripts, receipts and recovery records.",
+  "attempts": [
+    {
+      "attempt": 1,
+      "audit_sha256": "160d901b223a22db4bb17a975de7b70419c2c8528980d9f56a157e8df5ce3bd3",
+      "checks": 14,
+      "failure": {
+        "message": "0.9.0-rc.5 build artifacts",
+        "type": "AssertionError"
+      },
+      "finished_utc": "2026-12-06T23:43:57.213164+00:00",
+      "receipt_sha256": "2a12129bb7c91663cac81d615eca81b6645e2f21df2807f1438e799175a42ea4",
+      "started_utc": "2026-12-06T23:43:55.363477+00:00",
+      "status": "failed"
+    },
+    {
+      "attempt": 2,
+      "audit_sha256": "18d75b38b4fa1a44f5e7d5823da645bf969d3442fb2ad9e82c479614875e8d3c",
+      "checks": 706,
+      "failure": {
+        "message": "Rollback refuses to overwrite later operator edit",
+        "type": "AssertionError"
+      },
+      "finished_utc": "2026-12-06T23:47:37.828956+00:00",
+      "receipt_sha256": "368061e3abd22fbd046bc44504ebc3b41268f8f32199c4c261e8a0d86bfd6c76",
+      "started_utc": "2026-12-06T23:46:14.479081+00:00",
+      "status": "failed"
+    },
+    {
+      "attempt": 3,
+      "audit_sha256": "5b54a7fa2fc784a6027c87ea47838df135f2be7cf3b66ce9bce72b4667a0cf76",
+      "checks": 710,
+      "failure": null,
+      "finished_utc": "2026-12-06T23:49:47.857067+00:00",
+      "receipt_sha256": "9a33912429aa34e23f4d1dd6695b4870cfaa6b44b3abb88d3854a6723907e100",
+      "started_utc": "2026-12-06T23:48:24.680082+00:00",
+      "status": "passed"
+    }
+  ],
+  "base_commit": "40cd378323a3cb9f316043469b94c16ba60486b4",
+  "base_tree": "4f5731e0456eafb11918a295907e99b9d84a46e7",
+  "elapsed_seconds": 83.176985,
+  "failed_attempt_disposition": {
+    "1": "Harness invoked build_formats with Python -I, suppressing its legitimate sibling build_release import. Fixed only the scratch harness build invocation; failure retained.",
+    "2": "Harness expected a shell rollback conflict although identical activation meant the upgrade did not change/journal that shell file. Product rollback correctly succeeded and preserved the later edit. Fixed fixture to none-to-bash and asserted the actual changed shell entry before editing; failure retained."
+  },
+  "finished_utc": "2026-12-06T23:49:47.857067+00:00",
+  "gid": 1000,
+  "intentional_negative_fixture": {
+    "manual_resolution": "Not attempted; this isolated fixture deliberately retains evidence of the guard",
+    "operator_edit_preserved": true,
+    "prefix": "/workspace/scratch/b96eb88f4b8d/review/stable-rehearsal-40cd378-attempt3/rollback conflict fixture",
+    "status": "rollback-pending"
+  },
+  "logging_resolution_cases": 105,
+  "not_run": [
+    "Historical published binary compatibility",
+    "Public download/publication/signing",
+    "Full stable acceptance or full test suite on each stable snapshot",
+    "Physical device I/O",
+    "Full release-verifier or final gallery readiness; base galleries precede regeneration",
+    "Elevated system installation",
+    "Other operating systems or Python versions",
+    "Every shell/version; only isolated Bash activation is exercised"
+  ],
+  "phases": [
+    {
+      "name": "stage and reproducible builds",
+      "status": "passed"
+    },
+    {
+      "name": "packaged source, pyz and recovery",
+      "status": "passed"
+    },
+    {
+      "name": "wheel and sdist lifecycle",
+      "status": "passed"
+    },
+    {
+      "name": "managed lifecycle",
+      "status": "passed"
+    },
+    {
+      "name": "concurrent shell edit boundary",
+      "status": "passed"
+    }
+  ],
+  "physical_qualification": false,
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "publishing_performed": false,
+  "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]",
+  "runtime_source_change": "No shared input checkout changes; stable snapshots changed only disktest_core/version.py",
+  "schema": 1,
+  "scope": "Local-only versioned package rehearsal from one reviewed runtime; ordinary account and synthetic fixtures",
+  "shared_repository_mutations": false,
+  "snapshots": {
+    "0.9.0": {
+      "accepted_actual_recovery_producers": [
+        "0.9.0-rc.5",
+        "0.9.0"
+      ],
+      "artifact_files": {
+        "DiskTest-0.9.0-python.zip": {
+          "bytes": 41292185,
+          "sha256": "a98cdd95ab272683d82b0053f74bac0e69bc25b4da59b3160e2575a0a759baeb"
+        },
+        "DiskTest-0.9.0.pyz": {
+          "bytes": 1116090,
+          "sha256": "7cd7c4464ec9def09be85b599efc4994110ff9e035e5198581b213a0a5f38349"
+        },
+        "disktest-0.9.0-py3-none-any.whl": {
+          "bytes": 1149307,
+          "sha256": "8a7db589d3888605d1b71fea80fe18c81e14a8643535312c511a39659b749fbe"
+        },
+        "disktest-0.9.0.tar.gz": {
+          "bytes": 297295,
+          "sha256": "0f827082e296ecab700055568cc75a9247ef5bb6e6d66db8471291c6cc41fc86"
+        }
+      },
+      "commit": "acb741982a65802600c8a2f01a8587e3f3e26a28",
+      "formats": {
+        "pyz": "DiskTest-0.9.0.pyz",
+        "sdist": "disktest-0.9.0.tar.gz",
+        "source": "DiskTest-0.9.0-python.zip",
+        "wheel": "disktest-0.9.0-py3-none-any.whl"
+      },
+      "preserved_explicit_log_levels": [
+        "none",
+        "debug",
+        "verbose"
+      ],
+      "source_delta_from_base": [
+        "disktest_core/version.py"
+      ],
+      "tree": "534f9b0524c894355a9560263f195156353434d2",
+      "unset_log_level": "debug",
+      "version_file_sha256": "954191c710955bc14396d74764f6e4f4895826c80248efdbd303bf04133aa227"
+    },
+    "0.9.0-rc.5": {
+      "accepted_actual_recovery_producers": [
+        "0.9.0-rc.5"
+      ],
+      "artifact_files": {
+        "DiskTest-0.9.0-rc.5-python.zip": {
+          "bytes": 41302315,
+          "sha256": "c6581fd971594831522518b31bc7b698e36025b944d94042d703fb039555285f"
+        },
+        "DiskTest-0.9.0-rc.5.pyz": {
+          "bytes": 1116100,
+          "sha256": "dc516a7df707e641608d890ab97feaa29fdb62ad439b986ff9c4a199cf437ef1"
+        },
+        "disktest-0.9.0rc5-py3-none-any.whl": {
+          "bytes": 1149356,
+          "sha256": "88e268c8032326657548ed7580e6cb850d6b116bde1b8a9e0778b2cae05655d1"
+        },
+        "disktest-0.9.0rc5.tar.gz": {
+          "bytes": 297333,
+          "sha256": "9a6ab50d63d1db0af34c15d8b64e4be539e4c657364f788c85fe5dd06b8f31da"
+        }
+      },
+      "commit": "307a3f9f8b62d5a035d28ac84a5a2a3f1b94c079",
+      "formats": {
+        "pyz": "DiskTest-0.9.0-rc.5.pyz",
+        "sdist": "disktest-0.9.0rc5.tar.gz",
+        "source": "DiskTest-0.9.0-rc.5-python.zip",
+        "wheel": "disktest-0.9.0rc5-py3-none-any.whl"
+      },
+      "preserved_explicit_log_levels": [
+        "none",
+        "debug",
+        "verbose"
+      ],
+      "source_delta_from_base": [],
+      "tree": "4f5731e0456eafb11918a295907e99b9d84a46e7",
+      "unset_log_level": "debug",
+      "version_file_sha256": "19c448d98c53861881b21e45a890ea70dddffd0f3fe1f90dab2411644955826e"
+    },
+    "1.0.0": {
+      "accepted_actual_recovery_producers": [
+        "0.9.0-rc.5",
+        "0.9.0",
+        "1.0.0"
+      ],
+      "artifact_files": {
+        "DiskTest-1.0.0-python.zip": {
+          "bytes": 41292185,
+          "sha256": "d27cd2bf9058e1161225ffb7f912ab36641e86f68dca23c54f332ae22e58b7ba"
+        },
+        "DiskTest-1.0.0.pyz": {
+          "bytes": 1116090,
+          "sha256": "38da6802b32aa1d3d441646165542e5c13cdf7c1c59cc69c29c976a948791e4e"
+        },
+        "disktest-1.0.0-py3-none-any.whl": {
+          "bytes": 1149307,
+          "sha256": "bebf723727c1f3c79a59e72478d33f4a9db52a822092f4e2379f42876c9eb87e"
+        },
+        "disktest-1.0.0.tar.gz": {
+          "bytes": 297287,
+          "sha256": "c97a1558434a166590b5d2990cc2a2aa7b12c94bb044bf8eeaf8017bdfe79d0d"
+        }
+      },
+      "commit": "079e8dc32827754197a33be5189d32977f048777",
+      "formats": {
+        "pyz": "DiskTest-1.0.0.pyz",
+        "sdist": "disktest-1.0.0.tar.gz",
+        "source": "DiskTest-1.0.0-python.zip",
+        "wheel": "disktest-1.0.0-py3-none-any.whl"
+      },
+      "preserved_explicit_log_levels": [
+        "none",
+        "debug",
+        "verbose"
+      ],
+      "source_delta_from_base": [
+        "disktest_core/version.py"
+      ],
+      "tree": "ebb4dc4ec6392172c7a8d2ca72bc4f85f0dbf320",
+      "unset_log_level": "verbose",
+      "version_file_sha256": "48f5995ede98063d1afbf59ee5d2f32681a9e0f2e767b4856f8d41adf6a1472c"
+    }
+  },
+  "stable_qualification": false,
+  "started_utc": "2026-12-06T23:48:24.680082+00:00",
+  "status": "passed",
+  "subprocess_commands": 256,
+  "synthetic_cli_procedures": 36,
+  "top_level_audit_checks": 710,
+  "top_level_semantic_checks": 454,
+  "uid": 1000
+}

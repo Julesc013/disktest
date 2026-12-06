@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "date": "2026-12-07",
+  "base_commit": "40cd378323a3cb9f316043469b94c16ba60486b4",
+  "failed_run_id": 47717936855,
+  "failed_job_id": 146298547662,
+  "failed_run_status": "failure",
+  "scope": "Supplemental actual PTY capture harness deadline correction; no runtime change",
+  "canonical_generation_reported": {
+    "sessions": 78,
+    "images": 184,
+    "prompts": 555,
+    "full_gallery_accepted": false
+  },
+  "failure": {
+    "case": "native-dd-80x40",
+    "cause": "Generic eight-second FINAL_RESULT wait ended while resumed worker was still progressing within its thirty-second command deadline",
+    "observed_same_worker_pid": 2714,
+    "last_reported_percent": 74.8,
+    "eventual_completion_observed": false,
+    "retained_excerpt": "capture-40cd378-failed.log.gz",
+    "original_excerpt_sha256": "555da18c5a1e882714c7669dd36b3714c263225469a307a144552e067fff5ecb"
+  },
+  "change": {
+    "command_timeout_seconds": 30,
+    "capture_result_timeout_seconds": 40,
+    "begins": "After the final resume/quit control decision",
+    "required_outcome_assertions_unchanged": true,
+    "missing_result_still_fails": true
+  },
+  "focused": {
+    "capture_methods": 7,
+    "capture_seconds": 9.272,
+    "verifier_methods": 20,
+    "verifier_seconds": 0.628,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "independent_review": {
+    "approved": true,
+    "capture_methods": 7,
+    "capture_seconds": 9.303,
+    "verifier_methods": 20,
+    "verifier_seconds": 0.661,
+    "actual_missing_result_control_seconds": 0.150902,
+    "result_parser_not_called": true,
+    "worker_cleaned_explicitly": true
+  },
+  "changed_files": {
+    "tools/capture_control_rc5.py": "e5eca967df0a90fb813b8e7fd8ac765a09815269969dfa65afd87cf7af294f29",
+    "tests/test_rc5_control_capture.py": "4cff855667333f91ffe75f9b7fad351746f1e8ced8b211fd3ba3a7538ad98e26"
+  },
+  "physical_qualification": false,
+  "replacement_complete_capture_required": true
+}

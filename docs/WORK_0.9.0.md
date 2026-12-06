@@ -2,6 +2,38 @@
 
 Updated 7 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## Actual versioned package rehearsal and integrated follow-up — 7 December 2026
+
+At frozen source `40cd378`, actual isolated RC5/0.9.0/1.0.0 packages passed
+[710 audit checks](0.9.0/rc5/receipts/stable-rehearsal-20261207.json): twelve
+byte-reproducible distribution artifacts, real packaged entrypoints and recovery
+producers/readers, explicit/default logging, offline wheel/sdist lifecycle and
+ordinary-user managed upgrade/rollback/downgrade/uninstall. The intentional
+later-shell-edit conflict remains rollback-pending and preserves that edit.
+Independent review rehashed all twelve artifacts and 512 command streams.
+The [retained bundle](0.9.0/rc5/receipts/stable-rehearsal-20261207.zip) preserves
+all three attempts: two harness-fixture failures remain failed. No runtime
+source was changed, no real device was accessed and no release was published.
+This does not establish system installation, every shell, final gallery or full
+stable-source qualification. The published VERSION remains `0.9.0-rc.5`.
+
+The local integrated suite executed 2,047 methods: 2,031 passed, two stale
+assertions failed and fourteen native-fio prerequisites were unavailable.
+Hosted Python 3.12 confirmed the same two failures without skips; all twelve
+userspace lanes passed their separate scopes. Original failed receipts remain
+retained. The [assertion correction](0.9.0/rc5/receipts/integration-selftest-expectations-20261207.json)
+records 41 passing affected methods and 32 independent methods. Explicit request
+origin is now checked as material, absent optional tests still permit PASS and
+explicit unavailable tests require HOLD without preventing useful permitted work.
+No runtime contract was weakened. Repeat the complete integrated catalog after
+this test-only correction. The first hosted current-gallery attempt failed because its generic eight-second
+result wait ended while dd was still progressing within the thirty-second Runner
+deadline. The [capture-only correction](0.9.0/rc5/receipts/capture-timeout-20261207.json)
+retains that failed excerpt and permits forty seconds after the final decision,
+without changing product deadlines or outcome checks. Seven capture and twenty
+verifier methods pass in both implementation and independent review. The
+replacement complete run and actual visual inspection remain required.
+
 ## Supplemental control-gallery gate and capture freeze — 7 December 2026
 
 The full-catalog expectation correction is committed at `54adcd3`. A separate

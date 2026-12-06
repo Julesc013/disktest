@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -60,6 +61,27 @@ class ControlCaptureEvidenceTests(unittest.TestCase):
             path.write_text(raw + json.dumps(later) + '\n', encoding='utf-8')
             with self.assertRaisesRegex(RuntimeError, 'lost or duplicated'):
                 capture.read_events(path, complete=True)
+
+    def test_actual_slow_success_can_finish_after_the_generic_eight_second_wait(self):
+        session = capture.PtySession(self, mode='boundary', duration=9,
+                                     timeout=capture.COMMAND_TIMEOUT)
+        try:
+            result = capture.wait_for_result(session)
+            self.assertEqual(result['returncode'], 0)
+            self.assertEqual(result['actor_state'], 'terminated')
+            self.assertFalse(result['timed_out'])
+            self.assertFalse(result['cleanup_causes'])
+            self.assertGreaterEqual(result['elapsed'], 9)
+        finally:
+            session.close()
+
+    def test_missing_final_result_fails_at_the_bounded_capture_deadline(self):
+        session = mock.Mock()
+        session.wait.side_effect = AssertionError('Missing FINAL_RESULT')
+        with self.assertRaisesRegex(AssertionError, 'Missing FINAL_RESULT'):
+            capture.wait_for_result(session)
+        session.wait.assert_called_once_with('FINAL_RESULT ', deadline=40)
+        session.result.assert_not_called()
 
 
 if __name__ == '__main__':

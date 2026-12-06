@@ -52,20 +52,24 @@ all 82 stable registered screen states. Subsequent committed slices are:
 - `fa8f277`: retained progress and truthful observed control status, with a
   separate actual disposable-fixture capture harness.
 - `c8c48ea`: reviewed stable reader/producer mappings and version-owner trigger.
+- `a3b40ca`: explicit current self-test origin and unmet-request preservation.
+- `40cd378`: independent supplemental control-gallery verification.
 
 Their focused receipts are in `receipts/`. None substitutes for the new
 integrated source matrix, final galleries or stable package/hardware acceptance.
 
 ## Next bounded work
 
-- **Current slices:** finish explicit self-test selection provenance and the
-  separate control-gallery verifier, then capture the actual interface and
+- **Current slices:** explicit self-test selection provenance and the separate
+  control-gallery verifier are implemented. Resolve the observed capture timeout
+  and the two stale full-catalog assertions, capture the actual interface and
   qualify the integrated exact source. Preserve the
   already-restored HP/HPE contract (R5-FIO-24/DT090-013).
 - **M1 then:** narrow Config/settings/authority ownership, canonical metadata and
   capabilities and public requested-engine/recovery policy. Preserve the now
   implemented explicit stable/1.0 migration pairs and unknown-version/old-authority
-  rejection; actual stable package rehearsal remains separate.
+  rejection. The actual local package rehearsal passed 710 audit checks at
+  `40cd378`; preserve its [bounded evidence](receipts/stable-rehearsal-20261207.json).
 - **M2:** common Adaptive/custom provider custody, deadlines/trust/streams and
   final selector state map. Companion bytes/config remain independent.
 - **M3:** phase ownership, normalized native/synthetic lifecycle, typed events,
@@ -74,8 +78,9 @@ integrated source matrix, final galleries or stable package/hardware acceptance.
   dispositions, current guides, actual remaining delivery/system/guest coverage.
 - **M6–M7:** after software acceptance closes, freeze source, run required exact
   matrix, seal reviewed readiness, publish immutable RC5 and verify downloads.
-- **M8:** actual authorized hardware/operators/company evidence, contract freeze,
-  1.0 dry build and separately qualified stable source.
+- **M8:** actual authorized hardware/operators/company evidence, contract freeze
+  and separately qualified stable source. The local 1.0 dry build is complete;
+  system/guest/shell and full stable acceptance remain open.
 
 Use focused tests after each coherent increment; retain source/command/outcome
 and failures/skips. Run the expensive full matrix at a stable candidate freeze.

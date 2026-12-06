@@ -77,8 +77,12 @@ workflow, recovery, display/logging and RC5 → 0.9 → 1.0 boundaries.
   authority or coverage (`c8c48ea`); retain unknown/future/downgrade rejection.
 - [x] Correct/test stable workflow path filtering for the actual version owner
   (`c8c48ea`); preserve main-only publication and exact-commit validation.
-- [ ] Actually dry-build/test stable 0.9 and 1.0 defaults, migration and delivery
-  lifecycle; freeze public contracts. Version-patched tests are not packages.
+- [x] Actually dry-build/test RC5, stable 0.9 and 1.0 packages, defaults,
+  packaged recovery and ordinary-user delivery lifecycle: 710 passing audit
+  checks at `40cd378`, with independent receipt/artifact review. See the
+  [bounded rehearsal](docs/0.9.0/rc5/receipts/stable-rehearsal-20261207.json).
+- [ ] Freeze the public contracts and finish the remaining system/shell/guest
+  lifecycle and stable-source qualification; the rehearsal does not close these.
 - [ ] Qualify distinct stable source; complete G11; merge and publish only then.
 
 Conditional formats, new backends/effects, additional platforms and performance

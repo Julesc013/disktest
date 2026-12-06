@@ -134,13 +134,19 @@ class CanonicalInputTests(unittest.TestCase):
         config = models.Config()
         common = models.material_parameters(config)
         bound = models.material_parameters(config, exception=True)
-        self.assertEqual(len(common), 22)
+        self.assertEqual(len(common), 23)
+        self.assertEqual(common["self_test_origin"], "default")
         self.assertEqual(set(bound) - set(common), {"profile", "full_write_required"})
         self.assertEqual({name: bound[name] for name in common}, common)
         self.assertLessEqual(set(bound), {item.name for item in dataclasses.fields(config)})
         # Presentation and file delivery do not change this parameter scope.
         config.audit_output = "debug"
         config.log_path = "/fixture"
+        self.assertEqual(models.material_parameters(config, exception=True), bound)
+        config.self_test_origin = "invocation"
+        self.assertNotEqual(models.material_parameters(config), common)
+        self.assertNotEqual(models.material_parameters(config, exception=True), bound)
+        config.self_test_origin = "default"
         self.assertEqual(models.material_parameters(config, exception=True), bound)
         config.read_depth = 16
         self.assertNotEqual(models.material_parameters(config), common)

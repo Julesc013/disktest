@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "date": "2026-12-07",
+  "timezone": "AEDT",
+  "base_commit": "40cd378323a3cb9f316043469b94c16ba60486b4",
+  "runtime_sha256": "3be638b48af45ffbf8e5f7dfafb8710134df0e646f95975753993563b9c9a0e7",
+  "scope": "Integration assertions following explicit self-test origin correction; no runtime change",
+  "original_local_suite": {
+    "methods": 2047,
+    "passed": 2031,
+    "failed": 2,
+    "errors": 0,
+    "skipped": 14,
+    "skip_reason": "Native Flexible I/O Tester unavailable",
+    "source_unchanged": true,
+    "receipt": "integration-40cd378-failed.json.gz"
+  },
+  "hosted_confirmation": {
+    "run_id": 47717912314,
+    "python_3_12_job": 146298534188,
+    "methods": 2047,
+    "failed": 2,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 184.261,
+    "same_failure_methods": true,
+    "linux_userspace_lanes_passed": 12
+  },
+  "changes": [
+    {
+      "file": "tests/test_rc4_contracts.py",
+      "why": "Review projection now has 23 fields including self_test_origin",
+      "controls": [
+        "Default origin is recorded",
+        "Invocation origin changes ordinary and exception material projections",
+        "Resetting origin restores the original projection",
+        "Display and log preferences remain nonmaterial"
+      ]
+    },
+    {
+      "file": "tests/test_ux_regressions.py",
+      "why": "Explicit both self-tests remain obligations when unsupported",
+      "controls": [
+        "Absent explicit selection remains optional and permits PASS",
+        "Explicit both produces HOLD and lists both missing tests",
+        "Neither path dispatches unsupported firmware tests",
+        "Useful eligible read and sample stages still execute"
+      ]
+    }
+  ],
+  "focused": {
+    "command": "PYTHONPATH=tests python3 -B -m unittest test_rc4_contracts test_ux_regressions test_selftest_request_090 -q",
+    "methods": 41,
+    "passed": 41,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 5.071
+  },
+  "independent_review": {
+    "methods": 32,
+    "passed": 32,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 4.504,
+    "disposition": "Approved; stronger origin materiality and absent-versus-explicit request controls"
+  },
+  "edited_tests": {
+    "tests/test_rc4_contracts.py": "a518bc7cde5540711b94ad863795769f219b901e70f733fd853c0e2c06c699c8",
+    "tests/test_ux_regressions.py": "a637498b9a9d3f654f79acf50c5825e47774d27f71e7066f9f2297123d9e5b14"
+  },
+  "physical_qualification": false,
+  "release_readiness": false
+}

@@ -442,8 +442,10 @@ the adopted 0.9/1.0 scope. Other platforms are separately evidenced investigatio
    native-worker status increments with their focused positive/negative evidence.
 2. Close M1's canonical settings/origins/capabilities; resolve reclassification
    and deallocation choices. Stable 0.9.0/1.0.0 reader mappings are now explicit
-   and have focused settings-only tests; qualify their distinct delivered
-   packages and migrations under the [stable protocol](../STABLE-ACCEPTANCE.md).
+   and have focused settings-only tests plus a completed actual local package
+   rehearsal (710 audit checks at `40cd378`). Finish the remaining distinct
+   delivered-source and environment acceptance under the
+   [stable protocol](../STABLE-ACCEPTANCE.md).
 3. Close M2 provider custody and M3 lifecycle/event/assessment matrices while
    preserving independent safety checks and measured overhead budgets.
 4. Close M4's 82-screen/generated-state and 172 inherited-requirement mappings;

@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "scope": "Declared stable-version settings semantics and workflow structure; not stable package or publication qualification",
+  "date_aedt": "2026-12-07",
+  "preceding_committed_dev": "fa8f277297168db4d54f4755c831ac7eab476fb4",
+  "tested_files": {
+    "disktest_core/saved_settings.py": "5470b89fcdc6e53e40268b15b6d60612cbbbf9d78eafd379844140ec7400b742",
+    "tests/test_stable_recovery_090.py": "53b620f67aa6dc1f5d3628fce9a4ec322b710f98fb8adfeee21e7304ea907e25",
+    ".github/workflows/release.yml": "d08ff4e0ac464ab09203c4486b49012e8c205ab3eadac6229251ac36fc1a00aa"
+  },
+  "implementation_validation": {
+    "methods": 61,
+    "new_methods": 7,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "seconds": 3.467
+  },
+  "independent_review": {
+    "recovery_methods": 38,
+    "recovery_seconds": 1.44,
+    "logging_methods": 5,
+    "logging_seconds": 0.794,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "additional_log_level_combinations": 50,
+    "workflow_assertions": "main-only push; actual version-owner path; manual dispatch; reusable validation dependency; exact GITHUB_SHA"
+  },
+  "authored_version_changed": false,
+  "physical_device_access": false,
+  "limitations": [
+    "Version-patched tests exercise this current implementation, not historical binaries or released stable builds.",
+    "Stable source and package rehearsal, full matrix, named physical/operator acceptance and actual publication remain open.",
+    "RC5 continues to reject unreviewed future records; the stable mappings do not authorize future unknown releases."
+  ]
+}

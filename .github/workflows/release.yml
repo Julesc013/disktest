@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
     paths:
-      # Tooling-only maintenance must not recreate an immutable published version.
-      - disktest.py
+      # The authored version lives here; launcher/tooling edits alone do not publish.
+      - disktest_core/version.py
   workflow_dispatch:
 
 permissions:

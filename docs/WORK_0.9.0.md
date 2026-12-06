@@ -2,6 +2,23 @@
 
 Updated 7 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## Stable settings and publication-trigger correction — 7 December 2026
+
+Observed native progress and control status are committed at `fa8f277`. Stable
+`0.9.0` and `1.0.0` now have explicit producer/reader compatibility entries using
+the frozen settings schema. RC5 still rejects those future producers; unknown
+versions and unsupported downgrades remain rejected. Restored choices confer no
+old approval, authority, backend or coverage credit. The main-only publication
+workflow now watches `disktest_core/version.py`, the actual version owner, and
+still depends on reusable validation of the exact selected commit.
+
+[Focused evidence](0.9.0/rc5/receipts/stable-settings-workflow-20261207.json)
+records 61 implementation methods and independent recovery/logging/workflow
+checks, including fifty established-sink combinations. These tests patch the
+current implementation version; they do not qualify actual stable packages or
+historical binaries. Authored VERSION remains RC5. Stable package rehearsal,
+physical/operator acceptance and publication remain explicit future gates.
+
 ## Runner status and control-capture increment — 7 December 2026
 
 Specialist local reads are committed at `c44cbe3`. Heartbeats now retain the

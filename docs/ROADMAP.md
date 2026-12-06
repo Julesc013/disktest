@@ -11,6 +11,20 @@ The inherited [requirements crosswalk](REQUIREMENTS_CROSSWALK.md) and
 [0.8.3 implementation record](WORK_0.8.3.md) preserve their historical IDs and
 source scope. They do not substitute for current candidate evidence.
 
+## Current direction: RC5 as the stable 0.9 / 1.0 foundation
+
+The active [RC5 dossier](0.9.0/rc5/README.md) is based on exact RC4 publication and current dev investigation. It is a planning checkpoint, not shipped behavior. [Findings](0.9.0/rc5/REPORT.md) · [Prioritized work](0.9.0/rc5/PLAN.md) · [Acceptance register](0.9.0/rc5/work-items.csv).
+
+| Priority | Next work |
+| --- | --- |
+| First | One complete event/log/output contract; repair reproduced machine and journal defects, preserve safety and outcome semantics |
+| Foundation | Share typed request/settings/data/operation owners; decompose large execution/discovery/presentation coordinators; remove only proven obsolete internals |
+| First use | Automatic bounded adaptive/stock/basic/custom/none startup listing; clear selection/review, navigation, modes, actual full gallery, current start guide |
+| Delivery/compatibility | Four core formats and full actual upgrade/rollback/install/uninstall/config/lifecycle; Debian mandatory, more named Linux/guest/rescue environments, every CPython 3.8–stable minor and latest preview |
+| Qualification | Exact-source software/native regular-file/performance/capture gates, new immutable RC5; historical external G5 and R5-G11 before stable 0.9 and 1.0 |
+
+Attempt native target-free BSD/macOS/other Unix compatibility where feasible. Do not promise native storage procedures on unqualified platforms. Windows and actual non-Linux native storage backends remain separately qualified later projects. Optional new native package families require their own lifecycle proof.
+
 ## Next workshop session
 
 | Priority | Work | Closure evidence |
@@ -70,7 +84,7 @@ be enabled.
 
 ## Release progression
 
-0.9 candidate work consolidates the Linux runtime, defaults, review and distribution. Stable 0.9 requires its distinct source and applicable G5 external gates. In 1.0, unset operational file logging changes from debug to verbose (the version policy already selects that default); reviewed explicit choices are preserved. Linux and Python 3.8 remain the intended application scope through 1.0. Package repository publishing and native deb/rpm packages are optional, not substitutes for qualified portable/managed delivery. Windows 10/7, Intel macOS, BSD and other Unix support are 2.0 investigations and require platform-specific safety and qualification, not claims based on Linux alternate commands.
+The RC train deliberately brings the coherent 1.0 design into stable 0.9, while leaving room for another immutable candidate if evidence disproves that design. Stable 0.9 requires its distinct source, completion of applicable R5-G11 and the historical G5 external gates. In 1.0, unset operational file logging changes from debug to verbose (the version policy already selects that default); reviewed explicit choices are preserved. Linux and Python 3.8+ remain the primary application scope through 1.0. Native storage operations on Windows 10/7, Intel macOS, BSD and other Unix require independent platform-specific safety and qualification; RC5 may investigate native target-free support. Package repository publishing and native deb/rpm formats remain optional, not substitutes for qualified portable/managed delivery.
 
 
 Develop and checkpoint changes on `dev`. The exact

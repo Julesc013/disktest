@@ -4,7 +4,7 @@
 
 DiskTest identifies a drive, checks whether it can be tested safely, builds an applicable procedure, and records what actually completed. It combines native Linux storage utilities with explicit target approval, exact byte accounting, and a readable final disposition.
 
-[Releases](https://github.com/Julesc013/disktest/releases) · [Latest stable](https://github.com/Julesc013/disktest/releases/latest) · [Installation](docs/INSTALLATION.md) · [Support matrix](docs/SUPPORT_MATRIX.md) · [Qualification status](docs/0.9.0/QUALIFICATION-STATUS.md)
+[Releases](https://github.com/Julesc013/disktest/releases) · [Latest stable](https://github.com/Julesc013/disktest/releases/latest) · [Start here / quick start](docs/QUICKSTART.md) · [Installation](docs/INSTALLATION.md) · [Support matrix](docs/SUPPORT_MATRIX.md) · [Qualification status](docs/0.9.0/QUALIFICATION-STATUS.md)
 
 Choose the stable release or an explicitly labelled release candidate. Each candidate's release page retains its exact-source evidence and distribution files. Software qualification is separate from physical-drive, controller and unassisted operator acceptance.
 
@@ -12,14 +12,14 @@ One protected activity journal can span selection retries. Every new target requ
 
 ![DiskTest optional settings in an 80-column terminal](docs/images/settings-80x24.png)
 
-Actual terminal output from synthetic hardware; the normal procedure and approval prompts are real program paths.
+Actual published RC4 terminal output from synthetic hardware; the normal procedure and approval prompts are real program paths. On later development source, this gallery remains a historical capture until the exact current-source gallery is regenerated.
 [Plan](docs/images/hdd-80x50-plan.png) · [Work-order check](docs/images/hdd-80x50-work-order.png) · [40-column settings](docs/images/settings-40x24.png) · [Screenshot gallery](docs/TERMINAL_GALLERY.md) · [Capture provenance](docs/images/startup-manifest.json)
 
 ## Try it without a disk
 
 DiskTest runs on **Linux with Python 3.8+ and the standard library**. Real procedures also require the native utilities for the selected operations. Simulation uses an in-memory backend and does not run disk commands.
 
-The release validation matrix runs Python **3.8, 3.12 and 3.15**. Retained 3.8 compatibility supports older environments; use a security-maintained interpreter for a permanent workshop installation. The release receipt records the versions that actually executed.
+The published 0.9 RC4 release validation matrix ran full suites on Python **3.8, 3.12 and 3.15**. Retained 3.8 compatibility supports older environments; use a security-maintained interpreter for a permanent workshop installation. The release receipt records the versions that actually executed.
 
 ```sh
 python3 -I -S disktest.py --simulate sata-hdd --interactive --no-log
@@ -35,12 +35,12 @@ Useful discovery commands:
 
 ```sh
 python3 -I -S disktest.py --doctor
-python3 -I -S disktest.py --doctor-json
+python3 -I -S disktest.py --doctor-json --output normal --no-log
 python3 -I -S disktest.py --list-scenarios
 python3 -I -S disktest.py --help
 ```
 
-`--doctor` inventories the host and installed command versions without selecting or opening a target. `--doctor-json` emits the same structured observations on stdout for a bench record or automation. A successful inventory command is not proof that all utilities or hardware are suitable for a particular plan. Neither command installs software.
+`--doctor` inventories the host and installed command versions without selecting or opening a target. `--doctor-json --output normal --no-log` emits the structured observations on stdout for a bench record or automation. The current candidate has a known conflicting verbose/debug selection issue, tracked in the [RC5 audit](docs/0.9.0/rc5/REPORT.md). A successful inventory command is not proof that all utilities or hardware are suitable for a particular plan. Neither command installs software.
 
 ## What DiskTest does
 
@@ -187,6 +187,7 @@ Separate instances can operate on independent eligible targets. Local leases pro
 
 | Resource | Contents |
 |---|---|
+| [Start here / quick start](docs/QUICKSTART.md) | Choose a package, try a simulation, install, troubleshoot, upgrade, roll back and customize |
 | [Workshop procedure](docs/WORKSHOP_PROCEDURE.md) | Sequential operator workflow and evidence requirements |
 | [Settings and policy](docs/SETTINGS_AND_POLICY.md) | CLI controls, typed preferences, restrictions, and exceptions |
 | [Architecture](docs/ARCHITECTURE.md) | Runtime responsibilities and authority boundaries |
@@ -198,6 +199,7 @@ Separate instances can operate on independent eligible targets. Local leases pro
 | [Support matrix](docs/SUPPORT_MATRIX.md) | Implemented protocols/effects, restrictions and explicitly unimplemented scope |
 | [Performance methodology](docs/PERFORMANCE.md) | Source-bound software latency, CPU and memory comparison; no storage-throughput claim |
 | [Maintenance and qualification roadmap](docs/ROADMAP.md) | Prioritized workshop checks, remaining engineering work and the evidence needed to close each item |
+| [Current development checkpoint and RC5 foundation](docs/0.9.0/rc5/README.md) | Active source audit, design and implementation plan; proposed features are not shipped until qualified |
 | [Release history and evidence](docs/0.9.0/QUALIFICATION-STATUS.md) | Candidate identities, release notes, exact assets and qualification limits |
 | [Installation](docs/INSTALLATION.md) | Independent products, shell activation, preview, rollback and uninstall |
 | [Qualification reports](docs/QUALIFICATION_REPORT.md) | Opt-in versioned evidence export and delivery boundaries |

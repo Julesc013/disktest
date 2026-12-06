@@ -1,12 +1,28 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## Current development — RC5 planning intake
+
+**Stable 0.9 and 1.0 are not yet ready. RC5 is planned, not implemented or published.** The [active dossier](rc5/README.md), [intake observations and source](rc5/receipts/INTAKE.json), [requirements](rc5/work-items.csv) and [compatibility plan](rc5/DELIVERY-AND-COMPATIBILITY.md) distinguish the immutable RC4 evidence below from current dev and proposed work.
+
+| Evidence | Exact result / limitation |
+| --- | --- |
+| Immutable RC4 | Published, independent exact-source software verification (see below); no physical or unassisted operator qualification |
+| Audited dev 324454c | 43/43 actual synthetic CLI; 40 display/log process exits correct, but eight debug screen sequences incomplete and machine/doctor defects reproduced |
+| Actual additional interpreter | Debian CPython 3.13.5, 1,874 methods, 1 error (missing ensurepip during wheel/venv test), 13 fio-dependent skips, 0 assertion failures; failed full gate |
+| Actual old-to-new packaging | 78 passing disposable ordinary-user checks on six verified published RC3/RC4 assets; not validation of changed dev or future RC5 |
+| Current dev gallery | 7 journeys/16 images/41 prompts, expected exits; retained sample/mislabeled frame, not the complete current gallery |
+| Hosted dev verification at intake | [Run 47533490577](https://github.com/Julesc013/disktest/actions/runs/47533490577) failed source/package verification in all three interpreter lanes; stale exact-runtime gallery binding confirmed locally; all seven userspace jobs passed |
+| RC5 gates | R5-G1–R5-G10 open; stable external R5-G11 (including historical G5) remains open |
+
+Current runtime still reports RC4 but differs from its released bytes. Do not transfer RC4's release-pass status or call this docs-only checkpoint an RC5 candidate. Linux is the native-operation scope. Target-free native BSD/macOS/other Unix investigations and broader CPython/Linux qualification are planned; no native non-Linux runtime success yet. [Next implementation](rc5/IMPLEMENTATION-HANDOFF.md).
+
 ## RC 4 qualification and release
 
 [RC 4 report and plan](rc4/REPORT-AND-PLAN.md) · [Operator notes](../RELEASE_0.9.0-rc.4.md) · [Exact RC 4 release](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.4)
 
-**RC 4's recorded publication gate is complete for its immutable source.** The prerelease tag and release branch identify commit `ab611498f3c0c3a3e660eca3ac373bc44a391170`; its public [`VALIDATION.json`](https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.4/VALIDATION.json) records 1,871 passing methods with zero failures, errors or skips on each actual CPython 3.8.18, 3.12.16 and 3.15.2 interpreter. It also records 43 CLI scenarios and 4,833 package checks per interpreter, 61 native disposable-file checks, the paired RC 3 performance gate, and seven named Linux userspace lanes. A postpublication source review found duplicated command invocation/completion output in verbose and debug projections; the correction passed the exact-source suite locally at commit `9e76123740c31b073ab707c156e7e2000402b1c5`, and the same source tree (`645cb687113b05928d6e371f8e4c9e64d5673303`) is now on GitHub `dev` at `6e165a40fce00bacbceb692f8640660899826933`. The correction is not in RC4. Its local exact-source replay passed 1,874 methods with 13 fio-dependent skips; see the [postpublication verification](rc4/PUBLICATION-VERIFICATION.md) and [suite receipt](receipts/dev-command-lifecycle-followup.json).
+**RC 4's recorded publication gate is complete for its immutable source.** The prerelease tag and release branch identify commit `ab611498f3c0c3a3e660eca3ac373bc44a391170`; its public [`VALIDATION.json`](https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.4/VALIDATION.json) records 1,871 passing methods with zero failures, errors or skips on each actual CPython 3.8.18, 3.12.16 and 3.15.2 interpreter. It also records 43 CLI scenarios and 4,833 package checks per interpreter, 61 native disposable-file checks, the paired RC 3 performance gate, and seven named Linux userspace lanes. A postpublication source review found duplicated command invocation/completion output in verbose and debug projections; the correction passed the exact-source suite locally at commit `9e76123740c31b073ab707c156e7e2000402b1c5`, and the same source tree (`645cb687113b05928d6e371f8e4c9e64d5673303`) is now on GitHub `dev` at `6e165a40fce00bacbceb692f8640660899826933`. The correction is not in RC4. Its local exact-source replay ran 1,874 methods with zero failures/errors and 13 fio-dependent skips; see the [postpublication verification](rc4/PUBLICATION-VERIFICATION.md) and [suite receipt](receipts/dev-command-lifecycle-followup.json).
 
-RC 4 remains a prerelease; latest stable is **v0.8.5**. The `dev` correction is not yet a candidate: its Python 3.8/3.12/3.15 and Linux/package release matrix must be rerun after the version/build update. Neither RC4 nor the local `dev` replay qualifies stable 0.9.0 or 1.0. G5 remains open for named physical drive/controller/firmware tests and unassisted workshop operators. The SystemRescue lane exercised its extracted userspace under the CI runner kernel; it did not boot the ISO. Windows, macOS and BSD/other Unix support remain in the 2.0 investigation.
+RC 4 remains a prerelease; latest stable is **v0.8.5**. The `dev` correction is not yet a candidate: its Python 3.8/3.12/3.15 and Linux/package release matrix must be rerun after the version/build update. Neither RC4 nor the local `dev` replay qualifies stable 0.9.0 or 1.0. G5 remains open for named physical drive/controller/firmware tests and unassisted workshop operators. The SystemRescue lane exercised its extracted userspace under the CI runner kernel; it did not boot the ISO. Windows, macOS and BSD/other Unix native storage-operation support remain separate later investigations. The current RC5 plan above adds target-free exploratory scope, not shipped support.
 
 ## Published RC 3
 
@@ -74,7 +90,7 @@ Use [PHYSICAL_QUALIFICATION.md](../PHYSICAL_QUALIFICATION.md) and its retained t
 
 For operator qualification, record representative users performing target selection/identity comparison, identifying destructive effects and required evidence, selecting optional recording, editing coverage, returning from nested views, changing drive, approving exactly the displayed scope, interrupting safely, and interpreting/saving the result. Retain task errors, assistance, confusion and actual outcomes. PTY automation and screenshots establish program behavior/layout; they do not establish tutorial-free usability or population accuracy.
 
-## Release disposition
+## Historical RC1 release disposition
 
 The authorized **software prerelease is delivered and verified** with G5 explicitly open. Its branch is `release/disktest-0.9.0-rc.1`, its immutable tag is `v0.9.0-rc.1`, and the publisher used `make_latest=false`. Latest stable remains 0.8.5. Stable 0.9.0 promotion must wait for the applicable external qualification and validation of the distinct stable source; do not merge into automatic stable publication prematurely.
 

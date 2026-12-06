@@ -4,6 +4,8 @@ The complete source directory, portable pyz and installed command enter the comm
 
 For a portable checkout, `python3 -I -S tools/disktest_launcher.py --` starts the ordinary workflow. `python3 -I -S tools/disktest_launcher.py -- --version` delegates directly to the engine. `--inventory` before the delimiter requests listing for another interactive invocation. No launcher action installs software, looks up updates or elevates privileges.
 
+**Current vs proposed:** this is the existing RC4/dev advisory launcher, optional rather than default. Its default budget is ten seconds. The [RC5 startup contract](0.9.0/rc5/DESIGN.md#5-startup-advisory-inventory-and-authoritative-selection) plans automatic adaptive/stock/basic/custom/none for the human bare wizard across source, pyz and managed routes, five-second provider default, shared bounded cleanup and journal integration. It is not yet implemented; existing explicit inventory is described below. For actual usage see [Quick start](QUICKSTART.md).
+
 ## Configuration and selection
 
 `--config PATH` selects a bounded JSON configuration with schema 1. Fields are engine, interpreter, inventory (boolean), inventory_seconds (0.1–30, default 10), and an optional provider object containing explicit argv and ownership (`external` or `managed`). Relative engine/interpreter paths resolve against the configuration directory. External provider operands remain literal; its first executable path is explicit. Existing companion configuration and LSBLK_AUTO_CONFIG/LSBLK_AUTO_REAL are passed through unchanged to the selected provider.

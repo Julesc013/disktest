@@ -2,6 +2,8 @@
 
 Every frame comes from an actual DiskTest process driven through a Linux terminal or a redirected descriptor. The hardware backend is synthetic. The complete matrix records 75 journeys, including the separately identified 0.8.1 comparison. The manifest records the exact image and prompt counts, runtime hashes, arguments, terminal sizes, responses, viewport bytes and PNG digests. [Browse all captures](images/index.html) · [Capture manifest](images/startup-manifest.json)
 
+**Evidence identity:** this retained gallery is the published RC4 capture, not later dev runtime. Four runtime modules changed after RC4. The RC5 planning audit captured seven current-dev synthetic journeys and identified one first-match settings screenshot label error. Use [the intake observation](0.9.0/rc5/receipts/gallery-intake.json), [UX report](0.9.0/rc5/UX-AND-DOCUMENTATION.md) and [82-state acceptance register](0.9.0/rc5/screens.csv) for the planned complete replacement. The old RC4 gallery remains immutable in the published source, with its original evidence boundaries; the replacement must be verified against exact RC5 bytes. Neither gallery is an unassisted operator trial.
+
 ## From setup to result
 
 | Decision | Observed terminal |

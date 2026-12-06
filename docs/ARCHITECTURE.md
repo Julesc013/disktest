@@ -2,6 +2,8 @@
 
 This guide describes the authored [disktest_core package](../disktest_core), with [engine.py](../disktest_core/engine.py) as the workflow composition root. It uses searchable class and function names rather than line numbers, so ordinary edits do not invalidate navigation. The [diagnostics guide](DIAGNOSTICS_AND_LIMITS.md) explains what the evidence can establish; this document explains where those decisions happen and how to change them safely.
 
+**Current and proposed:** this guide describes the RC4/postpublication baseline owners. The [RC5 source audit](0.9.0/rc5/REPORT.md) and [proposed design](0.9.0/rc5/DESIGN.md) specify the next event, request/data, startup and execution decomposition. Planned owners are not present until implemented and tested; consult actual files and update this map when moving ownership.
+
 ## 1. What runs and what is separate
 
 The deployed runtime is an ordinary Python 3.8+ package using the Python standard library and Linux interfaces. It invokes installed native utilities through argument vectors. It does not require the test corpus, a Python package installation, a database, a daemon, an external service, or network access for normal execution.

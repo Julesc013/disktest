@@ -1,0 +1,312 @@
+{
+  "changed_path_count_excluding_self_receipt": 36,
+  "checks": [
+    {
+      "label": "Complete authored runtime is still the intake runtime",
+      "status": "passed"
+    },
+    {
+      "label": "Original intake commit/tree identity",
+      "status": "passed"
+    },
+    {
+      "label": "Immutable RC4 tag",
+      "status": "passed"
+    },
+    {
+      "label": "Immutable RC4 tree",
+      "status": "passed"
+    },
+    {
+      "label": "Intake is an ancestor",
+      "status": "passed"
+    },
+    {
+      "label": "Only planning and documentation files differ from intake",
+      "status": "passed"
+    },
+    {
+      "label": "Runtime, companion, test/build/publish and CI files unchanged",
+      "status": "passed"
+    },
+    {
+      "label": "Retained intake receipt: actual-delivery.json",
+      "status": "passed"
+    },
+    {
+      "label": "Retained intake receipt: baseline.json",
+      "status": "passed"
+    },
+    {
+      "label": "Retained intake receipt: cli-current-dev.json",
+      "status": "passed"
+    },
+    {
+      "label": "Retained intake receipt: gallery-intake.json",
+      "status": "passed"
+    },
+    {
+      "label": "Retained intake receipt: python3.13-exploratory-suite.json",
+      "status": "passed"
+    },
+    {
+      "label": "Event probe runtime binding and source stability",
+      "status": "passed"
+    },
+    {
+      "label": "Complete baseline 2 x 4 x 5 matrix",
+      "status": "passed"
+    },
+    {
+      "label": "All 40 baseline exit outcomes agree",
+      "status": "passed"
+    },
+    {
+      "label": "Ten debug stdout runs syntactically JSONL",
+      "status": "passed"
+    },
+    {
+      "label": "Preserve eight reproduced screen-sequence defects, NOT a pass of the event contract",
+      "status": "passed"
+    },
+    {
+      "label": "Eight complete debug files pass measured lifecycle/stream controls",
+      "status": "passed"
+    },
+    {
+      "label": "Retain debug/debug parity defect evidence",
+      "status": "passed"
+    },
+    {
+      "label": "Exploratory suite exact source binding",
+      "status": "passed"
+    },
+    {
+      "label": "Preserve actual Python 3.13 failed full-gate outcome",
+      "status": "passed"
+    },
+    {
+      "label": "43 current synthetic CLI results bind exact source",
+      "status": "passed"
+    },
+    {
+      "label": "Six actual published downloads, 78 ordinary-user delivery controls",
+      "status": "passed"
+    },
+    {
+      "label": "Partial intake gallery bound to current dev, not full release evidence",
+      "status": "passed"
+    },
+    {
+      "label": "Seven actual journeys, sixteen images, forty-one prompts and expected exits",
+      "status": "passed"
+    },
+    {
+      "label": "Retained exact observed PNG: visual/keyboard-80x24-options.png",
+      "status": "passed"
+    },
+    {
+      "label": "Retained exact observed PNG: visual/keyboard-80x24-start.png",
+      "status": "passed"
+    },
+    {
+      "label": "Retained exact observed PNG: visual/settings-output-logging-detail.png",
+      "status": "passed"
+    },
+    {
+      "label": "Preserve actual first-match capture label defect",
+      "status": "passed"
+    },
+    {
+      "label": "Canonical RC4 gallery remains intact and intentionally stale for dev",
+      "status": "passed"
+    },
+    {
+      "label": "51 unique, populated RC5 acceptance entries",
+      "status": "passed"
+    },
+    {
+      "label": "Unambiguous work-package and RC5 gate namespace",
+      "status": "passed"
+    },
+    {
+      "label": "82 unique proposed screen states, no fictitious completed capture",
+      "status": "passed"
+    },
+    {
+      "label": "172 unique/populated inherited mappings",
+      "status": "passed"
+    },
+    {
+      "label": "All 129 original IDs and exact text/status retained",
+      "status": "passed"
+    },
+    {
+      "label": "All 22 RC3 finding IDs and exact titles/status retained",
+      "status": "passed"
+    },
+    {
+      "label": "All 14 amendment decisions retained",
+      "status": "passed"
+    },
+    {
+      "label": "All seven RC4 residual work packages retained",
+      "status": "passed"
+    },
+    {
+      "label": "Every inherited mapping resolves; all RC5 work IDs covered",
+      "status": "passed"
+    },
+    {
+      "label": "Only the intake is recorded complete, no fabricated implementation closure",
+      "status": "passed"
+    },
+    {
+      "label": "Local document path/heading references (371 across 21 Markdown files)",
+      "status": "passed"
+    },
+    {
+      "label": "Planning/replay script parses: audit_baseline.py",
+      "status": "passed"
+    },
+    {
+      "label": "Planning/replay script parses: audit_delivery.py",
+      "status": "passed"
+    },
+    {
+      "label": "Planning/replay script parses: validate_plan.py",
+      "status": "passed"
+    },
+    {
+      "label": "Guide current source version",
+      "status": "passed"
+    },
+    {
+      "label": "Guide current source synthetic plan",
+      "status": "passed"
+    },
+    {
+      "label": "Guide doctor single JSON document (normal, explicit no-log)",
+      "status": "passed"
+    },
+    {
+      "label": "Guide target-free step catalog",
+      "status": "passed"
+    },
+    {
+      "label": "Guide exact published portable artifact identity",
+      "status": "passed"
+    },
+    {
+      "label": "Guide exact published portable synthetic plan",
+      "status": "passed"
+    },
+    {
+      "label": "All guide checks left authored runtime bytes unchanged",
+      "status": "passed"
+    }
+  ],
+  "file_hashes": {
+    "AGENTS.md": "92ba14bb0c2bca185c734610205e095f8ed21cfe9982cc1a10cd0a13def56c68",
+    "CHANGELOG.md": "7260409719867cedbce578a7a757b51e9eee63c8b1d3dd731adec17f10130947",
+    "CONTRIBUTING.md": "b132b8f0612e5bf07079fcb449a00b3d0ee9969c4234102f630165352a9ecfda",
+    "README.md": "4580735dd7ba64d36c06f6e76d9b5345a5791bdb4baeea1233c9cc5ca40a7c17",
+    "docs/0.9.0/QUALIFICATION-STATUS.md": "433de030a6c861d783ac5ba8a6fec5abfc63c370a1c27e59c7f3b903596e84f1",
+    "docs/0.9.0/REQUIREMENT-STATUS.md": "833644f08a19b3f65e74d393389b88aa409f3ac7ae18d5e33745c733ef199dcc",
+    "docs/0.9.0/rc5/DELIVERY-AND-COMPATIBILITY.md": "0668f4bfc07c7efeee771e01d6bb5f0dc6eaa5d6751746572a6f0408ffcbe228",
+    "docs/0.9.0/rc5/DESIGN.md": "78a7483bb3b9d6e8fe596968d8dc1c5b3b0e3415e48d8515c702f14398b43a17",
+    "docs/0.9.0/rc5/IMPLEMENTATION-HANDOFF.md": "fe71ff90cea927bfb629cf3f77d618d405b8cf022e463967897d16cf5c2f27b0",
+    "docs/0.9.0/rc5/PLAN.md": "300f14bf1d295f1c6fe9de315e27e1bba16f0c39709d7a912a5534afb1df3601",
+    "docs/0.9.0/rc5/README.md": "7a285e57c019266f761f770ec30290bb1c5b310125d2ec932e3b0782daf0f84a",
+    "docs/0.9.0/rc5/REPORT.md": "d28c157c22bf49a22ac1a2af878490ee9c44cdce69e08dd5f083c63da9c45262",
+    "docs/0.9.0/rc5/UX-AND-DOCUMENTATION.md": "dc93efbc095fe679e5735593d476616ab860d4f64fd8439889baec790fc626c1",
+    "docs/0.9.0/rc5/audit_baseline.py": "432e4fcdc3c23348147faf36267b866a9c3b6548843cc45c75949041a90ac023",
+    "docs/0.9.0/rc5/audit_delivery.py": "279f223b81af151fbe447c5ccf810f471a7646385aaabdcd841d9a52ef2104e6",
+    "docs/0.9.0/rc5/receipts/INTAKE.json": "d11d0cb46b28a6e0edabae8e152283fc2c638a3394992807f14631381372a45e",
+    "docs/0.9.0/rc5/receipts/actual-delivery.json": "4a4b6ebe19d44d5194587e3d050e149feac14fd1bba2f55c2a0ef17a1f033fcc",
+    "docs/0.9.0/rc5/receipts/baseline.json": "07909f9b19bba5270c2d889fcc072a413b5c2c13875c5257ed11eca6aaf23304",
+    "docs/0.9.0/rc5/receipts/cli-current-dev.json": "384ac9afc2ba01ba221253262f5a072716858ad61e45479148d09c074b0be9b8",
+    "docs/0.9.0/rc5/receipts/gallery-intake.json": "c9560833864c142fd4db52c7e73ea892c3a1ae79f82cf9c0c4c758efe06260f7",
+    "docs/0.9.0/rc5/receipts/python3.13-exploratory-suite.json": "6928734f93430b9eaff494d856c7459cdb6e50bb266d65234e25e9b3c225024b",
+    "docs/0.9.0/rc5/receipts/visual/keyboard-80x24-options.png": "e858379868308b8b3fdafd00a301bb179020941e05cd1280e34421e939cddff2",
+    "docs/0.9.0/rc5/receipts/visual/keyboard-80x24-start.png": "4ce86ff5d4361784f9561477add536c10ef428c0e2209187331ca08b48304a81",
+    "docs/0.9.0/rc5/receipts/visual/settings-output-logging-detail.png": "2e56545756d728a39b5f4b1b9c037e3a5999bb1afa80424ed98b502e348fe97d",
+    "docs/0.9.0/rc5/screens.csv": "821fda6327410a301820da0f9c9e98acc0ecf9cadc9a3a2d46d7de79ad531149",
+    "docs/0.9.0/rc5/traceability.csv": "483b0d548747d12d5f891068e2abd8379eccbce61de65c7a2299c3ee35564aed",
+    "docs/0.9.0/rc5/validate_plan.py": "73a31091e98a414c0a6bfe19146aa57bf4d26ee4f8c78c8ec3576b9b1556684d",
+    "docs/0.9.0/rc5/work-items.csv": "eda6df02a20ffa441ffe5227ad0b64e34b16810b9cf08762959d49d43c19b623",
+    "docs/ARCHITECTURE.md": "2220a08715b90395815406c3cc6bfa542587ae160f484475ff98428b7716ce26",
+    "docs/INSTALLATION.md": "e3ade3000cb3ae3773a16445633adbae4c2c532c6db59c52856b426a7cff84c2",
+    "docs/LAUNCHER.md": "3b7afd6edfd6800d816618801710f3226094f8ae53e077c3ba9219fabf3f2434",
+    "docs/QUICKSTART.md": "ba8d72fd84c415688f9a5c9f35324d71a77a689146d32000ea6286a6d83afdf8",
+    "docs/ROADMAP.md": "d46fef2ebcb0608b203f7dd6c313827b460d39bcc5fa5e2ca137bb27f056c746",
+    "docs/SUPPORT_MATRIX.md": "2fa74f23e2b92242ae557b51a75a8c2dd1d20ee33b486cbdf79a043cd876f292",
+    "docs/TERMINAL_GALLERY.md": "0e0705ed72f7c3e9366a5d408ca69b70b296f2ed036e0b2e2be4cc57f4406b71",
+    "docs/WORK_0.9.0.md": "156ceff8acb863cf5642b47729a87a8deaee387f31d72cb3e010fee85e266fee"
+  },
+  "intake": {
+    "branch": "dev",
+    "commit": "324454c77b0be0d1901df554eae7e67ac5da4fac",
+    "postpublication_fix": "6e165a40fce00bacbceb692f8640660899826933",
+    "runtime_tree_sha256": "f2b8f2b749fc37b0b39f7a64aaf60661df042263eed5e18dbf6be0aac6130ff8",
+    "runtime_unchanged_after_probes": true,
+    "tree": "0682ce65a8204b00ebc3cf8ae166b3bf2943d2d0",
+    "version_string": "0.9.0-rc.4"
+  },
+  "published_pyz_guide_executed": true,
+  "registries": {
+    "gate_namespace": "R5-G0..R5-G11",
+    "inherited_rows": 172,
+    "relative_markdown_references": 371,
+    "screen_states": 82,
+    "work_items": 51,
+    "work_packages": 12
+  },
+  "runtime_tree_sha256": "f2b8f2b749fc37b0b39f7a64aaf60661df042263eed5e18dbf6be0aac6130ff8",
+  "safe_guide_examples": [
+    {
+      "exit": 0,
+      "label": "Guide current source version",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "66011a27a81d13dca99849f8d85a650b13f929bbeabefd0e660b30c1f131eb35"
+    },
+    {
+      "exit": 0,
+      "label": "Guide current source synthetic plan",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "94dcf3ca2f30357f9317c96019e999b6cc96246a4b7896a4c223f6caa5519e2d"
+    },
+    {
+      "exit": 0,
+      "label": "Guide doctor single JSON document (normal, explicit no-log)",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "05f045972b3e47768d59cba7caaf816cf43a7741b95cc76070444486cd47d196"
+    },
+    {
+      "exit": 0,
+      "label": "Guide target-free step catalog",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "410ca31804543d29a5dfc9d1a5f3b514784c7c9fba274d33005dea37b80382eb"
+    },
+    {
+      "exit": 0,
+      "label": "Guide exact published portable synthetic plan",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "e49ecdd2566b458a4df85f44ffba7783a449d1bc9fa63ab33f818d9e8c3e4744"
+    }
+  ],
+  "schema": 1,
+  "scope": "Planning/evidence consistency and selected safe guide examples; NOT RC5 software or physical qualification",
+  "status": "passed",
+  "still_open": [
+    "Current dev release verification (stale canonical gallery)",
+    "RC5 implementation, software qualification and publication",
+    "Physical and unassisted operator qualification and stable release"
+  ],
+  "validated_at_utc": "2026-12-06T05:11:18.097778+00:00"
+}

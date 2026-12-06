@@ -4,6 +4,12 @@ Published release assets and validation receipts identify the exact delivered
 source. Historical entries describe their own revisions, not a validation of
 later changes.
 
+## Unreleased — RC5 foundation planning and dev lifecycle follow-up
+
+- After RC4 publication, dev corrects duplicate complete-projection invocation and completion output (commit `6e165a40fce00bacbceb692f8640660899826933`); it is deliberately not a change to RC4's immutable asset or a newly qualified candidate. Current source/package check requires a refreshed exact-source gallery.
+- Retain [new intake observations, design, acceptance registers and implementation handoff](docs/0.9.0/rc5/README.md) for RC5. Planning-only: reproduced journal/machine-output, advisory startup, UX, delivery and compatibility gaps have concrete work packages and evidence limits. No runtime feature or version change in this planning checkpoint.
+- Add a [current quick start](docs/QUICKSTART.md), revise active navigation and qualification status, preserve historical receipts and explicit physical/operator gates.
+
 ## 0.9.0-rc.4 — 6 December 2026
 
 - Replace the transferred engine monolith with explicit runtime owners, acyclic imports, lightweight help/version and owner-based tests. Preserve independent safety/custody/coverage validators.

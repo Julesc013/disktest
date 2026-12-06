@@ -6,7 +6,7 @@ DiskTest is a storage-testing tool with destructive operations. Changes must pre
 
 Work on dev with focused commits. Publish an RC from its exact release/disktest-VERSION branch after candidate validation. Main is the stable publication route. Preserve published tags and asset bytes.
 
-The runtime lives in disktest_core. The former engine is now a composition root. Import and test the actual module owner; do not establish a hidden monkey-patching or reexport contract. Keep the source launcher, executable pyz and managed entry on the common bootstrap. Use the authored package, installer, tests and source-identity tools together. Retain Python 3.8 coverage and record named Linux image results. [Active amendment](docs/0.9.0/rc3/amendment-02/README.md) · [RC 4 audit and follow-up](docs/0.9.0/rc4/REPORT-AND-PLAN.md) · [Module owners](docs/ARCHITECTURE.md#4-source-navigation)
+The runtime lives in disktest_core. The former engine is now a composition root. Import and test the actual module owner; do not establish a hidden monkey-patching or reexport contract. Keep the source launcher, executable pyz and managed entry on the common bootstrap. Use the authored package, installer, tests and source-identity tools together. Retain Python 3.8 coverage and record named Linux image results. [Active RC5 charter](docs/0.9.0/rc5/README.md) · [Implementation handoff](docs/0.9.0/rc5/IMPLEMENTATION-HANDOFF.md) · [RC5 work items / gates](docs/0.9.0/rc5/PLAN.md) · [Current module owners](docs/ARCHITECTURE.md#4-source-navigation)
 
 Before submitting a change:
 
@@ -59,7 +59,7 @@ The native harness requires its listed installed utilities and creates disposabl
 
 Interface-only changes should demonstrate their actual emitted output. Use the real simulator or terminal capture harness; label synthetic hardware and avoid hand-written output presented as an executed session. Retain destructive effects and required-coverage warnings when shortening text.
 
-Run `python3 -B tools/capture_startup.py --help` for the actual PTY capture interface. Regenerate the source-bound manifest after runtime or capture-generator changes, inspect the retained screenshots, and verify the buffers and images with `tools/verify_release08.py`. The gallery includes a pinned historical comparison, terminal sizes/modes, complete HDD/SSD sessions and fault/restriction paths; it is not a hardware qualification record.
+Run `python3 -B tools/capture_startup.py --help` for the actual PTY capture interface. Regenerate the source-bound manifest after runtime or capture-generator changes, inspect the retained screenshots, and verify the buffers and images with `tools/verify_release08.py`. The gallery includes a pinned historical comparison, terminal sizes/modes, complete HDD/SSD sessions and fault/restriction paths; it is not a hardware qualification record. At RC5 intake its canonical manifest is still bound to immutable RC4 while dev has a postpublication runtime fix; retain the known stale-gallery failure until the complete current manifest is regenerated. The small [RC5 intake gallery](docs/0.9.0/rc5/receipts/gallery-intake.json) is not a release gallery.
 
 ## Reports and fixtures
 
@@ -73,17 +73,17 @@ For a suspected safety or security defect, describe the affected operation and r
 
 Validate the exact source revision that will be merged and tagged. Review the package contents, run its safe version/simulation commands, and verify its integrity manifest. Publish a new version rather than changing an existing release's contents. Release notes must distinguish automated validation from physical qualification and must not promote historical test receipts into new test results.
 
-Build the reproducible ZIP and its checksum file with:
+Build all four reproducible distribution formats and their delivery/checksum manifests from a clean exact committed source with:
 
 ```sh
-python3 -B tools/build_release.py --output-dir dist
+python3 -B tools/build_formats.py --output-dir dist
 ```
 
 The 0.9 software candidate uses an explicit semantic prerelease version and exact `release/disktest-VERSION` branch. Its workflow validates the candidate commit, creates its immutable version tag and publishes with `prerelease=true` and `make_latest=false`. CI runs the software gates for dev and pull requests, and is reused by stable/candidate publication. The stable workflow still validates the merged main commit before publication. Keep named physical/operator qualification open until it has actually been performed; do not merge a candidate into automatic stable publication merely to obtain a download.
 
-The matrix executes Python 3.8, 3.12 and 3.15. Native regular-file checks and same-host software profiling run in the 3.12 job. A final CI job assembles all three jobs' receipts and exercises the complete local publication preflight before merge. `assemble_validation.py` rejects skipped/failed/stale release evidence, checks the complete declared test catalog, rechecks each CLI buffer against code-owned expectations, and independently rebuilds the full ZIP before constructing the permanent `VALIDATION.json` attachment. Package integrity does not assert physical or company acceptance.
+The published RC4 full matrix executed Python 3.8, 3.12 and 3.15. RC5 plans every stable minor from 3.8 and the latest experimental preview, with actual lane receipts and declared prerequisites. Native regular-file checks and same-host software profiling run in the 3.12 job. A final CI job assembles all three jobs' receipts and exercises the complete local publication preflight before merge. `assemble_validation.py` rejects skipped/failed/stale release evidence, checks the complete declared test catalog, rechecks each CLI buffer against code-owned expectations, and independently rebuilds the full ZIP before constructing the permanent `VALIDATION.json` attachment. Package integrity does not assert physical or company acceptance.
 
-`publish_release.py` requires explicit `--publish` for writes. It checks the exact permitted remote source branch (main for stable, the exact product candidate branch for a prerelease), creates an immutable tag only when absent, stages the three assets in a draft, verifies their bytes and metadata, and then publishes. A matching interrupted draft may receive missing assets; existing assets are never replaced. Authentication or network failures are errors, not evidence that a release is absent. Historical publication is a separate dependent job, so it can be retried without republishing the current release.
+`publish_release.py` requires explicit `--publish` for writes. It checks the exact permitted remote source branch (main for stable, the exact product candidate branch for a prerelease), creates an immutable tag only when absent, stages the four distributions, DELIVERY_MANIFEST.json, VALIDATION.json and SHA256SUMS (seven assets) in a draft, verifies their bytes and metadata, and then publishes. A matching interrupted draft may receive missing assets; existing assets are never replaced. Authentication or network failures are errors, not evidence that a release is absent. Historical publication is a separate dependent job, so it can be retried without republishing the current release.
 
 Historical recovery uses the reviewed immutable allowlist in `build_historical.py`. Its public archives contain exact original runtime bytes and newly generated archival explanation/provenance; they do not import old private fixtures or claim a current regression pass. `publish_historical.py` preflights existing tag/asset identities, refuses replacement and keeps archived versions from becoming the latest release. The missing 0.6.0/0.7.0 originals remain unavailable until authentic bytes are recovered.
 

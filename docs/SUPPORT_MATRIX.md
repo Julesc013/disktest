@@ -2,6 +2,8 @@
 
 This matrix describes the 0.9.0 software candidate and retained supported scope. Its exact-source software validation is tracked in [qualification status](0.9.0/QUALIFICATION-STATUS.md) and the selected release's permanent validation asset. **Physical qualification of the workshop's hardware remains pending** until completed records name the bench, controller/firmware, tools, target classes and results. A technical PASS applies to the selected procedure and obtained evidence; it is not a guarantee of future reliability or acceptance by an intended storage system.
 
+The [RC5 delivery and compatibility plan](0.9.0/rc5/DELIVERY-AND-COMPATIBILITY.md) tracks the next actual interpreter, Linux guest/userspace, rescue-boot and target-free non-Linux investigations. It does not expand the currently implemented support envelope. Rocky userspace evidence is not RHEL qualification; an extracted rescue image is not a boot test, and no Windows/macOS/BSD native runtime or device operation has been qualified at intake.
+
 ## Runtime and deployment
 
 | Area | Implemented scope | Boundary |

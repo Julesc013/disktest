@@ -2,7 +2,13 @@
 
 The [live CSV](requirement-status.csv) maps **all 129 unique R3 requirement IDs** to source anchors, named software coverage, explicit dispositions and remaining evidence. It is separate from the immutable [planning register](planning/requirements.csv), whose original requirements, acceptance text and planning statuses remain unchanged.
 
-## Current RC4 map
+## Active RC5 implementation register
+
+[RC5 work items (51)](rc5/work-items.csv) · [Prior traceability (172)](rc5/traceability.csv) · [Screen/state coverage (82)](rc5/screens.csv) · [RC5 acceptance and next actions](rc5/PLAN.md).
+
+The new trace maps every original 129 ID, 22 RC3 findings, 14 amendment decisions and seven RC4 work packages without overwriting their historical dispositions. It also records deliberate amendments to earlier Linux-only target-free scope and default-on recording coverage. R5-G0 is the completed planning boundary; implementation, candidate and stable qualification remain open. The older CSV below still records the source owners at RC4 and historical qualification; it is not evidence of RC5 implementation. Update the new ledger against actual changed code, tests and exact-source receipts, then reconcile live source-owner mappings.
+
+## Prior RC4 map
 
 Every original ID is retained. The current `implementation_refs` now names the actual module owner. The removed `completed_host_coverage` fallback is replaced by the owned evidence-ledger decision. The added `rc4_state` and `rc4_evidence_refs` distinguish current source mapping, reviewed exclusions, documentation and unperformed external tasks. Release-specific proof comes from the [RC4 attachment](https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.4/VALIDATION.json) and [RC4 audit and plan](rc4/REPORT-AND-PLAN.md); the independent companion keeps its own immutable verification. The earlier `software_verification`, `publication_verification`, `publication_evidence_refs` and `remaining_gate` columns retain their historical RC1 checkpoint meanings. The released attachment and subsequent dev receipt establish actual RC4 results; source-map presence alone is not a test result.
 

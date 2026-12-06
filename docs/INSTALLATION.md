@@ -2,6 +2,8 @@
 
 The installer offers independent DiskTest and Adaptive LSBLK actions. Its default is a read-only preview. Review the selected prefix, interpreter, owned files, external provider and startup-file edits before adding `--apply`. Installation does not select a drive or approve a test.
 
+[Start here / quick start](QUICKSTART.md) explains how to choose, run and install a format. This page describes existing 0.9 candidate behavior. The [RC5 delivery design](0.9.0/rc5/DELIVERY-AND-COMPATIBILITY.md) proposes common installer status/config discovery, upgraded lifecycle qualification and automatic bounded advisory startup. Those new commands/defaults are not shipped.
+
 ## Choose a distribution
 
 | Download | How to use it |
@@ -98,7 +100,7 @@ python3 -I -S install.py --download-tag v0.9.0-rc.4 --allow-prerelease --expecte
 python3 -I -S install.py --product lsblk-auto --download-tag adaptive-lsblk-v2.0.0
 ```
 
-These examples select identities; they do not assert that a particular release has already been published. A prerelease tag also needs explicit `--allow-prerelease`. Drafts, missing/ambiguous assets, wrong versions and hash mismatches are refused. Network acquisition completes before destination changes. An unavailable release/network leaves the working installation intact. SHA-256 verifies bytes against the selected expected identity; an unsigned checksum is not signature authentication. Nothing is downloaded or updated at normal tool startup.
+These tag/asset examples select explicit identities. At the RC5 intake RC4 and the independent Adaptive LSBLK 2.0.0 are published; check the exact release and expected checksum before acquisition. A prerelease tag also needs explicit `--allow-prerelease`. Drafts, missing/ambiguous assets, wrong versions and hash mismatches are refused. Network acquisition completes before destination changes. An unavailable release/network leaves the working installation intact. SHA-256 verifies bytes against the selected expected identity; an unsigned checksum is not signature authentication. Nothing is downloaded or updated at normal tool startup.
 
 ## Customize without adding an alternate runtime
 

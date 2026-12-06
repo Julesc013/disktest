@@ -1,0 +1,102 @@
+{
+  "focused": {
+    "legacy_wizards_and_pty_settings": {
+      "failures": 0,
+      "methods": 250,
+      "skips": 0,
+      "transcript_sha256": "22bea82667d99f40cfe3a63c86954af5edd315603ac91c7e746be6c882c7bf70"
+    },
+    "mapped_test_ids": 58,
+    "missing": 0,
+    "startup_new_config_registry": {
+      "failures": 0,
+      "methods": 34,
+      "skips": 0,
+      "transcript_sha256": "c87c771a980361fcd3b3023e5763dd27af43ef8ac07c293a345660971f922faf"
+    }
+  },
+  "limitations": [
+    "adaptive runs its own new-session workers, so cannot be admitted by the stock same-session native runner",
+    "legacy external/current-shell provider integration and opt-out migration remain open",
+    "a missing lsblk may permit kernel-only selector rows but not independent authoritative discovery without required evidence",
+    "no physical block device workload or real operator acceptance"
+  ],
+  "predecessor_commit": "3d2b86d5cd240c7878cf66c3e08c90a05969e692",
+  "predecessor_hosted": {
+    "linux_userspace_passed": [
+      "debian",
+      "ubuntu",
+      "arch",
+      "fedora",
+      "rocky",
+      "alpine",
+      "systemrescue"
+    ],
+    "post_suite_blocker": "Stale HPE mapped test ID prevented all three software qualification jobs from continuing; map corrected in this slice, not yet requalified.",
+    "publication_preflight": 47648568560,
+    "python": {
+      "3.12": {
+        "failures": 0,
+        "methods": 1901,
+        "seconds": 186.363,
+        "skips": 0
+      },
+      "3.15": {
+        "failures": 0,
+        "methods": 1901,
+        "seconds": 163.847,
+        "skips": 0
+      },
+      "3.8": {
+        "failures": 0,
+        "methods": 1901,
+        "seconds": 211.04,
+        "skips": 0
+      }
+    },
+    "run": 47648568584
+  },
+  "predecessor_local": {
+    "errors": 0,
+    "failures": 0,
+    "methods": 1901,
+    "report_sha256": "27cabbb6a0f23f1147510527e7b8a862551065da10614d7c4d7934bfc3a5d347",
+    "runtime_tree_sha256": "d273f27cba417ff4e540e60f9fff36601d583e0de924336d06b049889df718db",
+    "skips": [
+      {
+        "reason": "Native fio engine is unavailable: libaio",
+        "test": "test_active_observation_090.ActiveObservation090Tests.test_observer_timeout_stops_native_before_helper_settlement"
+      },
+      {
+        "reason": "Native fio engine is unavailable: libaio",
+        "test": "test_active_observation_090.ActiveObservation090Tests.test_pause_reaches_native_before_observer_returns"
+      },
+      {
+        "reason": "Native fio engine is unavailable: libaio",
+        "test": "test_active_observation_090.ActiveObservation090Tests.test_sigint_without_active_input_stops_native_even_on_a_tty"
+      },
+      {
+        "reason": "Native fio engine is unavailable: libaio",
+        "test": "test_active_observation_090.ActiveObservation090Tests.test_termination_stops_native_before_helper_settlement"
+      },
+      {
+        "reason": "Native fio engine is unavailable: libaio",
+        "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_killed_fio_leader_has_no_surviving_job_or_credited_range"
+      },
+      {
+        "reason": "Native fio engine is unavailable: libaio",
+        "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_libaio_exact_coverage_default_and_explicit_depths_with_aligned_tails"
+      },
+      {
+        "reason": "Native fio engine is unavailable: libaio",
+        "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_libaio_submission_pause_resume_keeps_exact_pin_and_lock"
+      },
+      {
+        "reason": "Native fio engine is unavailable: libaio",
+        "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_native_fio_keeps_cooperative_lock_after_controller_is_killed"
+      }
+    ],
+    "unchanged": true
+  },
+  "scope": "Focused common stock/kernel advisory and selector software controls, with exact predecessor host/local suite outcomes; not full adaptive/custom or candidate qualification."
+}

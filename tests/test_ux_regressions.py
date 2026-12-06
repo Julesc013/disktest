@@ -40,7 +40,8 @@ def invoke(args, choose=None):
             return 'yes'
         if prompt.startswith('Quit this run?'):
             return 'yes'  # These transcript cases deliberately finish their selected stop.
-        return choose(prompt, prompts) if choose else ''
+        value = choose(prompt, prompts) if choose else ''
+        return '1' if prompt.startswith('Device') and not value else value
     with contextlib.redirect_stdout(out), mock.patch('builtins.input', side_effect=answer), \
             mock.patch.object(simulation, 'SimRunner', side_effect=factory):
         code = engine.main(args)

@@ -141,7 +141,12 @@ class WizardTests(unittest.TestCase):
             prompts.append(prompt)
             if len(prompts) > 30:
                 self.fail("Wizard made no progress within 30 input questions: " + repr(prompts))
-            return "none" if choose_log and prompt.startswith("Log level") else response(prompt, prompts)
+            if choose_log and prompt.startswith("Log level"):
+                return "none"
+            value = response(prompt, prompts)
+            # Existing journeys explicitly choose the synthetic row instead
+            # of the removed implicit default.
+            return "1" if prompt.startswith("Device") and value == "" else value
         with contextlib.redirect_stdout(output), mock.patch("builtins.input", side_effect=read):
             code = engine.main(["--simulate", "sata-hdd", "--interactive", "--self-test", "short", "--color", "never"])
         return code, prompts, output.getvalue()
@@ -157,7 +162,10 @@ class WizardTests(unittest.TestCase):
         self.assertLessEqual(len(prompts), 6, prompts)
         for prompt, prefix in zip(prompts[:4], expected):
             self.assertTrue(prompt.startswith(prefix), (prefix, prompts))
-            self.assertIn("[", prompt)
+            if prefix == "Device":
+                self.assertEqual(prompt, "Device: ")
+            else:
+                self.assertIn("[", prompt)
         self.assertEqual(sum(prompt.startswith("Are all these work-order") for prompt in prompts), 1, prompts)
         self.assertTrue(prompts[-1].startswith("Start this procedure"), prompts)
         self.assertFalse(any("workshop/read/info" in prompt or "technical/company" in prompt for prompt in prompts))

@@ -54,7 +54,7 @@ class OptionalEvidenceApprovalTests(unittest.TestCase):
                 raise AssertionError("Unexpected unbounded setup loop")
             if prompt.startswith("Device"):
                 devices.append(prompt)
-                return "quit" if len(devices) > 1 else ""
+                return "quit" if len(devices) > 1 else "1"
             if prompt.startswith("Does this model"):
                 return "yes"
             if prompt.startswith("Quit this run"):

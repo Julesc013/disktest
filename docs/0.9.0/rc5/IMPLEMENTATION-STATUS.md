@@ -177,3 +177,42 @@ R5-014 partial. Full exact-source suite and wider qualification remain mandatory
 
 Next: correct common startup inventory and authoritative blank selection, then
 release validation lane ownership and further qualification.
+
+## Common stock/kernel startup and blank selection
+
+Exact predecessor `3d2b86d5cd240c7878cf66c3e08c90a05969e692` ran 1,901
+methods locally (zero failures/errors, eight libaio prerequisite skips; inputs
+unchanged). [Hosted Verify run 47648568584](https://github.com/Julesc013/disktest/actions/runs/47648568584)
+ran all 1,901 methods on each Python 3.8, 3.12 and 3.15 with zero skips/failures,
+and passed all seven Linux userspaces. Post-suite qualification stopped on the
+obsolete HPE test ID; the map now references the actual missing-write,
+read-coverage and independent execution-hold controls (58 references, none
+missing). Publication preflight passed. No final release verification claimed.
+
+After protected logging, a human unselected interactive invocation uses shared
+stock/kernel advisory inventory. The code-owned system lsblk has closed stdin,
+a bounded five-second default (0.1–30 configurable), typed start/terminal and
+settled-custody checks; the kernel fallback is supervised, bounded to 4,096
+nodes/256 rows, and reads only metadata. None or redirected/exact unattended auto
+launches no advisory actor. Cancellation, evidence failure and uncertain worker
+settlement cannot become a new route. The internal selector independently uses
+bounded JSON topology, a recognized reduced-column retry, or kernel-only rows with
+unknown type/use; none establishes target eligibility. Refresh propagates
+unresolved supervision. Interactive synthetic selection now also requires an
+explicit path/row, including actual PTY journeys. Noninteractive synthetic
+scenario execution remains in-memory.
+
+The existing Adaptive LSBLK companion creates its own new-session subprocesses:
+the stock same-session runner is not a qualified custody route for it. No
+companion bytes changed and no arbitrary provider execution was added. The
+legacy explicit optional launcher remains independent; common adaptive/custom
+custody, installer opt-out/duplicate-list migration and complete startup contract
+are still open (R5-015..017 partial). R5-018 has further software controls but
+retains physical and full gallery gates. 250 legacy wizard/PTY/settings methods
+and 34 startup/config/registry methods passed without skips; new tests include
+actual controlled stock fixture execution, real deadline/settled fallback,
+unknown-actor refusal, legacy columns, kernel limits, and blank selection
+without discovery. [Receipt](receipts/common-startup.json).
+
+Next: repair capture-state attribution and expand the exact validation lane
+catalog; run fresh candidate-bound software validation.

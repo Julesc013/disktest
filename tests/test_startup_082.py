@@ -131,7 +131,7 @@ class StartupTests(unittest.TestCase):
         run = subprocess.run(
             [sys.executable, str(ROOT / "disktest.py"), "--simulate", "sata-hdd",
              "--interactive", "--no-log", "--output", "readable", "--color", "never"],
-            input="\nyes\n\nyes\n\nyes\n", text=True, capture_output=True, timeout=20,
+            input="1\nyes\n\nyes\n\nyes\n", text=True, capture_output=True, timeout=20,
             env=dict(os.environ, COLUMNS="80", LINES="24"))
         self.assertEqual(run.returncode, 130, run.stdout + run.stderr)
         self.assertIn("Start this procedure [No]:", run.stdout)

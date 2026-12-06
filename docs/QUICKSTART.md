@@ -135,7 +135,7 @@ disktest config show --json --no-log
 disktest config validate --preferences-file PATH --json --no-log
 ```
 
-**Advisory drive inventory:** in RC4, bare DiskTest selects an activity journal before its independently checked internal drive listing. The managed installer also provides a separate `disktest-inventory` action; existing Adaptive LSBLK can be reused or the independent original companion installed explicitly. The listing is advisory and does not authorize a target. Automatic Adaptive → stock → basic/custom/none startup across every route with a five-second provider default is [planned for RC5](0.9.0/rc5/DESIGN.md#5-startup-advisory-inventory-and-authoritative-selection), not yet the shipped default. See [launcher](LAUNCHER.md) and [companion setup](INSTALLATION.md#install-the-independent-companion).
+**Advisory drive inventory:** RC5 development now runs common stock lsblk or bounded kernel metadata after recording setup on a bare human target-selection route. Use `--inventory auto|stock|kernel|none`; `--inventory-timeout` defaults to five seconds per advisory attempt. Simulations use synthetic observations only. Type a visible row number or exact device reference: an empty interactive selection never guesses a drive. The listing grants no authority; even a kernel-only row requires fresh independent discovery. Shared Adaptive LSBLK/custom-provider custody and migration of the legacy optional launcher remain work in progress; see the [startup contract](0.9.0/rc5/DESIGN.md#5-startup-advisory-inventory-and-authoritative-selection) and [launcher](LAUNCHER.md).
 
 ## 5. Use the workshop procedure, and keep your evidence
 

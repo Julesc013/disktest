@@ -43,7 +43,8 @@ class LoggingCLITests(unittest.TestCase):
                 raise AssertionError("unbounded setup questions")
             if prompt.startswith(("Does this model", "Quit this run")):
                 return "yes"
-            return answer(prompt) if answer else ""
+            value = answer(prompt) if answer else ""
+            return "1" if prompt.startswith("Device") and not value else value
         def destination(level, identity, session_id):
             return str(self.base / ("session-" + session_id + (".jsonl" if level == "debug" else ".log.txt")))
         old = os.getcwd()

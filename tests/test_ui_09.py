@@ -292,7 +292,7 @@ class KeyboardQuestions(unittest.TestCase):
 
     def test_actual_main_root_escape_and_nested_options_do_not_start_work(self):
         process = self.start('print("EXIT",d.main(["--simulate","sata-hdd","--interactive","--no-log","--color","never"]),flush=True)')
-        for token, answer in (('Device [', '\r'), ('Does this model and serial', 'yes\r'),
+        for token, answer in (('Device:', '1\r'), ('Does this model and serial', 'yes\r'),
                               ('Brand/OEM on the physical', '\r'), ('Are all these work-order', 'yes\r')):
             process.wait(token)
             process.send(answer)

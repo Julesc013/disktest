@@ -120,9 +120,11 @@ CASES = {
     "hpe_workshop_default": {
         "tests": ("test_evidence_07.EvidenceEndToEnd.test_hpe_qualifies_with_its_own_permitted_coverage",
                   "test_admission_08.BoundedExceptionTests.test_hpe_layout_exception_permits_samples_without_requiring_full_zero",
-                  "test_unified_085.UnifiedWorkshop085.test_hpe_full_zero_selection_is_optional_and_has_ordinary_comparison_rules",
+                  "test_unified_085.UnifiedWorkshop085.test_hpe_disputed_full_zero_is_withheld_without_erasing_requirement",
+                  "test_unified_085.UnifiedWorkshop085.test_explicit_full_read_remains_alongside_unfulfilled_hpe_write_requirement",
+                  "test_rc5_selection.SelectionRC5Tests.test_disputed_hpe_dd_write_is_blocked_at_execution_boundary",
                   "test_unified_085.UnifiedWorkshop085.test_hpe_ssd_has_common_samples_read_and_explicit_discard"),
-        "boundary": "HPE defaults to verified samples, temporary metadata and full read; explicit HDD full-write and eligible SSD discard use ordinary approval. Physical completion and intended-system acceptance require the bench.",
+        "boundary": "HPE defaults to separately permitted samples, temporary metadata and full read. The disputed dd full-zero write is held pending authoritative workshop scope; a required write remains incomplete, never credited by read. Eligible SSD discard remains separately approved. Physical completion and intended-system acceptance require the bench.",
     },
     "specialist": {
         "tests": ("test_evidence_07.EvidenceEndToEnd.test_native_8k_and_520_receive_diagnostics_without_any_mutating_commands",

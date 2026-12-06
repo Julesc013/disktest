@@ -100,6 +100,10 @@ SETTING_SPECS = (
                 "auto updates one row where supported and adapts to window changes; plain appends periodic lines for a permanent buffer.", True),
     SettingSpec("color", "Terminal colour", "choice", ("auto", "always", "never"),
                 "auto uses colour only on a supported terminal and honours NO_COLOR. Text labels retain meaning without colour.", True),
+    SettingSpec("inventory_mode", "Startup advisory inventory", "choice", constants.INVENTORY_MODES,
+                "auto uses the common stock/kernel listing for human target selection; explicit stock/kernel selects that route. none disables advisory only, not target discovery.", True),
+    SettingSpec("inventory_timeout", "Inventory deadline seconds (0.1..30)", "inventory-seconds",
+                help_text="Five seconds by default per advisory route. A deadline is not proof of worker settlement.", persistent=True),
     SettingSpec("input_mode", "Input mode", "choice", ("auto", "keyboard", "line"),
                 "auto uses visible keyboard focus on a supported terminal; line uses labels followed by Enter. keyboard falls back to line input when terminal capabilities are unavailable. Colour does not control navigation.", True),
 )
@@ -132,6 +136,8 @@ def setting_value(name, value):
             raise runtime_errors.CheckError("Diagnostic retries must be an integer from 0 through 5")
         return int(value)
     number = value_parsing.finite_number(value, spec.kind == "seconds")
+    if spec.kind == "inventory-seconds" and not 0.1 <= number <= 30:
+        raise runtime_errors.CheckError("Inventory deadline must be 0.1 through 30 seconds")
     if spec.kind == "watch" and not 1 <= number <= 60:
         raise runtime_errors.CheckError("Target observation interval must be from 1 through 60 seconds")
     return number
@@ -174,7 +180,7 @@ def setting_display(config, name):
         return text_formatting.readable_bytes(value)
     if name in ("timeout", "selftest_timeout", "read_depth") and not value:
         return "auto"
-    if name in ("timeout", "selftest_timeout", "poll_seconds", "heartbeat", "watch_seconds", "stall_seconds", "cooldown_seconds"):
+    if name in ("timeout", "selftest_timeout", "poll_seconds", "heartbeat", "watch_seconds", "stall_seconds", "cooldown_seconds", "inventory_timeout"):
         return ("off" if name == "stall_seconds" else "no waiting") if not value else "%g s" % value
     return str(value)
 

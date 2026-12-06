@@ -56,7 +56,7 @@ class JourneyAnswers(ORIGINAL_ANSWERS):
             return "yes"
         if prompt.startswith("Does this model"):
             return "yes"
-        if prompt.startswith(("Device (", "Device [")):
+        if prompt.startswith(("Device (", "Device [", "Device:")):
             return self.device_answer
         if prompt.startswith("Brand/OEM"):
             return ""
@@ -94,7 +94,7 @@ def prompt_reader(buffer):
         labels = re.compile(r"(?:" + capture.old_gallery.PROMPT_LABEL.pattern + r"|Next action)(?![A-Za-z0-9_-])")
         for match in reversed(list(labels.finditer(flat))):
             suffix = flat[match.end():]
-            if re.fullmatch(r"\?? \[[^\[\]]+\]:", suffix):
+            if re.fullmatch(r"\?? \[[^\[\]]+\]:", suffix) or (match.group() == "Device" and suffix == ":"):
                 return flat[match.start():]
     # Keyboard prompts are complete only after their visible control footer.
     # Use the actual last rendered prompt, never the first write of a title;

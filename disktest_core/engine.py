@@ -33,6 +33,7 @@ from . import reporting
 from . import requests
 from . import result_model
 from . import runtime_errors
+from . import startup_inventory
 from . import saved_settings
 from . import settings as settings_module
 from . import simulation
@@ -259,6 +260,7 @@ def _run_main(argv=None, ui=None):
         helper_config = models.Config(command=request.verb, log_path=args.log_path,
             log_level=args.log_level, audit_output=args.audit_output, color=args.color,
             progress=args.progress, input_mode=args.input_mode, log_explicit=True,
+            inventory_mode=args.inventory_mode, inventory_timeout=args.inventory_timeout,
             preferences_file=args.preferences_file)
         preferences = settings_module.apply_preferences(helper_config, parser, supplied,
             None if request.verb == 'config' else {"audit_output", "log_level", "color", "progress", "input_mode"})
@@ -428,10 +430,12 @@ def _run_main(argv=None, ui=None):
     runner, probe = new_target_runtime(config, ui)
     if config.simulate:
         ui.text("SYNTHETIC: " + scenario_catalog.SCENARIOS[config.simulate])
-        config.device = config.device or runner.device.path
+        if not config.interactive:
+            config.device = config.device or runner.device.path
     execution_started = False
     try:
         journal_setup.configure_logging(config, None, ui, runner)
+        startup_inventory.show_advisory(config, runner, ui, human_terminal=bool(sys.stdin.isatty() and ui.stream.isatty()))
         while True:
             try:
                 selected = None

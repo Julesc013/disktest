@@ -156,6 +156,8 @@ class Config:
     color: str = "auto"
     input_mode: str = "auto"
     interactive: bool = False
+    inventory_mode: str = "auto"
+    inventory_timeout: float = 5.0
     audited: bool = False
     hotplug_confirmed: bool = False
     slot: str = ""

@@ -290,7 +290,7 @@ class QualificationReports(unittest.TestCase):
         statements = 'print("EXIT",d.main(["--simulate","sata-hdd","--interactive","--no-log","--output","readable","--color","never"]),flush=True)'
         process = QuestionPTY(self, statements, width=80)
         self.addCleanup(process.close)
-        for token, answer in (('Device [', '\r'), ('Does this model and serial', 'yes\r'),
+        for token, answer in (('Device:', '1\r'), ('Does this model and serial', 'yes\r'),
                               ('Brand/OEM on the physical', '\r'), ('Are all these work-order', 'yes\r'),
                               ('Start this procedure', 'yes\r')):
             process.wait(token)

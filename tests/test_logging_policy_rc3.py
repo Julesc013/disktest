@@ -76,7 +76,7 @@ class JournalPolicyTests(unittest.TestCase):
                             seen += os.read(master, 65536)
                         except OSError:
                             break
-                    if not answered and b"Device [" in seen:
+                    if not answered and b"Device:" in seen:
                         os.write(master, b"\x04")
                         answered = True
                     child, result = os.waitpid(pid, os.WNOHANG)

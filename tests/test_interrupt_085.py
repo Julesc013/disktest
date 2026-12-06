@@ -273,7 +273,7 @@ class ConfirmedQuitPropagationTests(unittest.TestCase):
                     return probe.runner.device
                 with mock.patch.object(simulation.SimProbe, "discover", discover), \
                         mock.patch.object(sys.stdin, "isatty", return_value=True), \
-                        mock.patch("builtins.input", side_effect=[""]) as entered, \
+                        mock.patch("builtins.input", side_effect=["1"]) as entered, \
                         contextlib.redirect_stdout(output):
                     code = engine.main(["--simulate", "sata-hdd", "--interactive", "--no-log", "--color", "never"])
                 self.assertEqual(code, 130)
@@ -328,7 +328,7 @@ class CoolingAndRetryDecisionTests(unittest.TestCase):
         output = io.StringIO()
         with mock.patch.object(simulation.SimProbe, "discover", side_effect=runtime_errors.CheckError("Synthetic discovery fault")) as discover, \
                 mock.patch.object(sys.stdin, "isatty", return_value=True), \
-                mock.patch("builtins.input", side_effect=["", "", "", "", "", "no", "yes"]) as entered, \
+                mock.patch("builtins.input", side_effect=["1", "", "", "", "", "no", "yes"]) as entered, \
                 contextlib.redirect_stdout(output):
             code = engine.main(["--simulate", "sata-hdd", "--interactive", "--no-log", "--color", "never"])
         prompts = [call.args[0] for call in entered.call_args_list]

@@ -48,7 +48,9 @@ class ExceptionUI084Tests(unittest.TestCase):
                 if pending:
                     self.fail("Expected review question was never offered: " + repr(pending[0]))
                 return start
-            if prompt.startswith(("Device", "Brand/OEM", "Next action")):
+            if prompt.startswith("Device"):
+                return "1"
+            if prompt.startswith(("Brand/OEM", "Next action")):
                 return ""
             self.fail("Unexpected actual prompt: " + prompt)
 

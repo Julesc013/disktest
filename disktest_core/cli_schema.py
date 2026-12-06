@@ -58,6 +58,8 @@ def argument_parser():
     parser.add_argument("--plan-only", action="store_true", help="Print plan and stop; discovery is read-only")
     parser.add_argument("--interactive", action="store_true", help="Review the drive, automatically derived procedure and work-order checks before starting")
     parser.add_argument("--advanced", action="store_true", help="Open optional settings during the wizard")
+    settings_module.add_setting_argument(parser, "inventory_mode", flag="--inventory")
+    settings_module.add_setting_argument(parser, "inventory_timeout")
     settings_module.add_setting_argument(parser, "self_test", help_text="Default short with a supported long fallback if no full host pass completes. Explicit long/both always includes the extended test")
     settings_module.add_setting_argument(parser, "sample_bytes", help_text="Maximum front/tail sample size, default 1GiB")
     settings_module.add_setting_argument(parser, "scratch_bytes", help_text="Maximum temporary partition size, default 1GiB")

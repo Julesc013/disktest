@@ -50,6 +50,8 @@ class RecoveryFlow085(unittest.TestCase):
         def answer(prompt):
             prompts.append(prompt)
             self.assertLess(len(prompts), 30, prompts)
+            if prompt.startswith("Device"):
+                return "1"
             if prompt.startswith("Reuse these settings"):
                 return reuse
             if prompt.startswith("Start this procedure"):

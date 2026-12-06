@@ -24,6 +24,7 @@ from . import reporting
 from . import runtime_errors
 from . import security as security_module
 from . import settings as settings_module
+from . import startup_inventory
 from . import terminal_ui
 from . import text_formatting
 from . import value_parsing
@@ -771,63 +772,18 @@ def target_inventory(runner, ui):
                  "wwn": device.wwn, "size": device.size, "major_minor": device.major_minor,
                  "diskseq": device.diskseq, "transport": device.transport,
                  "use": "SYNTHETIC; no physical device access"}]
-    columns = "NAME,KNAME,MAJ:MIN,TYPE,SIZE,MODEL,SERIAL,TRAN,RO,MOUNTPOINTS,WWN"
-    with ui.inspection():
-        result = runner.run(["lsblk", "--bytes", "--json", "--paths", "--output", columns],
-                            timeout=15, display=False, announce=False)
-    control_state._raise_if_session_stopped(runner)
-    if result.returncode or result.interrupted or result.timed_out or result.truncated:
-        raise runtime_errors.CheckError("Internal target list is unavailable or incomplete; use an exact path for fresh discovery")
-    obj = command_output.parse_json(result)
-    rows, seen = [], set()
-    def walk(nodes):
-        if not isinstance(nodes, list):
-            raise runtime_errors.CheckError("Internal inventory has a malformed device list")
-        for node in nodes:
-            if not isinstance(node, dict):
-                raise runtime_errors.CheckError("Internal inventory contains a non-object entry")
-            children = node.get("children") or []
-            walk(children)
-            path, number = node.get("name"), node.get("maj:min")
-            if node.get("type") != "disk" or number in seen:
-                continue
-            if (not isinstance(path, str) or not path.startswith("/dev/") or
-                    not isinstance(number, str) or not re.fullmatch(r"[0-9]+:[0-9]+", number)):
-                raise runtime_errors.CheckError("Internal inventory lacks an exact block path/device number")
-            size = value_parsing.exact_int(node.get("size"))
-            if size is None and isinstance(node.get("size"), str) and node["size"].isdigit():
-                size = int(node["size"])
-            def mounted(item):
-                values = item.get("mountpoints")
-                return bool(isinstance(values, list) and any(value for value in values)) or any(mounted(child) for child in item.get("children") or [])
-            use = "mounts reported; requires resolution" if mounted(node) else "no mounts reported; other use not yet audited"
-            if node.get("ro") in (True, 1):
-                use += "; read-only"
-            seen.add(number)
-            rows.append({"path": path, "major_minor": number, "size": size or 0,
-                "model": str(node.get("model") or "").strip(), "serial": str(node.get("serial") or "").strip(),
-                "wwn": str(node.get("wwn") or "").strip(), "transport": str(node.get("tran") or "unknown"),
-                "diskseq": "", "use": use})
-            if len(rows) > 256:
-                raise runtime_errors.CheckError("Internal inventory exceeds the bounded selector; use an exact path")
-    walk(obj.get("blockdevices"))
-    epochs = runner.local_io("Read internal selector instance identities", lambda: {
-        row["major_minor"]: value_parsing.read_text(Path("/sys/dev/block") / row["major_minor"] / "diskseq") for row in rows})
-    for row in rows:
-        row["diskseq"] = epochs.get(row["major_minor"], "")
-    return sorted(rows, key=lambda row: row["path"])
+    return startup_inventory.selector_inventory(runner, ui)
 
 
 def select_target(config, runner, ui):
     """Return a path plus the displayed snapshot row, if an index was used."""
     try:
         rows = target_inventory(runner, ui)
-    except runtime_errors.Cancelled:
+    except (runtime_errors.Cancelled, runtime_errors.SupervisionError, runtime_errors.TargetStateStop,
+            runtime_errors.AuthorityConflict):
         raise
     except (runtime_errors.CheckError, OSError, ValueError) as exc:
-        control_state._raise_if_session_stopped(runner)
-        if getattr(runner, "blocked_reason", "") or ui.output_failed or ui.log_failed:
-            raise
+        startup_inventory.check_session(runner, ui)
         ui.text(str(exc), role="warning")
         rows = []
     filtered = rows
@@ -872,8 +828,11 @@ def select_target(config, runner, ui):
             page = 0
             try:
                 rows = filtered = target_inventory(runner, ui)
+            except (runtime_errors.Cancelled, runtime_errors.SupervisionError, runtime_errors.TargetStateStop,
+                    runtime_errors.AuthorityConflict):
+                raise
             except (runtime_errors.CheckError, OSError, ValueError) as exc:
-                control_state._raise_if_session_stopped(runner)
+                startup_inventory.check_session(runner, ui)
                 ui.text(str(exc), role="warning")
                 rows = filtered = []
             continue

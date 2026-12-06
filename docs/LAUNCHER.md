@@ -4,7 +4,7 @@ The complete source directory, portable pyz and installed command enter the comm
 
 For a portable checkout, `python3 -I -S tools/disktest_launcher.py --` starts the ordinary workflow. `python3 -I -S tools/disktest_launcher.py -- --version` delegates directly to the engine. `--inventory` before the delimiter requests listing for another interactive invocation. No launcher action installs software, looks up updates or elevates privileges.
 
-**Current vs proposed:** this is the existing RC4/dev advisory launcher, optional rather than default. Its default budget is ten seconds. The [RC5 startup contract](0.9.0/rc5/DESIGN.md#5-startup-advisory-inventory-and-authoritative-selection) plans automatic adaptive/stock/basic/custom/none for the human bare wizard across source, pyz and managed routes, five-second provider default, shared bounded cleanup and journal integration. It is not yet implemented; existing explicit inventory is described below. For actual usage see [Quick start](QUICKSTART.md).
+**RC5 development:** The common runtime now supports `--inventory auto|stock|kernel|none` and a five-second default per-advisory-route deadline, after journal setup and before a blank-default selector. Its stock route is the code-defined trusted system lsblk, with bounded metadata-only kernel fallback after settlement. It never launches arbitrary or adaptive external programs through the storage runner. The older explicit launcher below retains its separate ten-second custody contract and may perform a separate listing. Shared adaptive/custom provider custody, duplicate listing migration and explicit legacy opt-out migration are still open. Do not treat an advisory observation as a physical eligibility check.
 
 ## Configuration and selection
 
@@ -18,7 +18,7 @@ Inventory runs in a dedicated Linux launcher process. A subreaper retains custod
 
 Ctrl+C during inventory requires a new explicit Yes before starting DiskTest. No defaults to a separate default-No Quit question; declining Quit returns to the pending continuation. TERM, HUP, terminal loss and unavailable input do not start the engine. Once the engine starts, its own supervised controls apply. A blocked kernel task can remain unresolved after bounded stop attempts; the launcher reports that state and refuses automatic replacement work.
 
-An already elevated launcher skips convenience inventory and requires administrator-owned configuration, interpreter and runtime paths. It never evaluates a user alias/function or sources user startup files as root. The engine remains responsible for its privilege requirements and target/effect approval.
+An already elevated legacy launcher skips its external convenience inventory and requires administrator-owned configuration, interpreter and runtime paths. It never evaluates a user alias/function or sources user startup files as root. The engine remains responsible for its privilege requirements and target/effect approval.
 
 ## Development status
 

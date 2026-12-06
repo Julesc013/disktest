@@ -1,0 +1,110 @@
+{
+  "additional_synthetic_tests": {
+    "files": {
+      "fio-core-rc3-tests.txt": 22,
+      "fio-execution-06-tests.txt": 43,
+      "fio-unified-085-tests.txt": 16
+    },
+    "passed": 81,
+    "python": "3.13.5",
+    "scope": "Synthetic or ordinary-file controls, overlapping the project test catalog; no physical qualification.",
+    "skips": 0
+  },
+  "artifacts": {
+    "fio-3.43-x64.msi": {
+      "bytes": 2871296,
+      "executed": false,
+      "expected_source": "https://api.github.com/repos/axboe/fio/releases/tags/fio-3.43",
+      "matches_upstream_release_asset_digest": true,
+      "sha256": "8299e6e6fbc024d3b74aa1ce62fb94ef6960b45629fbfa678b720834b6eb34aa"
+    },
+    "fio-master.zip": {
+      "actual_zip_blobs_compared": 745,
+      "bytes": 8349039,
+      "commits_ahead_of_fio_3_43_release": 60,
+      "matches_all_upstream_git_blobs": true,
+      "release_tag_commit": "d2dcd7e053d1902d2420f151c83990e6acdd9f8c",
+      "reported_version_without_git_metadata": "fio-3.43",
+      "sha256": "0ca05864ac87178785430c9e8de978a34ada20acfd72cc9c98d72dfc1048fd00",
+      "upstream_commit_url": "https://github.com/axboe/fio/commit/14cb88074d190c5193ad062660ea31ce4aae57b0",
+      "upstream_tree": "d8f3a5d70100cd23e5562a0a252a0443bdcb52e6",
+      "version_warning": "This archive is a development snapshot, not the fio-3.43 release, despite version generator fallback.",
+      "zip_comment_stated_commit": "14cb88074d190c5193ad062660ea31ce4aae57b0"
+    },
+    "fio_3.39-1_amd64.deb": {
+      "bytes": 575528,
+      "control_fields": "Package: fio\nVersion: 3.39-1\nArchitecture: amd64\nDepends: libaio1t64 (>= 0.3.93), libc6 (>= 2.38), libgfapi0 (>= 11.1), libibverbs1 (>= 1.1.6), libnbd0 (>= 1.0.0), libnfs14 (>= 4.0.0), libnuma1 (>= 2.0.11), libpmem1 (>= 1.5), librados2 (>= 18.2.4+ds), librbd1 (>= 10.1.0), librdmacm1t64 (>= 1.0.15), zlib1g (>= 1:1.2.0), init-system-helpers (>= 1.51), python3",
+      "expected_source": "https://packages.debian.org/trixie/amd64/fio/download",
+      "matches_debian_published_sha256": true,
+      "sha256": "92a0d1b5336c17e34d07e911a814fd6d0921a574a27bb210600f770ce575208c"
+    },
+    "fio_3.39-1_arm64.deb": {
+      "bytes": 550084,
+      "control_fields": "Package: fio\nVersion: 3.39-1\nArchitecture: arm64\nDepends: libaio1t64 (>= 0.3.93), libc6 (>= 2.38), libgfapi0 (>= 11.1), libibverbs1 (>= 1.1.6), libnbd0 (>= 1.0.0), libnfs14 (>= 4.0.0), libnuma1 (>= 2.0.11), libpmem1 (>= 1.5), librados2 (>= 18.2.4+ds), librbd1 (>= 10.1.0), librdmacm1t64 (>= 1.0.15), zlib1g (>= 1:1.2.0), init-system-helpers (>= 1.51), python3",
+      "expected_source": "https://packages.debian.org/trixie/arm64/fio/download",
+      "matches_debian_published_sha256": true,
+      "sha256": "91be263363f9d4f8196dc56855f504e65f8ee71256c7df1bff2118f546f348a6"
+    },
+    "fio_3.39-1_i386.deb": {
+      "bytes": 602028,
+      "control_fields": "Package: fio\nVersion: 3.39-1\nArchitecture: i386\nDepends: libaio1t64 (>= 0.3.93), libc6 (>= 2.38), libibverbs1 (>= 1.1.6), libnbd0 (>= 1.0.0), libnfs14 (>= 4.0.0), libnuma1 (>= 2.0.11), librdmacm1t64 (>= 1.0.15), zlib1g (>= 1:1.2.0), init-system-helpers (>= 1.51), python3",
+      "expected_source": "https://packages.debian.org/trixie/i386/fio/download",
+      "matches_debian_published_sha256": true,
+      "sha256": "ca368152e72f3117155005e356d6b88c20d995b52fad40cb979c597a5095a55d"
+    },
+    "fio_3.39-1_ppc64el.deb": {
+      "bytes": 594544,
+      "control_fields": "Package: fio\nVersion: 3.39-1\nArchitecture: ppc64el\nDepends: libaio1t64 (>= 0.3.93), libc6 (>= 2.38), libgfapi0 (>= 11.1), libibverbs1 (>= 1.1.6), libnbd0 (>= 1.0.0), libnfs14 (>= 4.0.0), libnuma1 (>= 2.0.11), libpmem1 (>= 1.5), librados2 (>= 18.2.4+ds), librbd1 (>= 10.1.0), librdmacm1t64 (>= 1.0.15), zlib1g (>= 1:1.2.0), init-system-helpers (>= 1.51), python3",
+      "expected_source": "https://packages.debian.org/trixie/ppc64el/fio/download",
+      "matches_debian_published_sha256": true,
+      "sha256": "346b1d053d0eb60f39dd722ea26210ddfb2d9eda1ce5a9676642328d965ab586"
+    },
+    "fio_3.39-1_riscv64.deb": {
+      "bytes": 594872,
+      "control_fields": "Package: fio\nVersion: 3.39-1\nArchitecture: riscv64\nDepends: libaio1t64 (>= 0.3.93), libc6 (>= 2.38), libgfapi0 (>= 11.1), libibverbs1 (>= 1.1.6), libnbd0 (>= 1.0.0), libnfs14 (>= 4.0.0), libnuma1 (>= 2.0.11), librados2 (>= 18.2.4+ds), librbd1 (>= 10.1.0), librdmacm1t64 (>= 1.0.15), zlib1g (>= 1:1.2.0), init-system-helpers (>= 1.51), python3",
+      "expected_source": "https://packages.debian.org/trixie/riscv64/fio/download",
+      "matches_debian_published_sha256": true,
+      "sha256": "dfea28d38aecc5c1b9da94de0d376c9664d04a4eda0e7a6ce4f1bda7dcfc1242"
+    }
+  },
+  "async_regressions": {
+    "command": "DISKTEST_NATIVE_TOOL_ROOT=<private source build> python3 -B -m unittest discover -s tests -p 'test_native_runtime_090.py' -v",
+    "methods_run": 5,
+    "passed": 1,
+    "qualification": "No full native-async gate pass claimed",
+    "skip_reason": "locally built fio does not contain libaio engine",
+    "skipped": 4
+  },
+  "attempted_rc4_native_harness": {
+    "failure": "mke2fs executable absent from this environment",
+    "separate_fio_audit": "11 explicit regular-file checks in each of the exact RC4 and dev receipts; not the full native harness",
+    "status": "failed before workload execution"
+  },
+  "audit_script_sha256": "3634aa385c4428341f46a39dc20033aa50121702ca82a522fac3b70fc27f7bbd",
+  "existing_synthetic_recovery_tests": {
+    "command": "python3 -B -m unittest discover -s tests -p 'test_remedies_09.py' -v",
+    "methods_run": 11,
+    "passed": 11,
+    "skips": 0
+  },
+  "local_build": {
+    "build_command": "./configure --disable-native --disable-rdma --disable-rados --disable-rbd --disable-gfapi --disable-libnfs --disable-pmem --disable-http --disable-numa && make -j2 fio",
+    "compiler": "gcc (Debian 14.2.0-19) 14.2.0",
+    "fio_engines": "psync and io_uring present; libaio not compiled because development headers were absent",
+    "sha256": "bde05beee17a986b3b2893a4104b43343088031f59aed12466b0da95a400b270",
+    "system_installed": false
+  },
+  "observed_date": "2026-12-06 AEDT",
+  "receipt_sha256": {
+    "fio-core-rc3-tests.txt": "7236a009adf3141808a3f0b66b3248462d004bd32ce1321d96bac2844262f019",
+    "fio-dev-audit.json": "973d710f64e00667e5755bcf2d8c8cb79d091203753fef3fceaf5467708c16e2",
+    "fio-execution-06-tests.txt": "4a001fb2e10b8ed638a7075767665f9235184f3ca9a8a5255037a4dd22c2112d",
+    "fio-native-async-tests.txt": "d23168e998b1aff599ad2312cf75ffff7960b3f9e673d60cf47c919f2d36ef9f",
+    "fio-native-harness-failed.json": "fb39fa85339cebfac8ae55f7f583cd49bda53892f600c7dbee349df327c9719d",
+    "fio-rc4-audit.json": "99b6304d63d55b43e7f7368b0492cd31f8ffd8e2a86a80f4f67e30d47bc8519d",
+    "fio-synthetic-recovery-tests.txt": "52c47c21f8475ed1fe1a8538567bb3a44febae3af30f1c8f587bbad6985d06d3",
+    "fio-unified-085-tests.txt": "cc09d512ad5090537f1526f300db0f626aec641199888b78491b069fb615f53a"
+  },
+  "schema": 1,
+  "scope": "User-provided artifacts; hash, metadata and source-tree inspection. No system package installation, native Windows execution or physical devices."
+}

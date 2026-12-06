@@ -1,0 +1,10 @@
+test_io_uring_host_availability_stays_distinct_from_completed_coverage (test_native_runtime_090.NativeAsyncRuntime090Tests.test_io_uring_host_availability_stays_distinct_from_completed_coverage) ... ok
+test_killed_fio_leader_has_no_surviving_job_or_credited_range (test_native_runtime_090.NativeAsyncRuntime090Tests.test_killed_fio_leader_has_no_surviving_job_or_credited_range) ... skipped 'Native fio engine is unavailable: libaio'
+test_libaio_exact_coverage_default_and_explicit_depths_with_aligned_tails (test_native_runtime_090.NativeAsyncRuntime090Tests.test_libaio_exact_coverage_default_and_explicit_depths_with_aligned_tails) ... skipped 'Native fio engine is unavailable: libaio'
+test_libaio_submission_pause_resume_keeps_exact_pin_and_lock (test_native_runtime_090.NativeAsyncRuntime090Tests.test_libaio_submission_pause_resume_keeps_exact_pin_and_lock) ... skipped 'Native fio engine is unavailable: libaio'
+test_native_fio_keeps_cooperative_lock_after_controller_is_killed (test_native_runtime_090.NativeAsyncRuntime090Tests.test_native_fio_keeps_cooperative_lock_after_controller_is_killed) ... skipped 'Native fio engine is unavailable: libaio'
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.464s
+
+OK (skipped=4)

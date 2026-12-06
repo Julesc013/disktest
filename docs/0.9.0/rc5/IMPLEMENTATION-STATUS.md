@@ -112,3 +112,33 @@ selector controls, common startup and release tooling. Preserve tool/host limits
 
 Next: implement selector/layout and settings/recording behavior, shared startup and
 candidate matrix; preserve the P0 authority/custody contracts.
+
+## Target layout, selection pages and protective OEM boundary
+
+Predecessor `0d7e271cbe0a468520c03060127e462e2d14927b`. Plan review now
+discloses the count and actual paths of detected partitions, explicitly including
+unmounted layouts without signatures. Unknown/negative signatures do not imply
+an empty disk. Mutation approval fingerprints carry observed partition
+identity/range, signature set and completeness. Fresh layout changes before the
+first mutation force new review (existing during-test custody and scratch
+transition guards remain mandatory). A large selector has 12-row pages, exact
+visible numbers, filter reset and refresh. Hidden numbers cannot select a disk.
+
+The HP/HPE no-dd-write ambiguity remains awaiting authoritative owner/work-order
+scope. Conservatively withhold the disputed full-device dd zero stage and its
+dependent comparison in RC5 development; an independent execution check rejects
+a dd payload write even if such a command is proposed outside the plan. Required
+zero/compare evidence is not removed or relabelled as a successful read. Ordinary
+HPE samples/metadata/read retain their separate approval and restrictions. No
+new fio full-zero writer, broad HPE write exception or physical test was added.
+
+Five new selection/authority tests and the named existing 41-plan, 42-UI,
+4-fixture, 23-procedure, 41-admission, 13-late-admission, 11-remedy, 16-unified,
+22-capability focused methods passed at their incremental source states.
+[Receipt](receipts/selection-and-oem.json). R5-018 and R5-FIX-01 have partial
+software acceptance; still require actual startup selector integration and
+physical/operator evidence. R5-FIO-24 stays open because the policy question and
+physical acceptance are not answered by the conservative hold.
+
+Next: common explicit startup inventory and log/config migration, then candidate
+matrix and regenerated source-bound gallery. Full exact-source suite remains a gate.

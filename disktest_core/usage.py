@@ -124,3 +124,18 @@ def summarize_layout(device):
     complete = bool(getattr(device, "signature_probe_complete", False))
     state = "detected" if partitions or signatures else "unrecognized" if complete else "unknown"
     return LayoutSummary(state, partitions, signatures, complete)
+
+
+def layout_binding(device):
+    """Stable, source-independent geometry/signature facts reviewed before effects.
+
+    An unrecognized signature is not proof of an empty disk. Include observed
+    partition identity/range and completeness, not transient query ordering.
+    """
+    parts = tuple(sorted((str(child.path), str(child.major_minor), child.start, child.size)
+                         for child in getattr(device, "children", ())))
+    signatures = tuple(sorted(set((str(item.get("path", "")), str(item.get("type", "")).lower())
+                                  for item in getattr(device, "storage_signatures", ())
+                                  if isinstance(item, dict) and item.get("type"))))
+    return {"partitions": parts, "signatures": signatures,
+            "signature_probe_complete": bool(getattr(device, "signature_probe_complete", False))}

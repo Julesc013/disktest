@@ -14,6 +14,7 @@ from . import operation_catalog
 from . import policy_rules
 from . import runtime_errors
 from . import settings as settings_module
+from . import usage as usage_module
 from . import value_parsing
 from . import version as version_module
 
@@ -205,8 +206,15 @@ def hardware_policy(device, config):
         raise runtime_errors.CheckError("Internal SSD procedure contradicts measured media; no workload authorized")
     original = tuple(sorted(_default_operation_keys(device, config, models.Policy(profile))))
     if "hpe" in flags and profile == "hdd":
-        notes.append("HP/HPE: the selected full zero write replaces its usual full-read default." if "zero" in original else
-                     "HP/HPE: full read is the default; verified samples and metadata still write data.")
+        # The earlier workshop no-dd-write rule conflicts with RC4's optional
+        # full zero route. Until authoritative scope is confirmed, do not
+        # enable the disputed effect, even for a selected or required stage.
+        reason = "HP/HPE workshop dd-write permission is unresolved; full zero write is withheld pending an authoritative work-order rule"
+        blocked["zero"] = reason
+        blocked["compare"] = "A qualifying full zero write is not authorized; comparison cannot replace missing write evidence"
+        notes.append("HP/HPE: full read remains the default; separately permitted samples and metadata still write data.")
+        if "zero" in original:
+            notes.append(reason + "; required full-write evidence remains missing, not downgraded to a read.")
     for finding in admission.admission_findings(device):
         if (finding.code == "H-TEMPERATURE-CRITICAL" and config.max_temperature == 0
                 and disk_health.thermal_only_health(device.health)):
@@ -570,6 +578,7 @@ def plan_fingerprint(device, config, policy=None, steps=None):
     material = {
         "version": version_module.VERSION, "identity": device.identity(), "scope": device.lock_key(),
         "geometry": device.block_geometry, "native_capacity": device.native_capacity,
+        "reviewed_layout": usage_module.layout_binding(device) if any(step.mutation for step in steps) else None,
         "diagnostic_gap": device.diagnostic_gap,
         "policy": config.policy_digest, "profile": policy.profile,
         "exceptions": config.exceptions, "blocked": policy.blocked,

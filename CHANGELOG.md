@@ -6,6 +6,8 @@ later changes.
 
 ## Unreleased — 0.9.0-rc.5 development
 
+- Show and bind target-specific partition/signature layout, with a fresh pre-mutation review hold for changes; paginate large selectors without accepting hidden row numbers. Conservatively withhold the disputed HP/HPE full-zero dd stage and dependent compare until the workshop-policy scope is confirmed, retaining any missing required evidence and independent ordinary sample/read rules.
+
 - Preserve exact event context, command executable/input/terminal fields and monotonic sequence; add invocation, dialogue and internal I/O lifecycle records, including descriptor cleanup on required delivery failure. Keep the displayed native body single-copy and receipt scope explicit.
 
 - Fix F19: strictly recognize fio's actual io_uring initialization error prefix with one complete zero-I/O JSON document, consistent errno and settled actor. Exercise bounded equivalent read recovery in simulation and actual native regular-file controls; malformed, mixed, partial and unresolved attempts remain blocked.

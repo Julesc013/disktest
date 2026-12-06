@@ -43,7 +43,7 @@ class UnifiedWorkshop085(unittest.TestCase):
         self.assertNotIn("zero", workflow.required_steps)
         self.assertFalse(any("if=/dev/zero" in argv for argv in runner.history))
 
-    def test_hpe_full_zero_selection_is_optional_and_has_ordinary_comparison_rules(self):
+    def test_hpe_disputed_full_zero_is_withheld_without_erasing_requirement(self):
         for changes, compared in (({"step_overrides": {"zero": "on"}}, False),
                                   ({"full_write_required": "yes"}, True),
                                   ({"full_compare": True}, True),
@@ -52,22 +52,25 @@ class UnifiedWorkshop085(unittest.TestCase):
                                       "reason": "Synthetic customer order", "sources": ["project"]}]}}, True)):
             with self.subTest(changes=changes):
                 outcome, workflow, runner, text = complete("hpe-hdd", **changes)
-                self.assertTrue(outcome.verdict.startswith("PASS"), text)
-                self.assertEqual(outcome.full_written_bytes, workflow.device.size)
-                self.assertEqual(outcome.persisted_bytes, workflow.device.size)
-                self.assertEqual(outcome.full_compared_bytes, workflow.device.size if compared else 0)
-                self.assertNotIn("read", {step.key for step in workflow.plan})
-                self.assertNotIn("tail", {step.key for step in workflow.plan})
-                self.assertTrue(any("if=/dev/zero" in argv for argv in runner.history))
+                self.assertFalse(outcome.verdict.startswith("PASS"), text)
+                self.assertIn("zero", workflow.required_steps)
+                self.assertIn("zero", outcome.required_missing)
+                if compared:
+                    self.assertIn("compare", outcome.required_missing)
+                self.assertEqual(outcome.full_written_bytes, 0)
+                self.assertEqual(outcome.full_compared_bytes, 0)
+                keys = {step.key for step in workflow.plan}
+                self.assertIn("read", keys)
+                self.assertFalse({"zero", "compare"} & keys)
+                self.assertFalse(any("if=/dev/zero" in argv for argv in runner.history))
 
-    def test_explicit_full_read_remains_alongside_hpe_full_write(self):
-        outcome, workflow, _runner, text = complete("hpe-hdd", full_write_required="yes",
+    def test_explicit_full_read_remains_alongside_unfulfilled_hpe_write_requirement(self):
+        outcome, workflow, runner, text = complete("hpe-hdd", full_write_required="yes",
                                                   full_read_required=True)
-        self.assertTrue(outcome.verdict.startswith("PASS"), text)
-        self.assertEqual(outcome.full_compared_bytes, workflow.device.size)
-        # A complete comparison satisfies the requested full read without a
-        # redundant second read stage.
-        self.assertTrue("read" in outcome.completed or "compare" in outcome.completed)
+        self.assertFalse(outcome.verdict.startswith("PASS"), text)
+        self.assertEqual(outcome.read_bytes, workflow.device.size)
+        self.assertTrue({"zero", "compare"} <= set(outcome.required_missing))
+        self.assertFalse(any("if=/dev/zero" in argv for argv in runner.history))
 
     def test_hpe_ssd_has_common_samples_read_and_explicit_discard(self):
         for discard in (False, True):

@@ -119,7 +119,7 @@ The plan is authoritative for the selected target. These are the ordinary defaul
 |---|---|---|
 | Ordinary HDD | One persisted zero write | Initial/final health, short self-test, temporary GPT/ext4 check, bounded comparison samples, cleanup |
 | SATA/SAS/NVMe SSD | One logical read | Initial/final health, applicable short self-test, temporary metadata, bounded comparison samples, cleanup |
-| HP/HPE | One logical read under the supplied workshop default | Common applicable metadata, filesystem and front/tail sample checks; an explicit HDD full zero write remains available under ordinary approval and execution requirements |
+| HP/HPE | One logical read under the supplied workshop default | Common applicable metadata, filesystem and front/tail sample checks; RC5 development withholds the disputed HDD full zero dd write pending authoritative workshop-policy clarification |
 | Unknown media or write-protected target | Supported read/diagnostic work | No inferred write permission; unmet original requirements remain visible |
 | Restricted specialist target or unusable/conflicting endpoint | Supported information collection | Explicit restriction, missing evidence, or destination-system handoff |
 

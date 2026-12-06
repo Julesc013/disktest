@@ -150,6 +150,29 @@ def stage_description(step, device, config):
     return text
 
 
+def print_layout_warning(device, ui, mutating):
+    """Disclose the actual observed target layout, independently of eligibility."""
+    usage, layout = admission.target_facts(device)
+    ui.event("target.layout_review", {"path": device.path, "identity": device.unique_id(),
+             "layout": dataclasses.asdict(layout), "usage_state": usage.state,
+             "planned_mutation": bool(mutating)}, "debug")
+    if layout.partitions:
+        ui.field("Detected partitions", str(len(layout.partitions)), role="warning")
+        for path in layout.partitions[:12]:
+            ui.text(path, "  ", role="warning")
+        if len(layout.partitions) > 12:
+            ui.text("Additional detected partitions: %d (recorded in layout evidence)." %
+                    (len(layout.partitions) - 12), role="warning")
+        if mutating:
+            ui.text("The reviewed changes will destroy the detected partition layout and any retained data, including unmounted partitions on this target.", role="danger")
+    if layout.signatures and mutating:
+        ui.text("Recognized existing storage signatures are present; the planned metadata/payload changes may destroy their contents.", role="danger")
+    if layout.state == "unknown" or not layout.probe_complete:
+        ui.text("Existing contents are not established. Incomplete signature evidence is not an empty disk and cannot waive a preservation hold.", role="warning")
+    elif layout.state == "unrecognized":
+        ui.text("No recognized partition or signature is not proof that the drive is empty.", role="secondary")
+
+
 def print_plan(device, config, policy, steps, ui, commands=False, proposal=False):
     ui.section("Proposed procedure (not yet approved)" if proposal else "Procedure for this drive")
     ui.field("Procedure", plan_model.plan_name(policy.profile, device, steps, policy.required_keys), role="strong")
@@ -159,6 +182,7 @@ def print_plan(device, config, policy, steps, ui, commands=False, proposal=False
         ui.field("Current use", usage.summary, role="warning")
     if layout.state == "detected":
         ui.field("Existing layout", layout.summary, role="warning")
+    print_layout_warning(device, ui, any(step.mutation for step in steps))
     if any(step.mutation for step in steps):
         ui.text("Erases existing partitions and data on this drive.", role="danger")
     else:
@@ -807,31 +831,45 @@ def select_target(config, runner, ui):
         ui.text(str(exc), role="warning")
         rows = []
     filtered = rows
+    page = 0
+    page_size = 12
     while True:
         ui.section("Select the physical drive")
         ui.text("This compact list is a snapshot. Match the physical label; the selected drive is checked again before approval.")
-        shown = filtered[:12]
-        for index, row in enumerate(shown, 1):
+        pages = max(1, (len(filtered) + page_size - 1) // page_size)
+        page = min(page, pages - 1)
+        start = page * page_size
+        shown = filtered[start:start + page_size]
+        if pages > 1:
+            ui.field("Page", "%d/%d | rows %d–%d of %d matches" %
+                     (page + 1, pages, start + 1, start + len(shown), len(filtered)))
+        for index, row in enumerate(shown, start + 1):
             ui.menu_item(index, row["path"] + " | " + (text_formatting.readable_bytes(row["size"]) if row["size"] else "capacity unknown"),
                          row["model"] + " | " + row["transport"])
             ui.text("ID: %s | %s" % (row["serial"] or row["wwn"] or "unknown", row["use"]), "      ")
-        if len(filtered) > len(shown):
-            ui.text("Only the first 12 matching rows are shown. Use filter TEXT or an exact path for the others.")
+        if pages > 1:
+            ui.text("Use next/prev to change page; only numbered rows on this page are selectable.")
         if not shown:
             ui.text("No matching list entries. Direct path or stable-identifier entry remains available.")
-        ui.text("Path or row number | filter TEXT | list | refresh | Help [?] | Quit [q]", role="strong")
+        ui.text("Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit [q]", role="strong")
         value = ui.question("Device", config.device, escape_value="stay",
-            help_text="Enter a visible row number or an exact device/path such as sda or /dev/disk/by-id/.... filter TEXT narrows this snapshot; refresh obtains a new list. The program never infers the intended physical disk. q asks to quit.",
+            help_text="Enter a visible row number or an exact device/path such as sda or /dev/disk/by-id/.... filter TEXT narrows this snapshot; next/prev pages the matches; refresh obtains a new list. The program never infers the intended physical disk. q asks to quit.",
             validator=lambda text: text if text else (_ for _ in ()).throw(runtime_errors.CheckError("Enter an exact device name or a visible row number; no drive is guessed")))
         lowered = value.lower()
         if lowered.startswith("filter "):
             needle = lowered[7:].strip()
             filtered = [row for row in rows if needle in " ".join(str(row.get(key, "")) for key in ("path", "model", "serial", "wwn", "transport")).lower()]
+            page = 0
+            continue
+        if lowered in ("next", "prev", "previous"):
+            page = min(pages - 1, page + 1) if lowered == "next" else max(0, page - 1)
             continue
         if lowered in ("list", "all"):
             filtered = rows
+            page = 0
             continue
         if lowered == "refresh":
+            page = 0
             try:
                 rows = filtered = target_inventory(runner, ui)
             except (runtime_errors.CheckError, OSError, ValueError) as exc:
@@ -841,10 +879,10 @@ def select_target(config, runner, ui):
             continue
         if value.isdecimal():
             index = int(value)
-            if not 1 <= index <= len(shown):
+            if not start < index <= start + len(shown):
                 ui.text("Choose a row number actually shown in this snapshot.")
                 continue
-            selected = copy.deepcopy(shown[index - 1])
+            selected = copy.deepcopy(shown[index - start - 1])
             return selected["path"], selected
         return value, None
 

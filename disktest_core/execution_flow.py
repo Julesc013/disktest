@@ -38,6 +38,7 @@ from . import saved_settings
 from . import settings as settings_module
 from . import storage_state
 from . import value_parsing
+from . import usage as usage_module
 
 
 class Execution:
@@ -47,6 +48,8 @@ class Execution:
         self.ui = ui or runner.ui
         self.policy = plan_model.derive_policy(device, config)
         self.plan = plan_model.build_plan(device, config, self.policy)
+        self._reviewed_layout = usage_module.layout_binding(device)
+        self._plans_mutation = any(step.mutation for step in self.plan)
         self.outcome = result_model.Outcome(limitations=list(dict.fromkeys(list(self.policy.limitations) + list(getattr(self.policy, "acceptance_gaps", [])))),
                                diagnostic_notes=list(getattr(device, "recovered_diagnostics", [])) + plan_model.backend_notes(config) + list(getattr(self.policy, "notes", [])))
         self.evidence = evidence_ledger.EvidenceLedger(self.outcome, device.size, runner=runner)
@@ -315,6 +318,10 @@ class Execution:
         if self.ui.debug:
             self.ui.say("Revalidating identity, geometry, instance, mounts, holders and process users before this operation")
         current = self.revalidate()
+        if (self._plans_mutation and not self.outcome.mutation_attempted and
+                usage_module.layout_binding(current) != self._reviewed_layout):
+            raise runtime_errors.ReviewRequired(
+                "Detected partition/signature layout changed since review; no mutation is authorized until a new target review")
         storage_state.validate_scratch_binding(self.partition, current.children)
         if (any(record.get("code") == operation_catalog.DIAGNOSTIC_EXCEPTION for record in self.base_config.exceptions
                 if isinstance(record, dict)) and current.diagnostic_gap != self.device.diagnostic_gap):
@@ -527,6 +534,9 @@ class Execution:
     def required(self, argv, timeout=None, display=True):
         command, effect = Path(argv[0]).name, command_contracts.command_effect(argv)
         mutates = effect in ("metadata", "payload-write", "deallocate")
+        if (command == "dd" and effect == "payload-write" and
+                "hpe" in disk_health.brand_flags(self.device, self.base_config.brand)):
+            raise runtime_errors.AuthorityConflict("HP/HPE workshop dd-write permission is unresolved; disputed full-zero write is not authorized")
         if mutates and self.active_step is not None and not self.active_step.mutation:
             raise runtime_errors.AuthorityConflict("Backend effects exceed the approved operation: " + self.active_step.key)
         if mutates:

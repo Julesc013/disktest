@@ -223,8 +223,8 @@ class NarrowedPlanTests(unittest.TestCase):
         self.assertEqual(policy.profile, "hdd")
         self.assertTrue({"zero", "compare"} <= plan_model.plan_requirements(dev, cfg, policy))
         keys = {step.key for step in plan_model.build_plan(dev, cfg, policy)}
-        self.assertTrue({"zero", "compare", "front"} <= keys)
-        self.assertNotIn("filesystem", keys)
+        self.assertTrue({"read", "front"} <= keys)
+        self.assertFalse({"zero", "compare", "filesystem"} & keys)
 
     def test_oem_sector_identity_and_manual_route_restrictions_cannot_be_promoted(self):
         cases = [(device(vendor="EMC"), config()), (device(vendor="SUN"), config()),

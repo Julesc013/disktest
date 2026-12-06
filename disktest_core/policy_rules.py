@@ -15,7 +15,7 @@ from . import runtime_errors
 # Embedded routing data is deliberately separate from the fixed command executor.
 # These are supplied-document routes, not a current compatibility database.
 POLICY_SOURCES = {
-    "project": "Project workshop policy: verified Linux/backend geometry; EMC/Sun specialist handoff; HP/HPE full read by default, zeroing optional unless required",
+    "project": "Project workshop policy: verified Linux/backend geometry; EMC/Sun specialist handoff; HP/HPE full read by default; disputed full-device dd write withheld pending policy clarification",
     "allocation": "Field Services Workshop Allocation, supplied copy, sections 4.2/5.1, pp. 10/11",
     "wiki": "Disk Testing Procedure, supplied internal wiki snapshot; several branches unfinished",
     "emc-training": "Lakrisi Training day EMC, 26 June 2025, pp. 1-2",
@@ -42,7 +42,7 @@ PLATFORMS = {
          "Resolve MD/storage-intended parts against the array policy before selecting a server."], ["wiki", "allocation"]),
     "hp-proliant": _platform("HP/HPE ProLiant acceptance", "Matching ProLiant generation and HP Insight Diagnostics",
         ["Follow the reviewed platform volume/diagnostics lifecycle.",
-         "HP/HPE uses a full logical read by default. Permitted samples and optional full zeroing still require the evaluated policy, work-order checks and fresh effect approval."], ["wiki", "project"]),
+         "HP/HPE uses a full logical read by default. Permitted samples require the evaluated policy, work-order checks and fresh effect approval. The disputed full-device dd zero stage is withheld pending authoritative workshop policy clarification."], ["wiki", "project"]),
     "hpe-unspecified": _platform("Unresolved HP/HPE offering", "Identify server versus storage offering and approved fixture",
         ["An HP/HPE brand alone does not identify ProLiant versus MSA or another offering."], ["allocation", "project"]),
     "ibm-system-x": _platform("IBM System x acceptance", "Compatible x3650 generation and reviewed DSA procedure",

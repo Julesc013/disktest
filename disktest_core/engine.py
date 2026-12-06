@@ -510,6 +510,7 @@ def _run_main(argv=None, ui=None):
                         if not preview:
                             ui.field("Target", "%s | %s | %s" % (device.path, device.model, device.serial or device.wwn or "unverified"), role="strong")
                             if any(step.mutation for step in plan):
+                                operator_review.print_layout_warning(device, ui, True)
                                 ui.text("Erases existing partitions and data on this drive.", role="danger")
                             else:
                                 ui.text("This plan does not write host payload or change the drive format.", role="strong")

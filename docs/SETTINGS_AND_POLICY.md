@@ -47,7 +47,7 @@ A test-setting change refreshes the plan and invalidates applicable approval; a 
 | Self-test | `short` with conditional long fallback | Include a supported extended fallback in the reviewed scope; run it only if no full host pass completes and continued testing is permitted. Successful host coverage makes it Not needed. |
 | Ordinary HDD full coverage | One zero write plus persistence | No default second whole-device read. |
 | SSD full coverage | One complete logical read plus applicable samples | No default whole-device overwrite. |
-| HP/HPE full coverage | One complete logical read plus common applicable metadata/sample checks | Supplied workshop preference to save time; an explicit HDD full zero write is permitted when ordinary requirements pass. SSDs retain the common sample-and-read procedure. |
+| HP/HPE full coverage | One complete logical read plus common applicable metadata/sample checks | Supplied workshop preference to save time; RC5 development withholds the disputed HDD full zero dd route pending authoritative policy clarification. SSDs retain the common sample-and-read procedure. |
 | Maximum sample / scratch | 1 GiB each | Clamped/aligned to the actual verified target/partition range. |
 | Final discard / detach | Off | Must be explicitly selected and independently eligible. |
 | Diagnostic recovery | `auto` | Known alternatives and finite safe investigation; no reset, unlock, repair or ambiguous write retry. Distinct from saved-run `--recover PATH`. |
@@ -140,7 +140,7 @@ Unknown fields, invalid ranges, duplicate JSON keys, non-finite values and unsup
 
 Rules can narrow the permitted scope, forbid discard/removal, add requirements or direct the operator to a reviewed specialist environment. They cannot inject argv, call shell code, replace built-in routes, weaken mandatory identity/security/format protections, supply fake measurements or authorize an arbitrary brand bypass. New platform IDs use the reserved `site-` prefix.
 
-The HP/HPE full-read default implements the operator's clarified workshop preference. It does not impose a brand-only ban on payload writes or deallocation. Applicable metadata/sample stages remain in the common procedure; an explicit HDD full zero write and eligible SSD opt-in discard use the normal effect and approval checks. SSDs retain their common sample-and-read procedure without a full zero stage. A loaded policy that actually caps the profile or forbids an effect is still enforced. The example policy rules are unchanged by this correction.
+The HP/HPE full-read default implements the operator's clarified workshop preference. It does not impose a brand-only ban on payload writes or deallocation. Applicable metadata/sample stages remain in the common procedure; eligible SSD opt-in discard uses the normal effect and approval checks. The pending HP/HPE full zero dd route is withheld; if required by the work order, its missing evidence prevents PASS. SSDs retain their common sample-and-read procedure without a full zero stage. A loaded policy that actually caps the profile or forbids an effect is still enforced. The example policy rules are unchanged by this correction.
 
 Validate without opening a target:
 

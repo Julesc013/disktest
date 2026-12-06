@@ -29,7 +29,9 @@ class JournalPolicyTests(unittest.TestCase):
                     self.assertEqual(resolve_log_level(version, "plan", "concise", saved_level=saved)[0], "concise")
                     self.assertEqual(resolve_log_level(version, "inspect", explicit_path="/log",
                                      saved_level=saved)[0], saved if saved not in (None, "none") else default)
-                    self.assertEqual(resolve_log_level(version, "doctor", saved_level=saved)[0], "none")
+                    for scope in ("doctor", "catalog", "validate", "config", "simulation"):
+                        self.assertEqual(resolve_log_level(version, scope, saved_level=saved)[0], saved or default)
+                    self.assertEqual(resolve_log_level(version, "help", saved_level=saved)[0], "none")
         with self.assertRaises(ValueError):
             resolve_log_level("0.9.0", explicit_path="/private/log", no_log=True)
 

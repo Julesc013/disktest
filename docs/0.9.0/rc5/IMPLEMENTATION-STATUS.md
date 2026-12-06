@@ -142,3 +142,38 @@ physical acceptance are not answered by the conservative hold.
 
 Next: common explicit startup inventory and log/config migration, then candidate
 matrix and regenerated source-bound gallery. Full exact-source suite remains a gate.
+
+## Shared recording defaults and configuration routes
+
+Predecessor `5972ce21490b09daf5c2ef3db91580f806183af8`. All meaningful
+invocations now use the 0.9 debug default unless an explicit or preserved saved
+choice overrides it. Help/version remain conventional file-free text. Target-free
+helpers use the same journal lifecycle but verify a held directory's mount and
+intended owner without claiming physical target separation; the new guard refuses
+a selected device. Target-capable invocation backing, target admission and active
+work protections remain separate. The test harness uses a disposable state home.
+
+Added `config show` and `config validate --preferences-file PATH`, human or
+single-document JSON. Actual preference resolution is shared; defaults, origins,
+choices and verified preference digest are included without selecting a target,
+importing authority or installing anything. Explicit None takes precedence.
+Settings templates, complete typed effective configuration and cross-delivery
+discoverability remain open.
+
+The predecessor's [hosted CI](https://github.com/Julesc013/disktest/actions/runs/47647395454)
+passed seven Linux userspace lanes but failed all three interpreter jobs. An
+intermediate local suite of 1,900 methods had 11 failure entries and eight missing
+libaio skips. Corrections separate fully contextual stored verbose events from
+already rendered human message bodies; the exact typed command/native representation
+is unchanged. The recovery regression now proves exact preservation of the original
+journal inode and bytes, matched append-only I/O events and the synchronized byte
+boundary before the atomic snapshot. The new default-on route has exactly one extra
+destination prompt; EOF at the first log choice remains a stopped, unapproved run.
+
+153 focused methods passed with zero skips, and the four-method direct projection
+follow-up passed, including the newly added single-body/log-context regression.
+[Receipt](receipts/config-recording.json). R5-008 implemented with focused controls,
+R5-014 partial. Full exact-source suite and wider qualification remain mandatory.
+
+Next: correct common startup inventory and authoritative blank selection, then
+release validation lane ownership and further qualification.

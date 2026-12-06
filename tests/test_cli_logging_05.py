@@ -65,10 +65,11 @@ class LoggingCLITests(unittest.TestCase):
                          ("short", "auto", "normal", "auto", "debug", None))
 
     def test_wizard_none_creates_no_file_and_precedes_device_selection(self):
-        result = self.invoke(["--simulate", "sata-ssd", "--interactive", "--plan-only"])
+        result = self.invoke(["--simulate", "sata-ssd", "--interactive", "--plan-only"],
+                             lambda prompt: "none" if prompt.startswith("Log level") else "")
         code, screen, errors, prompts, runners = result
         self.assertEqual(code, 0, screen + errors)
-        self.assertTrue(prompts[0].startswith("Log level [None]"))
+        self.assertTrue(prompts[0].startswith("Log level [Debug]"))
         self.assertTrue(prompts[1].startswith("Device"))
         self.assertFalse(any("Log destination" in prompt for prompt in prompts))
         self.assertEqual(list(self.base.iterdir()), [])
@@ -87,7 +88,7 @@ class LoggingCLITests(unittest.TestCase):
             ["--simulate", "nvme-permission-denied", "--interactive"],
             lambda prompt: "debug" if prompt.startswith("Log level") else "")
         self.assertEqual(code, 130, screen + errors)
-        self.assertTrue(any(prompt.startswith("Log level [None]") for prompt in prompts))
+        self.assertTrue(any(prompt.startswith("Log level [Debug]") for prompt in prompts))
         self.assertTrue(prompts[-2].startswith("Collect these diagnostics"))
         self.assertTrue(prompts[-1].startswith("Quit this run"))
         files = list(self.base.iterdir())

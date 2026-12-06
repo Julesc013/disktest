@@ -250,6 +250,40 @@ def read_preferences_file(filename):
     return parsed, hashlib.sha256(raw).hexdigest(), path
 
 
+def apply_preferences(config, parser, supplied, allowed=None):
+    """Resolve a verified preference file once; explicit flags always win."""
+    preferences = PreferenceSelections()
+    if not config.preferences_file:
+        return preferences
+    preferences, config.preferences_digest, config.preferences_file = read_preferences_file(config.preferences_file)
+    explicit = {action.dest for action in parser._actions if supplied.intersection(action.option_strings)}
+    for name, value in preferences.items():
+        if name not in explicit and (allowed is None or name in allowed):
+            setattr(config, name, value)
+    return preferences
+
+
+def preference_report(config, preferences, explicit, action):
+    """Data-only resolved values and origins; never a target or authority."""
+    defaults = models.Config()
+    rows = []
+    for spec in SETTING_SPECS:
+        if not spec.persistent:
+            continue
+        name = spec.name
+        source = "explicit invocation" if name in explicit else "preference file" if name in preferences else "release default"
+        if name == "log_level":
+            source = config.log_origin
+        rows.append({"name": name, "label": spec.label, "value": getattr(config, name),
+                     "default": getattr(defaults, name), "origin": source,
+                     "choices": list(spec.choices), "help": spec.help_text})
+    return {"schema_version": 1, "report_type": "resolved_preferences", "action": action,
+            "preferences_file": config.preferences_file or None,
+            "preferences_sha256": config.preferences_digest or None,
+            "settings": rows, "target_accessed": False,
+            "operation_authorization": False, "physical_qualification": False}
+
+
 def parameter_value(name, value):
     if name not in PARAMETERS:
         raise runtime_errors.CheckError("Unknown parameter " + name)

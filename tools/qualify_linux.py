@@ -164,7 +164,7 @@ def qualify(assets, lane, image_id):
             command(entry + ["inspect", "--simulate", "sata-ssd", "--yes", "--color", "never",
                              "--log-level", "debug", "--log", journal])
             routes[route] = {"version": reported, "synthetic_inspection": "passed", "journal": verify_journal(journal)}
-        doctor = json.loads(command(python + [portable, "--doctor-json"]))
+        doctor = json.loads(command(python + [portable, "--doctor-json", "--no-log"]))
         if doctor["target_accessed"] or doctor["hardware_qualification_performed"]:
             raise ValueError("Host inventory scope changed")
         with tempfile.TemporaryDirectory(prefix="disktest-volatile-", dir="/dev/shm") as volatile:

@@ -7,16 +7,16 @@ from dataclasses import dataclass
 from typing import Tuple
 
 
-VERBS = ("wizard", "inspect", "plan", "run", "doctor", "catalog")
+VERBS = ("wizard", "inspect", "plan", "run", "doctor", "catalog", "config")
 CATALOGS = {"steps": "--list-steps", "systems": "--list-systems", "scenarios": "--list-scenarios"}
 
 
 DISPLAY_ALIASES = {"readable": "concise", "native": "verbose"}
 FORMER_AUDIT_OUTPUT = {"compact": "concise", "full": "debug"}
 HELPER_FLAGS = {"--doctor", "--doctor-json", "--list-steps", "--list-systems",
-                "--list-scenarios", "--check-policy"}
+                "--list-scenarios", "--check-policy", "--config-show", "--config-validate"}
 PRESENTATION_FLAGS = {"--help", "--version", "--output", "--color", "--progress",
-                      "--input-mode", "--log", "--log-level", "--no-log", "--control-terminal"}
+                      "--input-mode", "--log", "--log-level", "--no-log", "--control-terminal", "--preferences-file"}
 INSPECTION_CONFLICTS = {
     "--allow-destructive", "--discard", "--remove", "--hotplug-confirmed", "--slot",
     "--exception", "--set-step", "--step-param", "--plan-only", "--full-compare",
@@ -88,6 +88,14 @@ def normalize_request(arguments):
                 args.append("--doctor")
             if helpers and not helpers.issubset(("--doctor", "--doctor-json")):
                 raise RequestError("doctor cannot be combined with another helper command")
+        elif verb == "config":
+            selection = args.pop(0) if args and not args[0].startswith("-") else "show"
+            if selection not in ("show", "validate") or helpers:
+                raise RequestError("Use config show or config validate, optionally --json")
+            if "--json" in args:
+                args.remove("--json")
+                args.append("--config-json")
+            args.append("--config-" + selection)
         elif verb == "catalog":
             selection = args.pop(0) if args and not args[0].startswith("-") else "steps"
             if selection not in CATALOGS:
@@ -115,14 +123,22 @@ def normalize_request(arguments):
             verb = "catalog"
         elif "--check-policy" in helpers:
             verb = "validate"
+        elif helpers.intersection(("--config-show", "--config-validate")):
+            verb = "config"
         elif "--plan-only" in flags:
             verb = "plan"
         else:
             verb = "wizard" if not args or "--interactive" in flags else "run"
     flags = {item.split("=", 1)[0] for item in args if item.startswith("--")}
-    helper = verb in ("doctor", "catalog", "validate") or bool(flags.intersection(("--help", "--version")))
-    if verb in ("doctor", "catalog", "validate"):
+    if flags.intersection(("--help", "--version")):
+        if ("--log" in flags or "--log-level" in flags or
+                any(option == "--output" and value == "debug" for option, value in zip(args, args[1:]))):
+            raise RequestError("Help/version are conventional text helpers; use config show or doctor for a recorded invocation")
+    helper = verb in ("doctor", "catalog", "validate", "config") or bool(flags.intersection(("--help", "--version")))
+    if verb in ("doctor", "catalog", "validate", "config"):
         allowed = PRESENTATION_FLAGS | HELPER_FLAGS
+        if verb == "config":
+            allowed = allowed | {"--config-json"}
         if verb in ("catalog", "validate") and any(item in args for item in ("--list-systems", "--check-policy")):
             allowed = allowed | {"--policy-file"}
         conflicts = flags - allowed
@@ -146,6 +162,6 @@ def machine_stdout_requested(arguments):
         args = normalize_request(arguments).arguments
     except RequestError:
         return True
-    return ("--doctor-json" in args or
+    return ("--doctor-json" in args or "--config-json" in args or
             any(option == "--output" and value == "debug"
                 for option, value in zip(args, args[1:])))

@@ -102,7 +102,15 @@ class TranscriptUX(unittest.TestCase):
         code, output, prompts, runners = invoke(['--simulate', 'sata-ssd', '--interactive', '--color', 'never'],
             lambda prompt, seen: 'yes' if prompt.startswith('Are all these work-order') else '')
         self.assertEqual(code, 130)
-        self.assertLessEqual(len(prompts), 7, prompts)
+        # Default-on logging intentionally adds exactly one path selection.
+        # A wrapped default path may put its label in the printed view, not
+        # the final input() fragment; assert that actual context as well.
+        self.assertEqual(len(prompts), 8, prompts)
+        self.assertTrue(prompts[0].startswith('Log level [Debug]'))
+        self.assertIn('Log destination', output + ''.join(prompts))
+        self.assertEqual(sum(prompt.startswith('Log level') for prompt in prompts), 1)
+        self.assertEqual(sum(prompt.startswith('Device') for prompt in prompts), 1)
+        self.assertEqual(sum(prompt.startswith('Start this procedure') for prompt in prompts), 1)
         self.assertEqual(sum(prompt.startswith('Are all these work-order') for prompt in prompts), 1)
         forbidden = ('policy', 'context', 'platform', 'part number', 'rpm', 'deadline', 'heartbeat', 'discard', 'temperature', 'test to run')
         for prompt in prompts:

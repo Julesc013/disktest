@@ -311,7 +311,7 @@ class PolicyFileAudit(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()), \
              mock.patch.object(command_runner.Runner, 'run', side_effect=AssertionError('Device command forbidden')), \
              mock.patch.object(linux_discovery.Probe, 'discover', side_effect=AssertionError('Device discovery forbidden')):
-            status = engine.main(['--policy-file', str(self.path), '--check-policy'])
+            status = engine.main(['--policy-file', str(self.path), '--check-policy', '--no-log'])
         self.assertEqual(status, 0)
 
 

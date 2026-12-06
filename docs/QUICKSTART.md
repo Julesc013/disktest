@@ -48,7 +48,7 @@ The simulator announces **SIMULATION — no real device access**. The synthetic 
 
 ### Walk through the interactive demo
 
-1. Read the simulation banner and recording choice. For this example choose **None** (already selected by `--no-log`). The five file choices are None, Concise, Normal, Verbose and Debug. Unset ordinary operation in 0.9 defaults to Debug; current helpers and simulation have separate defaults. The screen level is independent.
+1. Read the simulation banner and recording choice. For this example choose **None** (already selected by `--no-log`). The five file choices are None, Concise, Normal, Verbose and Debug. In RC5 development, every meaningful invocation defaults to Debug, including simulations and helpers; explicitly select None when no activity file is wanted. The screen level is independent.
 2. Choose the synthetic row 1. Compare the displayed model and serial with the synthetic drive shown. In real use you must compare the actual physical label; the simulator is not a real work order.
 3. Confirm the simulated identity and review the steps and work-order conditions. Pay attention to required steps and the data-erasure warning, even in simulation.
 4. At **Start this procedure [No]**, select Options to see coverage, run behavior, display/recording and advanced per-step settings. Back (0) returns from a menu. Details exposes evidence and exact planned commands; Help explains the decision. Escape returns or keeps the current review; Enter does not automatically approve destructive work.
@@ -128,7 +128,12 @@ disktest --list-scenarios
 disktest catalog steps
 ```
 
-Doctor queries host/tool presence and versions without selecting a target or installing software. It is not proof that a particular storage operation is safe. Use the normal output setting for current doctor JSON (the [RC5 audit](0.9.0/rc5/REPORT.md) records existing conflicting output-mode defects).
+Doctor queries host/tool presence and versions without selecting a target or installing software. It is not proof that a particular storage operation is safe. RC5 development reserves stdout for one JSON document when requested; debug JSONL is mutually exclusive. Use `--no-log` to keep a meaningful helper file-free when desired. Help/version never create activity files. To inspect resolved preferences without accessing a target:
+
+```sh
+disktest config show --json --no-log
+disktest config validate --preferences-file PATH --json --no-log
+```
 
 **Advisory drive inventory:** in RC4, bare DiskTest selects an activity journal before its independently checked internal drive listing. The managed installer also provides a separate `disktest-inventory` action; existing Adaptive LSBLK can be reused or the independent original companion installed explicitly. The listing is advisory and does not authorize a target. Automatic Adaptive → stock → basic/custom/none startup across every route with a five-second provider default is [planned for RC5](0.9.0/rc5/DESIGN.md#5-startup-advisory-inventory-and-authoritative-selection), not yet the shipped default. See [launcher](LAUNCHER.md) and [companion setup](INSTALLATION.md#install-the-independent-companion).
 

@@ -289,14 +289,30 @@ class Recovery085(unittest.TestCase):
         self.assertEqual(result["records"], [])
 
     def test_atomic_replacement_preserves_primary_log_and_removes_temp_files(self):
-        before = Path(self.log.path).read_bytes()
+        primary = Path(self.log.path)
+        before, observed = primary.read_bytes(), primary.stat()
         old_inode = self.path.stat().st_ino
         self.assertTrue(self.journal.checkpoint("interrupted", "zero", message="operator stopped", now=120))
         self.assertNotEqual(self.path.stat().st_ino, old_inode)
-        self.assertEqual(Path(self.log.path).read_bytes(), before)
+        current = primary.stat()
+        self.assertEqual((current.st_dev, current.st_ino), (observed.st_dev, observed.st_ino))
+        after = primary.read_bytes()
+        self.assertTrue(after.startswith(before))
+        appended = [json.loads(row) for row in after[len(before):].splitlines()]
+        self.assertEqual([row["kind"] for row in appended], ["internal_io.start", "internal_io.terminal"])
+        started, ended = appended
+        self.assertEqual(started["payload"]["label"], "Saving recovery information")
+        self.assertEqual(ended["payload"]["label"], started["payload"]["label"])
+        self.assertEqual(started["payload"]["activity_id"], ended["payload"]["activity_id"])
+        self.assertEqual(ended["sequence"], started["sequence"] + 1)
+        self.assertEqual(ended["payload"]["status"], "completed")
         self.assertEqual(list(self.root.glob("*.tmp")), [])
-        self.assertEqual(saved_settings.parse_recovery_record(self.path.read_bytes(), self.device, now=120)["status"],
-                         "interrupted")
+        record = saved_settings.parse_recovery_record(self.path.read_bytes(), self.device, now=120)
+        self.assertEqual(record["status"], "interrupted")
+        # The new events describe writing the snapshot; they must not be
+        # claimed as synchronized before the snapshot itself is constructed.
+        self.assertEqual(record["log"]["bytes_synced"], len(before))
+        self.assertEqual(self.log.last_synchronized_sequence, started["sequence"] - 1)
 
     def test_auxiliary_write_failure_keeps_previous_snapshot_without_disk_failure(self):
         before = self.path.read_bytes()

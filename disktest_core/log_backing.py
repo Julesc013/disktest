@@ -316,6 +316,25 @@ def log_directory_guard(parent_fd, parent_stat, device, simulated=False,
             "mount_id": record["mount_id"], "protected_before_target": device is None}
 
 
+def target_free_log_directory_guard(parent_fd, parent_stat, *, proc_root="/proc"):
+    """Authenticate an ordinary log destination for an immutable target-free route.
+
+    A doctor/catalog/config command cannot select a disk or enter a procedure.
+    Its destination still uses held no-follow descriptors, verified account,
+    private permissions and sync. Unlike a later target-capable session, no
+    physical target/backing comparison exists or can be credited.
+    """
+    actual = os.fstat(parent_fd)
+    if (not stat.S_ISDIR(actual.st_mode) or not stat.S_ISDIR(parent_stat.st_mode) or
+            (actual.st_dev, actual.st_ino) != (parent_stat.st_dev, parent_stat.st_ino)):
+        raise runtime_errors.CheckError("Target-free log directory is not the verified held directory")
+    record = _log_fd_mount(parent_fd, actual, proc_root)
+    return {"fstype": record["fstype"], "volatile": record["fstype"] in ("tmpfs", "ramfs"),
+            "mount_id": record["mount_id"], "target_free": True, "backing": None,
+            "protected_before_target": False,
+            "scope": "target-free invocation; no physical-target separation claimed"}
+
+
 def verified_log_owner(parent_stat, environ=None, euid=None, pwd_lookup=None):
     """Return a strictly verified sudo caller owner; otherwise retain EUID owner.
 

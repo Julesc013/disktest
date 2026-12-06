@@ -28,7 +28,7 @@ def parse_exception_request(text):
 
 
 def argument_parser():
-    parser = argparse.ArgumentParser(usage="%(prog)s [wizard|inspect|plan|run|doctor|catalog] [options] [device]", description="One automatic Linux disk-testing procedure with integrated workshop rules. Python 3.8+; independent activity logging.", allow_abbrev=False,
+    parser = argparse.ArgumentParser(usage="%(prog)s [wizard|inspect|plan|run|doctor|catalog|config] [options] [device]", description="One automatic Linux disk-testing procedure with integrated workshop rules. Python 3.8+; independent activity logging.", allow_abbrev=False,
                                      epilog="No arguments starts the audited wizard. Operational logging defaults to " + events_module.default_log_level(version_module.VERSION) + "; use --log-level none to opt out. Saved recovery restores selections for a fresh review. --simulate uses no hardware commands.")
     parser.add_argument("device_ref", nargs="?", help="Exact /dev reference or kernel name, e.g. sda or nvme0n1; never guessed")
     parser.add_argument("--device", default="", help="Same as positional device; do not provide both")
@@ -93,12 +93,16 @@ def argument_parser():
     log_group = parser.add_mutually_exclusive_group()
     log_group.add_argument("--log", dest="log_path", nargs="?", const="", default=None, metavar="PATH", help="Choose a new private activity-log destination; defaults are protected account state storage (direct root: /var/log/disktest). No overwrite or append")
     log_group.add_argument("--no-log", action="store_true", help="Alias for --log-level none: no activity file or automatic recovery companion")
-    settings_module.add_setting_argument(parser, "log_level", help_text="none/concise/normal/verbose/debug; operational default " + events_module.default_log_level(version_module.VERSION) + ". Concise/normal are summaries; verbose/debug complete. Device-free helpers/simulations default none")
+    settings_module.add_setting_argument(parser, "log_level", help_text="none/concise/normal/verbose/debug; operational default " + events_module.default_log_level(version_module.VERSION) + ". Concise/normal are summaries; verbose/debug complete. Meaningful helpers and simulations share the release default; pure help/version are file-free")
     parser.add_argument("--control-terminal", action="store_true", help="Explicit human /dev/tty control channel for interactive --output debug; stdin must be that controlling terminal")
     parser.add_argument("--report", dest="report_path", default=None, metavar="PATH",
                         help="Opt-in final qualification JSON file after an executed procedure; new private path outside the target, never overwritten. Delivery status is separate from the drive result")
     parser.add_argument("--simulate", choices=tuple(scenario_catalog.SCENARIOS), default="", help="Use a synthetic in-memory backend; no real command or device access")
     parser.add_argument("--list-scenarios", action="store_true")
+    config_group = parser.add_mutually_exclusive_group()
+    config_group.add_argument("--config-show", action="store_true", help=argparse.SUPPRESS)
+    config_group.add_argument("--config-validate", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--config-json", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--exception", dest="exception_requests", action="append", type=parse_exception_request, default=[], metavar="JSON",
                         help="Explicit scoped exception object: code, reference, reason, acknowledge:true, confirmation:'SERIAL REFERENCE'. Never overrides hard safety or format/security restrictions.")
     parser.add_argument("--version", action="version", version="disktest " + version_module.VERSION)

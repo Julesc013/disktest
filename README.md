@@ -42,6 +42,8 @@ python3 -I -S disktest.py --help
 
 `--doctor` inventories the host and installed command versions without selecting or opening a target. `--doctor-json --output normal --no-log` emits the structured observations on stdout for a bench record or automation. RC4 has a known conflicting verbose/debug selection issue; RC5 development corrects this by reserving document stdout for doctor JSON and rejecting simultaneous debug event output. See the [RC5 implementation status](docs/0.9.0/rc5/IMPLEMENTATION-STATUS.md). A successful inventory command is not proof that all utilities or hardware are suitable for a particular plan. Neither command installs software.
 
+In RC5 development, `disktest config show --json --no-log` lists resolved persistent settings and their origins; `disktest config validate --preferences-file PATH --json --no-log` validates a data-only preference file. Neither selects a device or imports approval. JSON documents and debug JSONL are separate stdout representations.
+
 ## What DiskTest does
 
 - **One procedure derived from the drive.** Device identity, media, geometry, available evidence, tools, and applicable restrictions determine the plan.
@@ -153,9 +155,9 @@ DiskTest first tries supported read-only alternatives. If identity, geometry, cu
 
 The `H-DIAGNOSTIC-EVIDENCE` exception authorizes only its listed host operations. It does not authorize firmware self-tests, discard or removal; it does not erase actual media/path faults or satisfy missing health requirements. Required evidence that remains missing produces a final **HOLD**, even after useful host testing completes. Identity changes, changed evidence or a materially changed plan require fresh review. See [the complete exception contract](docs/SETTINGS_AND_POLICY.md#implemented-exceptions).
 
-Normal display includes bounded excerpts of important native results. Concise keeps warnings, decisions and the result while reducing detail. Verbose includes complete application events in human-readable form, including native stdout/stderr once in event order. Debug emits JSONL. Use redirected stdout and an explicit --control-terminal for interactive debug.
+Normal display includes bounded excerpts of important native results. Concise keeps warnings, decisions and the result while reducing detail. Verbose shows typed events and complete native stdout/stderr once in event order, without repeating the metadata of already rendered human messages. A verbose file retains that additional semantic context. Debug emits JSONL. Use redirected stdout and an explicit --control-terminal for interactive debug.
 
-Activity logging starts before target selection. In 0.9 the operational default is debug. Helpers and simulation are file-free by default. Choose none, concise, normal, verbose or debug independently of display, or specify --log PATH. A verified ordinary account uses its XDG state directory, verified sudo uses the operator’s home state directory, and direct root uses /var/log/disktest. Journals get unique session names and private permissions. Unknown or shared physical backing holds target admission. Qualification reports remain opt-in.
+Activity logging starts before target selection. In RC5 development, meaningful operations, simulations, doctor, catalog, configuration and policy helpers default to debug activity files. Help and version remain conventional file-free text helpers. An explicit or saved None remains an opt-out. Choose none, concise, normal, verbose or debug independently of display, or specify --log PATH. A verified ordinary account uses its XDG state directory, verified sudo uses the operator’s home state directory, and direct root uses /var/log/disktest. Journals get unique session names and private permissions. Unknown or shared physical backing holds target admission. Target-free helpers use separate held-directory checks without claiming physical-target separation; their journals cannot be reused for active target work. Qualification reports remain opt-in.
 
 ### Return after an interrupted run
 

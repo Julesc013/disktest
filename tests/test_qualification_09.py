@@ -112,7 +112,7 @@ class QualificationReports(unittest.TestCase):
                 engine.main(['--doctor-json', '--report', str(path)])
             self.assertEqual(rejected.exception.code, 2)
             call.assert_not_called()
-            status = engine.main(['--doctor-json'])
+            status = engine.main(['--doctor-json', '--no-log'])
         self.assertEqual(status, 0)
         self.assertEqual(json.loads(out.getvalue()), {'document_type': 'existing-doctor-contract'})
         self.assertFalse(path.exists())

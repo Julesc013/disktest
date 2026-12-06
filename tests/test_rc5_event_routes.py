@@ -128,6 +128,25 @@ class InvocationEventRoutes(unittest.TestCase):
 
 
 class CompleteHumanEventTests(unittest.TestCase):
+    def test_verbose_screen_is_single_body_and_complete_journal_keeps_context(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "verbose.log.txt"
+            log = journal.EvidenceLog(level="verbose", isolated=False)
+            self.addCleanup(log.close)
+            screen = io.StringIO()
+            ui = terminal_ui.UI("never", screen, output="verbose", log=log)
+            log.open(path, lambda fd, info: True)
+            screen.seek(0)
+            screen.truncate(0)
+            ui.record("Decision body\n", event_fields={"fixture_context": "complete"})
+            ui.text("Decision body", log=False)
+            self.assertEqual(screen.getvalue(), "Decision body\n")
+            log.close()
+            stored = path.read_text()
+            self.assertEqual(stored.count("Decision body"), 1)
+            self.assertIn('"fixture_context": "complete"', stored)
+            self.assertIn("monotonic_seconds=", stored)
+
     def test_verbose_command_preserves_exact_context_input_and_terminal_flags(self):
         from disktest_core import events
         captured = []

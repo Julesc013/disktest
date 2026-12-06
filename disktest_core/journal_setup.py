@@ -117,7 +117,7 @@ def default_log_destination(level, identity, session_id, environ=None):
     return str(directory / ('session-' + str(session_id) + extension))
 
 
-def prepare_default_log_directory(destination, identity, runner):
+def prepare_default_log_directory(destination, identity, runner, target_free=False):
     """Create only private missing parents, under the verified intended owner.
 
     Each creation follows a positive backing proof on its held parent. Existing
@@ -125,6 +125,10 @@ def prepare_default_log_directory(destination, identity, runner):
     before creating an operator's directories; root-owned fallbacks are forbidden.
     """
     directory = str(Path(destination).parent)
+    def guard(fd, status):
+        if target_free:
+            return log_backing.target_free_log_directory_guard(fd, status)
+        return log_backing.log_directory_guard(fd, status, None, simulated=runner.simulated)
     def prepare():
         if os.geteuid() == 0 and identity['uid'] != 0:
             os.setgroups([])
@@ -139,7 +143,7 @@ def prepare_default_log_directory(destination, identity, runner):
                     parent = os.fstat(fd)
                     if parent.st_uid != identity['uid']:
                         raise runtime_errors.CheckError('Missing log directory has no parent owned by the verified account')
-                    log_backing.log_directory_guard(fd, parent, None, simulated=runner.simulated)
+                    guard(fd, parent)
                     os.mkdir(component, 0o700, dir_fd=fd)
                     child = os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=fd)
                 os.close(fd)
@@ -147,7 +151,7 @@ def prepare_default_log_directory(destination, identity, runner):
             status = os.fstat(fd)
             if status.st_uid != identity['uid'] or stat.S_IMODE(status.st_mode) & 0o077:
                 raise runtime_errors.CheckError('Default log directory must already be private and owned by the verified account; existing permissions are not changed automatically')
-            return log_backing.log_directory_guard(fd, status, None, simulated=runner.simulated)
+            return guard(fd, status)
         finally:
             os.close(fd)
     return runner.local_io('Prepare private log state directory', prepare)
@@ -180,8 +184,10 @@ def verify_log_operator_access(log, identity, runner):
     return runner.local_io('Verify log access for its intended account', verify)
 
 
-def configure_logging(config, device, ui, runner, diagnostic=False):
+def configure_logging(config, device, ui, runner, diagnostic=False, *, target_free=False):
     """Establish one protected invocation journal before bulk target inventory."""
+    if target_free and device is not None:
+        raise runtime_errors.CheckError("A target-free journal cannot be attached to a selected device")
     log = ui.log
     if log is None:
         raise runtime_errors.CheckError('Evidence logger was not initialized')
@@ -208,7 +214,8 @@ def configure_logging(config, device, ui, runner, diagnostic=False):
     if suggested.startswith('~/'):
         suggested = str(Path(identity['home']) / suggested[2:])
     suggested = os.path.abspath(suggested)
-    ui.text('A private activity journal is created before drive selection. These setup writes remain even if a later target is rejected.', role='secondary')
+    ui.text('A private activity journal records this target-free invocation.' if target_free else
+            'A private activity journal is created before drive selection. These setup writes remain even if a later target is rejected.', role='secondary')
     while True:
         destination = ui.question('Log destination', suggested,
             hint='A new private file is required on proven storage. Existing files are never overwritten or appended.') if config.interactive else suggested
@@ -217,7 +224,7 @@ def configure_logging(config, device, ui, runner, diagnostic=False):
         destination = os.path.abspath(destination)
         try:
             if not explicit_path and destination == suggested:
-                prepare_default_log_directory(destination, identity, runner)
+                prepare_default_log_directory(destination, identity, runner, target_free=target_free)
             def inspect_parent():
                 parent = os.stat(str(Path(destination).parent), follow_symlinks=False)
                 if parent.st_uid != identity['uid']:
@@ -227,6 +234,8 @@ def configure_logging(config, device, ui, runner, diagnostic=False):
             def guard(fd, opened_parent):
                 if (opened_parent.st_dev, opened_parent.st_ino) != (parent['device'], parent['inode']):
                     raise runtime_errors.CheckError('Log parent directory changed during selection')
+                if target_free:
+                    return log_backing.target_free_log_directory_guard(fd, opened_parent)
                 return log_backing.log_directory_guard(fd, opened_parent, device, simulated=runner.simulated)
             log.open(destination, directory_guard=guard, owner=(identity['uid'], identity['gid']))
             verify_log_operator_access(log, identity, runner)

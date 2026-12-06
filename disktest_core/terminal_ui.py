@@ -543,11 +543,11 @@ class UI:
                 if data['kind'] != 'message':
                     self._write_stream(self.stream, events_module.render_event(event, 'verbose'))
                 elif data['category'] == 'debug':
-                    self._write_stream(self.stream, events_module.render_event(event, 'verbose'))
-                else:
-                    # The view already renders the human body; only add its
-                    # exact semantic/context fields here, never a second body.
-                    self._write_stream(self.stream, events_module.verbose_message_context(event))
+                    # Quiet/internal messages have no separate human view.
+                    # Show their body here; the complete verbose journal retains
+                    # the exact message context. Ordinary display/native
+                    # messages are already presented by their owning UI view.
+                    self._write_stream(self.stream, data['payload'].get('text', ''))
         except (OSError, ValueError) as exc:
             self.output_failed = True
             self._fallback("AUDIT OUTPUT FAILED: stopping active work; no later command is permitted.\n")

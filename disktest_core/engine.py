@@ -237,9 +237,12 @@ def _run_main(argv=None, ui=None):
         ui = terminal_ui.UI(log=journal_store.EvidenceLog())
     ui.output, ui.color_mode, ui.progress_mode = args.audit_output, args.color, args.progress
     ui.input_mode = args.input_mode
-    if args.doctor_json:
+    machine_document = args.doctor_json or args.config_json
+    if args.config_json and not (args.config_show or args.config_validate):
+        parser.error("--config-json requires config show or config validate")
+    if machine_document:
         if ui.debug:
-            parser.error("doctor --json emits one document; --output debug selects JSONL events. Choose one.")
+            parser.error("--json emits one document; --output debug selects JSONL events. Choose one.")
         ui.use_document_stdout()
     if request.helper and args.device_ref:
         parser.error("Device-free helpers do not accept a target reference")
@@ -248,26 +251,52 @@ def _run_main(argv=None, ui=None):
     def record_request():
         ui.event("invocation.request", {"version": version_module.VERSION, "verb": request.verb,
             "arguments": list(request.arguments), "original_arguments": list(sys.argv[1:] if argv is None else argv),
-            "display": ui.output, "representation": "document" if args.doctor_json else "jsonl" if ui.debug else "human",
+            "display": ui.output, "representation": "document" if machine_document else "jsonl" if ui.debug else "human",
             "platform": sys.platform, "python": sys.version.split()[0]}, "debug")
-    if args.doctor or args.doctor_json or args.list_steps or args.list_scenarios:
+    if (args.doctor or args.doctor_json or args.list_steps or args.list_scenarios or
+            args.config_show or args.config_validate):
         helper_ui = ui
+        helper_config = models.Config(command=request.verb, log_path=args.log_path,
+            log_level=args.log_level, audit_output=args.audit_output, color=args.color,
+            progress=args.progress, input_mode=args.input_mode, log_explicit=True,
+            preferences_file=args.preferences_file)
+        preferences = settings_module.apply_preferences(helper_config, parser, supplied,
+            None if request.verb == 'config' else {"audit_output", "log_level", "color", "progress", "input_mode"})
+        helper_ui.output, helper_ui.color_mode, helper_ui.progress_mode = (
+            helper_config.audit_output, helper_config.color, helper_config.progress)
         helper_ui.freeze_output()
         record_request()
-        helper_config = models.Config(log_path=args.log_path, log_level=args.log_level,
-                               audit_output=args.audit_output, log_explicit=True)
-        helper_config.log_level, helper_config.log_origin = events_module.resolve_log_level(version_module.VERSION, 'doctor' if args.doctor or args.doctor_json else 'catalog',
-            explicit_level=explicit_log_level, explicit_path=args.log_path, no_log=args.no_log)
+        explicit = {action.dest for action in parser._actions if supplied.intersection(action.option_strings)}
+        if (preferences.log_choice_required and not args.no_log and
+                explicit_log_level is None and args.log_path is None):
+            raise runtime_errors.CheckError(preferences.migration_notice)
+        helper_config.log_level, helper_config.log_origin = events_module.resolve_log_level(
+            version_module.VERSION, request.verb, explicit_level=explicit_log_level,
+            explicit_path=args.log_path, saved_level=preferences.get('log_level'), no_log=args.no_log)
+        if request.verb == 'config':
+            if args.config_validate and not helper_config.preferences_file:
+                raise runtime_errors.CheckError("config validate requires --preferences-file PATH")
+            settings_module.validate_config(helper_config)
         if helper_ui.log is None:
             helper_ui.log = journal_store.EvidenceLog(level=helper_config.log_level)
-        if helper_config.log_level == 'none':
-            helper_ui.log.level = 'none'
-            helper_ui.log.discard()
-            helper_config.log_setup_done = True
-        else:
-            journal_setup.configure_logging(helper_config, None, helper_ui, command_runner.Runner(helper_ui))
+        journal_setup.configure_logging(helper_config, None, helper_ui, command_runner.Runner(helper_ui), target_free=True)
         if args.doctor or args.doctor_json:
             return host_module.doctor_report(helper_ui, machine=args.doctor_json)
+        if request.verb == 'config':
+            report = settings_module.preference_report(helper_config, preferences, explicit,
+                "validate" if args.config_validate else "show")
+            report.update(version=version_module.VERSION, entry=__file__, interpreter=sys.executable)
+            helper_ui.event("config.report", report)
+            if args.config_json:
+                helper_ui.write_document(report)
+            elif not helper_ui.debug:
+                helper_ui.section("Resolved configuration — no device selected")
+                helper_ui.field("Version", version_module.VERSION)
+                helper_ui.field("Preferences", helper_config.preferences_file or "Built-in defaults")
+                for row in report["settings"]:
+                    helper_ui.field(row["label"], "%s (%s)" % (row["value"], row["origin"]))
+                helper_ui.text("Only settings are validated; no procedure or prior approval is loaded.")
+            return 0
         if args.list_steps:
             for spec in operation_catalog.OPERATIONS:
                 helper_ui.text("%-12s %-11s %s | parameters: %s" % (spec.key, spec.effect, spec.title, ", ".join(spec.parameters) or "none"))
@@ -285,6 +314,9 @@ def _run_main(argv=None, ui=None):
     values.pop("doctor")
     values.pop("doctor_json")
     values.pop("list_steps")
+    values.pop("config_show")
+    values.pop("config_validate")
+    values.pop("config_json")
     exception_requests = values.pop("exception_requests")
     recover_path = values.pop("recover_path")
     selections, parameters = values.pop("set_step"), values.pop("step_param")
@@ -301,12 +333,7 @@ def _run_main(argv=None, ui=None):
     preferences = settings_module.PreferenceSelections()
     if config.preferences_file:
         try:
-            preferences, config.preferences_digest, config.preferences_file = settings_module.read_preferences_file(config.preferences_file)
-            supplied = {argument.split("=", 1)[0] for argument in arguments if argument.startswith("--")}
-            explicit = {action.dest for action in parser._actions if supplied.intersection(action.option_strings)}
-            for name, value in preferences.items():
-                if name not in explicit:
-                    setattr(config, name, value)
+            preferences = settings_module.apply_preferences(config, parser, supplied)
         except (runtime_errors.CheckError, OSError, ValueError, argparse.ArgumentTypeError) as exc:
             record_request()
             ui.result("Not started — saved preferences need attention", str(exc),
@@ -326,7 +353,7 @@ def _run_main(argv=None, ui=None):
         saved_level=preferences.get('log_level'), no_log=no_log)
     config.log_explicit = ('--log-level' in supplied or '--no-log' in supplied or
                           '--log' in supplied or 'log_level' in preferences and not preferences.log_choice_required)
-    if preferences.log_choice_required and not config.log_explicit and command_scope not in ('catalog', 'validate', 'doctor', 'simulation'):
+    if preferences.log_choice_required and not config.log_explicit:
         if not config.interactive:
             raise runtime_errors.CheckError(preferences.migration_notice)
         config.log_origin = 'legacy preference requires an explicit selection'
@@ -363,7 +390,7 @@ def _run_main(argv=None, ui=None):
             config.policy_data, config.policy_digest, config.policy_file = policy_rules.read_policy_file(config.policy_file)
         if list_systems or check_policy:
             config.interactive = False
-            journal_setup.configure_logging(config, None, ui, command_runner.Runner(ui))
+            journal_setup.configure_logging(config, None, ui, command_runner.Runner(ui), target_free=True)
         if list_systems:
             for pid, entry in policy_rules.platform_catalog(config).items():
                 ui.say("%-20s %s | %s" % (pid, "LOCAL IF ELIGIBLE" if pid == "generic-linux" else "MANUAL / INVENTORY", entry["title"]))

@@ -8,6 +8,8 @@ import argparse
 import datetime
 import hashlib
 import json
+import os
+import tempfile
 import platform
 import sys
 import time
@@ -118,9 +120,20 @@ def main():
     runtime_before = runtime_binding(ROOT)
     started = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
     tick = time.monotonic()
-    suite = unittest.defaultTestLoader.discover(str(ROOT / "tests"))
-    result = unittest.TextTestRunner(verbosity=2 if args.verbose else 1,
-                                     resultclass=EvidenceTestResult).run(suite)
+    # The operator release default is now enabled for meaningful helpers
+    # and simulations. Never let test invocations write the real user's state.
+    previous_state = os.environ.get("XDG_STATE_HOME")
+    with tempfile.TemporaryDirectory(prefix="disktest-offline-state-") as isolated_state:
+        os.environ["XDG_STATE_HOME"] = isolated_state
+        try:
+            suite = unittest.defaultTestLoader.discover(str(ROOT / "tests"))
+            result = unittest.TextTestRunner(verbosity=2 if args.verbose else 1,
+                                             resultclass=EvidenceTestResult).run(suite)
+        finally:
+            if previous_state is None:
+                os.environ.pop("XDG_STATE_HOME", None)
+            else:
+                os.environ["XDG_STATE_HOME"] = previous_state
     after = revision()
     unchanged = before == after
     identifiers = [row["test_id"] for row in result.test_outcomes]

@@ -1,0 +1,57 @@
+{
+  "corrected_focused": {
+    "errors": 0,
+    "failures": 0,
+    "methods": 153,
+    "skips": 0,
+    "suites": [
+      "test_core_hardening",
+      "test_prompts_rc2",
+      "test_readability_085",
+      "test_recovery_085",
+      "test_rc5_config_recording",
+      "test_cli_logging_05",
+      "test_cli",
+      "test_requests_rc3",
+      "test_ux_regressions",
+      "test_rc5_event_routes"
+    ],
+    "transcript_sha256": "b14063432cbe0dbeb333ababc8b05b944e1b28c2a701cce596470a6c163c3c6b"
+  },
+  "hosted_predecessor": {
+    "interpreter_suite_jobs_failed": 3,
+    "linux_userspace_successes": 7,
+    "root_causes": [
+      "verbose duplicated message context and width regressions",
+      "recovery checkpoint append assertion obsolete"
+    ]
+  },
+  "hosted_predecessor_run": "https://github.com/Julesc013/disktest/actions/runs/47647395454",
+  "interim_local_suite": {
+    "additional_regressions": [
+      "first-question EOF masked by test helper",
+      "default-on recording adds one path prompt"
+    ],
+    "error_entries": 0,
+    "failure_entries": 11,
+    "methods": 1900,
+    "report_sha256": "29888744e467588c78a13b614eb80c8c1448d6aacba17a2e30049c7cab6a17a4",
+    "skip_count": 8,
+    "unchanged": true
+  },
+  "limitations": [
+    "full current exact source suite is still pending",
+    "target-free directory scope not a physical backing proof",
+    "configuration reporting is not the full typed effective plan/operation ownership migration"
+  ],
+  "predecessor_commit": "5972ce21490b09daf5c2ef3db91580f806183af8",
+  "scope": "Local failed broad run and focused correction; not an exact-source zero-skip release qualification.",
+  "separation_followup": {
+    "errors": 0,
+    "failures": 0,
+    "includes_new_direct_test": true,
+    "methods": 4,
+    "skips": 0,
+    "transcript_sha256": "f3c357824432999a485b7197860347be49190b36c39b35079b23f7c00c4e8007"
+  }
+}

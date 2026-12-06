@@ -86,7 +86,7 @@ class HostInventoryTests(unittest.TestCase):
                 mock.patch.object(linux_discovery, "Probe") as probe, \
                 mock.patch.object(execution_flow, "execute") as execute, \
                 contextlib.redirect_stdout(output):
-            code = engine._run_main(["--doctor-json", "--color", "always"])
+            code = engine._run_main(["--doctor-json", "--color", "always", "--no-log"])
         self.assertEqual(code, 0)
         self.assertEqual(json.loads(output.getvalue()), expected)
         self.assertNotIn("\x1b", output.getvalue())

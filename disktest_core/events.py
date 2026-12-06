@@ -239,8 +239,8 @@ def resolve_log_level(version, command='wizard', explicit_level=None, explicit_p
         return choice, 'explicit invocation'
     if explicit_path is not None:
         return saved_level if saved_level not in (None, 'none') else default_log_level(version), 'explicit destination'
-    if command in ('doctor', 'catalog', 'validate', 'simulation', 'help', 'version'):
-        return 'none', 'device-free helper default'
+    if command in ('help', 'version'):
+        return 'none', 'pure helper default'
     if saved_level is not None:
         return saved_level, 'saved preference'
     return default_log_level(version), 'release default'

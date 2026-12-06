@@ -17,7 +17,10 @@ from test_foundation import ROOT
 
 
 def cli(*args, input_text=None, cwd=None):
-    return subprocess.run([sys.executable, str(ROOT / "disktest.py")] + list(args),
+    arguments = list(args)
+    if not any(arg.split("=", 1)[0] in ("--log", "--log-level", "--no-log", "--help", "--version") for arg in arguments):
+        arguments.append("--no-log")
+    return subprocess.run([sys.executable, str(ROOT / "disktest.py")] + arguments,
                           input=input_text, text=True, capture_output=True, cwd=cwd or str(ROOT), timeout=15)
 
 
@@ -69,7 +72,7 @@ class CLITests(unittest.TestCase):
                 executable = shutil.which(shell)
                 if not executable:
                     self.skipTest(shell + " not installed")
-                command = 'exec "$1" "$2" --simulate sata-hdd --job-checked --allow-destructive --self-test short --yes --color never'
+                command = 'exec "$1" "$2" --simulate sata-hdd --job-checked --allow-destructive --self-test short --yes --color never --no-log'
                 result = subprocess.run([executable, "-c", command, "disktest-shell-test", sys.executable,
                                          str(ROOT / "disktest.py")], capture_output=True, text=True, timeout=15)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -131,14 +134,14 @@ class CLITests(unittest.TestCase):
 
 
 class WizardTests(unittest.TestCase):
-    def run_wizard(self, response):
+    def run_wizard(self, response, *, choose_log=True):
         output = io.StringIO()
         prompts = []
         def read(prompt):
             prompts.append(prompt)
             if len(prompts) > 30:
                 self.fail("Wizard made no progress within 30 input questions: " + repr(prompts))
-            return response(prompt, prompts)
+            return "none" if choose_log and prompt.startswith("Log level") else response(prompt, prompts)
         with contextlib.redirect_stdout(output), mock.patch("builtins.input", side_effect=read):
             code = engine.main(["--simulate", "sata-hdd", "--interactive", "--self-test", "short", "--color", "never"])
         return code, prompts, output.getvalue()
@@ -228,9 +231,10 @@ class WizardTests(unittest.TestCase):
     def test_eof_at_first_question_gives_incomplete_conclusion(self):
         def response(prompt, seen):
             raise EOFError()
-        code, prompts, output = self.run_wizard(response)
+        code, prompts, output = self.run_wizard(response, choose_log=False)
         self.assertEqual(code, 130)
         self.assertEqual(len(prompts), 1)
+        self.assertTrue(prompts[0].startswith("Log level"))
         self.assertIn("\nResult\n", output)
 
 

@@ -113,7 +113,7 @@ class CanonicalInputTests(unittest.TestCase):
             wrapper.chmod(0o700)
             env = dict(os.environ, DISKTEST_PYTHON=sys.executable,
                        DISKTEST_SOURCE=str(source / "disktest.py"))
-            for arguments in (["--version"], ["catalog", "steps"],
+            for arguments in (["--version"], ["catalog", "steps", "--no-log"],
                               ["inspect", "--simulate", "sata-ssd", "--no-log",
                                "--expect-model", "a different model with spaces"]):
                 direct = subprocess.run([sys.executable, "-I", "-S", str(source / "disktest.py")] + arguments,

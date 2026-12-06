@@ -1,14 +1,54 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
-Updated 6 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
+Updated 7 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
-## Active RC5 implementation, 6 December 2026
+## Current closeout checkpoint — 7 December 2026
+
+Read the [finite completion plan](0.9.0/rc5/COMPLETION-PLAN.md),
+[TODO](../TODO.md), [86-row remaining-action register](0.9.0/rc5/completion-register.csv),
+[test plan](0.9.0/rc5/TEST-PLAN.md) and [stable acceptance](0.9.0/STABLE-ACCEPTANCE.md).
+F01–F04/F19, target layout/pagination, default logging/config, bounded stock/kernel
+inventory and the first retained-observation improvement are implemented. They
+must not be restarted from the old intake instructions below.
+
+Exact preceding software baseline: dev `8f0cf6da9f4a52ce1d08f90a270a924baef3242e`,
+runtime tree `739987880816e8fd652a59c488f542714b17f1c5710313b0a57ba95f816e8410`.
+The [retained evidence](0.9.0/rc5/receipts/qualification-8f0cf6d/INDEX.json) includes
+its full hosted attachment: 1,924 methods on each of eight stable Python lanes
+plus preview, zero failures/errors/skips, 43 CLI scenarios per lane, 61 native
+regular-file checks and twelve userspaces. These are valid observations of
+that source, not closure of every charter requirement or physical acceptance.
+
+Installer status was independently reviewed, corrected and committed at
+`5bf5fdda3199b03e6c2b30906b8da6126f6810e5`; 41 installer and six delivery methods
+pass. The current closeout commit preserves additional exploratory tooling,
+corrects stale safety/log guidance and adds an all-open input-bound publication
+readiness guard. It does not add stable recovery readers or finish the remaining
+runtime contracts. Inspect actual HEAD/status and the guard validation receipt;
+a checkpoint cannot contain its own eventual SHA.
+
+**Still open:** M1 canonical selections/capabilities/migrations; M2 common
+Adaptive/custom custody; M3 execution/event/backend closure; M4 registered
+screen and inherited requirement coverage; M5 remaining delivery/system/guest
+acceptance; final exact-source M6 qualification; M7 immutable RC5 publication.
+Stable also needs M8 actual physical/operator/company evidence, stable/1.0
+reader and dry-build readiness, and correction of the stable version-owner
+workflow trigger. The current Config/effective copy and execution decomposition
+remain explicit engineering work, not known false-positive test failures.
+
+**Next action:** validate/commit the current documentation and release guard,
+then start M1 with narrow settings/capability ownership and explicit migration
+regressions; provision M5 isolated guests in parallel. Keep the disputed HP/HPE
+full-zero dd hold. No RC5 tag/release branch or main merge is authorized by a
+software CI pass alone. All physical template checks remain not_run.
+
+## Historical implementation entry — 6 December 2026
 
 See [RC5 implementation checkpoint](0.9.0/rc5/IMPLEMENTATION-STATUS.md) for each
 new commit's exact baseline, findings, tested outcomes and next action. This
 checkpoint supersedes the planning-only state; published RC4 evidence remains historical.
 
-## Latest checkpoint — synthetic fixture and replay follow-up, 6 December 2026
+## Historical checkpoint — synthetic fixture and replay follow-up, 6 December 2026
 
 Starting dev was `99d202ca47d7d163e482a17b60789e41398acf86`. [FIXTURE-MATRIX.md](0.9.0/rc5/FIXTURE-MATRIX.md) records 57 newly generated closed-fake discovery cases, 14 enforced fio controls and one intentionally open F19 acceptance fixture; 11 further acceptance items extend the existing plan. The 43 existing CLI scenarios passed in this session. The old standalone historical replay had a removed `dc` import; it now runs without PYTHONPATH configuration, checks 22 conditional projections, five captured-response replays and three conditional text assessments, and records complete runtime-source binding. No physical disks, package installs or runtime application source were touched.
 
@@ -18,7 +58,7 @@ The existing operator review gives a generic erase warning. A fake unmounted par
 
 The latest observed pre-checkpoint CI [run 47622802218](https://github.com/Julesc013/disktest/actions/runs/47622802218) failed at the stale source-bound gallery check after seven Linux userspace jobs passed. This checkpoint changes test/tool scope, so the earlier planning-only validation receipt is historical; do not rewrite it as a pass for this tree. Inspect the actual new head and Actions run when recovering. Next: start F01–F04 under WP01, then F19 and the remaining ledger, preserving the new controls and source-bound receipts.
 
-## Latest checkpoint — fio/backend investigation amendment, 6 December 2026
+## Historical checkpoint — fio/backend investigation amendment, 6 December 2026
 
 The [fio and capability strategy](0.9.0/rc5/FIO-AND-CAPABILITY-STRATEGY.md), [24 backend acceptance items](0.9.0/rc5/fio-capabilities.csv), and [artifact/test context](0.9.0/rc5/receipts/fio-assets-and-test-context.json) are part of the active RC5 design. This amendment adds no production runtime change or RC5 release.
 
@@ -30,7 +70,7 @@ Actual published RC4 and intake dev both reproduce F19: an explicitly selected i
 
 **Next:** retain F01–F04 as the first coding slice, then F19 with complete strict negative safety controls, then the rest of the documented per-operation capability design. The earlier planning receipt records its own prior checkpoint; use [extended validation](0.9.0/rc5/receipts/FIO-PLANNING-VALIDATION.json) for this amendment. Hardware and operator gates remain open.
 
-## Active checkpoint — RC5 foundation planning, 6 December 2026
+## Historical checkpoint — RC5 foundation planning, 6 December 2026
 
 **Phase complete: planning and source/evidence investigation only.** [Open the RC5 dossier](0.9.0/rc5/README.md) · [Audit report](0.9.0/rc5/REPORT.md) · [Design](0.9.0/rc5/DESIGN.md) · [Work packages and gates](0.9.0/rc5/PLAN.md) · [Fresh-session handoff](0.9.0/rc5/IMPLEMENTATION-HANDOFF.md).
 

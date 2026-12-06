@@ -12,14 +12,14 @@ One protected activity journal can span selection retries. Every new target requ
 
 ![DiskTest optional settings in an 80-column terminal](docs/images/settings-80x24.png)
 
-Actual published RC4 terminal output from synthetic hardware; the normal procedure and approval prompts are real program paths. On later development source, this gallery remains a historical capture until the exact current-source gallery is regenerated.
+Actual RC5 development output from synthetic hardware, bound to the recorded runtime and capture generator. It demonstrates real program paths, not physical-drive or unassisted usability acceptance. The full 82-state registered coverage map remains open; see the [completion plan](docs/0.9.0/rc5/COMPLETION-PLAN.md) and [TODO](TODO.md).
 [Plan](docs/images/hdd-80x50-plan.png) · [Work-order check](docs/images/hdd-80x50-work-order.png) · [40-column settings](docs/images/settings-40x24.png) · [Screenshot gallery](docs/TERMINAL_GALLERY.md) · [Capture provenance](docs/images/startup-manifest.json)
 
 ## Try it without a disk
 
 DiskTest runs on **Linux with Python 3.8+ and the standard library**. Real procedures also require the native utilities for the selected operations. Simulation uses an in-memory backend and does not run disk commands.
 
-The published 0.9 RC4 release validation matrix ran full suites on Python **3.8, 3.12 and 3.15**. Retained 3.8 compatibility supports older environments; use a security-maintained interpreter for a permanent workshop installation. The release receipt records the versions that actually executed. RC5 development configures eight exact stable 3.8–3.15 series and a separate 3.16 preview attempt; no expanded support claim is made until the new receipt passes.
+The published 0.9 RC4 release validation matrix ran full suites on Python **3.8, 3.12 and 3.15**. Retained 3.8 compatibility supports older environments; use a security-maintained interpreter for a permanent workshop installation. The release receipt records the versions that actually executed. The exact RC5 development baseline at 8f0cf6d passed eight stable 3.8–3.15 series, a separate 3.16.0a2 preview and twelve named userspaces within their declared scopes. Later development changes need matching final receipts; this is not an RC5 release, hardware certification or proof that every accepted RC5 feature is complete.
 
 ```sh
 python3 -I -S disktest.py --simulate sata-hdd --interactive --no-log

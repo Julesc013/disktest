@@ -1,5 +1,7 @@
 # RC5 intake — complete overhaul assessment
 
+**Current navigation (7 December 2026):** the observations in this document retain their original intake/source scope. Use [COMPLETION-PLAN.md](COMPLETION-PLAN.md), [completion-register.csv](completion-register.csv) and [TEST-PLAN.md](TEST-PLAN.md) for current implementation, remaining acceptance and evidence. Historical defects and proposed contracts below are not all present-day failures or completed features.
+
 **Review date:** 6 December 2026 (AEDT). This is a source and evidence audit with reproduced observations, not a release announcement. Baseline is dev `324454c77b0be0d1901df554eae7e67ac5da4fac`. The published RC4 source `ab611498f3c0c3a3e660eca3ac373bc44a391170` remains immutable.
 
 ## 1. Answer to the readiness question

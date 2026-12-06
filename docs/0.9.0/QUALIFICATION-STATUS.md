@@ -1,22 +1,35 @@
 # DiskTest 0.9.0 candidate qualification status
 
-## Current development — RC5 planning intake
+## Current development — RC5 closeout, 7 December 2026
 
-**Stable 0.9 and 1.0 are not yet ready. RC5 is planned, not implemented or published.** The [active dossier](rc5/README.md), [intake observations and source](rc5/receipts/INTAKE.json), [requirements](rc5/work-items.csv) and [compatibility plan](rc5/DELIVERY-AND-COMPATIBILITY.md) distinguish the immutable RC4 evidence below from current dev and proposed work.
+**RC5 is partly implemented and not yet released. Stable 0.9 and 1.0 are not
+ready.** The [completion plan](rc5/COMPLETION-PLAN.md),
+[remaining-action register](rc5/completion-register.csv), [test plan](rc5/TEST-PLAN.md)
+and [stable protocol](STABLE-ACCEPTANCE.md) define the remaining gates.
+The [retained evidence bundle](rc5/receipts/qualification-8f0cf6d/INDEX.json)
+contains the original full hosted receipt and scoped local/exploratory results.
 
-| Evidence | Exact result / limitation |
+| Evidence at its recorded source | Exact result / limitation |
 | --- | --- |
-| Immutable RC4 | Published, independent exact-source software verification (see below); no physical or unassisted operator qualification |
-| Audited dev 324454c | 43/43 actual synthetic CLI; 40 display/log process exits correct, but eight debug screen sequences incomplete and machine/doctor defects reproduced |
-| Actual additional interpreter | Debian CPython 3.13.5, 1,874 methods, 1 error (missing ensurepip during wheel/venv test), 13 fio-dependent skips, 0 assertion failures; failed full gate |
-| Actual old-to-new packaging | 78 passing disposable ordinary-user checks on six verified published RC3/RC4 assets; not validation of changed dev or future RC5 |
-| Current dev gallery | 7 journeys/16 images/41 prompts, expected exits; retained sample/mislabeled frame, not the complete current gallery |
-| Hosted dev verification at intake | [Run 47533490577](https://github.com/Julesc013/disktest/actions/runs/47533490577) failed source/package verification in all three interpreter lanes; stale exact-runtime gallery binding confirmed locally; all seven userspace jobs passed |
-| RC5 gates | R5-G1–R5-G10 open; stable external R5-G11 (including historical G5) remains open |
+| Dev `8f0cf6d`, Verify run [47654001041](https://github.com/Julesc013/disktest/actions/runs/47654001041) | 1,924 methods on each of eight stable Python series plus 3.16.0a2; zero failures/errors/skips; 43 CLI scenarios per lane |
+| Native regular files | 61 actual checks with no unavailable prerequisite in the required lane; no physical controller/device evidence |
+| Twelve named userspaces | Declared scopes passed; UBI fio/ext4 and SystemRescue fio absence explicitly recorded; no RHEL/rescue boot claim |
+| Paired RC4 software performance | Five cases × ten paired repeats, existing wall/RSS gates passed; no hardware-throughput claim |
+| Stress and projections | Eleven stream/observation cases and forty representative display/log combinations passed; retained provenance is not constant memory |
+| Current runtime gallery | 75 sessions / 181 images / 555 prompt frames; full S01–S82 and generated-state mapping remains open |
+| Actual delivery at `73dd147` | Nine ordinary-user/custom/portable/wheel/sdist lifecycle checks; same runtime, distinct source; system/root/guest incomplete |
+| Exploration at `f767b8d` | Actual Python 3.8.0 and Linux ARM64 safe smoke; Darwin arm64 correctly refuses; no native macOS storage support |
+| Installer status at `5bf5fdd` | 41 installer and six delivery methods pass; later support/tests need their own final matrix |
+| Release readiness | All G1–G9 remain open until full charter closure; G10 publication unperformed; G11 physical/operator/company/design/1.0 acceptance open |
 
-Current runtime still reports RC4 but differs from its released bytes. Do not transfer RC4's release-pass status or call this docs-only checkpoint an RC5 candidate. Linux is the native-operation scope. Target-free native BSD/macOS/other Unix investigations and broader CPython/Linux qualification are planned; no native non-Linux runtime success yet. [Next implementation](rc5/IMPLEMENTATION-HANDOFF.md).
+The application reports 0.9.0-rc.5. The green baseline runtime tree is
+`739987880816e8fd652a59c488f542714b17f1c5710313b0a57ba95f816e8410`.
+Changing installer, tools, tests or the physical template invalidates matching
+suite input receipts even when that runtime digest stays identical. No previous
+receipt is relabelled as the new source. Main/latest stable remains 0.8.5 at
+this audit; RC4 stays immutable. The following release records are historical.
 
-## RC 4 qualification and release
+## Historical RC 4 qualification and release
 
 [RC 4 report and plan](rc4/REPORT-AND-PLAN.md) · [Operator notes](../RELEASE_0.9.0-rc.4.md) · [Exact RC 4 release](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.4)
 
@@ -88,7 +101,7 @@ No physical disk target or named workshop/controller configuration was authorize
 
 Use [PHYSICAL_QUALIFICATION.md](../PHYSICAL_QUALIFICATION.md) and its retained template to record exact package/runtime hashes, host/interpreter/tool versions, controller/transport, verified target identity/geometry, intended procedure, approved effects and the actual outcome. The owner must identify expendable media and authorize destructive cases. Relevant coverage includes the ordinary HDD/SSD procedures, actual persistence/verification semantics, permitted protocol/backend/sector combinations, interruption and target-use changes, local lease contention, logging/report delivery and the stated limits of any firmware activity.
 
-For operator qualification, record representative users performing target selection/identity comparison, identifying destructive effects and required evidence, selecting optional recording, editing coverage, returning from nested views, changing drive, approving exactly the displayed scope, interrupting safely, and interpreting/saving the result. Retain task errors, assistance, confusion and actual outcomes. PTY automation and screenshots establish program behavior/layout; they do not establish tutorial-free usability or population accuracy.
+For operator qualification, record representative users performing target selection/identity comparison, identifying destructive effects and required evidence, selecting the independent recording level or None, editing coverage, returning from nested views, changing drive, approving exactly the displayed scope, interrupting safely, and interpreting/saving the result. Retain task errors, assistance, confusion and actual outcomes. PTY automation and screenshots establish program behavior/layout; they do not establish tutorial-free usability or population accuracy.
 
 ## Historical RC1 release disposition
 

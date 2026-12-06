@@ -2,7 +2,7 @@
 
 DiskTest is a reviewed drive-testing workflow. It is a Linux application, not a Windows application or a firmware repair tool. Start with a simulation before choosing a real target. Most full tests are destructive; neither a simulated PASS nor a displayed drive list proves that a physical disk is safe to test.
 
-**Scope of this guide:** the current **0.9 release candidate** interfaces, checked against published RC4 and the dev intake. The [releases page](https://github.com/Julesc013/disktest/releases) distinguishes stable releases (latest stable v0.8.5 at the 6 December 2026 audit) from explicitly labelled candidates. Older stable releases may have different packaging or options. Choose one exact release and use its own instructions. The [RC5 plan](0.9.0/rc5/README.md) describes proposed improvements, not behavior already available.
+**Scope of this guide:** published 0.9 candidate download routes plus explicitly labelled RC5 development behavior. The [releases page](https://github.com/Julesc013/disktest/releases) distinguishes stable v0.8.5 and immutable RC4 from development source at the 7 December 2026 audit. RC5 is not yet published. Choose one exact release and use its own instructions; do not assume development options exist in RC4. The [completion plan](0.9.0/rc5/COMPLETION-PLAN.md) distinguishes implemented changes from remaining requirements.
 
 ## 1. Pick one way to run it
 

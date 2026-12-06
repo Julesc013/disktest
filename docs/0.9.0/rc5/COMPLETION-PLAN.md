@@ -1,0 +1,323 @@
+# DiskTest RC5 and stable 0.9 — finite completion plan
+
+**Reviewed 7 December 2026 (AEDT).** This is the current completion direction,
+superseding the intake-era next actions in the original [plan](PLAN.md).
+The accepted contracts remain in [DESIGN.md](DESIGN.md), the work/FIO/fixture
+registers and the original requirement traceability. This document does not
+silently reduce that scope or equate an automated pass with completed design.
+
+**Decision:** RC5 is implemented in part and has a strong measured software
+baseline. It is not ready for publication. Stable 0.9 additionally requires
+explicit stable recovery compatibility, a frozen 1.0 contract, named physical
+and operator evidence, and separately qualified stable bytes.
+
+## 1. Current source and evidence
+
+The independent audit inspected dev `8f0cf6da9f4a52ce1d08f90a270a924baef3242e`.
+Its 50 authored runtime files have SHA-256 tree
+`739987880816e8fd652a59c488f542714b17f1c5710313b0a57ba95f816e8410`.
+Installer status was subsequently committed at
+`5bf5fdda3199b03e6c2b30906b8da6126f6810e5`; that changes installer/tests, not
+the application runtime. Inspect the live dev head before continuing.
+
+Original source-bound evidence is preserved in the
+[evidence index](receipts/qualification-8f0cf6d/INDEX.json), including the full
+compressed hosted validation attachment. It is not rebound to later commits.
+
+| Observed result | What it establishes | Remaining limit |
+| --- | --- | --- |
+| 1,924 methods passed on each of eight stable Python series and the 3.16.0a2 preview; zero failures/errors/skips | The executed exact-source regression catalog passed | Not all accepted requirements are represented by that catalog |
+| 43 actual synthetic CLI cases per interpreter | Expected process outcomes and captured output | Synthetic hardware, not physical drive qualification |
+| 61 native disposable-file checks, no missing prerequisite in that lane | Real selected native tools, alignment, corruption, range and file semantics | No controller/cache/firmware, block-device or power-loss proof |
+| All 12 named Linux userspace lanes passed their declared scopes | Exact source/portable/managed and available-tool controls in recorded images | Shared kernel; UBI fio/ext4 and SystemRescue fio unavailability remain explicit |
+| Five cases, ten RC4-paired repetitions each, applied wall/RSS gates passed | Measured software overhead within existing budgets | Not storage throughput or a claim that RC5 is faster |
+| Eleven stream/observation stress cases passed | Exact raw reconstruction and bounded measured stream/ledger behavior | Retained observation provenance grows with the number of observations |
+| 75 actual gallery sessions, 181 images, 555 prompt frames | Source-bound output and capture checks for the implemented case list | Does not prove all 82 registered states or every generated setting/step |
+| Forty display/log combinations plus early-error/document checks passed | Representative projection and invocation routes | Remaining event, segment, fault and registered dialogue coverage must be mapped |
+| Nine actual delivery checks at `73dd147`, same runtime tree | Ordinary-user/custom/portable/wheel/sdist lifecycle | No full system/root/guest lifecycle qualification |
+| Actual Python 3.8.0 and Linux AArch64 safe smoke; Darwin early refusal at `f767b8d` | Six floor cases, twelve AArch64 cases, six correct Linux-only refusals | Not a full floor/ARM storage matrix or native macOS support |
+| 41 installer and six delivery methods pass after status review | Read-only status, drift/malformed/race controls and valid existing lifecycle | Final all-interpreter/platform qualification still required |
+
+The full-suite counts are repeated executions of the same method catalog, not
+17,316 different tests. CLI, native, gallery and mapping counts overlap and
+must not be added into one coverage number. Local missing-libaio skips cannot
+replace the hosted zero-skip required lanes.
+
+## 2. One finite work inventory
+
+[completion-register.csv](completion-register.csv) gives every one of the 51
+RC5 work items, 24 FIO items and 11 fixture acceptance items a milestone,
+release boundary, current disposition, remaining action and evidence pointer.
+These 86 rows overlap; they are not 86 independent features. The original
+acceptance text stays in its originating register.
+
+Register evidence paths resolve relative to this dossier when present there,
+otherwise relative to the repository root. Owner labels identify the responsible
+maintenance role, not a fabricated assignment or sign-off by a named person.
+
+Two coverage registers need explicit closure rather than a larger test count:
+
+- [screens.csv](screens.csv): all 82 states, plus generated editable settings
+  and operation-step states, must map to actual case/frame/semantic assertions.
+- [traceability.csv](traceability.csv): all 172 inherited mappings (129 original
+  requirements, 22 findings, 14 amendment decisions and seven RC4 packages)
+  need current owners, actual tests, evidence and an explicit disposition.
+
+`implemented_focused` means a demonstrated fix with scoped regressions.
+`implemented_partial` means working mechanisms exist but acceptance is not
+closed. `planned` means the promised change is still absent. `conditional`
+means an inclusion/exclusion decision is required, not permission to claim a
+feature. `external_open` needs an actual environment or human observation.
+No item is promoted to final acceptance solely by updating its status text.
+
+The [read-only audit receipt](receipts/completion-audit-20261207.json) records
+the actual Config count and pure recovery-version counterexamples. Repeat
+planning/link/register/retained-evidence integrity with
+`python3 -B tools/check_rc5_completion.py`; its
+[recorded result](receipts/completion-plan-validation-20261207.json) is a
+documentation check, explicitly not a release-readiness attestation.
+
+## 3. Ordered finishing milestones
+
+### M0 — Recoverable evidence and enforced release decision
+
+**Owner:** release maintainer, independently reviewed. Preserve original
+receipts; correct stale present-tense docs; commit this plan, the TODO and the
+coverage/testing map. Finish read-only installer status and review its limits.
+Add the publication readiness guard described below. Keep RC4 immutable and
+main/latest stable at 0.8.5. Preserve isolated exploratory tooling and its
+original source identity; it must not acquire release permissions.
+
+**Done when:** current documents agree on scope; every work/FIO/FIX ID is mapped
+exactly once; retained evidence hashes match; open requirements prevent actual
+publication even when ordinary software CI is green. M0 does not close G1–G9.
+
+### M1 — Canonical selections, capabilities and reviewed migrations
+
+**Owner:** settings/request maintainer. Close R5-010–014 and related backend
+contracts. `Config` still has 84 fields and the effective-operation type copies
+the complete Config; the planned narrow ownership split has not happened.
+Define immutable selections separately from target observations, attestations,
+approved plans and live resources. Keep independent safety validators and
+material fingerprints. Finish one metadata owner for default, choice, unit,
+validation, origin, applicability, persistence and material effect.
+
+Expose target-free configuration/template discovery through that owner. Define
+the public strict/preferred engine policy and its relationship to
+`--recovery auto|ask|stop`: current explicit io_uring selection can take the
+reviewed zero-I/O psync recovery. Do not claim strictness already exists.
+
+**Stable defect to fix here:** explicit recovery reader/producer mappings stop
+at RC5. A plain version bump to 0.9.0 would reject RC5 and even stable's own
+saved selections. Add reviewed stable/1.0 pairs and positive/negative migration
+fixtures. Preserve unknown/future-version rejection, and restore selections
+only—never target authority, completed coverage, leases or old approvals.
+
+**Done when:** CLI/preferences/editor/config/recovery roundtrips share declared
+semantics; accepted old choices are preserved; changed material scope revokes
+approval; unknown state stays unknown; the existing acyclic import graph stays
+acyclic. No line-count target or broad rewrite substitutes for these outcomes.
+
+### M2 — Complete common advisory inventory and target selection
+
+**Owner:** startup/provider maintainer, independent custody review. Stock,
+kernel and none already work in the common application route. Adaptive/custom
+providers do not yet share that route's custody. Finish trusted, literal-argv
+provider selection without changing the independent companion's bytes/config.
+Expose the choices through the canonical settings owner and the missing S56 UI.
+
+The accepted default is **five seconds per route**, at most three attempts
+(15 seconds route processing), plus a separately bounded two-second stop
+observation per started route. This is not a five-second global deadline or a
+promise that stalled kernel work can be killed. An unresolved actor holds the
+next route and target continuation. Preserve stdin, machine stdout, exit
+status, cancellation and elevated-provider trust boundaries.
+
+**Done when:** real safe helper processes cover success, missing/invalid
+provider, new-session descendants, timeout, signals/EOF, failing journal and
+unresolved custody; source/pyz/managed entries agree; no implicit installation,
+network request, shell interpolation, guessed target or bypassed hard hold.
+Complete selector/layout late-change coverage without rebuilding the already
+working pages, filter, refresh and bound partition warning.
+
+### M3 — Finish operation, event and evidence ownership
+
+**Owner:** execution/evidence maintainer; separate safety reviewer. Preserve the
+existing typed operations, command builders, independent completion validators,
+canonical observations and immutable outcome assessment. Extract explicit
+start/observe/control/settle/finalize ownership from large execution functions
+in small equivalent slices. Share lifecycle meanings with simulation while
+retaining its prohibition on native target I/O.
+
+Finish the event producer/material-field inventory, typed operation/result
+events, stream framing, segment/reselect/none/re-enable transitions, original
+causes, independent finalizers and truthful post-close delivery. Protected
+segments and incomplete-close reporting already exist; map their remaining
+edges instead of writing a second journal. Complete backend capability states,
+direct/alignment/range equivalence, missing-tool behavior and custody matrices.
+
+**Done when:** every attempt has one accountable terminal outcome or explicit
+unresolved hold; actual argv/bytes/causes are retained once; no copied state can
+grant authority; partial or ambiguous writes are never retried automatically;
+screen and complete-log material semantics agree. Preserve performance budgets
+and run the bounded stress harness after ownership changes.
+
+### M4 — Complete UI state coverage and current documentation
+
+**Owner:** interface/documentation maintainer. Keep the existing Back/0,
+default-No, pause/quit, staged review and Result/Why/Next contracts. Complete
+selected/effective/default/origin/reason display and missing inventory options.
+Add stable screen IDs and an executable coverage map:
+
+`screen/setting/step ID -> actual case -> frame/decision -> semantic assertions -> receipt`.
+
+The current `complete_matrix` capture flag means all generator cases ran; it
+does not establish completeness against screens.csv. The verifier must reject
+unmapped required states, wrong frames and stale source/generator identities.
+Exercise narrow/plain/normal/large/resize paths where their layout or controls
+differ, with real buffers and PNGs. Keep critical effects and required-evidence
+warnings visible while removing repeated low-value context.
+
+**Done when:** all required states and inherited requirements have reviewed
+dispositions and current evidence; safe guide examples execute; no current
+document claims an unimplemented feature or hides a limitation. The actual
+unassisted operator pilot remains a separate stable gate.
+
+### M5 — Complete delivery and environment acceptance
+
+**Owner:** delivery/compatibility maintainer. Retain all four reproducible
+formats and actual user lifecycle evidence. Finish the declared status,
+interrupted recovery, update/rollback/downgrade/uninstall/conflict/preservation
+matrix across supported routes, including administrator-owned system scope
+in an isolated authorized guest. Retain Bash/Zsh/unmanaged hooks, literal paths,
+interpreter checks, opt-out semantics and offline packaging controls.
+
+Preserve eight stable Python series plus the recorded preview, all 12 named
+userspaces and precise reduced-tool outcomes. The 3.8.0 floor and ARM safe
+smokes remain scoped. Real RHEL/SELinux, booted rescue and native non-Linux
+claims require their own actual environments. Provisioning can proceed in
+parallel with M1–M4, without authorizing device work on the host.
+
+**Done when:** required software routes pass their declared tests on frozen
+inputs; missing tools/environments have truthful claim boundaries; no ordinary
+user lifecycle is presented as root/system or booted-kernel qualification.
+
+### M6 — Freeze and qualify RC5 once the software contracts close
+
+**Owner:** release maintainer and independent reviewer. Finish M1–M5 before
+the final expensive matrix. Run the [test plan](TEST-PLAN.md) on one clean
+committed source: complete required suites, native files, CLI, lifecycle,
+performance/stress, full registered gallery, documentation/traceability and
+reproducible package verification. Preserve failed attempts as well as success.
+
+Existing software budgets stay applied: paired median wall regression must
+exceed both 15% and 25 ms to fail; RSS must exceed both 10% and 8 MiB to fail.
+Use at least ten paired repetitions per case. The ledger stress worker has a
+512 MiB address-space cap; reaching it is a finding, not a passing result.
+Do not improve results by removing evidence, reducing required coverage,
+loosening custody, hiding a rerun or silently raising limits.
+
+**Done when:** R5-G1–G9 have exact reviewed closure evidence and the actual
+publication input fingerprint is sealed. The preceding green 8f0cf6d run is
+a baseline, not this future source's receipt. Candidate freeze includes the
+version and intentional compatibility decisions, not just the runtime hash.
+
+### M7 — Publish and independently verify the immutable RC5
+
+Create the exact `release/disktest-0.9.0-rc.5` route only after M6. Verify the
+tag, commit, tree, seven assets, `prerelease=true`, `make_latest=false`, exact
+downloaded checksums, independent rebuild and safe extracted smoke. Commit
+the postpublication result on dev. This closes R5-G10. Main/latest stable and
+the independent companion remain on their separate routes.
+
+### M8 — Named external acceptance, stable freeze and promotion
+
+Follow [STABLE-ACCEPTANCE.md](../STABLE-ACCEPTANCE.md). Obtain actual authorized
+bench, device, operator and company evidence for a defined support envelope;
+resolve OEM effects before physical mutation. Exercise distinct 0.9.0 and
+1.0 dry-built migration/default/rollback behavior. Freeze the public contracts.
+Material findings require another immutable candidate and affected retests.
+
+Only then qualify the distinct stable source and merge/publish it. A 1.0 dry
+build is not a 1.0 release. Before using the stable workflow, fix and test its
+trigger: it currently watches only disktest.py, although version authority is
+now disktest_core/version.py. Do not merge to main merely to obtain a download.
+
+## 4. Concrete blockers and unblocking actions
+
+| Blocker | Who/what can resolve it | Closure and release boundary |
+| --- | --- | --- |
+| Missing accepted software contracts and coverage | M1–M5 implementers/reviewers | Exact tests and register-linked evidence; blocks RC5 |
+| Stale completion prose / no enforced readiness | M0 maintainer | Current register and fail-closed publication guard; does not invent passes |
+| Stable recovery allowlist absent | M1 settings owner | Positive stable/old-reader cases and future-negative controls; blocks stable |
+| HP/HPE Linux write scope ambiguous | Authorized workshop owner/work order | Confirm each effect (full-zero, samples, metadata, discard); retain current dd full-zero hold; no substitute writer loophole |
+| Real system/guest lifecycle and booted/security claims missing | Authorized isolated guest/images and delivery owner | Actual tests or explicit exclusion of the untested claim; containers are not substitute evidence |
+| Local libaio/other native prerequisites unavailable | Hosted required lanes or isolated provisioned environment | Required lane really executes with zero skips; local skips stay recorded |
+| Hardware/cache/controller behavior unobserved | Named bench and approved expendable media | Applicable physical template observations; blocks stable claims within that scope |
+| Unassisted usability unobserved | Representative actual operators | Recorded tasks, assistance/errors/time, fixes and retests; blocks stable acceptance |
+| Final immutable candidate not yet frozen | Completion of M1–M5 and exact-source M6 | New package/receipt/closure identity, then M7 |
+
+The original private HP procedure describes testing, volume creation/deletion
+and diagnostics; it does not settle the disputed Linux effects. No private
+procedure, credential, work order or real customer identity is published here.
+The conservative implementation hold remains while the workshop authority
+resolves scope. Other existing writes do not gain permission from that silence.
+
+## 5. Stop expanding scope without an accepted reason
+
+Retain current HDD read/write defaults and fio sample/comparison semantics
+unless equivalent-effect and physical performance evidence justifies a change.
+Fio-first HDD reads, a different zero writer, extra diagnostic programs,
+native deb/rpm/repository/PyPI delivery, new destructive effects, remote fencing,
+global HBA scheduling and full non-Linux ports are conditional/deferred
+projects. Record an explicit rationale and next qualifying evidence; do not
+add them simply to turn a row green.
+
+Unqualified physical classes may be excluded from the declared support
+envelope with a reviewed reason. A required intended-workshop class cannot be
+silently excluded to obtain a stable label. Preserve safe diagnostic/transfer
+routes and clear missing obligations.
+
+## 6. Publication readiness is distinct from software CI
+
+The machine register [RELEASE-READINESS.json](RELEASE-READINESS.json) starts
+open. Actual publication must check exact version, a fingerprint of tracked
+paths/modes/bytes (excluding only that register to avoid self-reference), and
+reviewed gate-specific evidence. RC5 needs G1–G9. Stable also needs G11's
+physical, operator, company, design and 1.0-readiness components. G10 describes
+verification after publication and cannot be a prerequisite for publication.
+
+Ordinary software assembly/dry-run remains useful while requirements are open.
+The guard verifies recorded decisions and bindings, not the truth of a
+physical measurement. Public gate summaries may refer to retained private
+evidence by redacted reference and digest; they must not disclose private raw
+records or manufacture sign-off. There is no force/waiver route for an open gate.
+
+To avoid a receipt/commit cycle, first commit finalized inputs and real reviewed
+gate summaries with the register still open. Run
+`python3 -B tools/release_readiness.py --fingerprint`, enter that identity and
+the accepted gate evidence, and commit only the excluded register. Then run
+final exact-commit CI/build/assembly. The final hosted/publication attachments
+need not be committed into their own source snapshot. Any other tracked edit
+invalidates the sealed review; the publisher independently verifies the final
+software/package receipts as well.
+
+The current preview actually passed. Although older design prose contemplated
+an upstream-alpha exception, the executable publisher requires a passing
+preview. Any future exception needs a reviewed policy/schema/code change and
+tests; prose alone does not override that gate.
+
+## 7. Evidence reuse and disciplined stopping
+
+Use focused tests after each coherent slice; update the recovery checkpoint
+and commit frequently. Run the complete expensive matrix at a candidate
+freeze, and repeat only what a concrete change invalidates. Runtime/capture
+changes require new matching gallery evidence; installer/tools/tests/fixture
+or physical-template changes invalidate hashed suite inputs. Any changed
+source commit requires new package and publication binding. Host/controller
+changes require affected environment/physical qualification.
+
+There is no justified completion percentage or calendar promise from the
+current counts. Finish when these accepted contracts and the named support
+envelope have evidence. Absolute perfection, every future drive and zero
+possible defects are not verifiable release criteria.

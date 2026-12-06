@@ -1,0 +1,53 @@
+# DiskTest completion TODO
+
+**Current direction: 7 December 2026 (AEDT).** RC5 is under development;
+stable remains 0.8.5. Start with the [completion plan](docs/0.9.0/rc5/COMPLETION-PLAN.md)
+and [live recovery checkpoint](docs/WORK_0.9.0.md). Historical successful
+tests remain bound to their recorded source.
+
+## Immediate closeout work
+
+- [x] Independently audit RC5 implementation, delivery and stable release gaps.
+- [x] Finish and independently review read-only installer status; commit its
+  41 installer / six delivery test receipt without claiming the full matrix.
+- [x] Preserve the original 8f0cf6d hosted validation and scoped stress,
+  delivery, display/log and exploratory evidence.
+- [x] Commit a finite plan and map all 51 work, 24 FIO and 11 fixture items
+  in the [current register](docs/0.9.0/rc5/completion-register.csv).
+- [ ] Enforce and test the open [release-readiness register](docs/0.9.0/rc5/RELEASE-READINESS.json)
+  before actual publication; preserve useful ordinary software CI.
+
+## Required before RC5 publication
+
+- [ ] **M1:** Narrow settings/authority ownership, canonical metadata,
+  capability/engine-selection contract and reviewed version migrations.
+- [ ] **M2:** Common Adaptive/custom/stock/kernel/none inventory, actual
+  provider custody and deadline/stream/trust controls, final selector map.
+- [ ] **M3:** Explicit execution phases and native/synthetic lifecycle,
+  complete typed events, journal transitions and backend/evidence matrices.
+- [ ] **M4:** Stable screen IDs; all 82 states and generated settings/steps
+  mapped to actual semantic captures; current guides and all 172 inherited
+  requirement dispositions reconciled.
+- [ ] **M5:** Complete supported four-format/system/user/shell lifecycle;
+  preserve required interpreter/userspace lanes and explicit limitations.
+- [ ] **M6:** Freeze exact source; execute the [final test plan](docs/0.9.0/rc5/TEST-PLAN.md),
+  review all G1–G9 evidence and seal publication-input binding.
+- [ ] **M7:** Publish immutable RC5 through its candidate route; independently
+  download, verify and rebuild all assets; preserve latest stable and companion.
+
+## Required before stable 0.9
+
+- [ ] **M8:** Complete the [stable acceptance protocol](docs/0.9.0/STABLE-ACCEPTANCE.md)
+  for a named, explicitly authorized support envelope.
+- [ ] Resolve HP/HPE physical-effect policy; retain disputed dd full-zero hold.
+- [ ] Obtain applicable physical/controller/firmware, unassisted-operator and
+  company acceptance; never substitute fixtures for those observations.
+- [ ] Add/test explicit stable recovery compatibility and actual 1.0 dry-built
+  default/migration/upgrade/rollback; freeze public contracts.
+- [ ] Correct/test stable workflow path filtering for the actual version owner.
+- [ ] Qualify distinct stable source; complete G11; merge and publish only then.
+
+Conditional formats, new backends/effects, additional platforms and performance
+experiments need explicit inclusion/exclusion decisions. They do not silently
+expand the release. The current register carries each decision and next step;
+this page is navigation, not a second acceptance authority.

@@ -669,7 +669,7 @@
     {
       "id": "hpe_workshop_default",
       "description": "HP/HPE workshop default",
-      "expected_behavior": "Default verified samples, temporary metadata and full read; optional HDD full zero write or eligible SSD discard requires ordinary approval",
+      "expected_behavior": "Default full read; disputed full-zero dd and dependent comparison held pending explicit workshop policy. Separately permitted samples/temporary metadata and eligible opt-in SSD discard require their own authority and admission. Preserve missing requirements; no alternate-writer bypass.",
       "status": "not_run",
       "reason": null,
       "device": {

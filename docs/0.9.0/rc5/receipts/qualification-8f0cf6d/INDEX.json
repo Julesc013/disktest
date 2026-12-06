@@ -1,0 +1,44 @@
+{
+  "baseline_commit": "8f0cf6da9f4a52ce1d08f90a270a924baef3242e",
+  "files": [
+    {
+      "bytes": 16055,
+      "path": "hosted-summary.json",
+      "sha256": "5e1f644184c9d9e1c15776d5cb4f19f304fc13fae35d631e52c679b5f546789f"
+    },
+    {
+      "bytes": 1154020,
+      "path": "candidate-validation.zip",
+      "sha256": "fb2f76fb8c0721bfe9a85eb844270acad92690cd0c417c83e0421f9b595a6d80"
+    },
+    {
+      "bytes": 54410,
+      "path": "mode-matrix.json",
+      "sha256": "2a85439dde926090ba0050b469438e4e92877207d48ba22232b5b8f541577ec4"
+    },
+    {
+      "bytes": 16845,
+      "path": "stress-events.json",
+      "sha256": "c73f05d0d2664b18afbb6c8c31bdf6b4d3f5769c05bd5b5eb255307d28e89b42"
+    },
+    {
+      "bytes": 1801,
+      "path": "delivery-lifecycle-73dd147.json",
+      "sha256": "e6b2d78d22a1bf215774127488c7b66ee62356fa6f950b6cd2b3f4adf8c02ea0"
+    },
+    {
+      "bytes": 31036,
+      "path": "exploratory-f767b8d.json",
+      "sha256": "c487c39c787221d0f6fead3a5269960867bebead307441fccf0cf37c0b386a22"
+    }
+  ],
+  "limitations": [
+    "Each embedded original source identity remains authoritative; filenames do not rebind receipts.",
+    "Delivery lifecycle uses 73dd147; native exploration uses f767b8d.",
+    "No physical or unassisted operator results.",
+    "Later installer/tools/templates/docs changes need a new final source-bound suite and package qualification."
+  ],
+  "runtime_tree_sha256": "739987880816e8fd652a59c488f542714b17f1c5710313b0a57ba95f816e8410",
+  "schema": 1,
+  "scope": "Preserved original development evidence; not release readiness or physical certification"
+}

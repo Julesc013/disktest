@@ -2,7 +2,7 @@
 
 This guide describes the authored [disktest_core package](../disktest_core), with [engine.py](../disktest_core/engine.py) as the workflow composition root. It uses searchable class and function names rather than line numbers, so ordinary edits do not invalidate navigation. The [diagnostics guide](DIAGNOSTICS_AND_LIMITS.md) explains what the evidence can establish; this document explains where those decisions happen and how to change them safely.
 
-**Current and proposed:** this guide describes the RC4/postpublication baseline owners. The [RC5 source audit](0.9.0/rc5/REPORT.md) and [proposed design](0.9.0/rc5/DESIGN.md) specify the next event, request/data, startup and execution decomposition. Planned owners are not present until implemented and tested; consult actual files and update this map when moving ownership.
+**Current and proposed (7 December 2026):** current development adds parent-owned invocation events/journals, common stock/kernel startup, explicit config discovery and canonical on-demand observation snapshots. The [completion plan](0.9.0/rc5/COMPLETION-PLAN.md) records unfinished narrow Config/authority ownership, common Adaptive/custom custody, execution phases and full event/UI mapping. Existing Config still has 84 fields and the effective view copies them; the proposed split is not implemented. Planned owners become factual only after source and tests change. The relative-import graph is already acyclic; retain that property.
 
 ## 1. What runs and what is separate
 
@@ -19,6 +19,8 @@ Optional JSON preferences, policy and settings-recovery files are data inputs, n
 | `disktest_core/operation_catalog.py`, `plan_model.py`, `execution_flow.py`, `command_runner.py` | Operations, reviewed plans, execution, native dispatch | Yes |
 | `disktest_core/evidence_ledger.py`, `result_model.py`, `journal.py`, `terminal_ui.py` | Independent evidence/assessment, journal and terminal delivery | Yes |
 | `disktest_core/events.py`, `usage.py` and `requests.py` | Ordered events, observed usage/layout and normalized workflow choices | Yes |
+| `disktest_core/startup_inventory.py`, `journal_setup.py` | Common bounded stock/kernel advisory and protected journal opening/segments | On the applicable invocation route |
+| `disktest_core/observation_store.py` | Canonical retained observations and detached on-demand report snapshots | Yes; no permanently duplicated report history |
 | `tools/disktest_launcher.py` | Optional installed entry point and bounded advisory inventory | Only through that entry point; direct engine invocation remains supported |
 | `install.py` and `companions/` | Explicit staged product installation and independently frozen optional renderer | Installer only when requested; no startup installation or update |
 | An explicitly selected preferences file | Display, recovery, timing, temperature safeguards, and read-performance defaults | Only when requested |

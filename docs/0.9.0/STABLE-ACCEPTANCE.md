@@ -1,0 +1,168 @@
+# Stable 0.9 acceptance and 1.0 design readiness
+
+**7 December 2026 (AEDT). Status: open; no physical or unassisted-operator
+qualification is asserted.** This protocol completes R5-G11 after the required
+RC5 software gates. Use the [completion plan](rc5/COMPLETION-PLAN.md),
+[test plan](rc5/TEST-PLAN.md), [physical guide](../PHYSICAL_QUALIFICATION.md)
+and [19-case / 190-check blank template](../PHYSICAL_QUALIFICATION_TEMPLATE.json).
+The template remains blank until actual observations are recorded.
+
+## 1. Declare the intended support envelope
+
+Stable means the accepted software contracts and named deployment claims have
+evidence. It does not mean every drive, controller, firmware or future Linux
+version has been tested. Before the bench session, the owner and engineering
+reviewer must identify:
+
+| Required input | Why it is necessary |
+| --- | --- |
+| Bench name, Linux distribution/kernel, CPU architecture and installation route | Defines the actual environment being accepted |
+| Controller/HBA/bridge, driver and firmware | Different host paths can change identity, command, error and persistence behavior |
+| Explicitly expendable targets and independent label/device identifiers | Provides target identity and authority to replace host-visible contents |
+| Required protocols/families, logical/physical geometry and relevant restrictions | Determines representative cases and supported/unsupported cells |
+| Per-target permitted effects and required ending state | A diagnostics request is not blanket authorization for zeroing, metadata, samples or discard |
+| Evidence destination on a different backing device and retention/private-data rules | Prevents destruction of evidence and unnecessary publication of private records |
+| Actual operators and responsible engineering/company reviewers | Enables recorded usability and intended-system acceptance rather than assumed sign-off |
+
+Unavailable classes may be explicitly outside the release envelope, with a
+reason and a next qualification action. A class required by the intended
+workshop cannot be silently removed to obtain a green release. Retain useful
+diagnostic/transfer outcomes for unsupported cases; never relabel them PASS.
+
+### HP/HPE policy decision
+
+Current RC5 conservatively holds the disputed full-zero `dd` route. The
+previous private procedure's testing/volume/diagnostic instructions do not
+settle broader Linux write permissions. The authorized owner must resolve
+full-zero writes, bounded sample writes, temporary metadata/filesystem changes
+and optional discard separately. Do not infer one permission from another,
+substitute another writer to bypass the hold, or treat a CLI acknowledgement
+as authority to override an OEM/site prohibition. Until resolved, perform only
+the independently authorized subset and retain missing acceptance evidence.
+
+## 2. Required software work before stable
+
+### Explicit stable recovery readers
+
+At the audited RC5 source, the reader/producer allowlist stops at RC5.
+RC5-to-stable and stable-to-stable recovery are rejected. Add the reviewed
+0.9.0 semantic row and permitted pairs before changing the public version.
+Positive cases must include current stable reading its own record, RC5,
+supported earlier RCs and 0.8.5 according to their documented semantics.
+Negative cases must retain unknown/future/mismatched version rejection.
+
+Each migration restores valid selections only. Test that target references,
+approval, attestations, completed bytes, qualified results, leases, outstanding
+workers and evidence from another invocation are never inherited as authority.
+Preserve explicit log None/Debug/other levels and inventory choices; distinguish
+an absent old preference from an ambiguous legacy installer Boolean.
+
+### Distinct 1.0 dry build
+
+Use an isolated disposable worktree and package outputs, not the release
+branch, tag or deployed workshop prefix. Deliberately prepare reviewed 1.0
+reader semantics and build all four formats from that source. Execute actual
+source/portable/installed/wheel routes with isolated settings:
+
+1. Unset activity logging resolves to Verbose; 0.9 still resolves to Debug.
+2. Explicit None/Debug and supported older choices remain explicit and win
+   over the new default; screen output remains independently selected.
+3. Upgrade from the exact RC5/stable preparation package preserves valid
+   settings and unrelated files. Repeat is idempotent.
+4. Recovery restores selections without authority. Invalid or future input is
+   rejected safely with the documented machine/human output and exit status.
+5. Rollback/downgrade restores the correct prior software and recorded shell
+   state without deleting later operator edits, other-product files or logs.
+6. Procedure effects, required evidence, commands, reports and UX remain the
+   accepted contract apart from the reviewed version/default migration.
+
+Record exact build source, all format hashes and actual outcomes. Mocking the
+version in a unit test is useful but does not complete this delivered-product
+exercise. The dry build does not authorize a 1.0 publication.
+
+### Public-contract freeze
+
+Review CLI aliases and exit meanings, settings/default/origin rules, event and
+report schemas, recovery semantics, operation effects and evidence, approval
+fingerprints, safety holds, platform capabilities, installation ownership and
+supported UX. Resolve remaining required design debt before stable. Prefer
+another immutable RC when a material contract needs correction; do not leave
+an intentional architectural replacement for the 1.0 version bump.
+
+## 3. Execute the physical qualification in bounded stages
+
+Use the exact immutable candidate, its checksums and recorded full runtime
+identity. Keep raw observations private where required and use consistent
+sanitized references for public engineering evidence. No routine development
+test is authorized to choose a host block device automatically.
+
+| Stage | Actual work | Required outcome / stop condition |
+| --- | --- | --- |
+| Preparation | Record host/tool/controller identities; target-free doctor; independent label/device comparison; work-order effects; journal backing | Unknown identity, use, geometry, authority or custody prevents affected work |
+| First representative target | One approved expendable target and the applicable reviewed procedure | Correct route, exact range/accounting, original causes, persistence and truthful final state; stop on any unexpected effect |
+| Remaining required classes | Required HDD/SSD/protocol/geometry and bridge/controller cells in the declared envelope | Each has its own actual observations; neighboring or simulated results cannot fill a row |
+| Interruption and ownership | Approved bounded Ctrl+C/resume/skip/confirmed quit; aliases and independently authorized parallel targets | Actual actor/custody state retained; no duplicate mutation, stale approval or cross-target evidence |
+| Delivery and environment | Real intended system installation and applicable booted rescue/security-policy route | Actual root/system, kernel/driver and persistent/volatile-log behavior; container evidence remains separate |
+| Result acceptance | Compare before/after facts, required coverage, raw records, report and intended-system expectations | Missing health/persistence/effects or unresolved cleanup remains HOLD/FAIL/transfer as appropriate |
+
+Use naturally encountered faults or safely modelled software faults where
+physical fault injection would be unsafe. Do not deliberately overheat a
+drive, interrupt a controller unsafely, use production media, change sector/PI
+format, security keys or firmware, or manufacture a disconnect merely to fill
+a checklist. An unperformed physical fault case remains explicitly unperformed.
+Flush acknowledgement is not proof of power-loss persistence; a direct-I/O
+flag is not proof of every controller/cache behavior.
+
+The template statuses are `not_run`, `passed`, `failed`, `blocked`,
+`not_applicable` and `needs_review`. An exclusion needs a reason. Unknown
+values remain null. Preserve every failure and intervention, and record the
+source/environment to which a passing result actually applies.
+
+## 4. Run the unassisted operator pilot
+
+The existing UX plan suggests a small pilot of at least three first-time and
+two experienced operators. Treat this as a practical proposed pilot, not a
+statistical population guarantee; record the actual sample and scope. Conduct
+initial navigation/decision trials with synthetic targets, then any physical
+trial only on the separately authorized bench.
+
+Observe target/serial selection, understanding destructive effects and missing
+requirements, adjusting settings/coverage, choosing display/log independently,
+Back/Help/quit navigation, changing drives, default-No decisions, pause/resume,
+skip/quit consequences, interpreting Result/Why/Next and finding/saving evidence.
+Record task success, assistance, wrong selections, confusion, time and comments.
+An assisted task is not counted as unassisted success.
+
+There must be no mistaken wrong-target approval, bypassed hard hold or silently
+expanded destructive scope. A critical failure blocks acceptance and requires
+an interface/contract fix plus affected retests. Noncritical confusion needs an
+explicit disposition. Screenshots and automated PTYs prove output behavior;
+they do not prove novice comprehension or ease of use.
+
+## 5. Acceptance, source changes and release
+
+The engineering reviewer checks source/package identities, scope, actual
+results, unresolved findings, regression/performance evidence and exclusions.
+The designated company owner checks work-order/OEM/part/system rules and the
+actual deployment envelope. Do not invent reviewer names, approval references
+or physical observations. Public summaries may cite retained private records
+by redacted identifiers and hashes without disclosing their raw contents.
+
+Changes in software, controller, firmware, kernel, utility, transport, policy
+or target geometry require an impact review and affected reruns. Old results
+remain valid descriptions of the old case, not an automatic pass for a new
+one. Material fixes after RC5 require a fresh candidate and new relevant
+evidence; do not replace an immutable RC5 tag or asset.
+
+Prepare distinct stable bytes only after required design/software/external
+closure. Correct the stable workflow trigger to include the actual version
+owner and prove its branch/version guards. Run the final stable suite, build,
+packaging and publication validation on that exact commit. Seal the
+[readiness record](rc5/RELEASE-READINESS.json) with all G1–G9 evidence and G11's
+physical, operator, company, design and 1.0-readiness components. The guard
+checks source-bound records; it cannot authenticate the underlying measurement.
+
+Merge and publish stable only after those checks. Independently verify the
+public stable source/tag/assets and download/rebuild outcome. Deploy within
+the accepted scope with the prior software and evidence retained for rollback.
+Future 1.0 publication still requires its own exact-source release decision.

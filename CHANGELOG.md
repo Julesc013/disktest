@@ -6,6 +6,22 @@ later changes.
 
 ## Unreleased — 0.9.0-rc.5 development
 
+- Commit the [finite RC5/stable completion plan](docs/0.9.0/rc5/COMPLETION-PLAN.md),
+  current TODO and 86-row remaining-action map; retain original full hosted and
+  scoped development evidence. Software CI and reviewed release readiness are
+  separate; publication refuses open or stale required gate records.
+- Add read-only managed installer status and independently reviewed ambiguous
+  record, omitted-entrypoint and concurrent bytes/mode protections. Forty-one
+  installer and six delivery focused methods pass; final matrix remains required.
+- Expand actual source-bound qualification to eight stable Python series plus
+  preview and twelve declared Linux userspaces; retain exact floor/ARM safe
+  smoke and Darwin refusal scope, paired performance and bounded stream/ledger
+  evidence. No physical or unassisted-operator qualification is claimed.
+- Remove the duplicate lifetime observation-report copy, retain detached report
+  snapshots, add common stock/kernel inventory and explicit managed opt-out,
+  and regenerate the current runtime gallery. Full common providers and stable
+  registered-screen coverage remain open.
+
 - Show and bind target-specific partition/signature layout, with a fresh pre-mutation review hold for changes; paginate large selectors without accepting hidden row numbers. Conservatively withhold the disputed HP/HPE full-zero dd stage and dependent compare until the workshop-policy scope is confirmed, retaining any missing required evidence and independent ordinary sample/read rules.
 
 - Preserve exact event context, command executable/input/terminal fields and monotonic sequence; add invocation, dialogue and internal I/O lifecycle records, including descriptor cleanup on required delivery failure. Keep the displayed native body single-copy and receipt scope explicit.
@@ -16,12 +32,12 @@ later changes.
 
 - Establish the distinct RC5 version and explicit RC5 settings-reader compatibility; no saved authority or coverage migrates. This development source is not a qualified release.
 
-- Add a deterministic [synthetic drive and fio matrix](docs/0.9.0/rc5/FIXTURE-MATRIX.md): 57 fake discovery cases, 14 enforced fio rejection controls and an explicitly open F19 acceptance case; document 11 follow-up items. Repair the stale historical replay import, bind its output to the complete runtime tree, and cover the standalone helper. No runtime device or release change.
+- Add a deterministic [synthetic drive and fio matrix](docs/0.9.0/rc5/FIXTURE-MATRIX.md): 57 fake discovery cases and 28 enforced fio classifier controls after the F19 correction; retain the original 14-control/open-F19 intake receipt and 11 follow-up acceptance items. Repair the stale historical replay import, bind its output to the complete runtime tree, and cover the standalone helper. No runtime device or release change.
 
 - Add [fio and graceful degradation research](docs/0.9.0/rc5/FIO-AND-CAPABILITY-STRATEGY.md), 24 mapped backend requirements and actual source-bound RC4/dev disposable-file evidence. Reproduce the io_uring diagnostic-prefix fallback false hold; no product change, system installation or physical test.
 
 
-- After RC4 publication, dev corrects duplicate complete-projection invocation and completion output (commit `6e165a40fce00bacbceb692f8640660899826933`); it is deliberately not a change to RC4's immutable asset or a newly qualified candidate. Current source/package check requires a refreshed exact-source gallery.
+- After RC4 publication, dev corrects duplicate complete-projection invocation and completion output (commit `6e165a40fce00bacbceb692f8640660899826933`); it is deliberately not a change to RC4's immutable asset or a newly qualified candidate. That historical correction initially invalidated the gallery; a later exact-runtime gallery is now retained, with registered-state closure still open.
 - Retain [new intake observations, design, acceptance registers and implementation handoff](docs/0.9.0/rc5/README.md) for RC5. Planning-only: reproduced journal/machine-output, advisory startup, UX, delivery and compatibility gaps have concrete work packages and evidence limits. No runtime feature or version change in this planning checkpoint.
 - Add a [current quick start](docs/QUICKSTART.md), revise active navigation and qualification status, preserve historical receipts and explicit physical/operator gates.
 

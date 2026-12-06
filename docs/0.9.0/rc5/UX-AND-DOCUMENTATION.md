@@ -1,5 +1,7 @@
 # RC5 interface, first-use tutorial and demonstration plan
 
+**Current navigation (7 December 2026):** the observations in this document retain their original intake/source scope. Use [COMPLETION-PLAN.md](COMPLETION-PLAN.md), [completion-register.csv](completion-register.csv) and [TEST-PLAN.md](TEST-PLAN.md) for current implementation, remaining acceptance and evidence. Historical defects and proposed contracts below are not all present-day failures or completed features.
+
 **Status:** verified RC4/current-dev observations plus proposed UX contract. Read [design](DESIGN.md) and [plan](PLAN.md) for implementation boundaries. This is a terminal application; “screens” below are actual views, menus, prompts, transitions and machine-output contracts, not a promise of a GUI.
 
 ## 1. What the user sees today

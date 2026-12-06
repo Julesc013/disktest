@@ -25,12 +25,21 @@ must not enter the automatic main stable publication route.
 - Managed advisory opt-out is explicitly selectable, preserved and resettable;
   retained observation reports are detached on demand instead of duplicated for
   the lifetime of the invocation. The old legacy inventory Boolean is ambiguous.
-- Actual preceding development source passed eight stable plus one preview Python
-  lanes, nine Linux userspaces and four-format local delivery lifecycle. Remaining
-  UBI provisioning and fresh exact-source qualification are separate gates.
+- Exact preceding development source 8f0cf6d passed eight stable plus one preview
+  Python lanes and all twelve declared Linux userspaces. Reduced UBI fio/ext4
+  and SystemRescue fio scope remains explicit. Four-format reproduction and
+  scoped ordinary-user lifecycle passed; later installer/tools/template changes
+  need matching final-source suite and package evidence.
+- Add independently reviewed read-only managed status, coherent bytes/mode
+  observations and strict ownership-record parsing; preserve conflict and
+  unchanged-file lifecycle semantics.
+- Preserve full original qualification evidence, reconcile the finite completion
+  plan/TODO/register and add source-bound release-readiness enforcement before
+  actual publication. All readiness gates remain open, with no physical approval.
 
 **Remaining:** shared adaptive/custom provider custody, full settings/operation
-ownership and other ledger items, complete current expanded compatibility and
-performance receipts, full installer/operator/hardware acceptance. This is not
+ownership and other ledger items, final registered screen/requirement coverage and exact-source requalification,
+full declared installer/system lifecycle and separate operator/hardware acceptance.
+See the [current completion plan](0.9.0/rc5/COMPLETION-PLAN.md). This is not
 an announced candidate and the release branch must not be created merely because
 a source build or focused test passed.

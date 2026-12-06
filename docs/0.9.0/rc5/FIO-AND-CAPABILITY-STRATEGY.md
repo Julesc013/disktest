@@ -1,5 +1,7 @@
 # RC5 amendment: fio, workload backends and graceful degradation
 
+**Current navigation (7 December 2026):** the observations in this document retain their original intake/source scope. Use [COMPLETION-PLAN.md](COMPLETION-PLAN.md), [completion-register.csv](completion-register.csv) and [TEST-PLAN.md](TEST-PLAN.md) for current implementation, remaining acceptance and evidence. Historical defects and proposed contracts below are not all present-day failures or completed features.
+
 **Decision date:** 6 December 2026 AEDT. **Status:** source audit, reproducible ordinary-file investigation and proposed RC5 implementation; no production runtime or effect changes in this amendment. Baselines: published RC4 `ab611498f3c0c3a3e660eca3ac373bc44a391170`, postpublication dev `be47a64dbfa4670c7883852c10956b33e5eb10b5`. The original [RC5 charter](README.md), [51 work items](work-items.csv), [plan](PLAN.md), all 172 historical mappings and external release gates remain active. The additional [backend acceptance register](fio-capabilities.csv) makes the discussion here actionable within those work packages.
 
 ## 1. Decision

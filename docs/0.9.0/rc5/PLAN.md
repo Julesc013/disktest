@@ -1,6 +1,12 @@
 # RC5 execution plan — from candidate to 1.0-ready foundation
 
-**Active scope:** the owner requested the planning/design/development-setup phase now, implementation and RC5 publication in the next development session. Start from [README](README.md) and the [exact intake](receipts/INTAKE.json). All RC5 work items are planned/open unless their receipt says otherwise. An implementation or test count alone is not closure.
+**Current scope (7 December 2026 AEDT):** this is the accepted work-package and
+gate contract. Implementation has begun and the intake-era first steps are
+historical. Use [COMPLETION-PLAN.md](COMPLETION-PLAN.md),
+[completion-register.csv](completion-register.csv) and [TEST-PLAN.md](TEST-PLAN.md)
+for actual progress, remaining work and finite execution order. Passing software
+CI does not close unimplemented acceptance; all release-readiness gates remain
+open pending explicit gate-specific review.
 
 ~~~mermaid
 flowchart TD
@@ -145,23 +151,27 @@ Apply the [owner map](DESIGN.md#2-proposed-dependency-and-ownership-model) incre
 
 The RC5 gate namespace uses R5-G0 through R5-G11; these are not the older R3/RC1 G0–G6 identifiers. The historical external hardware/operator G5 remains mandatory for stable through R5-G11.
 
-| Gate | Necessary evidence | RC5 intake |
+| Gate | Necessary evidence | Current reviewed disposition |
 | --- | --- | --- |
-| R5-G0 intake | Exact source, old requirements, findings, recoverable plan | Plan and receipts recorded |
-| R5-G1 event/projection | Reproduced fixes, machine/verbose completeness and protected logs | Open; demonstrated defects |
-| R5-G2 request/settings/data | Single owners, migration, platform boundary | Open |
-| R5-G3 startup/selection | Auto/adaptive/stock/custom/none, bounded custody, target authority | Open |
-| R5-G4 operation/custody | Ownership/outcome equivalence, independent evidence | Open |
-| R5-G5 interface | Actual full views and navigation/semantics | Open |
-| R5-G6 delivery | All formats/lifecycle/status and identities | Open |
-| R5-G7 compatibility | All stable minors, latest preview attempt, named Linux/non-Linux scopes | Open |
-| R5-G8 cross-layer/performance | Full source-bound suite and applied native/paired/stress gates | Open |
-| R5-G9 docs/captures | Final-source gallery, examples, coherent guides | Open; canonical RC4 gallery stale |
-| R5-G10 immutable candidate | New version, exact build and qualification/publication | Open; RC5 not published |
-| R5-G11 stable/1.0 readiness | Historical G5 hardware + humans, stable/1.0 contracts | Open external work |
+| R5-G0 intake | Exact baseline and retained prior requirements/evidence | Recorded; current recovery docs supersede intake instructions |
+| R5-G1 event/projection | Complete typed events, segments, machine/log semantics | Partial; F01–F04 and default-log fixes exist |
+| R5-G2 request/settings/data | Narrow owners, metadata, migrations, capability boundary | Open contracts; stable reader gap confirmed |
+| R5-G3 startup/selection | Common adaptive/stock/kernel/custom/none with accounted custody | Partial; adaptive/custom common route absent |
+| R5-G4 operation/custody | Explicit phase owners, normalized outcomes and backend/evidence map | Partial existing controls; decomposition/acceptance remains |
+| R5-G5 interface | Every registered view/control and effective setting state | Partial; 82-state executable coverage mapping absent |
+| R5-G6 delivery | Four formats and declared full lifecycle/status/scope coverage | Partial; status implemented, system/remaining lifecycle open |
+| R5-G7 compatibility | Required actual interpreter/userspace lanes and accurate claim limits | Baseline passes; final inputs and external dispositions pending |
+| R5-G8 cross-layer/performance | Exact complete suite/native/paired/stress and requirement coverage | Baseline passes; coverage closure/final rerun pending |
+| R5-G9 docs/captures | Current docs, registered exact-source gallery and traceability | Current plan reconciled; remaining screen/requirement closure open |
+| R5-G10 immutable candidate | G1–G9 then actual publication/download verification | Not published; postpublication gate, not prepublication prerequisite |
+| R5-G11 stable/1.0 readiness | Hardware, operators, company, design and 1.0 rehearsal | Open; distinct stable-source qualification required |
 
 No conditional or unavailable mandatory lane becomes a passing gate. If an external environment is inaccessible, finish independent work and report exact blocker/narrowed claim. Preserve all failing evidence. Use RC6 if necessary rather than another architectural experiment in stable.
 
-## First coding action (next session)
+## Next implementation action
 
-Read actual source/remote and [handoff](IMPLEMENTATION-HANDOFF.md), introduce distinct RC5 development version/reader compatibility at implementation start, create focused red F01–F04 controls from intake probe. Fix them in coherent commits before extracting broader owners or growing the distro matrix. Repeat focused tests and exact suite/CLI after meaningful slices and retain red→green evidence.
+Read actual source/remote and [handoff](IMPLEMENTATION-HANDOFF.md). Complete M1
+canonical ownership/capability contracts and explicit stable reader regressions,
+then M2–M5 in the [current completion plan](COMPLETION-PLAN.md). Retain already
+implemented F01–F04/F19 controls. Provision isolated environment prerequisites
+in parallel and run the full final matrix after required source/capture freeze.

@@ -1,6 +1,6 @@
 # DiskTest 0.9.0 RC 5 — 1.0 foundation programme
 
-**Opened:** 6 December 2026 (AEDT). **Status:** investigated and planned; implementation and candidate publication are the next development session. This is the active development direction on dev.
+**Opened:** 6 December 2026 (AEDT). **Updated:** 7 December 2026 (AEDT). **Status:** active implementation; strong source-bound software baseline, incomplete charter, not published. Start with the [current completion plan](COMPLETION-PLAN.md), [TODO](../../../TODO.md), [remaining-action register](completion-register.csv), [test plan](TEST-PLAN.md) and [stable acceptance](../STABLE-ACCEPTANCE.md). The intake below is historical, not the current runtime identity.
 
 The aim is to make stable 0.9 the final coherent architecture, experience and delivery contract for 1.0. A subsequent 1.0 should principally change the version and the unset activity-file default from debug to verbose, plus fixes demonstrated by qualification. It should not require another architectural rewrite, another user workflow or a second installer.
 
@@ -16,6 +16,11 @@ The aim is to make stable 0.9 the final coherent architecture, experience and de
 
 | Document | Purpose |
 | --- | --- |
+| [COMPLETION-PLAN.md](COMPLETION-PLAN.md) | Current finite milestones, blockers, release boundaries and evidence policy |
+| [TEST-PLAN.md](TEST-PLAN.md) | Focused checks, frozen-source matrix, missing coverage and invalidation |
+| [completion-register.csv](completion-register.csv) | Current remaining action for all 51 work, 24 FIO and 11 FIX items |
+| [RELEASE-READINESS.json](RELEASE-READINESS.json) | All-open reviewed publication gate; software CI is separate |
+| [Retained qualified baseline](receipts/qualification-8f0cf6d/README.md) | Full original hosted validation plus scoped actual development receipts |
 | [REPORT.md](REPORT.md) | Audited state, reproduced defects, legacy inventory, actual receipts and residual scope |
 | [FIO-AND-CAPABILITY-STRATEGY.md](FIO-AND-CAPABILITY-STRATEGY.md) | Actual RC4 fio/fallback audit, supplied-package investigation, new F19 defect and per-operation design |
 | [fio-capabilities.csv](fio-capabilities.csv) | 24 supplemental backend/evidence work items mapped to the original RC5 ledger |
@@ -35,7 +40,7 @@ The aim is to make stable 0.9 the final coherent architecture, experience and de
 | [Fio and amendment evidence](receipts/fio-assets-and-test-context.json) | Supplied file identities, actual RC4/dev regular-file receipts, limitations and prerequisite failures |
 | [Fio amendment checks](receipts/fio-amendment-validation.json) · [checker](validate_fio_amendment.py) | 24 backend mappings, receipt identities and exact F19 controls; not a product qualification |
 | [Extended planning validation](receipts/FIO-PLANNING-VALIDATION.json) | Planning and documentation consistency at this fio amendment, not RC5 qualification |
-| [Current quick start](../../QUICKSTART.md) | Actual present-day download/use guidance; RC5 features described here stay explicitly proposed until implemented |
+| [Current quick start](../../QUICKSTART.md) | Published download routes and explicitly labelled development behavior |
 
 ## Direction and scope
 
@@ -47,4 +52,4 @@ The aim is to make stable 0.9 the final coherent architecture, experience and de
 6. RC5 is a large, intentional breaking-change window. Each permitted break has a migration, user-visible reason, positive control and independent regression. Preserve valid prior settings and the ability to roll back deployed software.
 7. Freeze the 1.0 design before stable 0.9, with actual named hardware/controller and unassisted operator evidence for claims. RC5 can be published as an explicitly bounded software prerelease when its own gates pass. If the design is still wrong, use another immutable candidate before stable.
 
-No new runtime or release code is introduced by this intake. Use the exact source checkout and receipts, not the presence of planning files, to determine what actually works.
+The original intake introduced no runtime change. Subsequent dev commits implement substantial RC5 behavior; their exact [implementation checkpoints](IMPLEMENTATION-STATUS.md) and [current completion plan](COMPLETION-PLAN.md) govern recovery. No RC5 publication or stable promotion is implied by the version string, plan or passing historical software matrix.

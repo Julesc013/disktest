@@ -8,10 +8,13 @@ import dataclasses
 import unittest
 
 from disktest_core import command_contracts
+from disktest_core import admission
+from disktest_core import disk_health
 from disktest_core import execution_flow
 from disktest_core import models
 from disktest_core import operation_catalog
 from disktest_core import plan_model
+from disktest_core import policy_rules
 from disktest_core import evidence_ledger
 from disktest_core import result_model
 from disktest_core import simulation
@@ -43,7 +46,7 @@ class UnifiedWorkshop085(unittest.TestCase):
         self.assertNotIn("zero", workflow.required_steps)
         self.assertFalse(any("if=/dev/zero" in argv for argv in runner.history))
 
-    def test_hpe_disputed_full_zero_is_withheld_without_erasing_requirement(self):
+    def test_hpe_selected_or_required_full_zero_uses_ordinary_coverage(self):
         for changes, compared in (({"step_overrides": {"zero": "on"}}, False),
                                   ({"full_write_required": "yes"}, True),
                                   ({"full_compare": True}, True),
@@ -52,25 +55,107 @@ class UnifiedWorkshop085(unittest.TestCase):
                                       "reason": "Synthetic customer order", "sources": ["project"]}]}}, True)):
             with self.subTest(changes=changes):
                 outcome, workflow, runner, text = complete("hpe-hdd", **changes)
-                self.assertFalse(outcome.verdict.startswith("PASS"), text)
+                self.assertTrue(outcome.verdict.startswith("PASS"), text)
                 self.assertIn("zero", workflow.required_steps)
-                self.assertIn("zero", outcome.required_missing)
+                self.assertIn("zero", outcome.completed)
+                self.assertEqual(outcome.full_written_bytes, workflow.device.size)
                 if compared:
-                    self.assertIn("compare", outcome.required_missing)
-                self.assertEqual(outcome.full_written_bytes, 0)
-                self.assertEqual(outcome.full_compared_bytes, 0)
+                    self.assertIn("compare", outcome.completed)
+                    self.assertEqual(outcome.full_compared_bytes, workflow.device.size)
+                    self.assertTrue(any(argv[0] == "fio" and "--readonly" in argv
+                                        and "--verify_pattern=0x00" in argv and "--rw=read" in argv
+                                        for argv in runner.history), text)
+                else:
+                    self.assertEqual(outcome.full_compared_bytes, 0)
                 keys = {step.key for step in workflow.plan}
-                self.assertIn("read", keys)
-                self.assertFalse({"zero", "compare"} & keys)
-                self.assertFalse(any("if=/dev/zero" in argv for argv in runner.history))
+                self.assertIn("zero", keys)
+                self.assertNotIn("read", keys)
+                self.assertTrue(any("if=/dev/zero" in argv for argv in runner.history))
+                self.assertFalse(outcome.required_missing, text)
 
-    def test_explicit_full_read_remains_alongside_unfulfilled_hpe_write_requirement(self):
+    def test_explicit_full_read_remains_alongside_required_hpe_zero_and_comparison(self):
         outcome, workflow, runner, text = complete("hpe-hdd", full_write_required="yes",
-                                                  full_read_required=True)
+                                                  step_overrides={"read": "on"})
+        self.assertTrue(outcome.verdict.startswith("PASS"), text)
+        self.assertEqual(outcome.read_bytes, workflow.device.size)
+        self.assertEqual(outcome.full_written_bytes, workflow.device.size)
+        self.assertEqual(outcome.full_compared_bytes, workflow.device.size)
+        self.assertTrue({"read", "zero", "compare"} <= set(outcome.completed))
+        self.assertTrue(any("if=/dev/zero" in argv for argv in runner.history))
+
+    def test_hpe_disabled_required_zero_keeps_read_and_missing_write_evidence(self):
+        outcome, workflow, runner, text = complete("hpe-hdd", full_write_required="yes",
+                                                  step_overrides={"zero": "off"})
         self.assertFalse(outcome.verdict.startswith("PASS"), text)
         self.assertEqual(outcome.read_bytes, workflow.device.size)
         self.assertTrue({"zero", "compare"} <= set(outcome.required_missing))
+        self.assertEqual(outcome.full_written_bytes, 0)
         self.assertFalse(any("if=/dev/zero" in argv for argv in runner.history))
+
+    def test_ordinary_oem_labels_do_not_impose_a_payload_write_veto(self):
+        original = simulation.simulated_device("sata-hdd")
+        for vendor in ("HP", "hpe", "Hewlett Packard", "Dell", "Seagate"):
+            with self.subTest(vendor=vendor):
+                device = dataclasses.replace(original, vendor=vendor)
+                config = models.Config(full_write_required="yes")
+                self.assertTrue({"zero", "compare"} <= set(selected(device, config)))
+
+    def test_3par_evidence_cannot_be_overridden_by_an_ordinary_hp_label(self):
+        original = simulation.simulated_device("hpe-hdd")
+        cases = (({"vendor": "3PARdata"}, "HPE"),
+                 ({"model": "hPe 3pAr fixture"}, "HP"),
+                 ({"kernel_identity": {"vendor": "3PARdata"}}, "generic"),
+                 ({}, "HPE 3PAR"))
+        for changes, brand in cases:
+            with self.subTest(changes=changes, brand=brand):
+                device = dataclasses.replace(original, **changes)
+                config = models.Config(brand=brand, allow_destructive=True,
+                    full_write_required="yes", discard=True,
+                    step_overrides={key: "on" for key in operation_catalog.ACTIVE_OPERATIONS})
+                self.assertIn("3par", disk_health.brand_flags(device, brand))
+                policy = plan_model.derive_policy(device, config)
+                self.assertEqual(policy.profile, "inventory")
+                self.assertTrue(policy.transfer_required)
+                self.assertEqual(set(selected(device, config)), {"inventory", "post"})
+                self.assertIn("hp-3par", policy_rules.routing_decision(device, config)["routes"])
+                self.assertEqual(admission.exception_candidates(device, config), [])
+
+    def test_3par_classification_uses_known_tokens_not_incidental_substrings(self):
+        original = simulation.simulated_device("sata-hdd")
+        for model in ("SIM-13PARTS", "SIM-3PARENT", "SIM-3PARALLEL"):
+            with self.subTest(model=model):
+                device = dataclasses.replace(original, model=model)
+                self.assertNotIn("3par", disk_health.brand_flags(device))
+                self.assertIn("zero", selected(device, models.Config()))
+
+    def test_3par_does_not_offer_the_ordinary_inactive_layout_exception(self):
+        device = simulation.simulated_device("hpe-hdd")
+        device.storage_signatures = [{"type": "LVM2_member", "path": device.path,
+                                      "source": "synthetic fixture"}]
+        self.assertTrue(admission.exception_candidates(device, models.Config()))
+        self.assertEqual(admission.exception_candidates(device, models.Config(brand="HPE 3PAR")), [])
+
+    def test_3par_execution_collects_diagnostics_without_host_workload(self):
+        outcome, workflow, runner, text = complete("hpe-hdd", brand="HPE 3PAR",
+            full_write_required="yes",
+            step_overrides={key: "on" for key in operation_catalog.ACTIVE_OPERATIONS})
+        self.assertEqual(outcome.verdict, "TRANSFER — DIAGNOSTICS ONLY", text)
+        self.assertEqual([step.key for step in workflow.plan], ["inventory", "post"])
+        self.assertFalse(any(command_contracts.command_effect(argv) in
+                             ("metadata", "payload-write", "deallocate", "detach")
+                             for argv in runner.history), text)
+        self.assertFalse(any(argv[0] == "dd" or argv[0] == "fio" and "--version" not in argv
+                             for argv in runner.history), text)
+
+    def test_recorded_3par_system_requires_its_specialist_route(self):
+        original = simulation.simulated_device("hpe-hdd")
+        for target in ("HP 3PAR", "HPE 3PAR", "3PAR", "hp-3par"):
+            with self.subTest(target=target):
+                config = models.Config(target_system=target, full_write_required="yes")
+                policy = plan_model.derive_policy(original, config)
+                self.assertEqual(policy.profile, "inventory")
+                self.assertTrue(policy.transfer_required)
+                self.assertFalse(any(step.mutation for step in selected(original, config).values()))
 
     def test_hpe_ssd_has_common_samples_read_and_explicit_discard(self):
         for discard in (False, True):

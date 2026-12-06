@@ -534,9 +534,6 @@ class Execution:
     def required(self, argv, timeout=None, display=True):
         command, effect = Path(argv[0]).name, command_contracts.command_effect(argv)
         mutates = effect in ("metadata", "payload-write", "deallocate")
-        if (command == "dd" and effect == "payload-write" and
-                "hpe" in disk_health.brand_flags(self.device, self.base_config.brand)):
-            raise runtime_errors.AuthorityConflict("HP/HPE workshop dd-write permission is unresolved; disputed full-zero write is not authorized")
         if mutates and self.active_step is not None and not self.active_step.mutation:
             raise runtime_errors.AuthorityConflict("Backend effects exceed the approved operation: " + self.active_step.key)
         if mutates:

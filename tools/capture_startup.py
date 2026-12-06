@@ -264,13 +264,17 @@ def cases():
         "Extended self-test not needed: a full host pass completed.")
     add("hpe", "hpe-hdd", start="yes", expected=0, images=("plan", "conclusion"),
         required=full_read_evidence + ("Full zero write: not required by this procedure",))
-    add("hpe-required-full-write", "hpe-hdd", start="yes", expected=3,
+    add("hpe-required-full-write", "hpe-hdd", start="yes", expected=0,
         extra=("--full-write-required", "yes"), images=("plan", "conclusion"),
-        required=("Required zero: BLOCKED", "Full zero write: not completed", "Not qualified for release",
-                  "HP/HPE workshop dd-write permission is unresolved",
+        required=("Full zero write: COMPLETE", "Full readback: COMPLETE — independent zero comparison",
+                  "Required tests completed", "persistence barriers completed",
                   "Extended self-test not needed: a full host pass completed."))
     add("hpe-ssd", "hpe-ssd", start="yes", expected=0, images=("plan", "conclusion"),
         required=full_read_evidence + ("SSD procedure",))
+    add("3par", "hpe-hdd", interactive=False, expected=4,
+        extra=("--brand", "HPE 3PAR", "--full-write-required", "yes"), images=("conclusion",),
+        required=("Workshop OEM restriction: 3par", "HP/HPE 3PAR acceptance",
+                  "Testing needs a compatible system", "no host writes"))
     fallback_evidence = ("Extended self-test if no full host pass completes",
         "No full host pass completed. Running the reviewed extended self-test fallback",
         "Internal tests: short, long fresh completion verified", "Not qualified for release")

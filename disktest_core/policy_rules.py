@@ -15,7 +15,7 @@ from . import runtime_errors
 # Embedded routing data is deliberately separate from the fixed command executor.
 # These are supplied-document routes, not a current compatibility database.
 POLICY_SOURCES = {
-    "project": "Project workshop policy: verified Linux/backend geometry; EMC/Sun specialist handoff; HP/HPE full read by default; disputed full-device dd write withheld pending policy clarification",
+    "project": "Project workshop policy: verified Linux/backend geometry; EMC/Sun/3PAR specialist handoff; ordinary HP/HPE full read by default, selected or required HDD zeroing through ordinary effect and approval checks",
     "allocation": "Field Services Workshop Allocation, supplied copy, sections 4.2/5.1, pp. 10/11",
     "wiki": "Disk Testing Procedure, supplied internal wiki snapshot; several branches unfinished",
     "emc-training": "Lakrisi Training day EMC, 26 June 2025, pp. 1-2",
@@ -42,7 +42,10 @@ PLATFORMS = {
          "Resolve MD/storage-intended parts against the array policy before selecting a server."], ["wiki", "allocation"]),
     "hp-proliant": _platform("HP/HPE ProLiant acceptance", "Matching ProLiant generation and HP Insight Diagnostics",
         ["Follow the reviewed platform volume/diagnostics lifecycle.",
-         "HP/HPE uses a full logical read by default. Permitted samples require the evaluated policy, work-order checks and fresh effect approval. The disputed full-device dd zero stage is withheld pending authoritative workshop policy clarification."], ["wiki", "project"]),
+         "Ordinary HP/HPE HDDs use a full logical read by default. Samples, temporary metadata and selected or required full zeroing need the evaluated policy, work-order checks and fresh effect approval. The read default avoids unnecessary full zeroing; it is not a writing prohibition."], ["wiki", "project"]),
+    "hp-3par": _platform("HP/HPE 3PAR acceptance", "Compatible 3PAR system and reviewed specialist procedure",
+        ["Preserve appliance-specific layout, protection and security configuration; ordinary HP/HPE server-disk treatment does not establish this route.",
+         "The current local backend collects diagnostic information only; no host writes, formatting, discard or removal are authorized by the specialist label."], ["project"]),
     "hpe-unspecified": _platform("Unresolved HP/HPE offering", "Identify server versus storage offering and approved fixture",
         ["An HP/HPE brand alone does not identify ProLiant versus MSA or another offering."], ["allocation", "project"]),
     "ibm-system-x": _platform("IBM System x acceptance", "Compatible x3650 generation and reviewed DSA procedure",
@@ -295,6 +298,7 @@ def recorded_system_route(value, catalog):
         if entry["title"].endswith(" acceptance"):
             register(entry["title"][:-len(" acceptance")], pid)
     for label, pid in (("HP ProLiant", "hp-proliant"), ("HPE ProLiant", "hp-proliant"),
+                       ("HP 3PAR", "hp-3par"), ("HPE 3PAR", "hp-3par"), ("3PAR", "hp-3par"),
                        ("EMC VNX1", "emc-vnx1"), ("EMC VNX2", "emc-vnx2"),
                        ("Sun Solaris", "sun-solaris"), ("Sun FC-AL", "sun-fc")):
         register(label, pid)
@@ -359,6 +363,8 @@ def routing_decision(device, config):
         manual_routes.append("emc-unspecified")
     if "sun" in flags and not any(pid.startswith("sun-") for pid in manual_routes):
         manual_routes.append("sun-unspecified")
+    if "3par" in flags and "hp-3par" not in manual_routes:
+        manual_routes.append("hp-3par")
     if disk_health.block_geometry_reason(device):
         local_blocks.append(disk_health.block_geometry_reason(device))
     if manual_routes:

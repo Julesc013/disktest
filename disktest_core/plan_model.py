@@ -176,8 +176,8 @@ def hardware_policy(device, config):
     reasons, notes, blocked, gaps = [], [], {}, []
     limitations = list(device.telemetry_limitations)
     flags = disk_health.brand_flags(device, config.brand)
-    if flags & {"emc", "sun"}:
-        reasons.append("Workshop OEM restriction: " + ", ".join(sorted(flags & {"emc", "sun"})))
+    if flags & {"emc", "sun", "3par"}:
+        reasons.append("Workshop OEM restriction: " + ", ".join(sorted(flags & {"emc", "sun", "3par"})))
     geometry_issue = disk_health.block_geometry_reason(device)
     if geometry_issue:
         reasons.append(geometry_issue)
@@ -205,16 +205,8 @@ def hardware_policy(device, config):
     if profile == "ssd" and device.media != "ssd":
         raise runtime_errors.CheckError("Internal SSD procedure contradicts measured media; no workload authorized")
     original = tuple(sorted(_default_operation_keys(device, config, models.Policy(profile))))
-    if "hpe" in flags and profile == "hdd":
-        # The earlier workshop no-dd-write rule conflicts with RC4's optional
-        # full zero route. Until authoritative scope is confirmed, do not
-        # enable the disputed effect, even for a selected or required stage.
-        reason = "HP/HPE workshop dd-write permission is unresolved; full zero write is withheld pending an authoritative work-order rule"
-        blocked["zero"] = reason
-        blocked["compare"] = "A qualifying full zero write is not authorized; comparison cannot replace missing write evidence"
-        notes.append("HP/HPE: full read remains the default; separately permitted samples and metadata still write data.")
-        if "zero" in original:
-            notes.append(reason + "; required full-write evidence remains missing, not downgraded to a read.")
+    if "hpe" in flags and not flags & {"emc", "sun", "3par"} and profile == "hdd":
+        notes.append("Ordinary HP/HPE HDDs use full read by default; selected or required full zeroing remains available through the ordinary effect and approval checks.")
     for finding in admission.admission_findings(device):
         if (finding.code == "H-TEMPERATURE-CRITICAL" and config.max_temperature == 0
                 and disk_health.thermal_only_health(device.health)):
@@ -253,7 +245,7 @@ def hardware_policy(device, config):
              geometry_issue.startswith("This logical block exceeds the host page size ")))
         return models.Policy("inventory", list(dict.fromkeys(reasons)), limitations, original,
                       notes=list(dict.fromkeys(notes)), blocked=blocked, acceptance_gaps=list(dict.fromkeys(gaps)),
-                      transfer_required=bool(flags & {"emc", "sun"}) or format_transfer)
+                      transfer_required=bool(flags & {"emc", "sun", "3par"}) or format_transfer)
     return models.Policy(profile, [], limitations, original, notes=list(dict.fromkeys(notes)),
                   blocked=blocked, acceptance_gaps=list(dict.fromkeys(gaps)))
 

@@ -323,7 +323,7 @@ def exception_candidates(device, config):
     findings = admission_findings(device)
     if (not device.unique_id() or not device.diskseq or disk_health.block_geometry_reason(device)
             or any(f.hard and set(operation_catalog.ACTIVE_OPERATIONS) <= set(f.operations) for f in findings)
-            or disk_health.brand_flags(device, config.brand) & {"emc", "sun"}):
+            or disk_health.brand_flags(device, config.brand) & {"emc", "sun", "3par"}):
         return []
     return [item for item in findings if item.code in ("H-INACTIVE-LAYOUT", operation_catalog.DIAGNOSTIC_EXCEPTION)
             and item.waivable and not item.hard and

@@ -250,7 +250,7 @@ def print_plan(device, config, policy, steps, ui, commands=False, proposal=False
             role="secondary" if limit is None else "strong")
         if config.job_check == "yes":
             ui.text("Work order confirmed for this procedure.", role="secondary")
-    if config.platform != "generic-linux" or config.target_system or config.policy_file or disk_health.brand_flags(device, config.brand) & {"emc", "sun"}:
+    if config.platform != "generic-linux" or config.target_system or config.policy_file or disk_health.brand_flags(device, config.brand) & {"emc", "sun", "3par"}:
         print_routing(device, config, ui)
     for record in getattr(config, "exceptions", []):
         ui.field("Proposed exception" if proposal else "Exception", "%s | %s | required evidence remains" %
@@ -312,7 +312,7 @@ def show_blocked(device, config, policy, ui, probe=None):
                 if isinstance(message, dict) and isinstance(message.get("string"), str):
                     ui.text("smartctl: " + message["string"])
     ui.text("No workload, format, write, discard or removal has started. No disk pass/fail verdict is established.", role="strong")
-    if config.platform != "generic-linux" or config.target_system or disk_health.brand_flags(device, config.brand) & {"emc", "sun"}:
+    if config.platform != "generic-linux" or config.target_system or disk_health.brand_flags(device, config.brand) & {"emc", "sun", "3par"}:
         print_routing(device, config, ui)
 
 

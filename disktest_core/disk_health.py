@@ -889,6 +889,10 @@ def brand_flags(device, declared=""):
         flags.add("sun")
     if tokens & {"HP", "HPE", "HEWLETT"} or any(model in text for model in constants.KNOWN_HP_MODELS):
         flags.add("hpe")
+    # 3PARdata is an observed SCSI vendor spelling. Match complete tokens so
+    # an unrelated part/model substring cannot create a specialist route.
+    if tokens & {"3PAR", "3PARDATA"}:
+        flags.add("3par")
     return flags
 
 

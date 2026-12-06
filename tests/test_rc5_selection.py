@@ -57,12 +57,13 @@ class SelectionRC5Tests(unittest.TestCase):
         self.assertFalse(workflow.outcome.mutation_attempted)
         self.assertEqual(runner.payload_mutations, 0)
 
-    def test_disputed_hpe_dd_write_is_blocked_at_execution_boundary(self):
+    def test_hpe_read_operation_cannot_gain_a_payload_write_at_execution_boundary(self):
         from disktest_core import command_builders
-        device, config, runner, probe, ui = environment("hpe-hdd", full_write_required="yes")
+        device, config, runner, probe, ui = environment("hpe-hdd")
         workflow = execution_flow.Execution(device, config, runner, probe, ui)
+        workflow.active_step = next(step for step in workflow.plan if step.key == "read")
         argv = command_builders.zero_command("/SYNTHETIC-ONLY", device.size, device, config)
-        with self.assertRaisesRegex(runtime_errors.AuthorityConflict, "dd-write permission is unresolved"):
+        with self.assertRaisesRegex(runtime_errors.AuthorityConflict, "Backend effects exceed the approved operation: read"):
             workflow.required(argv)
         self.assertFalse(workflow.outcome.mutation_attempted)
         self.assertFalse(any("if=/dev/zero" in row for row in runner.history))

@@ -105,8 +105,8 @@ def verify_startup_captures(root, version, source_hash, require):
              'output-verbose', 'output-verbose-persistence', 'output-debug', 'output-debug-persistence'}.issubset(case_names),
             'Terminal matrix covers ordinary startup, advanced navigation, terminal modes, scoped exception decisions, validation retries and every verbosity')
     if version == '0.9.0-rc.5':
-        require('settings-output' in case_names and 'hpe-required-full-write' in case_names,
-                'RC5 capture includes the actual nested log editor and required HPE hold')
+        require({'settings-output', 'hpe-required-full-write', '3par'} <= case_names,
+                'RC5 capture includes the actual nested log editor, required HPE write and restricted 3PAR')
         log_case = next(case for case in capture['cases'] if case['name'] == 'settings-output')
         frames = {frame['file']: frame for frame in log_case['images']}
         initial = frames.get('settings-output-startup-log-level.png')
@@ -128,9 +128,17 @@ def verify_startup_captures(root, version, source_hash, require):
         require('Log level' in view and 'Display and recording' in ' '.join(view.split()),
                 'Nested recording viewport includes the actual setting and its group')
         hpe_case = next(case for case in capture['cases'] if case['name'] == 'hpe-required-full-write')
-        require(hpe_case['exit_status'] == 3 and
-                'Full zero write: not completed' in ' '.join((images / 'hpe-required-full-write.txt').read_text().split()),
-                'RC5 required HPE zero write is an explicit HOLD, never fabricated coverage')
+        hpe_text = ' '.join((images / 'hpe-required-full-write.txt').read_text().split())
+        require(hpe_case['exit_status'] == 0 and
+                all(value in hpe_text for value in ('Full zero write: COMPLETE',
+                    'persistence barriers completed', 'Full readback: COMPLETE — independent zero comparison')),
+                'RC5 required HPE zero write establishes persisted coverage and independent full comparison')
+        specialist_case = next(case for case in capture['cases'] if case['name'] == '3par')
+        specialist_text = ' '.join((images / '3par.txt').read_text().split())
+        require(specialist_case['exit_status'] == 4 and
+                'Workshop OEM restriction: 3par' in specialist_text and
+                'Testing needs a compatible system' in specialist_text,
+                'RC5 ordinary HP restoration preserves the observed 3PAR specialist boundary')
     artifact_check(capture['gallery'])
     require({path.name for path in images.iterdir() if path.is_file()} ==
             capture_names | {'startup-manifest.json'},

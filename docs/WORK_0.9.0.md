@@ -2,6 +2,25 @@
 
 Updated 7 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## HP/HPE restoration increment — 7 December 2026
+
+The CI repair is committed at `a57718b7f877b13b50faa729422ec851edb47109`.
+The following policy increment removes the erroneous HP/HPE full-zero planner
+and execution veto while preserving the default full read and all ordinary
+independent gates. Observed 3PAR/3PARdata tokens and recorded 3PAR systems now
+retain specialist preservation, including mixed HP/HPE branding; unrelated
+substring controls remain generic. This slice still uses the existing specialist
+information-only route. A separately reviewed useful-read cap is the next slice.
+
+The final focused catalog ran **234 methods**, zero failures/errors/skips, in
+12.635 seconds on Python 3.12.16. Three actual synthetic PTY sessions produced
+five images and fourteen prompt frames: ordinary HPE and required-HPE full write
+exited 0; 3PAR correctly exited 4 for the current specialist route. The full-write
+regression checks exact persisted synthetic bytes and independent comparison,
+including a final 512-byte tail. These are software observations, not drive tests.
+The canonical gallery and full suite must be regenerated after the pending
+runner status and specialist-read increments stop changing runtime bytes.
+
 ## Current implementation follow-up — 7 December 2026
 
 The owner has reiterated that ordinary HP/HPE disks are generic: full read is

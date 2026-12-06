@@ -36,6 +36,7 @@ authority, exact-source qualification and physical qualification remain separate
 | Specialist preserved reads `c44cbe3` | 334 focused methods, 43 CLI cases, independent 168 methods plus 18 closed synthetic controls; transfer-local exit 4 retains intended-system acceptance |
 | Observed status `fa8f277` | 118 focused methods with two explicit native-fio prerequisite skips; six actual disposable-fixture PTY sessions/fourteen images; final source-bound gallery remains separate |
 | Stable settings/trigger `c8c48ea` | 61 focused methods, independent recovery/logging/workflow review; actual future-version packages and publication not yet qualified |
+| Hosted integration `c8c48ea`, [run 47716453508](https://github.com/Julesc013/disktest/actions/runs/47716453508) | 2,018 methods on the retained 3.12 lane: 2,013 passed, five failing methods/seven assertion entries, zero errors/skips; old inventory-only/status expectations corrected with 161 focused and 161 independent passes; next full run remains required |
 | Release readiness | All G1–G9 remain open until full charter closure; G10 publication unperformed; G11 physical/operator/company/design/1.0 acceptance open |
 
 The application reports 0.9.0-rc.5. The green baseline runtime tree is

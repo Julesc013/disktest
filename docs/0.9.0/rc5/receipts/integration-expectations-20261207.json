@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "date_aedt": "2026-12-07",
+  "scope": "Retained failed hosted integration and focused correction of stale expectations; not final candidate qualification",
+  "failed_source": {
+    "commit": "c8c48ea7ba5fc7526c71370a2fa9444402f3f431",
+    "workflow_url": "https://github.com/Julesc013/disktest/actions/runs/47716453508",
+    "job_id": 146293818514,
+    "artifact_id": 16015906002,
+    "artifact_file": "integration-c8c48ea-failed.zip",
+    "artifact_sha256": "4781b7db234220d70edf25b351872f303e8661d0e6f01c97452b1bcf72e4cc47",
+    "python": "3.12.16",
+    "runtime_tree_sha256": "c043324d9b2796f71d11c558b7f6173775e4f605607124f7450059f2e7daed57",
+    "methods": 2018,
+    "outcomes": {
+      "passed": 2013,
+      "failed": 5
+    },
+    "failure_entries": 7,
+    "error_entries": 0,
+    "skips": 0,
+    "inputs_unchanged": true,
+    "failed_methods": [
+      "test_execution_06.SelectedToolTests.test_read_alternative_never_reinstates_prohibited_brand_or_sector_work",
+      "test_foundation.RunnerTests.test_silent_command_gets_heartbeat",
+      "test_identity_051.TranslatedModelIdentityTests.test_full_model_still_enforces_restricted_oem_suffixes",
+      "test_late_admission_08.BoundedDiagnosticReadAdmissionTests.test_inventory_and_prohibited_geometry_cannot_authorize_diagnostic_payload_reads",
+      "test_plan_07.RegistryPlanTests.test_sun_emc_collect_only_even_with_overrides"
+    ]
+  },
+  "correction": {
+    "scope": "No runtime changes: update superseded inventory-only and heartbeat prose expectations; strengthen cap/required-evidence/geometry and actual live-status assertions",
+    "preceding_committed_dev": "e82a92f8dbfc1becc420b5ac75bc504151134cee",
+    "tested_files": {
+      "tests/test_execution_06.py": "3fbc78ba2a24e33f6e98a34729d9a8e3f5fa0b9cf8113a355bd0c7c0b7f4a6af",
+      "tests/test_identity_051.py": "0089992396bae53bcd833a017f98a1a2cad6953b24225c0dafd1a8f94f566aa0",
+      "tests/test_late_admission_08.py": "fa52e1c97891d8130ee29ec13318e53ce17786bd4ea8fdf6aa4b8d25e1892744",
+      "tests/test_plan_07.py": "4631160fa594d8671f43cea94195eb90c8c53e6886e6d82536a1c3799645b12e",
+      "tests/test_foundation.py": "5779bab1187688aea1e9b3e34cc977cd7f2c282e72cd153920686becdf5309f4"
+    },
+    "command": "PYTHONPATH=tests python3 -B -m unittest test_execution_06 test_identity_051 test_late_admission_08 test_plan_07 test_foundation -q",
+    "methods": 161,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "seconds": 1.704,
+    "independent_review": {
+      "methods": 161,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "seconds": 1.791,
+      "scope": "Read-only review confirmed current preserved-read cap, geometry/inventory holds, required obligations and typed heartbeat assertions"
+    }
+  },
+  "physical_device_access": false,
+  "whole_candidate_qualified": false
+}

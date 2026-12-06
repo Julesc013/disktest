@@ -2,6 +2,23 @@
 
 Updated 7 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## Integrated-catalog expectation correction — 7 December 2026
+
+The explicit-request correction is committed at `a3b40ca`. Hosted Verify on
+`c8c48ea` executed 2,018 methods: 2,013 passed and five methods failed through
+seven assertion/subtest entries; no errors or skips. The original downloaded
+3.12 [artifact](0.9.0/rc5/receipts/integration-c8c48ea-failed.zip) is preserved
+with its GitHub-reported SHA256. The 3.14 log showed the same failures. They
+asserted superseded blanket EMC/Sun inventory-only treatment and the earlier
+heartbeat phrase, rather than the corrected preservation/read/status contract.
+
+The [correction receipt](0.9.0/rc5/receipts/integration-expectations-20261207.json)
+records 161 passing affected methods and an independent 161-method review.
+New assertions retain baseline/read/post caps, no mutations, prohibited-geometry
+and explicit inventory holds, unmet selected obligations and typed running
+observations before terminal results. No runtime gate was changed. The old
+failed report stays failed; the next complete source run is still required.
+
 ## Explicit self-test request increment — 7 December 2026
 
 Documentation reconciliation is committed at `e82a92f`. The self-test selection

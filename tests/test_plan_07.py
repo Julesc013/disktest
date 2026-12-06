@@ -144,10 +144,14 @@ class RegistryPlanTests(unittest.TestCase):
         self.assertTrue({"front", "tail", "read", "discard"} <= chosen)
         self.assertTrue({"zero", "compare"}.isdisjoint(chosen))
 
-    def test_sun_emc_collect_only_even_with_overrides(self):
+    def test_sun_emc_preservation_cap_survives_overrides(self):
         for brand in ("Sun", "EMC"):
-            config = models.Config(brand=brand, step_overrides={"zero": "on"})
-            self.assertEqual(keys(fixture(), config), {"inventory", "post"})
+            config = models.Config(brand=brand, step_overrides={"zero": "on", "short": "on"})
+            device = fixture()
+            policy = plan_model.derive_policy(device, config)
+            self.assertEqual(keys(device, config), {"baseline", "read", "post"})
+            self.assertTrue({"zero", "short"} <= plan_model.plan_requirements(device, config, policy))
+            self.assertEqual(set(policy.allowed_operations), {"baseline", "read", "post"})
 
     def test_readonly_and_unknown_media_do_useful_read_work(self):
         for device in (dataclasses.replace(fixture(), readonly=True), fixture("unknown")):

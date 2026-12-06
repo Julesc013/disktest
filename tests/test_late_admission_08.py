@@ -169,7 +169,11 @@ class BoundedDiagnosticReadAdmissionTests(unittest.TestCase):
         unusual = dataclasses.replace(exe.device, logical=520)
         self.assertTrue(plan_model.diagnostic_read_reasons(unusual, exe.base_config))
         specialist = dataclasses.replace(exe.device, vendor="EMC")
-        self.assertTrue(plan_model.diagnostic_read_reasons(specialist, exe.base_config))
+        self.assertEqual(plan_model.diagnostic_read_reasons(specialist, exe.base_config), [])
+        self.assertTrue(plan_model.diagnostic_read_reasons(
+            dataclasses.replace(specialist, logical=520), exe.base_config))
+        self.assertTrue(plan_model.diagnostic_read_reasons(
+            specialist, dataclasses.replace(exe.base_config, profile="inventory")))
 
 
 if __name__ == "__main__":

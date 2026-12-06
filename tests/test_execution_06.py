@@ -129,8 +129,16 @@ class SelectedToolTests(unittest.TestCase):
             with self.subTest(dev=dev):
                 cfg = selected(dev, missing={"dd"})
                 policy = plan_model.derive_policy(dev, cfg)
-                self.assertEqual(policy.profile, "inventory")
-                self.assertFalse(any(step.mutation for step in plan_model.build_plan(dev, cfg, policy)))
+                plan = plan_model.build_plan(dev, cfg, policy)
+                if dev.logical == 520:
+                    self.assertEqual(policy.profile, "inventory")
+                    self.assertEqual({step.key for step in plan}, {"inventory", "post"})
+                else:
+                    self.assertEqual(policy.profile, "read")
+                    self.assertEqual(set(policy.allowed_operations), {"baseline", "read", "post"})
+                    self.assertEqual({step.key for step in plan}, {"baseline", "read", "post"})
+                    self.assertEqual(cfg.command_backends["read"], "fio")
+                self.assertFalse(any(step.mutation for step in plan))
 
     def test_every_fio_read_plan_previews_version_check(self):
         for dev in (device(), device(vendor="HPE"), device(media="ssd")):

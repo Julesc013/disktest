@@ -84,12 +84,16 @@ class TranslatedModelIdentityTests(unittest.TestCase):
                                 for item in plan_model.derive_policy(device, models.Config()).reasons))
 
     def test_full_model_still_enforces_restricted_oem_suffixes(self):
-        for suffix, expected in ((" EMC", "inventory"), (" SUN", "inventory"), (" HPE", "hdd")):
+        for suffix, expected in ((" EMC", "read"), (" SUN", "read"), (" HPE", "hdd")):
             with self.subTest(suffix=suffix), LinuxFixture() as fixture:
                 ata_translation(fixture, "ABCDEFGHIJKLMNOP" + suffix)
                 device = fixture.probe.discover("sdz")
                 self.assertEqual(device.model, "ABCDEFGHIJKLMNOP" + suffix)
-                self.assertEqual(plan_model.derive_policy(device, models.Config()).profile, expected)
+                policy = plan_model.derive_policy(device, models.Config())
+                self.assertEqual(policy.profile, expected)
+                if expected == "read":
+                    self.assertEqual(set(policy.allowed_operations), {"baseline", "read", "post"})
+                    self.assertTrue(policy.transfer_required)
 
     def test_custom_restrictions_match_retained_kernel_model_as_well_as_full_model(self):
         for field, value in (("model", SEAGATE_MODEL[:16]), ("model_prefix", SEAGATE_MODEL[:16]),

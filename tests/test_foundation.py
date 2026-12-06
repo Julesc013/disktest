@@ -206,9 +206,20 @@ class RunnerTests(unittest.TestCase):
         self.assertIn("A" * 4096, self.output.getvalue())
 
     def test_silent_command_gets_heartbeat(self):
-        result = self.runner.run([sys.executable, "-c", "import time; time.sleep(0.35)"])
+        with mock.patch.object(self.runner.ui, "event", wraps=self.runner.ui.event) as observed:
+            result = self.runner.run([sys.executable, "-c", "import time; time.sleep(0.35)"])
         self.assertEqual(result.returncode, 0)
-        self.assertIn("still active", self.output.getvalue())
+        calls = observed.call_args_list
+        live = [call.args[1] for call in calls
+                if call.args[0] == "command.status" and call.args[1]["state"] == "running"]
+        self.assertTrue(live)
+        for status in live:
+            self.assertGreater(status["wall_seconds"], 0)
+            self.assertFalse(status["output_observed"])
+            self.assertIsNone(status["reported_bytes"])
+            self.assertFalse(status["coverage_validated"])
+        output = self.output.getvalue()
+        self.assertLess(output.index("command.status"), output.index("command.terminal"))
 
     def test_timeout_stops_actual_child_and_never_looks_successful(self):
         result = self.runner.run([sys.executable, "-c", "import time; time.sleep(30)"], timeout=0.1)

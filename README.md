@@ -19,7 +19,7 @@ Actual published RC4 terminal output from synthetic hardware; the normal procedu
 
 DiskTest runs on **Linux with Python 3.8+ and the standard library**. Real procedures also require the native utilities for the selected operations. Simulation uses an in-memory backend and does not run disk commands.
 
-The published 0.9 RC4 release validation matrix ran full suites on Python **3.8, 3.12 and 3.15**. Retained 3.8 compatibility supports older environments; use a security-maintained interpreter for a permanent workshop installation. The release receipt records the versions that actually executed.
+The published 0.9 RC4 release validation matrix ran full suites on Python **3.8, 3.12 and 3.15**. Retained 3.8 compatibility supports older environments; use a security-maintained interpreter for a permanent workshop installation. The release receipt records the versions that actually executed. RC5 development configures eight exact stable 3.8–3.15 series and a separate 3.16 preview attempt; no expanded support claim is made until the new receipt passes.
 
 ```sh
 python3 -I -S disktest.py --simulate sata-hdd --interactive --no-log

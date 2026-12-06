@@ -39,15 +39,10 @@ jobs:
         run: |
           set -euo pipefail
           python -B tools/build_formats.py --output-dir dist
-          for version in 3.8 3.12 3.15; do
-            gh run download "$GITHUB_RUN_ID" --name "validation-$version" --dir "$RUNNER_TEMP/validation-$version"
-          done
+          bash tools/download_validation.sh "$GITHUB_RUN_ID" "$RUNNER_TEMP"
           version=$(python -I -S -B disktest.py --version | cut -d ' ' -f 2)
-          for lane in debian ubuntu arch fedora rocky alpine systemrescue; do
-            gh run download "$GITHUB_RUN_ID" --name "linux-$lane" --dir "$RUNNER_TEMP/linux-userspace"
-          done
           python -B tools/assemble_validation.py \
-            --evidence-root "$RUNNER_TEMP" --python 3.8 --python 3.12 --python 3.15 \
+            --evidence-root "$RUNNER_TEMP" \
             --archive "dist/DiskTest-${version}-python.zip" --commit "$GITHUB_SHA" \
             --workflow-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
             --output dist/VALIDATION.json

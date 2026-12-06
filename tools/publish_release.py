@@ -19,10 +19,10 @@ from build_release import (PackageError, atomic_write, build_release, checksum_t
 from publish_historical import (GitHubCLI, PublicationError, release_record, require,
                                 tag_commit, verify_release_access)
 from source_metadata import runtime_declarations, runtime_binding, verify_runtime_binding
+from validation_lanes import required_python, preview_lane, require_interpreter, require_preview_status, expanded, RC4_COMMIT
 
 
 ROOT = Path(__file__).resolve().parents[1]
-REQUIRED_INTERPRETERS = frozenset(("3.8", "3.12", "3.15"))
 
 
 def validate_receipt(root, record, version, commit, package):
@@ -47,21 +47,30 @@ in this attachment; publication does not pretend to recover those raw buffers.
         from qualify_linux import verify
         verify(record.get("linux_userspace", {}), record)
     interpreters = record.get("interpreters")
-    require(isinstance(interpreters, dict) and set(interpreters) == REQUIRED_INTERPRETERS,
+    require(isinstance(interpreters, dict) and set(interpreters) == set(required_python(version)),
             "Validation must contain the complete release interpreter matrix")
     declared_version, scenarios = runtime_metadata(root / "disktest.py")
     require(declared_version == version, "Runtime version changed during validation")
+    lanes = dict(interpreters)
+    preview = preview_lane(version)
+    if preview:
+        experimental = record.get("experimental_preview", {})
+        require(isinstance(experimental, dict), "Missing experimental preview evidence")
+        require_preview_status(version, experimental.get("attempt"), commit, require)
+        lanes[preview["python"]] = experimental.get("evidence")
     with tempfile.TemporaryDirectory(prefix="disktest-publish-receipts-") as temporary:
-        for python_version, evidence in interpreters.items():
+        for python_version, evidence in lanes.items():
             require(isinstance(evidence, dict), "Malformed interpreter evidence")
             suite = evidence.get("suite")
             require(isinstance(suite, dict), "Missing suite receipt")
             validate_suite(suite, root, source_hash, python_version)
+            require_interpreter(version, python_version, suite.get("python_version"), require)
             # run_suite_08.py writes this exact stable JSON representation.
             suite_path = Path(temporary) / (python_version + ".json")
             suite_path.write_text(json.dumps(suite, indent=2) + "\n", encoding="utf-8")
             validate_package(evidence.get("package", {}), suite_path, root,
                              source_hash, version, python_version)
+            require_interpreter(version, python_version, evidence["package"].get("python_version"), require)
             rebuilt = build_report(root, suite, digest(suite_path.read_bytes()))
             qualification = evidence.get("qualification", {})
             require(isinstance(qualification, dict), "Malformed qualification receipt")
@@ -71,6 +80,7 @@ in this attachment; publication does not pretend to recover those raw buffers.
                     "Qualification receipt differs from its independently rebuilt mapping")
             cli = evidence.get("cli", {})
             verify_runtime_binding(cli, root, require)
+            require_interpreter(version, python_version, cli.get("python_version"), require)
             require(isinstance(cli, dict) and cli.get("status") == "passed" and
                     cli.get("version") == version and cli.get("source_sha256") == source_hash and
                     cli.get("source_unchanged") is True and cli.get("harness_unchanged") is True and
@@ -93,6 +103,9 @@ in this attachment; publication does not pretend to recover those raw buffers.
                         "CLI scenario outcome or retained buffer receipt is invalid")
     validate_native(record.get("native_regular_files", {}), root, source_hash)
     verify_report(root, record.get("software_performance", {}), require_applied=(root / "disktest_core/version.py").is_file())
+    if expanded(version):
+        require(record.get("software_performance", {}).get("baseline", {}).get("commit") == RC4_COMMIT,
+                "Publication requires an applied profile against immutable RC4")
 
 
 def file_info(path, label=None):

@@ -15,15 +15,19 @@ import tempfile
 import zipfile
 
 
-IMAGES = {
-    "debian": "debian:13-slim",
-    "ubuntu": "ubuntu:24.04",
-    "arch": "archlinux:base",
-    "fedora": "registry.fedoraproject.org/fedora:44",
-    "rocky": "rockylinux/rockylinux:9",
-    "alpine": "alpine:3.23",
-    "systemrescue": "systemrescue-13.03-amd64.iso",
-}
+# The container runs /qualify.py with -I -S. Load the exact read-only
+# catalog mount by path when the normal host-side module import is unavailable.
+try:
+    from validation_lanes import LINUX_IMAGES as IMAGES, linux_images, REDUCED_FIO_LANES
+except ModuleNotFoundError as exc:
+    if exc.name != "validation_lanes":
+        raise
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("validation_lanes",
+                                                  Path(__file__).with_name("validation_lanes.py"))
+    catalog = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(catalog)
+    IMAGES, linux_images, REDUCED_FIO_LANES = catalog.LINUX_IMAGES, catalog.linux_images, catalog.REDUCED_FIO_LANES
 RESCUE_SHA256 = "b71b98ba6b92145524cb1a72206b9888a59861ad6fb05d127faf618ca0136891"
 
 
@@ -186,7 +190,7 @@ def qualify(assets, lane, image_id):
 
 
 def verify(matrix, manifest):
-    if set(matrix) != set(IMAGES):
+    if set(matrix) != set(linux_images(manifest["version"])):
         raise ValueError("Incomplete named Linux environment evidence")
     for lane, row in matrix.items():
         identity = row.get("image_identity", "")
@@ -212,7 +216,7 @@ def verify(matrix, manifest):
                     native.get("ext4") == {"status": "passed", "signature": "ext4", "fsck_status": 0},
                     (native.get("fio", {}).get("status") == "passed" and
                      native["fio"].get("bytes") == 32 * 1024 * 1024 and str(native["fio"].get("version", "")).startswith("fio-")
-                     or lane == "systemrescue" and native.get("fio", {}).get("status") == "unavailable" and bool(native["fio"].get("reason"))),
+                     or lane in REDUCED_FIO_LANES and native.get("fio", {}).get("status") == "unavailable" and bool(native["fio"].get("reason"))),
                     doctor.get("target_accessed") is False,
                     doctor.get("hardware_qualification_performed") is False,
                     doctor.get("operation_authorization") is False, bool(doctor.get("tools")))

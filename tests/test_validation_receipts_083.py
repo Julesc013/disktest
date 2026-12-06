@@ -93,6 +93,7 @@ class TestMethodReceipts(unittest.TestCase):
     def test_revision_binds_release_tools_and_physical_template(self):
         inputs = receipts.revision()
         self.assertIn("tools/build_release.py", inputs)
+        self.assertIn("tools/download_validation.sh", inputs)
         self.assertIn("install.py", inputs)
         self.assertIn("tools/verify_release08.py", inputs)
         self.assertIn("docs/PHYSICAL_QUALIFICATION_TEMPLATE.json", inputs)

@@ -21,6 +21,7 @@ The [RC5 delivery and compatibility plan](0.9.0/rc5/DELIVERY-AND-COMPATIBILITY.m
 | Environment | Candidate check | Qualification boundary |
 | --- | --- | --- |
 | CPython 3.8, 3.12, 3.15 on Linux | Full offline suite, all synthetic CLI cases and extracted package | Exact patch releases and per-method outcomes are recorded in VALIDATION.json |
+| RC5 planned/implemented lane policy | Eight pinned stable series 3.8–3.15 and separate 3.16 preview; expanded Debian/Rocky/UBI userspaces | Actual new-lane qualification pending; a configured job is not a passing receipt |
 | Debian 13, Ubuntu 24.04 | Source, pyz, managed lifecycle, actual doctor journals, exact disposable-file utility controls | The exact userspace images share the CI kernel |
 | Arch Linux base, Fedora 44, Rocky Linux 9 | Same delivery, synthetic inspection, doctor journaling and native regular-file controls | Image digests identify the tested snapshots. SELinux enforcement, Btrfs and vendor kernels need separate evidence |
 | Alpine 3.23 | Minimal musl userspace, delivery, native regular-file controls and missing-tool handling | The doctor result enumerates actually present commands |

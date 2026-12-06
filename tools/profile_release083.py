@@ -41,8 +41,11 @@ REFERENCE_BASELINES = {
     "0.9.0-rc.3": ("d1015f08dddd9c60c0c54335c12881382d926b56",
         "1a8ae2b941e90e6ee3c0a15bcc8c76fbebb3943c7328658fea3930b21c7b2d20",
         "839047b8e02327ea827943f752923ccd56972efaacd4f7aab40c9eaf20402e16"),
+    "0.9.0-rc.4": ("ab611498f3c0c3a3e660eca3ac373bc44a391170",
+        "1a8ae2b941e90e6ee3c0a15bcc8c76fbebb3943c7328658fea3930b21c7b2d20",
+        "55805ae0144ba327f763780d05696f64362bd1220b104cde9d6fe73d9822b3d6"),
 }
-DEFAULT_BASELINE = "v0.9.0-rc.3"
+DEFAULT_BASELINE = "v0.9.0-rc.4"
 GATE_RULES = {
     "wall_seconds": {"relative_increase": 0.15, "absolute_increase": 0.025},
     "peak_rss_kib": {"relative_increase": 0.10, "absolute_increase": 8192},

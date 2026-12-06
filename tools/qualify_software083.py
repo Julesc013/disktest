@@ -92,6 +92,8 @@ def build_report(root, receipt, receipt_sha256):
     verify_hashes(root, receipt.get("tool_source_hashes"), "tool", "tools/")
     for field, directory in (("test_source_hashes", "tests"), ("tool_source_hashes", "tools")):
         current = {str(path.relative_to(root)) for path in (root / directory).rglob("*.py")}
+        if directory == "tools":
+            current.update(str(path.relative_to(root)) for path in (root / directory).rglob("*.sh"))
         require(set(receipt[field]) == current,
                 "Receipt does not bind the complete current " + directory + " source tree")
     fixtures = receipt.get("fixture_and_config_hashes")

@@ -18,6 +18,7 @@ from validate_cli08 import EXPECTED, check_cli_result, runtime_metadata
 from build_release import build_release, git
 from qualify_software083 import test_catalog
 from source_metadata import runtime_binding, verify_runtime_binding
+from validation_lanes import required_python, preview_lane, require_interpreter, require_preview_status, linux_images, expanded, RC4_COMMIT
 
 
 class ReceiptError(ValueError):
@@ -57,7 +58,7 @@ def contained(root, name):
 
 def expected_inputs(root):
     test_paths = set((root / "tests").rglob("*.py"))
-    tool_paths = set((root / "tools").rglob("*.py"))
+    tool_paths = set((root / "tools").rglob("*.py")) | set((root / "tools").rglob("*.sh"))
     fixture_paths = {p for p in (root / "tests/fixtures").rglob("*")
                      if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".py"}
     fixture_paths.update(root / name for name in ("policy.example.json", "preferences.example.json"))
@@ -187,14 +188,17 @@ def validate_archive(archive_path, root, version, commit):
 
 def assemble(root, evidence_root, versions, archive_path, commit, workflow_url):
     require(re.fullmatch(r"[0-9a-f]{40}", commit) is not None, "A full release commit is required")
-    require(bool(versions) and len(set(versions)) == len(versions), "Unique interpreter versions are required")
     version, _ = runtime_metadata(root / "disktest.py")
+    required = required_python(version)
+    versions = list(required) if versions is None else list(versions)
+    require(len(set(versions)) == len(versions) and set(versions) == set(required),
+            "Exact reviewed stable interpreter matrix is required")
     source_hash = digest(root / "disktest.py")
     receipt = {"schema": 3, **runtime_binding(root), "version": version, "commit": commit,
                "runtime_sha256": source_hash, "workflow_url": workflow_url,
                "scope": "Software regressions, simulated hardware and disposable regular files; no physical-drive qualification",
                "physical_qualification_performed": False, "interpreters": {}}
-    for python_version in versions:
+    def assemble_interpreter(python_version):
         directory = evidence_root / ("validation-" + python_version)
         suite_path = directory / ("suite-" + python_version + ".json")
         suite = read_json(suite_path)
@@ -202,16 +206,26 @@ def assemble(root, evidence_root, versions, archive_path, commit, workflow_url):
         cli = read_json(cli_dir / "results.json")
         package = read_json(directory / ("package-verification-" + python_version + ".json"))
         validate_suite(suite, root, source_hash, python_version)
+        require_interpreter(version, python_version, suite.get("python_version"), require)
         validate_cli(cli, cli_dir, root, source_hash, python_version)
         validate_package(package, suite_path, root, source_hash, version, python_version)
+        require_interpreter(version, python_version, cli.get("python_version"), require)
+        require_interpreter(version, python_version, package.get("python_version"), require)
         from qualify_software083 import build_report
         qualification = read_json(directory / ("qualification-" + python_version + ".json"))
         rebuilt = build_report(root, suite, digest(suite_path))
         comparable = lambda value: {key: item for key, item in value.items() if key != "generated_at_utc"}
         require(comparable(qualification) == comparable(rebuilt),
                 "Qualification mapping receipt does not match independently rebuilt evidence")
-        receipt["interpreters"][python_version] = {"suite": suite, "cli": cli,
-                                                  "package": package, "qualification": qualification}
+        return {"suite": suite, "cli": cli, "package": package, "qualification": qualification}
+    for python_version in versions:
+        receipt["interpreters"][python_version] = assemble_interpreter(python_version)
+    preview = preview_lane(version)
+    if preview:
+        attempt = read_json(evidence_root / ("validation-" + preview["python"]) / "lane-status.json")
+        require_preview_status(version, attempt, commit, require)
+        receipt["experimental_preview"] = {"attempt": attempt,
+                                           "evidence": assemble_interpreter(preview["python"])}
     native = read_json(evidence_root / "validation-3.12/native/native_regular_file_results.json")
     validate_native(native, root, source_hash)
     receipt["native_regular_files"] = native
@@ -220,10 +234,13 @@ def assemble(root, evidence_root, versions, archive_path, commit, workflow_url):
     verify_report(root, performance, require_applied=True)
     require(performance.get("interpreter", {}).get("version", "").startswith("3.12."),
             "Software profile interpreter does not match the required CI job")
+    if expanded(version):
+        require(performance.get("baseline", {}).get("commit") == RC4_COMMIT,
+                "RC5 performance evidence must compare the immutable RC4 source")
     receipt["software_performance"] = performance
     if (root / "tools/qualify_linux.py").is_file() and (root / "disktest_core/version.py").is_file():
-        from qualify_linux import IMAGES, verify
-        matrix = {lane: read_json(evidence_root / "linux-userspace" / (lane + ".json")) for lane in IMAGES}
+        from qualify_linux import verify
+        matrix = {lane: read_json(evidence_root / "linux-userspace" / (lane + ".json")) for lane in linux_images(version)}
         verify(matrix, receipt)
         receipt["linux_userspace"] = matrix
     receipt["package"] = validate_archive(archive_path, root, version, commit)
@@ -234,7 +251,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
     parser.add_argument("--evidence-root", required=True, type=Path)
-    parser.add_argument("--python", dest="versions", action="append", required=True)
+    parser.add_argument("--python", dest="versions", action="append", help="Optional explicit series must match the entire reviewed stable matrix")
     parser.add_argument("--archive", required=True, type=Path)
     parser.add_argument("--commit", required=True)
     parser.add_argument("--workflow-url", required=True)

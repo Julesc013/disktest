@@ -10,10 +10,10 @@ import qualify_linux
 
 class LinuxReceiptTests(unittest.TestCase):
     def test_rejects_missing_lane_wrong_artifact_and_unverified_route(self):
-        binding = {"version": "fixture", "commit": "1" * 40, "runtime_tree_sha256": "2" * 64}
+        binding = {"version": "0.9.0-rc.3", "commit": "1" * 40, "runtime_tree_sha256": "2" * 64}
         journal = {"status": "passed", "events": 12, "sha256": "d" * 64}
         row = {"status": "passed", "install_preview_apply_remove": True, "os_release": "ID=test",
-               "routes": {route: {"version": "disktest fixture", "synthetic_inspection": "passed", "journal": journal}
+               "routes": {route: {"version": "disktest " + binding["version"], "synthetic_inspection": "passed", "journal": journal}
                           for route in ("source", "pyz", "managed")},
                "volatile_journal": journal,
                "native_regular_files": {"zero": {"status": "passed", "bytes": 32 * 1024 * 1024},
@@ -24,7 +24,7 @@ class LinuxReceiptTests(unittest.TestCase):
                           "operation_authorization": False, "tools": [{"status": "missing"}]}}
         matrix = {lane: dict(binding, **row, lane=lane, image=image,
                              image_identity="sha256:" + (qualify_linux.RESCUE_SHA256 if lane == "systemrescue" else "3" * 64))
-                  for lane, image in qualify_linux.IMAGES.items()}
+                  for lane, image in qualify_linux.linux_images(binding["version"]).items()}
         qualify_linux.verify(matrix, binding)
         for operation in (lambda m: m.pop("arch"),
                           lambda m: m["ubuntu"].update(commit="4" * 40),

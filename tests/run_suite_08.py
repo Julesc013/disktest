@@ -102,6 +102,7 @@ def revision():
     paths.update(path for path in (ROOT / "install.py",) if path.is_file())
     paths.update((ROOT / "tests").rglob("*.py"))
     paths.update((ROOT / "tools").rglob("*.py"))
+    paths.update((ROOT / "tools").rglob("*.sh"))
     paths.update(path for path in (ROOT / "tests" / "fixtures").rglob("*")
                  if path.is_file() and "__pycache__" not in path.parts)
     paths.update(path for path in (ROOT / "policy.example.json", ROOT / "preferences.example.json")

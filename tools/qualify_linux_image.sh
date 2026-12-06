@@ -4,11 +4,17 @@ set -euo pipefail
 lane=$1
 assets=$(realpath "$2")
 receipt=$3
-image=$(python3 -c 'import sys;sys.path.insert(0,"tools");from qualify_linux import IMAGES; print(IMAGES[sys.argv[1]])' "$lane")
+image=$(python3 -B tools/validation_lanes.py --image "$lane")
+interpreter=/usr/bin/python3
 case "$lane" in
-  debian|ubuntu) setup='apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3 coreutils util-linux e2fsprogs fio' ;;
+  debian|debian12|ubuntu) setup='apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3 coreutils util-linux e2fsprogs fio' ;;
   arch) setup='pacman -Syu --noconfirm --needed python coreutils util-linux e2fsprogs fio' ;;
-  fedora|rocky) setup='dnf -y install python3 util-linux e2fsprogs fio' ;;
+  fedora|rocky|rocky10) setup='dnf -y install python3 util-linux e2fsprogs fio' ;;
+  # Official UBI is a redistributable userspace subset, not RHEL certification.
+  # Required tools must install; fio is separately attempted and its absence
+  # is explicitly reported only for these reviewed reduced-tool lanes.
+  ubi8) setup='dnf -y install python39 coreutils util-linux e2fsprogs && (dnf -y install fio || echo "fio unavailable from enabled UBI repositories")'; interpreter=/usr/bin/python3.9 ;;
+  ubi9|ubi10) setup='dnf -y install python3 coreutils util-linux e2fsprogs && (dnf -y install fio || echo "fio unavailable from enabled UBI repositories")' ;;
   alpine) setup='apk add --no-cache python3 coreutils util-linux e2fsprogs fio' ;;
   systemrescue) setup='' ;;
   *) exit 2 ;;
@@ -43,5 +49,6 @@ done
 chmod 0755 "$scratch/downloads"
 docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
   --volume "$scratch/downloads:/assets:ro" --volume "$PWD/tools/qualify_linux.py:/qualify.py:ro" \
-  --entrypoint /usr/bin/python3 "$prepared" -I -S -B /qualify.py \
+  --volume "$PWD/tools/validation_lanes.py:/validation_lanes.py:ro" \
+  --entrypoint "$interpreter" "$prepared" -I -S -B /qualify.py \
   --assets /assets --lane "$lane" --image-identity "$identity" > "$receipt"

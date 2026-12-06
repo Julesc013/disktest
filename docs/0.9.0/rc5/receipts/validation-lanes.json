@@ -1,0 +1,103 @@
+{
+  "baseline": {
+    "commit": "ab611498f3c0c3a3e660eca3ac373bc44a391170",
+    "ref": "v0.9.0-rc.4",
+    "runtime_members": 48,
+    "runtime_tree_sha256": "55805ae0144ba327f763780d05696f64362bd1220b104cde9d6fe73d9822b3d6"
+  },
+  "development_build": {
+    "commit": "ffc1a67b161e60cf33bcd5cbc5203a91b4dbae50",
+    "four_formats": {
+      "DiskTest-0.9.0-rc.5-python.zip": {
+        "bytes": 39155131,
+        "sha256": "a967dc9e3c0159c08458cdb1895e845a52a198365d431d1abced714d3209c9bf"
+      },
+      "DiskTest-0.9.0-rc.5.pyz": {
+        "bytes": 1094395,
+        "sha256": "2ebe1d416d00f280dd49f0790eb5b2fe088b912270e8ddfba57f0dcda7f99426"
+      },
+      "disktest-0.9.0rc5-py3-none-any.whl": {
+        "bytes": 1123206,
+        "sha256": "cad5277f68f8bf09d5f1d6ac588d1dd0ad064c949bab9f4760cd0f8bf1f056b5"
+      },
+      "disktest-0.9.0rc5.tar.gz": {
+        "bytes": 290698,
+        "sha256": "b7fde815964c6ca6eaf9690fc65f5e624da3320940df4423e2ce53e70b53b1e5"
+      }
+    },
+    "publication": false,
+    "runtime_tree_sha256": "b4577d75313e8fbfc003c2123334dd37f134c34f9bdb72bf87a64f21342ab09f"
+  },
+  "focused_matrix": {
+    "errors": 0,
+    "failures": 0,
+    "methods": 83,
+    "shell_syntax": "both shell tools passed bash -n",
+    "skips": 0,
+    "transcript_sha256": "65301bba696b095726742cc7b46a05d31c4cbc6ee20caac4efea8e4380299c55",
+    "yaml_parse": "all three workflows parsed"
+  },
+  "gallery": {
+    "changed_entries": 406,
+    "commit": "ffc1a67b161e60cf33bcd5cbc5203a91b4dbae50",
+    "images": 181,
+    "independent_verification": "passed",
+    "manifest_sha256": "8a8a97b5108e91b080029b637073f4b1b51e246515eab7fb71d4f2994f576211",
+    "parent": "8cf47e4a26d1c6f4b16d91ccd73eaaa7d299ba32",
+    "prompts": 555,
+    "sessions": 75,
+    "source_verification_checks": 1294,
+    "source_verification_sha256": "dd6805d8a886c32a1dd7ac160f8b1d473eb559f85ae2f518735a9213030fab10",
+    "suite_report_attached_to_source_verification": false,
+    "workflow_run": 47650499590
+  },
+  "limitations": [
+    "No current expanded lane outcome is claimed; provision every required stable lane and preview.",
+    "UBI is reduced userspace only; fio absent in declared reduced lanes is not native async qualification.",
+    "Actual floor, guest kernels, physical devices, full screen-register coverage and further architectural work remain open."
+  ],
+  "runtime_predecessor": "8cf47e4a26d1c6f4b16d91ccd73eaaa7d299ba32",
+  "runtime_suite": {
+    "errors": 0,
+    "failures": 0,
+    "methods": 1913,
+    "report_sha256": "dda60b7a2de5150253a3799469a94e84ea753bbbcf8d7b79e9654e4bdc7f4766",
+    "runtime_tree_sha256": "b4577d75313e8fbfc003c2123334dd37f134c34f9bdb72bf87a64f21342ab09f",
+    "skips": [
+      {
+        "reason": "Native fio engine is unavailable: libaio",
+        "test": "test_active_observation_090.ActiveObservation090Tests.test_observer_timeout_stops_native_before_helper_settlement"
+      },
+      {
+        "reason": "Native fio engine is unavailable: libaio",
+        "test": "test_active_observation_090.ActiveObservation090Tests.test_pause_reaches_native_before_observer_returns"
+      },
+      {
+        "reason": "Native fio engine is unavailable: libaio",
+        "test": "test_active_observation_090.ActiveObservation090Tests.test_sigint_without_active_input_stops_native_even_on_a_tty"
+      },
+      {
+        "reason": "Native fio engine is unavailable: libaio",
+        "test": "test_active_observation_090.ActiveObservation090Tests.test_termination_stops_native_before_helper_settlement"
+      },
+      {
+        "reason": "Native fio engine is unavailable: libaio",
+        "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_killed_fio_leader_has_no_surviving_job_or_credited_range"
+      },
+      {
+        "reason": "Native fio engine is unavailable: libaio",
+        "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_libaio_exact_coverage_default_and_explicit_depths_with_aligned_tails"
+      },
+      {
+        "reason": "Native fio engine is unavailable: libaio",
+        "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_libaio_submission_pause_resume_keeps_exact_pin_and_lock"
+      },
+      {
+        "reason": "Native fio engine is unavailable: libaio",
+        "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_native_fio_keeps_cooperative_lock_after_controller_is_killed"
+      }
+    ],
+    "unchanged": true
+  },
+  "scope": "Exact runtime/gallery predecessor and focused release-lane implementation tests. Newly configured lanes still require actual hosted execution."
+}

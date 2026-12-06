@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""Reviewed candidate qualification lane policy, shared by CI and publication.
+
+The exact observed interpreter/image identity still belongs to each receipt.
+The experimental preview is separate from the stable interpreter set.
+"""
+import argparse
+import json
+from pathlib import Path
+import re
+import sys
+
+
+LEGACY_SERIES = ("3.8", "3.12", "3.15")
+RC5_PYTHON = {
+    "3.8": "3.8.20", "3.9": "3.9.25", "3.10": "3.10.22", "3.11": "3.11.18",
+    "3.12": "3.12.16", "3.13": "3.13.18", "3.14": "3.14.10", "3.15": "3.15.2",
+}
+PREVIEW = {"python": "3.16", "version": "3.16.0-alpha.2", "reported": "3.16.0a2",
+           "preview": True}
+LEGACY_LINUX = {
+    "debian": "debian:13-slim", "ubuntu": "ubuntu:24.04",
+    "arch": "archlinux:base", "fedora": "registry.fedoraproject.org/fedora:44",
+    "rocky": "rockylinux/rockylinux:9", "alpine": "alpine:3.23",
+    "systemrescue": "systemrescue-13.03-amd64.iso",
+}
+LINUX_IMAGES = {**LEGACY_LINUX, "debian12": "debian:12-slim",
+                "rocky10": "rockylinux/rockylinux:10",
+                "ubi8": "registry.access.redhat.com/ubi8/ubi:8.10",
+                "ubi9": "registry.access.redhat.com/ubi9/ubi:latest",
+                "ubi10": "registry.access.redhat.com/ubi10/ubi:latest"}
+# Explicit reduced-tool userspace scope. Missing fio may be reported here;
+# every other native control and every mandatory stable Python suite stays strict.
+REDUCED_FIO_LANES = frozenset(("systemrescue", "ubi8", "ubi9", "ubi10"))
+RC4_BASELINE = "v0.9.0-rc.4"
+RC4_COMMIT = "ab611498f3c0c3a3e660eca3ac373bc44a391170"
+
+
+def expanded(version):
+    match = re.fullmatch(r"([0-9]+)\.([0-9]+)\.([0-9]+)(?:-([A-Za-z0-9.-]+))?", version)
+    if match is None:
+        raise ValueError("Unsupported release version in validation lane policy")
+    numbers = tuple(int(item) for item in match.groups()[:3])
+    if numbers < (0, 9, 0):
+        return False
+    if numbers == (0, 9, 0) and match.group(4) in tuple("rc.%d" % n for n in range(1, 5)):
+        return False
+    return True
+
+
+def required_python(version):
+    """Series -> exact pinned patch for RC5; historical series remain intact."""
+    return dict(RC5_PYTHON) if expanded(version) else {series: series for series in LEGACY_SERIES}
+
+
+def preview_lane(version):
+    return dict(PREVIEW) if expanded(version) else None
+
+
+def python_matrix(version):
+    rows = [{"python": series, "version": patch, "reported": patch, "preview": False}
+            for series, patch in required_python(version).items()]
+    preview = preview_lane(version)
+    if preview:
+        rows.append(preview)
+    return {"include": rows}
+
+
+def linux_images(version):
+    return dict(LINUX_IMAGES if expanded(version) else LEGACY_LINUX)
+
+
+def baseline_reference(version):
+    return RC4_BASELINE if expanded(version) else "v0.9.0-rc.3"
+
+
+def require_interpreter(version, series, observed, require):
+    preview = preview_lane(version)
+    if preview and series == preview["python"]:
+        require(observed == preview["reported"], "Experimental preview interpreter does not match its pinned build")
+        return
+    required = required_python(version)
+    require(series in required, "Unexpected stable interpreter series")
+    if expanded(version):
+        require(observed == required[series], "Stable interpreter does not match the reviewed exact patch: " + series)
+    else:
+        require(isinstance(observed, str) and observed.startswith(series + "."),
+                "Historical interpreter series does not match: " + series)
+
+
+def require_preview_status(version, status, commit, require):
+    selected = preview_lane(version)
+    if selected is None:
+        return
+    require(isinstance(status, dict) and status.get("commit") == commit and
+            status.get("series") == selected["python"] and status.get("requested") == selected["version"]
+            and status.get("experimental") is True,
+            "Missing, stale or wrong experimental preview attempt")
+    require(status.get("status") == "passed" and status.get("setup_outcome") == "success",
+            "Experimental preview did not pass; an explicit reviewed disposition is required before publication")
+
+
+def current_version(root):
+    from source_metadata import runtime_declarations
+    return runtime_declarations(root / "disktest.py")["VERSION"]
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--version", help="Read policy for this exact release without loading a runtime")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--github-output", type=Path)
+    mode.add_argument("--list-interpreters", action="store_true")
+    mode.add_argument("--list-linux", action="store_true")
+    mode.add_argument("--image", choices=tuple(LINUX_IMAGES))
+    mode.add_argument("--baseline", action="store_true")
+    args = parser.parse_args(argv)
+    if args.image:
+        print(LINUX_IMAGES[args.image])
+        return 0
+    version = args.version or current_version(args.root)
+    if args.github_output:
+        with args.github_output.open("a", encoding="utf-8") as output:
+            output.write("python=" + json.dumps(python_matrix(version), separators=(",", ":")) + "\n")
+            output.write("linux=" + json.dumps(list(linux_images(version)), separators=(",", ":")) + "\n")
+    elif args.list_interpreters:
+        print("\n".join(row["python"] for row in python_matrix(version)["include"]))
+    elif args.list_linux:
+        print("\n".join(linux_images(version)))
+    else:
+        print(baseline_reference(version))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -241,3 +241,40 @@ exact full gallery gates remain open (R5-028/043 partial).
 
 Next: exact interpreter/Linux/preview lane policy, RC4 baseline and full
 capture branch. Do not publish a candidate with missing gates.
+
+## Exact gallery, four development formats, and reviewed qualification matrix
+
+At `8cf47e4a26d1c6f4b16d91ccd73eaaa7d299ba32` the complete local suite
+ran 1,913 methods with zero failures/errors, eight unavailable libaio skips,
+and unchanged inputs. The [capture workflow](https://github.com/Julesc013/disktest/actions/runs/47650499590)
+generated 75 sessions, 181 screenshots, 555 prompts at gallery-only commit
+`ffc1a67b161e60cf33bcd5cbc5203a91b4dbae50`. Independently verified its exact
+parent, 406 changed entries all within docs/images, current runtime/generator
+binding, hashes, prompt offsets and nested/HPE controls. Fast-forwarded dev to
+that commit. Source verification passed 1,294 checks without attaching a full
+zero-skip suite. Built the source ZIP, pyz, wheel and sdist from the exact
+gallery commit; all are development assets, not a published candidate.
+
+The reviewed lane catalog now selects eight exact stable CPython patch releases
+across 3.8–3.15, and separately attempts the pinned 3.16 alpha. CI, artifact
+download, assembly and publication reference the same version-sensitive catalog;
+historical three-interpreter and seven-userspace branches keep their original
+sets. Required current Linux userspaces add Debian 12, Rocky 10 and official
+UBI 8/9/10. SystemRescue and UBI are explicitly reduced-tool lanes if fio is
+unavailable; they cannot satisfy native async or actual RHEL/boot qualification.
+All other required checks remain strict. Stable/experimental evidence cannot be
+mixed, and an unsuccessful preview needs explicit reviewed disposition before
+publication. Whole tool input hashes include authored shell helpers.
+
+The performance reference is now the independently read immutable RC4 48-member
+runtime, commit `ab611498f3c0c3a3e660eca3ac373bc44a391170`, tree digest
+`55805ae0144ba327f763780d05696f64362bd1220b104cde9d6fe73d9822b3d6`.
+Assembly and publisher require this baseline for RC5; existing wall/RSS gates
+remain unchanged. 83 focused tooling/qualification methods passed without skips;
+workflow YAML parsed and both shell files passed syntax checks. [Receipt](receipts/validation-lanes.json).
+
+R5-034/035/038 are implementation-partial until the expanded actual lanes and
+source-bound receipts have been verified. The complete existing journey gallery
+is regenerated, not the entire proposed screen-register/operation matrix.
+Floor/guest/external qualifications, further operation ownership, long-run
+stress, installer lifecycle and all release gates remain open.

@@ -48,16 +48,49 @@ ownership, reviewed plan and ending state. Explicit site/OEM restrictions
 remain binding; a CLI acknowledgement does not override them. No existing
 physical result or unperformed full-zero check is promoted to PASS.
 
+### Specialist preservation and status are implemented within a bounded scope
+
+Observed EMC/Sun/3PAR targets and the closed built-in preservation routes now
+permit baseline observations, one eligible full logical read and final
+observations. No firmware-test start, host write, discard or detach is admitted
+by this route. Independent target/geometry/current-use gates and explicit site
+handoffs remain binding. Exact local completion with only separately recorded
+intended-system obligations pending returns `transfer-local`, exit 4; it does
+not qualify the drive for its intended system. Other missing required work or
+unresolved evidence remains HOLD, and genuine faults retain precedence.
+
+The managed native-worker status now retains reported progress, shows output
+and byte-progress ages separately, and uses the current task observation for
+truthful state and confirmed-pause accounting. It does not establish completed
+coverage or hardware quiescence. The complete simultaneous provider/helper/
+firmware/journal actor view, canonical selection origins, reviewed specialist
+reclassification and structured raw READ CAPACITY(16) decoding remain open.
+The new native SMART block-count consistency check does not implement that raw
+decoder or qualify a new unusual-format surface reader. These distinctions must
+remain visible during the bench and operator trials.
+
 ## 2. Required software work before stable
 
 ### Explicit stable recovery readers
 
-At the audited RC5 source, the reader/producer allowlist stops at RC5.
-RC5-to-stable and stable-to-stable recovery are rejected. Add the reviewed
-0.9.0 semantic row and permitted pairs before changing the public version.
-Positive cases must include current stable reading its own record, RC5,
-supported earlier RCs and 0.8.5 according to their documented semantics.
-Negative cases must retain unknown/future/mismatched version rejection.
+The explicit 0.9.0 and 1.0.0 semantic rows and reader/producer mappings are now
+implemented at `c8c48ea` in `saved_settings.py`. The prepared 0.9.0 reader accepts
+its own records, RC1–RC5 and 0.8.5 under their reviewed semantics; the prepared 1.0.0
+reader adds 1.0.0 records to that history. RC5 and older readers still reject
+future stable records. Unknown producer/reader versions and malformed or
+authority-bearing settings remain rejected; version ordering is not inferred
+to mean compatibility.
+
+`tests/test_stable_recovery_090.py` exercises the actual producer, parser and
+restore path with patched version identities, synthetic targets and temporary
+journals. It covers own-version records, supported historical migrations,
+negative future/unknown cases, explicit log choices, current identity/policy
+binding, and the separation of settings from old approval and coverage. This
+is focused code evidence, not an executed stable/1.0 package lifecycle. The
+[retained receipt](rc5/receipts/stable-settings-workflow-20261207.json) records
+61 passing focused methods, independent recovery/logging checks and workflow
+assertions. Run the same applicable contract against distinct delivered version
+bytes before stable acceptance.
 
 Each migration restores valid selections only. Test that target references,
 approval, attestations, completed bytes, qualified results, leases, outstanding
@@ -68,8 +101,8 @@ an absent old preference from an ambiguous legacy installer Boolean.
 ### Distinct 1.0 dry build
 
 Use an isolated disposable worktree and package outputs, not the release
-branch, tag or deployed workshop prefix. Deliberately prepare reviewed 1.0
-reader semantics and build all four formats from that source. Execute actual
+branch, tag or deployed workshop prefix. Use the explicit prepared 1.0 reader
+semantics and build all four formats from that source. Execute actual
 source/portable/installed/wheel routes with isolated settings:
 
 1. Unset activity logging resolves to Verbose; 0.9 still resolves to Debug.
@@ -163,9 +196,14 @@ one. Material fixes after RC5 require a fresh candidate and new relevant
 evidence; do not replace an immutable RC5 tag or asset.
 
 Prepare distinct stable bytes only after required design/software/external
-closure. Correct the stable workflow trigger to include the actual version
-owner and prove its branch/version guards. Run the final stable suite, build,
-packaging and publication validation on that exact commit. Seal the
+closure. The stable workflow's `main` push filter now names the actual version
+owner, `disktest_core/version.py`; launcher/tooling-only changes do not satisfy
+that push trigger. This correction is part of `c8c48ea`. The manual dispatch
+route and independent publication guards remain. Qualify the branch, version
+and readiness behavior on the exact candidate;
+the corrected filter is not a release authorization or hosted execution receipt.
+Run the final stable suite, build, packaging and publication validation on that
+exact commit. Seal the
 [readiness record](rc5/RELEASE-READINESS.json) with all G1–G9 evidence and G11's
 physical, operator, company, design and 1.0-readiness components. The guard
 checks source-bound records; it cannot authenticate the underlying measurement.

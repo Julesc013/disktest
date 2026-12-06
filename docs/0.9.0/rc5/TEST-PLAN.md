@@ -132,7 +132,15 @@ Capture all required states; do not multiply every screen by every terminal/sett
 ```sh
 python3 -B tools/capture_startup.py --output evidence/gallery --case settings-output
 python3 -B tools/capture_startup.py --baseline --output evidence/gallery-complete
+python3 -B tools/capture_control_rc5.py --output docs/0.9.0/rc5/control-gallery
 ```
+
+The control gallery is separate from the canonical startup manifest. Its six
+actual disposable-fixture PTY sessions show native dd pause/resume, a paced
+read stall and a continuing worker at 80 and 100 columns. Retain raw transcripts,
+complete debug events, provisional progress, observed states and final file
+identity/outcomes; regenerate after runtime or generator changes. These captures
+do not establish block-device, firmware, power-loss or all-actor qualification.
 
 `--case` is development-only; omit it for the complete gallery. The optional baseline is pinned historical 0.8.1, not the RC4 performance baseline.
 Review/regenerate the canonical source-bound gallery before the final commit and final verification. A passing subset or screenshot total cannot establish all S01–S82 states.
@@ -160,8 +168,7 @@ Use isolated ordinary-account home/custom prefixes first; separately use disposa
 Include ambiguous/truncated ownership JSON, missing/truncated payload, unexpected destination, wrong modes/owner, symlink/path replacement and entrypoint omission. Read-only status must not repair or modify anything.
 `docs/0.9.0/rc5/audit_delivery.py` accepts only pinned RC3/RC4 intake assets; it cannot certify RC5. Use current delivery tests and candidate-specific actual lifecycle receipts, adding a reusable current harness where coverage is missing.
 
-Stable migration is a confirmed open defect at the audited baseline: `saved_settings.py` has no `0.9.0` reader/producer pair; even stable→stable would reject after a version-only bump.
-Add explicit known 0.8.5/RC/stable semantic pairs and fixtures, including unknown/future rejection, logging migration and unchanged no-authority recovery. Preserve `/run/drivecheck` collision coordination.
+The audited stable reader defect is corrected at `c8c48ea`: explicit 0.9.0/1.0.0 pairs use the frozen settings semantics, with strict unknown/future/downgrade rejection and unchanged no-authority recovery. The focused tests exercise current code under patched version identifiers; retain them and execute actual separately built stable packages before treating migration as qualified. Preserve `/run/drivecheck` collision coordination.
 Build 0.9.0 and later 1.0.0 in isolated disposable checkouts with their declared versions and separately bound receipts; do not rewrite a published RC/tag or reuse its byte identities.
 For the 1.0 dry build verify unset logging becomes verbose while explicit CLI/preferences remain unchanged, migration is deliberate, all formats agree and no new native platform/effect is advertised.
 `build_formats.py --expect-version VERSION` checks the declared version; it is not a version override. Do not publish the 1.0 rehearsal.

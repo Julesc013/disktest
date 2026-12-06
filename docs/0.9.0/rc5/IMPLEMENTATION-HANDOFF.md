@@ -23,7 +23,8 @@ The original planning-only first actions are superseded. Start with the
    the audit was 0.8.5 (`bb5dda89f516231fb27edff3dd56f7c3e63a52c2`). Verify again.
    No RC5 tag or candidate branch was created. Candidate publication runs on
    `release/disktest-*`; stable main/dispatch is a separate route. The stable
-   push filter still needs correction for the version module before promotion.
+   push filter now watches the actual version module (`c8c48ea`); stable
+   source/package qualification and acceptance remain required before promotion.
 
 ## What is already implemented
 
@@ -43,17 +44,28 @@ See [policy reconciliation](POLICY-RECONCILIATION.md) and the
 
 Do not restart these from intake instructions. The 57 discovery and 28 enforced
 fio cases remain regression controls. The large gallery does not yet establish
-all 82 stable registered screen states. Stable recovery readers remain absent.
+all 82 stable registered screen states. Subsequent committed slices are:
+
+- `527661d`: native SMART capacity/block-count consistency.
+- `c44cbe3`: qualified specialist local reads with preserved write/test-start caps
+  and separately retained intended-system acceptance.
+- `fa8f277`: retained progress and truthful observed control status, with a
+  separate actual disposable-fixture capture harness.
+- `c8c48ea`: reviewed stable reader/producer mappings and version-owner trigger.
+
+Their focused receipts are in `receipts/`. None substitutes for the new
+integrated source matrix, final galleries or stable package/hardware acceptance.
 
 ## Next bounded work
 
-- **Current slices:** finish/review the useful specialist-read cap, truthful
-  progress/control view and consistent native-capacity validation, then capture
-  the actual interface and qualify the integrated exact source. Preserve the
+- **Current slices:** finish explicit self-test selection provenance and the
+  separate control-gallery verifier, then capture the actual interface and
+  qualify the integrated exact source. Preserve the
   already-restored HP/HPE contract (R5-FIO-24/DT090-013).
 - **M1 then:** narrow Config/settings/authority ownership, canonical metadata and
-  capabilities, public requested-engine/recovery policy, explicit stable/1.0
-  migration pairs. Keep unknown versions and inherited authority rejected.
+  capabilities and public requested-engine/recovery policy. Preserve the now
+  implemented explicit stable/1.0 migration pairs and unknown-version/old-authority
+  rejection; actual stable package rehearsal remains separate.
 - **M2:** common Adaptive/custom provider custody, deadlines/trust/streams and
   final selector state map. Companion bytes/config remain independent.
 - **M3:** phase ownership, normalized native/synthetic lifecycle, typed events,

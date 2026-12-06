@@ -154,7 +154,13 @@ option. See [settings and policy](SETTINGS_AND_POLICY.md) and
 
 ## Supported saved-settings versions
 
-RC 4 accepts validated schema 1 recovery records from 0.8.5 and the reviewed 0.9.0 RC 1–RC 4 producers. Each producer version has an explicit settings interpretation.
+Current RC5 accepts validated schema 1 recovery records from 0.8.5 and the
+reviewed 0.9.0 RC1–RC5 producers. Each producer has an explicit settings
+interpretation. Prepared stable 0.9.0 readers accept that history plus 0.9.0;
+prepared 1.0.0 readers also accept 1.0.0. RC5 does not accept either future stable
+producer, and 0.9.0 does not accept a 1.0.0 record. These explicit mappings were
+implemented and independently reviewed at `c8c48ea`; actual stable packages
+and their delivery/migration rehearsal remain separate qualification gates.
 Other old, future and custom versions are rejected with an instruction to retain
 the earlier evidence and select settings afresh. Matching a version-shaped string
 is not evidence of a compatible settings contract.

@@ -8,7 +8,7 @@ silently reduce that scope or equate an automated pass with completed design.
 
 **Decision:** RC5 is implemented in part and has a strong measured software
 baseline. It is not ready for publication. Stable 0.9 additionally requires
-explicit stable recovery compatibility, a frozen 1.0 contract, named physical
+qualified stable recovery/package behavior, a frozen 1.0 contract, named physical
 and operator evidence, and separately qualified stable bytes.
 
 **Policy correction:** the owner already clarified HP/HPE policy on 4 December
@@ -116,16 +116,19 @@ controls remain. Explicit 3PAR evidence now selects preservation treatment.
 The [reconciliation](POLICY-RECONCILIATION.md) records focused evidence and its
 limits. Do not restart this completed correction from historical intake text.
 
-**Current procedure closure:** finish and qualify the explicit specialist
-baseline/read/post cap, truthful intended-system disposition and source-bound
-status captures. Implement reviewed target-bound reclassification separately;
+**Current procedure closure:** the specialist baseline/read/post cap is committed
+at `c44cbe3`, truthful runner control status at `fa8f277` and native capacity
+consistency at `527661d`, each with independent focused review. Finish explicit
+self-test selection provenance, regenerate source-bound captures and qualify
+the integrated source. Implement reviewed target-bound reclassification separately;
 resolve the earlier preparation-stage discard proposal against the current
 optional-final ordering. The [adaptive decisions](ADAPTIVE-PROCEDURE-DECISIONS.md)
 specify these boundaries, geometry/PI handling and the complete operator flow.
 
 **Then:** the settings/request maintainer closes R5-010–014 and related backend
-contracts. `Config` still has 84 fields and the effective-operation type copies
-the complete Config; the planned narrow ownership split has not happened.
+contracts. The audited Config had 84 fields and the effective-operation type
+continues to copy the complete Config; adding narrow origin tracking does not
+complete the planned ownership split.
 Define immutable selections separately from target observations, attestations,
 approved plans and live resources. Keep independent safety validators and
 material fingerprints. Finish one metadata owner for default, choice, unit,
@@ -136,11 +139,13 @@ the public strict/preferred engine policy and its relationship to
 `--recovery auto|ask|stop`: current explicit io_uring selection can take the
 reviewed zero-I/O psync recovery. Do not claim strictness already exists.
 
-**Stable defect to fix here:** explicit recovery reader/producer mappings stop
-at RC5. A plain version bump to 0.9.0 would reject RC5 and even stable's own
-saved selections. Add reviewed stable/1.0 pairs and positive/negative migration
-fixtures. Preserve unknown/future-version rejection, and restore selections
-only—never target authority, completed coverage, leases or old approvals.
+**Stable mapping defect corrected:** `c8c48ea` adds literal reviewed stable 0.9
+and 1.0 reader/producer pairs, preserving strict unknown/future/downgrade
+rejection. Sixty-one focused methods and independent recovery/logging controls
+exercise actual record production/restore under patched versions. Only selections
+are adopted; authority, coverage, leases and old approvals remain fresh. Actual
+stable-version package/default/migration rehearsal is still required; these
+tests do not execute future stable binaries.
 
 **Done when:** CLI/preferences/editor/config/recovery roundtrips share declared
 semantics; accepted old choices are preserved; changed material scope revokes
@@ -269,9 +274,11 @@ before physical mutation. Exercise distinct 0.9.0 and
 Material findings require another immutable candidate and affected retests.
 
 Only then qualify the distinct stable source and merge/publish it. A 1.0 dry
-build is not a 1.0 release. Before using the stable workflow, fix and test its
-trigger: it currently watches only disktest.py, although version authority is
-now disktest_core/version.py. Do not merge to main merely to obtain a download.
+build is not a 1.0 release. The stable workflow trigger was corrected and
+structurally reviewed at `c8c48ea`: it watches disktest_core/version.py, retains
+main-only publication and requires exact-commit validation. Its actual stable
+publication path remains a later gate. Do not merge to main merely to obtain
+a download.
 
 ## 4. Concrete blockers and unblocking actions
 
@@ -279,8 +286,8 @@ now disktest_core/version.py. Do not merge to main merely to obtain a download.
 | --- | --- | --- |
 | Missing accepted software contracts and coverage | M1–M5 implementers/reviewers | Exact tests and register-linked evidence; blocks RC5 |
 | Stale completion prose / no enforced readiness | M0 maintainer | Current register and fail-closed publication guard; does not invent passes |
-| Stable recovery allowlist absent | M1 settings owner | Positive stable/old-reader cases and future-negative controls; blocks stable |
-| RC5 reintroduced an HP/HPE brand-only write veto against DT090-013 | M1 planner/effect maintainer and independent reviewer | Restore the already accepted default/selected/required contract; correct tests/catalog/captures and retain normal authority controls; blocks RC5 |
+| Stable package/reader rehearsal incomplete | M1/M8 settings and delivery owner | Reviewed version pairs are implemented at c8c48ea; actual stable package/default/migration/lifecycle evidence remains required |
+| Final integrated policy and capture qualification pending | M1/M6 planner/effect maintainer and independent reviewer | HP/HPE restored at d500212 and specialist preserved reads at c44cbe3; repeat exact-source full suite, CLI and captures while retaining ordinary authority controls |
 | Real system/guest lifecycle and booted/security claims missing | Authorized isolated guest/images and delivery owner | Actual tests or explicit exclusion of the untested claim; containers are not substitute evidence |
 | Local libaio/other native prerequisites unavailable | Hosted required lanes or isolated provisioned environment | Required lane really executes with zero skips; local skips stay recorded |
 | Hardware/cache/controller behavior unobserved | Named bench and approved expendable media | Applicable physical template observations; blocks stable claims within that scope |

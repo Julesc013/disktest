@@ -6,11 +6,32 @@ later changes.
 
 ## Unreleased — 0.9.0-rc.5 development
 
+- Restore ordinary HP/HPE selected/required HDD full zero under the normal
+  identity, geometry, ownership, effect and evidence checks, preserving its
+  efficient full-read default. Recognize explicit 3PAR/3PARdata separately.
+- Permit qualified baseline/full-read/post work under built-in EMC/Sun/3PAR
+  preservation without writes, firmware-test starts, discard or detach. Exact
+  local completion retains intended-system acceptance as transfer-local, exit 4;
+  other missing requirements and faults retain their stronger disposition.
+- Retain the latest provisional native progress during a stall and display
+  observed task states, separate freshness/deadline values and actual recording
+  state in controls. Repeated Ctrl+C uses the current observation before showing
+  paused/continuing status; user-space suspension makes no firmware guarantee.
+- Reject contradictory native SMART block counts during initial, fresh and
+  recovery observations while preserving absent optional counts and the
+  separation between logical data bytes and protection metadata.
+- Add explicit prepared stable 0.9/1.0 settings-reader pairs and correct the
+  main publication trigger to the actual version module. Current RC5 retains
+  future-version rejection. Stable package/hardware acceptance remains open.
+- Include linked TODO in source archives and enforce an explicit review-JSON
+  nesting limit across interpreters. Add actual disposable-fixture control
+  capture tooling; final integrated evidence must match the frozen source.
+
 - Correct the HP/HPE completion-plan classification after recovering the owner's
   4 December clarification and original DT090-013 requirement. Full read is a
   time-saving default; selected/required HDD zeroing uses ordinary gates. The
-  current RC5 brand-only hold remains a software regression to fix; no new
-  physical authority, runtime correction or acceptance is claimed by this entry.
+  resulting brand-only regression is corrected at `d500212`; focused software
+  evidence does not establish new physical authority or hardware acceptance.
 - Commit the [finite RC5/stable completion plan](docs/0.9.0/rc5/COMPLETION-PLAN.md),
   current TODO and 86-row remaining-action map; retain original full hosted and
   scoped development evidence. Software CI and reviewed release readiness are
@@ -32,7 +53,7 @@ later changes.
   and regenerate the current runtime gallery. Full common providers and stable
   registered-screen coverage remain open.
 
-- Show and bind target-specific partition/signature layout, with a fresh pre-mutation review hold for changes; paginate large selectors without accepting hidden row numbers. Early RC5 also introduced an HP/HPE full-zero dd and dependent-compare hold based on an outdated policy interpretation. That hold is now a known regression against the already-clarified workshop contract; its corrective implementation and qualification remain open.
+- Show and bind target-specific partition/signature layout, with a fresh pre-mutation review hold for changes; paginate large selectors without accepting hidden row numbers. Early RC5 also introduced an HP/HPE full-zero dd and dependent-compare hold based on an outdated policy interpretation. That regression against the already-clarified workshop contract was corrected at `d500212`; integrated final-source and physical qualification remain separate.
 
 - Preserve exact event context, command executable/input/terminal fields and monotonic sequence; add invocation, dialogue and internal I/O lifecycle records, including descriptor cleanup on required delivery failure. Keep the displayed native body single-copy and receipt scope explicit.
 

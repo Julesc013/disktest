@@ -144,6 +144,17 @@ Rules can narrow the permitted scope, forbid discard/removal, add requirements o
 
 The accepted HP/HPE full-read default implements the operator's clarified workshop preference. It does not authorize a brand-only ban on payload writes or deallocation. Applicable metadata/sample stages remain in the common procedure; eligible SSD opt-in discard uses the normal effect and approval checks. The erroneous RC5 brand-only full-zero dd hold was corrected at d500212 with positive and negative regressions for the accepted selected/required HDD-write contract. Missing required write evidence still prevents PASS. See [policy reconciliation](0.9.0/rc5/POLICY-RECONCILIATION.md). SSDs retain their common sample-and-read procedure without a full zero stage. A loaded policy that actually caps the profile or forbids an effect remains binding. See also the [current adaptive procedure decisions](0.9.0/rc5/ADAPTIVE-PROCEDURE-DECISIONS.md).
 
+Observed EMC/DGC, Sun and 3PAR identities and the closed built-in specialist
+routes receive a preservation cap: baseline observations, eligible full logical
+read and post-checks. They cannot start firmware tests, write, discard or detach.
+A generic/HP/Dell annotation cannot erase observed specialist evidence, and an
+explicit site handoff or independent hard hold still prevents workload. Local
+completion returns `transfer-local` (exit 4) only when all local requirements
+are satisfied; intended-system acceptance stays outstanding. Requiring a
+prohibited write or explicitly enabling another blocked step produces a visible
+missing obligation, not permission or a successful result. Target-bound reviewed
+reclassification is planned and is not provided by a broad force switch.
+
 Validate without opening a target:
 
 ```sh

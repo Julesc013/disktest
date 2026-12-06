@@ -21,7 +21,7 @@ The [RC5 delivery and compatibility plan](0.9.0/rc5/DELIVERY-AND-COMPATIBILITY.m
 | Environment | Candidate check | Qualification boundary |
 | --- | --- | --- |
 | CPython 3.8, 3.12, 3.15 on Linux | Full offline suite, all synthetic CLI cases and extracted package | Exact patch releases and per-method outcomes are recorded in VALIDATION.json |
-| RC5 planned/implemented lane policy | Eight pinned stable series 3.8–3.15 and separate 3.16 preview; expanded Debian/Rocky/UBI userspaces | Actual new-lane qualification pending; a configured job is not a passing receipt |
+| RC5 preceding development baseline `8f0cf6d` | Eight pinned stable series 3.8–3.15, separate 3.16.0a2 preview and twelve named userspaces within their declared scopes | Retained preceding-source evidence; later runtime changes require a new exact-source matrix and do not inherit this pass |
 | Debian 13, Ubuntu 24.04 | Source, pyz, managed lifecycle, actual doctor journals, exact disposable-file utility controls | The exact userspace images share the CI kernel |
 | Arch Linux base, Fedora 44, Rocky Linux 9 | Same delivery, synthetic inspection, doctor journaling and native regular-file controls | Image digests identify the tested snapshots. SELinux enforcement, Btrfs and vendor kernels need separate evidence |
 | Alpine 3.23 | Minimal musl userspace, delivery, native regular-file controls and missing-tool handling | The doctor result enumerates actually present commands |
@@ -40,8 +40,8 @@ These are the required RC4 checks. Only the actual source-bound published receip
 | ATA/SATA SSD | Applicable metadata and bounded compared samples plus one full logical read | Same admission checks; final discard is opt-in and must be permitted | Actual SATA-behind-SAS/bridge telemetry, sample/read completion, cache and discard behavior where selected |
 | Native SCSI/SAS HDD or SSD | Media-appropriate local procedure, supported native health/self-test observations and device-scoped synchronization | Actual block/management endpoint binding, native/kernel geometry and any protection configuration must agree | Real sense/log variants, firmware, HBA and synchronization behavior |
 | NVMe namespace | Explicit namespace/controller binding, permitted samples/full read and namespace-bound synchronization | Correct NSID/controller and geometry; shared controller ownership; supported tool features and self-test capability | Actual namespace sharing, async engine, firmware and exact tail behavior |
-| HP/HPE HDD or SSD | Common applicable metadata/filesystem/front/tail sample stages and a default full read; selected/required HDD full zeroing is restored through the ordinary gates; eligible SSD opt-in discard remains independently scoped | Normal effect, capability, preservation, ownership, approval and explicit policy checks remain required. The corrected route still needs exact-candidate and actual per-target qualification. SSDs retain sample-and-read without full zero | Actual sample/read or selected write/discard completion and intended-system requirements; the already-clarified full-read preference is supplied workshop policy |
-| EMC/Sun or explicit specialist route | Supported identity/health diagnostics and transfer guidance | No local formatting, low-level conversion or blanket generic qualification | The separately approved specialist/destination-system procedure |
+| Ordinary HP/HPE HDD or SSD | Common applicable metadata/filesystem/front/tail sample stages and a default full read; selected/required HDD full zeroing is restored through the ordinary gates; eligible SSD opt-in discard remains independently scoped | Normal effect, capability, preservation, ownership, approval and explicit policy checks remain required. Explicit 3PAR evidence takes precedence. SSDs retain sample-and-read without full zero | Actual sample/read or selected write/discard completion and intended-system requirements; the already-clarified full-read preference is supplied workshop policy |
+| EMC/Sun/3PAR observations or the closed built-in preservation routes | Baseline observations, one qualified full logical read and final observations through an eligible ordinary block endpoint | Preserve contents/configuration; no firmware-test starts, metadata/sample writes, discard or detach. Fresh ordinary gates and explicit site handoffs still apply | Exact local read behavior on the actual path and separate specialist/destination-system acceptance |
 | USB bridge | Only what authoritative identity, telemetry and the exposed endpoint support | Opaque or inconsistent passthrough remains limited or diagnostic-only | The exact bridge/firmware/transport combination; the limited fixture does not certify all USB devices |
 | Unknown media type with verified block geometry | Safe read-only fallback and supported diagnostics | No automatic payload or metadata mutation based on guessed media type | Reliable classification if a different procedure is required |
 | Inactive encrypted container | Permitted nonmutating reads/diagnostics | Preserve encryption metadata; no generic erasure exception, unlock, rekey or reset | Actual configuration and the authorized preservation requirement |
@@ -50,6 +50,22 @@ These are the required RC4 checks. Only the actual source-bound published receip
 | Bounded missing-health evidence after supported recovery | Independent safe work, or an eligible explicitly confirmed `H-DIAGNOSTIC-EVIDENCE` host-workload scope | Independent identity, geometry, ownership, required security observations and current activity; no actual adverse/unreliable evidence is waived; original missing health keeps final HOLD | Fresh actual evidence, the approved operations and truthful resulting coverage; a simulated continuation is not physical qualification |
 | Active/mounted/swap/held/system target | Affected operations refused before work | No broad `yes`, exception or forced process termination bypasses current use | Resolve the actual consumer outside the procedure and perform fresh discovery/review |
 
+The specialist cap is derived policy, not a saved override. It survives step
+selection, approval binding and execution checks. Complete local work with only
+intended-system obligations outstanding returns `transfer-local`, exit 4, with
+those obligations retained. Other missing requirements, warnings or findings
+still prevent that local-completion result; actual media, thermal, path and
+unsafe-stop states retain precedence. Explicit forbidden requirements are not
+satisfied by a read. A site rule requiring another station, unknown ownership or
+an unusable endpoint still prevents local surface I/O.
+
+Reviewed reclassification remains planned. An operator's `--brand generic`
+annotation cannot erase observed EMC/Sun/3PAR evidence. Canonical selection
+origins are also unfinished: `--self-test short` currently has the same value as
+the release default; use an explicit enabled short step or a site requirement
+to record that obligation under the preservation cap. See the
+[adaptive procedure decisions](0.9.0/rc5/ADAPTIVE-PROCEDURE-DECISIONS.md).
+
 ## Geometry, protection and workload semantics
 
 The program uses capability and observed endpoint conditions rather than assuming that a sector-size label alone establishes a usable path. Native capacity, Linux logical/physical data geometry and separate protection metadata retain their own units.
@@ -57,17 +73,27 @@ The program uses capability and observed endpoint conditions rather than assumin
 | Feature | Software behavior | Claim excluded |
 | --- | --- | --- |
 | Conventional and corroborated power-of-two block geometry | Exact aligned ranges and tails through the verified Linux block path; physical 8 KiB is not a blanket prohibition | Every large-logical-sector/backend combination is supported |
-| Unexposed 520/528 or sg-only native format | Bounded useful diagnostics and handoff without conversion | Active native surface I/O through a new generic SCSI reader |
+| Native SMART capacity | Optional reported block count must be an exact positive integer, with its own exact positive logical length and byte capacity; checked product must agree within the signed 64-bit bound | Substituting host geometry for missing native fields, adding PI bytes, or inferring a usable Linux endpoint |
+| Unexposed 520/528 or sg-only native format | Bounded useful diagnostics and handoff without conversion | Structured raw READ CAPACITY(16) decoding and active native surface I/O through a new generic SCSI reader remain unimplemented |
 | Reported PI type/length and kernel integrity controls | Bind known values to identity and revalidate preservation | Complete generation, transport and verification of end-to-end protection tags |
 | ATA security observations | Preserve known enabled/locked/frozen/raw fields and reject contradictory or changed evidence | Complete TCG/Opal key, locking-range or encryption validation |
 | Full zero write | Exact accepted and persisted bytes are accounted separately | Independent readback, secure sanitization or hidden-media coverage |
 | Full read | One exact read stream; a supported asynchronous engine may use an equivalent read-only fallback | Full payload write, independently measured optimal queue depth or parallel segmented reads |
 | Optional discard | Exact approved range through the existing `blkdiscard` contract, no outward rounding or forced alternative | Sanitization, automatic SCSI UNMAP/NVMe DSM retry or proof of physical zeroes |
-| Conditional extended self-test | Supported long fallback included in the reviewed default short-test scope; run only when no full host pass completes and continued testing is permitted, with fresh completion evidence and ordinary activity checks | Host read/write/compare coverage or satisfaction of an unavailable explicit host requirement |
-| Interruption | Owned-worker pause/resume where possible; confirmed quit with a safe No default; truthful boundary/firmware semantics; quiescence before conflicting work; matching saved settings for a fresh approved run | Guaranteed kernel D-state exit, destructive rollback, automatic crash resume or carrying old coverage into a new run |
+| Conditional extended self-test | Where firmware tests are permitted, supported long fallback included in the reviewed default short-test scope; run only when no full host pass completes, with fresh completion evidence and ordinary activity checks | Firmware-test starts under specialist preservation, host read/write/compare coverage or satisfaction of an unavailable explicit host requirement |
+| Interruption | Retained reported progress, separate output/progress ages, managed PID/group/task observations, confirmed-pause accounting and recording status; same-worker controls and safe default-No quit | Complete simultaneous all-actor status, guaranteed kernel D-state exit, destructive rollback, automatic crash resume, or status as proof of coverage/hardware quiescence |
 
 ## Release evidence and acceptance
 
 The [0.9 requirement map](0.9.0/REQUIREMENT-STATUS.md) records the retained 129 requirements, implementation/test references and explicit conditional dispositions. The [qualification method and 0.8.3 baseline](QUALIFICATION_0.8.3.md), inherited [requirements crosswalk](REQUIREMENTS_CROSSWALK.md), [0.8.4 work record](WORK_0.8.4.md) and [0.8.5 work record](WORK_0.8.5.md) retain their historical source and scope. The permanent validation asset for the selected release records the checks actually run against that packaged version; the presence of a test or a historical receipt does not establish a current pass.
+
+Explicit settings-only reader mappings for stable 0.9.0 and 1.0.0 are now
+prepared in `saved_settings.py` and covered by focused migration tests. RC5 and
+older readers continue to reject future stable records. The stable publication
+workflow now watches the actual `disktest_core/version.py` owner on `main`;
+source-bound validation and release-readiness gates still precede publication.
+These code changes do not qualify distinct stable/1.0 packages, their delivered
+migrations or physical targets. See the
+[stable acceptance protocol](0.9.0/STABLE-ACCEPTANCE.md).
 
 Physical compatibility should be advertised only for completed rows in a named bench record. Keep untested hardware classes explicit, preserve unresolved observations, and update the support record after a relevant runtime, kernel, utility, controller or firmware change.

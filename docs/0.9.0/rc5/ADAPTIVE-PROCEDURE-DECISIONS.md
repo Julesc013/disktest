@@ -19,9 +19,10 @@ disks. The erroneous RC5 brand-only write veto has been removed in the HP/HPE
 restoration increment. See [policy reconciliation](POLICY-RECONCILIATION.md).
 
 EMC, 3PAR and Sun appliance evidence selects preservation treatment by default:
-no host media writes, discard, formatting, protection changes or automatic
-detach. Eligible read-only diagnostics and full logical reads should remain
-available. Read eligibility must be evaluated independently of write policy.
+no host media writes, firmware-test starts, discard, formatting, protection
+changes or automatic detach. The implemented cap permits baseline observations,
+an eligible full logical read and final observations. Read eligibility is
+evaluated independently of write policy and still requires fresh ordinary gates.
 Explicit 3PAR/3PARdata evidence takes precedence over ordinary HP/HPE branding.
 
 “Generic” and “non-generic” are the two workshop handling classes. **Unknown**
@@ -62,12 +63,30 @@ These are plan rules, not commands to run on an unidentified real device.
 | Conflicting identity, active use, unknown ownership or unsettled worker | Stop affected workload; retain safe existing evidence and actionable cause | Neither an override nor a different tool supplies missing ownership |
 | A genuine observed media fault | Preserve the fault, range and source; permitted diagnostic work only as justified | Successful later work cannot erase an unexplained earlier fault |
 
-The current specialist-read implementation work must introduce an explicit
-allowed-operation cap. Merely changing the old profile to `read` is insufficient:
-that profile can otherwise select firmware tests and a requested detach. The cap
-must also survive explicit step selection, re-evaluation and the execution
-boundary. The final assessor must independently prevent a PASS while required
-intended-system acceptance remains outstanding.
+The implemented derived `Policy.allowed_operations` cap is exactly
+`baseline`, `read`, `post`. It survives explicit step selection, re-evaluation,
+approval binding and the execution boundary; a general `read` profile alone
+would otherwise permit firmware tests or requested detach. Eligible observed
+EMC/DGC, Sun and 3PAR targets, and only the closed built-in preservation routes,
+use this cap. A custom platform name cannot grant a local read route.
+
+After exact completion of all local requirements, the assessor returns
+**TRANSFER — LOCAL CHECKS COMPLETED** (`transfer-local`, exit 4) only if the
+remaining notices are separately recorded `intended_system_gaps`. Those
+destination obligations remain visible. A general acceptance/evidence gap,
+missing required step or unresolved finding still produces HOLD; actual unsafe
+stop, media, thermal and path faults retain precedence. The result cannot become
+PASS merely because a permitted local read succeeded. An inventory-only run
+remains a distinct diagnostics-only disposition.
+
+Requested full write/comparison, long/both tests, explicitly enabled steps and
+site self-test requirements remain unmet obligations when the cap forbids them.
+Canonical selection origins remain unfinished: the current `self_test="short"`
+value does not distinguish an explicit `--self-test short` from the release
+default. Until that contract is completed, `--step short=on` or a site short-test
+requirement is necessary to preserve that explicit obligation under the cap.
+A narrow explicit-self-test origin correction is in progress; it does not by
+itself close the full canonical selection/origin contract.
 
 An explicit site rule requiring another station, unresolved work-order conflict
 or a genuine technical/ownership hold remains binding. A general brand-derived
@@ -115,6 +134,26 @@ separate from physical format qualification.
 6. If no qualified full-read path is available, finish useful observations and
    report the missing coverage and precise next requirement. Do not convert the
    disk merely to make the ordinary backend work.
+
+### Implemented capacity check and remaining parser work
+
+`disk_health.native_capacity_error` now validates an optional native SMART
+`user_capacity.blocks` field against that same observation's own exact positive
+logical block length and byte capacity. A present count must be an exact
+positive integer, its checked product must fit the signed 64-bit bound and equal
+the reported byte capacity, and booleans/null/strings/fractions are rejected.
+An absent optional count remains permissible. Initial reconciliation, fresh
+binding and the supported ATA/SCSI core-query fallback paths use the same
+validation. They do not borrow missing native fields from host geometry or add
+PI bytes to logical data capacity.
+
+This is **not a structured raw READ CAPACITY(16) parser**. That parser, including
+raw last-LBA and protection-state decoding, remains unimplemented. A new native
+surface reader for unusual formats also remains unavailable. Existing raw
+observations may help explain a held endpoint, but neither plausible capacity
+nor a source document establishes an executable read backend. The focused
+`tests/test_native_capacity_090.py` controls do not close every geometry/PI case
+listed below or qualify a physical format.
 
 ### Meaning of preservation
 
@@ -300,13 +339,22 @@ verbosity. It must show:
 - Resume, skip and quit behaviour tied to the same owned attempt. No or blank
   Enter cannot silently approve a new effect or accidentally quit.
 
-The current runner status increment covers the managed native worker and
-recording state. A coherent simultaneous view of inventory providers, local
-bounded I/O helpers, firmware observation and blocked journal RPC remains M2/M3
-work. Do not market a single native-worker snapshot as a complete actor registry.
-Repeated Ctrl+C should refresh status without granting approval or relaunching
-the command. Userspace suspension never proves that queued I/O or firmware is
-quiescent.
+The implemented `command_runner.py` increment retains the last native byte
+report during quiet intervals, separates output age from age of increasing
+progress, and reports the managed command/attempt, PID/group/task observations,
+confirmed-pause accounting, command deadline and recording state. Repeated
+Ctrl+C refreshes the same attempt using the current collected task observation
+before rendering state or pause time; it does not launch another command or
+add a blocking inspection. Unknown/continuing/kernel-blocked workers are not
+labelled confirmed paused. Buffered recording is labelled as having no open
+file, and a completed command's no-count heartbeat is not called still active.
+
+The structured `command.status` event and human view explicitly distinguish
+reported progress from validated coverage and hardware quiescence. A coherent
+simultaneous view of inventory providers, local bounded I/O helpers, firmware
+observation and blocked journal RPC remains M2/M3 work. Do not market a single
+native-worker snapshot as a complete actor registry. Userspace suspension never
+proves that queued I/O or firmware is quiescent.
 
 Screenshots must be captured from real emitted UI: synthetic procedure sessions
 or supervised disposable regular-file workers. Retain source identity, dimensions,
@@ -356,11 +404,19 @@ engine.
 8. Full package extraction retains linked TODO; deeply nested review JSON is
    rejected identically on every supported interpreter without a traceback.
 
-The first, second, seventh and eighth groups have focused implementation work
-in this session; the checkpoint records exact receipts. Group three is the
-separately reviewed specialist-read increment. Other groups extend existing
-geometry/recovery controls but need explicit mapping before closure. Never mark
-this entire list passed from a subset or a screenshot.
+Groups one, two, three, seven and eight now have focused implemented increments.
+The specialist-read review ran 168 methods across
+`test_specialist_read_090`, `test_unified_085`, `test_policy_audit`, `test_routing`,
+`test_admission_08`, `test_qualification_083`, `test_disposition_084` and
+`test_evidence_07`, all passing, plus 18 independent closed-synthetic controls.
+The independently reviewed status/capacity run passed 103 methods across
+`test_rc5_pause_status`, `test_native_capacity_090`, `test_probe`,
+`test_recovery_06` and `test_smart_recovery_051`. These are focused software
+observations. The [implementation checkpoint](IMPLEMENTATION-STATUS.md) records
+their scope; final source-bound suites and captures remain separate gates.
+Groups four through six still need complete mapping and the stated unimplemented
+parser/reclassification work. Never mark this entire list passed from a subset
+or a screenshot.
 
 ## 9. RC5, stable 0.9 and 1.0 boundaries
 
@@ -378,11 +434,13 @@ the adopted 0.9/1.0 scope. Other platforms are separately evidenced investigatio
 
 ### Finite finishing order
 
-1. Commit the HP/HPE restoration, explicit 3PAR distinction, validation repairs,
-   useful specialist-read cap and truthful progress/control increments with
-   positive and negative regressions.
-2. Close M1's canonical settings/origins/capabilities and reviewed stable/1.0
-   recovery compatibility; resolve the reclassification and deallocation choices.
+1. Retain the committed HP/HPE restoration, explicit 3PAR distinction and
+   validation repairs. Integrate the independently reviewed specialist-read and
+   native-worker status increments with their focused positive/negative evidence.
+2. Close M1's canonical settings/origins/capabilities; resolve reclassification
+   and deallocation choices. Stable 0.9.0/1.0.0 reader mappings are now explicit
+   and have focused settings-only tests; qualify their distinct delivered
+   packages and migrations under the [stable protocol](../STABLE-ACCEPTANCE.md).
 3. Close M2 provider custody and M3 lifecycle/event/assessment matrices while
    preserving independent safety checks and measured overhead budgets.
 4. Close M4's 82-screen/generated-state and 172 inherited-requirement mappings;

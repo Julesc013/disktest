@@ -2,6 +2,25 @@
 
 Updated 7 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## Current documentation reconciliation — 7 December 2026
+
+The preceding stable-settings/trigger increment is committed at `c8c48ea`.
+Current README, workshop/support/settings/recovery/diagnostic guides, changelog,
+release draft, TODO, completion registers and adaptive decisions now describe
+implemented specialist local reads, observed control status, native-count
+validation and prepared stable mappings. Historical receipts remain bound to
+original source. [Planning validation](0.9.0/rc5/receipts/completion-plan-followup-20261207.json)
+checks all 86 remaining-action rows, 82 screen rows, 172 inherited mappings and
+current local links; it makes no implementation or release acceptance claim.
+
+The explicit self-test provenance follow-up is under independent review, and the
+separate control-gallery verifier is being implemented. Once those files freeze,
+regenerate both galleries and run integrated source/CLI/package qualification.
+The native status panel is not the full all-actor panel; raw READ CAPACITY(16),
+reviewed reclassification and the other registered M1–M5 obligations remain open.
+The publication-readiness register stays unsealed. No candidate tag, stable
+merge, physical test or intended-system acceptance occurred.
+
 ## Stable settings and publication-trigger correction — 7 December 2026
 
 Observed native progress and control status are committed at `fa8f277`. Stable

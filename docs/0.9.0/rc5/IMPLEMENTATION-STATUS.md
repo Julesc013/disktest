@@ -3,7 +3,104 @@
 7 December 2026 (AEDT). Active development, not releasable. Entries below retain
 their original source and evidence scope; later entries do not rewrite earlier results.
 
-## Current HP/HPE restoration and validation repair — 7 December 2026
+## Current preserved-read, status and release foundation — 7 December 2026
+
+The specialist increment is `c44cbe3`, native-worker status is `fa8f277`, and
+stable recovery/workflow preparation is `c8c48ea`. They have focused review evidence.
+They do not close the remaining M1–M5 work, qualify a current release or replace
+the final exact-source suite, capture, package and environment gates.
+
+**Useful specialist reads.** Derived `Policy.allowed_operations` caps observed
+EMC/DGC, Sun and 3PAR targets, and the closed built-in preservation routes, to
+`baseline`, `read`, `post`. Fresh ordinary identity, geometry, current-use and
+other admission gates still apply. Explicit site handoffs and hard holds can
+prevent the read. The cap survives settings/step choices, material approval
+binding and execution guards; it permits no firmware-test start, metadata or
+payload write, discard or detach. Ordinary HP/HPE retains the corrected common
+procedure and its full-read default.
+
+Only completed local requirements with separately recorded
+`intended_system_gaps` outstanding yield `transfer-local`, exit 4. Those
+destination obligations remain visible; general acceptance/evidence limitations,
+missing required work and unresolved findings are not deferred. Unsafe stop,
+media, thermal and path faults retain precedence. Diagnostics-only transfer is
+still distinct, and no specialist-local completion becomes PASS.
+
+**Truthful native-worker status.** `command_runner.py` retains the latest native
+byte report during silence, separates output age from time without increasing
+progress, and exposes command/attempt identity, PID/group/task observations,
+elapsed/confirmed-pause time, deadline and recording state. Repeated Ctrl+C
+updates state and pause accounting from the same current task observation
+before rendering. Unknown, continuing and kernel-blocked states are not called
+confirmed paused; buffered recording is not called an open file. Structured
+`command.status` and human output do not convert progress into coverage or
+userspace suspension into hardware quiescence. Rendering adds no blocking probe.
+
+**Native capacity consistency.** `disk_health.native_capacity_error` validates
+a present SMART block count against that observation's own exact positive
+logical length and byte capacity, including the signed 64-bit product bound.
+Absent optional counts remain allowed; malformed, contradictory and overflowing
+counts cannot be cleared by discovery, fresh binding or ATA/SCSI core-query
+fallback. PI metadata is not added to logical data capacity. This is not a raw
+READ CAPACITY(16) decoder or a new native surface-I/O backend.
+
+**Stable preparation.** `saved_settings.py` now has explicit 0.9.0/1.0.0
+reader/producer mappings. Prepared stable readers accept only their reviewed
+history and restore settings without old authority, backends or completion;
+older readers still reject future stable records. `test_stable_recovery_090.py`
+uses the actual journal producer/parser/restore path with patched versions,
+synthetic targets and temporary logs. Distinct stable/1.0 packages and delivered
+migration/lifecycle checks remain required. The stable workflow's `main` push
+filter now watches `disktest_core/version.py`, retaining manual dispatch and
+independent source/version/readiness publication checks. No publication is
+asserted by these changes.
+
+### Focused independent review scope
+
+| Increment | Executed focused evidence | Boundary |
+| --- | --- | --- |
+| Specialist cap, assessment and ordinary-route regressions | 168 methods passed in 13.651 seconds across `test_specialist_read_090`, `test_unified_085`, `test_policy_audit`, `test_routing`, `test_admission_08`, `test_qualification_083`, `test_disposition_084`, `test_evidence_07`; 18 additional closed-synthetic controls passed | Inactive layout/read preservation, hard holds, profile caps, required work, approval binding and fault precedence; no physical drive test |
+| Native-worker status and capacity consistency | 103 methods passed in 5.146 seconds across `test_rc5_pause_status`, `test_native_capacity_090`, `test_probe`, `test_recovery_06`, `test_smart_recovery_051` | Disposable subprocess/PTY and synthetic observation checks; no proof of physical kernel/firmware behavior or all-actor coverage |
+| Stable settings and workflow structure | 61 focused methods passed in 3.467 seconds; independent review passed 38 recovery and five logging methods, 50 additional log-level combinations and workflow assertions | Patched-version semantics and local workflow structure; no distinct delivered stable/1.0 build or publication |
+
+The retained [specialist-read receipt](receipts/specialist-local-read-20261207.json)
+also records the implementation's 334 passing methods and 43 passing CLI cases.
+The [runner-status receipt](receipts/runner-status-20261207.json) retains its
+118-method implementation run with two declared native-fio prerequisite skips,
+the independent review and six development PTY sessions producing 14 images.
+The [stable preparation receipt](receipts/stable-settings-workflow-20261207.json)
+records exact inputs, negative cases and independent workflow checks. None is
+relabeled as a full candidate matrix or physical result.
+
+The status review also reran the counterexample in which a task observation
+changes to injected `D` while repeated Ctrl+C arrives. The refreshed view no
+longer reports a stale confirmed pause. This injected observation is not a real
+blocked storage task. Source-bound final captures must be generated and reviewed
+against the frozen candidate; focused or historical images retain their own
+source identities.
+
+### Remaining work is explicit
+
+- Canonical immutable selections and explicit/default origins remain M1 work.
+  `--self-test short` still shares the default value; an explicit enabled short
+  step or a site requirement records that obligation under preservation at
+  `c44cbe3`. A narrow explicit-self-test origin correction is in progress;
+  its focused review is separate from closing the full canonical model.
+- Reviewed specialist-to-generic reclassification remains planned. A brand
+  annotation cannot erase an observed specialist identity or independent gate.
+- Structured raw READ CAPACITY(16) parsing, complete PI capability/state cases
+  and a qualified new unusual-format native reader remain unimplemented.
+- The simultaneous inventory-provider/helper/firmware/journal actor view remains
+  M2/M3 work; the implemented status describes the managed native worker.
+- The remaining screen/requirement mappings, actual delivery/environment matrix,
+  distinct stable/1.0 exercise and physical/operator/company acceptance stay open.
+
+Use the [adaptive procedure decisions](ADAPTIVE-PROCEDURE-DECISIONS.md),
+[completion plan](COMPLETION-PLAN.md) and latest
+[recovery checkpoint](../../WORK_0.9.0.md) for the remaining dependency order.
+The entries below preserve their original source-specific assessments.
+
+## Preceding HP/HPE restoration and validation repair — 7 December 2026
 
 `a57718b` corrects the real `76f34f6` hosted failures: the extracted package
 omitted linked TODO.md, while newer Python JSON decoders invalidated an implicit

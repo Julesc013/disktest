@@ -18,6 +18,19 @@ must not enter the automatic main stable publication route.
 - Restore ordinary HP/HPE selected/required HDD zeroing through independent
   gates, retaining the full-read default and exact persistence/comparison
   obligations. Recognize explicit 3PAR/3PARdata separately from ordinary HPE.
+- Preserve eligible EMC/Sun/3PAR disks while completing baseline/full logical
+  read/post work. Local completion returns transfer-local, exit 4, with
+  intended-system acceptance retained; writes, test starts, discard and detach
+  remain prohibited and independent gates still apply.
+- Retain provisional native progress through stalls; Ctrl+C shows observed
+  worker/task states, freshness, deadline and actual recording state. Repeated
+  interrupts refresh the same observation before labeling pause or continuation.
+- Check present SMART native block counts against their own logical length and
+  capacity before initial/fresh/recovery admission. Missing optional counts stay
+  unknown, and PI bytes are not added to logical data capacity.
+- Prepare explicit stable 0.9/1.0 saved-settings compatibility and correct the
+  main-only publication trigger to the actual version module. These scoped
+  controls are implemented; actual stable packages and acceptance remain open.
 - Repair linked TODO omission from the source package and make release-review
   JSON nesting/byte bounds explicit across Python versions.
 - Shared default-on Debug activity logging, target-free resolved configuration

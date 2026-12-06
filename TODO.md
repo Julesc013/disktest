@@ -24,10 +24,18 @@ for generic/specialist handling, geometry/PI, scoped reclassification, the compl
 workflow, recovery, display/logging and RC5 → 0.9 → 1.0 boundaries.
 
 - [x] Repair package TODO omission and explicit JSON depth bounds (`a57718b`).
-- [ ] Qualify the useful specialist-read cap without writes, test starts, detach
-  or a false intended-system PASS.
-- [ ] Qualify retained progress and truthful same-observation Ctrl+C status;
+- [x] Implement and independently review the useful specialist baseline/read/post
+  cap (`c44cbe3`), with no writes, firmware-test starts, detach or false
+  intended-system PASS. Repeat its final integrated evidence at freeze.
+- [x] Implement and independently review retained progress and truthful
+  same-observation Ctrl+C status (`fa8f277`); actual disposable-file capture
+  tooling covers stalled, paused, resumed and continuing workers.
+- [ ] Regenerate and verify the complete current canonical and control galleries;
   map remaining inventory/local-I/O/firmware/journal actors.
+- [x] Reject contradictory native SMART block counts at initial/fresh/recovery
+  observations (`527661d`); retain unknowns and PI/data separation.
+- [ ] Finish explicit self-test selection provenance so an unsupported or
+  disabled requested test remains a visible unmet requirement.
 - [ ] Implement target-bound reviewed reclassification; preserve observations
   and all independent technical/ownership/authority checks.
 - [ ] Explicitly resolve earlier preparation-stage discard proposal against
@@ -63,9 +71,12 @@ workflow, recovery, display/logging and RC5 → 0.9 → 1.0 boundaries.
   the general workshop policy is already clarified and does not need reapproval.
 - [ ] Obtain applicable physical/controller/firmware, unassisted-operator and
   company acceptance; never substitute fixtures for those observations.
-- [ ] Add/test explicit stable recovery compatibility and actual 1.0 dry-built
-  default/migration/upgrade/rollback; freeze public contracts.
-- [ ] Correct/test stable workflow path filtering for the actual version owner.
+- [x] Add/test explicit stable recovery compatibility without importing old
+  authority or coverage (`c8c48ea`); retain unknown/future/downgrade rejection.
+- [x] Correct/test stable workflow path filtering for the actual version owner
+  (`c8c48ea`); preserve main-only publication and exact-commit validation.
+- [ ] Actually dry-build/test stable 0.9 and 1.0 defaults, migration and delivery
+  lifecycle; freeze public contracts. Version-patched tests are not packages.
 - [ ] Qualify distinct stable source; complete G11; merge and publish only then.
 
 Conditional formats, new backends/effects, additional platforms and performance

@@ -46,7 +46,18 @@ The missing observation remains missing. The original command responses and comp
 
 **Operator action:** Review an offered eligible exception only for its stated scope, or use the listed supported alternate host/tool path. Preserve the final HOLD and raw responses when required evidence remains missing. Do not reformat, clear protection, reset a counter, or unlock a drive merely to obtain a green result.
 
-Local unresolved access/evidence conditions use **HOLD — DIAGNOSTICS ONLY** and exit 3 when no active procedure is available. **TRANSFER — DIAGNOSTICS ONLY** and exit 4 require an established specialist route or unsupported native format. These labels describe the available procedure; neither is a media-health verdict by itself.
+Local unresolved access/evidence conditions use **HOLD — DIAGNOSTICS ONLY**
+and exit 3 when no active procedure is available. **TRANSFER — DIAGNOSTICS ONLY**
+and exit 4 describe an established specialist route or unsupported native format
+where only information can be collected. Eligible built-in EMC, Sun and 3PAR
+preservation routes can instead complete baseline observations, a full logical
+read and post-checks without writes or firmware-test starts. Exact local
+completion reports **TRANSFER — LOCAL CHECKS COMPLETED** (`transfer-local`, exit 4)
+while retaining intended-system acceptance. Only those separately sourced system
+obligations are deferred; another missing requirement, open notice or fault keeps
+its stronger hold/failure disposition. None of these transfer labels is PASS or
+intended-system qualification. Identity, ownership, activity, geometry and all
+other applicable admission gates remain binding.
 
 ## Kernel and concurrent-drive evidence
 

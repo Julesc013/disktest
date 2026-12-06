@@ -1,0 +1,649 @@
+{
+  "captured_at": "2026-12-06T04:28:43.332783+00:00",
+  "cases": [
+    {
+      "buffer_hashes": [
+        {
+          "bytes": 8877,
+          "file": "keyboard-80x24.ansi.txt",
+          "sha256": "70f6b9e6bd36b06e12038452cd2675d4ed228b7331456de239fe0727a65dd638"
+        },
+        {
+          "bytes": 6800,
+          "file": "keyboard-80x24.txt",
+          "sha256": "53132f20694ccfe13d17c7ca052a992b87ce8b2080cc3de26d086acff6e508c7"
+        },
+        {
+          "bytes": 1091,
+          "file": "keyboard-80x24-start.viewport.txt",
+          "sha256": "b0b102634be43b8bf6594f9b18b20be6746ba5dac2ee2d68e378b774ed263356"
+        },
+        {
+          "bytes": 944,
+          "file": "keyboard-80x24-options.viewport.txt",
+          "sha256": "089c4a92a7004c83b69699512fbd2b1a4364af429c274ce7a7efd54dde2e6359"
+        },
+        {
+          "bytes": 848,
+          "file": "keyboard-80x24-settings.viewport.txt",
+          "sha256": "70e9430435ed09ab1c117859f42153b541a055cf170f02999b503312f5be35f3"
+        },
+        {
+          "bytes": 779,
+          "file": "keyboard-80x24-details.viewport.txt",
+          "sha256": "5ecfbbe617f75073fb95d2c053ec7762b000e48c67a9cdcc4c241549f6f17838"
+        },
+        {
+          "bytes": 707,
+          "file": "keyboard-80x24-quit.viewport.txt",
+          "sha256": "485b76f8ba31c7ee59302659b77a77dfd8988cfa03b995d9cf9a014faf5fd701"
+        },
+        {
+          "bytes": 735,
+          "file": "keyboard-80x24-conclusion.viewport.txt",
+          "sha256": "941ec43476820fd15f3d7054bd5a35a098c9537b041f5d544118bfa4c0f0d4fc"
+        }
+      ],
+      "capture": "PTY",
+      "columns": 80,
+      "exit_status": 130,
+      "expected_exit": 130,
+      "images": [
+        {
+          "bytes": 73045,
+          "columns": 80,
+          "file": "keyboard-80x24-start.png",
+          "native_regular_file": false,
+          "pixel_height": 556,
+          "pixel_width": 824,
+          "retained": true,
+          "rows": 24,
+          "sha256": "4ce86ff5d4361784f9561477add536c10ef428c0e2209187331ca08b48304a81",
+          "source_end_byte": 5005,
+          "source_sha256": "70f6b9e6bd36b06e12038452cd2675d4ed228b7331456de239fe0727a65dd638",
+          "terminal_palette": "dark",
+          "title": "keyboard-80x24 / start",
+          "viewport_sha256": "b0b102634be43b8bf6594f9b18b20be6746ba5dac2ee2d68e378b774ed263356"
+        },
+        {
+          "bytes": 64519,
+          "columns": 80,
+          "file": "keyboard-80x24-options.png",
+          "native_regular_file": false,
+          "pixel_height": 556,
+          "pixel_width": 824,
+          "retained": true,
+          "rows": 24,
+          "sha256": "e858379868308b8b3fdafd00a301bb179020941e05cd1280e34421e939cddff2",
+          "source_end_byte": 5819,
+          "source_sha256": "70f6b9e6bd36b06e12038452cd2675d4ed228b7331456de239fe0727a65dd638",
+          "terminal_palette": "dark",
+          "title": "keyboard-80x24 / options",
+          "viewport_sha256": "089c4a92a7004c83b69699512fbd2b1a4364af429c274ce7a7efd54dde2e6359"
+        },
+        {
+          "bytes": 60818,
+          "columns": 80,
+          "file": "keyboard-80x24-settings.png",
+          "native_regular_file": false,
+          "pixel_height": 556,
+          "pixel_width": 824,
+          "retained": false,
+          "rows": 24,
+          "sha256": "c32d96b2b7b286b39af0fbd47674d30fbe39ba41318757d7f8eeaa8ed9ae6dc6",
+          "source_end_byte": 6581,
+          "source_sha256": "70f6b9e6bd36b06e12038452cd2675d4ed228b7331456de239fe0727a65dd638",
+          "terminal_palette": "dark",
+          "title": "keyboard-80x24 / settings",
+          "viewport_sha256": "70e9430435ed09ab1c117859f42153b541a055cf170f02999b503312f5be35f3"
+        },
+        {
+          "bytes": 58179,
+          "columns": 80,
+          "file": "keyboard-80x24-details.png",
+          "native_regular_file": false,
+          "pixel_height": 556,
+          "pixel_width": 824,
+          "retained": false,
+          "rows": 24,
+          "sha256": "5f9d2b198c60c60bc205ae2f8e4d295d3ce4f8c17e3853687307a6fcd6f2db5a",
+          "source_end_byte": 8081,
+          "source_sha256": "70f6b9e6bd36b06e12038452cd2675d4ed228b7331456de239fe0727a65dd638",
+          "terminal_palette": "dark",
+          "title": "keyboard-80x24 / details",
+          "viewport_sha256": "5ecfbbe617f75073fb95d2c053ec7762b000e48c67a9cdcc4c241549f6f17838"
+        },
+        {
+          "bytes": 53738,
+          "columns": 80,
+          "file": "keyboard-80x24-quit.png",
+          "native_regular_file": false,
+          "pixel_height": 556,
+          "pixel_width": 824,
+          "retained": false,
+          "rows": 24,
+          "sha256": "cbfbe42dce9450455c457b9959ca9723bfbdaa54f0129416df25f65ddbb1d8ec",
+          "source_end_byte": 8613,
+          "source_sha256": "70f6b9e6bd36b06e12038452cd2675d4ed228b7331456de239fe0727a65dd638",
+          "terminal_palette": "dark",
+          "title": "keyboard-80x24 / quit",
+          "viewport_sha256": "485b76f8ba31c7ee59302659b77a77dfd8988cfa03b995d9cf9a014faf5fd701"
+        },
+        {
+          "bytes": 54241,
+          "columns": 80,
+          "file": "keyboard-80x24-conclusion.png",
+          "native_regular_file": false,
+          "pixel_height": 556,
+          "pixel_width": 824,
+          "retained": false,
+          "rows": 24,
+          "sha256": "a3d64cce5473bc827458e6db9456eeee92e3cd1b95f4f8dce34b13af06e99de9",
+          "source_end_byte": 8877,
+          "source_sha256": "70f6b9e6bd36b06e12038452cd2675d4ed228b7331456de239fe0727a65dd638",
+          "terminal_palette": "dark",
+          "title": "keyboard-80x24 / conclusion",
+          "viewport_sha256": "941ec43476820fd15f3d7054bd5a35a098c9537b041f5d544118bfa4c0f0d4fc"
+        }
+      ],
+      "input_mode": "keyboard",
+      "line_count": 177,
+      "name": "keyboard-80x24",
+      "prompt_count": 14,
+      "retained_buffers": false,
+      "rows": 24,
+      "scenario": "sata-hdd",
+      "startup_lines_through_first_start": 98,
+      "startup_prompts_through_first_start": 6,
+      "term": "xterm-256color"
+    },
+    {
+      "buffer_hashes": [
+        {
+          "bytes": 10726,
+          "file": "settings-output.ansi.txt",
+          "sha256": "19e33a808ebdd45da800d37d965a35768bec2c47c7e750a097a8b25041d68026"
+        },
+        {
+          "bytes": 8556,
+          "file": "settings-output.txt",
+          "sha256": "b34b34e6ad7485c1ac739dc205c2e1faff071d215a465e6cec7c3fdbc54aad32"
+        },
+        {
+          "bytes": 2288,
+          "file": "settings-output-options.viewport.txt",
+          "sha256": "c6b138bd7d9270824c8c250a8e6dae3c44ab4544ff833a8805e8af0d872ce24a"
+        },
+        {
+          "bytes": 1861,
+          "file": "settings-output-display-help.viewport.txt",
+          "sha256": "cc1d53935ca50e4303559df6a869e85e1990028be8cc4d1d13577e28ef400303"
+        },
+        {
+          "bytes": 472,
+          "file": "settings-output-logging-detail.viewport.txt",
+          "sha256": "43d2698421514a3945de06ca004c7c95d9fc3ae2a52ebc8884ae6a81e119670e"
+        }
+      ],
+      "capture": "PTY",
+      "columns": 80,
+      "exit_status": 130,
+      "expected_exit": 130,
+      "images": [
+        {
+          "bytes": 142068,
+          "columns": 80,
+          "file": "settings-output-options.png",
+          "native_regular_file": false,
+          "pixel_height": 1076,
+          "pixel_width": 824,
+          "retained": false,
+          "rows": 50,
+          "sha256": "73df433da4d4b069ec314037225e7182faaa7e61c74318651d40cee487e12724",
+          "source_end_byte": 5686,
+          "source_sha256": "19e33a808ebdd45da800d37d965a35768bec2c47c7e750a097a8b25041d68026",
+          "terminal_palette": "dark",
+          "title": "settings-output / options",
+          "viewport_sha256": "c6b138bd7d9270824c8c250a8e6dae3c44ab4544ff833a8805e8af0d872ce24a"
+        },
+        {
+          "bytes": 118584,
+          "columns": 80,
+          "file": "settings-output-display-help.png",
+          "native_regular_file": false,
+          "pixel_height": 1076,
+          "pixel_width": 824,
+          "retained": false,
+          "rows": 50,
+          "sha256": "931ab620ba48247ac2668bf3c518129a8392d9d5a70d9bb9e4d80929b9d448ae",
+          "source_end_byte": 6763,
+          "source_sha256": "19e33a808ebdd45da800d37d965a35768bec2c47c7e750a097a8b25041d68026",
+          "terminal_palette": "dark",
+          "title": "settings-output / display-help",
+          "viewport_sha256": "cc1d53935ca50e4303559df6a869e85e1990028be8cc4d1d13577e28ef400303"
+        },
+        {
+          "bytes": 34189,
+          "columns": 80,
+          "file": "settings-output-logging-detail.png",
+          "native_regular_file": false,
+          "pixel_height": 1076,
+          "pixel_width": 824,
+          "retained": true,
+          "rows": 50,
+          "sha256": "2e56545756d728a39b5f4b1b9c037e3a5999bb1afa80424ed98b502e348fe97d",
+          "source_end_byte": 486,
+          "source_sha256": "19e33a808ebdd45da800d37d965a35768bec2c47c7e750a097a8b25041d68026",
+          "terminal_palette": "dark",
+          "title": "settings-output / logging-detail",
+          "viewport_sha256": "43d2698421514a3945de06ca004c7c95d9fc3ae2a52ebc8884ae6a81e119670e"
+        }
+      ],
+      "input_mode": "line",
+      "label_mismatch": {
+        "image": "settings-output-logging-detail.png",
+        "interpretation": "First initial selection, not subsequent nested option edit. Retained image deliberately shows the existing mislabel.",
+        "matching_prompts": [
+          {
+            "byte_offset": 486,
+            "prompt": "Log level [None]:"
+          },
+          {
+            "byte_offset": 7696,
+            "prompt": "Log level [Debug]:"
+          }
+        ],
+        "observed_source_end_byte": 486
+      },
+      "line_count": 219,
+      "name": "settings-output",
+      "prompt_count": 19,
+      "retained_buffers": false,
+      "rows": 50,
+      "scenario": "sata-hdd",
+      "startup_lines_through_first_start": 101,
+      "startup_prompts_through_first_start": 7,
+      "term": "xterm-256color"
+    },
+    {
+      "buffer_hashes": [
+        {
+          "bytes": 5809,
+          "file": "logging-opt-in.ansi.txt",
+          "sha256": "4a45f3789a3462b260ec85dd5f3ca1ebbb70fac6d5ccca6c4106696ca5273146"
+        },
+        {
+          "bytes": 4856,
+          "file": "logging-opt-in.txt",
+          "sha256": "5638920f2c1628e9502a694c96ea4cdb8f753fa5906502832c351a71f73334ab"
+        },
+        {
+          "bytes": 808,
+          "file": "logging-opt-in-log-destination.viewport.txt",
+          "sha256": "6b5820d3fc56b5c542d17c2cf3c399d65d3d07cba2fc8cfa835e61b97dfb462c"
+        },
+        {
+          "bytes": 2260,
+          "file": "logging-opt-in-start.viewport.txt",
+          "sha256": "404f659ee40ae457470cdd8b74fd893823b4e829624726b46d8c316282a6a470"
+        },
+        {
+          "bytes": 2079,
+          "file": "logging-opt-in-conclusion.viewport.txt",
+          "sha256": "5581f416675431f790aec69154aa8bcf8128683389a6a56c491e2a68df7f6add"
+        }
+      ],
+      "capture": "PTY",
+      "columns": 80,
+      "exit_status": 130,
+      "expected_exit": 130,
+      "images": [
+        {
+          "bytes": 52652,
+          "columns": 80,
+          "file": "logging-opt-in-log-destination.png",
+          "native_regular_file": false,
+          "pixel_height": 1076,
+          "pixel_width": 824,
+          "retained": false,
+          "rows": 50,
+          "sha256": "94c3f35e70f82113829f4b01ad0c9753721e8539871e18d1bc3a29644a860d56",
+          "source_end_byte": 857,
+          "source_sha256": "4a45f3789a3462b260ec85dd5f3ca1ebbb70fac6d5ccca6c4106696ca5273146",
+          "terminal_palette": "dark",
+          "title": "logging-opt-in / log-destination",
+          "viewport_sha256": "6b5820d3fc56b5c542d17c2cf3c399d65d3d07cba2fc8cfa835e61b97dfb462c"
+        },
+        {
+          "bytes": 140163,
+          "columns": 80,
+          "file": "logging-opt-in-start.png",
+          "native_regular_file": false,
+          "pixel_height": 1076,
+          "pixel_width": 824,
+          "retained": false,
+          "rows": 50,
+          "sha256": "f13c85068f1065bb3d30cab196277601e51d245c704939dd5a0bb88e2b9ad76d",
+          "source_end_byte": 5198,
+          "source_sha256": "4a45f3789a3462b260ec85dd5f3ca1ebbb70fac6d5ccca6c4106696ca5273146",
+          "terminal_palette": "dark",
+          "title": "logging-opt-in / start",
+          "viewport_sha256": "404f659ee40ae457470cdd8b74fd893823b4e829624726b46d8c316282a6a470"
+        },
+        {
+          "bytes": 129025,
+          "columns": 80,
+          "file": "logging-opt-in-conclusion.png",
+          "native_regular_file": false,
+          "pixel_height": 1076,
+          "pixel_width": 824,
+          "retained": false,
+          "rows": 50,
+          "sha256": "d9e0c807ba3592fd330679d5000f57cf2bd760acc84478e9395faa08f491d6e8",
+          "source_end_byte": 5809,
+          "source_sha256": "4a45f3789a3462b260ec85dd5f3ca1ebbb70fac6d5ccca6c4106696ca5273146",
+          "terminal_palette": "dark",
+          "title": "logging-opt-in / conclusion",
+          "viewport_sha256": "5581f416675431f790aec69154aa8bcf8128683389a6a56c491e2a68df7f6add"
+        }
+      ],
+      "input_mode": "line",
+      "line_count": 117,
+      "name": "logging-opt-in",
+      "prompt_count": 8,
+      "retained_buffers": false,
+      "rows": 50,
+      "scenario": "sata-hdd",
+      "startup_lines_through_first_start": 101,
+      "startup_prompts_through_first_start": 7,
+      "term": "xterm-256color"
+    },
+    {
+      "buffer_hashes": [
+        {
+          "bytes": 15626,
+          "file": "output-concise-persistence.ansi.txt",
+          "sha256": "209f5140cfe5b9a382d48b3213ab53c3955d1c0d4b9edefd7570edf0aef5c715"
+        },
+        {
+          "bytes": 12314,
+          "file": "output-concise-persistence.txt",
+          "sha256": "1951e1fc6ed37bf7d4ca66a6bc65461130e8697a173e0643f5e92c3e33cb72ba"
+        },
+        {
+          "bytes": 2555,
+          "file": "output-concise-persistence-conclusion.viewport.txt",
+          "sha256": "ad911d3536e0ead70dae9b9a033aa5bd013e8dc60ab04e599d94905c4f3ed8c9"
+        }
+      ],
+      "capture": "PTY",
+      "columns": 80,
+      "exit_status": 3,
+      "expected_exit": 3,
+      "images": [
+        {
+          "bytes": 153195,
+          "columns": 80,
+          "file": "output-concise-persistence-conclusion.png",
+          "native_regular_file": false,
+          "pixel_height": 1076,
+          "pixel_width": 824,
+          "retained": false,
+          "rows": 50,
+          "sha256": "19933120d4389821d42a377911ec56d44e5cd8ac82b9b951a6d113cf6bcec2eb",
+          "source_end_byte": 15626,
+          "source_sha256": "209f5140cfe5b9a382d48b3213ab53c3955d1c0d4b9edefd7570edf0aef5c715",
+          "terminal_palette": "dark",
+          "title": "output-concise-persistence / conclusion",
+          "viewport_sha256": "ad911d3536e0ead70dae9b9a033aa5bd013e8dc60ab04e599d94905c4f3ed8c9"
+        }
+      ],
+      "input_mode": "line",
+      "line_count": 237,
+      "name": "output-concise-persistence",
+      "prompt_count": 0,
+      "retained_buffers": false,
+      "rows": 50,
+      "scenario": "flush-error",
+      "term": "xterm-256color"
+    },
+    {
+      "buffer_hashes": [
+        {
+          "bytes": 21743,
+          "file": "output-normal-persistence.ansi.txt",
+          "sha256": "bf52d45da1c6ba0ac7f68d6e55a571312a3403e6ab9b34c09d539b8cf40580e2"
+        },
+        {
+          "bytes": 17830,
+          "file": "output-normal-persistence.txt",
+          "sha256": "bc91b47ebeed1ffee684c59f93623020e05ef03e12ca5061f972064f40903183"
+        },
+        {
+          "bytes": 2584,
+          "file": "output-normal-persistence-conclusion.viewport.txt",
+          "sha256": "edf702aa485bbc02ce638e42b2984286edfb7f60235bb5f95797e006fa63036a"
+        }
+      ],
+      "capture": "PTY",
+      "columns": 80,
+      "exit_status": 3,
+      "expected_exit": 3,
+      "images": [
+        {
+          "bytes": 153327,
+          "columns": 80,
+          "file": "output-normal-persistence-conclusion.png",
+          "native_regular_file": false,
+          "pixel_height": 1076,
+          "pixel_width": 824,
+          "retained": false,
+          "rows": 50,
+          "sha256": "a57b58247f8a0421bd0881807c256601f107de79ec142d9cfd0a67f57b0c43f8",
+          "source_end_byte": 21743,
+          "source_sha256": "bf52d45da1c6ba0ac7f68d6e55a571312a3403e6ab9b34c09d539b8cf40580e2",
+          "terminal_palette": "dark",
+          "title": "output-normal-persistence / conclusion",
+          "viewport_sha256": "edf702aa485bbc02ce638e42b2984286edfb7f60235bb5f95797e006fa63036a"
+        }
+      ],
+      "input_mode": "line",
+      "line_count": 350,
+      "name": "output-normal-persistence",
+      "prompt_count": 0,
+      "retained_buffers": false,
+      "rows": 50,
+      "scenario": "flush-error",
+      "term": "xterm-256color"
+    },
+    {
+      "buffer_hashes": [
+        {
+          "bytes": 279843,
+          "file": "output-verbose-persistence.ansi.txt",
+          "sha256": "306c932a71ca90a122d26793f49e6cf35dd7fb4b609e5f9730a8dd603842526e"
+        },
+        {
+          "bytes": 274991,
+          "file": "output-verbose-persistence.txt",
+          "sha256": "4295085f874c18f5e1a0246b0ee490315c34664a093967981cda5cc3a35db26e"
+        },
+        {
+          "bytes": 2402,
+          "file": "output-verbose-persistence-conclusion.viewport.txt",
+          "sha256": "1c4d1abbd69529d5f9a1a0b1ebfca95da198730af1d7b7e73a3bf1f46e5227ad"
+        }
+      ],
+      "capture": "PTY",
+      "columns": 80,
+      "exit_status": 3,
+      "expected_exit": 3,
+      "images": [
+        {
+          "bytes": 147832,
+          "columns": 80,
+          "file": "output-verbose-persistence-conclusion.png",
+          "native_regular_file": false,
+          "pixel_height": 1076,
+          "pixel_width": 824,
+          "retained": false,
+          "rows": 50,
+          "sha256": "d38068242051cf235b237fa76228643a7628a6e0b03d984288fceef6368d722b",
+          "source_end_byte": 279843,
+          "source_sha256": "306c932a71ca90a122d26793f49e6cf35dd7fb4b609e5f9730a8dd603842526e",
+          "terminal_palette": "dark",
+          "title": "output-verbose-persistence / conclusion",
+          "viewport_sha256": "1c4d1abbd69529d5f9a1a0b1ebfca95da198730af1d7b7e73a3bf1f46e5227ad"
+        }
+      ],
+      "input_mode": "line",
+      "line_count": 2888,
+      "name": "output-verbose-persistence",
+      "prompt_count": 0,
+      "retained_buffers": false,
+      "rows": 50,
+      "scenario": "flush-error",
+      "term": "xterm-256color"
+    },
+    {
+      "buffer_hashes": [
+        {
+          "bytes": 414425,
+          "file": "output-debug-persistence.ansi.txt",
+          "sha256": "70560e4eb7f8ea2d2a48ef15d66d28f113f595b21275bdd1b9ae09c7c519cab2"
+        },
+        {
+          "bytes": 414425,
+          "file": "output-debug-persistence.txt",
+          "sha256": "70560e4eb7f8ea2d2a48ef15d66d28f113f595b21275bdd1b9ae09c7c519cab2"
+        },
+        {
+          "bytes": 3586,
+          "file": "output-debug-persistence-conclusion.viewport.txt",
+          "sha256": "f98a7f2dfedd37f9bca983d06283eafcf98a9563a09a55bde1a54582b1b21d5b"
+        }
+      ],
+      "capture": "redirected stdout",
+      "columns": 80,
+      "exit_status": 3,
+      "expected_exit": 3,
+      "images": [
+        {
+          "bytes": 202223,
+          "columns": 80,
+          "file": "output-debug-persistence-conclusion.png",
+          "native_regular_file": false,
+          "pixel_height": 1076,
+          "pixel_width": 824,
+          "retained": false,
+          "rows": 50,
+          "sha256": "57d1355d90a3826cb8ccf3d5c61d2a3260308ef7d083c31d3f37b2be32200df1",
+          "source_end_byte": 414425,
+          "source_sha256": "70560e4eb7f8ea2d2a48ef15d66d28f113f595b21275bdd1b9ae09c7c519cab2",
+          "terminal_palette": "dark",
+          "title": "output-debug-persistence / conclusion",
+          "viewport_sha256": "f98a7f2dfedd37f9bca983d06283eafcf98a9563a09a55bde1a54582b1b21d5b"
+        }
+      ],
+      "input_mode": "line",
+      "line_count": 600,
+      "name": "output-debug-persistence",
+      "prompt_count": 0,
+      "retained_buffers": false,
+      "rows": 50,
+      "scenario": "flush-error",
+      "term": "xterm-256color"
+    }
+  ],
+  "complete_matrix": false,
+  "hardware": "synthetic fixtures; no real disk commands or workload",
+  "intake_commit": "324454c77b0be0d1901df554eae7e67ac5da4fac",
+  "method": "Actual PTY/redirected bytes replayed by retained terminal-cell renderer",
+  "original_manifest_sha256": "f4d978ae071c86337560dbb80431abe9c9fc1166e65d70562a5cc9ae6296ab39",
+  "program_version": "0.9.0-rc.4",
+  "reproduce_command": "python3 -B tools/capture_startup.py --case keyboard-80x24 --case settings-output --case logging-opt-in --case output-concise-persistence --case output-normal-persistence --case output-verbose-persistence --case output-debug-persistence --output /tmp/disktest-rc5-gallery-intake",
+  "retained_images": [
+    {
+      "bytes": 64519,
+      "height": 556,
+      "path": "visual/keyboard-80x24-options.png",
+      "sha256": "e858379868308b8b3fdafd00a301bb179020941e05cd1280e34421e939cddff2",
+      "width": 824
+    },
+    {
+      "bytes": 73045,
+      "height": 556,
+      "path": "visual/keyboard-80x24-start.png",
+      "sha256": "4ce86ff5d4361784f9561477add536c10ef428c0e2209187331ca08b48304a81",
+      "width": 824
+    },
+    {
+      "bytes": 34189,
+      "height": 1076,
+      "path": "visual/settings-output-logging-detail.png",
+      "sha256": "2e56545756d728a39b5f4b1b9c037e3a5999bb1afa80424ed98b502e348fe97d",
+      "width": 824
+    }
+  ],
+  "runtime_source_hashes": {
+    "disktest.py": "1a8ae2b941e90e6ee3c0a15bcc8c76fbebb3943c7328658fea3930b21c7b2d20",
+    "disktest_core/__init__.py": "c1839e3453367357021752a09b2b0012323ee8eaf515c4a5bb4bda8230654489",
+    "disktest_core/admission.py": "2137da9a7ab010b0a5476f3ba11c07dfee74e2bbafef1f951c64a8c57fda5325",
+    "disktest_core/admission_codes.py": "5e56fe6ce89f4ba4e00037a1f63af71f2e6bd60a6a25ced6e8dd60063e163913",
+    "disktest_core/bootstrap.py": "0b978349062a986047146f80717c674c5eadc4dd5a20392350121cf7c0c5bef4",
+    "disktest_core/cli_schema.py": "5ada4487bc5b8bb2c41bd702321abc0bb57b2092d146eec53675649159f7530f",
+    "disktest_core/command_builders.py": "ed1733e1bbe120756c3354e82700095a2ba98388814e82fb303a911adecd00e4",
+    "disktest_core/command_contracts.py": "0caca6b2d1c2062ddf4ae3cf330fb5121c5994af11b9bb6939f68ce8b931f7f3",
+    "disktest_core/command_output.py": "d395fcfe4b9885f8f4fb590e21ca5a216b0f79ae456a9bf926938e0961b408c5",
+    "disktest_core/command_runner.py": "0b970dd629dfcdffac7826019ed8652847d02b86f123859eb9d12a590ba72948",
+    "disktest_core/completion_checks.py": "6353349ddd70e346033fa9224537b2e8420fc0f2d8e8a702de8980740663ed3a",
+    "disktest_core/constants.py": "6c393439f195e4df9664b24ed889086ed9b97935b59852e13a2cffb2f905ad69",
+    "disktest_core/control_state.py": "96dae4ebaf38d3e9dd04ff9aa46e8cc3ad3833d66b155a8ee7ed884d5b5952ba",
+    "disktest_core/disk_health.py": "aa74dc876f36ca9c4c998e59d49b7295cadd9ac7a2bc1ef7c7742858f145486a",
+    "disktest_core/dispatch.py": "385b471da3a5625e70dad16423a9c762fcd69cb2342fb581663900ead7bba7fb",
+    "disktest_core/engine.py": "65fd41e9037629e37b2148143523d17b26941cf33ab45f5f1bcde26aebed0de5",
+    "disktest_core/events.py": "7015d5a7cb8f1f79a5e5d42ce6707f3b5a109f425cbbe6201794d31984002cc7",
+    "disktest_core/evidence_ledger.py": "5f1613278f89bb5311d74a51e5182158097785b174bad8520b5f092926f06d99",
+    "disktest_core/execution_flow.py": "dbce67927a2cf5685659ce48849bdf9a993c1ca84f3bcb4670ce553e80ac3d63",
+    "disktest_core/host.py": "981e1e4cf8ac161d0e12e686fe8ab6a25cc85acda417ee0b12d14e20c2606a66",
+    "disktest_core/journal.py": "a42885d10088dd8550253aea877c9d04e79f614712df6e553c2c0d25e7b56dfd",
+    "disktest_core/journal_setup.py": "4a72ab6d756c6a5b930221c5e059a3bffc8cdae1a90935f7a039fdb1a967407a",
+    "disktest_core/linux_discovery.py": "84a30a9ac72967aaded03d359fce463df3b09af39ae388af6519b37ca71e0587",
+    "disktest_core/log_backing.py": "1df20a3b53c9d6a715406d7e80e71763a16abdb3c29cbc51177d5e5fcdfffe44",
+    "disktest_core/models.py": "e9d08e26a268ce5dd3e4cadda6b66e8fd4810b8a28693454d51fc282215fe16a",
+    "disktest_core/operation_catalog.py": "6326dd7cbe3becaddc070ab85b281838c8a2f9ddb437eac1a10e719c3b5241c6",
+    "disktest_core/operator_review.py": "f56f96263312344649919421f243f6b3fbbecf7cf450ff9ad8e9d547fe3213fb",
+    "disktest_core/ownership_locks.py": "8a2a6aaa0dcc362adf5e5642ac31618eedb9ed29a8493afa370694ef71fb56a0",
+    "disktest_core/plan_model.py": "c1f2ebba64198cdc586b1434a37a997107028b05e957215b8376c6f77789388a",
+    "disktest_core/policy_rules.py": "f0e374f35be89151b746516bc0867bf449cfcbdd667a4fddb9aec6131a208cfa",
+    "disktest_core/process_supervision.py": "af408fee4e01a622a4e855ddecbeae86a62d326b996cdeed9eb4fda0ea856142",
+    "disktest_core/provenance.py": "c53e1d3428f05d005ec9994b0c8860d588e697661620af9dac451c7699551b05",
+    "disktest_core/recovery_control.py": "372e136f3c09def49f92552e35f14ef97d546ee5aad28a74cc6370da5b452567",
+    "disktest_core/reporting.py": "803eb309a5400b722dc7b503feeded9bcafd5b8633eb6d13e4fbea5ef63a8c96",
+    "disktest_core/requests.py": "9ff3a56fa5432b6825a91cac8eb9a9d3a36f23f7cb4b7d05ce1056fc3ca92bf0",
+    "disktest_core/result_model.py": "2112ebc58a154d163040f481360f849e518e3b155cabb82545ea3f08ca21e6dd",
+    "disktest_core/runtime_errors.py": "7a1624ad944b56d9574984c658b62bedadfc3a630d4cca6999ad4980263ee2e3",
+    "disktest_core/saved_settings.py": "17df33e881b2f7af1dae0f862fbeb5e8078564cab17ea67d48880e41daedcc10",
+    "disktest_core/scenario_catalog.py": "1a18aa16d34dc73074cceff4080b181ef8555c7d4c4a2250de4e3459cc5b1937",
+    "disktest_core/security.py": "7a65757560aee0b4fa410f6b6f1c9154022803ed657e6eac04f3bb312d3874a5",
+    "disktest_core/settings.py": "f42e9e50ec602402e6435b83e30dc773cd59298c17a519874c4a0956d5cdd9fd",
+    "disktest_core/simulation.py": "b678d1cb70c5f3b462586303ce7c874b4a64d087885f148ba68406da49fd3a12",
+    "disktest_core/storage_state.py": "0c1b6c16819d882f36de5b1751138d695ce5bdda45e75e51fcfeb8a8f9d0633c",
+    "disktest_core/terminal_ui.py": "b922231daae953168efcad559a380f96568878bc65b72c9a705ddb6e846367ef",
+    "disktest_core/text_formatting.py": "947ea2bd2117862d58a5eb27dbe7af10a9cae60f305601651c8346ca19c7e9b3",
+    "disktest_core/usage.py": "e218ca6353320da8a2fb3b908e2a8aaad163a11fe5227fb19e018c8ff435592f",
+    "disktest_core/value_parsing.py": "f5af84b77ac88dd685049a70ecbdf3e744f976752d05a4d87833ae96938dbe92",
+    "disktest_core/version.py": "27d8087dd1bb2d47ba54b85f33ce7b5d5fb7859321006c34e1b340126bafed80"
+  },
+  "runtime_source_schema": 1,
+  "runtime_tree_sha256": "f2b8f2b749fc37b0b39f7a64aaf60661df042263eed5e18dbf6be0aac6130ff8",
+  "schema": 1,
+  "scope": "Actual current-dev synthetic terminal and redirected processes; no physical or novice qualification. Subset of gallery; retain three representative images only, not a new release gallery. Other images and transcripts may be regenerated from the specified source and cases; new execution timing/bytes may differ.",
+  "source_sha256": "1a8ae2b941e90e6ee3c0a15bcc8c76fbebb3943c7328658fea3930b21c7b2d20",
+  "summary": {
+    "images": 16,
+    "physical_hardware_qualified": false,
+    "prompts": 41,
+    "sessions": 7
+  }
+}

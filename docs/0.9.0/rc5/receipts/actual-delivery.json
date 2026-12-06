@@ -1,0 +1,483 @@
+{
+  "architecture": "x86_64",
+  "assets": {
+    "DiskTest-0.9.0-rc.3-python.zip": {
+      "bytes": 36458414,
+      "sha256": "732c5640164ecc55c0daf258125c9d666fa6749abf4f14df6eca2aab7b89411c"
+    },
+    "DiskTest-0.9.0-rc.4-python.zip": {
+      "bytes": 36410717,
+      "sha256": "f1b81c0ad9d02bfd4f552b2bc833644a62cdb8ec3229be5018e27bb5a127fc55"
+    },
+    "DiskTest-0.9.0-rc.4.pyz": {
+      "bytes": 1047744,
+      "sha256": "601fee59acdfcfdfa867cf636af36f814578087cb100d7d056952a21c6e08382"
+    },
+    "disktest-0.9.0rc3-py3-none-any.whl": {
+      "bytes": 1017681,
+      "sha256": "0027298abad8c5b23c7ae98079cfbcd3b8e3b69ed0bd983ab119c4aa07ad1eb7"
+    },
+    "disktest-0.9.0rc4-py3-none-any.whl": {
+      "bytes": 1074608,
+      "sha256": "6772dcefd168dab0ddc96ee7cb16aa0734e95b07e67136b60e35437d60be2e5c"
+    },
+    "disktest-0.9.0rc4.tar.gz": {
+      "bytes": 278325,
+      "sha256": "28abba68c802317eb21dc358ab270fb67e2f114fcf739016d06d69c93fdac9f0"
+    }
+  },
+  "checks": [
+    {
+      "exit": 0,
+      "label": "source version",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "66011a27a81d13dca99849f8d85a650b13f929bbeabefd0e660b30c1f131eb35"
+    },
+    {
+      "label": "source version expected version",
+      "status": "passed"
+    },
+    {
+      "exit": 0,
+      "label": "source inspection",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "584f7d4e3738b8c93cbfa935fadeb6c8cab6765e53f90d5c1cfdc8dd5a519900"
+    },
+    {
+      "label": "source inspection no qualification workload",
+      "status": "passed"
+    },
+    {
+      "exit": 0,
+      "label": "pyz version",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "66011a27a81d13dca99849f8d85a650b13f929bbeabefd0e660b30c1f131eb35"
+    },
+    {
+      "label": "pyz version expected version",
+      "status": "passed"
+    },
+    {
+      "exit": 0,
+      "label": "pyz inspection",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "2d62ce4ad88e077f8f3812873d3ea427ff7f3612dff3e0eb45f38012d0085df3"
+    },
+    {
+      "label": "pyz inspection no qualification workload",
+      "status": "passed"
+    },
+    {
+      "label": "source and pyz completion",
+      "status": "passed"
+    },
+    {
+      "exit": 0,
+      "label": "RC3 custom preview",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "3b36c9718579e5fb919104bea4e783ca1be2c33b45c41aa01c5d1c4d81f4dc34"
+    },
+    {
+      "label": "custom preview leaves prefix absent",
+      "status": "passed"
+    },
+    {
+      "exit": 0,
+      "label": "RC3 custom install",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "d8c64e5e69f9ed95b5cdb9dc88fab7453735709393d3b6ef25a9bfe9ff9e90a0"
+    },
+    {
+      "exit": 0,
+      "label": "installed RC3",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "5e078a2bab24ccba858de3a61753bc0a81fbb39c4e6443c7f537c30417d2eabc"
+    },
+    {
+      "label": "installed RC3 expected version",
+      "status": "passed"
+    },
+    {
+      "exit": 0,
+      "label": "RC4 upgrade actual source",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "b237cd00389e4e8e598b7c0d49f62b565fbd6242524d22af9f6d211712e52bd8"
+    },
+    {
+      "exit": 0,
+      "label": "installed RC4",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "66011a27a81d13dca99849f8d85a650b13f929bbeabefd0e660b30c1f131eb35"
+    },
+    {
+      "label": "installed RC4 expected version",
+      "status": "passed"
+    },
+    {
+      "exit": 0,
+      "label": "installed RC4 inspection",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "2b093c4cd618a04738234c07aeb4c267f4e46e3ba8886930f62b6b663517a9e5"
+    },
+    {
+      "label": "installed RC4 inspection no qualification workload",
+      "status": "passed"
+    },
+    {
+      "exit": 0,
+      "label": "RC4 repeat",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "acc12a9f014f340e60d182077bec1ea3a8e442bae72180a7d03245b08a0481b0"
+    },
+    {
+      "label": "idempotent install",
+      "status": "passed"
+    },
+    {
+      "label": "upgrade transaction printed",
+      "status": "passed"
+    },
+    {
+      "exit": 0,
+      "label": "RC4 rollback preview",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "daacf35b67e82c5dc0bc1550077400f1d66c3703b991aac12a71b7449396ef70"
+    },
+    {
+      "exit": 0,
+      "label": "preview kept RC4 active",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "66011a27a81d13dca99849f8d85a650b13f929bbeabefd0e660b30c1f131eb35"
+    },
+    {
+      "label": "preview kept RC4 active expected version",
+      "status": "passed"
+    },
+    {
+      "exit": 0,
+      "label": "RC4 rollback apply",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "3697d0cb2d1b94d2a56156a8638351be696d5018d4aef5f60004fd2dcbed742a"
+    },
+    {
+      "exit": 0,
+      "label": "rollback restored RC3",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "5e078a2bab24ccba858de3a61753bc0a81fbb39c4e6443c7f537c30417d2eabc"
+    },
+    {
+      "label": "rollback restored RC3 expected version",
+      "status": "passed"
+    },
+    {
+      "exit": 0,
+      "label": "RC4 upgrade again",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "0fd06394750420f6e82f0ee85e81fb8e404b503f95e3a41d7ae12cc6cd54915a"
+    },
+    {
+      "exit": 0,
+      "label": "re-upgrade RC4",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "66011a27a81d13dca99849f8d85a650b13f929bbeabefd0e660b30c1f131eb35"
+    },
+    {
+      "label": "re-upgrade RC4 expected version",
+      "status": "passed"
+    },
+    {
+      "exit": 0,
+      "label": "uninstall preview",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "a731b8b8ade2922cd7f9712852e3e4c7770b2af352c4bf31c3bf4706369586a2"
+    },
+    {
+      "label": "preview kept command",
+      "status": "passed"
+    },
+    {
+      "exit": 0,
+      "label": "uninstall apply",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "74a92774bcd567adda36b591e13b688f1fdccfae1d8b29d906905c3f11aa653c"
+    },
+    {
+      "label": "uninstall removed only managed command and preserved operator record",
+      "status": "passed"
+    },
+    {
+      "label": "real managed upgrade/rollback completion",
+      "status": "passed"
+    },
+    {
+      "exit": 0,
+      "label": "user scope preview",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "019912d8c33c19dde798f838f2f09fc9a6043fe96b3228a9ec918389058a4d88"
+    },
+    {
+      "label": "default user prefix absent on preview",
+      "status": "passed"
+    },
+    {
+      "exit": 0,
+      "label": "user scope install",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "d4f3eef9a4fca46897c151913a46363737b6eafe77f985c170431b3b3fbece14"
+    },
+    {
+      "exit": 0,
+      "label": "user command version",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "66011a27a81d13dca99849f8d85a650b13f929bbeabefd0e660b30c1f131eb35"
+    },
+    {
+      "label": "user command version expected version",
+      "status": "passed"
+    },
+    {
+      "exit": 0,
+      "label": "user command inspection",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "8182d670380ce6071e23a203601d946c4f1be9e500b45480efba6fa21d245050"
+    },
+    {
+      "label": "user command inspection no qualification workload",
+      "status": "passed"
+    },
+    {
+      "exit": 0,
+      "label": "user scope uninstall",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "ee00e1376fe0599de313c6e2e3dc369f20308f06c08c61c1ef44ffc524d8f59c"
+    },
+    {
+      "label": "user command removed",
+      "status": "passed"
+    },
+    {
+      "label": "ordinary user scope completion",
+      "status": "passed"
+    },
+    {
+      "exit": 0,
+      "label": "portable prefix install",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "1910f66caa28670fb1e66bcc3df3e10999ca90986185d83f22537bf970bd8e48"
+    },
+    {
+      "exit": 0,
+      "label": "portable installed version",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "66011a27a81d13dca99849f8d85a650b13f929bbeabefd0e660b30c1f131eb35"
+    },
+    {
+      "label": "portable installed version expected version",
+      "status": "passed"
+    },
+    {
+      "exit": 0,
+      "label": "relocated installed version",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "66011a27a81d13dca99849f8d85a650b13f929bbeabefd0e660b30c1f131eb35"
+    },
+    {
+      "label": "relocated installed version expected version",
+      "status": "passed"
+    },
+    {
+      "exit": 0,
+      "label": "relocated inspection",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "5baee366bdf925755444caed0f5d886dbdd07ad872b087f469251c3b03397e35"
+    },
+    {
+      "label": "relocated inspection no qualification workload",
+      "status": "passed"
+    },
+    {
+      "exit": 0,
+      "label": "relocated uninstall",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "2440831c61229c197b3519b9fccffacdee218b28944b1abc0531cac45ad49dc6"
+    },
+    {
+      "label": "relocated entry removed",
+      "status": "passed"
+    },
+    {
+      "label": "portable relocation completion",
+      "status": "passed"
+    },
+    {
+      "exit": 0,
+      "label": "wheel RC3 install",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "f56a91a033f283e3b7c86674eb7d613ecf4d00e1087d0a7723d3c339c977b8e2"
+    },
+    {
+      "exit": 0,
+      "label": "wheel RC3 version",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "5e078a2bab24ccba858de3a61753bc0a81fbb39c4e6443c7f537c30417d2eabc"
+    },
+    {
+      "label": "wheel RC3 version expected version",
+      "status": "passed"
+    },
+    {
+      "exit": 0,
+      "label": "wheel RC4 upgrade",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "e59918bb3cb80d03147f186c2ab7d093c708fe6f194c7fdafe5a5aa164cc77e7"
+    },
+    {
+      "exit": 0,
+      "label": "wheel RC4 version",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "66011a27a81d13dca99849f8d85a650b13f929bbeabefd0e660b30c1f131eb35"
+    },
+    {
+      "label": "wheel RC4 version expected version",
+      "status": "passed"
+    },
+    {
+      "exit": 0,
+      "label": "wheel RC4 inspection",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "d28c6ed986ae72aee30dfd510cafb660469364c5daf45b2e18b8cf46ccc0f48c"
+    },
+    {
+      "label": "wheel RC4 inspection no qualification workload",
+      "status": "passed"
+    },
+    {
+      "exit": 0,
+      "label": "wheel RC3 explicit downgrade",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "1d15613bf39281477bc63a1d20f3fe370d486439603b697971fd20099bf00dfe"
+    },
+    {
+      "exit": 0,
+      "label": "wheel rollback version",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "5e078a2bab24ccba858de3a61753bc0a81fbb39c4e6443c7f537c30417d2eabc"
+    },
+    {
+      "label": "wheel rollback version expected version",
+      "status": "passed"
+    },
+    {
+      "exit": 0,
+      "label": "wheel uninstall",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "e2f464070e9a579d3c68cbaef4d874cd32131382b1295aa0130c8cee2cfd861e"
+    },
+    {
+      "label": "wheel uninstall preserves unrelated data",
+      "status": "passed"
+    },
+    {
+      "exit": 0,
+      "label": "offline PEP 517 wheel build from actual RC4 sdist",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "05e5fb22de61e4b73bd10dcdf076f01edc52e67c1ecf8fb263ea8fe106d70799"
+    },
+    {
+      "label": "sdist rebuilt exact published wheel bytes",
+      "status": "passed"
+    },
+    {
+      "exit": 0,
+      "label": "sdist-derived wheel install",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "bf0825d9d54c4179c7fe7d307c80883981de1df65e3d9e389a6e7893f1843d71"
+    },
+    {
+      "exit": 0,
+      "label": "sdist-derived installation",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "66011a27a81d13dca99849f8d85a650b13f929bbeabefd0e660b30c1f131eb35"
+    },
+    {
+      "label": "sdist-derived installation expected version",
+      "status": "passed"
+    },
+    {
+      "exit": 0,
+      "label": "sdist-derived inspection",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "06ad0aa1f2965c73c40b6401563782a57b74d3841b0bdc34bcc02d62b9d505bd"
+    },
+    {
+      "label": "sdist-derived inspection no qualification workload",
+      "status": "passed"
+    },
+    {
+      "exit": 0,
+      "label": "sdist-derived wheel uninstall",
+      "status": "passed",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "a81c4dda1627c3e51840c79fd0b41dac09e50ac463bc84769639eb31566b15c8"
+    },
+    {
+      "label": "actual wheel and sdist lifecycle completion",
+      "status": "passed"
+    }
+  ],
+  "kernel": "6.18.64",
+  "not_run": [
+    "actual elevated system install/upgrade",
+    "shell hooks on all shells and OS versions",
+    "non-Linux runtime",
+    "physical storage operations"
+  ],
+  "observed_at_utc": "2026-12-06T04:47:07.255807+00:00",
+  "physical_qualification": false,
+  "platform": "Linux",
+  "python_version": "3.12.16",
+  "schema": 1,
+  "scope": "Actual published RC3/RC4 downloads; non-root disposable installation/venv and synthetic CLI only",
+  "status": "passed"
+}

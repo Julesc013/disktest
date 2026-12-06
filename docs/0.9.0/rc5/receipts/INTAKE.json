@@ -1,0 +1,581 @@
+{
+  "evidence_files": {
+    "actual-delivery.json": {
+      "bytes": 16449,
+      "sha256": "4a4b6ebe19d44d5194587e3d050e149feac14fd1bba2f55c2a0ef17a1f033fcc"
+    },
+    "baseline.json": {
+      "bytes": 74570,
+      "sha256": "07909f9b19bba5270c2d889fcc072a413b5c2c13875c5257ed11eca6aaf23304"
+    },
+    "cli-current-dev.json": {
+      "bytes": 39358,
+      "sha256": "384ac9afc2ba01ba221253262f5a072716858ad61e45479148d09c074b0be9b8"
+    },
+    "gallery-intake.json": {
+      "bytes": 27333,
+      "sha256": "c9560833864c142fd4db52c7e73ea892c3a1ae79f82cf9c0c4c758efe06260f7"
+    },
+    "python3.13-exploratory-suite.json": {
+      "bytes": 392506,
+      "sha256": "6928734f93430b9eaff494d856c7459cdb6e50bb266d65234e25e9b3c225024b"
+    }
+  },
+  "hosted_dev_verify": {
+    "assembly": "skipped",
+    "commit": "324454c77b0be0d1901df554eae7e67ac5da4fac",
+    "linux_userspace_lanes": "success all seven",
+    "local_reproduction": {
+      "assertion": "Receipt does not bind the complete current runtime source tree",
+      "command": "python3 -B tools/verify_release08.py --root . --output /tmp/disktest-rc5-source-check.json",
+      "diagnosis": "Canonical startup-manifest/capture is for immutable RC4, while intake dev has four changed runtime modules. Do not waive this release gate.",
+      "status": "failed"
+    },
+    "native_and_paired_performance": "success (3.12 job)",
+    "offline_suite_traceability_and_synthetic_cli": "success all three",
+    "python_lanes": [
+      "3.8",
+      "3.12",
+      "3.15"
+    ],
+    "source_and_packaged_cli_verification": "failed all three",
+    "status": "failed",
+    "workflow_url": "https://github.com/Julesc013/disktest/actions/runs/47533490577"
+  },
+  "immutable_rc4": {
+    "commit": "ab611498f3c0c3a3e660eca3ac373bc44a391170",
+    "interpreters": {
+      "3.12": {
+        "cli_cases": 43,
+        "cli_status": "passed",
+        "errors": 0,
+        "failures": 0,
+        "methods": 1871,
+        "package_checks": 4833,
+        "package_checksums": "verified 887 payload files",
+        "package_status": "passed",
+        "python": "3.12.16",
+        "skips": 0,
+        "suite_status": "passed"
+      },
+      "3.15": {
+        "cli_cases": 43,
+        "cli_status": "passed",
+        "errors": 0,
+        "failures": 0,
+        "methods": 1871,
+        "package_checks": 4833,
+        "package_checksums": "verified 887 payload files",
+        "package_status": "passed",
+        "python": "3.15.2",
+        "skips": 0,
+        "suite_status": "passed"
+      },
+      "3.8": {
+        "cli_cases": 43,
+        "cli_status": "passed",
+        "errors": 0,
+        "failures": 0,
+        "methods": 1871,
+        "package_checks": 4833,
+        "package_checksums": "verified 887 payload files",
+        "package_status": "passed",
+        "python": "3.8.18",
+        "skips": 0,
+        "suite_status": "passed"
+      }
+    },
+    "linux_userspace": {
+      "alpine": {
+        "architecture": "x86_64",
+        "image": "alpine:3.23",
+        "image_identity": "sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2",
+        "install_preview_apply_remove": true,
+        "native_regular_files": {
+          "ext4": {
+            "fsck_status": 0,
+            "signature": "ext4",
+            "status": "passed"
+          },
+          "fio": {
+            "bytes": 33554432,
+            "status": "passed",
+            "version": "fio-3.41"
+          },
+          "read": {
+            "bytes": 33554432,
+            "status": "passed"
+          },
+          "zero": {
+            "bytes": 33554432,
+            "status": "passed"
+          }
+        },
+        "python": "3.12.16",
+        "routes": {
+          "managed": {
+            "journal_status": "passed",
+            "synthetic_inspection": "passed",
+            "version": "disktest 0.9.0-rc.4"
+          },
+          "pyz": {
+            "journal_status": "passed",
+            "synthetic_inspection": "passed",
+            "version": "disktest 0.9.0-rc.4"
+          },
+          "source": {
+            "journal_status": "passed",
+            "synthetic_inspection": "passed",
+            "version": "disktest 0.9.0-rc.4"
+          }
+        },
+        "runner_kernel": "7.0.0-1018-aws",
+        "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+        "status": "passed",
+        "volatile_journal_status": "passed"
+      },
+      "arch": {
+        "architecture": "x86_64",
+        "image": "archlinux:base",
+        "image_identity": "sha256:2c5ac1ad1892a11f26b77c0de62d15556ab4b11e97c166db9706f13e35ab77a7",
+        "install_preview_apply_remove": true,
+        "native_regular_files": {
+          "ext4": {
+            "fsck_status": 0,
+            "signature": "ext4",
+            "status": "passed"
+          },
+          "fio": {
+            "bytes": 33554432,
+            "status": "passed",
+            "version": "fio-3.43"
+          },
+          "read": {
+            "bytes": 33554432,
+            "status": "passed"
+          },
+          "zero": {
+            "bytes": 33554432,
+            "status": "passed"
+          }
+        },
+        "python": "3.14.10",
+        "routes": {
+          "managed": {
+            "journal_status": "passed",
+            "synthetic_inspection": "passed",
+            "version": "disktest 0.9.0-rc.4"
+          },
+          "pyz": {
+            "journal_status": "passed",
+            "synthetic_inspection": "passed",
+            "version": "disktest 0.9.0-rc.4"
+          },
+          "source": {
+            "journal_status": "passed",
+            "synthetic_inspection": "passed",
+            "version": "disktest 0.9.0-rc.4"
+          }
+        },
+        "runner_kernel": "7.0.0-1020-azure",
+        "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+        "status": "passed",
+        "volatile_journal_status": "passed"
+      },
+      "debian": {
+        "architecture": "x86_64",
+        "image": "debian:13-slim",
+        "image_identity": "sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0",
+        "install_preview_apply_remove": true,
+        "native_regular_files": {
+          "ext4": {
+            "fsck_status": 0,
+            "signature": "ext4",
+            "status": "passed"
+          },
+          "fio": {
+            "bytes": 33554432,
+            "status": "passed",
+            "version": "fio-3.39"
+          },
+          "read": {
+            "bytes": 33554432,
+            "status": "passed"
+          },
+          "zero": {
+            "bytes": 33554432,
+            "status": "passed"
+          }
+        },
+        "python": "3.13.5",
+        "routes": {
+          "managed": {
+            "journal_status": "passed",
+            "synthetic_inspection": "passed",
+            "version": "disktest 0.9.0-rc.4"
+          },
+          "pyz": {
+            "journal_status": "passed",
+            "synthetic_inspection": "passed",
+            "version": "disktest 0.9.0-rc.4"
+          },
+          "source": {
+            "journal_status": "passed",
+            "synthetic_inspection": "passed",
+            "version": "disktest 0.9.0-rc.4"
+          }
+        },
+        "runner_kernel": "7.0.0-1018-aws",
+        "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+        "status": "passed",
+        "volatile_journal_status": "passed"
+      },
+      "fedora": {
+        "architecture": "x86_64",
+        "image": "registry.fedoraproject.org/fedora:44",
+        "image_identity": "sha256:9d1f283ffdc69d178a94530f56aa5933c87179e457cfbd626c76ea5ca80546a1",
+        "install_preview_apply_remove": true,
+        "native_regular_files": {
+          "ext4": {
+            "fsck_status": 0,
+            "signature": "ext4",
+            "status": "passed"
+          },
+          "fio": {
+            "bytes": 33554432,
+            "status": "passed",
+            "version": "fio-3.40"
+          },
+          "read": {
+            "bytes": 33554432,
+            "status": "passed"
+          },
+          "zero": {
+            "bytes": 33554432,
+            "status": "passed"
+          }
+        },
+        "python": "3.14.10",
+        "routes": {
+          "managed": {
+            "journal_status": "passed",
+            "synthetic_inspection": "passed",
+            "version": "disktest 0.9.0-rc.4"
+          },
+          "pyz": {
+            "journal_status": "passed",
+            "synthetic_inspection": "passed",
+            "version": "disktest 0.9.0-rc.4"
+          },
+          "source": {
+            "journal_status": "passed",
+            "synthetic_inspection": "passed",
+            "version": "disktest 0.9.0-rc.4"
+          }
+        },
+        "runner_kernel": "7.0.0-1018-aws",
+        "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+        "status": "passed",
+        "volatile_journal_status": "passed"
+      },
+      "rocky": {
+        "architecture": "x86_64",
+        "image": "rockylinux/rockylinux:9",
+        "image_identity": "sha256:bb5755f96bec05ff26165e779ec843d7167544be9e50770508f307019a6d05c4",
+        "install_preview_apply_remove": true,
+        "native_regular_files": {
+          "ext4": {
+            "fsck_status": 0,
+            "signature": "ext4",
+            "status": "passed"
+          },
+          "fio": {
+            "bytes": 33554432,
+            "status": "passed",
+            "version": "fio-3.35"
+          },
+          "read": {
+            "bytes": 33554432,
+            "status": "passed"
+          },
+          "zero": {
+            "bytes": 33554432,
+            "status": "passed"
+          }
+        },
+        "python": "3.9.25",
+        "routes": {
+          "managed": {
+            "journal_status": "passed",
+            "synthetic_inspection": "passed",
+            "version": "disktest 0.9.0-rc.4"
+          },
+          "pyz": {
+            "journal_status": "passed",
+            "synthetic_inspection": "passed",
+            "version": "disktest 0.9.0-rc.4"
+          },
+          "source": {
+            "journal_status": "passed",
+            "synthetic_inspection": "passed",
+            "version": "disktest 0.9.0-rc.4"
+          }
+        },
+        "runner_kernel": "7.0.0-1018-aws",
+        "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+        "status": "passed",
+        "volatile_journal_status": "passed"
+      },
+      "systemrescue": {
+        "architecture": "x86_64",
+        "image": "systemrescue-13.03-amd64.iso",
+        "image_identity": "sha256:b71b98ba6b92145524cb1a72206b9888a59861ad6fb05d127faf618ca0136891",
+        "install_preview_apply_remove": true,
+        "native_regular_files": {
+          "ext4": {
+            "fsck_status": 0,
+            "signature": "ext4",
+            "status": "passed"
+          },
+          "fio": {
+            "reason": "fio absent from the extracted userspace",
+            "status": "unavailable"
+          },
+          "read": {
+            "bytes": 33554432,
+            "status": "passed"
+          },
+          "zero": {
+            "bytes": 33554432,
+            "status": "passed"
+          }
+        },
+        "python": "3.14.9",
+        "routes": {
+          "managed": {
+            "journal_status": "passed",
+            "synthetic_inspection": "passed",
+            "version": "disktest 0.9.0-rc.4"
+          },
+          "pyz": {
+            "journal_status": "passed",
+            "synthetic_inspection": "passed",
+            "version": "disktest 0.9.0-rc.4"
+          },
+          "source": {
+            "journal_status": "passed",
+            "synthetic_inspection": "passed",
+            "version": "disktest 0.9.0-rc.4"
+          }
+        },
+        "runner_kernel": "7.0.0-1020-azure",
+        "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+        "status": "passed",
+        "volatile_journal_status": "passed"
+      },
+      "ubuntu": {
+        "architecture": "x86_64",
+        "image": "ubuntu:24.04",
+        "image_identity": "sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391",
+        "install_preview_apply_remove": true,
+        "native_regular_files": {
+          "ext4": {
+            "fsck_status": 0,
+            "signature": "ext4",
+            "status": "passed"
+          },
+          "fio": {
+            "bytes": 33554432,
+            "status": "passed",
+            "version": "fio-3.36"
+          },
+          "read": {
+            "bytes": 33554432,
+            "status": "passed"
+          },
+          "zero": {
+            "bytes": 33554432,
+            "status": "passed"
+          }
+        },
+        "python": "3.12.3",
+        "routes": {
+          "managed": {
+            "journal_status": "passed",
+            "synthetic_inspection": "passed",
+            "version": "disktest 0.9.0-rc.4"
+          },
+          "pyz": {
+            "journal_status": "passed",
+            "synthetic_inspection": "passed",
+            "version": "disktest 0.9.0-rc.4"
+          },
+          "source": {
+            "journal_status": "passed",
+            "synthetic_inspection": "passed",
+            "version": "disktest 0.9.0-rc.4"
+          }
+        },
+        "runner_kernel": "7.0.0-1018-aws",
+        "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+        "status": "passed",
+        "volatile_journal_status": "passed"
+      }
+    },
+    "native_regular_files": {
+      "checks": 61,
+      "commands": 68,
+      "status": "passed",
+      "unavailable": 0
+    },
+    "paired_performance_status": "passed",
+    "performance_gate_applied": true,
+    "physical_qualification_performed": false,
+    "receipt_sha256": "65d98785b47c6a696b5c8ddbf4cf3320c7372e2f9a5f77604135b4379448e82c",
+    "receipt_url": "https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.4/VALIDATION.json",
+    "runtime_tree_sha256": "55805ae0144ba327f763780d05696f64362bd1220b104cde9d6fe73d9822b3d6",
+    "tag": "v0.9.0-rc.4",
+    "tree": "e12c6ea34178b0be5bbcc413da8ce5cbb8d5854d",
+    "workflow_url": "https://github.com/Julesc013/disktest/actions/runs/47526863302"
+  },
+  "intake": {
+    "branch": "dev",
+    "commit": "324454c77b0be0d1901df554eae7e67ac5da4fac",
+    "postpublication_fix": "6e165a40fce00bacbceb692f8640660899826933",
+    "runtime_tree_sha256": "f2b8f2b749fc37b0b39f7a64aaf60661df042263eed5e18dbf6be0aac6130ff8",
+    "runtime_unchanged_after_probes": true,
+    "tree": "0682ce65a8204b00ebc3cf8ae166b3bf2943d2d0",
+    "version_string": "0.9.0-rc.4"
+  },
+  "latest_stable_at_intake": "v0.8.5",
+  "local": {
+    "actual_published_distribution_lifecycle": {
+      "checks": 78,
+      "download_hashes_verified": 6,
+      "limits": [
+        "actual elevated system install/upgrade",
+        "shell hooks on all shells and OS versions",
+        "non-Linux runtime",
+        "physical storage operations"
+      ],
+      "python": "3.12.16",
+      "scope": "Actual published RC3/RC4 downloads; non-root disposable installation/venv and synthetic CLI only",
+      "status": "passed"
+    },
+    "event_product_matrix": {
+      "complete_debug_file_command_stream_integrity": 8,
+      "debug_screen_sequence_gaps": 8,
+      "debug_stdout_valid_jsonl": 10,
+      "expected_exits_matched": 40,
+      "processes": 40,
+      "python": "3.12.16",
+      "scope": "Two synthetic outcomes, every display/log pairing; defects retained, not a passing gate."
+    },
+    "focused_unittest": {
+      "methods": {
+        "test_install_090.py": 30,
+        "test_launcher_090.py": 27,
+        "test_logging_policy_rc3.py": 5,
+        "test_rc4_contracts.py": 13
+      },
+      "python": "3.12.16",
+      "scope": "Focused exploratory reruns; overlapping catalog, raw console not separately retained.",
+      "status": "passed"
+    },
+    "gallery_subset": {
+      "complete_matrix": false,
+      "images": 16,
+      "physical_hardware_qualified": false,
+      "prompts": 41,
+      "retained_images": 3,
+      "sessions": 7
+    },
+    "python3.13_exploratory": {
+      "duration_seconds": 114.143,
+      "environment_error": "venv creation requires ensurepip; distro Python 3.13 did not provide it. Also 13 fio-dependent skips. Not full qualification.",
+      "error_tests": [
+        "test_delivery_rc3.DeliveryRC3Tests.test_wheel_offline_install_upgrade_command_and_remove_preserve_operator_files"
+      ],
+      "errors": 1,
+      "failures": 0,
+      "interpreter": "/usr/bin/python3.13",
+      "methods": 1874,
+      "passed": 1860,
+      "python": "3.13.5",
+      "skips": [
+        {
+          "reason": "Native Flexible I/O Tester is unavailable",
+          "test": "test_active_observation_090.ActiveObservation090Tests.test_observer_timeout_stops_native_before_helper_settlement"
+        },
+        {
+          "reason": "Native Flexible I/O Tester is unavailable",
+          "test": "test_active_observation_090.ActiveObservation090Tests.test_pause_reaches_native_before_observer_returns"
+        },
+        {
+          "reason": "Native Flexible I/O Tester is unavailable",
+          "test": "test_active_observation_090.ActiveObservation090Tests.test_sigint_without_active_input_stops_native_even_on_a_tty"
+        },
+        {
+          "reason": "Native Flexible I/O Tester is unavailable",
+          "test": "test_active_observation_090.ActiveObservation090Tests.test_termination_stops_native_before_helper_settlement"
+        },
+        {
+          "reason": "Native Flexible I/O Tester is unavailable",
+          "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_io_uring_host_availability_stays_distinct_from_completed_coverage"
+        },
+        {
+          "reason": "Native Flexible I/O Tester is unavailable",
+          "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_killed_fio_leader_has_no_surviving_job_or_credited_range"
+        },
+        {
+          "reason": "Native Flexible I/O Tester is unavailable",
+          "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_libaio_exact_coverage_default_and_explicit_depths_with_aligned_tails"
+        },
+        {
+          "reason": "Native Flexible I/O Tester is unavailable",
+          "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_libaio_submission_pause_resume_keeps_exact_pin_and_lock"
+        },
+        {
+          "reason": "Native Flexible I/O Tester is unavailable",
+          "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_native_fio_keeps_cooperative_lock_after_controller_is_killed"
+        },
+        {
+          "reason": "Native Flexible I/O Tester with status-interval is unavailable",
+          "test": "test_runner_07.InterruptPTYTests.test_native_fio_read_pause_resume_exact_coverage"
+        },
+        {
+          "reason": "Native Flexible I/O Tester with status-interval is unavailable",
+          "test": "test_runner_07.InterruptPTYTests.test_native_fio_stream_live_progress_and_bounded_final_document"
+        },
+        {
+          "reason": "Native Flexible I/O Tester is unavailable",
+          "test": "test_runtime_090.NativeProcessContract090Tests.test_production_pinned_fio_modes_keep_exact_main_and_tail_coverage"
+        },
+        {
+          "reason": "Native Flexible I/O Tester is unavailable",
+          "test": "test_runtime_090.NativeProcessContract090Tests.test_production_pinned_fio_pause_stops_actual_submissions"
+        }
+      ],
+      "source_tests_and_fixtures_unchanged": true,
+      "status": "failed"
+    },
+    "synthetic_cli": {
+      "cases": 43,
+      "python": "3.12.16",
+      "runtime_unchanged": true,
+      "status": "passed"
+    }
+  },
+  "not_qualified": [
+    "RC5 or stable 0.9/1.0 exact source",
+    "Physical disks, HBAs, controller and firmware behavior or workshop acceptance",
+    "Unassisted operators",
+    "Booted rescue media, actual RHEL kernel/SELinux bench",
+    "Native non-Linux runtime or device testing",
+    "All stable interpreter minor full runs or latest preview full run",
+    "Full current-dev screenshot gallery"
+  ],
+  "observed_at_utc": "2026-12-06T04:38:17.594267+00:00",
+  "schema": 1,
+  "scope": "Planning and exact-source investigation on 6 December 2026 AEDT; no RC5 implementation, candidate qualification or release. Synthetic target, actual host target-free utility-version queries, static inspection, disposable non-root deployment and previous publication evidence only."
+}

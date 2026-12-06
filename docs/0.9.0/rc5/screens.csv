@@ -1,0 +1,83 @@
+screen_id,area,screen_state,semantic_acceptance,intake_evidence,rc5_capture_status
+S01,entry,Start/help/version and route identity,source/pyz/managed/wheel and no-arg banner; plain help/version no effects,README and version/help tests,planned
+S02,entry,Unsupported host or missing/old Python,explicit available scope/next action; refusal before target,bootstrap errors not gallery,planned
+S03,entry,Incomplete source/pyz and trust/privilege hold,"actual route error, safe remedy, no device access",package/entry tests,planned
+S04,entry,Doctor human capability inventory,tool absent/unverified/reported; no target,doctor tests,planned
+S05,entry,Doctor single JSON document and error,"stdout single valid object or declared error policy, separate diagnostics",doctor tests; F04,planned
+S06,entry,Catalog / config show / validate,actual choices/origins/providers/scope/invalid config,catalog current; config planned,planned
+S07,journal,Initial activity log selection,"five independent choices, RC default and safe help",logging-opt-in/settings-output; F07,planned
+S08,journal,Choose protected log destination,"exact proposed path, ownership/backing and file type",logging-opt-in-log-destination,planned
+S09,journal,Logging explicitly none / active summary,none no file; selected log actual location/level,"source captures, add separate frames",planned
+S10,journal,Destination invalid/race/ineligible/volatile,"actionable change/none/cancel, existing untouched; full log scope","log policy tests, incomplete gallery",planned
+S11,journal,Recording change and segment boundary,"old/new exact level/path, saved segment and scope gaps",settings-output; add routes,planned
+S12,inventory,Adaptive auto startup and output,"provider label, formatted table before independent selector; raw evidence",missing automatic route,planned
+S13,inventory,Stock / kernel fallback,"label actual source, ordinary failure/settled timeout and next route","launcher tests, not common UI",planned
+S14,inventory,Custom provider / explicitly none,actual choice/origin/budget; no custom privilege; none no advisory,"launcher config tests, planned",planned
+S15,inventory,Timeout/cancel/unresolved activity,5s deadline actual settlement; default-No continuation or hold,launcher tests; add screen,planned
+S16,select,Blank initial drive list,"shown identities/current use, no default sda or synthetic prefill",RC4 wizard; improve sim,planned
+S17,select,Filter / page / refresh / direct ref,"snapshot context, visible rows and stable exact entry",selector tests; no dedicated gallery,planned
+S18,select,No rows/unavailable/malformed inventory,clear reason and safe direct verified reference route,selector coverage; add screen,planned
+S19,select,Wrong/stale/invalid device and retry,no approval; fresh selection/change/back,"target tests, add journeys",planned
+S20,select,Target identity and label comparison,"path, model, serial/WWN, size/geometry, actual observation",hdd/ssd identity,planned
+S21,select,Layout/signature/data warning,"actual recognized data, not inferred empty; explicit effects",typed layout tests; add frame,planned
+S22,select,Mounted/system/active/unresolved current use hold,hard restriction; why/next no override,admission tests; add explicit screen,planned
+S23,select,Known restricted OEM/sector/security/media,"safe diagnostic/transfer or limited plan, facts/unknown",emc/sun/locked/encrypted cases,planned
+S24,select,Health/SMART gap / diagnostic evidence,"observed health and limitation, applicable recheck",diagnostic-gap cases,planned
+S25,select,Change drive / previous target close,"fresh target epoch, prior authority/preferences scope",target epoch tests; add journey,planned
+S26,review,Recovery settings offered accept/decline,"matching record, authority/coverage fresh, output/log mode unchanged",recovery-settings-accepted/declined,planned
+S27,review,Work-order checks,"part, system, order coverage yes/no default-No",hdd/ssd work-order,planned
+S28,review,Work order incomplete/declined,"why next, no starts, retry/return",current tests; add frame,planned
+S29,review,Procedure plan/effective operation states,required/selected/conditional/unavailable/held/effects/coverage,hdd/ssd plan,planned
+S30,review,Start review initial default-No,"exact identity and destructive effects or diagnostics, visible actions",keyboard-80x24-start,planned
+S31,review,Review help / invalid action / returned review,"available concise actions, exact parent and no unintended authority","review-routes, prompt-retries",planned
+S32,review,Scoped exception offer/accept/decline/limited,"exact scope, missing evidence, final limit, one explicit Yes",diagnostic/scoped exception cases,planned
+S33,review,Exception unavailable/recheck,"reason, supported independent observations only","locked-exception-unavailable, investigate",planned
+S34,review,No/quit double confirmation and return,"safe default No, repeated Enter and Ctrl+C preserve decision",quit-enter-default/quit-interrupt-return,planned
+S35,details,Details root + Back,"procedure, commands, observations, recheck, exceptions visible",keyboard-details,planned
+S36,details,Plan detail (required scope),"exact operation states, dependencies and coverage",review-routes,planned
+S37,details,Exact commands preview,"copyable argv, proposed not executed",review-routes-commands,planned
+S38,details,Observations/health and read-only recheck,"retained vs fresh, dependent limitations; no new effects",diagnostics tests; add frame,planned
+S39,options,Options root,coverage/behavior/display-recording/advanced and Back,keyboard-80x24-options,planned
+S40,options,Coverage group,self-test/sample/scratch/read/compare/discard/steps with effective states,settings-coverage,planned
+S41,options,Self-test editor,"short/long/both/none, conditional and disabled",settings-coverage journey,planned
+S42,options,Sample/scratch range editor,typed size unit/default/invalid and effects,settings-coverage journey,planned
+S43,options,Full read / comparison / engine / depth,"media applicability required lock, exact values",settings-ssd-performance,planned
+S44,options,Discard eligibility and flag,"off default, actual effect and unavailable/required distinction","settings tests, add frame",planned
+S45,options,Individual steps / advanced,visible operation IDs/states and selected/effective scope,settings-coverage-edit,planned
+S46,options,Step selection and parameter editor,"on/off/auto, typed range and invalid, required gap not PASS",settings-coverage-step-options,planned
+S47,options,Run behaviour group,pause/timing/recovery/temperature,settings-controls journey,planned
+S48,options,Timing / deadline editor,each timeout/selftest/poll/heartbeat/watch/stall/retries,settings-controls-timing,planned
+S49,options,Recovery / retry selection,"auto/ask/stop explicit, no hidden mutation retry",settings-controls,planned
+S50,options,Temperature and cooling controls,"off/auto/C and cooldown, observable bounds",settings-controls-temperature,planned
+S51,options,Display and recording group,"human modes, file level/path independent, progress/color/input/report",settings-output,planned
+S52,options,Display level editor and debug guidance,"concise/normal/verbose; debug route immutable, control requirement",settings-output-display-help; F03,planned
+S53,options,Activity file editor (actual nested),"five choices, active segment/destination/change/cancel",old frame mislabel F07,planned
+S54,options,"Progress, color and input editors","all actual choices, plain/no-color keyboard fallback",partial current journey,planned
+S55,options,Report destination and validation,"opt-in, no overwrite/backing/clear on reselect",report tests; add frame,planned
+S56,options,Inventory preference/editor,auto/adaptive/stock/kernel/custom/none timeout/origin; future selection only,planned,planned
+S57,options,Invalid/disabled/help/back and scope change,"no stale action, rejected edit keeps value, reviewed plan invalidation",prompt-retries; extend each group,planned
+S58,run,Live/plain progress & command/excerpt,"provisional vs credited, ETA/health, correct phase/evidence",stage/output captures,planned
+S59,run,Completed optional stage pause,"Enter resumes approved work, back/quit protected",step-pauses,planned
+S60,run,Active pause/resume/control,"activity actual state, stop/skip/default-No, no new approval",subprocess/PTY tests; add screens,planned
+S61,run,Cancel/quit/timeout/EOF/sink failure,"settlement/cause/no subsequent unknown work, retained evidence",cancelled and control tests,planned
+S62,run,Unresolved/autonomous worker hold,"actual nonsettled state and next step, no replacement",custody controls,planned
+S63,run,Missing utility/equivalent fallback/recovery,"bounded observed cause and permitted option/coverage, no extra effect",missing-tools/read-backend-unavailable,planned
+S64,result,Successful qualification (HDD/SSD),"Result/Why/Next, target, coverage, logs; actual pass semantics",hdd/ssd conclusion,planned
+S65,result,"Hold, incomplete, connection/thermal/failure","one correct disposition, required coverage and cause",persistence/path/media/hot captures,planned
+S66,result,Transfer / restricted diagnostic / no-work,"no invented writes or full PASS, explicit manual/compatible route",emc/sun/locked cases,planned
+S67,result,"Safety stop, identity change, interruption","cause, partial/unknown work and next, delivery clear",identity-change/cancelled,planned
+S68,result,Inspect and plan only result,"no procedure/test/firmware/write/remove, accurate next",CLI tests; add gallery,planned
+S69,result,Completed run details / save / done,"visible actions, detailed assessment optional report, no old approval",completed prompts; add frame,planned
+S70,result,Report saved/conflict/unavailable,"explicit outcome separate from drive, exact approved destination, no overwrite",report tests; add frame,planned
+S71,result,Log close/delivery incomplete,"true retained segment/close sync, screen-only receipt boundary",logging-opt-in conclusion; extend,planned
+S72,machine,"Debug stdout, every exit and separate TTY",valid JSONL all events/seq/raw streams; actual human control,output-debug samples; F01-F03,planned
+S73,machine,Every independent screen/log pairing,"actual none/concise/normal/verbose/debug, summary/full semantic tests",40 intake matrix; expand,planned
+S74,install,Choose delivery and managed preview,"source/pyz/user/system/custom/portable/wheel, scope/version/prefix; no writes preview",docs; add actual installer frames,planned
+S75,install,"Apply install, PATH/version/status","actual installed route and selected flags, exact scope/next",78 actual controls; add frames,planned
+S76,install,Upgrade and repeat/status,"old/new exact installed identity, transaction/idempotence",78 actual controls; add frames,planned
+S77,install,Recover / rollback preview and apply,"named prior transaction, conflicts retained, actual active version",78 actual controls; add frames,planned
+S78,install,Uninstall preview and apply,"owned product only, logs/prefs/unrelated retained",78 actual controls; add frames,planned
+S79,install,Prefix/tool/interpreter/conflict/permission errors,clear remedy and no partial untracked ownership,installer tests; add frames,planned
+S80,install,Shell integration / companion independent,explicit hook/path/provider status and separate product lifecycle,installer/companion tests; add frames,planned
+S81,install,Wheel/venv and sdist offline lifecycle,actual help/version/upgrade/downgrade/uninstall/venv prerequisite; no root,78 actual controls; add frames,planned
+S82,install,Portable relocation / direct source and pyz,actual running route and missing interpreter remedy,78 actual controls; add frames,planned

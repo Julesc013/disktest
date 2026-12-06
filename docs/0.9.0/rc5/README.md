@@ -1,0 +1,44 @@
+# DiskTest 0.9.0 RC 5 — 1.0 foundation programme
+
+**Opened:** 6 December 2026 (AEDT). **Status:** investigated and planned; implementation and candidate publication are the next development session. This is the active development direction on dev.
+
+The aim is to make stable 0.9 the final coherent architecture, experience and delivery contract for 1.0. A subsequent 1.0 should principally change the version and the unset activity-file default from debug to verbose, plus fixes demonstrated by qualification. It should not require another architectural rewrite, another user workflow or a second installer.
+
+## Authoritative intake
+
+- Published RC4: [v0.9.0-rc.4](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.4), commit `ab611498f3c0c3a3e660eca3ac373bc44a391170`, Git tree `e12c6ea34178b0be5bbcc413da8ce5cbb8d5854d`.
+- Intake dev: `324454c77b0be0d1901df554eae7e67ac5da4fac`, tree `0682ce65a8204b00ebc3cf8ae166b3bf2943d2d0`. It includes the postpublication logging correction at `6e165a40fce00bacbceb692f8640660899826933`.
+- Intake authored runtime SHA-256 tree: `f2b8f2b749fc37b0b39f7a64aaf60661df042263eed5e18dbf6be0aac6130ff8`. The unchanged launcher version still says RC4; the runtime is **not** the immutable RC4 distribution.
+- Latest stable at intake: [v0.8.5](https://github.com/Julesc013/disktest/releases/tag/v0.8.5). No RC5, stable 0.9 or 1.0 release is implied by this plan.
+- The full RC4 publication record and all authentic earlier documents remain [historical evidence](../rc4/PUBLICATION-VERIFICATION.md); the [original 129 requirements](../requirement-status.csv) remain intact.
+
+## Read in this order
+
+| Document | Purpose |
+| --- | --- |
+| [REPORT.md](REPORT.md) | Audited state, reproduced defects, legacy inventory, actual receipts and residual scope |
+| [DESIGN.md](DESIGN.md) | RFC-like target contracts for requests, events, journal, commands, startup, data, boundaries and maintainability |
+| [DELIVERY-AND-COMPATIBILITY.md](DELIVERY-AND-COMPATIBILITY.md) | Install routes and artifact lifecycle, exact RC4 environment evidence, all-minor CPython and named OS matrix |
+| [UX-AND-DOCUMENTATION.md](UX-AND-DOCUMENTATION.md) | Screen-by-screen design, measured current terminal journeys, full capture and tutorial requirements |
+| [PLAN.md](PLAN.md) | Ordered work packages and release acceptance gates, including concrete red/positive controls |
+| [work-items.csv](work-items.csv) | Machine-readable open RC5 requirement and acceptance register |
+| [traceability.csv](traceability.csv) | Every R3 requirement, RC3 finding, amendment decision and RC4 work package carried forward |
+| [IMPLEMENTATION-HANDOFF.md](IMPLEMENTATION-HANDOFF.md) | Crash/fresh-chat entry and the first coding steps |
+| [receipts/INTAKE.json](receipts/INTAKE.json) | Source-bound planning checks and precise evidence limits |
+| [audit_baseline.py](audit_baseline.py) | Reproducible synthetic and static intake audit; never operates on a physical target |
+| [audit_delivery.py](audit_delivery.py) | Reproducible actual RC3/RC4 downloaded-package checks in disposable user prefixes and virtual environments |
+| [screens.csv](screens.csv) | Screen/state coverage register, required actual capture and semantic checks |
+| [Planning validation](receipts/PLANNING-VALIDATION.json) · [checker](validate_plan.py) | Planning consistency, receipt integrity, IDs, links and selected safe quick-start examples — not a candidate qualification |
+| [Current quick start](../../QUICKSTART.md) | Actual present-day download/use guidance; RC5 features described here stay explicitly proposed until implemented |
+
+## Direction and scope
+
+1. Fix the demonstrated gaps before changing working procedure logic. Preserve the authoritative admission, worker settlement, recovery and coverage contracts. A blocked or unknown target remains blocked.
+2. Use a single invocation event and request system. Human and machine projections, protected journals, internal/native command lifecycle, progress, dialogue, final assessment and installation/launch messages must agree within clearly declared scopes. Do not create a second source of permission.
+3. Restore automatic advisory inventory for a human bare wizard: independently available Adaptive LSBLK, stock lsblk, a bounded basic alternative, or an explicit custom provider / none. Start before the internal selector, with a protected evidence prelude and configurable five-second provider deadline. The formatted listing never authorizes a target.
+4. Linux is the full procedure support target for 0.9/1.0. Debian is mandatory. Expand actual Linux userspace, guest/kernel and rescue evidence, including official RHEL-derived lanes. The latest owner direction also requests inexpensive BSD/macOS/other Unix exploration: separate the platform mechanisms now and attempt native **target-free** compatibility where feasible, with explicit refusal for unqualified storage operations. Native non-Linux device execution still needs a later separately qualified port; Windows 10 and Windows 7 remain tracked targets, not claims.
+5. Preserve Python 3.8 compatibility if safe; actually execute on every minor series 3.8 through 3.15 and the latest 3.16 preview. Mark old and preview interpreters honestly. Keep single-file portable and source-folder execution and a usable ordinary user/system installation.
+6. RC5 is a large, intentional breaking-change window. Each permitted break has a migration, user-visible reason, positive control and independent regression. Preserve valid prior settings and the ability to roll back deployed software.
+7. Freeze the 1.0 design before stable 0.9, with actual named hardware/controller and unassisted operator evidence for claims. RC5 can be published as an explicitly bounded software prerelease when its own gates pass. If the design is still wrong, use another immutable candidate before stable.
+
+No new runtime or release code is introduced by this intake. Use the exact source checkout and receipts, not the presence of planning files, to determine what actually works.

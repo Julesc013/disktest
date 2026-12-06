@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "scope": "Focused publication-readiness and existing current/product/historical publication regression; fake remote clients and disposable Git repositories",
+  "input_sha256": {
+    "docs/0.9.0/rc5/RELEASE-READINESS.json": "f39f9b3bb2dd6518e5981fd5039fd0ae4f0d724b7c421a5e100c2162ab8c36d5",
+    "tests/test_current_publication_083.py": "d1c2d8f1423cc94075f64962c13cadd030bcbc7e50067717662ee083806c444b",
+    "tests/test_historical_publishing_083.py": "b642eb93d248c419744c170fb6d05e565090976892dad575c3d62d518a1ca361",
+    "tests/test_product_publication_090.py": "933c8862fe4158b7b98cff873573b31d11d828b8193e2357611bed1d039c9053",
+    "tests/test_release_readiness.py": "9f5beac31b9588b26b673272f2e7b67bc262ccb47079baa3f220ce6a228cfccb",
+    "tools/publish_release.py": "2bdef7d4957c12bd568bab870fac26f03271c2167d78f69fbb16a0a848b671f3",
+    "tools/release_readiness.py": "55b92b41ad58ec4badfbde663d2cd7f54edd80003f5e823a826a087e60b75cbc"
+  },
+  "predecessor_commit": "f573349556a5f5e7f29b50cf2dfb1ac6b6127993",
+  "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]",
+  "python_38_grammar_passed": true,
+  "recorded_at": "2026-12-07 01:30:54 AEDT",
+  "input_hashes_recorded": "After focused validation; specified file hashes are not a full qualification receipt.",
+  "checks": [
+    {
+      "command": "PYTHONPATH=tests python3 -B -m unittest test_release_readiness test_current_publication_083 test_product_publication_090 test_historical_publishing_083 -q",
+      "returncode": 0,
+      "combined_output": "----------------------------------------------------------------------\nRan 85 tests in 3.517s\n\nOK\n",
+      "tests_run": 85,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0
+    }
+  ],
+  "independent_review": {
+    "scope": "Historical allowlist, opening permission race, retained JSON growth and deep JSON rejection",
+    "status": "passed",
+    "targeted_methods": 5,
+    "seconds": 0.304,
+    "raw_review_log_retained": false
+  },
+  "real_publication_attempted": false,
+  "physical_qualification_performed": false,
+  "release_readiness_attested": false,
+  "register_state": "All R5-G1 through R5-G9 open; source fingerprint null",
+  "limitations": [
+    "Focused tests do not replace exact-commit whole-source/platform qualification.",
+    "The publication guard verifies typed review records and input bindings, not reviewer identity or the truth of physical measurements.",
+    "Historical exemptions apply only to 17 explicitly named immutable releases.",
+    "The stable workflow version-owner path mismatch and actual stable/1.0 recovery mappings remain open."
+  ]
+}

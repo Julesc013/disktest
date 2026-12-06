@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "version": "0.9.0-rc.5",
+  "source": {
+    "algorithm": "sha256-tracked-inputs-v1",
+    "sha256": null
+  },
+  "gates": [
+    {"id": "R5-G1", "status": "open", "evidence": []},
+    {"id": "R5-G2", "status": "open", "evidence": []},
+    {"id": "R5-G3", "status": "open", "evidence": []},
+    {"id": "R5-G4", "status": "open", "evidence": []},
+    {"id": "R5-G5", "status": "open", "evidence": []},
+    {"id": "R5-G6", "status": "open", "evidence": []},
+    {"id": "R5-G7", "status": "open", "evidence": []},
+    {"id": "R5-G8", "status": "open", "evidence": []},
+    {"id": "R5-G9", "status": "open", "evidence": []}
+  ]
+}

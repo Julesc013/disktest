@@ -10,6 +10,11 @@ later changes.
   current TODO and 86-row remaining-action map; retain original full hosted and
   scoped development evidence. Software CI and reviewed release readiness are
   separate; publication refuses open or stale required gate records.
+- Bind reviewed publication gates to tracked paths, modes and bytes; recheck
+  before each remote mutation. Restrict historical exemptions to 17 known
+  versions and reject opening races, growing or deeply nested review JSON.
+  Eighty-five focused readiness/current/product/historical methods pass;
+  the release register stays open and no acceptance evidence is fabricated.
 - Add read-only managed installer status and independently reviewed ambiguous
   record, omitted-entrypoint and concurrent bytes/mode protections. Forty-one
   installer and six delivery focused methods pass; final matrix remains required.

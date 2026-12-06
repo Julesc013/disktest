@@ -92,6 +92,12 @@ original source identity; it must not acquire release permissions.
 exactly once; retained evidence hashes match; open requirements prevent actual
 publication even when ordinary software CI is green. M0 does not close G1–G9.
 
+Current implementation: the plan/evidence commit is `f573349`, the installer
+status commit is `5bf5fdd`, and the following publication-control increment has
+85 passing focused methods with independent review of its four final corrections.
+See the [guard receipt](receipts/release-readiness-20261207.json) and the actual
+eventual commit's CI for their separate scopes. The release register stays open.
+
 ### M1 — Canonical selections, capabilities and reviewed migrations
 
 **Owner:** settings/request maintainer. Close R5-010–014 and related backend

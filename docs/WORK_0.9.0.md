@@ -21,11 +21,15 @@ that source, not closure of every charter requirement or physical acceptance.
 
 Installer status was independently reviewed, corrected and committed at
 `5bf5fdda3199b03e6c2b30906b8da6126f6810e5`; 41 installer and six delivery methods
-pass. The current closeout commit preserves additional exploratory tooling,
-corrects stale safety/log guidance and adds an all-open input-bound publication
-readiness guard. It does not add stable recovery readers or finish the remaining
-runtime contracts. Inspect actual HEAD/status and the guard validation receipt;
-a checkpoint cannot contain its own eventual SHA.
+pass. The completion plan and retained evidence were committed at
+`f573349556a5f5e7f29b50cf2dfb1ac6b6127993`. The following guard increment adds
+an all-open input-bound publication decision: 85 focused readiness and existing
+publication methods pass, including the independently reviewed historical-version,
+file-opening race, growing-JSON and deep-JSON corrections. Its
+[focused receipt](0.9.0/rc5/receipts/release-readiness-20261207.json) identifies
+the tested bytes. It does not add stable recovery readers or finish the remaining
+runtime contracts. Inspect actual HEAD/status and that commit's full CI receipts;
+a checkpoint cannot contain its own eventual SHA or future whole-source results.
 
 **Still open:** M1 canonical selections/capabilities/migrations; M2 common
 Adaptive/custom custody; M3 execution/event/backend closure; M4 registered
@@ -36,8 +40,7 @@ reader and dry-build readiness, and correction of the stable version-owner
 workflow trigger. The current Config/effective copy and execution decomposition
 remain explicit engineering work, not known false-positive test failures.
 
-**Next action:** validate/commit the current documentation and release guard,
-then start M1 with narrow settings/capability ownership and explicit migration
+**Next implementation:** start M1 with narrow settings/capability ownership and explicit migration
 regressions; provision M5 isolated guests in parallel. Keep the disputed HP/HPE
 full-zero dd hold. No RC5 tag/release branch or main merge is authorized by a
 software CI pass alone. All physical template checks remain not_run.

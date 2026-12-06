@@ -1,6 +1,6 @@
 {
   "counts": {
-    "checked_local_links": 364,
+    "checked_local_links": 366,
     "completion": 86,
     "documents": 21,
     "fio": 24,
@@ -14,13 +14,13 @@
   "harness_sha256": "c57652327aacc85de14f61805fcce24969498d0d4f615e9f4eb830ea9b931359",
   "input_sha256": {
     "AGENTS.md": "c24f41e867c7f3b3892148376ef2978eb1650f4b9180ff4c9215060d99e4c078",
-    "CHANGELOG.md": "5e47855e657c441142bfcd2b8b873cb3716949ce880e4fe3bbf95de343d2dea8",
+    "CHANGELOG.md": "69829b8921478b7fccb6887dd730f2198ee5eff70fcb7322688c92737dac443a",
     "CONTRIBUTING.md": "7d9d9f1175fa36fe81ffe8580b9b090ef8e9d221c6f3810738ab948307dc0840",
     "README.md": "51b8239aece3b276265992560f568bf95e27539ce1be782a9d3ea0155497faf3",
-    "TODO.md": "e4a1563213c3fb01cf561bf3623887bff670573464872f2d712ec0437550b7ec",
+    "TODO.md": "91328638dc25b638ecfe445942341eef89de9d69d1ff66dbd04d1841278e38a1",
     "docs/0.9.0/QUALIFICATION-STATUS.md": "09052bd7966daa1acc4f72a14ab337ebd66988af19b5e10e62228e026ce9c8a6",
     "docs/0.9.0/STABLE-ACCEPTANCE.md": "ffb251487962db7ba77bb5532b7830e57cf2af7cd619683a4d2cd0d23a2c5797",
-    "docs/0.9.0/rc5/COMPLETION-PLAN.md": "eab2889206a4bdf1dc2ca0fa7c395fe29dd2c02e926ff0003b22c72a7554fbee",
+    "docs/0.9.0/rc5/COMPLETION-PLAN.md": "1a2d1c5bf13617229791472b905c5427b92dbac6986afccf682aa8a9cde87017",
     "docs/0.9.0/rc5/DELIVERY-AND-COMPATIBILITY.md": "0d099b7f58c3e85b2be567ccc826e81f6fec512411ce427750ce94005a8879aa",
     "docs/0.9.0/rc5/FIXTURE-MATRIX.md": "e897308fb462a88ef83d02baebc32b2a1fcb453f192bb71cb7ab2dae2900bb2d",
     "docs/0.9.0/rc5/IMPLEMENTATION-HANDOFF.md": "0191a5d0a6a19b68702639924df1e636fa58cdeb85093e017d492f977d3359ba",
@@ -46,7 +46,7 @@
     "docs/PHYSICAL_QUALIFICATION_TEMPLATE.json": "1940398a4c1701481bb353de945535a2fdff58a33a3f63fc66bec72daafd911d",
     "docs/QUICKSTART.md": "2dd40956e9d5ce12ab34bd9c5342b8433206e93406ff132f9d9ec292fc81f211",
     "docs/RELEASE_0.9.0-rc.5.md": "fe3b6b04fcdee5cc5591bd93dae3e440d8d8180e8f91f9d842c06369f65dd04e",
-    "docs/WORK_0.9.0.md": "f440877d9d788e6588999255de57d57311a1588b3f75664a03cc8878b92a67ad"
+    "docs/WORK_0.9.0.md": "7d2eeeb79fb93b131459c7acad3c24881068ab59723bc636b9b7474ed68a1de6"
   },
   "limitations": [
     "Does not prove semantic correctness or completion of accepted requirements.",

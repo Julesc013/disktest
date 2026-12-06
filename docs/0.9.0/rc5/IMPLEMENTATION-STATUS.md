@@ -3,6 +3,40 @@
 7 December 2026 (AEDT). Active development, not releasable. Entries below retain
 their original source and evidence scope; later entries do not rewrite earlier results.
 
+## Completion plan and publication control — 7 December 2026
+
+The finite completion plan, TODO, all 86 work/FIO/fixture mappings, testing and
+stable acceptance protocols, corrected current guidance and original retained
+qualification evidence are committed at
+`f573349556a5f5e7f29b50cf2dfb1ac6b6127993`. Installer status is committed at
+`5bf5fdda3199b03e6c2b30906b8da6126f6810e5`.
+
+The next increment enforces reviewed readiness before actual publication and
+again before each remote mutation. RC5 requires G1–G9; stable also requires
+the five distinct G11 components. Ordinary software assembly and dry-run remain
+available. Every tracked path, executable mode and file byte is bound except
+the register itself, allowing a register-only sealing commit. Historical
+exemptions are restricted to 17 explicitly known versions. Review evidence is
+bounded, typed and source-bound; missing, stale, ambiguous, linked, changed or
+unpassed inputs reject publication. No new approval or measurement is inferred.
+
+Independent review reproduced the historical-exemption and opening-mode defects;
+both are corrected, with growing-JSON and deep-JSON rejection also verified.
+The parent's combined 85-method readiness/current/product/historical publication
+run passes with zero failures, errors or skips. The
+[focused receipt](receipts/release-readiness-20261207.json) records commands,
+observed output and tested-file hashes. All remote mutations in these tests use
+fake clients and disposable repositories. No real publication was attempted.
+
+The register deliberately remains open and unsealed. Final whole-source CI
+results must be read for the eventual commit; focused tooling tests do not
+close runtime requirements or physical/operator/company gates. The guard checks
+review records and bindings, not reviewer identity or measurement truth.
+
+Next implementation: M1 canonical settings/capabilities and explicit migration
+regressions, with M5 isolated guest preparation in parallel. The completion plan
+defines the remaining dependency order; do not repeat the historical intake.
+
 ## Installer status and independent review — 7 December 2026
 
 Predecessor dev: `8f0cf6da9f4a52ce1d08f90a270a924baef3242e`. This increment
@@ -26,9 +60,9 @@ closure; system installation, full common provider custody, remaining lifecycle
 coverage and final all-interpreter qualification are still required. The previous
 hosted 1,924-method result belongs to `8f0cf6d`, not these changed installer/tests.
 
-Next: finish the current closeout register and release guard, then complete the
-remaining contracts in dependency order. Do not create the RC5 publication branch
-or merge into the stable route on the strength of the preceding green matrix alone.
+At this installer checkpoint, the next work was the closeout register and release
+guard, now recorded above. Remaining contracts still precede the RC5 publication
+branch or stable route; the preceding green matrix alone does not approve either.
 
 ## Intake (WP00)
 

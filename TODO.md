@@ -14,7 +14,7 @@ tests remain bound to their recorded source.
   delivery, display/log and exploratory evidence.
 - [x] Commit a finite plan and map all 51 work, 24 FIO and 11 fixture items
   in the [current register](docs/0.9.0/rc5/completion-register.csv).
-- [ ] Enforce and test the open [release-readiness register](docs/0.9.0/rc5/RELEASE-READINESS.json)
+- [x] Enforce and test the open [release-readiness register](docs/0.9.0/rc5/RELEASE-READINESS.json)
   before actual publication; preserve useful ordinary software CI.
 
 ## Required before RC5 publication

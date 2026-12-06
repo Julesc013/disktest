@@ -20,6 +20,7 @@ from publish_historical import (GitHubCLI, PublicationError, release_record, req
                                 tag_commit, verify_release_access)
 from source_metadata import runtime_declarations, runtime_binding, verify_runtime_binding
 from validation_lanes import required_python, preview_lane, require_interpreter, require_preview_status, expanded, RC4_COMMIT
+from release_readiness import check_readiness, required_gates
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -267,6 +268,11 @@ def publish_preflighted(repository, local, source_branch, publish=False, client=
                 local.get("prerelease") is False and local.get("make_latest") is False and
                 source_branch == "release/adaptive-lsblk-2.0.0",
                 "Companion product/version/source/latest route is inconsistent")
+    readiness = {"required": False, "status": "not_applicable"}
+    if local.get("product", "disktest") == "disktest":
+        readiness = (check_readiness(local["root"], local["version"]) if publish else
+                     {"required": bool(required_gates(local["version"])), "status": "not_checked",
+                      "reason": "Software publication dry run; reviewed release gates are enforced by --publish"})
     commit = local["commit"]
     client = client or GitHubCLI()
     repo = client.api("repos/" + repository)
@@ -278,6 +284,9 @@ def publish_preflighted(repository, local, source_branch, publish=False, client=
 
     def ready():
         unchanged_local(local)
+        if readiness.get("required"):
+            require(check_readiness(local["root"], local["version"]) == readiness,
+                    "Reviewed release readiness changed after preflight")
         current_branch(client, repository, commit, source_branch)
         require(latest_release(client, repository) == latest,
                 "Latest release changed after preflight; stop and review")
@@ -338,6 +347,7 @@ def publish_preflighted(repository, local, source_branch, publish=False, client=
             "status": "passed" if publish else "dry_run", "action": action,
             "source_branch": source_branch, "product": local.get("product", "disktest"),
             "prerelease": local.get("prerelease", False), "make_latest": local.get("make_latest", True),
+            "release_readiness": readiness,
             "authorization": access,
             "release_id": state.get("release_id"), "url": state.get("url"),
             "previous_latest": latest, "missing_assets": state["missing_assets"],

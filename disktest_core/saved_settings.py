@@ -56,6 +56,7 @@ RECOVERY_VERSION_SEMANTICS = {
     "0.9.0-rc.2": "settings-rc1-rc2",
     "0.9.0-rc.3": "settings-rc3",
     "0.9.0-rc.4": "settings-rc3",
+    "0.9.0-rc.5": "settings-rc3",
 }
 
 
@@ -67,6 +68,7 @@ RECOVERY_COMPATIBILITY = {
     "0.9.0-rc.2": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2")),
     "0.9.0-rc.3": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3")),
     "0.9.0-rc.4": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4")),
+    "0.9.0-rc.5": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4", "0.9.0-rc.5")),
 }
 
 

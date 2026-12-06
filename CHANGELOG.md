@@ -4,7 +4,9 @@ Published release assets and validation receipts identify the exact delivered
 source. Historical entries describe their own revisions, not a validation of
 later changes.
 
-## Unreleased — RC5 foundation planning and dev lifecycle follow-up
+## Unreleased — 0.9.0-rc.5 development
+
+- Establish the distinct RC5 version and explicit RC5 settings-reader compatibility; no saved authority or coverage migrates. This development source is not a qualified release.
 
 - Add a deterministic [synthetic drive and fio matrix](docs/0.9.0/rc5/FIXTURE-MATRIX.md): 57 fake discovery cases, 14 enforced fio rejection controls and an explicitly open F19 acceptance case; document 11 follow-up items. Repair the stale historical replay import, bind its output to the complete runtime tree, and cover the standalone helper. No runtime device or release change.
 

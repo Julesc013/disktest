@@ -152,6 +152,12 @@ class CanonicalInputTests(unittest.TestCase):
         self.assertEqual(models.Config().log_level, "debug")
         for source in ("0.9.0-rc.3", "0.9.0-rc.4"):
             self.assertEqual(saved_settings.recovery_settings_semantics(source, "0.9.0-rc.4"), "settings-rc3")
+        for source in ("0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4", "0.9.0-rc.5"):
+            self.assertIn(saved_settings.recovery_settings_semantics(source, "0.9.0-rc.5"),
+                          ("settings-rc1-rc2", "settings-rc3"))
+        for source in ("0.9.0-rc.6", "0.9.0", "1.0.0"):
+            with self.assertRaises(runtime_errors.CheckError):
+                saved_settings.recovery_settings_semantics(source, "0.9.0-rc.5")
         self.assertEqual(events.resolve_log_level("1.0.0", saved_level="debug")[0], "debug")
 
 

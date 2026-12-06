@@ -2,6 +2,12 @@
 
 Updated 6 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## Active RC5 implementation, 6 December 2026
+
+See [RC5 implementation checkpoint](0.9.0/rc5/IMPLEMENTATION-STATUS.md) for each
+new commit's exact baseline, findings, tested outcomes and next action. This
+checkpoint supersedes the planning-only state; published RC4 evidence remains historical.
+
 ## Latest checkpoint — synthetic fixture and replay follow-up, 6 December 2026
 
 Starting dev was `99d202ca47d7d163e482a17b60789e41398acf86`. [FIXTURE-MATRIX.md](0.9.0/rc5/FIXTURE-MATRIX.md) records 57 newly generated closed-fake discovery cases, 14 enforced fio controls and one intentionally open F19 acceptance fixture; 11 further acceptance items extend the existing plan. The 43 existing CLI scenarios passed in this session. The old standalone historical replay had a removed `dc` import; it now runs without PYTHONPATH configuration, checks 22 conditional projections, five captured-response replays and three conditional text assessments, and records complete runtime-source binding. No physical disks, package installs or runtime application source were touched.

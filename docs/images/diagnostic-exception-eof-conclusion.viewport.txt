@@ -1,4 +1,4 @@
-  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-DIAGNOSTIC-GAP
+No recognized partition or signature is not proof that the drive is empty.
 No host data writes are planned.
   Preserve:  Sector format, PI and security/encryption configuration
 1. * Required: Initial identity and health evidence

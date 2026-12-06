@@ -1,21 +1,28 @@
+[e412cbcd4a831d7bf66c4284b97a3a72 #1 2026-12-06T12:40:40.107738+00:00] invocation.request category=debug target="" command="" monotonic_seconds=0.0012830920000084234 {"arguments": ["--simulate", "sata-hdd", "--color", "auto", "--progress", "auto", "--interactive", "--output", "verbose", "--input-mode", "line"], "display": "verbose", "original_arguments": ["--simulate", "sata-hdd", "--color", "auto", "--progress", "auto", "--interactive", "--output", "verbose", "--input-mode", "line"], "platform": "linux", "python": "3.12.3", "representation": "human", "verb": "wizard", "version": "0.9.0-rc.5"}
 
-[1;36mDISKTEST 0.9.0-rc.4 | SIMULATION - no real device access[0m
+[1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-05 13:43:41 UTC[0m
-Runtime: Python 3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0] | platform
-linux | effective uid 1001
+[2m2026-12-06 12:40:40 UTC[0m
+Runtime: Python 3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0] | platform linux | effective uid 1001
 Display: verbose. Progress: auto. File logging is selected separately.
-Target session: 9959b5d5ef5de295c91493790f71058d | no qualification work
-approved
+Target session: 654026480f8a2dce466c396fc9a881d0 | no qualification work approved
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
 uploaded.
+[e412cbcd4a831d7bf66c4284b97a3a72 #9 2026-12-06T12:40:40.108923+00:00] dialogue.presented category=debug target="" command="" monotonic_seconds=0.0024460040000064964 {"actions": [{"aliases": [], "key": "none", "label": "None", "mnemonic": ""}, {"aliases": [], "key": "concise", "label": "Concise", "mnemonic": ""}, {"aliases": [], "key": "normal", "label": "Normal", "mnemonic": ""}, {"aliases": [], "key": "verbose", "label": "Verbose", "mnemonic": ""}, {"aliases": [], "key": "debug", "label": "Debug", "mnemonic": ""}], "attempt": 1, "decision_id": "e412cbcd4a831d7bf66c4284b97a3a72:D000001", "default": "debug", "escape": "back", "help": "none creates no activity file or automatic recovery companion. Logging starts before inventory; its backing is protected from target work. Display level remains independent.", "hint": "", "label": "Log level", "quit_confirmation": false, "requires_quit_confirmation": false}
 [1mNone | Concise | Normal | Verbose | Debug[0m
-[1;36mLog level [None]: [0mnone
+[1;36mLog level [Debug]: [0mnone
 
+[e412cbcd4a831d7bf66c4284b97a3a72 #12 2026-12-06T12:40:40.110048+00:00] dialogue.resolved category=debug target="" command="" monotonic_seconds=0.003570358000004603 {"attempt": 1, "canonical": "none", "decision_id": "e412cbcd4a831d7bf66c4284b97a3a72:D000001", "disposition": "accepted"}
 [2mActivity logging: none; no automatic recovery companion. Save the terminal
 buffer if needed.[0m
+[e412cbcd4a831d7bf66c4284b97a3a72 #14 2026-12-06T12:40:40.110174+00:00] inventory.request category=debug target="" command="" monotonic_seconds=0.0036964970000070707 {"adaptive_custom_shared_custody": false, "authorization": false, "effective": "stock", "requested": "auto", "simulated": true, "timeout_seconds_per_route": 5.0}
+
+[1;36mAdvisory drive inventory — does not select a target[0m
+[2m---------------------------------------------------[0m
+SYNTHETIC only: /dev/sdz | 2 GiB | SIMULATED WORKSHOP HDD
+[e412cbcd4a831d7bf66c4284b97a3a72 #17 2026-12-06T12:40:40.110371+00:00] inventory.terminal category=display target="" command="" monotonic_seconds=0.0038943029999956025 {"actual_native_commands": false, "authorization": false, "provider": "synthetic", "status": "completed"}
 
 [1;36mSelect the physical drive[0m
 [2m-------------------------[0m
@@ -23,18 +30,20 @@ This compact list is a snapshot. Match the physical label; the selected drive is
 checked again before approval.
 [1;36m   1  [0m/dev/sdz | 2 GiB             [1mSIMULATED WORKSHOP HDD | sata[0m
       ID: SIM-SATA-HDD | SYNTHETIC; no physical device access
-[1mPath or row number | filter TEXT | list | refresh | Help [?] | Quit [q][0m
-[1;36mDevice [/dev/sdz]: [0m1
+[1mPath or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
+[q][0m
+[e412cbcd4a831d7bf66c4284b97a3a72 #23 2026-12-06T12:40:40.110823+00:00] dialogue.presented category=debug target="" command="" monotonic_seconds=0.004345838999995522 {"actions": [], "attempt": 1, "decision_id": "e412cbcd4a831d7bf66c4284b97a3a72:D000002", "default": "", "escape": "stay", "help": "Enter a visible row number or an exact device/path such as sda or /dev/disk/by-id/.... filter TEXT narrows this snapshot; next/prev pages the matches; refresh obtains a new list. The program never infers the intended physical disk. q asks to quit.", "hint": "", "label": "Device", "quit_confirmation": false, "requires_quit_confirmation": false}
+[1;36mDevice: [0m1
 
-[2m[13:43:41] [0mChecking identity, sector format, health and whether the drive is in
+[e412cbcd4a831d7bf66c4284b97a3a72 #25 2026-12-06T12:40:40.112470+00:00] dialogue.resolved category=debug target="" command="" monotonic_seconds=0.005993466999996144 {"attempt": 1, "canonical": "1", "decision_id": "e412cbcd4a831d7bf66c4284b97a3a72:D000002", "disposition": "accepted"}
+[2m[12:40:40] [0mChecking identity, sector format, health and whether the drive is in
            use...
-[eca414a8 #18] target.context {"binding": "unverified-reference", "controller": "", "diskseq": "", "epoch": "515a6af7068adedd5d1532e4", "holders": [], "identity": [], "logical": 0, "major_minor": "", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 0, "protocol": "", "readonly": false, "sg": "", "size": 0, "sys_path": ""}
-[eca414a8 #19] target.context {"binding": "observed-device", "controller": "", "diskseq": "7701", "epoch": "49a502e773c36bbb557d2a57", "holders": [], "identity": ["SIM-SATA-HDD", "SIMULATED WORKSHOP HDD", "sim-wwn-sata-hdd", 2147484160, 512, 4096, "8:240", "7701", "", 0, null, null, [], []], "logical": 512, "major_minor": "8:240", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 4096, "protocol": "ata", "readonly": false, "sg": "/dev/sg77", "size": 2147484160, "sys_path": "/sys/devices/SYNTHETIC/0000:00:07.0/sdz"}
-[eca414a8 #20] command.start {"argv": ["smartctl", "--json=o", "-x", "/dev/sdz"], "executable": "", "input": null, "input_encoding": "base64", "simulated": true}
-[13:43:41] STEP CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
-[13:43:41] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[eca414a8 #23] observation.terminal {"actor_state": "terminated", "argv": ["smartctl", "--json=o", "-x", "/dev/sdz"], "capture_truncated": false, "captured_end_utc": "2026-12-05T13:43:41.458903+00:00", "captured_start_utc": "2026-12-05T13:43:41.457184+00:00", "causes": [], "cleanup_causes": [], "command_id": "C8c7568264dcacfb2-000001", "complete": true, "elapsed_seconds": 0.001, "id": "C8c7568264dcacfb2-000001", "kind": "synthetic", "paused_seconds": 0.0, "process_model": "", "provenance": {"command_id": "C8c7568264dcacfb2-000001", "executable_identity": [], "finished_monotonic": 136.384683575, "finished_utc": "2026-12-05T13:43:41.458903+00:00", "reported_version": "", "requested_argv": ["smartctl", "--json=o", "-x", "/dev/sdz"], "resolved_executable": "", "simulated": true, "started_monotonic": 136.382964972, "started_utc": "2026-12-05T13:43:41.457184+00:00", "target_context": {"binding": "observed-device", "controller": "", "diskseq": "7701", "epoch": "49a502e773c36bbb557d2a57", "holders": [], "identity": ["SIM-SATA-HDD", "SIMULATED WORKSHOP HDD", "sim-wwn-sata-hdd", 2147484160, 512, 4096, "8:240", "7701", "", 0, null, null, [], []], "logical": 512, "major_minor": "8:240", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 4096, "protocol": "ata", "readonly": false, "sg": "/dev/sg77", "size": 2147484160, "sys_path": "/sys/devices/SYNTHETIC/0000:00:07.0/sdz"}, "version_state": "synthetic"}, "raw_reference": {"log_path": "", "retention": "bounded-result-only", "sha256": "c29dee9d94813bbd9c78feb9c9089e5f4e9196e053aa8433fed609b283894efa"}, "status": 0, "stop_details": {}, "stop_kind": "", "target_context": {"binding": "observed-device", "controller": "", "diskseq": "7701", "epoch": "49a502e773c36bbb557d2a57", "holders": [], "identity": ["SIM-SATA-HDD", "SIMULATED WORKSHOP HDD", "sim-wwn-sata-hdd", 2147484160, 512, 4096, "8:240", "7701", "", 0, null, null, [], []], "logical": 512, "major_minor": "8:240", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 4096, "protocol": "ata", "readonly": false, "sg": "/dev/sg77", "size": 2147484160, "sys_path": "/sys/devices/SYNTHETIC/0000:00:07.0/sdz"}}
-[eca414a8 #24] command.output stdout offset=0 bytes=2428 utf8-lines final-newline=yes
+[e412cbcd4a831d7bf66c4284b97a3a72 #27 2026-12-06T12:40:40.112735+00:00] target.context category=display target="2b0563e29793f757ec748317" command="" monotonic_seconds=0.006258674000008568 {"binding": "unverified-reference", "controller": "", "diskseq": "", "epoch": "2b0563e29793f757ec748317", "holders": [], "identity": [], "logical": 0, "major_minor": "", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 0, "protocol": "", "readonly": false, "sg": "", "size": 0, "sys_path": ""}
+[e412cbcd4a831d7bf66c4284b97a3a72 #28 2026-12-06T12:40:40.112954+00:00] target.context category=display target="e8142310412dcf4762c108d8" command="" monotonic_seconds=0.006477521999997293 {"binding": "observed-device", "controller": "", "diskseq": "7701", "epoch": "e8142310412dcf4762c108d8", "holders": [], "identity": ["SIM-SATA-HDD", "SIMULATED WORKSHOP HDD", "sim-wwn-sata-hdd", 2147484160, 512, 4096, "8:240", "7701", "", 0, null, null, [], []], "logical": 512, "major_minor": "8:240", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 4096, "protocol": "ata", "readonly": false, "sg": "/dev/sg77", "size": 2147484160, "sys_path": "/sys/devices/SYNTHETIC/0000:00:07.0/sdz"}
+[e412cbcd4a831d7bf66c4284b97a3a72 #29 2026-12-06T12:40:40.113196+00:00] command.start category=display target="e8142310412dcf4762c108d8" command="C0627c766335eb480-000001" monotonic_seconds=0.006718894000002251 CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+  {"executable": "", "executable_identity": [], "input": null, "input_encoding": "base64", "phase": "attempt", "reported_version": "", "simulated": true, "version_state": "synthetic"}
+[e412cbcd4a831d7bf66c4284b97a3a72 #30 2026-12-06T12:40:40.113718+00:00] observation.terminal category=debug target="e8142310412dcf4762c108d8" command="C0627c766335eb480-000001" monotonic_seconds=0.007240655000003926 {"actor_state": "terminated", "argv": ["smartctl", "--json=o", "-x", "/dev/sdz"], "capture_truncated": false, "captured_end_utc": "2026-12-06T12:40:40.113590+00:00", "captured_start_utc": "2026-12-06T12:40:40.113180+00:00", "causes": [], "cleanup_causes": [], "command_id": "C0627c766335eb480-000001", "complete": true, "elapsed_seconds": 0.001, "id": "C0627c766335eb480-000001", "kind": "synthetic", "paused_seconds": 0.0, "process_model": "", "provenance": {"command_id": "C0627c766335eb480-000001", "executable_identity": [], "finished_monotonic": 68.300844514, "finished_utc": "2026-12-06T12:40:40.113590+00:00", "reported_version": "", "requested_argv": ["smartctl", "--json=o", "-x", "/dev/sdz"], "resolved_executable": "", "simulated": true, "started_monotonic": 68.300435201, "started_utc": "2026-12-06T12:40:40.113180+00:00", "target_context": {"binding": "observed-device", "controller": "", "diskseq": "7701", "epoch": "e8142310412dcf4762c108d8", "holders": [], "identity": ["SIM-SATA-HDD", "SIMULATED WORKSHOP HDD", "sim-wwn-sata-hdd", 2147484160, 512, 4096, "8:240", "7701", "", 0, null, null, [], []], "logical": 512, "major_minor": "8:240", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 4096, "protocol": "ata", "readonly": false, "sg": "/dev/sg77", "size": 2147484160, "sys_path": "/sys/devices/SYNTHETIC/0000:00:07.0/sdz"}, "version_state": "synthetic"}, "raw_reference": {"log_path": "", "retention": "bounded-result-only", "sha256": "c29dee9d94813bbd9c78feb9c9089e5f4e9196e053aa8433fed609b283894efa"}, "status": 0, "stop_details": {}, "stop_kind": "", "target_context": {"binding": "observed-device", "controller": "", "diskseq": "7701", "epoch": "e8142310412dcf4762c108d8", "holders": [], "identity": ["SIM-SATA-HDD", "SIMULATED WORKSHOP HDD", "sim-wwn-sata-hdd", 2147484160, 512, 4096, "8:240", "7701", "", 0, null, null, [], []], "logical": 512, "major_minor": "8:240", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 4096, "protocol": "ata", "readonly": false, "sg": "/dev/sg77", "size": 2147484160, "sys_path": "/sys/devices/SYNTHETIC/0000:00:07.0/sdz"}}
+[e412cbcd4a831d7bf66c4284b97a3a72 #31 2026-12-06T12:40:40.113867+00:00] command.output category=native target="e8142310412dcf4762c108d8" command="C0627c766335eb480-000001" monotonic_seconds=0.00739044000000888 stdout offset=0 bytes=2428 utf8-lines final-newline=yes
   | {
   |   "smartctl": {
   |     "output": [
@@ -145,12 +154,11 @@ checked again before approval.
   |     }
   |   }
   | }
-[eca414a8 #25] command.stream_close {"bytes": 2428, "observed_eof": true, "sha256": "b7ee43ae2ad8dd333555ff8c76c4e0bee04a2fa581e9516567e7bd0bf8138a5e", "stream": "stdout"}
-[eca414a8 #26] command.stream_close {"bytes": 0, "observed_eof": true, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "stream": "stderr"}
-[eca414a8 #27] command.terminal {"actor_state": "terminated", "capture_truncated": false, "cleanup_causes": [], "elapsed_seconds": 0.001, "interrupted": false, "status": 0, "stop_kind": "", "timed_out": false}
-[13:43:41] SYNTHETIC topology: /dev/sdz, diskseq=7701, children=0, no
-mounts/holders/process users
-[eca414a8 #29] target.context {"binding": "observed-device", "controller": "", "diskseq": "7701", "epoch": "49a502e773c36bbb557d2a57", "holders": [], "identity": ["SIM-SATA-HDD", "SIMULATED WORKSHOP HDD", "sim-wwn-sata-hdd", 2147484160, 512, 4096, "8:240", "7701", "", 0, null, null, [], []], "logical": 512, "major_minor": "8:240", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 4096, "protocol": "ata", "readonly": false, "sg": "/dev/sg77", "size": 2147484160, "sys_path": "/sys/devices/SYNTHETIC/0000:00:07.0/sdz"}
+[e412cbcd4a831d7bf66c4284b97a3a72 #32 2026-12-06T12:40:40.114098+00:00] command.stream_close category=debug target="e8142310412dcf4762c108d8" command="C0627c766335eb480-000001" monotonic_seconds=0.007621495999998729 {"bytes": 2428, "observed_eof": true, "sha256": "b7ee43ae2ad8dd333555ff8c76c4e0bee04a2fa581e9516567e7bd0bf8138a5e", "stream": "stdout"}
+[e412cbcd4a831d7bf66c4284b97a3a72 #33 2026-12-06T12:40:40.114154+00:00] command.stream_close category=debug target="e8142310412dcf4762c108d8" command="C0627c766335eb480-000001" monotonic_seconds=0.007677318999995464 {"bytes": 0, "observed_eof": true, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "stream": "stderr"}
+[e412cbcd4a831d7bf66c4284b97a3a72 #34 2026-12-06T12:40:40.114202+00:00] command.terminal category=display target="e8142310412dcf4762c108d8" command="C0627c766335eb480-000001" monotonic_seconds=0.007724449999997773 EXIT [SYNTHETIC]: status=0; {"actor_state": "terminated", "capture_truncated": false, "cleanup_causes": [], "elapsed_seconds": 0.001, "interrupted": false, "paused_seconds": 0.0, "process_model": "", "progress_frames_omitted": 0, "simulated": true, "skipped": false, "stall_reason": "", "stalled": false, "status": 0, "stop_details": {}, "stop_kind": "", "timed_out": false}
+[12:40:40] SYNTHETIC topology: /dev/sdz, diskseq=7701, children=0, no mounts/holders/process users
+[e412cbcd4a831d7bf66c4284b97a3a72 #36 2026-12-06T12:40:40.116584+00:00] target.context category=display target="e8142310412dcf4762c108d8" command="" monotonic_seconds=0.010108360000003813 {"binding": "observed-device", "controller": "", "diskseq": "7701", "epoch": "e8142310412dcf4762c108d8", "holders": [], "identity": ["SIM-SATA-HDD", "SIMULATED WORKSHOP HDD", "sim-wwn-sata-hdd", 2147484160, 512, 4096, "8:240", "7701", "", 0, null, null, [], []], "logical": 512, "major_minor": "8:240", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 4096, "protocol": "ata", "readonly": false, "sg": "/dev/sg77", "size": 2147484160, "sys_path": "/sys/devices/SYNTHETIC/0000:00:07.0/sdz"}
 
 [1;36mSelected drive[0m
 [2m--------------[0m
@@ -164,9 +172,7 @@ mounts/holders/process users
 [1;36m  In use:    [0m[2mNo active use observed; rechecked before work[0m
 [1;36m  Layout:    [0m[2mNo recognized signatures; this does not establish an empty or[0m
 [2m             erased disk[0m
-Target usage/layout: {"layout": {"partitions": [], "probe_complete": true,
-"signatures": [], "state": "unrecognized"}, "usage": {"complete_observation":
-true, "evidence": [], "roles": [], "state": "inactive"}}
+Target usage/layout: {"layout": {"partitions": [], "probe_complete": true, "signatures": [], "state": "unrecognized"}, "usage": {"complete_observation": true, "evidence": [], "roles": [], "state": "inactive"}}
 [1;36m  Self-tests: [0msupported
 [1;36m  Health:    [0mdevice reports passed
 [2m  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
@@ -174,27 +180,32 @@ true, "evidence": [], "roles": [], "state": "inactive"}}
 [1mSecurity/encryption configuration: unreported; no unlock, key change or erase is
 performed[0m
 Check model and serial against the physical drive.
+[e412cbcd4a831d7bf66c4284b97a3a72 #53 2026-12-06T12:40:40.117605+00:00] dialogue.presented category=debug target="e8142310412dcf4762c108d8" command="" monotonic_seconds=0.011128057999997054 {"actions": [{"aliases": [], "key": "yes", "label": "Yes", "mnemonic": "y"}, {"aliases": [], "key": "no", "label": "No", "mnemonic": "n"}], "attempt": 1, "decision_id": "e412cbcd4a831d7bf66c4284b97a3a72:D000003", "default": "no", "escape": "back", "help": "Check both against the physical label. Yes confirms the displayed identity; No, Enter or back returns to device selection. No test starts here.", "hint": "Check model and serial against the physical drive.", "label": "Does this model and serial match your drive", "quit_confirmation": false, "requires_quit_confirmation": false}
 [1mYes [y] | No [n][0m
 [1;36mDoes this model and serial match your drive [No]: [0myes
 
+[e412cbcd4a831d7bf66c4284b97a3a72 #56 2026-12-06T12:40:40.122793+00:00] dialogue.resolved category=debug target="e8142310412dcf4762c108d8" command="" monotonic_seconds=0.016316087999996398 {"attempt": 1, "canonical": "yes", "decision_id": "e412cbcd4a831d7bf66c4284b97a3a72:D000003", "disposition": "accepted"}
 Use the carrier/label brand; Enter keeps the detected value.
+[e412cbcd4a831d7bf66c4284b97a3a72 #58 2026-12-06T12:40:40.122963+00:00] dialogue.presented category=debug target="e8142310412dcf4762c108d8" command="" monotonic_seconds=0.016486012000001438 {"actions": [], "attempt": 1, "decision_id": "e412cbcd4a831d7bf66c4284b97a3a72:D000004", "default": "SIMVENDOR", "escape": "back", "help": "Enter the carrier/label brand, e.g. Dell, HP/HPE, EMC or Sun. An Intel model sold by Dell can correctly have Dell here. This does not alter measured hardware identity.", "hint": "Use the carrier/label brand; Enter keeps the detected value.", "label": "Brand/OEM on the physical label", "quit_confirmation": false, "requires_quit_confirmation": false}
 [1;36mBrand/OEM on the physical label [SIMVENDOR]: [0m
 
-[eca414a8 #50] command.start {"argv": ["fio", "--version"], "executable": "", "input": null, "input_encoding": "base64", "simulated": true}
-[13:43:41] STEP CMD [SYNTHETIC] fio --version
-[13:43:41] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[eca414a8 #53] observation.terminal {"actor_state": "terminated", "argv": ["fio", "--version"], "capture_truncated": false, "captured_end_utc": "2026-12-05T13:43:41.471698+00:00", "captured_start_utc": "2026-12-05T13:43:41.471472+00:00", "causes": [], "cleanup_causes": [], "command_id": "C8c7568264dcacfb2-000002", "complete": true, "elapsed_seconds": 0.001, "id": "C8c7568264dcacfb2-000002", "kind": "synthetic", "paused_seconds": 0.0, "process_model": "", "provenance": {"command_id": "C8c7568264dcacfb2-000002", "executable_identity": [], "finished_monotonic": 136.397476845, "finished_utc": "2026-12-05T13:43:41.471698+00:00", "reported_version": "fio-3.38", "requested_argv": ["fio", "--version"], "resolved_executable": "", "simulated": true, "started_monotonic": 136.397255326, "started_utc": "2026-12-05T13:43:41.471472+00:00", "target_context": {"binding": "observed-device", "controller": "", "diskseq": "7701", "epoch": "49a502e773c36bbb557d2a57", "holders": [], "identity": ["SIM-SATA-HDD", "SIMULATED WORKSHOP HDD", "sim-wwn-sata-hdd", 2147484160, 512, 4096, "8:240", "7701", "", 0, null, null, [], []], "logical": 512, "major_minor": "8:240", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 4096, "protocol": "ata", "readonly": false, "sg": "/dev/sg77", "size": 2147484160, "sys_path": "/sys/devices/SYNTHETIC/0000:00:07.0/sdz"}, "version_state": "synthetic"}, "raw_reference": {"log_path": "", "retention": "bounded-result-only", "sha256": "8a064c7be76781f6463d1ddcab46a37d2fd5dd4c8e15dcccb68deeafb782f6fc"}, "status": 0, "stop_details": {}, "stop_kind": "", "target_context": {"binding": "observed-device", "controller": "", "diskseq": "7701", "epoch": "49a502e773c36bbb557d2a57", "holders": [], "identity": ["SIM-SATA-HDD", "SIMULATED WORKSHOP HDD", "sim-wwn-sata-hdd", 2147484160, 512, 4096, "8:240", "7701", "", 0, null, null, [], []], "logical": 512, "major_minor": "8:240", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 4096, "protocol": "ata", "readonly": false, "sg": "/dev/sg77", "size": 2147484160, "sys_path": "/sys/devices/SYNTHETIC/0000:00:07.0/sdz"}}
-[eca414a8 #54] command.output stdout offset=0 bytes=9 utf8-lines final-newline=yes
+[e412cbcd4a831d7bf66c4284b97a3a72 #60 2026-12-06T12:40:40.128227+00:00] dialogue.resolved category=debug target="e8142310412dcf4762c108d8" command="" monotonic_seconds=0.021750327000006564 {"attempt": 1, "canonical": "SIMVENDOR", "decision_id": "e412cbcd4a831d7bf66c4284b97a3a72:D000004", "disposition": "accepted"}
+[e412cbcd4a831d7bf66c4284b97a3a72 #61 2026-12-06T12:40:40.128482+00:00] command.start category=display target="e8142310412dcf4762c108d8" command="C0627c766335eb480-000002" monotonic_seconds=0.0220049280000012 CMD [SYNTHETIC] fio --version
+  {"executable": "", "executable_identity": [], "input": null, "input_encoding": "base64", "phase": "attempt", "reported_version": "", "simulated": true, "version_state": "synthetic"}
+[e412cbcd4a831d7bf66c4284b97a3a72 #62 2026-12-06T12:40:40.128725+00:00] observation.terminal category=debug target="e8142310412dcf4762c108d8" command="C0627c766335eb480-000002" monotonic_seconds=0.02224767200000599 {"actor_state": "terminated", "argv": ["fio", "--version"], "capture_truncated": false, "captured_end_utc": "2026-12-06T12:40:40.128594+00:00", "captured_start_utc": "2026-12-06T12:40:40.128460+00:00", "causes": [], "cleanup_causes": [], "command_id": "C0627c766335eb480-000002", "complete": true, "elapsed_seconds": 0.001, "id": "C0627c766335eb480-000002", "kind": "synthetic", "paused_seconds": 0.0, "process_model": "", "provenance": {"command_id": "C0627c766335eb480-000002", "executable_identity": [], "finished_monotonic": 68.315848005, "finished_utc": "2026-12-06T12:40:40.128594+00:00", "reported_version": "fio-3.38", "requested_argv": ["fio", "--version"], "resolved_executable": "", "simulated": true, "started_monotonic": 68.315716198, "started_utc": "2026-12-06T12:40:40.128460+00:00", "target_context": {"binding": "observed-device", "controller": "", "diskseq": "7701", "epoch": "e8142310412dcf4762c108d8", "holders": [], "identity": ["SIM-SATA-HDD", "SIMULATED WORKSHOP HDD", "sim-wwn-sata-hdd", 2147484160, 512, 4096, "8:240", "7701", "", 0, null, null, [], []], "logical": 512, "major_minor": "8:240", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 4096, "protocol": "ata", "readonly": false, "sg": "/dev/sg77", "size": 2147484160, "sys_path": "/sys/devices/SYNTHETIC/0000:00:07.0/sdz"}, "version_state": "synthetic"}, "raw_reference": {"log_path": "", "retention": "bounded-result-only", "sha256": "8a064c7be76781f6463d1ddcab46a37d2fd5dd4c8e15dcccb68deeafb782f6fc"}, "status": 0, "stop_details": {}, "stop_kind": "", "target_context": {"binding": "observed-device", "controller": "", "diskseq": "7701", "epoch": "e8142310412dcf4762c108d8", "holders": [], "identity": ["SIM-SATA-HDD", "SIMULATED WORKSHOP HDD", "sim-wwn-sata-hdd", 2147484160, 512, 4096, "8:240", "7701", "", 0, null, null, [], []], "logical": 512, "major_minor": "8:240", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 4096, "protocol": "ata", "readonly": false, "sg": "/dev/sg77", "size": 2147484160, "sys_path": "/sys/devices/SYNTHETIC/0000:00:07.0/sdz"}}
+[e412cbcd4a831d7bf66c4284b97a3a72 #63 2026-12-06T12:40:40.128881+00:00] command.output category=native target="e8142310412dcf4762c108d8" command="C0627c766335eb480-000002" monotonic_seconds=0.022403736000001118 stdout offset=0 bytes=9 utf8-lines final-newline=yes
   | fio-3.38
-[eca414a8 #55] command.stream_close {"bytes": 9, "observed_eof": true, "sha256": "9545518e3a264b06c34d87f96a31944f94030a8f44cef52754c87ce115fcd97a", "stream": "stdout"}
-[eca414a8 #56] command.stream_close {"bytes": 0, "observed_eof": true, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "stream": "stderr"}
-[eca414a8 #57] command.excerpt {"decoded_characters": 9, "stream": "stdout", "truncated": false}
-[eca414a8 #58] command.terminal {"actor_state": "terminated", "capture_truncated": false, "cleanup_causes": [], "elapsed_seconds": 0.001, "interrupted": false, "status": 0, "stop_kind": "", "timed_out": false}
+[e412cbcd4a831d7bf66c4284b97a3a72 #64 2026-12-06T12:40:40.128943+00:00] command.stream_close category=debug target="e8142310412dcf4762c108d8" command="C0627c766335eb480-000002" monotonic_seconds=0.022466460000003963 {"bytes": 9, "observed_eof": true, "sha256": "9545518e3a264b06c34d87f96a31944f94030a8f44cef52754c87ce115fcd97a", "stream": "stdout"}
+[e412cbcd4a831d7bf66c4284b97a3a72 #65 2026-12-06T12:40:40.128991+00:00] command.stream_close category=debug target="e8142310412dcf4762c108d8" command="C0627c766335eb480-000002" monotonic_seconds=0.022513911000004327 {"bytes": 0, "observed_eof": true, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "stream": "stderr"}
+[e412cbcd4a831d7bf66c4284b97a3a72 #66 2026-12-06T12:40:40.129036+00:00] command.excerpt category=native target="e8142310412dcf4762c108d8" command="C0627c766335eb480-000002" monotonic_seconds=0.022558918000001427 {"decoded_characters": 9, "stream": "stdout", "truncated": false}
+[e412cbcd4a831d7bf66c4284b97a3a72 #67 2026-12-06T12:40:40.129080+00:00] command.terminal category=display target="e8142310412dcf4762c108d8" command="C0627c766335eb480-000002" monotonic_seconds=0.02260342499999979 EXIT [SYNTHETIC]: status=0; {"actor_state": "terminated", "capture_truncated": false, "cleanup_causes": [], "elapsed_seconds": 0.001, "interrupted": false, "paused_seconds": 0.0, "process_model": "", "progress_frames_omitted": 0, "simulated": true, "skipped": false, "stall_reason": "", "stalled": false, "status": 0, "stop_details": {}, "stop_kind": "", "timed_out": false}
 
 [1;36mProcedure for this drive[0m
 [2m------------------------[0m
 [1;36m  Procedure: [0m[1mHDD procedure - one full zero write with persistence[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD[0m
+[e412cbcd4a831d7bf66c4284b97a3a72 #71 2026-12-06T12:40:40.130272+00:00] target.layout_review category=debug target="e8142310412dcf4762c108d8" command="" monotonic_seconds=0.023794719000008513 {"identity": "sim-wwn-sata-hdd", "layout": {"partitions": [], "probe_complete": true, "signatures": [], "state": "unrecognized"}, "path": "/dev/sdz", "planned_mutation": true, "usage_state": "inactive"}
+[2mNo recognized partition or signature is not proof that the drive is empty.[0m
 [1;31mErases existing partitions and data on this drive.[0m
 [1;36m  Preserve:  [0m[2mSector format, PI and security/encryption configuration[0m
 1. * Required: Initial identity and health evidence
@@ -222,16 +233,22 @@ optional steps do not replace missing requirements.[0m
 [1;36m  System:    [0mThis bench is allowed; SAN parts use their specified system.
 [1;36m  Coverage:  [0mAll QO tests included; unavailable/skipped checks remain
              outstanding.
+[e412cbcd4a831d7bf66c4284b97a3a72 #95 2026-12-06T12:40:40.131743+00:00] dialogue.presented category=debug target="e8142310412dcf4762c108d8" command="" monotonic_seconds=0.025265482000008888 {"actions": [{"aliases": [], "key": "yes", "label": "Yes", "mnemonic": "y"}, {"aliases": [], "key": "no", "label": "No", "mnemonic": "n"}], "attempt": 1, "decision_id": "e412cbcd4a831d7bf66c4284b97a3a72:D000005", "default": "no", "escape": "back", "help": "Confirm the order, physical part, intended system and required coverage. Yes confirms all four checks; No asks whether to quit. If unsure, choose No. Back returns to drive selection. This check does not start the procedure.", "hint": "", "label": "Are all these work-order checks complete", "quit_confirmation": false, "requires_quit_confirmation": true}
 [1mYes [y] | No [n][0m
 [1;36mAre all these work-order checks complete [No]: [0myes
 
+[e412cbcd4a831d7bf66c4284b97a3a72 #98 2026-12-06T12:40:40.139552+00:00] dialogue.resolved category=debug target="e8142310412dcf4762c108d8" command="" monotonic_seconds=0.03307512899999665 {"attempt": 1, "canonical": "yes", "decision_id": "e412cbcd4a831d7bf66c4284b97a3a72:D000005", "disposition": "accepted"}
 [2mWork order confirmed for this procedure.[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD[0m
+[e412cbcd4a831d7bf66c4284b97a3a72 #101 2026-12-06T12:40:40.139790+00:00] target.layout_review category=debug target="e8142310412dcf4762c108d8" command="" monotonic_seconds=0.03331280500000844 {"identity": "sim-wwn-sata-hdd", "layout": {"partitions": [], "probe_complete": true, "signatures": [], "state": "unrecognized"}, "path": "/dev/sdz", "planned_mutation": true, "usage_state": "inactive"}
+[2mNo recognized partition or signature is not proof that the drive is empty.[0m
 [1;31mErases existing partitions and data on this drive.[0m
+[e412cbcd4a831d7bf66c4284b97a3a72 #104 2026-12-06T12:40:40.140010+00:00] dialogue.presented category=debug target="e8142310412dcf4762c108d8" command="" monotonic_seconds=0.03353296500000624 {"actions": [{"aliases": [], "key": "yes", "label": "Yes", "mnemonic": "y"}, {"aliases": [], "key": "no", "label": "No", "mnemonic": "n"}, {"aliases": [], "key": "options", "label": "Options", "mnemonic": "o"}, {"aliases": [], "key": "details", "label": "Details", "mnemonic": "d"}, {"aliases": [], "key": "change", "label": "Change drive", "mnemonic": "c"}, {"aliases": [], "key": "help", "label": "Help", "mnemonic": "h"}, {"aliases": [], "key": "quit", "label": "Quit", "mnemonic": "q"}], "attempt": 1, "decision_id": "e412cbcd4a831d7bf66c4284b97a3a72:D000006", "default": "no", "escape": "stay", "help": "Yes starts the displayed procedure, including any scoped changes above. No asks whether to quit, with No as the initial default. y/n are accepted. Options changes the proposal; Details shows the plan, commands and observations. Change drive finalizes this target session before a new review. Escape stays at Review. Quit opens a protected No-default question. Expert plan/commands/settings/edit/investigate/exceptions words remain available. Missing required evidence still prevents PASS.", "hint": "", "label": "Start this procedure", "quit_confirmation": false, "requires_quit_confirmation": true}
 [1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
 Quit [q][0m
 [1;36mStart this procedure [No]: [0moptions
 
+[e412cbcd4a831d7bf66c4284b97a3a72 #107 2026-12-06T12:40:40.148478+00:00] dialogue.resolved category=debug target="e8142310412dcf4762c108d8" command="" monotonic_seconds=0.04200082699999541 {"attempt": 1, "canonical": "options", "decision_id": "e412cbcd4a831d7bf66c4284b97a3a72:D000006", "disposition": "accepted"}
 
 [1;36mOptions[0m
 [2m------------[0m
@@ -240,8 +257,10 @@ Quit [q][0m
 [1;36m   3  [0mDisplay and recording        [1mscreen, input and optional evidence file[0m
 [1;36m   a  [0mAdvanced                     [1mindividual steps and parameters[0m
 [1;36m   0  [0m[1mBack to Review[0m
+[e412cbcd4a831d7bf66c4284b97a3a72 #114 2026-12-06T12:40:40.148974+00:00] dialogue.presented category=debug target="e8142310412dcf4762c108d8" command="" monotonic_seconds=0.04249751100000765 {"actions": [{"aliases": [], "key": "0", "label": "Back", "mnemonic": "0"}, {"aliases": [], "key": "1", "label": "Test coverage", "mnemonic": "1"}, {"aliases": [], "key": "2", "label": "Run behaviour", "mnemonic": "2"}, {"aliases": [], "key": "3", "label": "Display and recording", "mnemonic": "3"}, {"aliases": [], "key": "advanced", "label": "Advanced", "mnemonic": "a"}], "attempt": 1, "decision_id": "e412cbcd4a831d7bf66c4284b97a3a72:D000007", "default": "0", "escape": "back", "help": "Open Test coverage, Run behaviour, or Display and recording. Advanced exposes per-step selections and parameters. 0 or Back returns to the pending Review without approving it. Enter selects the bracketed choice.", "hint": "", "label": "Option group", "quit_confirmation": false, "requires_quit_confirmation": false}
 [1;36mOption group [Back]: [0m1
 
+[e412cbcd4a831d7bf66c4284b97a3a72 #116 2026-12-06T12:40:40.157883+00:00] dialogue.resolved category=debug target="e8142310412dcf4762c108d8" command="" monotonic_seconds=0.0514057839999964 {"attempt": 1, "canonical": "1", "decision_id": "e412cbcd4a831d7bf66c4284b97a3a72:D000007", "disposition": "accepted"}
 
 [1;36mOptions > Test coverage[0m
 [2m-----------------------[0m
@@ -251,8 +270,10 @@ Quit [q][0m
 [1;36m   4  [0mFull reads / comparison      [1mread off; compare off[0m
 [1;36m   5  [0mIndividual steps             [1mselections and parameters[0m
 [1;36m   0  [0m[1mBack to Options[0m
+[e412cbcd4a831d7bf66c4284b97a3a72 #124 2026-12-06T12:40:40.158905+00:00] dialogue.presented category=debug target="e8142310412dcf4762c108d8" command="" monotonic_seconds=0.052428564999999594 {"actions": [{"aliases": [], "key": "0", "label": "Back", "mnemonic": "0"}, {"aliases": [], "key": "1", "label": "Self-tests", "mnemonic": "1"}, {"aliases": [], "key": "2", "label": "Verified sample size", "mnemonic": "2"}, {"aliases": [], "key": "3", "label": "Temporary partition", "mnemonic": "3"}, {"aliases": [], "key": "4", "label": "Full reads / comparison", "mnemonic": "4"}, {"aliases": [], "key": "5", "label": "Individual steps", "mnemonic": "5"}], "attempt": 1, "decision_id": "e412cbcd4a831d7bf66c4284b97a3a72:D000008", "default": "0", "escape": "back", "help": "Choose a visible row. 0 or Back returns to Options. Enter selects the bracketed choice. A disabled row explains its dependency; it cannot change required work.", "hint": "", "label": "Setting", "quit_confirmation": false, "requires_quit_confirmation": false}
 [1;36mSetting [Back]: [0m0
 
+[e412cbcd4a831d7bf66c4284b97a3a72 #126 2026-12-06T12:40:40.168320+00:00] dialogue.resolved category=debug target="e8142310412dcf4762c108d8" command="" monotonic_seconds=0.06184314600000107 {"attempt": 1, "canonical": "0", "decision_id": "e412cbcd4a831d7bf66c4284b97a3a72:D000008", "disposition": "accepted"}
 
 [1;36mOptions[0m
 [2m------------[0m
@@ -261,19 +282,27 @@ Quit [q][0m
 [1;36m   3  [0mDisplay and recording        [1mscreen, input and optional evidence file[0m
 [1;36m   a  [0mAdvanced                     [1mindividual steps and parameters[0m
 [1;36m   0  [0m[1mBack to Review[0m
+[e412cbcd4a831d7bf66c4284b97a3a72 #133 2026-12-06T12:40:40.168803+00:00] dialogue.presented category=debug target="e8142310412dcf4762c108d8" command="" monotonic_seconds=0.06232597900000769 {"actions": [{"aliases": [], "key": "0", "label": "Back", "mnemonic": "0"}, {"aliases": [], "key": "1", "label": "Test coverage", "mnemonic": "1"}, {"aliases": [], "key": "2", "label": "Run behaviour", "mnemonic": "2"}, {"aliases": [], "key": "3", "label": "Display and recording", "mnemonic": "3"}, {"aliases": [], "key": "advanced", "label": "Advanced", "mnemonic": "a"}], "attempt": 1, "decision_id": "e412cbcd4a831d7bf66c4284b97a3a72:D000009", "default": "0", "escape": "back", "help": "Open Test coverage, Run behaviour, or Display and recording. Advanced exposes per-step selections and parameters. 0 or Back returns to the pending Review without approving it. Enter selects the bracketed choice.", "hint": "", "label": "Option group", "quit_confirmation": false, "requires_quit_confirmation": false}
 [1;36mOption group [Back]: [0m0
 
+[e412cbcd4a831d7bf66c4284b97a3a72 #135 2026-12-06T12:40:40.178652+00:00] dialogue.resolved category=debug target="e8142310412dcf4762c108d8" command="" monotonic_seconds=0.07217527100000609 {"attempt": 1, "canonical": "0", "decision_id": "e412cbcd4a831d7bf66c4284b97a3a72:D000009", "disposition": "accepted"}
 [2mPlan unchanged. Type plan to display it again.[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD[0m
+[e412cbcd4a831d7bf66c4284b97a3a72 #138 2026-12-06T12:40:40.179597+00:00] target.layout_review category=debug target="e8142310412dcf4762c108d8" command="" monotonic_seconds=0.07312039699999673 {"identity": "sim-wwn-sata-hdd", "layout": {"partitions": [], "probe_complete": true, "signatures": [], "state": "unrecognized"}, "path": "/dev/sdz", "planned_mutation": true, "usage_state": "inactive"}
+[2mNo recognized partition or signature is not proof that the drive is empty.[0m
 [1;31mErases existing partitions and data on this drive.[0m
+[e412cbcd4a831d7bf66c4284b97a3a72 #141 2026-12-06T12:40:40.179840+00:00] dialogue.presented category=debug target="e8142310412dcf4762c108d8" command="" monotonic_seconds=0.07336324999999988 {"actions": [{"aliases": [], "key": "yes", "label": "Yes", "mnemonic": "y"}, {"aliases": [], "key": "no", "label": "No", "mnemonic": "n"}, {"aliases": [], "key": "options", "label": "Options", "mnemonic": "o"}, {"aliases": [], "key": "details", "label": "Details", "mnemonic": "d"}, {"aliases": [], "key": "change", "label": "Change drive", "mnemonic": "c"}, {"aliases": [], "key": "help", "label": "Help", "mnemonic": "h"}, {"aliases": [], "key": "quit", "label": "Quit", "mnemonic": "q"}], "attempt": 1, "decision_id": "e412cbcd4a831d7bf66c4284b97a3a72:D000010", "default": "no", "escape": "stay", "help": "Yes starts the displayed procedure, including any scoped changes above. No asks whether to quit, with No as the initial default. y/n are accepted. Options changes the proposal; Details shows the plan, commands and observations. Change drive finalizes this target session before a new review. Escape stays at Review. Quit opens a protected No-default question. Expert plan/commands/settings/edit/investigate/exceptions words remain available. Missing required evidence still prevents PASS.", "hint": "", "label": "Start this procedure", "quit_confirmation": false, "requires_quit_confirmation": true}
 [1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
 Quit [q][0m
 [1;36mStart this procedure [No]: [0mno
 
 No returns to the pending decision; no work starts.
+[e412cbcd4a831d7bf66c4284b97a3a72 #145 2026-12-06T12:40:40.190600+00:00] dialogue.presented category=debug target="e8142310412dcf4762c108d8" command="" monotonic_seconds=0.08412353699999642 {"actions": [{"aliases": [], "key": "yes", "label": "Yes", "mnemonic": "y"}, {"aliases": [], "key": "no", "label": "No", "mnemonic": "n"}], "attempt": 1, "decision_id": "e412cbcd4a831d7bf66c4284b97a3a72:D000011", "default": "no", "escape": "no", "help": "Yes ends this run safely. No returns to the pending decision without approving it.", "hint": "No returns to the pending decision; no work starts.", "label": "Quit this run?", "quit_confirmation": true, "requires_quit_confirmation": false}
 [1mYes [y] | No [n][0m
 [1;36mQuit this run? [No]: [0myes
 
+[e412cbcd4a831d7bf66c4284b97a3a72 #148 2026-12-06T12:40:40.201375+00:00] dialogue.resolved category=debug target="e8142310412dcf4762c108d8" command="" monotonic_seconds=0.09489734299999952 {"attempt": 1, "canonical": "yes", "decision_id": "e412cbcd4a831d7bf66c4284b97a3a72:D000011", "disposition": "accepted"}
+[e412cbcd4a831d7bf66c4284b97a3a72 #149 2026-12-06T12:40:40.201427+00:00] dialogue.resolved category=debug target="e8142310412dcf4762c108d8" command="" monotonic_seconds=0.09495003199999985 {"attempt": 1, "canonical": "no", "decision_id": "e412cbcd4a831d7bf66c4284b97a3a72:D000010", "disposition": "accepted"}
 
 [1;33mResult[0m
 [2m------------[0m
@@ -282,3 +311,4 @@ No returns to the pending decision; no work starts.
              executed.
 [1;36m  Next:      [0m[1mRun DiskTest again when ready. Review the same drive and approve[0m
 [1m             the intended procedure.[0m
+[e412cbcd4a831d7bf66c4284b97a3a72 #151 2026-12-06T12:40:40.201707+00:00] invocation.finish category=debug target="e8142310412dcf4762c108d8" command="" monotonic_seconds=0.09523046200000351 {"exit_before_delivery": 130, "scope": "procedure result; final journal/display delivery is independently assessed"}

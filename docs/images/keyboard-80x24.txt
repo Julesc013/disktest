@@ -1,17 +1,21 @@
 
-DISKTEST 0.9.0-rc.4 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-05 13:43:07 UTC
+2026-12-06 12:40:09 UTC
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
 uploaded.
 Arrows/Tab: focus | Enter: select | Esc: Back
-> None < | Concise | Normal | Verbose | Debug
-Log level [None]: 
+None | Concise | Normal | Verbose | > Debug <
+Log level [Debug]: 
 
 Activity logging: none; no automatic recovery companion. Save the terminal
 buffer if needed.
+
+Advisory drive inventory — does not select a target
+---------------------------------------------------
+SYNTHETIC only: /dev/sdz | 2 GiB | SIMULATED WORKSHOP HDD
 
 Select the physical drive
 -------------------------
@@ -19,11 +23,12 @@ This compact list is a snapshot. Match the physical label; the selected drive is
 checked again before approval.
    1  /dev/sdz | 2 GiB             SIMULATED WORKSHOP HDD | sata
       ID: SIM-SATA-HDD | SYNTHETIC; no physical device access
-Path or row number | filter TEXT | list | refresh | Help [?] | Quit [q]
+Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
+[q]
 Enter: accept | Esc: stay here
-Device [/dev/sdz]: 
+Device: 
 
-[13:43:07] Checking identity, sector format, health and whether the drive is in
+[12:40:09] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -58,6 +63,7 @@ Procedure for this drive
 ------------------------
   Procedure: HDD procedure - one full zero write with persistence
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD
+No recognized partition or signature is not proof that the drive is empty.
 Erases existing partitions and data on this drive.
   Preserve:  Sector format, PI and security/encryption configuration
 1. * Required: Initial identity and health evidence
@@ -91,6 +97,7 @@ Are all these work-order checks complete [No]:
 
 Work order confirmed for this procedure.
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
+No recognized partition or signature is not proof that the drive is empty.
 Erases existing partitions and data on this drive.
 Arrows/Tab: focus | Enter: select | Esc: stay here
 Yes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] |
@@ -139,6 +146,7 @@ Option group [Test coverage]:
 
 Plan unchanged. Type plan to display it again.
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
+No recognized partition or signature is not proof that the drive is empty.
 Erases existing partitions and data on this drive.
 Arrows/Tab: focus | Enter: select | Esc: stay here
 Yes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] |
@@ -158,6 +166,7 @@ Arrows/Tab: focus | Enter: select | Esc: Back
 Detail [Back]: 
 
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
+No recognized partition or signature is not proof that the drive is empty.
 Erases existing partitions and data on this drive.
 Arrows/Tab: focus | Enter: select | Esc: stay here
 Yes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] |

@@ -1,24 +1,24 @@
-+00:00"}
-{"category":"display","command_id":"","kind":"message","payload":{"text":"  Evid
-ence: File logging off; retained structured evidence can be saved explicitly\n"}
-,"schema":1,"sequence":744,"session":"b1994b564e722ac5097d59ed620fc722","target_
-epoch":"6f90d794a69e2c47d15e6d97","time_utc":"2026-12-05T13:43:43.016360+00:00"}
-{"category":"display","command_id":"","kind":"message","payload":{"text":"  Reco
-very: Off; no saved recovery\n"},"schema":1,"sequence":745,"session":"b1994b564e
-722ac5097d59ed620fc722","target_epoch":"6f90d794a69e2c47d15e6d97","time_utc":"20
-26-12-05T13:43:43.016399+00:00"}
-{"category":"display","command_id":"","kind":"message","payload":{"text":"Covera
-ge refers to exposed logical addresses. It does not certify future reliability, 
-inaccessible media, sanitization or end-to-end protection tags.\n"},"schema":1,"
-sequence":746,"session":"b1994b564e722ac5097d59ed620fc722","target_epoch":"6f90d
-794a69e2c47d15e6d97","time_utc":"2026-12-05T13:43:43.016432+00:00"}
-{"category":"display","command_id":"","kind":"message","payload":{"text":"  Resu
-lt: PASS \u2014 Required tests completed\n"},"schema":1,"sequence":747,"session"
-:"b1994b564e722ac5097d59ed620fc722","target_epoch":"6f90d794a69e2c47d15e6d97","t
-ime_utc":"2026-12-05T13:43:43.016477+00:00"}
-{"category":"display","command_id":"","kind":"message","payload":{"text":"  Next
-: Use the recorded work order to complete any deployment or company acceptance c
-hecks.\n"},"schema":1,"sequence":748,"session":"b1994b564e722ac5097d59ed620fc722
-","target_epoch":"6f90d794a69e2c47d15e6d97","time_utc":"2026-12-05T13:43:43.0165
-11+00:00"}
+{"category":"display","command_id":"","event_id":"1ed40173c22d95b592ff62af38ae20
+8f:628","kind":"message","monotonic_seconds":0.06476221799999848,"payload":{"tex
+t":"Coverage refers to exposed logical addresses. It does not certify future rel
+iability, inaccessible media, sanitization or end-to-end protection tags.\n"},"s
+chema":1,"sequence":628,"session":"1ed40173c22d95b592ff62af38ae208f","target_epo
+ch":"b35c45d846aa1b81b03fe08e","time_utc":"2026-12-06T12:40:41.754282+00:00"}
+{"category":"display","command_id":"","event_id":"1ed40173c22d95b592ff62af38ae20
+8f:629","kind":"message","monotonic_seconds":0.06479584800000282,"payload":{"tex
+t":"  Result: PASS \u2014 Required tests completed\n"},"schema":1,"sequence":629
+,"session":"1ed40173c22d95b592ff62af38ae208f","target_epoch":"b35c45d846aa1b81b0
+3fe08e","time_utc":"2026-12-06T12:40:41.754316+00:00"}
+{"category":"display","command_id":"","event_id":"1ed40173c22d95b592ff62af38ae20
+8f:630","kind":"message","monotonic_seconds":0.06482212800000298,"payload":{"tex
+t":"  Next: Use the recorded work order to complete any deployment or company ac
+ceptance checks.\n"},"schema":1,"sequence":630,"session":"1ed40173c22d95b592ff62
+af38ae208f","target_epoch":"b35c45d846aa1b81b03fe08e","time_utc":"2026-12-06T12:
+40:41.754342+00:00"}
+{"category":"debug","command_id":"","event_id":"1ed40173c22d95b592ff62af38ae208f
+:631","kind":"invocation.finish","monotonic_seconds":0.06487519700000632,"payloa
+d":{"exit_before_delivery":0,"scope":"procedure result; final journal/display de
+livery is independently assessed"},"schema":1,"sequence":631,"session":"1ed40173
+c22d95b592ff62af38ae208f","target_epoch":"b35c45d846aa1b81b03fe08e","time_utc":"
+2026-12-06T12:40:41.754395+00:00"}
 

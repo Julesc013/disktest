@@ -1,5 +1,3 @@
-
-Work-order check
 ----------------
   Order:     QO specifications and
   additional instructions reviewed.
@@ -17,6 +15,8 @@ Are all these work-order checks complete
 Work order confirmed for this procedure.
   Target:    /dev/sdz | SIMULATED
   WORKSHOP SSD | SIM-SATA-SSD
+No recognized partition or signature is
+not proof that the drive is empty.
 Erases existing partitions and data on
 this drive.
 Yes [y] | No [n] | Options [o] | Details

@@ -1,16 +1,18 @@
-
-DISKTEST 0.9.0-rc.4 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-05 13:42:56 UTC
+2026-12-06 12:40:00 UTC
 SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
 uploaded.
 None | Concise | Normal | Verbose | Debug
-Log level [None]: none
+Log level [Debug]: none
 
 Activity logging: none; no automatic recovery companion. Save the terminal
 buffer if needed.
+
+Advisory drive inventory — does not select a target
+---------------------------------------------------
+SYNTHETIC only: /dev/sdz | 2 GiB | SIMULATED WORKSHOP SSD
 
 Select the physical drive
 -------------------------
@@ -18,10 +20,11 @@ This compact list is a snapshot. Match the physical label; the selected drive is
 checked again before approval.
    1  /dev/sdz | 2 GiB             SIMULATED WORKSHOP SSD | sata
       ID: SIM-SATA-SSD | SYNTHETIC; no physical device access
-Path or row number | filter TEXT | list | refresh | Help [?] | Quit [q]
-Device [/dev/sdz]: 1
+Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
+[q]
+Device: 1
 
-[13:42:56] Checking identity, sector format, health and whether the drive is in
+[12:40:00] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -45,6 +48,3 @@ performed
 Check model and serial against the physical drive.
 Yes [y] | No [n]
 Does this model and serial match your drive [No]: 
-
-
-

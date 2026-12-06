@@ -1,4 +1,3 @@
-  Sectors:   512 logical / 4096 physical bytes
   Firmware:  SIM1
   In use:    No active use observed; rechecked before work
   Layout:    No recognized signatures; this does not establish an empty or
@@ -28,6 +27,7 @@ Procedure for this drive
 ------------------------
   Procedure: Diagnostic information only
   Target:    /dev/sdz | SIMULATED WORKSHOP SSD | serial SIM-SED-LOCKED
+No recognized partition or signature is not proof that the drive is empty.
 Information collection only. This will not qualify the disk.
   Preserve:  Sector format, PI and security/encryption configuration
 Review: ATA security is enabled and locked; no automatic unlock or erasure

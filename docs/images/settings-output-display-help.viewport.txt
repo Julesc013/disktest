@@ -1,6 +1,3 @@
-
-Work-order check
-----------------
   Order:     QO specifications and additional instructions reviewed.
   Part:      Drive/carrier and compatibility match the order.
   System:    This bench is allowed; SAN parts use their specified system.
@@ -11,6 +8,7 @@ Are all these work-order checks complete [No]: yes
 
 Work order confirmed for this procedure.
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
+No recognized partition or signature is not proof that the drive is empty.
 Erases existing partitions and data on this drive.
 Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
 Quit [q]
@@ -31,7 +29,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 debug:
-                                   /tmp/disktest-captures-0ctfu_21/settings-outp
+                                   /tmp/disktest-captures-axusayq8/settings-outp
                                    ut/synthetic-session.log.txt
    3  Progress display             auto
    4  Terminal colour              auto
@@ -40,11 +38,13 @@ Options > Display and recording
    0  Back to Options
 Setting [Back]: 1
 
-Concise | Normal | Verbose | Debug
+Concise | Normal | Verbose
 Display detail [Normal]: ?
 
 concise: summaries; normal: bounded native excerpts and results; verbose:
 complete human activity; debug: strict JSONL events. File log level is
-independent. back cancels this edit.
-Concise | Normal | Verbose | Debug
+independent. back cancels this edit. Changing between human output and debug
+JSONL requires a new invocation with an explicit control channel for interactive
+debug.
+Concise | Normal | Verbose
 Display detail [Normal]: 

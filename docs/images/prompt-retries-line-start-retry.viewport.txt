@@ -1,4 +1,3 @@
-  Finish:    No recognized partition/filesystem signatures
   Temperature: off; reported values are still recorded
 
 Work-order check
@@ -13,6 +12,7 @@ Are all these work-order checks complete [No]: yes
 
 Work order confirmed for this procedure.
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
+No recognized partition or signature is not proof that the drive is empty.
 Erases existing partitions and data on this drive.
 Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
 Quit [q]

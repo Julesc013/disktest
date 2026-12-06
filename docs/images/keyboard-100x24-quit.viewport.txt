@@ -1,4 +1,3 @@
-Start this procedure [No]: 
 
 
 Details
@@ -13,6 +12,7 @@ Arrows/Tab: focus | Enter: select | Esc: Back
 Detail [Back]: 
 
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
+No recognized partition or signature is not proof that the drive is empty.
 Erases existing partitions and data on this drive.
 Arrows/Tab: focus | Enter: select | Esc: stay here
 Yes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]

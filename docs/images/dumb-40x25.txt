@@ -1,8 +1,8 @@
 
-DISKTEST 0.9.0-rc.4 | SIMULATION - no
+DISKTEST 0.9.0-rc.5 | SIMULATION - no
 real device access
 ----------------------------------------
-2026-12-05 13:43:36 UTC
+2026-12-06 12:40:35 UTC
 SYNTHETIC: 512e SATA SSD; front/tail
 compare samples and full read
 Activity files can include device
@@ -12,11 +12,17 @@ complete application events. Nothing is
 uploaded.
 None | Concise | Normal | Verbose |
 Debug
-Log level [None]: none
+Log level [Debug]: none
 
 Activity logging: none; no automatic
 recovery companion. Save the terminal
 buffer if needed.
+
+Advisory drive inventory — does not
+select a target
+----------------------------------------
+SYNTHETIC only: /dev/sdz | 2 GiB |
+SIMULATED WORKSHOP SSD
 
 Select the physical drive
 -------------------------
@@ -27,11 +33,12 @@ is checked again before approval.
       WORKSHOP SSD | sata
       ID: SIM-SATA-SSD | SYNTHETIC; no
       physical device access
-Path or row number | filter TEXT | list
-| refresh | Help [?] | Quit [q]
-Device [/dev/sdz]: 1
+Path or row number | filter TEXT |
+next/prev | list | refresh | Help [?] |
+Quit [q]
+Device: 1
 
-[13:43:36] Checking identity, sector
+[12:40:35] Checking identity, sector
   format, health and whether the drive
   is in use...
 
@@ -77,6 +84,8 @@ Procedure for this drive
   sample writes and full read
   Target:    /dev/sdz | SIMULATED
   WORKSHOP SSD | serial SIM-SATA-SSD
+No recognized partition or signature is
+not proof that the drive is empty.
 Erases existing partitions and data on
 this drive.
   Preserve:  Sector format, PI and
@@ -137,6 +146,8 @@ Are all these work-order checks complete
 Work order confirmed for this procedure.
   Target:    /dev/sdz | SIMULATED
   WORKSHOP SSD | SIM-SATA-SSD
+No recognized partition or signature is
+not proof that the drive is empty.
 Erases existing partitions and data on
 this drive.
 Yes [y] | No [n] | Options [o] | Details
@@ -192,6 +203,8 @@ Plan unchanged. Type plan to display it
 again.
   Target:    /dev/sdz | SIMULATED
   WORKSHOP SSD | SIM-SATA-SSD
+No recognized partition or signature is
+not proof that the drive is empty.
 Erases existing partitions and data on
 this drive.
 Yes [y] | No [n] | Options [o] | Details

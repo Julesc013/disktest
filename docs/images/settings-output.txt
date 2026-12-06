@@ -1,25 +1,29 @@
 
-DISKTEST 0.9.0-rc.4 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-05 13:43:22 UTC
+2026-12-06 12:40:23 UTC
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
 uploaded.
 None | Concise | Normal | Verbose | Debug
-Log level [None]: debug
+Log level [Debug]: debug
 
 A private activity journal is created before drive selection. These setup writes
 remain even if a later target is rejected.
 A new private file is required on proven storage. Existing files are never
 overwritten or appended.
 Log destination
-[/home/runner/.local/state/disktest/logs/session-a8d78c55d7d91f501e7753fe31b4fa8
-3-000009.jsonl]: /tmp/disktest-captures-0ctfu_21/settings-output/synthetic-session.log.txt
+[/home/runner/.local/state/disktest/logs/session-9962623da110d6aba67442153aff9d5
+d-000012.jsonl]: /tmp/disktest-captures-axusayq8/settings-output/synthetic-session.log.txt
 
-  Log:       /tmp/disktest-captures-0ctfu_21/settings-output/synthetic-session.l
+  Log:       /tmp/disktest-captures-axusayq8/settings-output/synthetic-session.l
              og.txt
   Log level: debug (interactive choice; independent of display)
+
+Advisory drive inventory — does not select a target
+---------------------------------------------------
+SYNTHETIC only: /dev/sdz | 2 GiB | SIMULATED WORKSHOP HDD
 
 Select the physical drive
 -------------------------
@@ -27,10 +31,11 @@ This compact list is a snapshot. Match the physical label; the selected drive is
 checked again before approval.
    1  /dev/sdz | 2 GiB             SIMULATED WORKSHOP HDD | sata
       ID: SIM-SATA-HDD | SYNTHETIC; no physical device access
-Path or row number | filter TEXT | list | refresh | Help [?] | Quit [q]
-Device [/dev/sdz]: 1
+Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
+[q]
+Device: 1
 
-[13:43:22] Checking identity, sector format, health and whether the drive is in
+[12:40:23] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -63,6 +68,7 @@ Procedure for this drive
 ------------------------
   Procedure: HDD procedure - one full zero write with persistence
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD
+No recognized partition or signature is not proof that the drive is empty.
 Erases existing partitions and data on this drive.
   Preserve:  Sector format, PI and security/encryption configuration
 1. * Required: Initial identity and health evidence
@@ -95,6 +101,7 @@ Are all these work-order checks complete [No]: yes
 
 Work order confirmed for this procedure.
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
+No recognized partition or signature is not proof that the drive is empty.
 Erases existing partitions and data on this drive.
 Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
 Quit [q]
@@ -115,7 +122,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 debug:
-                                   /tmp/disktest-captures-0ctfu_21/settings-outp
+                                   /tmp/disktest-captures-axusayq8/settings-outp
                                    ut/synthetic-session.log.txt
    3  Progress display             auto
    4  Terminal colour              auto
@@ -124,13 +131,15 @@ Options > Display and recording
    0  Back to Options
 Setting [Back]: 1
 
-Concise | Normal | Verbose | Debug
+Concise | Normal | Verbose
 Display detail [Normal]: ?
 
 concise: summaries; normal: bounded native excerpts and results; verbose:
 complete human activity; debug: strict JSONL events. File log level is
-independent. back cancels this edit.
-Concise | Normal | Verbose | Debug
+independent. back cancels this edit. Changing between human output and debug
+JSONL requires a new invocation with an explicit control channel for interactive
+debug.
+Concise | Normal | Verbose
 Display detail [Normal]: normal
 
 
@@ -138,7 +147,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 debug:
-                                   /tmp/disktest-captures-0ctfu_21/settings-outp
+                                   /tmp/disktest-captures-axusayq8/settings-outp
                                    ut/synthetic-session.log.txt
    3  Progress display             auto
    4  Terminal colour              auto
@@ -158,7 +167,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 debug:
-                                   /tmp/disktest-captures-0ctfu_21/settings-outp
+                                   /tmp/disktest-captures-axusayq8/settings-outp
                                    ut/synthetic-session.log.txt
    3  Progress display             auto
    4  Terminal colour              auto
@@ -176,7 +185,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 debug:
-                                   /tmp/disktest-captures-0ctfu_21/settings-outp
+                                   /tmp/disktest-captures-axusayq8/settings-outp
                                    ut/synthetic-session.log.txt
    3  Progress display             plain
    4  Terminal colour              auto
@@ -197,6 +206,7 @@ Option group [Back]: 0
 
 Plan unchanged. Type plan to display it again.
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
+No recognized partition or signature is not proof that the drive is empty.
 Erases existing partitions and data on this drive.
 Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
 Quit [q]
@@ -214,6 +224,5 @@ Not started — you chose to quit
              executed.
   Next:      Run DiskTest again when ready. Review the same drive and approve
              the intended procedure.
-[13:43:22] Log saved and synchronized:
-           /tmp/disktest-captures-0ctfu_21/settings-output/synthetic-session.log
-           .txt
+Log saved and synchronized:
+/tmp/disktest-captures-axusayq8/settings-output/synthetic-session.log.txt

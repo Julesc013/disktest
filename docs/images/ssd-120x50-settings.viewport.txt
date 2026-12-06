@@ -1,4 +1,3 @@
-6. * Required: Required temporary metadata cleanup
 7. * Required: Tail sample write and comparison
 8. * Required: One full logical read
 9. Conditional: Extended self-test if no full host pass completes
@@ -23,6 +22,7 @@ Are all these work-order checks complete [No]: yes
 
 Work order confirmed for this procedure.
   Target:    /dev/sdz | SIMULATED WORKSHOP SSD | SIM-SATA-SSD
+No recognized partition or signature is not proof that the drive is empty.
 Erases existing partitions and data on this drive.
 Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
 Start this procedure [No]: options

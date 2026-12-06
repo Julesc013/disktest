@@ -1,4 +1,3 @@
-6. * Required: Required temporary metadata cleanup
 7. * Required: One full zero write with persistence
 8. Conditional: Extended self-test if no full host pass completes
     Only if no complete host pass was recorded; missing host checks remain
@@ -23,6 +22,7 @@ Are all these work-order checks complete [No]: yes
 
 Work order confirmed for this procedure.
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
+No recognized partition or signature is not proof that the drive is empty.
 Erases existing partitions and data on this drive.
 Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
 Quit [q]

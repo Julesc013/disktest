@@ -1,25 +1,29 @@
 
-[1;36mDISKTEST 0.9.0-rc.4 | SIMULATION - no real device access[0m
+[1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-05 13:43:35 UTC[0m
+[2m2026-12-06 12:40:34 UTC[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
 uploaded.
 [1mNone | Concise | Normal | Verbose | Debug[0m
-[1;36mLog level [None]: [0mdebug
+[1;36mLog level [Debug]: [0mdebug
 
 [2mA private activity journal is created before drive selection. These setup writes
 remain even if a later target is rejected.[0m
 A new private file is required on proven storage. Existing files are never
 overwritten or appended.
 [1;36mLog destination
-[/home/runner/.local/state/disktest/logs/session-b5d7b557b23500309da90aadf20a2ed
-d-000009.jsonl]: [0m/tmp/disktest-captures-0ctfu_21/logging-opt-in/synthetic-session.log.txt
+[/home/runner/.local/state/disktest/logs/session-3a3d4f6d002a916f33d087080ebae31
+b-000012.jsonl]: [0m/tmp/disktest-captures-axusayq8/logging-opt-in/synthetic-session.log.txt
 
-[1;36m  Log:       [0m/tmp/disktest-captures-0ctfu_21/logging-opt-in/synthetic-session.lo
+[1;36m  Log:       [0m/tmp/disktest-captures-axusayq8/logging-opt-in/synthetic-session.lo
              g.txt
 [1;36m  Log level: [0mdebug (interactive choice; independent of display)
+
+[1;36mAdvisory drive inventory — does not select a target[0m
+[2m---------------------------------------------------[0m
+SYNTHETIC only: /dev/sdz | 2 GiB | SIMULATED WORKSHOP HDD
 
 [1;36mSelect the physical drive[0m
 [2m-------------------------[0m
@@ -27,10 +31,11 @@ This compact list is a snapshot. Match the physical label; the selected drive is
 checked again before approval.
 [1;36m   1  [0m/dev/sdz | 2 GiB             [1mSIMULATED WORKSHOP HDD | sata[0m
       ID: SIM-SATA-HDD | SYNTHETIC; no physical device access
-[1mPath or row number | filter TEXT | list | refresh | Help [?] | Quit [q][0m
-[1;36mDevice [/dev/sdz]: [0m1
+[1mPath or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
+[q][0m
+[1;36mDevice: [0m1
 
-[2m[13:43:35] [0mChecking identity, sector format, health and whether the drive is in
+[2m[12:40:34] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -63,6 +68,7 @@ Use the carrier/label brand; Enter keeps the detected value.
 [2m------------------------[0m
 [1;36m  Procedure: [0m[1mHDD procedure - one full zero write with persistence[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD[0m
+[2mNo recognized partition or signature is not proof that the drive is empty.[0m
 [1;31mErases existing partitions and data on this drive.[0m
 [1;36m  Preserve:  [0m[2mSector format, PI and security/encryption configuration[0m
 1. * Required: Initial identity and health evidence
@@ -95,6 +101,7 @@ optional steps do not replace missing requirements.[0m
 
 [2mWork order confirmed for this procedure.[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD[0m
+[2mNo recognized partition or signature is not proof that the drive is empty.[0m
 [1;31mErases existing partitions and data on this drive.[0m
 [1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
 Quit [q][0m
@@ -112,6 +119,5 @@ No returns to the pending decision; no work starts.
              executed.
 [1;36m  Next:      [0m[1mRun DiskTest again when ready. Review the same drive and approve[0m
 [1m             the intended procedure.[0m
-[2m[13:43:35] [0mLog saved and synchronized:
-           /tmp/disktest-captures-0ctfu_21/logging-opt-in/synthetic-session.log.
-           txt
+Log saved and synchronized:
+/tmp/disktest-captures-axusayq8/logging-opt-in/synthetic-session.log.txt

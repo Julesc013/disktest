@@ -1,12 +1,12 @@
 
 DISKTEST 0.8.1 | SIMULATION - no real device access
 ---------------------------------------------------
-2026-12-05 13:43:56 UTC
+2026-12-06 12:40:53 UTC
 Display: normal. Progress: auto. File logging is optional and selected
 separately.
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Device (for example sda or nvme0n1) [/dev/sdz]: 
-[13:43:56] Checking identity, sector format, health and whether the drive is in
+[12:40:53] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive

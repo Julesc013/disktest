@@ -1,15 +1,19 @@
 
-[1;36mDISKTEST 0.9.0-rc.4 | SIMULATION - no real device access[0m
+[1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-05 13:43:08 UTC[0m
+[2m2026-12-06 12:40:11 UTC[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain summaries;
 verbose/debug retain complete application events. Nothing is uploaded.
 [?2004h[2KArrows/Tab: focus | Enter: select | Esc: Back
-[2K> None < | Concise | Normal | Verbose | Debug
-[2KLog level [None]: 
+[2KNone | Concise | Normal | Verbose | > Debug <
+[2KLog level [Debug]: 
 [?2004l
 [2mActivity logging: none; no automatic recovery companion. Save the terminal buffer if needed.[0m
+
+[1;36mAdvisory drive inventory — does not select a target[0m
+[2m---------------------------------------------------[0m
+SYNTHETIC only: /dev/sdz | 2 GiB | SIMULATED WORKSHOP HDD
 
 [1;36mSelect the physical drive[0m
 [2m-------------------------[0m
@@ -17,11 +21,11 @@ This compact list is a snapshot. Match the physical label; the selected drive is
 before approval.
 [1;36m   1  [0m/dev/sdz | 2 GiB             [1mSIMULATED WORKSHOP HDD | sata[0m
       ID: SIM-SATA-HDD | SYNTHETIC; no physical device access
-[1mPath or row number | filter TEXT | list | refresh | Help [?] | Quit [q][0m
+[1mPath or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit [q][0m
 [?2004h[2KEnter: accept | Esc: stay here
-[2KDevice [/dev/sdz]: 
+[2KDevice: 
 [?2004l
-[2m[13:43:08] [0mChecking identity, sector format, health and whether the drive is in use...
+[2m[12:40:11] [0mChecking identity, sector format, health and whether the drive is in use...
 
 [1;36mSelected drive[0m
 [2m--------------[0m
@@ -53,6 +57,7 @@ Use the carrier/label brand; Enter keeps the detected value.
 [2m------------------------[0m
 [1;36m  Procedure: [0m[1mHDD procedure - one full zero write with persistence[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD[0m
+[2mNo recognized partition or signature is not proof that the drive is empty.[0m
 [1;31mErases existing partitions and data on this drive.[0m
 [1;36m  Preserve:  [0m[2mSector format, PI and security/encryption configuration[0m
 1. * Required: Initial identity and health evidence
@@ -84,6 +89,7 @@ not replace missing requirements.[0m
 [?2004l
 [2mWork order confirmed for this procedure.[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD[0m
+[2mNo recognized partition or signature is not proof that the drive is empty.[0m
 [1;31mErases existing partitions and data on this drive.[0m
 [?2004h[2KArrows/Tab: focus | Enter: select | Esc: stay here
 [2KYes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
@@ -133,6 +139,7 @@ Review remains open. Choose an action; nothing was approved.
 [?2004l
 [2mPlan unchanged. Type plan to display it again.[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD[0m
+[2mNo recognized partition or signature is not proof that the drive is empty.[0m
 [1;31mErases existing partitions and data on this drive.[0m
 [?2004h[2KArrows/Tab: focus | Enter: select | Esc: stay here
 [2KYes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
@@ -151,6 +158,7 @@ Review remains open. Choose an action; nothing was approved.
 [2KDetail [Back]: 
 [?2004l
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD[0m
+[2mNo recognized partition or signature is not proof that the drive is empty.[0m
 [1;31mErases existing partitions and data on this drive.[0m
 [?2004h[2KArrows/Tab: focus | Enter: select | Esc: stay here
 [2KYes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]

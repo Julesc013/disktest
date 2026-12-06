@@ -1,5 +1,3 @@
-  additional instructions reviewed.
-  Part:      Drive/carrier and
   compatibility match the order.
   System:    This bench is allowed; SAN
   parts use their specified system.
@@ -13,6 +11,8 @@ Are all these work-order checks complete
 Work order confirmed for this procedure.
   Target:    /dev/sdz | SIMULATED
   WORKSHOP HDD | SIM-SATA-HDD
+No recognized partition or signature is
+not proof that the drive is empty.
 Erases existing partitions and data on
 this drive.
 Yes [y] | No [n] | Options [o] | Details

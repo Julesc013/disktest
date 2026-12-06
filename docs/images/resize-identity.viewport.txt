@@ -1,17 +1,17 @@
-
-DISKTEST 0.9.0-rc.4 | SIMULATION - no real device access
---------------------------------------------------------
-2026-12-05 13:43:37 UTC
-SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
-Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
 uploaded.
 None | Concise | Normal | Verbose | Debug
-Log level [None]: none
+Log level [Debug]: none
 
 Activity logging: none; no automatic
 recovery companion. Save the terminal
 buffer if needed.
+
+Advisory drive inventory — does not
+select a target
+----------------------------------------
+SYNTHETIC only: /dev/sdz | 2 GiB |
+SIMULATED WORKSHOP HDD
 
 Select the physical drive
 -------------------------
@@ -22,11 +22,12 @@ is checked again before approval.
       WORKSHOP HDD | sata
       ID: SIM-SATA-HDD | SYNTHETIC; no
       physical device access
-Path or row number | filter TEXT | list
-| refresh | Help [?] | Quit [q]
-Device [/dev/sdz]: 1
+Path or row number | filter TEXT |
+next/prev | list | refresh | Help [?] |
+Quit [q]
+Device: 1
 
-[13:43:37] Checking identity, sector format, health and whether the drive is in use...
+[12:40:36] Checking identity, sector format, health and whether the drive is in use...
 
 Selected drive
 --------------
@@ -47,4 +48,3 @@ Security/encryption configuration: unreported; no unlock, key change or erase is
 Check model and serial against the physical drive.
 Yes [y] | No [n]
 Does this model and serial match your drive [No]: 
-

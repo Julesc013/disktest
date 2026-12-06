@@ -1,17 +1,4 @@
-Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
-Quit [q]
-Start this procedure [No]: options
-
-
-Options
-------------
-   1  Test coverage                tests, ranges and required work
-   2  Run behaviour                pauses, timing and investigation
-   3  Display and recording        screen, input and optional evidence file
-   a  Advanced                     individual steps and parameters
-   0  Back to Review
-Option group [Back]: 1
-
+2cbcd4a831d7bf66c4284b97a3a72:D000007", "disposition": "accepted"}
 
 Options > Test coverage
 -----------------------
@@ -21,4 +8,17 @@ Options > Test coverage
    4  Full reads / comparison      read off; compare off
    5  Individual steps             selections and parameters
    0  Back to Options
+[e412cbcd4a831d7bf66c4284b97a3a72 #124 2026-12-06T12:40:40.158905+00:00] dialogu
+e.presented category=debug target="e8142310412dcf4762c108d8" command="" monotoni
+c_seconds=0.052428564999999594 {"actions": [{"aliases": [], "key": "0", "label":
+ "Back", "mnemonic": "0"}, {"aliases": [], "key": "1", "label": "Self-tests", "m
+nemonic": "1"}, {"aliases": [], "key": "2", "label": "Verified sample size", "mn
+emonic": "2"}, {"aliases": [], "key": "3", "label": "Temporary partition", "mnem
+onic": "3"}, {"aliases": [], "key": "4", "label": "Full reads / comparison", "mn
+emonic": "4"}, {"aliases": [], "key": "5", "label": "Individual steps", "mnemoni
+c": "5"}], "attempt": 1, "decision_id": "e412cbcd4a831d7bf66c4284b97a3a72:D00000
+8", "default": "0", "escape": "back", "help": "Choose a visible row. 0 or Back r
+eturns to Options. Enter selects the bracketed choice. A disabled row explains i
+ts dependency; it cannot change required work.", "hint": "", "label": "Setting",
+ "quit_confirmation": false, "requires_quit_confirmation": false}
 Setting [Back]: 

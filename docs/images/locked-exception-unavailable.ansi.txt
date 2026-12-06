@@ -1,16 +1,20 @@
 
-[1;36mDISKTEST 0.9.0-rc.4 | SIMULATION - no real device access[0m
+[1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-05 13:43:33 UTC[0m
+[2m2026-12-06 12:40:33 UTC[0m
 SYNTHETIC: ATA security enabled and locked; never unlock, erase or change keys
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
 uploaded.
 [1mNone | Concise | Normal | Verbose | Debug[0m
-[1;36mLog level [None]: [0mnone
+[1;36mLog level [Debug]: [0mnone
 
 [2mActivity logging: none; no automatic recovery companion. Save the terminal
 buffer if needed.[0m
+
+[1;36mAdvisory drive inventory — does not select a target[0m
+[2m---------------------------------------------------[0m
+SYNTHETIC only: /dev/sdz | 2 GiB | SIMULATED WORKSHOP SSD
 
 [1;36mSelect the physical drive[0m
 [2m-------------------------[0m
@@ -18,10 +22,11 @@ This compact list is a snapshot. Match the physical label; the selected drive is
 checked again before approval.
 [1;36m   1  [0m/dev/sdz | 2 GiB             [1mSIMULATED WORKSHOP SSD | sata[0m
       ID: SIM-SED-LOCKED | SYNTHETIC; no physical device access
-[1mPath or row number | filter TEXT | list | refresh | Help [?] | Quit [q][0m
-[1;36mDevice [/dev/sdz]: [0m1
+[1mPath or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
+[q][0m
+[1;36mDevice: [0m1
 
-[2m[13:43:33] [0mChecking identity, sector format, health and whether the drive is in
+[2m[12:40:33] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -61,6 +66,7 @@ verdict is established.[0m
 [2m------------------------[0m
 [1;36m  Procedure: [0m[1mDiagnostic information only[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP SSD | serial SIM-SED-LOCKED[0m
+[2mNo recognized partition or signature is not proof that the drive is empty.[0m
 [1mInformation collection only. This will not qualify the disk.[0m
 [1;36m  Preserve:  [0m[2mSector format, PI and security/encryption configuration[0m
 [1;33mReview: ATA security is enabled and locked; no automatic unlock or erasure[0m

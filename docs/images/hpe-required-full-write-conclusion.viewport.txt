@@ -1,12 +1,12 @@
-  Activity:  synthetic commands only; no real device accessed
-  Changes:   unpartitioned; entire exposed logical range independently compared
-             equal to zero
-  Coverage:  2,147,484,160 unique bytes read; 2,147,484,160 written;
-             2,147,484,160 compared; 2,147,484,160 persisted
-  Full readback: COMPLETE — independent zero comparison
-  Still required: none in this assessed procedure
-  Next:      Use the recorded work order to complete any deployment or company
-             acceptance checks.
+  Coverage:  2,147,484,160 unique bytes read; 2,146,435,584 written;
+             2,146,435,584 compared; 2,146,435,584 persisted
+  Full readback: full logical read complete; original byte values were not
+                 compared
+  Still required: Full zero readback and comparison; One full zero write with
+                  persistence
+  Next:      Review and complete these missing checks on the approved bench:
+             Full zero readback and comparison; One full zero write with
+             persistence.
 
 Completed work
 --------------
@@ -17,10 +17,9 @@ Completed work
                (including discovery). Firmware/device active time is not
                measured by this sum.
   Temperature guard: off — temperatures recorded; no thermal pauses/stops
-  Temperature: peak observed 32.0C across 14 readings; 0.0s cooling wait
+  Temperature: peak observed 32.0C across 13 readings; 0.0s cooling wait
 Verified coverage and condition
-  Full zero write: COMPLETE — 2,147,484,160 bytes; persistence barriers
-                   completed
+  Full zero write: not completed
   Logical reads: 2,147,484,160 / 2,147,484,160 unique bytes
   Internal tests: short fresh completion verified
 
@@ -41,9 +40,10 @@ NOT NEEDED long 0.0s Extended self-test if no full host pass completes
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
-  Result:    PASS — Required tests completed
-  Next:      Use the recorded work order to complete any deployment or company
-             acceptance checks.
+  Result:    Not qualified for release
+  Next:      Review and complete these missing checks on the approved bench:
+             Full zero readback and comparison; One full zero write with
+             persistence.
 Done [e] | Details [d] | Save report [s]
 Completed run [Done]: done
 

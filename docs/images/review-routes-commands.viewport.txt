@@ -1,4 +1,3 @@
-recorded; Repeated every 30.0s, up to 14400.0s; identity/ownership and health
 rechecked each poll
 Planned command:
 $ smartctl --json=o -x /dev/sdz
@@ -44,6 +43,7 @@ $ journalctl --dmesg --since '<run-start-time>' --no-pager -o short-iso
 Repeated identity/use/health discovery is additional read-only work. --output
 debug shows those commands and their machine responses too.
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
+No recognized partition or signature is not proof that the drive is empty.
 Erases existing partitions and data on this drive.
 Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
 Quit [q]

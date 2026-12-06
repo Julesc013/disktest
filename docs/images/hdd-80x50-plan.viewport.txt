@@ -1,4 +1,3 @@
---------------
   Device:    /dev/sdz
   Model:     SIMULATED WORKSHOP HDD
   Serial:    SIM-SATA-HDD
@@ -27,6 +26,7 @@ Procedure for this drive
 ------------------------
   Procedure: HDD procedure - one full zero write with persistence
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD
+No recognized partition or signature is not proof that the drive is empty.
 Erases existing partitions and data on this drive.
   Preserve:  Sector format, PI and security/encryption configuration
 1. * Required: Initial identity and health evidence

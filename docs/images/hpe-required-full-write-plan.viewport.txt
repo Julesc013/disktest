@@ -1,14 +1,3 @@
-  Serial:    SIM-HPE-HDD
-  Type:      HDD / ATA / SATA | 7200 rpm
-  Capacity:  2 GiB (2,147,484,160 bytes)
-  Sectors:   512 logical / 4096 physical bytes
-  Firmware:  SIM1
-  In use:    No active use observed; rechecked before work
-  Layout:    No recognized signatures; this does not establish an empty or
-             erased disk
-  Self-tests: supported
-  Health:    device reports passed
-  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
   uncorrectable: 0 | Interface CRC errors: 0
 Security/encryption configuration: unreported; no unlock, key change or erase is
 performed
@@ -22,29 +11,40 @@ Brand/OEM on the physical label [HP/HPE]:
 
 Procedure for this drive
 ------------------------
-  Procedure: HDD procedure - one full zero write with persistence
+  Procedure: HDD procedure - limited coverage
   Target:    /dev/sdz | MM2000JEFRC | serial SIM-HPE-HDD
+No recognized partition or signature is not proof that the drive is empty.
 Erases existing partitions and data on this drive.
   Preserve:  Sector format, PI and security/encryption configuration
-Review: HP/HPE: the selected full zero write replaces its usual full-read
-default.
+Review: HP/HPE: full read remains the default; separately permitted samples and
+metadata still write data.
+Review: HP/HPE workshop dd-write permission is unresolved; full zero write is
+withheld pending an authoritative work-order rule; required full-write evidence
+remains missing, not downgraded to a read.
 1. * Required: Initial identity and health evidence
 2. * Required: Short internal self-test
 3. * Required: Temporary GPT and scratch partition
 4. * Required: Front sample write and comparison
 5. * Required: Temporary ext4 creation and read-only check
 6. * Required: Required temporary metadata cleanup
-7. * Required: One full zero write with persistence
-8. * Required: Full zero readback and comparison
+7. Optional: Tail sample write and comparison
+8. Optional: One full logical read
 9. Conditional: Extended self-test if no full host pass completes
     Only if no complete host pass was recorded; missing host checks remain
     required.
 10. * Required: Final health, coverage and conclusion
 * Required evidence. Listed steps are planned, not yet verified. Conditional and
 optional steps do not replace missing requirements.
-  Coverage:  Full zero write and readback comparison: 2 GiB (2,147,484,160
-             bytes)
-  Finish:    No recognized partition/filesystem signatures
+Required zero: BLOCKED - HP/HPE workshop dd-write permission is unresolved; full
+zero write is withheld pending an authoritative work-order rule. Completion
+cannot PASS without it.
+Required compare: BLOCKED - A qualifying full zero write is not authorized;
+comparison cannot replace missing write evidence. Completion cannot PASS without
+it.
+  Coverage:  Full logical read: 2 GiB (2,147,484,160 bytes); no full write
+             selected
+  Finish:    No recognized partition/filesystem signatures; verified tail sample
+             remains
   Temperature: off; reported values are still recorded
 
 

@@ -1,7 +1,7 @@
 
-DISKTEST 0.9.0-rc.4 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-05 13:43:26 UTC
+2026-12-06 12:40:27 UTC
 SYNTHETIC: Synthetic SCSI health assessment unavailable; independent identity,
 geometry and current idle allow a full read, with scoped host-work exception
 available
@@ -9,10 +9,14 @@ Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
 uploaded.
 None | Concise | Normal | Verbose | Debug
-Log level [None]: none
+Log level [Debug]: none
 
 Activity logging: none; no automatic recovery companion. Save the terminal
 buffer if needed.
+
+Advisory drive inventory — does not select a target
+---------------------------------------------------
+SYNTHETIC only: /dev/sdz | 2 GiB | SIMULATED WORKSHOP HDD
 
 Select the physical drive
 -------------------------
@@ -20,10 +24,11 @@ This compact list is a snapshot. Match the physical label; the selected drive is
 checked again before approval.
    1  /dev/sdz | 2 GiB             SIMULATED WORKSHOP HDD | sas
       ID: SIM-DIAGNOSTIC-GAP | SYNTHETIC; no physical device access
-Path or row number | filter TEXT | list | refresh | Help [?] | Quit [q]
-Device [/dev/sdz]: 1
+Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
+[q]
+Device: 1
 
-[13:43:26] Checking identity, sector format, health and whether the drive is in
+[12:40:27] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -56,6 +61,7 @@ Procedure for this drive
 ------------------------
   Procedure: HDD procedure - limited coverage
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-DIAGNOSTIC-GAP
+No recognized partition or signature is not proof that the drive is empty.
 No host data writes are planned.
   Preserve:  Sector format, PI and security/encryption configuration
 1. * Required: Initial identity and health evidence

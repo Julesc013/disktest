@@ -1,11 +1,11 @@
 
-DISKTEST 0.9.0-rc.4 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-05 13:43:49 UTC
+2026-12-06 12:40:47 UTC
 SYNTHETIC: Embedded SUN OEM model marker; inventory only
 Activity logging: none; no automatic recovery companion. Save the terminal
 buffer if needed.
-[13:43:49] Checking identity, sector format, health and whether the drive is in
+[12:40:47] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -32,18 +32,18 @@ Available diagnostics and testing restrictions
 - Workshop OEM restriction: sun
 No workload, format, write, discard or removal has started. No disk pass/fail
 verdict is established.
-[13:43:49] NOTE  HANDOFF sun-unspecified: Unresolved Sun offering; station:
+[12:40:47] NOTE  HANDOFF sun-unspecified: Unresolved Sun offering; station:
                  Identify the applicable Solaris or storage fixture
-[13:43:49] NOTE  Required before platform work: A Linux scan does not replace
+[12:40:47] NOTE  Required before platform work: A Linux scan does not replace
                  the documented Sun acceptance route.
-[13:43:49] Route source sun-solaris: Solaris Disk Testing2, supplied Publisher
+[12:40:47] Route source sun-solaris: Solaris Disk Testing2, supplied Publisher
            procedure, rendered pp. 1-7
-[13:43:49] Route source sun-fc: Testing SUN FC Drives, supplied FC-AL procedure,
+[12:40:47] Route source sun-fc: Testing SUN FC Drives, supplied FC-AL procedure,
            pp. 1-21
-[13:43:49] Route source project: Project workshop policy: verified Linux/backend
-           geometry; EMC/Sun specialist handoff; HP/HPE full read by default,
-           zeroing optional unless required
-[13:43:49] Remote work is a separate reviewed session. Establish the approved
+[12:40:47] Route source project: Project workshop policy: verified Linux/backend
+           geometry; EMC/Sun specialist handoff; HP/HPE full read by default;
+           disputed full-device dd write withheld pending policy clarification
+[12:40:47] Remote work is a separate reviewed session. Establish the approved
            station and ownership before login, then re-audit there; this program
            never selects a host or invokes SSH.
 
@@ -51,6 +51,7 @@ Procedure for this drive
 ------------------------
   Procedure: Diagnostic information only
   Target:    /dev/sdz | ST330055SSUN300G | serial SIM-SUN-DISK
+No recognized partition or signature is not proof that the drive is empty.
 Information collection only. This will not qualify the disk.
   Preserve:  Sector format, PI and security/encryption configuration
 Review: Workshop OEM restriction: sun
@@ -60,18 +61,18 @@ or array mutation will be executed
 2. * Required: Report restrictions and observed health; no qualification
 * Required evidence. Listed steps are planned, not yet verified. Conditional and
 optional steps do not replace missing requirements.
-[13:43:49] NOTE  HANDOFF sun-unspecified: Unresolved Sun offering; station:
+[12:40:47] NOTE  HANDOFF sun-unspecified: Unresolved Sun offering; station:
                  Identify the applicable Solaris or storage fixture
-[13:43:49] NOTE  Required before platform work: A Linux scan does not replace
+[12:40:47] NOTE  Required before platform work: A Linux scan does not replace
                  the documented Sun acceptance route.
-[13:43:49] Route source sun-solaris: Solaris Disk Testing2, supplied Publisher
+[12:40:47] Route source sun-solaris: Solaris Disk Testing2, supplied Publisher
            procedure, rendered pp. 1-7
-[13:43:49] Route source sun-fc: Testing SUN FC Drives, supplied FC-AL procedure,
+[12:40:47] Route source sun-fc: Testing SUN FC Drives, supplied FC-AL procedure,
            pp. 1-21
-[13:43:49] Route source project: Project workshop policy: verified Linux/backend
-           geometry; EMC/Sun specialist handoff; HP/HPE full read by default,
-           zeroing optional unless required
-[13:43:49] Remote work is a separate reviewed session. Establish the approved
+[12:40:47] Route source project: Project workshop policy: verified Linux/backend
+           geometry; EMC/Sun specialist handoff; HP/HPE full read by default;
+           disputed full-device dd write withheld pending policy clarification
+[12:40:47] Remote work is a separate reviewed session. Establish the approved
            station and ownership before login, then re-audit there; this program
            never selects a host or invokes SSH.
 
@@ -82,7 +83,7 @@ Initial SMART / health evidence
 -------------------------------
 Source: captured response from this earlier query:
 $ smartctl --json=o -x /dev/sdz
-Observation C0068cb9d1c720f0a-000001 | captured 2026-12-05T13:43:49.594136+00:00
+Observation C01cf84c42735ccde-000001 | captured 2026-12-06T12:40:47.544237+00:00
 | complete
 smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
 === START OF INFORMATION SECTION ===
@@ -100,27 +101,27 @@ Native detail omitted from this display; no complete file log is active. Use
   Uncorrected read errors: 0
   Uncorrected write errors: 0
   Uncorrected verify errors: 0
-[13:43:49] Collecting additional native reports; missing optional reports are
+[12:40:47] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output verbose. Its full
 command responses are retained when debug logging is enabled.
-[13:43:49] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[13:43:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[13:43:49] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[13:43:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[13:43:49] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[13:43:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[13:43:49] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+[12:40:47] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[12:40:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:40:47] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[12:40:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:40:47] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[12:40:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:40:47] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
 Last logical block address=4194304
 Logical block length=512 bytes
 Exposed capacity=2147484160 bytes
-[13:43:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[13:43:49] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[13:43:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[13:43:49] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[13:43:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[13:43:49] OK  Stage 1/2 complete.
+[12:40:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:40:47] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[12:40:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:40:47] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[12:40:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:40:47] OK  Stage 1/2 complete.
 
 Step 2 of 2 - Check final health and errors; report completed coverage and
 result.
@@ -130,7 +131,7 @@ Final SMART / health evidence
 -----------------------------
 Source: captured response from this earlier query:
 $ smartctl --json=o -x /dev/sdz
-Observation C0068cb9d1c720f0a-000010 | captured 2026-12-05T13:43:49.604949+00:00
+Observation C01cf84c42735ccde-000010 | captured 2026-12-06T12:40:47.553111+00:00
 | complete
 smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
 === START OF INFORMATION SECTION ===
@@ -148,28 +149,28 @@ Native detail omitted from this display; no complete file log is active. Use
   Uncorrected read errors: 0
   Uncorrected write errors: 0
   Uncorrected verify errors: 0
-[13:43:49] Health comparison: no new issue found in the checked fields
-[13:43:49] Collecting additional native reports; missing optional reports are
+[12:40:47] Health comparison: no new issue found in the checked fields
+[12:40:47] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output verbose. Its full
 command responses are retained when debug logging is enabled.
-[13:43:49] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[13:43:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[13:43:49] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[13:43:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[13:43:49] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[13:43:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[13:43:49] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+[12:40:47] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[12:40:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:40:47] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[12:40:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:40:47] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[12:40:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:40:47] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
 Last logical block address=4194304
 Logical block length=512 bytes
 Exposed capacity=2147484160 bytes
-[13:43:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[13:43:49] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[13:43:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[13:43:49] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[13:43:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[13:43:49] OK  Stage 2/2 complete.
+[12:40:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:40:47] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[12:40:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:40:47] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[12:40:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:40:47] OK  Stage 2/2 complete.
 
 Result
 ------------
@@ -216,7 +217,7 @@ Other reported counters unchanged. Existing defects remain findings below.
 Stage results
 -------------
 2 stages completed; --output verbose shows individual stage timings.
-[13:43:49] NOTE  Limitation: Workshop OEM restriction: sun
+[12:40:47] NOTE  Limitation: Workshop OEM restriction: sun
   Work order: checked by operator; technical result and company acceptance
               remain distinct
   Evidence:  File logging off; retained structured evidence can be saved

@@ -35,7 +35,7 @@ Other reported counters unchanged. Existing defects remain findings below.
 Stage results
 -------------
 2 stages completed; --output verbose shows individual stage timings.
-[13:43:49] NOTE  Limitation: Workshop OEM restriction: sun
+[12:40:47] NOTE  Limitation: Workshop OEM restriction: sun
   Work order: checked by operator; technical result and company acceptance
               remain distinct
   Evidence:  File logging off; retained structured evidence can be saved

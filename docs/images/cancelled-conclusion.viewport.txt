@@ -27,13 +27,13 @@ INTERRUPTED read 0.0s One full logical read
 NOT RUN long 0.0s Extended self-test if no full host pass completes
 NOT RUN post 0.0s Final health, coverage and conclusion
 7 stages completed; --output verbose shows individual stage timings.
-[13:43:55] NOTE  Failure: Command stopped or deadline reached; its stage is
+[12:40:52] NOTE  Failure: Command stopped or deadline reached; its stage is
                  incomplete
-[13:43:55] NOTE  Limitation: Investigation incomplete: Optional recovery
+[12:40:52] NOTE  Limitation: Investigation incomplete: Optional recovery
                  allowance is exhausted
 F001 UNRESOLVED [operator]: Command stopped or deadline reached; its stage is
 incomplete
-[13:43:55] NOTE  An incomplete operation may have transferred additional bytes.
+[12:40:52] NOTE  An incomplete operation may have transferred additional bytes.
                  Those bytes are not credited; partial changes have no automatic
                  rollback.
   Work order: checked by operator; technical result and company acceptance

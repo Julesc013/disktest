@@ -1,11 +1,11 @@
 
 DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-06 13:15:12 UTC
+2026-12-06 23:58:40 UTC
 SYNTHETIC: Target instance changes after workload; binding invalidated
 Activity logging: none; no automatic recovery companion. Save the terminal
 buffer if needed.
-[13:15:12] Checking identity, sector format, health and whether the drive is in
+[23:58:40] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -52,9 +52,9 @@ Written bytes count after persistence; a write is not read verification.
   Finish:    No recognized partition/filesystem signatures
   Temperature: off; reported values are still recorded
 Work order confirmed for this procedure.
-[13:15:12] STEP  CMD [SYNTHETIC] fio --version
+[23:58:40] STEP  CMD [SYNTHETIC] fio --version
 fio-3.38
-[13:15:12] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[23:58:40] EXIT [SYNTHETIC] status=0 elapsed=0.001s
 
 Step 1 of 9 - Record starting health and supported native diagnostics.
 ----------------------------------------------------------------------
@@ -63,7 +63,7 @@ Initial SMART / health evidence
 -------------------------------
 Source: captured response from this earlier query:
 $ smartctl --json=o -x /dev/sdz
-Observation C7ef67e3fa4da0885-000005 | captured 2026-12-06T13:15:12.979506+00:00
+Observation C0c33cf2524e3d1b0-000005 | captured 2026-12-06T23:58:40.620194+00:00
 | complete
 smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
 === START OF INFORMATION SECTION ===
@@ -81,57 +81,57 @@ Native detail omitted from this display; no complete file log is active. Use
   Pending sectors: 0
   Offline uncorrectable: 0
   Interface CRC errors: 0
-[13:15:12] Collecting additional native reports; missing optional reports are
+[23:58:40] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output verbose. Its full
 command responses are retained when debug logging is enabled.
-[13:15:12] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
-[13:15:12] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[13:15:12] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[13:15:12] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[13:15:12] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[13:15:12] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[13:15:12] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[13:15:12] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[13:15:12] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+[23:58:40] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+[23:58:40] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[23:58:40] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[23:58:40] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[23:58:40] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[23:58:40] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[23:58:40] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[23:58:40] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[23:58:40] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
 Last logical block address=4194304
 Logical block length=512 bytes
 Exposed capacity=2147484160 bytes
-[13:15:12] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[13:15:12] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[13:15:12] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[13:15:12] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[13:15:12] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[13:15:12] OK  Stage 1/9 complete.
+[23:58:40] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[23:58:40] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[23:58:40] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[23:58:40] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[23:58:40] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[23:58:40] OK  Stage 1/9 complete.
 
 Step 2 of 9 - Run a short internal drive self-test and wait for a fresh result.
 -------------------------------------------------------------------------------
 short self-test wait: auto, at most 14400 seconds (4.0 hours); no usable device
 estimate. This is a maximum wait deadline, not an expected completion time.
-[13:15:12] STEP  CMD [SYNTHETIC] smartctl -t short /dev/sdz
+[23:58:40] STEP  CMD [SYNTHETIC] smartctl -t short /dev/sdz
 [SYNTHETIC] Device self-test command accepted; completion requires a fresh
 result.
-[13:15:12] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[23:58:40] EXIT [SYNTHETIC] status=0 elapsed=0.001s
 short self-test RUNNING; elapsed 0s; 10% complete; ETA unknown
-[13:15:12] Self-test result: Completed without error
+[23:58:40] Self-test result: Completed without error
 Captured self-test entry (structured native response): {"lifetime_hours": 1011,
 "num": 1, "remaining_percent": 0, "status": {"string": [line shortened]
 Native detail omitted from this display; no complete file log is active. Use
 --output verbose to show full reports.
-[13:15:13] OK  Fresh short self-test completed successfully after observed
+[23:58:40] OK  Fresh short self-test completed successfully after observed
                running state
-[13:15:13] OK  Stage 2/9 complete.
+[23:58:40] OK  Stage 2/9 complete.
 
 Step 3 of 9 - Replace the partition table with GPT; create a temporary 1 GiB
 partition.
 --------------------------------------------------------------------------------
-[13:15:13] STEP  CMD [SYNTHETIC] parted --script /dev/sdz mklabel gpt
+[23:58:40] STEP  CMD [SYNTHETIC] parted --script /dev/sdz mklabel gpt
 [SYNTHETIC] Partition table updated.
-[13:15:13] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[13:15:13] NOTE  Progression stopped. No automatic cleanup, reset, format or
+[23:58:40] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[23:58:40] NOTE  Progression stopped. No automatic cleanup, reset, format or
                  write retry.
-[13:15:13] STOP  Synthetic target identity/instance changed; binding invalidated
+[23:58:40] STOP  Synthetic target identity/instance changed; binding invalidated
                  before next operation
 
 Result
@@ -181,11 +181,11 @@ NOT RUN zero 0.0s One full zero write with persistence
 NOT RUN long 0.0s Extended self-test if no full host pass completes
 NOT RUN post 0.0s Final health, coverage and conclusion
 2 stages completed; --output verbose shows individual stage timings.
-[13:15:13] NOTE  Failure: Synthetic target identity/instance changed; binding
+[23:58:40] NOTE  Failure: Synthetic target identity/instance changed; binding
                  invalidated before next operation
-[13:15:13] NOTE  Limitation: Current target/ownership is unresolved; prior
+[23:58:40] NOTE  Limitation: Current target/ownership is unresolved; prior
                  evidence retained without optional investigation
-[13:15:13] NOTE  An incomplete operation may have transferred additional bytes.
+[23:58:40] NOTE  An incomplete operation may have transferred additional bytes.
                  Those bytes are not credited; partial changes have no automatic
                  rollback.
   Work order: checked by operator; technical result and company acceptance

@@ -1,7 +1,7 @@
 
 DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-06 13:14:41 UTC
+2026-12-06 23:58:11 UTC
 SYNTHETIC: ATA security enabled and locked; never unlock, erase or change keys
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -26,7 +26,7 @@ Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
 [q]
 Device: 1
 
-[13:14:41] Checking identity, sector format, health and whether the drive is in
+[23:58:11] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive

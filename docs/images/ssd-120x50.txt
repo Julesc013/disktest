@@ -1,7 +1,7 @@
 
 DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-06 13:13:56 UTC
+2026-12-06 23:57:30 UTC
 SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
 Activity files can include device serials and local paths. Concise/normal retain summaries;
 verbose/debug retain complete application events. Nothing is uploaded.
@@ -23,7 +23,7 @@ before approval.
 Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit [q]
 Device: 1
 
-[13:13:56] Checking identity, sector format, health and whether the drive is in use...
+[23:57:30] Checking identity, sector format, health and whether the drive is in use...
 
 Selected drive
 --------------
@@ -104,7 +104,7 @@ Option group [Back]: 1
 
 Options > Test coverage
 -----------------------
-   1  Self-tests                   short selected, long conditional
+   1  Self-tests                   short selected, long conditional | short (procedure default)
    2  Verified sample size         1 GiB maximum per sample
    3  Temporary partition          1 GiB maximum
    4  Full-read performance        required read; engine auto; depth auto

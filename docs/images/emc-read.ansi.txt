@@ -1,0 +1,226 @@
+
+[1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
+[2m--------------------------------------------------------[0m
+[2m2026-12-06 23:58:30 UTC[0m
+SYNTHETIC: 512-byte native SCSI/SAS HDD; native SCSI diagnostics and tests
+[2mActivity logging: none; no automatic recovery companion. Save the terminal
+buffer if needed.[0m
+[2m[23:58:30] [0mChecking identity, sector format, health and whether the drive is in
+           use...
+
+[1;36mSelected drive[0m
+[2m--------------[0m
+[1;36m  Device:    [0m[1m/dev/sdz[0m
+[1;36m  Model:     [0m[1mSIMULATED WORKSHOP HDD[0m
+[1;36m  Serial:    [0m[1mSIM-SAS-HDD[0m
+[1;36m  Type:      [0mHDD / SCSI / SAS | 7200 rpm
+[1;36m  Capacity:  [0m[1m2 GiB (2,147,484,160 bytes)[0m
+[1;36m  Sectors:   [0m512 logical / 512 physical bytes
+[1;36m  Firmware:  [0m[2mSIM1[0m
+[1;36m  In use:    [0m[2mNo active use observed; rechecked before work[0m
+[1;36m  Layout:    [0m[2mNo recognized signatures; this does not establish an empty or[0m
+[2m             erased disk[0m
+[1;36m  Self-tests: [0msupported
+[1;36m  Health:    [0mdevice reports passed
+[2m  Temperature: 32 C | Grown defects: 0 | Uncorrected read errors: 0 |
+  Uncorrected write errors: 0 | Uncorrected verify errors: 0[0m
+[1mSecurity/encryption configuration: unreported; no unlock, key change or erase is
+performed[0m
+
+[1;36mProcedure for this drive[0m
+[2m------------------------[0m
+[1;36m  Procedure: [0m[1mFull read and diagnostics within the permitted scope[0m
+[1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SAS-HDD[0m
+[2mNo recognized partition or signature is not proof that the drive is empty.[0m
+[1mNo host data writes are planned.[0m
+[1;36m  Preserve:  [0m[2mSector format, PI and security/encryption configuration[0m
+[1;33mReview: Specialist preservation: diagnostics and a qualified full logical read
+only; no host writes, firmware-test starts, discard or detach. Current format
+and protection configuration are retained.[0m
+[1;33mReview: Manual handoff is informational only: no SSH connection, remote program
+or array mutation will be executed[0m
+1. * Required: Initial identity and health evidence
+2. * Required: One full logical read
+3. * Required: Final health, coverage and conclusion
+[2m* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.[0m
+[1;36m  Temperature: [0m[2moff; reported values are still recorded[0m
+[2mWork order confirmed for this procedure.[0m
+[2m[23:58:30] [0m[1;33mNOTE  [0m[1;33mHANDOFF emc-unspecified: Unresolved Dell EMC family; station:[0m
+[1;33m                 Identify the exact array family and compatible fixture[0m
+[2m[23:58:30] [0m[1;33mNOTE  [0m[1;33mRequired before platform work: Match carrier TLA, marketing[0m
+[1;33m                 part, enclosure, platform and current OE compatibility before
+                 insertion.[0m
+[2m[23:58:30] [0m[1;33mNOTE  [0m[1;33mRequired before platform work: Do not infer test eligibility[0m
+[1;33m                 from unbound status; system disks require independent
+                 protection.[0m
+[2m[23:58:30] [0m[2m[0m[2mRoute source emc-training: Lakrisi Training day EMC, 26 June 2025,[0m
+[2m           pp. 1-2[0m
+[2m[23:58:30] [0m[2m[0m[2mRoute source emc-matrix: VNX/CLARiiON/Celerra compatibility matrix,[0m
+[2m           28 February 2020; current revision unverified[0m
+[2m[23:58:30] [0mRemote work is a separate reviewed session. Establish the approved
+           station and ownership before login, then re-audit there; this program
+           never selects a host or invokes SSH.
+
+[1;36mStep 1 of 3 - Record starting health and supported native diagnostics.[0m
+[2m----------------------------------------------------------------------[0m
+
+[1;36mInitial SMART / health evidence[0m
+[2m-------------------------------[0m
+[1mSource: captured response from this earlier query:[0m
+[1;36m$ smartctl --json=o -x /dev/sdz[0m
+[2mObservation Cb81430a2a0436e4b-000006 | captured 2026-12-06T23:58:30.674624+00:00
+| complete[0m
+smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
+=== START OF INFORMATION SECTION ===
+Device Model: SIMULATED WORKSHOP HDD
+Serial Number: SIM-SAS-HDD
+... middle of response omitted ...
+Elements in grown defect list: 0
+Read/write/verify total uncorrected errors: 0/0/0
+Self-test idle; newest completed result sequence 10
+[2mNative detail omitted from this display; no complete file log is active. Use
+--output verbose to show full reports.[0m
+  Overall health: device reports passed
+  Temperature: 32 C
+  Grown defects: 0
+  Uncorrected read errors: 0
+  Uncorrected write errors: 0
+  Uncorrected verify errors: 0
+[2m[23:58:30] [0mCollecting additional native reports; missing optional reports are
+           recorded separately from required test coverage.
+Deep controller/inquiry output is available with --output verbose. Its full
+command responses are retained when debug logging is enabled.
+[2m[23:58:30] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq /dev/sg77[0m
+[2m[23:58:30] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[23:58:30] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x80 /dev/sg77[0m
+[2m[23:58:30] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[23:58:30] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x83 /dev/sg77[0m
+[2m[23:58:30] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[23:58:30] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_readcap --readonly /dev/sg77[0m
+Read Capacity results [SYNTHETIC]:
+Last logical block address=4194304
+Logical block length=512 bytes
+Exposed capacity=2147484160 bytes
+[2m[23:58:30] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[23:58:30] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --list /dev/sg77[0m
+[2m[23:58:30] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[23:58:30] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --all /dev/sg77[0m
+[2m[23:58:30] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[23:58:30] [0m[1;32mOK  [0m[1;32mStage 1/3 complete.[0m
+
+[1;36mStep 2 of 3 - Read the entire exposed disk: 2 GiB (2,147,484,160 bytes).[0m
+[2m------------------------------------------------------------------------[0m
+[2m[23:58:30] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mdd if=/dev/sdz of=/dev/null bs=4M iflag=direct,fullblock,count_bytes count=2147484160 status=progress[0m
+[K[1;36mHost read [SYNTHETIC] [##########] 100.0% 2GiB/2GiB 204.8MiB/s ETA ~0m00s[0m
+512+1 records in
+512+1 records out
+2147484160 bytes (synthetic) copied, 10.000 s, 215 MB/s
+[2m[23:58:30] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[23:58:30] [0m[1;32mOK  [0m[1;32mExact direct-read coverage: 2147484160 bytes[0m
+[2m[23:58:30] [0m[1;32mOK  [0m[1;32mStage 2/3 complete.[0m
+
+[1;36mStep 3 of 3 - Check final health and errors; report completed coverage and
+result.[0m
+[2m--------------------------------------------------------------------------------[0m
+
+[1;36mFinal SMART / health evidence[0m
+[2m-----------------------------[0m
+[1mSource: captured response from this earlier query:[0m
+[1;36m$ smartctl --json=o -x /dev/sdz[0m
+[2mObservation Cb81430a2a0436e4b-000019 | captured 2026-12-06T23:58:30.690247+00:00
+| complete[0m
+smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
+=== START OF INFORMATION SECTION ===
+Device Model: SIMULATED WORKSHOP HDD
+Serial Number: SIM-SAS-HDD
+... middle of response omitted ...
+Elements in grown defect list: 0
+Read/write/verify total uncorrected errors: 0/0/0
+Self-test idle; newest completed result sequence 10
+[2mNative detail omitted from this display; no complete file log is active. Use
+--output verbose to show full reports.[0m
+  Overall health: device reports passed
+  Temperature: 32 C
+  Grown defects: 0
+  Uncorrected read errors: 0
+  Uncorrected write errors: 0
+  Uncorrected verify errors: 0
+[2m[23:58:30] [0mHealth comparison: no new issue found in the checked fields
+[2m[23:58:30] [0mCollecting additional native reports; missing optional reports are
+           recorded separately from required test coverage.
+Deep controller/inquiry output is available with --output verbose. Its full
+command responses are retained when debug logging is enabled.
+[2m[23:58:30] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq /dev/sg77[0m
+[2m[23:58:30] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[23:58:30] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x80 /dev/sg77[0m
+[2m[23:58:30] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[23:58:30] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x83 /dev/sg77[0m
+[2m[23:58:30] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[23:58:30] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_readcap --readonly /dev/sg77[0m
+Read Capacity results [SYNTHETIC]:
+Last logical block address=4194304
+Logical block length=512 bytes
+Exposed capacity=2147484160 bytes
+[2m[23:58:30] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[23:58:30] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --list /dev/sg77[0m
+[2m[23:58:30] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[23:58:30] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --all /dev/sg77[0m
+[2m[23:58:30] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[23:58:30] [0m[1;32mOK  [0m[1;32mStage 3/3 complete.[0m
+
+[1;33mResult[0m
+[2m------------[0m
+[1;33mFull logical read completed; specialist acceptance remains[0m
+[1;36m  Target:    [0m[1m/dev/sdz | SIM-SAS-HDD[0m
+[1;36m  Why:       [0mThe permitted local checks completed without host writes. This does
+             not qualify the drive for its intended system.
+[1;36m  Procedure: [0mFull read and diagnostics within the permitted scope
+[1;36m  Activity:  [0msynthetic commands only; no real device accessed
+[1;36m  Changes:   [0mNo host mutation attempted. unchanged / not established
+[1;36m  Coverage:  [0m2,147,484,160 unique bytes read; 0 written; 0 compared; 0 persisted
+[1;36m  Full readback: [0mfull logical read complete; original byte values were not
+                 compared
+[1;36m  Still required: [0mnone in this assessed procedure
+[1;36m  Next:      [0m[1mIdentify the exact array family and compatible fixture. Retain the[0m
+[1m             read evidence and preserve the current format, protection and
+             security configuration.[0m
+
+[1;36mCompleted work[0m
+[2m--------------[0m
+[1;36m  Device:    [0m/dev/sdz | SYNTHETIC SIMULATION
+[1;36m  Identity:  [0m[1mSIMULATED WORKSHOP HDD | SIM-SAS-HDD[0m
+[1;36m  Steps:     [0m3 complete / 3 planned | elapsed 0.0s
+[1;36m  Native time: [0m0.0s summed subprocess wall time; 0.0s controlled pauses
+               (including discovery). Firmware/device active time is not
+               measured by this sum.
+[1;36m  Temperature guard: [0moff — temperatures recorded; no thermal pauses/stops
+[1;36m  Temperature: [0mpeak observed 32.0C across 4 readings; 0.0s cooling wait
+[1mVerified coverage and condition[0m
+[1;36m  Full zero write: [0mnot required by this procedure
+[1;36m  Logical reads: [0m2,147,484,160 / 2,147,484,160 unique bytes
+[1;36m  Internal tests: [0mno fresh successful completion credited
+
+[1;36mHealth: before → after[0m
+[2m----------------------[0m
+[1;36m  Overall health: [0mPASS → PASS
+[1;36m  Temperature C: [0m32 → 32
+[2mOther reported counters unchanged. Existing defects remain findings below.[0m
+
+[1;36mStage results[0m
+[2m-------------[0m
+[2m3 stages completed; --output verbose shows individual stage timings.[0m
+[2m[23:58:30] [0m[1;33mNOTE  [0m[1;33mLimitation: Specialist intended-system acceptance remains[0m
+[1;33m                 required; local read coverage does not establish that
+                 acceptance[0m
+[1;36m  Work order: [0mchecked by operator; technical result and company acceptance
+              remain distinct
+[1;36m  Evidence:  [0mFile logging off; retained structured evidence can be saved
+             explicitly
+[1;36m  Recovery:  [0m[2mOff; no saved recovery[0m
+Coverage refers to exposed logical addresses. It does not certify future
+reliability, inaccessible media, sanitization or end-to-end protection tags.
+[1;36m  Result:    [0m[1;33mFull logical read completed; specialist acceptance remains[0m
+[1;36m  Next:      [0m[1mIdentify the exact array family and compatible fixture. Retain the[0m
+[1m             read evidence and preserve the current format, protection and
+             security configuration.[0m

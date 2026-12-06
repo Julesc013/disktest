@@ -1,4 +1,4 @@
-are not carried over.
+earlier choice origin or approval is restored.
 Earlier changes may be partial. Starting again can overwrite the drive; no
 rollback or write-offset resume is available.
 Yes [y] | No [n]

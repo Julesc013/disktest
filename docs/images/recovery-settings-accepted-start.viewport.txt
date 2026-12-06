@@ -1,4 +1,3 @@
-Yes [y] | No [n]
 Reuse these settings for a fresh run [No]: yes
 
 Settings restored. Review the newly derived plan and confirm the work order
@@ -11,6 +10,7 @@ Procedure for this drive
 No recognized partition or signature is not proof that the drive is empty.
 Erases existing partitions and data on this drive.
   Preserve:  Sector format, PI and security/encryption configuration
+  Self-test choice: both (restored selection; earlier origin unavailable)
 1. * Required: Initial identity and health evidence
 2. * Required: Short internal self-test
 3. * Required: Temporary GPT and scratch partition

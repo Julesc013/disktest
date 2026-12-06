@@ -6,9 +6,9 @@ Stage results
 -------------
 7 stages completed; --output verbose shows individual stage
 timings.
-[13:14:37] NOTE  Review: Current overall health was not
+[23:58:07] NOTE  Review: Current overall health was not
                  established
-[13:14:37] NOTE  Limitation: Required diagnostic evidence is
+[23:58:07] NOTE  Limitation: Required diagnostic evidence is
                  incomplete: current overall health is
                  unavailable
   Work order: checked by operator; technical result and

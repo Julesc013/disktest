@@ -1,24 +1,24 @@
-}, "path": "/dev/sdz", "planned_mutation": true, "usage_state": "inactive"}
+ "path": "/dev/sdz", "planned_mutation": true, "usage_state": "inactive"}
 No recognized partition or signature is not proof that the drive is empty.
 Erases existing partitions and data on this drive.
-[2b06138bcd190a991ece89b7d198f5bf #104 2026-12-06T13:14:53.294855+00:00] dialogu
-e.presented category=debug target="88aab0e29a77cfc3bbbb12ac" command="" monotoni
-c_seconds=0.05601615099999435 {"actions": [{"aliases": [], "key": "yes", "label"
-: "Yes", "mnemonic": "y"}, {"aliases": [], "key": "no", "label": "No", "mnemonic
-": "n"}, {"aliases": [], "key": "options", "label": "Options", "mnemonic": "o"},
- {"aliases": [], "key": "details", "label": "Details", "mnemonic": "d"}, {"alias
-es": [], "key": "change", "label": "Change drive", "mnemonic": "c"}, {"aliases":
- [], "key": "help", "label": "Help", "mnemonic": "h"}, {"aliases": [], "key": "q
-uit", "label": "Quit", "mnemonic": "q"}], "attempt": 1, "decision_id": "2b06138b
-cd190a991ece89b7d198f5bf:D000006", "default": "no", "escape": "stay", "help": "Y
-es starts the displayed procedure, including any scoped changes above. No asks w
-hether to quit, with No as the initial default. y/n are accepted. Options change
-s the proposal; Details shows the plan, commands and observations. Change drive 
-finalizes this target session before a new review. Escape stays at Review. Quit 
-opens a protected No-default question. Expert plan/commands/settings/edit/invest
-igate/exceptions words remain available. Missing required evidence still prevent
-s PASS.", "hint": "", "label": "Start this procedure", "quit_confirmation": fals
-e, "requires_quit_confirmation": true}
+[40a881318ca2900945a8478804ac68ed #104 2026-12-06T23:58:21.548371+00:00] dialogu
+e.presented category=debug target="f77fa342384096278817d38b" command="" monotoni
+c_seconds=0.053717516999995496 {"actions": [{"aliases": [], "key": "yes", "label
+": "Yes", "mnemonic": "y"}, {"aliases": [], "key": "no", "label": "No", "mnemoni
+c": "n"}, {"aliases": [], "key": "options", "label": "Options", "mnemonic": "o"}
+, {"aliases": [], "key": "details", "label": "Details", "mnemonic": "d"}, {"alia
+ses": [], "key": "change", "label": "Change drive", "mnemonic": "c"}, {"aliases"
+: [], "key": "help", "label": "Help", "mnemonic": "h"}, {"aliases": [], "key": "
+quit", "label": "Quit", "mnemonic": "q"}], "attempt": 1, "decision_id": "40a8813
+18ca2900945a8478804ac68ed:D000006", "default": "no", "escape": "stay", "help": "
+Yes starts the displayed procedure, including any scoped changes above. No asks 
+whether to quit, with No as the initial default. y/n are accepted. Options chang
+es the proposal; Details shows the plan, commands and observations. Change drive
+ finalizes this target session before a new review. Escape stays at Review. Quit
+ opens a protected No-default question. Expert plan/commands/settings/edit/inves
+tigate/exceptions words remain available. Missing required evidence still preven
+ts PASS.", "hint": "", "label": "Start this procedure", "quit_confirmation": fal
+se, "requires_quit_confirmation": true}
 Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
 Quit [q]
 Start this procedure [No]: 

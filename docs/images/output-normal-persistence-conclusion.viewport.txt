@@ -24,16 +24,16 @@ STOPPED zero 0.0s One full zero write with persistence
 NOT RUN long 0.0s Extended self-test if no full host pass completes
 NOT RUN post 0.0s Final health, coverage and conclusion
 6 stages completed; --output verbose shows individual stage timings.
-[13:14:52] NOTE  Failure: Command failed with status 1: sg_sync /dev/sg77
-[13:14:52] NOTE  Review: Supplementary diagnostic unresolved: hdparm -I /dev/sdz
-[13:14:52] NOTE  Review: Diagnostic indicates a possible path/access fault;
+[23:58:20] NOTE  Failure: Command failed with status 1: sg_sync /dev/sg77
+[23:58:20] NOTE  Review: Supplementary diagnostic unresolved: hdparm -I /dev/sdz
+[23:58:20] NOTE  Review: Diagnostic indicates a possible path/access fault;
                  further workload is held: hdparm -I /dev/sdz
-[13:14:52] NOTE  Limitation: Investigation incomplete: Optional recovery
+[23:58:20] NOTE  Limitation: Investigation incomplete: Optional recovery
                  allowance is exhausted
 F001 UNRESOLVED [path-or-media]: Native command failed
 F002 UNRESOLVED [path-or-media]: Additional report failed; checking a compatible
 alternative — Compatible report did not close the original failure
-[13:14:52] NOTE  An incomplete operation may have transferred additional bytes.
+[23:58:20] NOTE  An incomplete operation may have transferred additional bytes.
                  Those bytes are not credited; partial changes have no automatic
                  rollback.
   Work order: checked by operator; technical result and company acceptance

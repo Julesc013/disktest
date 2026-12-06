@@ -1,14 +1,14 @@
 Yes [y] | No [n]
 Quit this run? [No]: yes
 
-[2b06138bcd190a991ece89b7d198f5bf #148 2026-12-06T13:14:53.398218+00:00] dialogu
-e.resolved category=debug target="88aab0e29a77cfc3bbbb12ac" command="" monotonic
-_seconds=0.1593803140000034 {"attempt": 1, "canonical": "yes", "decision_id": "2
-b06138bcd190a991ece89b7d198f5bf:D000011", "disposition": "accepted"}
-[2b06138bcd190a991ece89b7d198f5bf #149 2026-12-06T13:14:53.398334+00:00] dialogu
-e.resolved category=debug target="88aab0e29a77cfc3bbbb12ac" command="" monotonic
-_seconds=0.1594967319999938 {"attempt": 1, "canonical": "no", "decision_id": "2b
-06138bcd190a991ece89b7d198f5bf:D000010", "disposition": "accepted"}
+[40a881318ca2900945a8478804ac68ed #148 2026-12-06T23:58:21.653896+00:00] dialogu
+e.resolved category=debug target="f77fa342384096278817d38b" command="" monotonic
+_seconds=0.15924317900000062 {"attempt": 1, "canonical": "yes", "decision_id": "
+40a881318ca2900945a8478804ac68ed:D000011", "disposition": "accepted"}
+[40a881318ca2900945a8478804ac68ed #149 2026-12-06T23:58:21.654000+00:00] dialogu
+e.resolved category=debug target="f77fa342384096278817d38b" command="" monotonic
+_seconds=0.15934676999999908 {"attempt": 1, "canonical": "no", "decision_id": "4
+0a881318ca2900945a8478804ac68ed:D000010", "disposition": "accepted"}
 
 Result
 ------------
@@ -17,8 +17,8 @@ Not started — you chose to quit
              executed.
   Next:      Run DiskTest again when ready. Review the same drive and approve
              the intended procedure.
-[2b06138bcd190a991ece89b7d198f5bf #151 2026-12-06T13:14:53.398926+00:00] invocat
-ion.finish category=debug target="88aab0e29a77cfc3bbbb12ac" command="" monotonic
-_seconds=0.16009032399999512 {"exit_before_delivery": 130, "scope": "procedure r
+[40a881318ca2900945a8478804ac68ed #151 2026-12-06T23:58:21.654438+00:00] invocat
+ion.finish category=debug target="f77fa342384096278817d38b" command="" monotonic
+_seconds=0.15978560799999286 {"exit_before_delivery": 130, "scope": "procedure r
 esult; final journal/display delivery is independently assessed"}
 

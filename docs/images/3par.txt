@@ -1,0 +1,240 @@
+
+DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+--------------------------------------------------------
+2026-12-06 23:58:29 UTC
+SYNTHETIC: Known HPE OEM model MM2000JEFRC; common sample/metadata checks and
+full read by default
+Activity logging: none; no automatic recovery companion. Save the terminal
+buffer if needed.
+[23:58:29] Checking identity, sector format, health and whether the drive is in
+           use...
+
+Selected drive
+--------------
+  Device:    /dev/sdz
+  Model:     MM2000JEFRC
+  Serial:    SIM-HPE-HDD
+  Type:      HDD / ATA / SATA | 7200 rpm
+  Capacity:  2 GiB (2,147,484,160 bytes)
+  Sectors:   512 logical / 4096 physical bytes
+  Firmware:  SIM1
+  In use:    No active use observed; rechecked before work
+  Layout:    No recognized signatures; this does not establish an empty or
+             erased disk
+  Self-tests: supported
+  Health:    device reports passed
+  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
+  uncorrectable: 0 | Interface CRC errors: 0
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+
+Procedure for this drive
+------------------------
+  Procedure: Full read and diagnostics within the permitted scope
+  Target:    /dev/sdz | MM2000JEFRC | serial SIM-HPE-HDD
+No recognized partition or signature is not proof that the drive is empty.
+No host data writes are planned.
+  Preserve:  Sector format, PI and security/encryption configuration
+Review: Specialist preservation: diagnostics and a qualified full logical read
+only; no host writes, firmware-test starts, discard or detach. Current format
+and protection configuration are retained.
+Review: Manual handoff is informational only: no SSH connection, remote program
+or array mutation will be executed
+1. * Required: Initial identity and health evidence
+2. * Required: One full logical read
+3. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
+Required steps not available: One full zero write with persistence; Full zero
+readback and comparison.
+BLOCKED: Specialist preservation permits diagnostics and full read only; this
+operation is not performed. Missing required evidence prevents PASS.
+  Temperature: off; reported values are still recorded
+Work order confirmed for this procedure.
+[23:58:29] NOTE  HANDOFF hp-3par: HP/HPE 3PAR acceptance; station: Compatible
+                 3PAR system and reviewed specialist procedure
+[23:58:29] NOTE  Required before platform work: Preserve appliance-specific
+                 layout, protection and security configuration; ordinary HP/HPE
+                 server-disk treatment does not establish this route.
+[23:58:29] NOTE  Required before platform work: The local backend permits
+                 diagnostics and a qualified full logical read only; no host
+                 writes, firmware-test starts, formatting, discard or removal
+                 are authorized by the specialist label.
+[23:58:29] Route source project: Project workshop policy: verified Linux/backend
+           geometry; EMC/Sun/3PAR preserve configuration and permit qualified
+           local reads, with specialist acceptance separate; ordinary HP/HPE
+           full read by default, selected or required HDD zeroing through
+           ordinary effect and approval checks
+[23:58:29] Remote work is a separate reviewed session. Establish the approved
+           station and ownership before login, then re-audit there; this program
+           never selects a host or invokes SSH.
+
+Step 1 of 3 - Record starting health and supported native diagnostics.
+----------------------------------------------------------------------
+
+Initial SMART / health evidence
+-------------------------------
+Source: captured response from this earlier query:
+$ smartctl --json=o -x /dev/sdz
+Observation C59cefa30e1ff58f9-000004 | captured 2026-12-06T23:58:29.579300+00:00
+| complete
+smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
+=== START OF INFORMATION SECTION ===
+Device Model: MM2000JEFRC
+Serial Number: SIM-HPE-HDD
+... middle of response omitted ...
+198 Offline_Uncorrectable 0
+199 UDMA_CRC_Error_Count 0
+Self-test idle; newest completed result sequence 10
+Native detail omitted from this display; no complete file log is active. Use
+--output verbose to show full reports.
+  Overall health: device reports passed
+  Temperature: 32 C
+  Reallocated sectors: 0
+  Pending sectors: 0
+  Offline uncorrectable: 0
+  Interface CRC errors: 0
+[23:58:29] Collecting additional native reports; missing optional reports are
+           recorded separately from required test coverage.
+Deep controller/inquiry output is available with --output verbose. Its full
+command responses are retained when debug logging is enabled.
+[23:58:29] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+[23:58:29] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[23:58:29] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[23:58:29] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[23:58:29] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[23:58:29] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[23:58:29] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[23:58:29] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[23:58:29] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+Read Capacity results [SYNTHETIC]:
+Last logical block address=4194304
+Logical block length=512 bytes
+Exposed capacity=2147484160 bytes
+[23:58:29] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[23:58:29] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[23:58:29] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[23:58:29] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[23:58:29] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[23:58:29] OK  Stage 1/3 complete.
+
+Step 2 of 3 - Read the entire exposed disk: 2 GiB (2,147,484,160 bytes).
+------------------------------------------------------------------------
+[23:58:29] STEP  CMD [SYNTHETIC] dd if=/dev/sdz of=/dev/null bs=4M iflag=direct,fullblock,count_bytes count=2147484160 status=progress
+Host read [SYNTHETIC] [##########] 100.0% 2GiB/2GiB 204.8MiB/s ETA ~0m00s
+512+1 records in
+512+1 records out
+2147484160 bytes (synthetic) copied, 10.000 s, 215 MB/s
+[23:58:29] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[23:58:29] OK  Exact direct-read coverage: 2147484160 bytes
+[23:58:29] OK  Stage 2/3 complete.
+
+Step 3 of 3 - Check final health and errors; report completed coverage and
+result.
+--------------------------------------------------------------------------------
+
+Final SMART / health evidence
+-----------------------------
+Source: captured response from this earlier query:
+$ smartctl --json=o -x /dev/sdz
+Observation C59cefa30e1ff58f9-000015 | captured 2026-12-06T23:58:29.595058+00:00
+| complete
+smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
+=== START OF INFORMATION SECTION ===
+Device Model: MM2000JEFRC
+Serial Number: SIM-HPE-HDD
+... middle of response omitted ...
+198 Offline_Uncorrectable 0
+199 UDMA_CRC_Error_Count 0
+Self-test idle; newest completed result sequence 10
+Native detail omitted from this display; no complete file log is active. Use
+--output verbose to show full reports.
+  Overall health: device reports passed
+  Temperature: 32 C
+  Reallocated sectors: 0
+  Pending sectors: 0
+  Offline uncorrectable: 0
+  Interface CRC errors: 0
+[23:58:29] Health comparison: no new issue found in the checked fields
+[23:58:29] Collecting additional native reports; missing optional reports are
+           recorded separately from required test coverage.
+Deep controller/inquiry output is available with --output verbose. Its full
+command responses are retained when debug logging is enabled.
+[23:58:29] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+[23:58:29] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[23:58:29] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[23:58:29] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[23:58:29] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[23:58:29] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[23:58:29] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[23:58:29] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[23:58:29] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+Read Capacity results [SYNTHETIC]:
+Last logical block address=4194304
+Logical block length=512 bytes
+Exposed capacity=2147484160 bytes
+[23:58:29] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[23:58:29] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[23:58:29] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[23:58:29] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[23:58:29] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[23:58:29] OK  Stage 3/3 complete.
+
+Result
+------------
+Not qualified for release
+  Target:    /dev/sdz | SIM-HPE-HDD
+  Why:       Specialist intended-system acceptance remains required; local read
+             coverage does not establish that acceptance
+  Procedure: Full read and diagnostics within the permitted scope
+  Activity:  synthetic commands only; no real device accessed
+  Changes:   No host mutation attempted. unchanged / not established
+  Coverage:  2,147,484,160 unique bytes read; 0 written; 0 compared; 0 persisted
+  Full readback: full logical read complete; original byte values were not
+                 compared
+  Still required: Full zero readback and comparison; One full zero write with
+                  persistence
+  Next:      Review and complete these missing checks on the approved bench:
+             Full zero readback and comparison; One full zero write with
+             persistence.
+
+Completed work
+--------------
+  Device:    /dev/sdz | SYNTHETIC SIMULATION
+  Identity:  MM2000JEFRC | SIM-HPE-HDD
+  Steps:     3 complete / 3 planned | elapsed 0.0s
+  Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
+               (including discovery). Firmware/device active time is not
+               measured by this sum.
+  Temperature guard: off — temperatures recorded; no thermal pauses/stops
+  Temperature: peak observed 32.0C across 4 readings; 0.0s cooling wait
+Verified coverage and condition
+  Full zero write: not completed
+  Logical reads: 2,147,484,160 / 2,147,484,160 unique bytes
+  Internal tests: no fresh successful completion credited
+
+Health: before → after
+----------------------
+  Overall health: PASS → PASS
+  Temperature C: 32 → 32
+Other reported counters unchanged. Existing defects remain findings below.
+
+Stage results
+-------------
+3 stages completed; --output verbose shows individual stage timings.
+[23:58:29] NOTE  Limitation: Specialist intended-system acceptance remains
+                 required; local read coverage does not establish that
+                 acceptance
+[23:58:29] NOTE  Limitation: The work order requires full write and comparison;
+                 the currently permitted procedure cannot provide them
+  Work order: checked by operator; technical result and company acceptance
+              remain distinct
+  Evidence:  File logging off; retained structured evidence can be saved
+             explicitly
+  Recovery:  Off; no saved recovery
+Coverage refers to exposed logical addresses. It does not certify future
+reliability, inaccessible media, sanitization or end-to-end protection tags.
+  Result:    Not qualified for release
+  Next:      Review and complete these missing checks on the approved bench:
+             Full zero readback and comparison; One full zero write with
+             persistence.

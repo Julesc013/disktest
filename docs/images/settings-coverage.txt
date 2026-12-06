@@ -1,7 +1,7 @@
 
 DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-06 13:14:21 UTC
+2026-12-06 23:57:53 UTC
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -26,7 +26,7 @@ Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
 [q]
 Device: 1
 
-[13:14:21] Checking identity, sector format, health and whether the drive is in
+[23:57:53] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -111,7 +111,8 @@ Option group [Back]: 1
 
 Options > Test coverage
 -----------------------
-   1  Self-tests                   short selected, long conditional
+   1  Self-tests                   short selected, long conditional | short
+                                   (procedure default)
    2  Verified sample size         1 GiB maximum per sample
    3  Temporary partition          1 GiB maximum
    4  Full reads / comparison      read off; compare off
@@ -122,10 +123,15 @@ Setting [Back]: 1
 Short | Long | Both | None
 Drive self-tests [Short]: 
 
+Self-test choice: short (interactive selection). Requested results remain
+required even if unavailable or turned off.
+Procedure changed. Review the updated plan and work-order checks before
+starting.
 
 Options > Test coverage
 -----------------------
-   1  Self-tests                   short selected, long conditional
+   1  Self-tests                   short selected, long conditional | short
+                                   (interactive selection)
    2  Verified sample size         1 GiB maximum per sample
    3  Temporary partition          1 GiB maximum
    4  Full reads / comparison      read off; compare off
@@ -139,7 +145,8 @@ Maximum bytes per verified sample [1073741824]:
 
 Options > Test coverage
 -----------------------
-   1  Self-tests                   short selected, long conditional
+   1  Self-tests                   short selected, long conditional | short
+                                   (interactive selection)
    2  Verified sample size         1 GiB maximum per sample
    3  Temporary partition          1 GiB maximum
    4  Full reads / comparison      read off; compare off
@@ -153,7 +160,8 @@ Maximum temporary partition size [1073741824]:
 
 Options > Test coverage
 -----------------------
-   1  Self-tests                   short selected, long conditional
+   1  Self-tests                   short selected, long conditional | short
+                                   (interactive selection)
    2  Verified sample size         1 GiB maximum per sample
    3  Temporary partition          1 GiB maximum
    4  Full reads / comparison      read off; compare off
@@ -172,7 +180,8 @@ Add full zero readback/comparison [No]:
 
 Options > Test coverage
 -----------------------
-   1  Self-tests                   short selected, long conditional
+   1  Self-tests                   short selected, long conditional | short
+                                   (interactive selection)
    2  Verified sample size         1 GiB maximum per sample
    3  Temporary partition          1 GiB maximum
    4  Full reads / comparison      read off; compare off
@@ -238,7 +247,8 @@ starting.
 
 Options > Test coverage
 -----------------------
-   1  Self-tests                   short selected, long conditional
+   1  Self-tests                   short selected, long conditional | short
+                                   (interactive selection)
    2  Verified sample size         1 GiB maximum per sample
    3  Temporary partition          1 GiB maximum
    4  Full reads / comparison      read off; compare off
@@ -264,6 +274,7 @@ Procedure for this drive
 No recognized partition or signature is not proof that the drive is empty.
 Erases existing partitions and data on this drive.
   Preserve:  Sector format, PI and security/encryption configuration
+  Self-test choice: short (interactive selection)
 1. * Required: Initial identity and health evidence
 2. * Required: Short internal self-test
 3. * Required: Temporary GPT and scratch partition

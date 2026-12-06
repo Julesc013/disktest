@@ -1,5 +1,3 @@
-
-Completed work
 --------------
   Device:    /dev/sg77 | SYNTHETIC SIMULATION
   Identity:  EMC VNX SIMULATION | SIM-EMC-520
@@ -28,13 +26,15 @@ Other reported counters unchanged. Existing defects remain findings below.
 Stage results
 -------------
 2 stages completed; --output verbose shows individual stage timings.
-[13:15:05] NOTE  Limitation: Workshop OEM restriction: emc
-[13:15:05] NOTE  Limitation: Logical data length 520 B is not supported by these
+[23:58:33] NOTE  Limitation: Specialist intended-system acceptance remains
+                 required; local read coverage does not establish that
+                 acceptance
+[23:58:33] NOTE  Limitation: Logical data length 520 B is not supported by these
                  ordinary Linux I/O backends; collect native capacity/protection
                  evidence without converting format
-[13:15:05] NOTE  Limitation: Endpoint is generic, not an established ordinary
+[23:58:33] NOTE  Limitation: Endpoint is generic, not an established ordinary
                  disk data endpoint
-[13:15:05] NOTE  Limitation: Synthetic generic endpoint has no established
+[23:58:33] NOTE  Limitation: Synthetic generic endpoint has no established
                  ordinary block-data target
   Work order: checked by operator; technical result and company acceptance
               remain distinct

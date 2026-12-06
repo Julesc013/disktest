@@ -17,24 +17,24 @@ STOPPED read 0.0s One full logical read
 NOT RUN long 0.0s Extended self-test if no full host pass completes
 NOT RUN post 0.0s Final health, coverage and conclusion
 7 stages completed; --output verbose shows individual stage timings.
-[13:15:11] NOTE  Failure: Command failed with status 1: fio --name=disktest
+[23:58:39] NOTE  Failure: Command failed with status 1: fio --name=disktest
                  --filename=/dev/sdz --ioengine=libaio --iodepth=8 --numjobs=1
                  --thread=1 --direct=1 --offset=0 --size=2147483648 --bs=1048576
                  --rw=read --allow_file_create=0 --verify_state_save=0
                  --verify_dump=0 --verify_fatal=1 --exitall_on_error=1
                  --eta=never --output-format=json --readonly --verify=0
                  --status-interval=10
-[13:15:11] NOTE  Failure: Unacceptable current media condition: pending
+[23:58:39] NOTE  Failure: Unacceptable current media condition: pending
                  sectors=1 (present before or after testing)
-[13:15:11] NOTE  Failure: ATA attribute 187 increased: 0 -> 1
-[13:15:11] NOTE  Failure: ATA attribute 197 increased: 0 -> 1
-[13:15:11] NOTE  Review: Existing ATA reported uncorrectable history=1; site
+[23:58:39] NOTE  Failure: ATA attribute 187 increased: 0 -> 1
+[23:58:39] NOTE  Failure: ATA attribute 197 increased: 0 -> 1
+[23:58:39] NOTE  Review: Existing ATA reported uncorrectable history=1; site
                  acceptance/history must be resolved, an unchanged value is not
                  a clean bill of health
-[13:15:11] NOTE  Limitation: Investigation incomplete: Optional recovery
+[23:58:39] NOTE  Limitation: Investigation incomplete: Optional recovery
                  allowance is exhausted
 F001 UNRESOLVED [path-or-media]: Native command failed
-[13:15:11] NOTE  An incomplete operation may have transferred additional bytes.
+[23:58:39] NOTE  An incomplete operation may have transferred additional bytes.
                  Those bytes are not credited; partial changes have no automatic
                  rollback.
   Work order: checked by operator; technical result and company acceptance

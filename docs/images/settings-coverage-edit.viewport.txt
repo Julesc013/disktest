@@ -1,5 +1,4 @@
------------------------
-   1  Self-tests                   short selected, long conditional
+                                   (interactive selection)
    2  Verified sample size         1 GiB maximum per sample
    3  Temporary partition          1 GiB maximum
    4  Full reads / comparison      read off; compare off
@@ -18,7 +17,8 @@ Add full zero readback/comparison [No]:
 
 Options > Test coverage
 -----------------------
-   1  Self-tests                   short selected, long conditional
+   1  Self-tests                   short selected, long conditional | short
+                                   (interactive selection)
    2  Verified sample size         1 GiB maximum per sample
    3  Temporary partition          1 GiB maximum
    4  Full reads / comparison      read off; compare off

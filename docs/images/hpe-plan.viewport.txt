@@ -25,8 +25,8 @@ Procedure for this drive
 No recognized partition or signature is not proof that the drive is empty.
 Erases existing partitions and data on this drive.
   Preserve:  Sector format, PI and security/encryption configuration
-Review: HP/HPE: full read remains the default; separately permitted samples and
-metadata still write data.
+Review: Ordinary HP/HPE HDDs use full read by default; selected or required full
+zeroing remains available through the ordinary effect and approval checks.
 1. * Required: Initial identity and health evidence
 2. * Required: Short internal self-test
 3. * Required: Temporary GPT and scratch partition

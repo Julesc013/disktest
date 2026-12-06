@@ -1,4 +1,3 @@
-7. * Required: One full zero write with persistence
 8. Conditional: Extended self-test if no full host pass completes
     Only if no complete host pass was recorded; missing host checks remain
     required.
@@ -41,7 +40,8 @@ Option group [Back]: 1
 
 Options > Test coverage
 -----------------------
-   1  Self-tests                   short selected, long conditional
+   1  Self-tests                   short selected, long conditional | short
+                                   (procedure default)
    2  Verified sample size         1 GiB maximum per sample
    3  Temporary partition          1 GiB maximum
    4  Full reads / comparison      read off; compare off

@@ -1,0 +1,40 @@
+---------------
+  Target:    DISPOSABLE FIXTURE; no disk device
+  Activity:  Boundary-only disposable Python worker
+  State:     waiting
+  Native worker: PID 2951 / group 2951; same-session
+  Task states: not yet observed; suspension is unconfirmed
+  Freshness: last native output 0.4s ago; byte progress not yet reported
+  Deadline:  29.6s active time remaining; confirmed pauses excluded
+  Recording: debug; writer PID 2950; acknowledged event 14, synchronized event 1
+[23:59:36] $ /usr/bin/python3 /tmp/tmpvujs_q92/worker.py
+  Elapsed:   0.4s wall time; ownership retained
+No completed byte count reported; ETA unknown.
+This command finishes at its safe boundary; no next command starts while this menu is open.
+Arrows/Tab: focus | Enter: select | Esc: No
+Yes [y] | > No [n] < | Skip step [s]
+Resume this run [No]: 
+python3: waiting; ownership retained; output age 0.6s; elapsed 0.6s; ETA unknown
+Arrows/Tab: focus | Enter: select | Esc: No
+Yes [y] | > No [n] < | Skip step [s]
+Resume this run [No]: 
+Control remains open; refreshing observed status.
+
+Pause requested
+---------------
+  Target:    DISPOSABLE FIXTURE; no disk device
+  Activity:  Boundary-only disposable Python worker
+  State:     waiting
+  Native worker: PID 2951 / group 2951; same-session
+  Task states: S=1
+  Freshness: last native output 0.7s ago; byte progress not yet reported
+  Deadline:  29.3s active time remaining; confirmed pauses excluded
+  Recording: debug; writer PID 2950; acknowledged event 31, synchronized event 1
+[23:59:36] $ /usr/bin/python3 /tmp/tmpvujs_q92/worker.py
+  Elapsed:   0.7s wall time; ownership retained
+No completed byte count reported; ETA unknown.
+This command finishes at its safe boundary; no next command starts while this menu is open.
+Ctrl+C keeps these controls open.
+Arrows/Tab: focus | Enter: select | Esc: No
+Yes [y] | > No [n] < | Skip step [s]
+Resume this run [No]: 

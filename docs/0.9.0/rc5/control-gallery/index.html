@@ -1,0 +1,33 @@
+<!doctype html><html lang=en><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>DiskTest actual control captures</title>
+<style>body{font:16px/1.5 system-ui;max-width:100rem;margin:2rem auto;padding:1rem}img{max-width:100%;height:auto}figure{margin:2rem 0}</style>
+<h1>Actual DiskTest control captures</h1>
+<p>Real Runner, product journal and PTY output. GNU dd touches only disposable regular files. 
+A paced FIFO produces the deliberate delay. These frames do not qualify any physical drive.</p>
+<h2>native-dd-80x40</h2>
+<p><a href="native-dd-80x40.txt">Complete terminal transcript</a> · <a href="native-dd-80x40.events.jsonl">Actual debug journal</a></p>
+<figure><img src="native-dd-80x40-running.png" alt="Actual GNU dd progress on an 8 MiB regular file"><figcaption>Actual GNU dd progress on an 8 MiB regular file</figcaption></figure>
+<figure><img src="native-dd-80x40-paused.png" alt="Ctrl+C; same worker and ownership retained"><figcaption>Ctrl+C; same worker and ownership retained</figcaption></figure>
+<h2>native-dd-100x40</h2>
+<p><a href="native-dd-100x40.txt">Complete terminal transcript</a> · <a href="native-dd-100x40.events.jsonl">Actual debug journal</a></p>
+<figure><img src="native-dd-100x40-running.png" alt="Actual GNU dd progress on an 8 MiB regular file"><figcaption>Actual GNU dd progress on an 8 MiB regular file</figcaption></figure>
+<figure><img src="native-dd-100x40-paused.png" alt="Ctrl+C; same worker and ownership retained"><figcaption>Ctrl+C; same worker and ownership retained</figcaption></figure>
+<h2>native-stalled-dd-80x40</h2>
+<p><a href="native-stalled-dd-80x40.txt">Complete terminal transcript</a> · <a href="native-stalled-dd-80x40.events.jsonl">Actual debug journal</a></p>
+<figure><img src="native-stalled-dd-80x40-stalled.png" alt="Intentional producer gap; last native count retained"><figcaption>Intentional producer gap; last native count retained</figcaption></figure>
+<figure><img src="native-stalled-dd-80x40-paused.png" alt="Ctrl+C; same worker and ownership retained"><figcaption>Ctrl+C; same worker and ownership retained</figcaption></figure>
+<figure><img src="native-stalled-dd-80x40-quit.png" alt="Protected quit; No remains the default"><figcaption>Protected quit; No remains the default</figcaption></figure>
+<h2>native-stalled-dd-100x40</h2>
+<p><a href="native-stalled-dd-100x40.txt">Complete terminal transcript</a> · <a href="native-stalled-dd-100x40.events.jsonl">Actual debug journal</a></p>
+<figure><img src="native-stalled-dd-100x40-stalled.png" alt="Intentional producer gap; last native count retained"><figcaption>Intentional producer gap; last native count retained</figcaption></figure>
+<figure><img src="native-stalled-dd-100x40-paused.png" alt="Ctrl+C; same worker and ownership retained"><figcaption>Ctrl+C; same worker and ownership retained</figcaption></figure>
+<figure><img src="native-stalled-dd-100x40-quit.png" alt="Protected quit; No remains the default"><figcaption>Protected quit; No remains the default</figcaption></figure>
+<h2>continuing-boundary-80x40</h2>
+<p><a href="continuing-boundary-80x40.txt">Complete terminal transcript</a> · <a href="continuing-boundary-80x40.events.jsonl">Actual debug journal</a></p>
+<figure><img src="continuing-boundary-80x40-continuing.png" alt="Boundary control; worker continues"><figcaption>Boundary control; worker continues</figcaption></figure>
+<figure><img src="continuing-boundary-80x40-refreshed.png" alt="Repeated Ctrl+C; observed state refreshed"><figcaption>Repeated Ctrl+C; observed state refreshed</figcaption></figure>
+<h2>continuing-boundary-100x40</h2>
+<p><a href="continuing-boundary-100x40.txt">Complete terminal transcript</a> · <a href="continuing-boundary-100x40.events.jsonl">Actual debug journal</a></p>
+<figure><img src="continuing-boundary-100x40-continuing.png" alt="Boundary control; worker continues"><figcaption>Boundary control; worker continues</figcaption></figure>
+<figure><img src="continuing-boundary-100x40-refreshed.png" alt="Repeated Ctrl+C; observed state refreshed"><figcaption>Repeated Ctrl+C; observed state refreshed</figcaption></figure>

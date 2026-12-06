@@ -29,7 +29,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 debug:
-                                   /tmp/disktest-captures-9tp4x_c5/settings-outp
+                                   /tmp/disktest-captures-sfzchv12/settings-outp
                                    ut/synthetic-session.log.txt
    3  Progress display             auto
    4  Terminal colour              auto

@@ -1,7 +1,7 @@
 
 [1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-06 13:14:21 UTC[0m
+[2m2026-12-06 23:57:53 UTC[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -26,7 +26,7 @@ checked again before approval.
 [q][0m
 [1;36mDevice: [0m1
 
-[2m[13:14:21] [0mChecking identity, sector format, health and whether the drive is in
+[2m[23:57:53] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -111,7 +111,8 @@ Quit [q][0m
 
 [1;36mOptions > Test coverage[0m
 [2m-----------------------[0m
-[1;36m   1  [0mSelf-tests                   [1mshort selected, long conditional[0m
+[1;36m   1  [0mSelf-tests                   [1mshort selected, long conditional | short[0m
+[1m                                   (procedure default)[0m
 [1;36m   2  [0mVerified sample size         [1m1 GiB maximum per sample[0m
 [1;36m   3  [0mTemporary partition          [1m1 GiB maximum[0m
 [1;36m   4  [0mFull reads / comparison      [1mread off; compare off[0m
@@ -122,10 +123,15 @@ Quit [q][0m
 [1mShort | Long | Both | None[0m
 [1;36mDrive self-tests [Short]: [0m
 
+[1mSelf-test choice: short (interactive selection). Requested results remain
+required even if unavailable or turned off.[0m
+[1;33mProcedure changed. Review the updated plan and work-order checks before
+starting.[0m
 
 [1;36mOptions > Test coverage[0m
 [2m-----------------------[0m
-[1;36m   1  [0mSelf-tests                   [1mshort selected, long conditional[0m
+[1;36m   1  [0mSelf-tests                   [1mshort selected, long conditional | short[0m
+[1m                                   (interactive selection)[0m
 [1;36m   2  [0mVerified sample size         [1m1 GiB maximum per sample[0m
 [1;36m   3  [0mTemporary partition          [1m1 GiB maximum[0m
 [1;36m   4  [0mFull reads / comparison      [1mread off; compare off[0m
@@ -139,7 +145,8 @@ Actual ranges are bounded by the evaluated device geometry.
 
 [1;36mOptions > Test coverage[0m
 [2m-----------------------[0m
-[1;36m   1  [0mSelf-tests                   [1mshort selected, long conditional[0m
+[1;36m   1  [0mSelf-tests                   [1mshort selected, long conditional | short[0m
+[1m                                   (interactive selection)[0m
 [1;36m   2  [0mVerified sample size         [1m1 GiB maximum per sample[0m
 [1;36m   3  [0mTemporary partition          [1m1 GiB maximum[0m
 [1;36m   4  [0mFull reads / comparison      [1mread off; compare off[0m
@@ -153,7 +160,8 @@ Existing partitions and data are still erased by metadata preparation.
 
 [1;36mOptions > Test coverage[0m
 [2m-----------------------[0m
-[1;36m   1  [0mSelf-tests                   [1mshort selected, long conditional[0m
+[1;36m   1  [0mSelf-tests                   [1mshort selected, long conditional | short[0m
+[1m                                   (interactive selection)[0m
 [1;36m   2  [0mVerified sample size         [1m1 GiB maximum per sample[0m
 [1;36m   3  [0mTemporary partition          [1m1 GiB maximum[0m
 [1;36m   4  [0mFull reads / comparison      [1mread off; compare off[0m
@@ -172,7 +180,8 @@ complete read pass.
 
 [1;36mOptions > Test coverage[0m
 [2m-----------------------[0m
-[1;36m   1  [0mSelf-tests                   [1mshort selected, long conditional[0m
+[1;36m   1  [0mSelf-tests                   [1mshort selected, long conditional | short[0m
+[1m                                   (interactive selection)[0m
 [1;36m   2  [0mVerified sample size         [1m1 GiB maximum per sample[0m
 [1;36m   3  [0mTemporary partition          [1m1 GiB maximum[0m
 [1;36m   4  [0mFull reads / comparison      [1mread off; compare off[0m
@@ -238,7 +247,8 @@ starting.[0m
 
 [1;36mOptions > Test coverage[0m
 [2m-----------------------[0m
-[1;36m   1  [0mSelf-tests                   [1mshort selected, long conditional[0m
+[1;36m   1  [0mSelf-tests                   [1mshort selected, long conditional | short[0m
+[1m                                   (interactive selection)[0m
 [1;36m   2  [0mVerified sample size         [1m1 GiB maximum per sample[0m
 [1;36m   3  [0mTemporary partition          [1m1 GiB maximum[0m
 [1;36m   4  [0mFull reads / comparison      [1mread off; compare off[0m
@@ -264,6 +274,7 @@ starting.[0m
 [2mNo recognized partition or signature is not proof that the drive is empty.[0m
 [1;31mErases existing partitions and data on this drive.[0m
 [1;36m  Preserve:  [0m[2mSector format, PI and security/encryption configuration[0m
+[1;36m  Self-test choice: [0mshort (interactive selection)
 1. * Required: Initial identity and health evidence
 2. * Required: Short internal self-test
 [1m3. * Required: Temporary GPT and scratch partition[0m

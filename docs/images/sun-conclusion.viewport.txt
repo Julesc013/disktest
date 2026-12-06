@@ -1,29 +1,27 @@
-  Coverage:  0 unique bytes read; 0 written; 0 compared; 0 persisted
-  Full readback: not established; no host coverage credited
-  Still required: Initial identity and health evidence; Temporary ext4 creation
-                  and read-only check; Front sample write and comparison;
-                  Temporary GPT and scratch partition; Short internal self-test;
-                  Required temporary metadata cleanup; One full zero write with
-                  persistence
-  Next:      Identify the applicable Solaris or storage fixture. Match the
-             physical part and intended system before testing; preserve the
-             current sector format and protection information.
+  Procedure: Full read and diagnostics within the permitted scope
+  Activity:  synthetic commands only; no real device accessed
+  Changes:   No host mutation attempted. unchanged / not established
+  Coverage:  2,147,484,160 unique bytes read; 0 written; 0 compared; 0 persisted
+  Full readback: full logical read complete; original byte values were not
+                 compared
+  Still required: none in this assessed procedure
+  Next:      Identify the applicable Solaris or storage fixture. Retain the read
+             evidence and preserve the current format, protection and security
+             configuration.
 
 Completed work
 --------------
   Device:    /dev/sdz | SYNTHETIC SIMULATION
   Identity:  ST330055SSUN300G | SIM-SUN-DISK
-  Continue on: Identify the applicable Solaris or storage fixture
-A Linux scan does not replace the documented Sun acceptance route.
-  Steps:     2 complete / 2 planned | elapsed 0.0s
+  Steps:     3 complete / 3 planned | elapsed 0.0s
   Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
                (including discovery). Firmware/device active time is not
                measured by this sum.
   Temperature guard: off — temperatures recorded; no thermal pauses/stops
-  Temperature: peak observed 32.0C across 2 readings; 0.0s cooling wait
+  Temperature: peak observed 32.0C across 4 readings; 0.0s cooling wait
 Verified coverage and condition
-  Full zero write: not completed
-  Logical reads: 0 / 2,147,484,160 unique bytes
+  Full zero write: not required by this procedure
+  Logical reads: 2,147,484,160 / 2,147,484,160 unique bytes
   Internal tests: no fresh successful completion credited
 
 Health: before → after
@@ -34,8 +32,10 @@ Other reported counters unchanged. Existing defects remain findings below.
 
 Stage results
 -------------
-2 stages completed; --output verbose shows individual stage timings.
-[13:15:06] NOTE  Limitation: Workshop OEM restriction: sun
+3 stages completed; --output verbose shows individual stage timings.
+[23:58:34] NOTE  Limitation: Specialist intended-system acceptance remains
+                 required; local read coverage does not establish that
+                 acceptance
   Work order: checked by operator; technical result and company acceptance
               remain distinct
   Evidence:  File logging off; retained structured evidence can be saved
@@ -43,8 +43,8 @@ Stage results
   Recovery:  Off; no saved recovery
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
-  Result:    Testing needs a compatible system
-  Next:      Identify the applicable Solaris or storage fixture. Match the
-             physical part and intended system before testing; preserve the
-             current sector format and protection information.
+  Result:    Full logical read completed; specialist acceptance remains
+  Next:      Identify the applicable Solaris or storage fixture. Retain the read
+             evidence and preserve the current format, protection and security
+             configuration.
 

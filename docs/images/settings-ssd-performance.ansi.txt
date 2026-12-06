@@ -1,7 +1,7 @@
 
 [1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-06 13:14:27 UTC[0m
+[2m2026-12-06 23:57:58 UTC[0m
 SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -26,7 +26,7 @@ checked again before approval.
 [q][0m
 [1;36mDevice: [0m1
 
-[2m[13:14:27] [0mChecking identity, sector format, health and whether the drive is in
+[2m[23:57:58] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -115,7 +115,8 @@ Quit [q][0m
 
 [1;36mOptions > Test coverage[0m
 [2m-----------------------[0m
-[1;36m   1  [0mSelf-tests                   [1mshort selected, long conditional[0m
+[1;36m   1  [0mSelf-tests                   [1mshort selected, long conditional | short[0m
+[1m                                   (procedure default)[0m
 [1;36m   2  [0mVerified sample size         [1m1 GiB maximum per sample[0m
 [1;36m   3  [0mTemporary partition          [1m1 GiB maximum[0m
 [1;36m   4  [0mFull-read performance        [1mrequired read; engine auto; depth auto[0m
@@ -157,7 +158,8 @@ Quit [q][0m
 
 [1;36mOptions > Test coverage[0m
 [2m-----------------------[0m
-[1;36m   1  [0mSelf-tests                   [1mshort selected, long conditional[0m
+[1;36m   1  [0mSelf-tests                   [1mshort selected, long conditional | short[0m
+[1m                                   (procedure default)[0m
 [1;36m   2  [0mVerified sample size         [1m1 GiB maximum per sample[0m
 [1;36m   3  [0mTemporary partition          [1m1 GiB maximum[0m
 [1;36m   4  [0mFull-read performance        [1mrequired read; engine auto; depth auto[0m

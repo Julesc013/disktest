@@ -1,14 +1,10 @@
-Select the physical drive
--------------------------
-This compact list is a snapshot. Match the physical label; the selected drive is
-checked again before approval.
    1  /dev/sdz | 2 GiB             SIMULATED WORKSHOP HDD | sata
       ID: SIM-SATA-HDD | SYNTHETIC; no physical device access
 Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
 [q]
 Device: 1
 
-[13:14:18] Checking identity, sector format, health and whether the drive is in
+[23:57:50] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -44,6 +40,10 @@ Previous run found
   Earlier stop: Synthetic previous-process interruption
 Reuse its settings, then review and approve a fresh procedure. Completed stages
 are not carried over.
+  Self-tests: both (restored selection; earlier origin unavailable)
+Reusing these settings adopts the recorded self-test choice as a new current
+request. Requested tests remain required if unavailable or turned off; no
+earlier choice origin or approval is restored.
 Earlier changes may be partial. Starting again can overwrite the drive; no
 rollback or write-offset resume is available.
 Yes [y] | No [n]

@@ -2,7 +2,7 @@
 [1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no
 real device access[0m
 [2m----------------------------------------[0m
-[2m2026-12-06 13:13:53 UTC[0m
+[2m2026-12-06 23:57:28 UTC[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata,
 sample, one full zero write
 Activity files can include device
@@ -38,7 +38,7 @@ next/prev | list | refresh | Help [?] |
 Quit [q][0m
 [1;36mDevice: [0m1
 
-[2m[13:13:53] [0mChecking identity, sector
+[2m[23:57:28] [0mChecking identity, sector
   format, health and whether the drive
   is in use...
 
@@ -169,7 +169,8 @@ this drive.[0m
 [1;36mOptions > Test coverage[0m
 [2m-----------------------[0m
 [1;36m   1  [0m[1mSelf-tests: short selected, long[0m
-[1m      conditional[0m
+[1m      conditional | short (procedure[0m
+[1m      default)[0m
 [1;36m   2  [0m[1mVerified sample size: 1 GiB[0m
 [1m      maximum per sample[0m
 [1;36m   3  [0m[1mTemporary partition: 1 GiB maximum[0m

@@ -1,5 +1,6 @@
 """Installer mutations are isolated to temporary owned prefixes and startup files."""
 import importlib.util
+import contextlib
 import json
 import io
 import os
@@ -272,6 +273,179 @@ class ProductTests(InstallFixture):
         planner = installer.Planner(self.prefix)
         planner.install_disktest(self.source, self.python, **kwargs)
         return self.apply(planner)
+
+    def observe_status(self, prefix=None, expected=0, extra=()):
+        result = subprocess.run([sys.executable, "-I", "-S", str(ROOT / "install.py"), "status",
+                                 "--prefix", str(prefix or self.prefix), "--product", "both", "--json"] + list(extra),
+                                capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, expected, result.stderr + result.stdout[-1000:])
+        return json.loads(result.stdout)
+
+    def test_status_without_installation_has_no_writes_or_lock(self):
+        missing = self.root / "not-created"
+        result = self.observe_status(missing)
+        self.assertEqual(result["status"], "observed")
+        self.assertTrue(all(row["state"] == "not-installed" for row in result["products"]))
+        self.assertFalse(result["writes_performed"] or result["physical_target_accessed"] or result["executables_launched"])
+        self.assertFalse(missing.exists())
+
+    def test_status_reports_actual_managed_drift_and_active_record_without_repair(self):
+        shell = self.root / "startup"
+        shell.write_text("# user's existing text\n")
+        installed = self.install(shell_files=(("bash", shell),))
+        evidence = self.observe_status()
+        product = evidence["products"][0]
+        self.assertEqual(product["version"], "0.9.0")
+        self.assertEqual(product["state"], "record-matches")
+        self.assertEqual(product["core_inventory"], "auto")
+        self.assertEqual(product["shell_blocks"][0]["state"], "record-matches")
+        entry = self.prefix / "bin/disktest"
+        before = entry.read_bytes()
+        entry.chmod(0o700)
+        shell_state = shell.read_bytes() + b"# unrelated addition\n"
+        shell.write_bytes(shell_state)
+        active = self.prefix / "share/disktools/active.json"
+        installer.atomic_write(active, installer.json_bytes({"schema": 1, "id": installed["transaction"]}), 0o600)
+        active_before = active.read_bytes()
+        result = self.observe_status(expected=2)
+        self.assertEqual(result["status"], "attention")
+        self.assertEqual(result["active_transaction"]["transaction"], installed["transaction"])
+        self.assertEqual(result["products"][0]["state"], "drift-or-unavailable")
+        row = next(row for row in result["products"][0]["files"] if row["path"] == str(entry))
+        self.assertEqual(row["state"], "changed-mode")
+        self.assertEqual(result["products"][0]["shell_blocks"][0]["state"], "record-matches")
+        self.assertEqual((entry.read_bytes(), entry.stat().st_mode & 0o777, shell.read_bytes(), active.read_bytes()),
+                         (before, 0o700, shell_state, active_before))
+
+    def test_status_refuses_invalid_manifest_and_nonregular_files_without_hanging(self):
+        manifest = self.prefix / "share/disktools/disktest.json"
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text("[]")
+        result = self.observe_status(expected=2)
+        self.assertEqual(result["products"][0]["state"], "manifest-unavailable")
+        self.assertEqual(manifest.read_text(), "[]")
+        manifest.unlink()
+        os.mkfifo(str(manifest), 0o600)
+        result = self.observe_status(expected=2)
+        self.assertEqual(result["products"][0]["state"], "manifest-unavailable")
+        self.assertTrue(manifest.exists())
+
+    def test_status_rejects_ambiguous_and_deeply_nested_ownership_json(self):
+        self.install()
+        manifest = self.prefix / "share/disktools/disktest.json"
+        original = manifest.read_text()
+        invalid = (
+            '{"version":"ambiguous",' + original[1:],
+            '{"unused":NaN,' + original[1:],
+            '{"unused":1e999,' + original[1:],
+            '{"unused":' + '[' * 1100 + '0' + ']' * 1100 + ',' + original[1:],
+        )
+        for raw in invalid:
+            with self.subTest(prefix=raw[:40]):
+                manifest.write_text(raw)
+                result = self.observe_status(expected=2)
+                self.assertEqual(result["products"][0]["state"], "manifest-unavailable")
+                self.assertEqual(manifest.read_text(), raw)
+
+    def test_status_does_not_hide_an_entrypoint_omitted_from_ownership(self):
+        self.install()
+        manifest = self.prefix / "share/disktools/disktest.json"
+        value = json.loads(manifest.read_text())
+        del value["files"]["bin/disktest"]
+        manifest.write_bytes(installer.json_bytes(value))
+        entry = self.prefix / "bin/disktest"
+        entry.write_bytes(b"unrecorded replacement")
+        result = self.observe_status(expected=2)
+        self.assertEqual(result["products"][0]["state"], "manifest-unavailable")
+        self.assertEqual(entry.read_bytes(), b"unrecorded replacement")
+
+    def test_status_does_not_combine_mode_and_hash_across_a_concurrent_edit(self):
+        self.install()
+        entry = self.prefix / "bin/disktest"
+        original_open = installer.os.open
+
+        def change_permissions_before_open(path, flags, *args, **kwargs):
+            if str(path) == str(entry):
+                entry.chmod(0o700)
+            return original_open(path, flags, *args, **kwargs)
+
+        with mock.patch.object(installer.os, "open", side_effect=change_permissions_before_open):
+            result = installer.Planner(self.prefix).status("disktest")
+        row = next(row for row in result["files"] if row["path"] == str(entry))
+        self.assertIn(row["state"], ("unavailable", "changed-mode"))
+        self.assertEqual(result["state"], "drift-or-unavailable")
+
+    def test_status_rejects_malformed_active_records_without_recovery(self):
+        active = self.prefix / "share/disktools/active.json"
+        active.parent.mkdir(parents=True)
+        transaction = "20261206T120000Z-0123456789ab"
+        for raw in (
+                json.dumps({"schema": True, "id": transaction}),
+                '{"schema":0,"schema":1,"id":' + json.dumps(transaction) + '}',
+                '{"schema":1,"id":' + json.dumps(transaction) + ',"unused":Infinity}'):
+            with self.subTest(raw=raw):
+                active.write_text(raw)
+                result = self.observe_status(expected=2)
+                self.assertEqual(result["active_transaction"]["state"], "unavailable")
+                self.assertEqual(active.read_text(), raw)
+        self.assertFalse((active.parent / "install.lock").exists())
+
+    def test_status_reports_missing_bytes_shell_and_nonregular_drift(self):
+        shell = self.root / "startup"
+        shell.write_text("# preexisting text\n")
+        self.install(shell_files=(("bash", shell),))
+        entry = self.prefix / "bin/disktest"
+        inventory = self.prefix / "bin/disktest-inventory"
+        entry.write_bytes(b"local replacement")
+        inventory.unlink()
+        shell.write_text("# managed block was removed\n")
+        result = self.observe_status(expected=2)["products"][0]
+        states = {row["path"]: row["state"] for row in result["files"]}
+        self.assertEqual(states[str(entry)], "changed-bytes")
+        self.assertEqual(states[str(inventory)], "missing")
+        self.assertEqual(result["shell_blocks"][0]["state"], "changed-or-unavailable")
+
+        entry.unlink()
+        entry.symlink_to(shell)
+        os.mkfifo(str(inventory), 0o600)
+        shell.unlink()
+        os.mkfifo(str(shell), 0o600)
+        result = self.observe_status(expected=2)["products"][0]
+        states = {row["path"]: row["state"] for row in result["files"]}
+        self.assertEqual(states[str(entry)], "unavailable")
+        self.assertEqual(states[str(inventory)], "unavailable")
+        self.assertEqual(result["shell_blocks"][0]["state"], "changed-or-unavailable")
+        self.assertTrue(entry.is_symlink())
+
+    def test_status_does_not_enter_execution_download_or_mutation_routes(self):
+        self.install()
+        output = io.StringIO()
+        with contextlib.ExitStack() as stack:
+            for owner, attribute in ((installer, "Transaction"), (installer, "atomic_write"),
+                                     (installer, "interpreter_path"), (installer.subprocess, "run"),
+                                     (installer.subprocess, "Popen"), (installer.urllib.request, "urlopen"),
+                                     (installer.tempfile, "TemporaryDirectory")):
+                stack.enter_context(mock.patch.object(owner, attribute,
+                    side_effect=AssertionError("Status entered " + attribute)))
+            stack.enter_context(contextlib.redirect_stdout(output))
+            code = installer.main(["status", "--prefix", str(self.prefix), "--json",
+                                   "--interpreter", str(self.root / "unavailable-interpreter")])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(output.getvalue())["status"], "observed")
+
+    def test_status_unmanaged_entry_is_not_executed_and_apply_is_rejected(self):
+        marker = self.root / "unmanaged-ran"
+        entry = self.prefix / "bin/disktest"
+        entry.parent.mkdir()
+        entry.write_text("#!/bin/sh\ntouch %s\n" % str(marker))
+        entry.chmod(0o755)
+        result = self.observe_status(expected=2)
+        self.assertEqual(result["products"][0]["state"], "unmanaged-entrypoints")
+        self.assertFalse(marker.exists())
+        denied = subprocess.run([sys.executable, "-I", "-S", str(ROOT / "install.py"), "status",
+                                 "--prefix", str(self.prefix), "--apply"], capture_output=True, text=True, timeout=10)
+        self.assertEqual(denied.returncode, 2)
+        self.assertFalse((self.prefix / "share").exists())
 
     def test_preview_does_not_create_prefix_or_change_existing_provider(self):
         provider = self.root / "old provider"

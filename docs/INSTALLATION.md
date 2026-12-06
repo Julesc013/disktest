@@ -2,7 +2,7 @@
 
 The installer offers independent DiskTest and Adaptive LSBLK actions. Its default is a read-only preview. Review the selected prefix, interpreter, owned files, external provider and startup-file edits before adding `--apply`. Installation does not select a drive or approve a test.
 
-[Start here / quick start](QUICKSTART.md) explains how to choose, run and install a format. This page describes existing 0.9 candidate behavior. The [RC5 delivery design](0.9.0/rc5/DELIVERY-AND-COMPATIBILITY.md) proposes common installer status/config discovery, upgraded lifecycle qualification and automatic bounded advisory startup. Those new commands/defaults are not shipped.
+[Start here / quick start](QUICKSTART.md) explains how to choose, run and install a format. This page describes the current RC5 development source, including read-only installer status, application config discovery and bounded stock/kernel startup inventory. These changes are not in the published RC4 assets. The [RC5 delivery design](0.9.0/rc5/DELIVERY-AND-COMPATIBILITY.md) identifies the remaining common adaptive/custom provider and lifecycle work; development features are not a published support claim.
 
 ## Choose a distribution
 
@@ -77,6 +77,16 @@ Existing unmanaged aliases/functions retain precedence. A managed function can r
 The unchanged companion README retains its original standalone manual alias example. For this integrated workflow, the reuse-first and per-product activation rules above govern setup; no existing alias is overwritten automatically.
 
 ## Recover, roll back or uninstall
+
+Before changing an existing installation, use its read-only status route:
+
+```sh
+python3 -I -S install.py status --prefix /chosen/disktools --product both --json
+```
+
+It reports the recorded version, entry paths, current PATH resolution, configured interpreter/provider/advisory setting, actual file hashes and modes, managed shell block observations, and any pending transaction record. An absent product is reported separately from an unmanaged or changed entry; drift or incomplete observation returns status 2. It does not create a prefix or lock, launch programs, repair files, or authorize storage operations. Because this is an unlocked snapshot, revalidate before applying changes. An ordinary account may observe readable system-scope records; inaccessible records are reported, not assumed clean. `status` refuses `--apply`.
+
+Recorded interpreter/provider paths are observations of configuration, not proof that those programs run or are trustworthy. File bytes and permissions are sampled together from a revalidated ordinary-file descriptor; a concurrent change, symlink, FIFO, missing entrypoint or ambiguous ownership JSON is reported as changed or unavailable. Individual file reads are limited to 64 MiB; JSON records to 8 MiB, depth 32 and 131,072 values; status examines at most 8,192 owned files and 64 shell blocks per product. There is no hard filesystem-call deadline or separate aggregate-byte limit, so this is not a guaranteed-duration operation on a stalled filesystem. An installation can change after observation.
 
 The installer stages and hashes a complete product version before activating its entry points. Replacements are individually atomic. A journal and saved prior bytes support recovery across the multi-file sequence; this is not a universal atomic transaction. The prefix lock rejects concurrent installers. Each destination is checked again before replacement.
 

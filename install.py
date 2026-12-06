@@ -12,6 +12,7 @@ import fcntl
 import hashlib
 import json
 import io
+import math
 import os
 import re
 from pathlib import Path, PurePosixPath
@@ -33,6 +34,7 @@ PRODUCTS = ("disktest", "lsblk-auto")
 COMPANION_SHA256 = "7f82119bb3205ba2aec1347e3e357f8c99d2eae5e7a885449b75d1fc0a32c367"
 COMPANION_RUNTIME_SHA256 = "7353784acbc85ce30788566a76e894ba18839371aa3825c3ba74110a260803ad"
 MAX_FILE = 64 * 1024 * 1024
+MAX_RECORD = 8 * 1024 * 1024
 
 
 class InstallError(Exception):
@@ -58,27 +60,89 @@ def checked_path(path):
     return path
 
 
-def read_file(path, missing=False):
+def read_file_snapshot(path, missing=False):
+    """Read bounded bytes and mode from one unchanged regular file descriptor."""
     path = Path(path)
+
+    def signature(info):
+        return (info.st_dev, info.st_ino, info.st_mode, info.st_size,
+                info.st_mtime_ns, info.st_ctime_ns)
+
     try:
-        descriptor = os.open(str(path), os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+        path_info = path.lstat()
+        if not stat.S_ISREG(path_info.st_mode) or path_info.st_size > MAX_FILE:
+            raise InstallError("Expected a bounded regular file: " + str(path))
+        # Check the opened object, not only a separate path stat. A FIFO at an
+        # unexpected path must not block a read-only inspection before fstat.
+        descriptor = os.open(str(path), os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
     except FileNotFoundError:
         if missing:
-            return None
+            return None, None
         raise InstallError("Required file is missing: " + str(path))
     try:
         before = os.fstat(descriptor)
         if not stat.S_ISREG(before.st_mode) or before.st_size > MAX_FILE:
             raise InstallError("Expected a bounded regular file: " + str(path))
+        if signature(before) != signature(path_info):
+            raise InstallError("File changed before being read: " + str(path))
         with os.fdopen(descriptor, "rb", closefd=False) as stream:
             data = stream.read(MAX_FILE + 1)
         after = os.fstat(descriptor)
-        if (len(data) > MAX_FILE or (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns) !=
-                (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns)):
+        if (len(data) > MAX_FILE or signature(before) != signature(after) or
+                signature(after) != signature(path.lstat())):
             raise InstallError("File changed while being read: " + str(path))
-        return data
+        return data, stat.S_IMODE(after.st_mode)
     finally:
         os.close(descriptor)
+
+
+def read_file(path, missing=False):
+    return read_file_snapshot(path, missing=missing)[0]
+
+
+def load_record(raw):
+    """Reject ambiguous JSON ownership and transaction records."""
+    if len(raw) > MAX_RECORD:
+        raise InstallError("Installation record exceeds the bounded record size")
+
+    def unique_object(pairs):
+        value = {}
+        for key, item in pairs:
+            if key in value:
+                raise InstallError("Duplicate key in installation record: " + key)
+            value[key] = item
+        return value
+
+    def reject_constant(value):
+        raise InstallError("Non-finite value in installation record: " + value)
+
+    def finite_float(value):
+        number = float(value)
+        if not math.isfinite(number):
+            reject_constant(value)
+        return number
+
+    try:
+        value = json.loads(raw, object_pairs_hook=unique_object, parse_constant=reject_constant,
+                           parse_float=finite_float)
+    except RecursionError as exc:
+        raise InstallError("Installation record exceeds supported nesting depth") from exc
+    pending, count = [(iter((value,)), 0)], 0
+    while pending:
+        children, depth = pending[-1]
+        try:
+            item = next(children)
+        except StopIteration:
+            pending.pop()
+            continue
+        count += 1
+        if depth > 32 or count > 131072:
+            raise InstallError("Installation record exceeds the bounded record structure")
+        if isinstance(item, dict):
+            pending.append((iter(item.values()), depth + 1))
+        elif isinstance(item, list):
+            pending.append((iter(item), depth + 1))
+    return value
 
 
 def file_hash(path):
@@ -440,8 +504,8 @@ class Planner:
         if product in self.manifests:
             return self.manifests[product]
         raw = read_file(checked_path(self.manifest_path(product)), missing=True)
-        value = {"schema": SCHEMA, "product": product, "files": {}, "shell_blocks": []} if raw is None else json.loads(raw)
-        if (value.get("schema") != SCHEMA or value.get("product") != product or
+        value = {"schema": SCHEMA, "product": product, "files": {}, "shell_blocks": []} if raw is None else load_record(raw)
+        if (not isinstance(value, dict) or type(value.get("schema")) is not int or value.get("schema") != SCHEMA or value.get("product") != product or
                 not isinstance(value.get("files"), dict) or not isinstance(value.get("shell_blocks"), list)):
             raise InstallError("Unsupported ownership manifest for " + product)
         for name, record in value["files"].items():
@@ -449,10 +513,72 @@ class Planner:
             allowed = ("bin/disktest", "bin/disktest-inventory") if product == "disktest" else ("bin/lsblk-auto",)
             if (path.is_absolute() or ".." in path.parts or str(path) != name or
                     not (name in allowed or name.startswith("share/" + product + "/")) or
-                    not isinstance(record, dict) or not isinstance(record.get("sha256"), str)):
+                    not isinstance(record, dict) or not isinstance(record.get("sha256"), str) or
+                    re.fullmatch(r"[0-9a-f]{64}", record["sha256"]) is None or
+                    type(record.get("mode")) is not int or not 0 <= record["mode"] <= 0o7777):
                 raise InstallError("Invalid product-owned path in manifest")
         self.manifests[product] = value
         return value
+
+    def status(self, product):
+        """Observe recorded ownership, bytes and permissions without taking a lock.
+
+        This is a snapshot of the managed installation, not an authorization,
+        provider execution, privileged trust assertion or recovery operation.
+        """
+        manifest_path = self.manifest_path(product)
+        entries = ("disktest", "disktest-inventory") if product == "disktest" else ("lsblk-auto",)
+        result = {"product": product, "manifest": str(manifest_path),
+                  "entrypoints": [{"path": str(self.prefix / "bin" / name),
+                                   "path_resolution": shutil.which(name)} for name in entries],
+                  "files": [], "shell_blocks": [], "state": "not-installed"}
+        try:
+            if file_mode(checked_path(manifest_path)) is None:
+                if any(os.path.lexists(item["path"]) for item in result["entrypoints"]):
+                    result["state"] = "unmanaged-entrypoints"
+                return result
+            value = self.load(product)
+            if not isinstance(value.get("version"), str) or not value["version"] or not value["files"]:
+                raise InstallError("Managed status has no installed version or owned files")
+            if any("bin/" + name not in value["files"] for name in entries):
+                raise InstallError("Managed status has an unrecorded product entrypoint")
+            result.update({name: value.get(name) for name in ("version", "interpreter", "active_version_directory",
+                "configuration_sources", "provider", "core_inventory", "inventory", "inventory_policy")})
+            if product == "disktest" and result["core_inventory"] is None:
+                result["core_inventory"] = "auto (legacy manifest: core choice not recorded)"
+            if len(value["files"]) > 8192 or len(value["shell_blocks"]) > 64:
+                raise InstallError("Managed status exceeds the bounded observation size")
+            for name, expected in sorted(value["files"].items()):
+                row = {"path": str(self.prefix / name), "expected_sha256": expected["sha256"],
+                       "expected_mode": oct(expected["mode"])}
+                try:
+                    path = checked_path(self.prefix / name)
+                    actual_bytes, actual_mode = read_file_snapshot(path, missing=True)
+                    actual_hash = None if actual_bytes is None else digest(actual_bytes)
+                    row.update(observed_sha256=actual_hash, observed_mode=None if actual_mode is None else oct(actual_mode))
+                    row["state"] = ("missing" if actual_hash is None else "changed-bytes" if actual_hash != expected["sha256"]
+                                    else "changed-mode" if actual_mode != expected["mode"] else "record-matches")
+                except (OSError, InstallError) as exc:
+                    row.update(state="unavailable", reason=str(exc))
+                result["files"].append(row)
+            for block in value["shell_blocks"]:
+                if (not isinstance(block, dict) or not isinstance(block.get("path"), str) or
+                        not Path(block["path"]).is_absolute() or block.get("shell") not in ("bash", "zsh") or
+                        not isinstance(block.get("sha256"), str) or re.fullmatch(r"[0-9a-f]{64}", block["sha256"]) is None):
+                    raise InstallError("Invalid recorded shell activation")
+                row = {"path": block["path"], "shell": block["shell"]}
+                try:
+                    raw = read_file(checked_path(block["path"]), missing=True) or b""
+                    replace_block(raw, product, None, block["sha256"])
+                    row["state"] = "record-matches"
+                except (InstallError, OSError) as exc:
+                    row.update(state="changed-or-unavailable", reason=str(exc))
+                result["shell_blocks"].append(row)
+            result["state"] = ("record-matches" if all(row["state"] == "record-matches" for row in
+                                                       result["files"] + result["shell_blocks"]) else "drift-or-unavailable")
+        except (InstallError, OSError, ValueError, TypeError) as exc:
+            result.update(state="manifest-unavailable", reason=str(exc))
+        return result
 
     def verify_owned(self, product):
         for name, record in self.load(product)["files"].items():
@@ -760,9 +886,33 @@ def requested_shells(value, product, planner, bashrc, zshrc):
     return result
 
 
+def observe_status(prefix, scope, products):
+    planner = Planner(prefix)
+    active_path = prefix / "share/disktools/active.json"
+    pending = {"path": str(active_path), "state": "none-observed"}
+    try:
+        raw = read_file(checked_path(active_path), missing=True)
+        if raw is not None:
+            record = load_record(raw)
+            if (not isinstance(record, dict) or type(record.get("schema")) is not int or record.get("schema") != SCHEMA or
+                    not isinstance(record.get("id"), str) or
+                    re.fullmatch(r"[0-9]{8}T[0-9]{6}Z-[a-f0-9]{12}", record["id"]) is None):
+                raise InstallError("Invalid active transaction record")
+            pending.update(state="active-record-observed", transaction=record["id"])
+    except (OSError, InstallError, ValueError, TypeError) as exc:
+        pending.update(state="unavailable", reason=str(exc))
+    observations = [planner.status(product) for product in products]
+    attention = (pending["state"] != "none-observed" or any(row["state"] not in ("record-matches", "not-installed")
+                                                           for row in observations))
+    return {"schema": SCHEMA, "action": "status", "status": "attention" if attention else "observed",
+            "prefix": str(prefix), "scope": scope, "products": observations, "active_transaction": pending,
+            "writes_performed": False, "executables_launched": False, "physical_target_accessed": False,
+            "observation_scope": "Read-only unlocked snapshot of recorded installation; not a trust, custody or mutation decision"}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", nargs="?", default="install", choices=("install", "uninstall", "recover", "rollback"))
+    parser.add_argument("action", nargs="?", default="install", choices=("install", "status", "uninstall", "recover", "rollback"))
     parser.add_argument("--product", choices=PRODUCTS + ("both",), default="disktest")
     parser.add_argument("--scope", choices=("user", "system", "portable", "custom"),
                         help="Default: user for ordinary accounts; root must choose a scope or prefix")
@@ -797,13 +947,40 @@ def main(argv=None):
                 raise InstallError("Root installation requires explicit --scope system/user/portable or --prefix")
             else:
                 args.scope = "user"
-        if args.scope == "system" and os.geteuid() != 0:
+        if args.scope == "system" and os.geteuid() != 0 and args.action != "status":
             raise InstallError("System installation requires an explicitly elevated invocation")
         if args.scope == "custom" and args.prefix is None:
             raise InstallError("Custom installation requires --prefix")
         prefix = args.prefix or ({"user": Path.home() / ".local", "system": Path("/usr/local"),
                                   "portable": Path.cwd() / "disktools"}.get(args.scope))
         prefix = checked_path(prefix)
+        products = list(PRODUCTS) if args.product == "both" else [args.product]
+        if args.action == "status":
+            if (args.apply or args.transaction or args.download_tag or args.provider or args.native_inventory or
+                    args.no_inventory or args.inventory_mode or args.disktest_shell or args.lsblk_auto_shell):
+                raise InstallError("Status is read-only and does not accept install/recovery selections")
+            result = observe_status(prefix, args.scope, products)
+            if args.json:
+                print(json.dumps(result, indent=2, sort_keys=True))
+            else:
+                print("DiskTools read-only status: " + json.dumps(str(prefix)))
+                for row in result["products"]:
+                    print("%s: %s (recorded version %s)" % (row["product"], row["state"], json.dumps(row.get("version"))))
+                    if row.get("reason"):
+                        print("  Reason: " + json.dumps(row["reason"]))
+                    for field, label in (("active_version_directory", "Active version directory"),
+                                         ("interpreter", "Recorded interpreter"), ("core_inventory", "Core advisory default")):
+                        if row.get(field) is not None:
+                            print("  %s: %s" % (label, json.dumps(row[field])))
+                    for item in row["entrypoints"]:
+                        print("  Entry: %s | PATH: %s" % (json.dumps(item["path"]), json.dumps(item["path_resolution"])))
+                    for item in row["files"] + row["shell_blocks"]:
+                        if item["state"] != "record-matches":
+                            print("  %s: %s" % (item["state"], json.dumps(item["path"])))
+                pending = result["active_transaction"]
+                print("Transaction: " + pending["state"] + (" " + json.dumps(pending["transaction"]) if "transaction" in pending else ""))
+                print("No changes. Use --json for recorded configuration, paths and file observations.")
+            return 2 if result["status"] == "attention" else 0
         if args.action in ("recover", "rollback"):
             if args.action == "rollback" and not args.transaction:
                 raise InstallError("Rollback requires an explicit --transaction identifier")
@@ -815,7 +992,6 @@ def main(argv=None):
                     result = transaction.recover(args.transaction, rollback=args.action == "rollback")
             print(json.dumps(result, indent=2))
             return 0 if result.get("status") not in ("rollback-pending", "committed-with-edits") else 2
-        products = list(PRODUCTS) if args.product == "both" else [args.product]
         if args.download_tag and len(products) != 1:
             raise InstallError("Acquire each exact product release separately")
         with tempfile.TemporaryDirectory(prefix="disktools-source-") as temporary:

@@ -1,6 +1,34 @@
 # RC5 implementation checkpoint
 
-6 December 2026 (AEDT). Active development, not releasable.
+7 December 2026 (AEDT). Active development, not releasable. Entries below retain
+their original source and evidence scope; later entries do not rewrite earlier results.
+
+## Installer status and independent review — 7 December 2026
+
+Predecessor dev: `8f0cf6da9f4a52ce1d08f90a270a924baef3242e`. This increment
+finishes the previously uncommitted managed-status route. It observes ownership,
+entrypoints, bytes/modes, shell blocks and an active transaction record without
+creating a prefix, taking a transaction lock, executing an interpreter/provider,
+downloading, repairing or granting storage authority. Missing/unmanaged/drifted
+and inaccessible states remain distinct. Status is an unlocked observation,
+not a globally atomic or guaranteed-duration filesystem snapshot.
+
+Independent review reproduced omitted-entrypoint, concurrent mode/hash and
+ambiguous-record failures. The correction samples bytes/mode together and rejects
+duplicate/non-finite/deep records, malformed schema types and unrecorded required
+entrypoints. Limits are documented in the installation guide. These strict record
+checks also apply to existing installer actions; the ordinary lifecycle controls
+remain part of the focused validation.
+
+The [focused receipt](receipts/installer-status-20261207.json) records the actual
+installer/delivery tests and exact changed input hashes. This is partial R5-030
+closure; system installation, full common provider custody, remaining lifecycle
+coverage and final all-interpreter qualification are still required. The previous
+hosted 1,924-method result belongs to `8f0cf6d`, not these changed installer/tests.
+
+Next: finish the current closeout register and release guard, then complete the
+remaining contracts in dependency order. Do not create the RC5 publication branch
+or merge into the stable route on the strength of the preceding green matrix alone.
 
 ## Intake (WP00)
 

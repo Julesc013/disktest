@@ -1,0 +1,57 @@
+{
+  "checks": [
+    {
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-p",
+        "test_install_090.py",
+        "-q"
+      ],
+      "returncode": 0,
+      "stderr": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/zipfile/__init__.py:1650: UserWarning: Duplicate name: 'same'\n  return self._open_to_write(zinfo, force_zip64=force_zip64)\n----------------------------------------------------------------------\nRan 41 tests in 2.019s\n\nOK\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-p",
+        "test_delivery_rc3.py",
+        "-q"
+      ],
+      "returncode": 0,
+      "stderr": "----------------------------------------------------------------------\nRan 6 tests in 3.027s\n\nOK\n",
+      "stdout": ""
+    }
+  ],
+  "elapsed_seconds": 5.299,
+  "full_matrix_repeated": false,
+  "input_sha256": {
+    "docs/INSTALLATION.md": "7fb228d1d088259b3eaf76544c36b3b1324f9171d618488c7583c9c98aba0fd2",
+    "install.py": "34731900c6fe33562dca5f375292c7e2195678133ed9e43897ee9e51e0aacdde",
+    "tests/test_delivery_rc3.py": "e5e184b4fd20127464e84c074dddff770da4c6b53b24d523495187f2b22a5e18",
+    "tests/test_install_090.py": "c479852d0bc0e9a14a690a4cd21250f049460c35de8f60b5b3e1bdcf262e157e"
+  },
+  "inputs_unchanged": true,
+  "limitations": [
+    "Unlocked status observation; no global atomic snapshot or hard filesystem deadline.",
+    "Record count and individual reads bounded, no separate aggregate-byte budget.",
+    "Required final interpreter/platform qualification remains open."
+  ],
+  "physical_qualification_performed": false,
+  "predecessor_commit": "8f0cf6da9f4a52ce1d08f90a270a924baef3242e",
+  "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]",
+  "schema": 1,
+  "scope": "Current installer status and existing disposable delivery regressions; no device-node operations"
+}

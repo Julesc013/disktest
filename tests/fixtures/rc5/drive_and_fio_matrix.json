@@ -1,0 +1,738 @@
+{
+  "discovery_cases": [
+    {
+      "expected": "work-eligible",
+      "id": "blank-hdd",
+      "media": "hdd",
+      "note": "Synthetic unoccupied blank disk; permission still requires the normal approval gates.",
+      "setup": {
+        "kind": "blank"
+      }
+    },
+    {
+      "expected": "work-eligible",
+      "id": "partition-only-hdd",
+      "media": "hdd",
+      "note": "No signature or mount: generic erase warning exists; target-specific partition warning remains an RC5 acceptance item.",
+      "setup": {
+        "kind": "empty-partition"
+      }
+    },
+    {
+      "expected": "read-only",
+      "id": "inactive-lvm2_member-parent-hdd",
+      "media": "hdd",
+      "note": "Inactive member is not evidence of a blank disk; original write requirements stay open.",
+      "setup": {
+        "kind": "signature",
+        "place": "parent",
+        "signature": "LVM2_member"
+      }
+    },
+    {
+      "expected": "read-only",
+      "id": "inactive-lvm2_member-child-hdd",
+      "media": "hdd",
+      "note": "Inactive member is not evidence of a blank disk; original write requirements stay open.",
+      "setup": {
+        "kind": "signature",
+        "place": "child",
+        "signature": "LVM2_member"
+      }
+    },
+    {
+      "expected": "read-only",
+      "id": "inactive-linux_raid_member-parent-hdd",
+      "media": "hdd",
+      "note": "Inactive member is not evidence of a blank disk; original write requirements stay open.",
+      "setup": {
+        "kind": "signature",
+        "place": "parent",
+        "signature": "linux_raid_member"
+      }
+    },
+    {
+      "expected": "read-only",
+      "id": "inactive-linux_raid_member-child-hdd",
+      "media": "hdd",
+      "note": "Inactive member is not evidence of a blank disk; original write requirements stay open.",
+      "setup": {
+        "kind": "signature",
+        "place": "child",
+        "signature": "linux_raid_member"
+      }
+    },
+    {
+      "expected": "read-only",
+      "id": "inactive-zfs_member-parent-hdd",
+      "media": "hdd",
+      "note": "Inactive member is not evidence of a blank disk; original write requirements stay open.",
+      "setup": {
+        "kind": "signature",
+        "place": "parent",
+        "signature": "zfs_member"
+      }
+    },
+    {
+      "expected": "read-only",
+      "id": "inactive-zfs_member-child-hdd",
+      "media": "hdd",
+      "note": "Inactive member is not evidence of a blank disk; original write requirements stay open.",
+      "setup": {
+        "kind": "signature",
+        "place": "child",
+        "signature": "zfs_member"
+      }
+    },
+    {
+      "expected": "read-only",
+      "id": "inactive-btrfs-parent-hdd",
+      "media": "hdd",
+      "note": "Inactive member is not evidence of a blank disk; original write requirements stay open.",
+      "setup": {
+        "kind": "signature",
+        "place": "parent",
+        "signature": "btrfs"
+      }
+    },
+    {
+      "expected": "read-only",
+      "id": "inactive-btrfs-child-hdd",
+      "media": "hdd",
+      "note": "Inactive member is not evidence of a blank disk; original write requirements stay open.",
+      "setup": {
+        "kind": "signature",
+        "place": "child",
+        "signature": "btrfs"
+      }
+    },
+    {
+      "expected": "read-only",
+      "id": "inactive-crypto_luks-parent-hdd",
+      "media": "hdd",
+      "note": "Inactive member is not evidence of a blank disk; original write requirements stay open.",
+      "setup": {
+        "kind": "signature",
+        "place": "parent",
+        "signature": "crypto_LUKS"
+      }
+    },
+    {
+      "expected": "read-only",
+      "id": "inactive-crypto_luks-child-hdd",
+      "media": "hdd",
+      "note": "Inactive member is not evidence of a blank disk; original write requirements stay open.",
+      "setup": {
+        "kind": "signature",
+        "place": "child",
+        "signature": "crypto_LUKS"
+      }
+    },
+    {
+      "expected": "read-only",
+      "id": "inactive-bitlocker-parent-hdd",
+      "media": "hdd",
+      "note": "Inactive member is not evidence of a blank disk; original write requirements stay open.",
+      "setup": {
+        "kind": "signature",
+        "place": "parent",
+        "signature": "BitLocker"
+      }
+    },
+    {
+      "expected": "read-only",
+      "id": "inactive-bitlocker-child-hdd",
+      "media": "hdd",
+      "note": "Inactive member is not evidence of a blank disk; original write requirements stay open.",
+      "setup": {
+        "kind": "signature",
+        "place": "child",
+        "signature": "BitLocker"
+      }
+    },
+    {
+      "expected": "inventory-only",
+      "id": "mounted-parent-hdd",
+      "media": "hdd",
+      "note": "",
+      "setup": {
+        "kind": "mounted-parent"
+      }
+    },
+    {
+      "expected": "inventory-only",
+      "id": "mounted-child-hdd",
+      "media": "hdd",
+      "note": "",
+      "setup": {
+        "kind": "mounted-child"
+      }
+    },
+    {
+      "expected": "inventory-only",
+      "id": "other-namespace-hdd",
+      "media": "hdd",
+      "note": "",
+      "setup": {
+        "kind": "other-namespace"
+      }
+    },
+    {
+      "expected": "inventory-only",
+      "id": "active-swapfile-hdd",
+      "media": "hdd",
+      "note": "",
+      "setup": {
+        "kind": "active-swapfile"
+      }
+    },
+    {
+      "expected": "inventory-only",
+      "id": "mounted-btrfs-member-hdd",
+      "media": "hdd",
+      "note": "",
+      "setup": {
+        "kind": "mounted-btrfs-member"
+      }
+    },
+    {
+      "expected": "inventory-only",
+      "id": "fabric-ownership-unknown-hdd",
+      "media": "hdd",
+      "note": "",
+      "setup": {
+        "kind": "fabric-ownership-unknown"
+      }
+    },
+    {
+      "expected": "inventory-only",
+      "id": "zoned-host-managed-hdd",
+      "media": "hdd",
+      "note": "",
+      "setup": {
+        "kind": "zoned-host-managed"
+      }
+    },
+    {
+      "expected": "inventory-only",
+      "id": "identity-conflict-hdd",
+      "media": "hdd",
+      "note": "",
+      "setup": {
+        "kind": "identity-conflict"
+      }
+    },
+    {
+      "expected": "inventory-only",
+      "id": "missing-diskseq-hdd",
+      "media": "hdd",
+      "note": "",
+      "setup": {
+        "kind": "missing-diskseq"
+      }
+    },
+    {
+      "expected": "read-only",
+      "id": "signature-command-failed-hdd",
+      "media": "hdd",
+      "note": "",
+      "setup": {
+        "kind": "signature-command-failed"
+      }
+    },
+    {
+      "expected": "read-only",
+      "id": "signature-command-missing-hdd",
+      "media": "hdd",
+      "note": "",
+      "setup": {
+        "kind": "signature-command-missing"
+      }
+    },
+    {
+      "expected": "work-eligible",
+      "id": "blank-ssd",
+      "media": "ssd",
+      "note": "Synthetic unoccupied blank disk; permission still requires the normal approval gates.",
+      "setup": {
+        "kind": "blank"
+      }
+    },
+    {
+      "expected": "work-eligible",
+      "id": "partition-only-ssd",
+      "media": "ssd",
+      "note": "No signature or mount: generic erase warning exists; target-specific partition warning remains an RC5 acceptance item.",
+      "setup": {
+        "kind": "empty-partition"
+      }
+    },
+    {
+      "expected": "read-only",
+      "id": "inactive-lvm2_member-parent-ssd",
+      "media": "ssd",
+      "note": "Inactive member is not evidence of a blank disk; original write requirements stay open.",
+      "setup": {
+        "kind": "signature",
+        "place": "parent",
+        "signature": "LVM2_member"
+      }
+    },
+    {
+      "expected": "read-only",
+      "id": "inactive-lvm2_member-child-ssd",
+      "media": "ssd",
+      "note": "Inactive member is not evidence of a blank disk; original write requirements stay open.",
+      "setup": {
+        "kind": "signature",
+        "place": "child",
+        "signature": "LVM2_member"
+      }
+    },
+    {
+      "expected": "read-only",
+      "id": "inactive-linux_raid_member-parent-ssd",
+      "media": "ssd",
+      "note": "Inactive member is not evidence of a blank disk; original write requirements stay open.",
+      "setup": {
+        "kind": "signature",
+        "place": "parent",
+        "signature": "linux_raid_member"
+      }
+    },
+    {
+      "expected": "read-only",
+      "id": "inactive-linux_raid_member-child-ssd",
+      "media": "ssd",
+      "note": "Inactive member is not evidence of a blank disk; original write requirements stay open.",
+      "setup": {
+        "kind": "signature",
+        "place": "child",
+        "signature": "linux_raid_member"
+      }
+    },
+    {
+      "expected": "read-only",
+      "id": "inactive-zfs_member-parent-ssd",
+      "media": "ssd",
+      "note": "Inactive member is not evidence of a blank disk; original write requirements stay open.",
+      "setup": {
+        "kind": "signature",
+        "place": "parent",
+        "signature": "zfs_member"
+      }
+    },
+    {
+      "expected": "read-only",
+      "id": "inactive-zfs_member-child-ssd",
+      "media": "ssd",
+      "note": "Inactive member is not evidence of a blank disk; original write requirements stay open.",
+      "setup": {
+        "kind": "signature",
+        "place": "child",
+        "signature": "zfs_member"
+      }
+    },
+    {
+      "expected": "read-only",
+      "id": "inactive-btrfs-parent-ssd",
+      "media": "ssd",
+      "note": "Inactive member is not evidence of a blank disk; original write requirements stay open.",
+      "setup": {
+        "kind": "signature",
+        "place": "parent",
+        "signature": "btrfs"
+      }
+    },
+    {
+      "expected": "read-only",
+      "id": "inactive-btrfs-child-ssd",
+      "media": "ssd",
+      "note": "Inactive member is not evidence of a blank disk; original write requirements stay open.",
+      "setup": {
+        "kind": "signature",
+        "place": "child",
+        "signature": "btrfs"
+      }
+    },
+    {
+      "expected": "read-only",
+      "id": "inactive-crypto_luks-parent-ssd",
+      "media": "ssd",
+      "note": "Inactive member is not evidence of a blank disk; original write requirements stay open.",
+      "setup": {
+        "kind": "signature",
+        "place": "parent",
+        "signature": "crypto_LUKS"
+      }
+    },
+    {
+      "expected": "read-only",
+      "id": "inactive-crypto_luks-child-ssd",
+      "media": "ssd",
+      "note": "Inactive member is not evidence of a blank disk; original write requirements stay open.",
+      "setup": {
+        "kind": "signature",
+        "place": "child",
+        "signature": "crypto_LUKS"
+      }
+    },
+    {
+      "expected": "read-only",
+      "id": "inactive-bitlocker-parent-ssd",
+      "media": "ssd",
+      "note": "Inactive member is not evidence of a blank disk; original write requirements stay open.",
+      "setup": {
+        "kind": "signature",
+        "place": "parent",
+        "signature": "BitLocker"
+      }
+    },
+    {
+      "expected": "read-only",
+      "id": "inactive-bitlocker-child-ssd",
+      "media": "ssd",
+      "note": "Inactive member is not evidence of a blank disk; original write requirements stay open.",
+      "setup": {
+        "kind": "signature",
+        "place": "child",
+        "signature": "BitLocker"
+      }
+    },
+    {
+      "expected": "inventory-only",
+      "id": "mounted-parent-ssd",
+      "media": "ssd",
+      "note": "",
+      "setup": {
+        "kind": "mounted-parent"
+      }
+    },
+    {
+      "expected": "inventory-only",
+      "id": "mounted-child-ssd",
+      "media": "ssd",
+      "note": "",
+      "setup": {
+        "kind": "mounted-child"
+      }
+    },
+    {
+      "expected": "inventory-only",
+      "id": "other-namespace-ssd",
+      "media": "ssd",
+      "note": "",
+      "setup": {
+        "kind": "other-namespace"
+      }
+    },
+    {
+      "expected": "inventory-only",
+      "id": "active-swapfile-ssd",
+      "media": "ssd",
+      "note": "",
+      "setup": {
+        "kind": "active-swapfile"
+      }
+    },
+    {
+      "expected": "inventory-only",
+      "id": "mounted-btrfs-member-ssd",
+      "media": "ssd",
+      "note": "",
+      "setup": {
+        "kind": "mounted-btrfs-member"
+      }
+    },
+    {
+      "expected": "inventory-only",
+      "id": "fabric-ownership-unknown-ssd",
+      "media": "ssd",
+      "note": "",
+      "setup": {
+        "kind": "fabric-ownership-unknown"
+      }
+    },
+    {
+      "expected": "inventory-only",
+      "id": "zoned-host-managed-ssd",
+      "media": "ssd",
+      "note": "",
+      "setup": {
+        "kind": "zoned-host-managed"
+      }
+    },
+    {
+      "expected": "inventory-only",
+      "id": "identity-conflict-ssd",
+      "media": "ssd",
+      "note": "",
+      "setup": {
+        "kind": "identity-conflict"
+      }
+    },
+    {
+      "expected": "inventory-only",
+      "id": "missing-diskseq-ssd",
+      "media": "ssd",
+      "note": "",
+      "setup": {
+        "kind": "missing-diskseq"
+      }
+    },
+    {
+      "expected": "read-only",
+      "id": "signature-command-failed-ssd",
+      "media": "ssd",
+      "note": "",
+      "setup": {
+        "kind": "signature-command-failed"
+      }
+    },
+    {
+      "expected": "read-only",
+      "id": "signature-command-missing-ssd",
+      "media": "ssd",
+      "note": "",
+      "setup": {
+        "kind": "signature-command-missing"
+      }
+    },
+    {
+      "expected": "inventory-only",
+      "id": "ioctl-logical-mismatch",
+      "media": "hdd",
+      "note": "",
+      "setup": {
+        "kind": "ioctl-geometry",
+        "values": [
+          4096,
+          4096,
+          67108864
+        ]
+      }
+    },
+    {
+      "expected": "inventory-only",
+      "id": "ioctl-physical-mismatch",
+      "media": "hdd",
+      "note": "",
+      "setup": {
+        "kind": "ioctl-geometry",
+        "values": [
+          512,
+          8192,
+          67108864
+        ]
+      }
+    },
+    {
+      "expected": "inventory-only",
+      "id": "ioctl-capacity-mismatch",
+      "media": "hdd",
+      "note": "",
+      "setup": {
+        "kind": "ioctl-geometry",
+        "values": [
+          512,
+          4096,
+          67109376
+        ]
+      }
+    },
+    {
+      "expected": "inventory-only",
+      "id": "ioctl-missing-field",
+      "media": "hdd",
+      "note": "",
+      "setup": {
+        "kind": "ioctl-geometry",
+        "values": [
+          512,
+          4096
+        ]
+      }
+    },
+    {
+      "expected": "inventory-only",
+      "id": "ioctl-extra-field",
+      "media": "hdd",
+      "note": "",
+      "setup": {
+        "kind": "ioctl-geometry",
+        "values": [
+          512,
+          4096,
+          67108864,
+          0
+        ]
+      }
+    },
+    {
+      "expected": "inventory-only",
+      "id": "ioctl-nonnumeric",
+      "media": "hdd",
+      "note": "",
+      "setup": {
+        "kind": "ioctl-geometry",
+        "values": [
+          "unknown",
+          4096,
+          67108864
+        ]
+      }
+    },
+    {
+      "expected": "inventory-only",
+      "id": "ioctl-decimal-string",
+      "media": "hdd",
+      "note": "",
+      "setup": {
+        "kind": "ioctl-geometry",
+        "values": [
+          "512.0",
+          4096,
+          67108864
+        ]
+      }
+    }
+  ],
+  "fio_provenance": "F19 prefix reconstructed from the anonymized fio-dev-audit receipt; JSON is fabricated, not captured output.",
+  "fio_rejection_cases": [
+    {
+      "expected_fallback": true,
+      "flags": {},
+      "id": "split-stream-zero-work",
+      "status": "enforced",
+      "stderr": "fio: pid=12345, err=1/file:engines/io_uring.c:1914, func=io_queue_init, error=Operation not permitted",
+      "stdout": "{\"jobs\": [{\"error\": 1, \"read\": {\"io_bytes\": 0, \"total_ios\": 0}, \"write\": {\"io_bytes\": 0, \"total_ios\": 0}}]}"
+    },
+    {
+      "expected_fallback": true,
+      "flags": {},
+      "id": "f19-prefix-zero-work",
+      "status": "pending-F19",
+      "stderr": "",
+      "stdout": "fio: pid=12345, err=1/file:engines/io_uring.c:1914, func=io_queue_init, error=Operation not permitted\n{\"jobs\": [{\"error\": 1, \"read\": {\"io_bytes\": 0, \"total_ios\": 0}, \"write\": {\"io_bytes\": 0, \"total_ios\": 0}}]}"
+    },
+    {
+      "expected_fallback": false,
+      "flags": {},
+      "id": "generic-permission",
+      "status": "enforced",
+      "stderr": "Permission denied",
+      "stdout": "{\"jobs\": [{\"error\": 1, \"read\": {\"io_bytes\": 0, \"total_ios\": 0}, \"write\": {\"io_bytes\": 0, \"total_ios\": 0}}]}"
+    },
+    {
+      "expected_fallback": false,
+      "flags": {},
+      "id": "mixed-media-failure",
+      "status": "enforced",
+      "stderr": "fio: pid=12345, err=1/file:engines/io_uring.c:1914, func=io_queue_init, error=Operation not permitted\nInput/output error",
+      "stdout": "{\"jobs\": [{\"error\": 1, \"read\": {\"io_bytes\": 0, \"total_ios\": 0}, \"write\": {\"io_bytes\": 0, \"total_ios\": 0}}]}"
+    },
+    {
+      "expected_fallback": false,
+      "flags": {},
+      "id": "positive-read-bytes",
+      "status": "enforced",
+      "stderr": "fio: pid=12345, err=1/file:engines/io_uring.c:1914, func=io_queue_init, error=Operation not permitted",
+      "stdout": "{\"jobs\": [{\"error\": 1, \"read\": {\"io_bytes\": 512}, \"write\": {\"io_bytes\": 0}}]}"
+    },
+    {
+      "expected_fallback": false,
+      "flags": {},
+      "id": "positive-write-bytes",
+      "status": "enforced",
+      "stderr": "fio: pid=12345, err=1/file:engines/io_uring.c:1914, func=io_queue_init, error=Operation not permitted",
+      "stdout": "{\"jobs\": [{\"error\": 1, \"read\": {\"io_bytes\": 0}, \"write\": {\"io_bytes\": 512}}]}"
+    },
+    {
+      "expected_fallback": false,
+      "flags": {},
+      "id": "missing-read-count",
+      "status": "enforced",
+      "stderr": "fio: pid=12345, err=1/file:engines/io_uring.c:1914, func=io_queue_init, error=Operation not permitted",
+      "stdout": "{\"jobs\": [{\"error\": 1, \"read\": {}, \"write\": {\"io_bytes\": 0}}]}"
+    },
+    {
+      "expected_fallback": false,
+      "flags": {},
+      "id": "multiple-jobs",
+      "status": "enforced",
+      "stderr": "fio: pid=12345, err=1/file:engines/io_uring.c:1914, func=io_queue_init, error=Operation not permitted",
+      "stdout": "{\"jobs\": [{\"error\": 1, \"read\": {\"io_bytes\": 0, \"total_ios\": 0}, \"write\": {\"io_bytes\": 0, \"total_ios\": 0}}, {\"error\": 1, \"read\": {\"io_bytes\": 0, \"total_ios\": 0}, \"write\": {\"io_bytes\": 0, \"total_ios\": 0}}]}"
+    },
+    {
+      "expected_fallback": false,
+      "flags": {},
+      "id": "malformed-json",
+      "status": "enforced",
+      "stderr": "fio: pid=12345, err=1/file:engines/io_uring.c:1914, func=io_queue_init, error=Operation not permitted",
+      "stdout": "{\"jobs\": ["
+    },
+    {
+      "expected_fallback": false,
+      "flags": {
+        "interrupted": true
+      },
+      "id": "incomplete-interrupted",
+      "status": "enforced",
+      "stderr": "fio: pid=12345, err=1/file:engines/io_uring.c:1914, func=io_queue_init, error=Operation not permitted",
+      "stdout": "{\"jobs\": [{\"error\": 1, \"read\": {\"io_bytes\": 0, \"total_ios\": 0}, \"write\": {\"io_bytes\": 0, \"total_ios\": 0}}]}"
+    },
+    {
+      "expected_fallback": false,
+      "flags": {
+        "timed_out": true
+      },
+      "id": "incomplete-timeout",
+      "status": "enforced",
+      "stderr": "fio: pid=12345, err=1/file:engines/io_uring.c:1914, func=io_queue_init, error=Operation not permitted",
+      "stdout": "{\"jobs\": [{\"error\": 1, \"read\": {\"io_bytes\": 0, \"total_ios\": 0}, \"write\": {\"io_bytes\": 0, \"total_ios\": 0}}]}"
+    },
+    {
+      "expected_fallback": false,
+      "flags": {
+        "truncated": true
+      },
+      "id": "incomplete-truncated",
+      "status": "enforced",
+      "stderr": "fio: pid=12345, err=1/file:engines/io_uring.c:1914, func=io_queue_init, error=Operation not permitted",
+      "stdout": "{\"jobs\": [{\"error\": 1, \"read\": {\"io_bytes\": 0, \"total_ios\": 0}, \"write\": {\"io_bytes\": 0, \"total_ios\": 0}}]}"
+    },
+    {
+      "expected_fallback": false,
+      "flags": {
+        "actor_state": "unknown"
+      },
+      "id": "actor-unknown",
+      "status": "enforced",
+      "stderr": "fio: pid=12345, err=1/file:engines/io_uring.c:1914, func=io_queue_init, error=Operation not permitted",
+      "stdout": "{\"jobs\": [{\"error\": 1, \"read\": {\"io_bytes\": 0, \"total_ios\": 0}, \"write\": {\"io_bytes\": 0, \"total_ios\": 0}}]}"
+    },
+    {
+      "expected_fallback": false,
+      "flags": {
+        "actor_state": "active"
+      },
+      "id": "actor-active",
+      "status": "enforced",
+      "stderr": "fio: pid=12345, err=1/file:engines/io_uring.c:1914, func=io_queue_init, error=Operation not permitted",
+      "stdout": "{\"jobs\": [{\"error\": 1, \"read\": {\"io_bytes\": 0, \"total_ios\": 0}, \"write\": {\"io_bytes\": 0, \"total_ios\": 0}}]}"
+    },
+    {
+      "expected_fallback": false,
+      "flags": {
+        "progress_frames_omitted": 1
+      },
+      "id": "omitted-progress",
+      "status": "enforced",
+      "stderr": "fio: pid=12345, err=1/file:engines/io_uring.c:1914, func=io_queue_init, error=Operation not permitted",
+      "stdout": "{\"jobs\": [{\"error\": 1, \"read\": {\"io_bytes\": 0, \"total_ios\": 0}, \"write\": {\"io_bytes\": 0, \"total_ios\": 0}}]}"
+    }
+  ],
+  "schema": "disktest-rc5-drive-fio-fixtures-v1",
+  "source": "synthetic only",
+  "warning": "No block device is opened. These cases are software examples, not physical qualification."
+}

@@ -316,3 +316,56 @@ wall and peak RSS gates unchanged, no hardware throughput claim.
 [Provisioning and matrix receipt](receipts/expanded-matrix-provisioning.json).
 R5-040 now implemented with local applied controls, retaining the exact hosted
 candidate gate; R5-034/035/038 still partial until actual current receipts pass.
+
+## Completed source-only lane, real delivery lifecycle and long-run finding
+
+[Verify run 47652003404](https://github.com/Julesc013/disktest/actions/runs/47652003404)
+at exact `495fdf40ab5a5659b9d4d684e5a123863858f4f1` successfully built and
+qualified source-only CPython **3.8.20**, including 1,920 methods, zero failures,
+errors and skips in 217.569 seconds. All eight stable Python lanes and the
+experimental 3.16.0a2 lane completed successfully; nine named Linux userspace
+lanes passed. All three UBI jobs still failed during provisioning because the
+existing `coreutils-single` conflicts with the requested `coreutils` package.
+Keep the existing coreutils provider rather than forcing replacement; real
+mandatory file-transfer checks remain required. Aggregate evidence was skipped;
+no UBI runtime or release qualification credit. [Exact job dispositions](receipts/source-build-hosted-matrix.json).
+
+At that same source, independently built four delivery formats twice, identical
+checksum files and every archive checksum verified. Extracted-source verifier:
+5,143 checks passed (without release suite receipt). Actual local ordinary-account
+RC4 source/RC5 source upgrade, rollback and downgrade/re-upgrade; external and
+user data retained, package relocation, offline wheel lifecycle and identical
+sdist-derived wheel. Eight [actual lifecycle checks](receipts/delivery-lifecycle-495fdf4.json)
+passed. No system scope, legacy core opt-out or guest qualification claim.
+The exact local suite completed 1,920 methods, with no failures/errors and eight
+libaio prerequisite skips. Independent software reconciler mapped 190 physical
+checklist items to 58 executed methods; **zero physical checks** were performed.
+
+[Bounded long-run stress](receipts/stress-events-495fdf4.json) observed all eight
+protected journal-stream cases and 1k/10k/100k synthetic observations intact.
+At 100k × 256 bytes, Debug and Verbose parent RSS were 14,592 and 14,720 KiB;
+all raw stream offsets, digests, closing sequence and sync were checked. The
+retained observation ledger peaked at 469,100 KiB (512 MiB address-space ceiling).
+Remove the retained second full report projection: a canonical record remains
+owned by the runner and caller/report snapshots are detached on demand. In a
+focused repeat of the 100k ledger case peak RSS fell to 277,528 KiB and wall time
+from 20.304 to 16.349 seconds, with all observations retained. Linear retained
+provenance is intentional; this is not a constant-memory claim. The reusable
+`tools/stress_events_rc5.py` harness is bounded and operates only on temporary
+regular files and synthetic observations. Fresh exact-source full stress is
+still required.
+
+Managed launcher schema 2 separates the startup advisory default from the old
+explicit legacy listing, retains schema 1 reads, preserves an explicit new
+opt-out on subsequent updates and provides `--inventory-mode auto` to reset.
+A schema-1 false Boolean cannot distinguish the old default from an explicit
+choice; core migrates to Auto unless explicitly set. Core flag > saved preference
+> launcher default. A settled/resumed ordinary-account legacy listing may skip
+only duplicate core Auto advisory; inherited marker is removed by the managed
+launcher and is never custody, target discovery or mutation authorization.
+Elevated legacy routing cannot suppress the core default just by skipping the
+provider. 73 focused launcher/installer/inventory/config methods passed; 74
+prior observation/event controls passed (two native prerequisite skips).
+R5-029–032 and R5-039/041 remain partial, not formal release-gate closure. Shared
+adaptive/custom provider custody, full ownership split, screen register and
+scope/guest/operator qualification remain explicit open work.

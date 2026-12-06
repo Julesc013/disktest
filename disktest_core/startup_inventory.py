@@ -160,7 +160,7 @@ def show_advisory(config, runner, ui, *, human_terminal):
     effective = requested
     if requested == "auto":
         effective = "stock" if config.interactive and not config.device and human_terminal else "none"
-    ui.event("inventory.request", {"requested": requested, "effective": effective,
+    ui.event("inventory.request", {"requested": requested, "effective": effective, "origin": config.inventory_origin,
              "timeout_seconds_per_route": config.inventory_timeout,
              "simulated": bool(runner.simulated), "authorization": False,
              "adaptive_custom_shared_custody": False}, "debug")

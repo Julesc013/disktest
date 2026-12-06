@@ -479,7 +479,7 @@ class Planner:
         path = checked_path(self.manifest_path(product))
         self.actions.append(Action(path, json_bytes(value), 0o600, file_hash(path), product, "ownership manifest"))
 
-    def install_disktest(self, source, interpreter, provider=None, inventory=None, shell_files=()):
+    def install_disktest(self, source, interpreter, provider=None, inventory=None, shell_files=(), core_inventory=None):
         product = "disktest"
         self.verify_owned(product)
         source = Path(source)
@@ -504,9 +504,17 @@ class Planner:
         version = runtime_version(modules.get("disktest_core/version.py", runtime))
         selected = None
         previous = self.load(product)
+        # The old legacy-listing boolean did not distinguish default-off
+        # from an explicit opt-out. Never infer core preferences from it.
+        if core_inventory is None:
+            core_inventory = "none" if inventory is False else previous.get("core_inventory", "auto")
+        if core_inventory not in ("auto", "none"):
+            raise InstallError("Invalid startup advisory inventory preference")
         if inventory is None:
             inventory = (previous.get("inventory", False)
                          if previous.get("inventory_policy") == "explicit-only" else False)
+        if core_inventory == "none":
+            inventory = False
         if provider is None and (previous.get("provider") or {}).get("ownership") == "external":
             provider = previous["provider"]["argv"][0]
         if provider == "":
@@ -523,8 +531,9 @@ class Planner:
             selected = {"argv": ["../../../../bin/lsblk-auto"], "ownership": "managed"}
             self.external.append({"product": product, "kind": "independent managed provider", "path": "bin/lsblk-auto",
                                   "ownership": "lsblk-auto product"})
-        config = json_bytes({"schema": 1, "engine": "disktest.py", "interpreter": interpreter,
-                             "inventory": bool(inventory), "inventory_seconds": 10.0, "provider": selected})
+        config = json_bytes({"schema": 2, "engine": "disktest.py", "interpreter": interpreter,
+                             "inventory": bool(inventory), "core_inventory": core_inventory,
+                             "inventory_seconds": 10.0, "provider": selected})
         module_hashes = {name: digest(data) for name, data in sorted(modules.items())}
         identity = digest(runtime + launcher + installer + config + json_bytes(module_hashes))[:16]
         base = "share/disktest/versions/" + version + "-" + identity
@@ -542,7 +551,8 @@ class Planner:
                              {"active_version_directory": base, "interpreter": interpreter,
                               "provider": selected, "configuration_sources": [base + "/launcher.json"],
                               "runtime_sha256": digest(runtime), "runtime_module_hashes": module_hashes,
-                              "inventory": bool(inventory), "inventory_policy": "explicit-only"})
+                              "inventory": bool(inventory), "inventory_policy": "explicit-only",
+                              "core_inventory": core_inventory})
 
     def install_companion(self, package, interpreter, shell_files=()):
         product = "lsblk-auto"
@@ -763,7 +773,11 @@ def main(argv=None):
     providers = parser.add_mutually_exclusive_group()
     providers.add_argument("--provider", help="Reference an externally owned executable; never replace it")
     providers.add_argument("--native-inventory", action="store_true", help="Use native fallback instead of a configured provider")
-    parser.add_argument("--no-inventory", action="store_true", default=None, help="Disable automatic executable inventory; explicit action remains available")
+    inventory_mode = parser.add_mutually_exclusive_group()
+    inventory_mode.add_argument("--no-inventory", action="store_true", default=None,
+                                help="Disable automatic startup advisory inventory; explicit action remains available")
+    inventory_mode.add_argument("--inventory-mode", choices=("auto", "none"),
+                                help="Set or reset startup advisory default; omitted preserves a recorded choice")
     for product in PRODUCTS:
         parser.add_argument("--" + product + "-shell", choices=("none", "bash", "zsh", "both"), help="Explicit activation; omitted preserves prior product activation")
     parser.add_argument("--bashrc", default=str(Path.home() / ".bashrc"), help="Explicit Bash profile/startup file to edit")
@@ -831,7 +845,7 @@ def main(argv=None):
                     planner.install_companion(package or source / "companions/lsblk-auto-2.0.zip", interpreter, shells)
                 else:
                     planner.install_disktest(source, interpreter, "" if args.native_inventory else args.provider,
-                                             False if args.no_inventory else None, shells)
+                                             False if args.no_inventory else None, shells, args.inventory_mode)
             result = {"schema": SCHEMA, "status": "preview", "action": args.action, "prefix": str(prefix),
                       "scope": args.scope, "products": products, "interpreter": interpreter,
                       "external_references": planner.external,

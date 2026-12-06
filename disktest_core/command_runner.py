@@ -25,6 +25,7 @@ from . import control_state
 from . import disk_health
 from . import evidence_ledger
 from . import models
+from . import observation_store
 from . import process_supervision
 from . import recovery_control
 from . import runtime_errors
@@ -80,11 +81,9 @@ class Runner:
         self.local_io_sequence = 0
         self.diagnostic_sequence = 0
         self.target_context = None
-        self.observations = []
         self.observation_events = []
-        self._observation_ids = set()
         self._terminal_observations = {}
-        self._observation_views = {}
+        self.observations = observation_store.ObservationSnapshots(self._terminal_observations)
         self._terminal_sources = weakref.WeakValueDictionary()
         self._observation_target_bindings = {}
         self._presented_diagnostics = set()
@@ -137,14 +136,12 @@ class Runner:
 
     def record_observation(self, result):
         record = self.observation_record(result)
-        if not record["command_id"] or record["command_id"] in self._observation_ids:
+        identifier = record["command_id"]
+        if not identifier or identifier in self._terminal_observations:
             raise runtime_errors.CheckError("A terminal observation needs one unique command identity")
-        self._observation_ids.add(record["command_id"])
-        self._terminal_observations[record["command_id"]] = copy.deepcopy(record)
-        self._terminal_sources[record["command_id"]] = result
-        view = copy.deepcopy(record)
-        self.observations.append(view)
-        self._observation_views[record["id"]] = view
+        self._terminal_observations[identifier] = copy.deepcopy(record)
+        self._terminal_sources[identifier] = result
+        self.observations._append_identifier(identifier)
         self.ui.event('observation.terminal', record, 'debug', record['command_id'])
         for entry in self.pending_diagnostics:
             if entry.get("source_result") is result:
@@ -156,12 +153,11 @@ class Runner:
         identifier = record["command_id"]
         if self._terminal_sources.get(identifier) is not result:
             raise runtime_errors.CheckError("Terminal annotation does not belong to this invocation")
+        prior = self._terminal_observations.get(identifier)
         self._terminal_observations[identifier] = copy.deepcopy(record)
-        prior = self._observation_views.get(record["id"])
         if prior is not None and prior != record:
             self.observation_events.append({"observation_id": record["id"], "state": "terminal-annotation",
                                             "stop_kind": result.stop_kind, "time": evidence_ledger.EvidenceLedger.timestamp()})
-            prior.update(copy.deepcopy(record))
             for entry in self.pending_diagnostics:
                 if entry.get("source_result") is result:
                     entry["observation"] = copy.deepcopy(record)
@@ -1370,7 +1366,7 @@ class Runner:
                     result.provenance = dataclasses.replace(provenance,
                         finished_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="microseconds"),
                         finished_monotonic=time.monotonic())
-                if result.provenance.command_id not in self._observation_ids:
+                if result.provenance.command_id not in self._terminal_observations:
                     # A failed terminal callback may have raised before its
                     # in-memory capture. Keep one owned record without calling
                     # that callback again or discarding the original stop.

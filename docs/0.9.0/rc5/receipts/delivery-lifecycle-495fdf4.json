@@ -1,0 +1,46 @@
+{
+  "commit": "495fdf40ab5a5659b9d4d684e5a123863858f4f1",
+  "limitations": [
+    "No system/root prefix or actual RHEL/booted guest install; no legacy core advisory opt-out integration claim."
+  ],
+  "physical_hardware_qualified": false,
+  "results": [
+    {
+      "check": "RC4 managed preview/apply, exact initial version and synthetic inspection",
+      "status": "passed"
+    },
+    {
+      "check": "RC4 to RC5 actual source-archive managed upgrade preserves unrelated data/provider",
+      "status": "passed"
+    },
+    {
+      "check": "Explicit upgrade rollback restores actual RC4 and exact shell bytes",
+      "status": "passed"
+    },
+    {
+      "check": "RC5 reinstall, intentional RC4 downgrade, RC5 re-upgrade",
+      "status": "passed"
+    },
+    {
+      "check": "Managed uninstall retains unrelated data, external provider, user shell content and preferences",
+      "status": "passed"
+    },
+    {
+      "check": "Relocated portable pyz with spaces and Unicode, config and inspection",
+      "status": "passed"
+    },
+    {
+      "check": "Offline actual wheel install, upgrade, downgrade and reinstall",
+      "status": "passed"
+    },
+    {
+      "check": "Offline sdist-derived wheel byte-identical, installed, inspected and removed",
+      "status": "passed",
+      "wheel_sha256": "c3e8a4fdc7d9ca4eb0276f81519d6dc04099697bfeda4e5dbd7b7df251b6e907"
+    }
+  ],
+  "runtime_tree_sha256": "b4577d75313e8fbfc003c2123334dd37f134c34f9bdb72bf87a64f21342ab09f",
+  "schema": 1,
+  "scope": "Local ordinary-account actual archives, temporary prefixes and venv; synthetic target only",
+  "status": "passed"
+}

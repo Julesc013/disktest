@@ -264,6 +264,8 @@ def _run_main(argv=None, ui=None):
             preferences_file=args.preferences_file)
         preferences = settings_module.apply_preferences(helper_config, parser, supplied,
             None if request.verb == 'config' else {"audit_output", "log_level", "color", "progress", "input_mode"})
+        if request.verb == 'config':
+            settings_module.resolve_inventory_preference(helper_config, supplied, preferences)
         helper_ui.output, helper_ui.color_mode, helper_ui.progress_mode = (
             helper_config.audit_output, helper_config.color, helper_config.progress)
         helper_ui.freeze_output()
@@ -342,6 +344,7 @@ def _run_main(argv=None, ui=None):
                 "Correct the preferences file or omit --preferences-file, then run DiskTest again. No device command was issued.",
                 verdict="PREFERENCES HOLD", role="danger")
             return 2
+    settings_module.resolve_inventory_preference(config, supplied, preferences)
     ui.output = config.audit_output
     record_request()
     config.interactive = config.interactive or request.verb == "wizard" or bool(recover_path) or config.advanced or not arguments or (not config.device and not config.simulate) or (sys.stdin.isatty() and not config.yes and not config.plan_only)

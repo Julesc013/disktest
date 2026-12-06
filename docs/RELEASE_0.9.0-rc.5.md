@@ -22,6 +22,12 @@ must not enter the automatic main stable publication route.
   with no guessed target, legacy-column selector fallback.
 - Regenerated actual synthetic terminal gallery and reviewed expanded release-lane
   catalog, with immutable RC4 as the performance reference.
+- Managed advisory opt-out is explicitly selectable, preserved and resettable;
+  retained observation reports are detached on demand instead of duplicated for
+  the lifetime of the invocation. The old legacy inventory Boolean is ambiguous.
+- Actual preceding development source passed eight stable plus one preview Python
+  lanes, nine Linux userspaces and four-format local delivery lifecycle. Remaining
+  UBI provisioning and fresh exact-source qualification are separate gates.
 
 **Remaining:** shared adaptive/custom provider custody, full settings/operation
 ownership and other ledger items, complete current expanded compatibility and

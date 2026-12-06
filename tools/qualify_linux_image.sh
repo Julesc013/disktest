@@ -13,8 +13,8 @@ case "$lane" in
   # Official UBI is a redistributable userspace subset, not RHEL certification.
   # Required tools must install; fio is separately attempted and its absence
   # is explicitly reported only for these reviewed reduced-tool lanes.
-  ubi8) setup='dnf -y install python39 coreutils util-linux && (dnf -y install e2fsprogs || echo "e2fsprogs unavailable from enabled UBI repositories") && (dnf -y install fio || echo "fio unavailable from enabled UBI repositories")'; interpreter=/usr/bin/python3.9 ;;
-  ubi9|ubi10) setup='dnf -y install python3 coreutils util-linux && (dnf -y install e2fsprogs || echo "e2fsprogs unavailable from enabled UBI repositories") && (dnf -y install fio || echo "fio unavailable from enabled UBI repositories")' ;;
+  ubi8) setup='dnf -y install python39 util-linux && (dnf -y install e2fsprogs || echo "e2fsprogs unavailable from enabled UBI repositories") && (dnf -y install fio || echo "fio unavailable from enabled UBI repositories")'; interpreter=/usr/bin/python3.9 ;;
+  ubi9|ubi10) setup='dnf -y install python3 util-linux && (dnf -y install e2fsprogs || echo "e2fsprogs unavailable from enabled UBI repositories") && (dnf -y install fio || echo "fio unavailable from enabled UBI repositories")' ;;
   alpine) setup='apk add --no-cache python3 coreutils util-linux e2fsprogs fio' ;;
   systemrescue) setup='' ;;
   *) exit 2 ;;

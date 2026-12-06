@@ -1,6 +1,7 @@
 """Captured observations retain time, target and identity without native replay."""
 import dataclasses
 import io
+import copy
 import unittest
 from unittest import mock
 
@@ -76,6 +77,32 @@ class ObservationTests(unittest.TestCase):
         text = " ".join(stream.getvalue().split())
         self.assertIn("capture time not recorded", text)
         self.assertNotIn("Captured target:", text)
+
+    def test_observation_views_are_detached_on_demand_and_annotations_remain_canonical(self):
+        runner, stream = self.runner()
+        runner.set_target_context(runner.device)
+        first = self.captured(runner, text="first", status=0)
+        second = self.captured(runner, text="second", status=1)
+        self.assertEqual(len(runner.observations), 2)
+        self.assertEqual([row["command_id"] for row in runner.observations[:]],
+                         [first.provenance.command_id, second.provenance.command_id])
+        saved_view = runner.observations[0]
+        saved_view["raw_reference"]["sha256"] = "forged"
+        saved_view["provenance"]["requested_argv"] = ["forged"]
+        owned = runner.terminal_observation(first)
+        self.assertNotEqual(owned["raw_reference"]["sha256"], "forged")
+        rendered = copy.deepcopy(runner.observations)
+        self.assertIsInstance(rendered, list)
+        self.assertEqual(rendered, list(runner.observations))
+        first.interrupted = True
+        first.stop_kind = "supervisor-error"
+        runner.annotate_observation(first)
+        self.assertEqual(len(runner.observations), 2)
+        self.assertEqual(runner.observations[0]["stop_kind"], "supervisor-error")
+        self.assertNotEqual(saved_view["stop_kind"], "supervisor-error")
+        self.assertEqual(runner.observation_events[-1]["state"], "terminal-annotation")
+        with self.assertRaises(runtime_errors.CheckError):
+            runner.terminal_observation(first, successful=True)
 
     def test_synthetic_early_cache_gets_its_actual_terminal_provenance(self):
         runner, stream = self.runner()

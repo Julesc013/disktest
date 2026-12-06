@@ -1,0 +1,159 @@
+{
+  "aggregate": "incomplete",
+  "commit": "495fdf40ab5a5659b9d4d684e5a123863858f4f1",
+  "jobs": [
+    {
+      "conclusion": "success",
+      "id": 146089956008,
+      "name": "Reviewed qualification matrix",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "id": 146089997239,
+      "name": "Python 3.16.0-alpha.2",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "id": 146089997250,
+      "name": "Linux userspace \u00b7 arch",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "id": 146089997259,
+      "name": "Python 3.15.2",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "id": 146089997263,
+      "name": "Python 3.9.25",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "id": 146089997265,
+      "name": "Python 3.12.16",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "id": 146089997269,
+      "name": "Python 3.13.18",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "id": 146089997272,
+      "name": "Python 3.14.10",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "id": 146089997285,
+      "name": "Python 3.10.22",
+      "status": "completed"
+    },
+    {
+      "conclusion": "failure",
+      "id": 146089997287,
+      "name": "Linux userspace \u00b7 ubi9",
+      "status": "completed"
+    },
+    {
+      "conclusion": "failure",
+      "id": 146089997306,
+      "name": "Linux userspace \u00b7 ubi8",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "id": 146089997329,
+      "name": "Linux userspace \u00b7 debian12",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "id": 146089997330,
+      "name": "Linux userspace \u00b7 systemrescue",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "id": 146089997336,
+      "name": "Linux userspace \u00b7 rocky",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "id": 146089997339,
+      "name": "Linux userspace \u00b7 alpine",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "id": 146089997344,
+      "name": "Python 3.8.20",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "id": 146089997345,
+      "name": "Python 3.11.18",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "id": 146089997351,
+      "name": "Linux userspace \u00b7 ubuntu",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "id": 146089997358,
+      "name": "Linux userspace \u00b7 rocky10",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "id": 146089997362,
+      "name": "Linux userspace \u00b7 fedora",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "id": 146089997442,
+      "name": "Linux userspace \u00b7 debian",
+      "status": "completed"
+    },
+    {
+      "conclusion": "failure",
+      "id": 146089997455,
+      "name": "Linux userspace \u00b7 ubi10",
+      "status": "completed"
+    },
+    {
+      "conclusion": "skipped",
+      "id": 146091822868,
+      "name": "Complete release evidence",
+      "status": "completed"
+    }
+  ],
+  "physical_qualification": false,
+  "python_3_8_20": {
+    "elapsed_seconds": 217.569,
+    "errors": 0,
+    "failures": 0,
+    "provision": "verified official source archive",
+    "skips": 0,
+    "status": "passed",
+    "suite_methods": 1920
+  },
+  "run_id": 47652003404,
+  "run_url": "https://github.com/Julesc013/disktest/actions/runs/47652003404",
+  "schema": 1,
+  "scope": "Actual hosted matrix jobs at preceding immutable source; not qualification of later source",
+  "ubi_scope": "Provisioning failure: preinstalled coreutils-single conflicts with explicit coreutils package. No UBI runtime qualification credit."
+}

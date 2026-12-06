@@ -269,6 +269,21 @@ def apply_preferences(config, parser, supplied, allowed=None):
     return preferences
 
 
+def resolve_inventory_preference(config, supplied, preferences, environ=None):
+    """Resolve only an advisory default; never adopt a provider or its custody."""
+    if "--inventory" in supplied:
+        config.inventory_origin = "explicit invocation"
+    elif "inventory_mode" in preferences:
+        config.inventory_origin = "preference file"
+    else:
+        marker = (os.environ if environ is None else environ).get("DISKTEST_ADVISORY_DEFAULT")
+        origins = {"none:configured": "launcher configured default",
+                   "none:legacy-listing": "legacy launcher advisory attempted"}
+        if marker in origins:
+            config.inventory_mode = "none"
+            config.inventory_origin = origins[marker]
+
+
 def preference_report(config, preferences, explicit, action):
     """Data-only resolved values and origins; never a target or authority."""
     defaults = models.Config()
@@ -280,6 +295,8 @@ def preference_report(config, preferences, explicit, action):
         source = "explicit invocation" if name in explicit else "preference file" if name in preferences else "release default"
         if name == "log_level":
             source = config.log_origin
+        elif name == "inventory_mode":
+            source = config.inventory_origin
         rows.append({"name": name, "label": spec.label, "value": getattr(config, name),
                      "default": getattr(defaults, name), "origin": source,
                      "choices": list(spec.choices), "help": spec.help_text})

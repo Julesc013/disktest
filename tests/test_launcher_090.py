@@ -54,6 +54,38 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual(result.returncode, 7, result.stderr)
         self.assertEqual(json.loads(result.stdout)["argv"], ["--doctor"])
 
+    def test_core_advisory_defaults_are_versioned_and_not_custody_proof(self):
+        self.assertEqual(launcher.load_config(self.config)["core_inventory"], "auto")
+        self.settings["schema"] = 2
+        self.save()
+        with self.assertRaises(launcher.LaunchError):
+            launcher.load_config(self.config)
+        self.settings["core_inventory"] = "not-supported"
+        self.save()
+        with self.assertRaises(launcher.LaunchError):
+            launcher.load_config(self.config)
+        for mode, terminal, uid, arguments, marker, listing in (
+                ("auto", True, 1000, [], "none:legacy-listing", True),
+                ("auto", True, 0, [], None, True),
+                ("auto", False, 1000, [], None, False),
+                ("auto", True, 1000, ["--inventory", "kernel"], None, False),
+                ("none", False, 1000, ["config", "show"], "none:configured", False)):
+            with self.subTest(mode=mode, terminal=terminal, uid=uid, arguments=arguments):
+                self.settings["core_inventory"] = mode
+                self.save()
+                with mock.patch.dict(os.environ, {launcher.ADVISORY_DEFAULT: "none:inherited"}), \
+                        mock.patch.object(launcher.os, "geteuid", return_value=uid), \
+                        mock.patch.object(launcher, "trusted_path", return_value=True), \
+                        mock.patch.object(launcher, "interactive", return_value=terminal), \
+                        mock.patch.object(launcher, "inventory") as provider, \
+                        mock.patch.object(launcher.os, "execve") as engine:
+                    self.assertEqual(launcher.main(["--config", str(self.config), "--"] + arguments), 0)
+                    self.assertEqual(provider.called, listing)
+                    call = engine.call_args[0]
+                    self.assertEqual(call[1][4:], arguments)
+                    self.assertEqual(call[2].get(launcher.ADVISORY_DEFAULT), marker)
+                    self.assertEqual(os.environ.get(launcher.ADVISORY_DEFAULT), "none:inherited")
+
     def test_provider_configuration_is_literal_and_malformed_optional_provider_falls_back(self):
         self.settings["provider"] = {"argv": [str(self.root / "a;$(bad)"), "", "quoted ' text"], "ownership": "external"}
         self.save()
@@ -118,7 +150,7 @@ class LauncherTests(unittest.TestCase):
         link = self.root / "provider-link"
         os.link(str(self.engine), str(link))
         self.assertTrue(launcher.provider_is_recursive([sys.executable, str(link)], str(self.engine)))
-        with mock.patch.dict(os.environ, {launcher.REENTRY: "1"}), mock.patch.object(launcher.os, "execv") as execute:
+        with mock.patch.dict(os.environ, {launcher.REENTRY: "1"}), mock.patch.object(launcher.os, "execve") as execute:
             self.assertEqual(launcher.main(["--config", str(self.config), "--"]), 125)
         execute.assert_not_called()
 
@@ -144,7 +176,7 @@ class LauncherTests(unittest.TestCase):
             self.assertIsNone(launcher.inventory(data))
 
     def test_unavailable_custody_with_no_actor_can_use_kernel_inventory_and_engine(self):
-        with mock.patch.object(launcher.os, "geteuid", return_value=1000), mock.patch.object(launcher, "interactive", return_value=True), mock.patch.object(launcher, "pidfd_open", side_effect=OSError(errno.ENOSYS, "unsupported")), mock.patch.object(launcher, "kernel_inventory", return_value=True) as kernel, mock.patch.object(launcher.subprocess, "Popen") as spawn, mock.patch.object(launcher.os, "execv") as engine:
+        with mock.patch.object(launcher.os, "geteuid", return_value=1000), mock.patch.object(launcher, "interactive", return_value=True), mock.patch.object(launcher, "pidfd_open", side_effect=OSError(errno.ENOSYS, "unsupported")), mock.patch.object(launcher, "kernel_inventory", return_value=True) as kernel, mock.patch.object(launcher.subprocess, "Popen") as spawn, mock.patch.object(launcher.os, "execve") as engine:
             self.assertEqual(launcher.main(["--config", str(self.config), "--"]), 0)
         kernel.assert_called_once_with()
         spawn.assert_not_called()
@@ -246,7 +278,7 @@ for i in range(1000):
         spawn.assert_not_called()
 
     def test_custody_preflight_never_launches_provider_or_engine(self):
-        with mock.patch.object(launcher.subprocess, "Popen") as spawn, mock.patch.object(launcher.os, "execv") as engine:
+        with mock.patch.object(launcher.subprocess, "Popen") as spawn, mock.patch.object(launcher.os, "execve") as engine:
             self.assertEqual(launcher.main(["--check-inventory-custody"]), 0)
             self.assertEqual(launcher.main(["--check-inventory-custody", "--", "--version"]), 125)
         spawn.assert_not_called()

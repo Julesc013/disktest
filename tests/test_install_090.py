@@ -316,6 +316,22 @@ class ProductTests(InstallFixture):
         self.assertTrue((self.prefix / old["active_version_directory"] / "disktest.py").is_file())
         self.assertTrue(set(old["files"]).issubset(new["files"]))
 
+    def test_startup_advisory_opt_out_and_reset_preserved_across_updates(self):
+        def choices():
+            manifest = json.loads((self.prefix / "share/disktools/disktest.json").read_bytes())
+            config = json.loads((self.prefix / manifest["active_version_directory"] / "launcher.json").read_bytes())
+            self.assertEqual(config["schema"], 2)
+            self.assertEqual(config["core_inventory"], manifest["core_inventory"])
+            return config["inventory"], config["core_inventory"]
+        self.install()
+        self.assertEqual(choices(), (False, "auto"))
+        self.install(inventory=False)
+        self.assertEqual(choices(), (False, "none"))
+        self.assertEqual(self.install()["status"], "unchanged")
+        self.assertEqual(choices(), (False, "none"))
+        self.install(core_inventory="auto")
+        self.assertEqual(choices(), (False, "auto"))
+
     def test_disk_actions_do_not_modify_or_remove_companion_or_external_config(self):
         # A separately installed/locally selected version is not DiskTest's to change.
         wrapper = self.prefix / "bin/lsblk-auto"

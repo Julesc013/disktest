@@ -18,8 +18,9 @@ import sys
 import time
 
 
-SCHEMA = 1
+SCHEMA = 2
 REENTRY = "DISKTEST_LAUNCH_DEPTH"
+ADVISORY_DEFAULT = "DISKTEST_ADVISORY_DEFAULT"
 
 
 class LaunchError(Exception):
@@ -78,7 +79,7 @@ def absolute_from(base, value):
 def load_config(path=None):
     base = Path(__file__).resolve().parent.parent
     data = {"schema": SCHEMA, "engine": str(base / "disktest.py"),
-            "interpreter": sys.executable, "inventory": False,
+            "interpreter": sys.executable, "inventory": False, "core_inventory": "auto",
             "inventory_seconds": 10.0, "provider": None}
     if path is None:
         return data
@@ -92,10 +93,15 @@ def load_config(path=None):
         incoming = json.loads(raw.decode("utf-8"))
     except (OSError, UnicodeError, ValueError) as error:
         raise LaunchError("Cannot read launcher configuration: " + str(error)) from error
-    if (not isinstance(incoming, dict) or incoming.get("schema") != SCHEMA or
-            set(incoming) - set(data)):
+    if not isinstance(incoming, dict) or set(incoming) - set(data):
+        raise LaunchError("Unsupported launcher configuration schema or fields")
+    schema = incoming.get("schema")
+    if (type(schema) is not int or schema not in (1, SCHEMA) or
+            ("core_inventory" in incoming) != (schema == SCHEMA)):
         raise LaunchError("Unsupported launcher configuration schema or fields")
     data.update(incoming)
+    if data["core_inventory"] not in ("auto", "none"):
+        raise LaunchError("Invalid startup advisory inventory preference")
     for key in ("engine", "interpreter"):
         data[key] = absolute_from(path.parent, data[key])
     if type(data["inventory"]) is not bool:
@@ -642,10 +648,19 @@ def main(argv=None):
             except InventoryCancelled as error:
                 if error.signum != signal.SIGINT or not resume_after_interrupt():
                     return 128 + error.signum
+        # Advisory preference only, not trusted evidence that an actor settled.
+        # The managed launcher owns this default and never forwards an inherited
+        # marker. Root skips the legacy external listing, so core Auto remains.
+        env = os.environ.copy()
+        env.pop(ADVISORY_DEFAULT, None)
+        if config["core_inventory"] == "none":
+            env[ADVISORY_DEFAULT] = "none:configured"
+        elif listing and os.geteuid() != 0:
+            env[ADVISORY_DEFAULT] = "none:legacy-listing"
         sys.stdout.flush()
         sys.stderr.flush()
         # No cleanup after exec can replace the engine's observed exit status.
-        os.execv(command[0], command)
+        os.execve(command[0], command, env)
     except KeyboardInterrupt:
         return 130
     except (LaunchError, OSError, ValueError) as error:

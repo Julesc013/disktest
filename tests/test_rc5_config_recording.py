@@ -81,6 +81,24 @@ class ConfigRecordingRC5(unittest.TestCase):
         self.assertFalse(json.loads(result.stdout)["target_accessed"])
         self.assertEqual(self.logs(), [])
 
+    def test_launcher_advisory_preference_precedence_is_target_free(self):
+        marker = "DISKTEST_ADVISORY_DEFAULT"
+        path = self.base / "inventory.json"
+        path.write_text(json.dumps({"schema_version": 2, "preferences": {"inventory_mode": "stock"}}))
+        for supplied, args, value, origin in (
+                ("not-trusted", [], "auto", "release default"),
+                ("none:configured", [], "none", "launcher configured default"),
+                ("none:legacy-listing", [], "none", "legacy launcher advisory attempted"),
+                ("none:configured", ["--preferences-file", str(path)], "stock", "preference file"),
+                ("none:configured", ["--preferences-file", str(path), "--inventory=kernel"], "kernel", "explicit invocation")):
+            with self.subTest(supplied=supplied, args=args):
+                self.env[marker] = supplied
+                got = json.loads(self.run_cli(["config", "show", "--json", "--no-log"] + args).stdout)
+                row = next(row for row in got["settings"] if row["name"] == "inventory_mode")
+                self.assertEqual((row["value"], row["origin"]), (value, origin))
+                self.assertFalse(got["target_accessed"] or got["operation_authorization"])
+        self.assertEqual(self.logs(), [])
+
 
 if __name__ == "__main__":
     unittest.main()

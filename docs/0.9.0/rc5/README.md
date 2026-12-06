@@ -19,6 +19,7 @@ The aim is to make stable 0.9 the final coherent architecture, experience and de
 | [REPORT.md](REPORT.md) | Audited state, reproduced defects, legacy inventory, actual receipts and residual scope |
 | [FIO-AND-CAPABILITY-STRATEGY.md](FIO-AND-CAPABILITY-STRATEGY.md) | Actual RC4 fio/fallback audit, supplied-package investigation, new F19 defect and per-operation design |
 | [fio-capabilities.csv](fio-capabilities.csv) | 24 supplemental backend/evidence work items mapped to the original RC5 ledger |
+| [FIXTURE-MATRIX.md](FIXTURE-MATRIX.md) | Executable synthetic safety and fio matrix, historical replay, target-specific partition-warning gap and 11 supplemental acceptance items |
 | [DESIGN.md](DESIGN.md) | RFC-like target contracts for requests, events, journal, commands, startup, data, boundaries and maintainability |
 | [DELIVERY-AND-COMPATIBILITY.md](DELIVERY-AND-COMPATIBILITY.md) | Install routes and artifact lifecycle, exact RC4 environment evidence, all-minor CPython and named OS matrix |
 | [UX-AND-DOCUMENTATION.md](UX-AND-DOCUMENTATION.md) | Screen-by-screen design, measured current terminal journeys, full capture and tutorial requirements |

@@ -2,6 +2,16 @@
 
 Updated 6 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## Latest checkpoint — synthetic fixture and replay follow-up, 6 December 2026
+
+Starting dev was `99d202ca47d7d163e482a17b60789e41398acf86`. [FIXTURE-MATRIX.md](0.9.0/rc5/FIXTURE-MATRIX.md) records 57 newly generated closed-fake discovery cases, 14 enforced fio controls and one intentionally open F19 acceptance fixture; 11 further acceptance items extend the existing plan. The 43 existing CLI scenarios passed in this session. The old standalone historical replay had a removed `dc` import; it now runs without PYTHONPATH configuration, checks 22 conditional projections, five captured-response replays and three conditional text assessments, and records complete runtime-source binding. No physical disks, package installs or runtime application source were touched.
+
+[Source-bound fixture validation](0.9.0/rc5/receipts/fixture-checkpoint.json) records 1,878 offline methods run with no failures or errors and 13 fio-dependent skips on Python 3.12.16, with complete compressed suite/CLI/replay receipts. These results apply to their recorded bytes and host, not to a future RC5 candidate or hardware.
+
+The existing operator review gives a generic erase warning. A fake unmounted partition without a known signature can still be eligible after the ordinary gates; a target-specific detected-partition warning remains an RC5 acceptance item, not an established feature. Keep the active/system/unknown hard holds. F19 remains open; its standalone acceptance audit intentionally exits nonzero. HP/HPE policy scope remains unresolved. The 0.9 software release and historical physical/operator G5 gates remain open.
+
+The latest observed pre-checkpoint CI [run 47622802218](https://github.com/Julesc013/disktest/actions/runs/47622802218) failed at the stale source-bound gallery check after seven Linux userspace jobs passed. This checkpoint changes test/tool scope, so the earlier planning-only validation receipt is historical; do not rewrite it as a pass for this tree. Inspect the actual new head and Actions run when recovering. Next: start F01–F04 under WP01, then F19 and the remaining ledger, preserving the new controls and source-bound receipts.
+
 ## Latest checkpoint — fio/backend investigation amendment, 6 December 2026
 
 The [fio and capability strategy](0.9.0/rc5/FIO-AND-CAPABILITY-STRATEGY.md), [24 backend acceptance items](0.9.0/rc5/fio-capabilities.csv), and [artifact/test context](0.9.0/rc5/receipts/fio-assets-and-test-context.json) are part of the active RC5 design. This amendment adds no production runtime change or RC5 release.

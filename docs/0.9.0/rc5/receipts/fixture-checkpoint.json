@@ -1,0 +1,56 @@
+{
+  "cli": {
+    "cases": 43,
+    "full_receipt_gzip": "fixture-cli-scenarios.json.gz",
+    "runtime_tree_sha256": "f2b8f2b749fc37b0b39f7a64aaf60661df042263eed5e18dbf6be0aac6130ff8",
+    "status": "passed",
+    "uncompressed_sha256": "f6f9e59676714e36fb129e77a00e535f06cb7589f78eb060bb64a512a65f501e"
+  },
+  "f19": {
+    "expected_fallback": true,
+    "observed_fallback": false,
+    "status": "open"
+  },
+  "field_replay": {
+    "conditional_assessments": 3,
+    "conditional_plans": 22,
+    "full_receipt_gzip": "fixture-field-replay.json.gz",
+    "kernel_observations": 22,
+    "raw_captures": 5,
+    "uncompressed_sha256": "8ab9f13f709811fd1b8beb803f47301f51dfada7f71f814e935e4258e6e06dcc"
+  },
+  "fio_classifier_cases": 15,
+  "fixture_source_sha256": {
+    "tests/fixtures/rc5/drive_and_fio_matrix.json": "13adeb711409f80814d4f61cef5014456c8b76a4592e5583894b844e257e0ffc",
+    "tests/test_rc5_fixture_matrix.py": "06986d2476e0b181416fda92377165384677a6ea11a252460ae0cbd07f3ba9a8",
+    "tools/generate_rc5_fixtures.py": "26310b8c4f8b3d6f580ef20f7c094b227ad36bb355ed144fe973c3821dcfe5c2",
+    "tools/replay_field08.py": "4faaf7072a236a58cf2ebad22ea26c7d18629064a2ac9b021545dde63254840c"
+  },
+  "limitations": [
+    "13 native fio-related tests skipped because the Flexible I/O Tester executable was unavailable in this environment.",
+    "Field replays are anonymized and/or conditional, not real drive qualification.",
+    "F19 remains open; the separate release source/gallery CI failure is not fixed by these tests."
+  ],
+  "new_discovery_cases": 57,
+  "runtime_tree_sha256": "f2b8f2b749fc37b0b39f7a64aaf60661df042263eed5e18dbf6be0aac6130ff8",
+  "schema": 1,
+  "scope": "Software fixture and synthetic replay checkpoint only; no physical hardware or RC5 release qualification.",
+  "starting_dev_commit": "99d202ca47d7d163e482a17b60789e41398acf86",
+  "suite": {
+    "errors": 0,
+    "failures": 0,
+    "finished_utc": "2026-12-06T09:58:16+00:00",
+    "full_receipt_gzip": "fixture-offline-suite.json.gz",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.12.16",
+    "skip_reasons": {
+      "Native Flexible I/O Tester is unavailable": 11,
+      "Native Flexible I/O Tester with status-interval is unavailable": 2
+    },
+    "skips": 13,
+    "source_tests_and_fixtures_unchanged": true,
+    "status": "passed",
+    "test_methods": 1878,
+    "uncompressed_sha256": "539a5c5bf4941aeb4d04b05e3419eaf66b2069791993e50758dac8a0f96acb1f"
+  }
+}

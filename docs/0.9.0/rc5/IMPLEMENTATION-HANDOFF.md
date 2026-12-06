@@ -2,6 +2,8 @@
 
 **Prepared:** 6 December 2026 AEDT. The planning phase is complete at the committed dev checkpoint containing this document. No runtime, release, tag or distribution change is part of that planning phase. The next development session implements the plan and qualifies a distinct RC5 candidate. Do not start a second audit from a remembered chat or treat these proposals as shipped functionality.
 
+**Fixture follow-up:** Read [FIXTURE-MATRIX.md](FIXTURE-MATRIX.md) for 57 new synthetic discovery cases, 15 fio classifier cases (one intentionally pending F19), the repaired standalone historical replay and 11 supplemental acceptance items. A partition-only case highlights the difference between the existing generic erase warning and a verified target-specific partition warning. Preserve the former and implement and verify the latter. These test/tool additions do not implement RC5 runtime features. Historical intake and planning-validation receipts describe their original exact trees only.
+
 ## Recovery invariants
 
 1. Inspect the actual checkout and remote refs:

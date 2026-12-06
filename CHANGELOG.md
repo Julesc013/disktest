@@ -6,6 +6,10 @@ later changes.
 
 ## Unreleased — 0.9.0-rc.5 development
 
+- Distinguish adaptive self-test defaults from explicit invocation/editor and
+  newly restored selections. Requested unavailable or disabled tests remain
+  missing obligations; current choice origin binds approval and is never loaded
+  as prior authority from preferences or recovery records.
 - Restore ordinary HP/HPE selected/required HDD full zero under the normal
   identity, geometry, ownership, effect and evidence checks, preserving its
   efficient full-read default. Recognize explicit 3PAR/3PARdata separately.

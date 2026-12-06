@@ -111,6 +111,13 @@ an old policy path or weaken the current full-write, full-read or full-compare
 requirements. Restored settings and step selections pass the ordinary typed
 configuration validators. The selected current log path remains current.
 
+A saved record does not establish whether its self-test value was originally a
+default or an explicit choice. Before the adoption question, recovery explains
+that reusing it makes a new current self-test request. Requested tests remain
+unmet obligations when unsupported, prohibited or disabled. Declining adoption
+keeps the current choice; adopting settings does not import an earlier origin,
+approval or test result.
+
 The new run obtains fresh observations and command-backend selections. It clears
 old work-order approval, destructive permission, plan approval, exceptions and
 removal/hotplug permission. A physical-label check already completed against the

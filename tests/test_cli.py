@@ -44,7 +44,7 @@ class CLITests(unittest.TestCase):
                  ("nvme-ssd", 0, "PASS"), ("nvme-4kn", 0, "PASS"), ("hpe-hdd", 0, "PASS"),
                  ("emc-520", 4, "TRANSFER"), ("sun-disk", 3, "HOLD INCOMPLETE"), ("usb-limited", 3, "HOLD — DIAGNOSTICS ONLY"),
                  ("medium-error", 2, "FAIL DRIVE"), ("crc-error", 3, "HOLD CONNECTION"),
-                 ("unsupported-selftest", 0, "PASS"), ("identity-change", 2, "STOPPED UNSAFE"),
+                 ("unsupported-selftest", 3, "HOLD INCOMPLETE"), ("identity-change", 2, "STOPPED UNSAFE"),
                  ("discard-error", 3, "HOLD INCOMPLETE"), ("cancel", 130, "HOLD INCOMPLETE — INTERRUPTED"))
         def run_case(case):
             name, expected, disposition = case

@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "date_aedt": "2026-12-07",
+  "scope": "Explicit self-test request provenance and retained obligations; not full release or physical qualification",
+  "preceding_committed_dev": "e82a92f8dbfc1becc420b5ac75bc504151134cee",
+  "tested_files": {
+    "disktest_core/models.py": "106f08c30c04dc44cabac4152262ea55baac59fc5614bff504ed9f5ddf464c35",
+    "disktest_core/settings.py": "836577f249d21f1ad526f59b202fd2776707abfad8db1867ee8ca3eb8ddb10c4",
+    "disktest_core/engine.py": "6d6bf6602fbc302607747cdc7a27665090a6fb1909c10d96ed48d7eee962417f",
+    "disktest_core/cli_schema.py": "ff0783fc6f46141b4a5b81967f83056bd4eebdc0290259ba50802123c387c14c",
+    "disktest_core/operator_review.py": "23dc0687e3ad326205b73224adb8c4b8ea1ea5b6760232187328d380c0166c2b",
+    "disktest_core/plan_model.py": "0fb11af369f4ea0ed5863965cddea9eae1cfa45b0d4df9c9ff5ef1e44d10ba06",
+    "disktest_core/saved_settings.py": "7a1c33bb6aea251ad4dbe722d949a0d1c0fe284dbee035fb70beeb754926205f",
+    "tests/test_selftest_request_090.py": "b8c7882d17ce9ef88a67871495b164610e9b6603f7d4ee2284874e34c0a1ea61"
+  },
+  "implementation_validation": {
+    "methods": 323,
+    "new_methods": 9,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "seconds": 17.928,
+    "cli_cases": 43,
+    "cli_passed": 43,
+    "cli_runtime_unchanged": true
+  },
+  "independent_review": {
+    "methods": 96,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "seconds": 4.982,
+    "additional_closed_synthetic_controls": 15
+  },
+  "recovery_schema_changed": false,
+  "preference_allowlist_expanded": false,
+  "physical_device_access": false,
+  "limitations": [
+    "Current origins are narrow self-test provenance, not the complete planned canonical settings ownership model.",
+    "Recovery records lack the earlier default/explicit origin; adopting a saved self-test value is disclosed as a new current request before consent.",
+    "Global none withdraws only the global request; independent procedure, site and enabled-step obligations remain.",
+    "Explicit requests do not authorize a prohibited firmware-test start or satisfy missing evidence."
+  ]
+}

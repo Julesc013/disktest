@@ -31,6 +31,9 @@ must not enter the automatic main stable publication route.
 - Prepare explicit stable 0.9/1.0 saved-settings compatibility and correct the
   main-only publication trigger to the actual version module. These scoped
   controls are implemented; actual stable packages and acceptance remain open.
+- Preserve explicit self-test requirements across capability loss, preservation
+  caps and disabled steps. Show current choice origin, invalidate stale approval
+  for material edits and disclose saved-value adoption as a new request.
 - Repair linked TODO omission from the source package and make release-review
   JSON nesting/byte bounds explicit across Python versions.
 - Shared default-on Debug activity logging, target-free resolved configuration

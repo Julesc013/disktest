@@ -34,8 +34,10 @@ workflow, recovery, display/logging and RC5 → 0.9 → 1.0 boundaries.
   map remaining inventory/local-I/O/firmware/journal actors.
 - [x] Reject contradictory native SMART block counts at initial/fresh/recovery
   observations (`527661d`); retain unknowns and PI/data separation.
-- [ ] Finish explicit self-test selection provenance so an unsupported or
-  disabled requested test remains a visible unmet requirement.
+- [x] Retain explicit self-test requests across unsupported/prohibited/disabled
+  steps; distinguish current invocation, editor and newly restored selections.
+  The narrow fix has 323 affected and 96 independent passing methods; broad
+  canonical settings ownership remains M1 work.
 - [ ] Implement target-bound reviewed reclassification; preserve observations
   and all independent technical/ownership/authority checks.
 - [ ] Explicitly resolve earlier preparation-stage discard proposal against

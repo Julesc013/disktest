@@ -81,11 +81,12 @@ source identities.
 
 ### Remaining work is explicit
 
-- Canonical immutable selections and explicit/default origins remain M1 work.
-  `--self-test short` still shares the default value; an explicit enabled short
-  step or a site requirement records that obligation under preservation at
-  `c44cbe3`. A narrow explicit-self-test origin correction is in progress;
-  its focused review is separate from closing the full canonical model.
+- Canonical immutable selections and complete origins remain M1 work. The
+  narrow self-test origin correction is implemented: explicit invocation/editor
+  requests and newly adopted saved values remain obligations when unavailable,
+  prohibited or disabled. The current request binds approval; old authority is
+  not imported. Its [focused receipt](receipts/selftest-request-20261207.json)
+  records 323 affected methods and independent 96-method/15-control review.
 - Reviewed specialist-to-generic reclassification remains planned. A brand
   annotation cannot erase an observed specialist identity or independent gate.
 - Structured raw READ CAPACITY(16) parsing, complete PI capability/state cases

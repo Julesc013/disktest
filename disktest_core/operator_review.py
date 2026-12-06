@@ -189,6 +189,8 @@ def print_plan(device, config, policy, steps, ui, commands=False, proposal=False
     else:
         ui.text("No host data writes are planned." if any(step.key in ("read", "short", "long") for step in steps) else "Information collection only. This will not qualify the disk.", role="strong")
     ui.field("Preserve", "Sector format, PI and security/encryption configuration", role="secondary")
+    if config.self_test_origin != "default":
+        ui.field("Self-test choice", settings_module.self_test_selection(config))
     for reason in list(dict.fromkeys(policy.reasons + policy.limitations + policy.notes)):
         if proposal:
             reason = reason.replace("Authorized diagnostic exception: approved host tests may proceed",
@@ -455,6 +457,7 @@ def edit_setting(config, name, device, ui):
     previous_scope = settings_module.job_scope(config)
     previous_plan = plan_model.plan_fingerprint(device, config)
     previous_value = getattr(config, name)
+    previous_self_test_origin = config.self_test_origin
     if name not in ("max_temperature", "selftest_timeout"):
         default = str(getattr(config, name))
     elif name == "selftest_timeout" and config.selftest_timeout:
@@ -462,6 +465,8 @@ def edit_setting(config, name, device, ui):
     def validated(text):
         value = settings_module.setting_value(name, text)
         candidate = dataclasses.replace(config, **{name: value})
+        if name == "self_test":
+            candidate.self_test_origin = "editor"
         settings_module.validate_config(candidate, device)
         for key in candidate.step_parameters:
             settings_module.validate_config(settings_module.step_config(candidate, key), device)
@@ -481,7 +486,9 @@ def edit_setting(config, name, device, ui):
         ui.text("Setting unchanged. Choose --output debug or a human display level at the next invocation.", role="warning")
         return False
     setattr(config, name, value)
-    if name == "audit_output":
+    if name == "self_test":
+        config.self_test_origin = "editor"
+    elif name == "audit_output":
         ui.output = config.audit_output
     elif name == "log_level" and ui.log is not None:
         ui.log.level = config.log_level
@@ -491,8 +498,11 @@ def edit_setting(config, name, device, ui):
         ui.color_mode = config.color
     elif name == "input_mode":
         ui.input_mode = config.input_mode
-    if previous_value != value:
-        ui.text("Changed %s: %s → %s." % (spec.menu_label or spec.label, default, settings_module.setting_display(config, name)), role="strong")
+    if previous_value != value or name == "self_test" and previous_self_test_origin != config.self_test_origin:
+        if name == "self_test":
+            ui.text("Self-test choice: " + settings_module.self_test_selection(config) + ". Requested results remain required even if unavailable or turned off.", role="strong")
+        else:
+            ui.text("Changed %s: %s → %s." % (spec.menu_label or spec.label, default, settings_module.setting_display(config, name)), role="strong")
         invalidate_edited_approval(config, device, previous_scope, previous_plan, ui)
     return True
 
@@ -638,6 +648,11 @@ def settings_rows(config, device, ui):
         read_effective = "required read; engine %s; depth %s" % (read_settings.read_engine, read_settings.read_depth or "auto")
     tests = ", ".join(key + (" conditional" if states[key].condition else " selected")
                        for key in ("short", "long") if states[key].state == "ON") or "none currently available/selected"
+    unavailable_tests = [key + " required; " + states[key].state.lower()
+                         for key in ("short", "long") if states[key].required and states[key].state != "ON"]
+    if unavailable_tests:
+        tests += "; " + ", ".join(unavailable_tests)
+    tests += " | " + settings_module.self_test_selection(config)
     coverage = [
         UISetting("self_test", "Self-tests", config.self_test, tests),
         UISetting("sample_bytes", "Verified sample size", text_formatting.readable_bytes(config.sample_bytes),

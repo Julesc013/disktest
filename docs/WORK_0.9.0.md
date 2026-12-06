@@ -2,6 +2,24 @@
 
 Updated 7 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## Explicit self-test request increment — 7 December 2026
+
+Documentation reconciliation is committed at `e82a92f`. The self-test selection
+now carries a narrow current origin: default, invocation, editor or restored.
+Explicit requested results remain required when unsupported, prohibited or
+individually disabled. Same-value editor selection creates a request and revokes
+stale approval; Back preserves the original state. Recovery discloses adoption
+as a new current request because the earlier origin is unavailable. The frozen
+saved-record schema and preference allowlist are unchanged, and no old authority
+or evidence is imported. Global none removes only the global request.
+
+[Focused evidence](0.9.0/rc5/receipts/selftest-request-20261207.json) records
+323 passing affected methods, 43 CLI scenarios and an independent 96-method plus
+15-control review. Broad M1 ownership remains open. The subsequent full-catalog
+expectation correction retains its original failed hosted artifact; after that
+and the separate gallery verifier land, the runtime can be captured and tested
+as one integrated source. No physical or release acceptance is implied.
+
 ## Current documentation reconciliation — 7 December 2026
 
 The preceding stable-settings/trigger increment is committed at `c8c48ea`.

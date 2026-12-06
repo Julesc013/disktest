@@ -64,6 +64,17 @@ A deadline, heartbeat and ETA serve different purposes. A flush or firmware wait
 
 The conditional long fallback is part of the plan approved at Start, so a safely classified host-backend rejection can use it without inventing new approval. Explicit self-test `none` or `--set-step long=off` disables this fallback. Explicit long/both tests and policy-required long tests retain their ordinary behavior. The fallback still needs supported firmware capability, known activity and fresh completion evidence, and it never fills a missing required host read/write/compare result.
 
+An explicit `--self-test short`, `long` or `both` creates a current result
+requirement, including on hardware that cannot provide it. Selecting the value
+in Options does the same, even if the displayed value was already `short`.
+The plan/settings show whether the value came from the procedure default,
+invocation, editor or newly restored selection. Turning an individual step off
+suppresses execution but leaves the requested result missing; an unsupported or
+prohibited test is not started and cannot earn PASS. Changing the global choice
+to `none` withdraws that global request, while independent procedure, site and
+explicitly enabled-step obligations remain. Preferences cannot carry a self-test
+request or its origin.
+
 ## Temperature configuration
 
 Use **Options → Run behaviour → Temperature safeguards** from Review. The field retains its current value until an edit is accepted. `off` leaves temperature control disabled and skips the cooling-budget question. `auto` or a positive Celsius number enables the guard and exposes the cumulative cooling budget. A settings change is included in the reviewed plan fingerprint.

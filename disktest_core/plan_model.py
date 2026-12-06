@@ -433,6 +433,17 @@ def command_plan(device, config, policy, steps=None):
     return stages
 
 
+def requested_self_tests(config):
+    """Requested results survive capability loss and independent step omission."""
+    if config.self_test == "both":
+        return {"short", "long"}
+    if config.self_test == "long":
+        return {"long"}
+    if config.self_test == "short" and config.self_test_origin != "default":
+        return {"short"}
+    return set()
+
+
 def _default_operation_keys(device, config, policy):
     """Procedure evidence before preferences, unavailable tools or skipped steps."""
     if policy.profile == "inventory":
@@ -440,11 +451,7 @@ def _default_operation_keys(device, config, policy):
     if policy.allowed_operations:
         # The preservation cap supplies the applicable defaults. Explicit
         # obligations remain visible even when the cap prohibits their execution.
-        keys = set(policy.allowed_operations)
-        if config.self_test in ("long", "both"):
-            keys.add("long")
-        if config.self_test == "both":
-            keys.add("short")
+        keys = set(policy.allowed_operations) | requested_self_tests(config)
         if config.full_compare or config.full_write_required == "yes":
             keys.update(("zero", "compare"))
         for rule in config.policy_data.get("rules", []):
@@ -458,7 +465,7 @@ def _default_operation_keys(device, config, policy):
         if config.remove != "none":
             keys.add("remove")
         return keys
-    keys = {"baseline", "post"}
+    keys = {"baseline", "post"} | requested_self_tests(config)
     if config.self_test in ("short", "both") and device.selftest_supported is not False:
         keys.add("short")
     if config.self_test in ("long", "both") and device.selftest_supported is not False:
@@ -499,11 +506,8 @@ def plan_requirements(device, config, policy=None):
     """Required operation keys do not disappear when a test is disabled."""
     policy = policy or derive_policy(device, config)
     keys = set(policy.required_keys or _default_operation_keys(device, config, policy))
+    keys.update(requested_self_tests(config))
     if policy.allowed_operations:
-        if config.self_test in ("long", "both"):
-            keys.add("long")
-        if config.self_test == "both":
-            keys.add("short")
         if config.full_compare:
             keys.update(("zero", "compare"))
         for rule in config.policy_data.get("rules", []):

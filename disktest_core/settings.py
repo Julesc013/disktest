@@ -26,7 +26,7 @@ def job_scope(config):
     return tuple(getattr(config, name) for name in (
         "profile", "brand", "platform", "order_ref", "part_number", "order_reviewed",
         "part_match", "target_system", "system_match", "full_write_required", "policy_digest",
-        "self_test", "sample_bytes", "scratch_bytes", "discard", "remove",
+        "self_test", "self_test_origin", "sample_bytes", "scratch_bytes", "discard", "remove",
         "full_read_required", "full_compare", "read_engine", "read_depth")) + (
             json.dumps(config.step_overrides, sort_keys=True), json.dumps(config.step_parameters, sort_keys=True))
 
@@ -63,7 +63,7 @@ class SettingSpec:
 
 SETTING_SPECS = (
     SettingSpec("self_test", "Drive self-tests", "choice", ("short", "long", "both", "none"),
-                "short runs a brief internal test and keeps a supported long test as a fallback if no full host pass completes; long and both always request the extended test. none disables self-tests. Unsupported tests are skipped explicitly."),
+                "The default uses an applicable short test and supported long fallback if no full host pass completes. An explicit short, long or both choice requires those results even if unavailable or turned off. none withdraws the global request; independent procedure, site and step requirements remain."),
     SettingSpec("sample_bytes", "Maximum bytes per verified sample", "parameter", help_text=
                 "Limits each small write/compare sample, not the full-disk read or HDD zero-write coverage. Use e.g. 1GiB."),
     SettingSpec("scratch_bytes", "Maximum temporary partition size", "parameter", help_text=
@@ -110,6 +110,21 @@ SETTING_SPECS = (
 
 
 SETTING_BY_NAME = {spec.name: spec for spec in SETTING_SPECS}
+
+
+SELF_TEST_ORIGINS = {
+    "default": "procedure default",
+    "invocation": "explicit invocation",
+    "editor": "interactive selection",
+    "restored": "restored selection; earlier origin unavailable",
+}
+
+
+def self_test_selection(config):
+    origin = SELF_TEST_ORIGINS[config.self_test_origin]
+    if config.self_test_origin == "default" and config.self_test != "short":
+        origin = "selection; input origin unspecified"
+    return "%s (%s)" % (config.self_test, origin)
 
 
 PREFERENCE_CHOICES = {spec.name: spec.choices for spec in SETTING_SPECS
@@ -393,6 +408,8 @@ def validate_read_settings(engine, depth, context="Read settings"):
 
 
 def validate_config(config, device=None):
+    if type(config.self_test_origin) is not str or config.self_test_origin not in SELF_TEST_ORIGINS:
+        raise runtime_errors.CheckError("Self-test request origin is not recognized")
     for spec in SETTING_SPECS:
         try:
             validate_setting_canonical(spec.name, getattr(config, spec.name))

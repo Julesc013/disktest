@@ -143,6 +143,8 @@ class Config:
     plan_only: bool = False
     simulate: str = ""
     self_test: str = "short"
+    # Current request provenance only; never imported as earlier authority.
+    self_test_origin: str = "default"
     discard: bool = False
     remove: str = "none"
     sample_bytes: int = constants.GIB
@@ -206,7 +208,7 @@ class Config:
 # material parameters; independent plan/exception evidence is still bound by
 # their respective owners.
 MATERIAL_PARAMETER_FIELDS = (
-    "sample_bytes", "scratch_bytes", "self_test", "timeout", "selftest_timeout",
+    "sample_bytes", "scratch_bytes", "self_test", "self_test_origin", "timeout", "selftest_timeout",
     "poll_seconds", "max_temperature", "recovery", "retries", "read_engine",
     "read_depth", "discard", "remove", "watch_seconds", "stall_seconds",
     "cooldown_seconds", "brand", "platform", "target_system", "part_number",

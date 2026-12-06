@@ -137,6 +137,8 @@ def offer_session_recovery(config, device, runner, ui, explicit_path=""):
     if record["summary"]["message"]:
         ui.field("Earlier stop", record["summary"]["message"][:240])
     ui.text("Reuse its settings, then review and approve a fresh procedure. Completed stages are not carried over.")
+    ui.field("Self-tests", settings_module.self_test_selection(candidate))
+    ui.text("Reusing these settings adopts the recorded self-test choice as a new current request. Requested tests remain required if unavailable or turned off; no earlier choice origin or approval is restored.")
     recovered_semantics = saved_settings.recovery_settings_semantics(record["program_version"])
     if recovered_semantics == "settings-085" and record["program_version"] != version_module.VERSION:
         ui.text("0.8.5 settings migration: existing values are preserved; new input mode defaults to Auto. "
@@ -313,6 +315,7 @@ def _run_main(argv=None, ui=None):
         parser.error("Use either the positional device or --device, not both")
     values = vars(args).copy()
     values["command"] = request.verb
+    values["self_test_origin"] = "invocation" if "--self-test" in supplied else "default"
     values["device"] = values.pop("device_ref") or values["device"]
     values.pop("list_scenarios")
     values.pop("doctor")

@@ -81,12 +81,15 @@ remains a distinct diagnostics-only disposition.
 
 Requested full write/comparison, long/both tests, explicitly enabled steps and
 site self-test requirements remain unmet obligations when the cap forbids them.
-Canonical selection origins remain unfinished: the current `self_test="short"`
-value does not distinguish an explicit `--self-test short` from the release
-default. Until that contract is completed, `--step short=on` or a site short-test
-requirement is necessary to preserve that explicit obligation under the cap.
-A narrow explicit-self-test origin correction is in progress; it does not by
-itself close the full canonical selection/origin contract.
+The narrow self-test origin defect is now corrected: explicit invocation,
+interactive selection (including the same value) and newly adopted saved choices
+remain current requirements even when unavailable or switched off. The review
+shows the origin and the missing obligation. Saved records do not establish the
+earlier default/explicit origin, so recovery discloses adoption as a new current
+request before consent. Global `none` withdraws only that request; independent
+procedure/site/enabled-step requirements remain. The broader canonical settings
+ownership and origin model remains M1 work. See the
+[focused request receipt](receipts/selftest-request-20261207.json).
 
 An explicit site rule requiring another station, unresolved work-order conflict
 or a genuine technical/ownership hold remains binding. A general brand-derived

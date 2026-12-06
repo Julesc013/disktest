@@ -263,7 +263,9 @@ def restore_recovery_settings(config, device, record):
     # New invocation requirements cannot be weakened by an earlier selection.
     for name in ("full_read_required", "full_compare"):
         values[name] = bool(values[name] or getattr(config, name))
-    candidate = dataclasses.replace(config, **values, step_overrides=overrides,
+    # Reusing a saved value is a new current selection. Older records do not
+    # establish whether their short value was a default or an explicit request.
+    candidate = dataclasses.replace(config, **values, self_test_origin="restored", step_overrides=overrides,
         step_parameters=parameters, yes=False, audited=False, job_check="unknown",
         allow_destructive=False, approved_plan_digest="", exceptions=[],
         _exception_activation={}, accept_optional_smart_gap=False, remove="none",

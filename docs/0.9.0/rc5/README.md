@@ -17,6 +17,8 @@ The aim is to make stable 0.9 the final coherent architecture, experience and de
 | Document | Purpose |
 | --- | --- |
 | [REPORT.md](REPORT.md) | Audited state, reproduced defects, legacy inventory, actual receipts and residual scope |
+| [FIO-AND-CAPABILITY-STRATEGY.md](FIO-AND-CAPABILITY-STRATEGY.md) | Actual RC4 fio/fallback audit, supplied-package investigation, new F19 defect and per-operation design |
+| [fio-capabilities.csv](fio-capabilities.csv) | 24 supplemental backend/evidence work items mapped to the original RC5 ledger |
 | [DESIGN.md](DESIGN.md) | RFC-like target contracts for requests, events, journal, commands, startup, data, boundaries and maintainability |
 | [DELIVERY-AND-COMPATIBILITY.md](DELIVERY-AND-COMPATIBILITY.md) | Install routes and artifact lifecycle, exact RC4 environment evidence, all-minor CPython and named OS matrix |
 | [UX-AND-DOCUMENTATION.md](UX-AND-DOCUMENTATION.md) | Screen-by-screen design, measured current terminal journeys, full capture and tutorial requirements |
@@ -28,7 +30,10 @@ The aim is to make stable 0.9 the final coherent architecture, experience and de
 | [audit_baseline.py](audit_baseline.py) | Reproducible synthetic and static intake audit; never operates on a physical target |
 | [audit_delivery.py](audit_delivery.py) | Reproducible actual RC3/RC4 downloaded-package checks in disposable user prefixes and virtual environments |
 | [screens.csv](screens.csv) | Screen/state coverage register, required actual capture and semantic checks |
-| [Planning validation](receipts/PLANNING-VALIDATION.json) · [checker](validate_plan.py) | Planning consistency, receipt integrity, IDs, links and selected safe quick-start examples — not a candidate qualification |
+| [Original planning validation](receipts/PLANNING-VALIDATION.json) · [checker](validate_plan.py) | Source-bound intake planning checkpoint before the fio amendment, not a candidate qualification |
+| [Fio and amendment evidence](receipts/fio-assets-and-test-context.json) | Supplied file identities, actual RC4/dev regular-file receipts, limitations and prerequisite failures |
+| [Fio amendment checks](receipts/fio-amendment-validation.json) · [checker](validate_fio_amendment.py) | 24 backend mappings, receipt identities and exact F19 controls; not a product qualification |
+| [Extended planning validation](receipts/FIO-PLANNING-VALIDATION.json) | Planning and documentation consistency at this fio amendment, not RC5 qualification |
 | [Current quick start](../../QUICKSTART.md) | Actual present-day download/use guidance; RC5 features described here stay explicitly proposed until implemented |
 
 ## Direction and scope

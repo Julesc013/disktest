@@ -1,0 +1,106 @@
+{
+  "checks": [
+    {
+      "label": "Artifact and uninstalled-build scope",
+      "status": "passed"
+    },
+    {
+      "label": "Eight preserved actual test receipts and outputs match recorded bytes",
+      "status": "passed"
+    },
+    {
+      "label": "Both research runs bind the reproducible auditor",
+      "status": "passed"
+    },
+    {
+      "label": "fio-rc4-audit.json: exact-source binding",
+      "status": "passed"
+    },
+    {
+      "label": "fio-rc4-audit.json: same auditor and uninstalled source build",
+      "status": "passed"
+    },
+    {
+      "label": "fio-rc4-audit.json: 11 bounded regular-file investigative controls (not an RC5 release gate)",
+      "status": "passed"
+    },
+    {
+      "label": "fio-rc4-audit.json: actual settled zero-I/O init denial",
+      "status": "passed"
+    },
+    {
+      "label": "fio-rc4-audit.json: F19 reproduced; separate same-byte and psync controls established",
+      "status": "passed"
+    },
+    {
+      "label": "fio-dev-audit.json: exact-source binding",
+      "status": "passed"
+    },
+    {
+      "label": "fio-dev-audit.json: same auditor and uninstalled source build",
+      "status": "passed"
+    },
+    {
+      "label": "fio-dev-audit.json: 11 bounded regular-file investigative controls (not an RC5 release gate)",
+      "status": "passed"
+    },
+    {
+      "label": "fio-dev-audit.json: actual settled zero-I/O init denial",
+      "status": "passed"
+    },
+    {
+      "label": "fio-dev-audit.json: F19 reproduced; separate same-byte and psync controls established",
+      "status": "passed"
+    },
+    {
+      "label": "No authored runtime changes",
+      "status": "passed"
+    },
+    {
+      "label": "Retain failed native-harness prerequisite; no full-harness pass",
+      "status": "passed"
+    },
+    {
+      "label": "Report async skips and existing synthetic test outcome accurately",
+      "status": "passed"
+    },
+    {
+      "label": "24 complete, unique backend items map to existing RC5 work items",
+      "status": "passed"
+    },
+    {
+      "label": "No invented implementation closure",
+      "status": "passed"
+    },
+    {
+      "label": "Five published Debian digests recorded (not a fresh network verification)",
+      "status": "passed"
+    },
+    {
+      "label": "MSI identity recorded; Windows not tested",
+      "status": "passed"
+    },
+    {
+      "label": "Source tree identity and development version disclosure",
+      "status": "passed"
+    },
+    {
+      "label": "audit_fio.py: parses under Python 3.8 grammar; not a substitute for 3.8 execution",
+      "status": "passed"
+    },
+    {
+      "label": "validate_fio_amendment.py: parses under Python 3.8 grammar; not a substitute for 3.8 execution",
+      "status": "passed"
+    }
+  ],
+  "remaining": [
+    "F19 production fix and negative controls",
+    "Full native gate with required utilities and libaio",
+    "RC5 compatibility and release gates",
+    "HP/HPE policy confirmation",
+    "Physical and unassisted-operator qualification"
+  ],
+  "schema": 1,
+  "scope": "Supplementary planning consistency and observed-evidence identities only; no candidate, hardware or full native gate",
+  "status": "passed"
+}

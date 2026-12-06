@@ -6,6 +6,9 @@ later changes.
 
 ## Unreleased — RC5 foundation planning and dev lifecycle follow-up
 
+- Add [fio and graceful degradation research](docs/0.9.0/rc5/FIO-AND-CAPABILITY-STRATEGY.md), 24 mapped backend requirements and actual source-bound RC4/dev disposable-file evidence. Reproduce the io_uring diagnostic-prefix fallback false hold; no product change, system installation or physical test.
+
+
 - After RC4 publication, dev corrects duplicate complete-projection invocation and completion output (commit `6e165a40fce00bacbceb692f8640660899826933`); it is deliberately not a change to RC4's immutable asset or a newly qualified candidate. Current source/package check requires a refreshed exact-source gallery.
 - Retain [new intake observations, design, acceptance registers and implementation handoff](docs/0.9.0/rc5/README.md) for RC5. Planning-only: reproduced journal/machine-output, advisory startup, UX, delivery and compatibility gaps have concrete work packages and evidence limits. No runtime feature or version change in this planning checkpoint.
 - Add a [current quick start](docs/QUICKSTART.md), revise active navigation and qualification status, preserve historical receipts and explicit physical/operator gates.

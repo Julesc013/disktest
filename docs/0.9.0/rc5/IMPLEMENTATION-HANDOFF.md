@@ -12,6 +12,8 @@
 
 The [planning verification](receipts/PLANNING-VALIDATION.json) checks all inherited IDs, work/screen registers, receipt hashes and local documentation references. Reproduce that *intake-only* check on this planning snapshot with `python3 -B docs/0.9.0/rc5/validate_plan.py --output /tmp/disktest-rc5-planning-validation.json`. Once runtime changes, qualify the new source instead.
 
+The subsequent [fio/backend amendment](FIO-AND-CAPABILITY-STRATEGY.md) adds 24 mapped acceptance items and F19, reproduced with actual exact RC4 and dev supervision. After F01–F04, fix F19 before broad backend refactoring using real diagnostic-prefix-plus-JSON, zero-I/O and strict safety controls; do not broaden generic permission-error fallback. Original [planning verification](receipts/PLANNING-VALIDATION.json) describes the earlier checkpoint before this amendment.
+
 ## Start from the red controls
 
 The first implementation commit establishes RC5's distinct development identity in the existing version owner, planned reader/version compatibility and a recovery checkpoint. Identify all consumers before changing the version. Do not create a publication branch/tag at this point. Then add small independent red regressions for F01–F04 (WP01, R5-002–R5-005):

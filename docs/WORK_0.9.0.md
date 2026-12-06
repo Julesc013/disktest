@@ -2,6 +2,18 @@
 
 Updated 6 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## Latest checkpoint — fio/backend investigation amendment, 6 December 2026
+
+The [fio and capability strategy](0.9.0/rc5/FIO-AND-CAPABILITY-STRATEGY.md), [24 backend acceptance items](0.9.0/rc5/fio-capabilities.csv), and [artifact/test context](0.9.0/rc5/receipts/fio-assets-and-test-context.json) are part of the active RC5 design. This amendment adds no production runtime change or RC5 release.
+
+[Verify run 47612053885](https://github.com/Julesc013/disktest/actions/runs/47612053885) completed for planning commit `be47a64`: the three full suite/CLI stages and seven Linux userspaces passed, while each source/package verification failed and assembly was skipped. The 3.12 log confirms the known stale-gallery runtime-binding assertion. No passing release gate is implied.
+
+Actual published RC4 and intake dev both reproduce F19: an explicitly selected io_uring initialization rejection yields a diagnostic prefix followed by zero-I/O JSON, which the fallback classifier does not admit. A separate same-byte re-framing control and psync regular-file read pass; automatic DiskTest fallback was not exercised or claimed. Both exact sources passed 11 scoped ordinary-file probe controls with a verified upstream fio snapshot. Local full native harness stopped before workload because `mke2fs` is missing; the snapshot was built without libaio, so four native async tests skipped. Earlier published RC4 actual libaio evidence is distinct. All five attached Debian packages and the Windows installer matched their official expected digests; no system package was installed.
+
+**Unresolved safety-policy discrepancy:** earlier project context says HP disks “no dd write”; RC4 allows a deliberately selected/admitted HDD full-zero dd stage. Confirm authoritative scope and take the stricter interpretation pending clarification. This does not establish permission for other writes.
+
+**Next:** retain F01–F04 as the first coding slice, then F19 with complete strict negative safety controls, then the rest of the documented per-operation capability design. The earlier planning receipt records its own prior checkpoint; use [extended validation](0.9.0/rc5/receipts/FIO-PLANNING-VALIDATION.json) for this amendment. Hardware and operator gates remain open.
+
 ## Active checkpoint — RC5 foundation planning, 6 December 2026
 
 **Phase complete: planning and source/evidence investigation only.** [Open the RC5 dossier](0.9.0/rc5/README.md) · [Audit report](0.9.0/rc5/REPORT.md) · [Design](0.9.0/rc5/DESIGN.md) · [Work packages and gates](0.9.0/rc5/PLAN.md) · [Fresh-session handoff](0.9.0/rc5/IMPLEMENTATION-HANDOFF.md).

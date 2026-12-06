@@ -31,6 +31,8 @@ These are the required RC4 checks. Only the actual source-bound published receip
 
 ## Device and connection paths
 
+**HP/HPE policy clarification needed:** earlier project context described HP disks as “no dd write”, whereas RC4 permits an explicitly selected and admitted HDD full-zero dd stage. The intended rule and its scope have not been reconciled. Until the authorized owner confirms the applicable workshop/work-order policy, do not perform that disputed operation. The existing fio sample and temporary-metadata stages are also writes and require their own applicable authority. See the [RC5 investigation](0.9.0/rc5/FIO-AND-CAPABILITY-STRATEGY.md#2-what-published-rc4-actually-does).
+
 | Class or condition | Available procedure | Required observations and restrictions | Evidence still needed on the bench |
 | --- | --- | --- | --- |
 | Ordinary ATA/SATA rotating disk | Applicable metadata/sample work, supported short self-test, one full zero write with persistence | Verified ordinary block endpoint, exact bounds, no active use, consistent identity/security/geometry and deliberate erasure permission | Actual adapter/HBA path, native final reports and completed/persisted byte counts |

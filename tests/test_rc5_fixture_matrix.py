@@ -12,10 +12,12 @@ import tempfile
 import unittest
 from unittest import mock
 
+ROOT = Path(__file__).resolve().parent.parent
+if __name__ == "__main__":
+    sys.path.insert(0, str(ROOT))
+
 from disktest_core import command_contracts, models, plan_model
 from test_probe import LinuxFixture
-
-ROOT = Path(__file__).resolve().parent.parent
 CATALOG = json.loads((ROOT / "tests/fixtures/rc5/drive_and_fio_matrix.json").read_text(encoding="utf-8"))
 ARGV = ["fio", "--rw=read", "--ioengine=io_uring", "--filename=/SYNTHETIC-ONLY"]
 
@@ -86,7 +88,7 @@ class RC5SyntheticMatrix(unittest.TestCase):
         self.assertEqual({row["expected"] for row in CATALOG["discovery_cases"]},
                          {"work-eligible", "read-only", "inventory-only"})
         self.assertEqual([row["id"] for row in CATALOG["fio_rejection_cases"] if row["status"] != "enforced"],
-                         ["f19-prefix-zero-work"])
+                         [])
 
     def test_synthetic_discovery_and_operation_boundaries(self):
         original_open = os.open
@@ -151,6 +153,8 @@ class RC5SyntheticMatrix(unittest.TestCase):
 def audit_pending():
     pending = [case for case in CATALOG["fio_rejection_cases"] if case["status"] != "enforced"]
     failures = []
+    if not pending:
+        print("No pending classifier cases; run the enforced fixture tests for current acceptance.")
     for case in pending:
         observed = classify_fio(case)
         okay = observed == case["expected_fallback"]

@@ -1,11 +1,13 @@
 """Native command contracts, effects and bounded diagnostic alternatives."""
 import dataclasses
+import errno
 import json
 import re
 from pathlib import Path
 
 from . import command_output
 from . import runtime_errors
+from . import value_parsing
 
 
 def validate_command_contract(argv):
@@ -302,12 +304,49 @@ def compatibility_rejection(result, argv=None, allowed_causes=("capability",), r
     return ""
 
 
+# The actual fio io_uring initialization rejection can precede its one
+# terminal JSON document on stdout. This is deliberately not a general
+# "find the first brace" parser: unrelated diagnostics remain disqualifying.
+_FIO_INIT_PREFIX = re.compile(
+    r"fio: pid=[0-9]{1,12}, err=([0-9]{1,3})/file:engines/io_uring\.c:[0-9]{1,8}, "
+    r"func=io_queue_init, error=(Operation not permitted|Function not implemented|Operation not supported)",
+    re.I)
+_FIO_INIT_ERRORS = {"operation not permitted": errno.EPERM,
+                    "function not implemented": errno.ENOSYS,
+                    "operation not supported": errno.EOPNOTSUPP}
+
+
+def _fio_initialization_document(stdout, argv):
+    """Return (one complete strict document, recognized prefix errno or None)."""
+    text = stdout.strip()
+    prefix_errno = None
+    if not text.startswith("{"):
+        diagnostic, newline, text = text.partition("\n")
+        match = _FIO_INIT_PREFIX.fullmatch(diagnostic.rstrip("\r"))
+        if (not newline or match is None or "--ioengine=io_uring" not in argv
+                or int(match.group(1)) != _FIO_INIT_ERRORS[match.group(2).lower()]):
+            raise ValueError("Unrecognized or contradictory fio pre-document diagnostic")
+        prefix_errno = int(match.group(1))
+    # Duplicate keys, nonfinite numbers, trailing output and incomplete JSON
+    # never establish exact zero-transfer evidence.
+    return value_parsing.strict_json_loads(text), prefix_errno
+
+
 def fio_read_initialization_rejected(argv, result, runner=None):
     """Prove a pure, pre-transfer async-read rejection before selecting psync."""
     if (not argv or Path(argv[0]).name != "fio" or "--rw=read" not in argv or
+            [arg for arg in argv if arg.startswith("--rw=")] != ["--rw=read"] or
+            len([arg for arg in argv if arg.startswith("--ioengine=")]) != 1 or
             not any(option in argv for option in ("--ioengine=libaio", "--ioengine=io_uring")) or
             result is None or not result.returncode or
             compatibility_rejection(result, argv, ("capability", "access"), runner)):
+        return False
+    # A live execution must establish the result of actual actor settlement,
+    # not merely avoid one of the recognized unresolved states.
+    if (runner is not None and getattr(result, "actor_state", "") != "terminated"
+            or getattr(result, "stalled", False) or getattr(result, "cleanup_causes", ())):
+        return False
+    if "--do_verify=1" in argv or any(arg.startswith("--verify=") and arg != "--verify=0" for arg in argv):
         return False
     # An access cause is allowed only for this known engine-initialization
     # contract. A generic permission denial remains a non-recoverable fault.
@@ -323,26 +362,37 @@ def fio_read_initialization_rejected(argv, result, runner=None):
                     and not re.search(r"(?:io_uring|libaio).*operation not permitted", line, re.I)):
                 return False
     if not result.stdout.strip():
-        return True
-    # fio may emit one final JSON document for a rejected engine. Unknown or
-    # partial output cannot prove zero work, and a progress snapshot is not final.
+        return True  # Retain the existing recognized stderr-only initialization contract.
     try:
-        data = json.loads(result.stdout)
+        data, prefix_errno = _fio_initialization_document(result.stdout, argv)
         jobs = data.get("jobs") if isinstance(data, dict) else None
         if not isinstance(jobs, list) or len(jobs) != 1 or not isinstance(jobs[0], dict):
             return False
         job = jobs[0]
-        if type(job.get("error")) is not int or job["error"] <= 0:
+        if type(job.get("error")) is not int or job["error"] not in _FIO_INIT_ERRORS.values():
             return False
-        for direction in ("read", "write"):
+        if prefix_errno is not None and (job["error"] != prefix_errno or
+                getattr(result, "actor_state", "") != "terminated"):
+            return False
+        # Bind any structured initialization diagnostic in stderr to the
+        # actual engine and the final job errno as well.
+        for line in result.stderr.splitlines():
+            match = _FIO_INIT_PREFIX.fullmatch(line)
+            if match is not None and ("--ioengine=io_uring" not in argv
+                    or int(match.group(1)) != _FIO_INIT_ERRORS[match.group(2).lower()]
+                    or job["error"] != int(match.group(1))):
+                return False
+        for direction in ("read", "write", "trim"):
             stats = job.get(direction)
+            if direction == "trim" and direction not in job:
+                continue
             if not isinstance(stats, dict) or type(stats.get("io_bytes")) is not int or stats["io_bytes"] != 0:
                 return False
             if any(key in stats and (type(stats[key]) is not int or stats[key] != 0)
-                   for key in ("total_ios", "short_ios", "drop_ios")):
+                   for key in ("io_kbytes", "total_ios", "short_ios", "drop_ios")):
                 return False
         return True
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, RecursionError):
         return False
 
 

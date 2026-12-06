@@ -611,7 +611,125 @@
       "expected_fallback": true,
       "flags": {},
       "id": "f19-prefix-zero-work",
-      "status": "pending-F19",
+      "status": "enforced",
+      "stderr": "",
+      "stdout": "fio: pid=12345, err=1/file:engines/io_uring.c:1914, func=io_queue_init, error=Operation not permitted\n{\"jobs\": [{\"error\": 1, \"read\": {\"io_bytes\": 0, \"total_ios\": 0}, \"write\": {\"io_bytes\": 0, \"total_ios\": 0}}]}"
+    },
+    {
+      "expected_fallback": false,
+      "flags": {},
+      "id": "f19-prefixed-mixed-media",
+      "status": "enforced",
+      "stderr": "",
+      "stdout": "Input/output error\nfio: pid=12345, err=1/file:engines/io_uring.c:1914, func=io_queue_init, error=Operation not permitted\n{\"jobs\": [{\"error\": 1, \"read\": {\"io_bytes\": 0, \"total_ios\": 0}, \"write\": {\"io_bytes\": 0, \"total_ios\": 0}}]}"
+    },
+    {
+      "expected_fallback": false,
+      "flags": {},
+      "id": "f19-unrecognized-prefix",
+      "status": "enforced",
+      "stderr": "",
+      "stdout": "partial transfer\nfio: pid=12345, err=1/file:engines/io_uring.c:1914, func=io_queue_init, error=Operation not permitted\n{\"jobs\": [{\"error\": 1, \"read\": {\"io_bytes\": 0, \"total_ios\": 0}, \"write\": {\"io_bytes\": 0, \"total_ios\": 0}}]}"
+    },
+    {
+      "expected_fallback": false,
+      "flags": {},
+      "id": "f19-extra-document",
+      "status": "enforced",
+      "stderr": "",
+      "stdout": "fio: pid=12345, err=1/file:engines/io_uring.c:1914, func=io_queue_init, error=Operation not permitted\n{\"jobs\": [{\"error\": 1, \"read\": {\"io_bytes\": 0, \"total_ios\": 0}, \"write\": {\"io_bytes\": 0, \"total_ios\": 0}}]}\n{\"jobs\": [{\"error\": 1, \"read\": {\"io_bytes\": 0, \"total_ios\": 0}, \"write\": {\"io_bytes\": 0, \"total_ios\": 0}}]}"
+    },
+    {
+      "expected_fallback": false,
+      "flags": {},
+      "id": "f19-partial-document",
+      "status": "enforced",
+      "stderr": "",
+      "stdout": "fio: pid=12345, err=1/file:engines/io_uring.c:1914, func=io_queue_init, error=Operation not permitted\n{\"jobs\": [{\"error\": 1, \"read\": {\"io_bytes\": 0, \"total_ios\": 0}, \"write\": {\"io_bytes\": 0, \"total_ios\": 0}}]"
+    },
+    {
+      "expected_fallback": false,
+      "flags": {},
+      "id": "f19-contradictory-errno",
+      "status": "enforced",
+      "stderr": "",
+      "stdout": "fio: pid=12345, err=1/file:engines/io_uring.c:1914, func=io_queue_init, error=Operation not permitted\n{\"jobs\": [{\"error\": 5, \"read\": {\"io_bytes\": 0, \"total_ios\": 0}, \"write\": {\"io_bytes\": 0, \"total_ios\": 0}}]}"
+    },
+    {
+      "expected_fallback": false,
+      "flags": {},
+      "id": "f19-duplicate-counter",
+      "status": "enforced",
+      "stderr": "",
+      "stdout": "fio: pid=12345, err=1/file:engines/io_uring.c:1914, func=io_queue_init, error=Operation not permitted\n{\"jobs\": [{\"error\": 1, \"read\": {\"io_bytes\": 512, \"io_bytes\": 0, \"total_ios\": 0}, \"write\": {\"io_bytes\": 0, \"total_ios\": 0}}]}"
+    },
+    {
+      "expected_fallback": false,
+      "flags": {},
+      "id": "f19-nonzero-kbytes",
+      "status": "enforced",
+      "stderr": "",
+      "stdout": "fio: pid=12345, err=1/file:engines/io_uring.c:1914, func=io_queue_init, error=Operation not permitted\n{\"jobs\": [{\"error\": 1, \"read\": {\"io_bytes\": 0, \"io_kbytes\": 1, \"total_ios\": 0}, \"write\": {\"io_bytes\": 0, \"total_ios\": 0}}]}"
+    },
+    {
+      "expected_fallback": false,
+      "flags": {},
+      "id": "f19-trim-transfer",
+      "status": "enforced",
+      "stderr": "",
+      "stdout": "fio: pid=12345, err=1/file:engines/io_uring.c:1914, func=io_queue_init, error=Operation not permitted\n{\"jobs\": [{\"error\": 1, \"read\": {\"io_bytes\": 0, \"total_ios\": 0}, \"write\": {\"io_bytes\": 0, \"total_ios\": 0}, \"trim\": {\"io_bytes\": 512}}]}"
+    },
+    {
+      "expected_fallback": false,
+      "flags": {
+        "actor_state": "unknown"
+      },
+      "id": "f19-unknown-actor",
+      "status": "enforced",
+      "stderr": "",
+      "stdout": "fio: pid=12345, err=1/file:engines/io_uring.c:1914, func=io_queue_init, error=Operation not permitted\n{\"jobs\": [{\"error\": 1, \"read\": {\"io_bytes\": 0, \"total_ios\": 0}, \"write\": {\"io_bytes\": 0, \"total_ios\": 0}}]}"
+    },
+    {
+      "expected_fallback": false,
+      "flags": {
+        "progress_frames_omitted": 1
+      },
+      "id": "f19-progress-omitted",
+      "status": "enforced",
+      "stderr": "",
+      "stdout": "fio: pid=12345, err=1/file:engines/io_uring.c:1914, func=io_queue_init, error=Operation not permitted\n{\"jobs\": [{\"error\": 1, \"read\": {\"io_bytes\": 0, \"total_ios\": 0}, \"write\": {\"io_bytes\": 0, \"total_ios\": 0}}]}"
+    },
+    {
+      "expected_fallback": false,
+      "flags": {
+        "actor_state": "unobserved"
+      },
+      "id": "f19-unobserved-actor",
+      "status": "enforced",
+      "stderr": "",
+      "stdout": "fio: pid=12345, err=1/file:engines/io_uring.c:1914, func=io_queue_init, error=Operation not permitted\n{\"jobs\": [{\"error\": 1, \"read\": {\"io_bytes\": 0, \"total_ios\": 0}, \"write\": {\"io_bytes\": 0, \"total_ios\": 0}}]}"
+    },
+    {
+      "expected_fallback": false,
+      "flags": {
+        "cleanup_causes": [
+          {
+            "cause": "synthetic"
+          }
+        ]
+      },
+      "id": "f19-unresolved-cleanup",
+      "status": "enforced",
+      "stderr": "",
+      "stdout": "fio: pid=12345, err=1/file:engines/io_uring.c:1914, func=io_queue_init, error=Operation not permitted\n{\"jobs\": [{\"error\": 1, \"read\": {\"io_bytes\": 0, \"total_ios\": 0}, \"write\": {\"io_bytes\": 0, \"total_ios\": 0}}]}"
+    },
+    {
+      "expected_fallback": false,
+      "flags": {
+        "stalled": true
+      },
+      "id": "f19-stalled",
+      "status": "enforced",
       "stderr": "",
       "stdout": "fio: pid=12345, err=1/file:engines/io_uring.c:1914, func=io_queue_init, error=Operation not permitted\n{\"jobs\": [{\"error\": 1, \"read\": {\"io_bytes\": 0, \"total_ios\": 0}, \"write\": {\"io_bytes\": 0, \"total_ios\": 0}}]}"
     },

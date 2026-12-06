@@ -6,6 +6,8 @@ later changes.
 
 ## Unreleased — 0.9.0-rc.5 development
 
+- Fix F19: strictly recognize fio's actual io_uring initialization error prefix with one complete zero-I/O JSON document, consistent errno and settled actor. Exercise bounded equivalent read recovery in simulation and actual native regular-file controls; malformed, mixed, partial and unresolved attempts remain blocked.
+
 - Correct parent-owned journal-open sequencing, early machine rejection routing, frozen invocation representation and single-document doctor output. A protected journal starts with a confirmed writer and synchronization; post-close receipt is separate from the file. Recovery preserves the current display transport. New focused regressions and the prior red observations are tracked in the RC5 checkpoint.
 
 - Establish the distinct RC5 version and explicit RC5 settings-reader compatibility; no saved authority or coverage migrates. This development source is not a qualified release.

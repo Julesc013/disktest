@@ -1,0 +1,125 @@
+{
+  "corrected_source": {
+    "ordinary_file_checks": 11,
+    "receipt_sha256": "6a2dfb3a02f39b13566316898b7f4e135d24638cdc426cdc6e9f828c1982060d",
+    "runtime_tree_sha256": "f5a8037e5aebf2a3c88f918efabbb09fa1008aff013ea73a66fa67950459f813",
+    "status": "passed",
+    "supervisor": {
+      "actor_state": "terminated",
+      "classifier_accepts_psync": true,
+      "explicit_test_control_psync": {
+        "actor_state": "terminated",
+        "counts": [
+          4096,
+          0
+        ],
+        "exit": 0,
+        "scope": "Deliberate test-harness positive control; not the product automatic fallback"
+      },
+      "failure_causes": [
+        "access"
+      ],
+      "interrupted": false,
+      "job_error": 1,
+      "read_bytes": 0,
+      "research_control_split_stream_classifier_accepts_psync": true,
+      "returncode": 1,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_diagnostic": "fio: pid=<pid>, err=1/file:engines/io_uring.c:1231, func=io_queue_init, error=Operation not permitted",
+      "stdout_has_nonjson_prefix": true,
+      "stdout_sha256": "0a98d047003bdd8dcb6890737d788421d41349f7123e702f456efaeca9e76b55",
+      "timed_out": false,
+      "truncated": false,
+      "write_bytes": 0
+    }
+  },
+  "dd": "dd (coreutils) 9.7",
+  "intake_reproduction": {
+    "receipt_sha256": "79e4a6ac2d72a6f2fae9101f44efdac29aa55bc65da86e3aab2c8b47a9a90620",
+    "runtime_tree_sha256": "91ba3c572b04c3420ad4e91445a4b503b02d88740f3dea6755b6cb6a4dd89a3b",
+    "supervisor": {
+      "actor_state": "terminated",
+      "classifier_accepts_psync": false,
+      "explicit_test_control_psync": {
+        "actor_state": "terminated",
+        "counts": [
+          4096,
+          0
+        ],
+        "exit": 0,
+        "scope": "Deliberate test-harness positive control; not the product automatic fallback"
+      },
+      "failure_causes": [
+        "access"
+      ],
+      "interrupted": false,
+      "job_error": 1,
+      "read_bytes": 0,
+      "research_control_split_stream_classifier_accepts_psync": true,
+      "returncode": 1,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_diagnostic": "fio: pid=<pid>, err=1/file:engines/io_uring.c:1231, func=io_queue_init, error=Operation not permitted",
+      "stdout_has_nonjson_prefix": true,
+      "stdout_sha256": "3185677e5177d5bf8b160bcfb026c9087a3aca876c34ef3275714c5a6e49627c",
+      "timed_out": false,
+      "truncated": false,
+      "write_bytes": 0
+    }
+  },
+  "limitations": [
+    "Native classifier only admits F19 with a terminated actor; direct unbound subprocess result intentionally not admitted.",
+    "Native psync control was explicitly invoked by the harness, not automatic production device dispatch; the real dispatch branch was tested end-to-end in simulation.",
+    "io_uring unavailable in this host, libaio not compiled; no system packages installed or physical media used."
+  ],
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "predecessor_commit": "56c9767c8c2a793e98608d46f8406be71f24474d",
+  "python": "3.12.16",
+  "schema": 1,
+  "scope": "synthetic execution plus disposable ordinary-file native supervisor and same-descriptor read-only controls, no physical drive",
+  "synthetic": {
+    "all_enforced": true,
+    "discovery_cases": 57,
+    "fio_classifier_cases": 28,
+    "test_rc5_fio": 3,
+    "test_rc5_fixture_matrix": 4,
+    "test_recovery_09": 17,
+    "test_remedies_09": 11
+  },
+  "upstream_fio": {
+    "engines": [
+      "Available IO engines:",
+      "\tcpuio",
+      "\tmmap",
+      "\tsync",
+      "\tpsync",
+      "\tvsync",
+      "\tpvsync",
+      "\tpvsync2",
+      "\tnull",
+      "\tnet",
+      "\tnetsplice",
+      "\tftruncate",
+      "\tfilecreate",
+      "\tfilestat",
+      "\tfiledelete",
+      "\tdircreate",
+      "\tdirstat",
+      "\tdirdelete",
+      "\texec",
+      "\tposixaio",
+      "\tfalloc",
+      "\te4defrag",
+      "\tsplice",
+      "\tmtd",
+      "\tsg",
+      "\tio_uring",
+      "\tio_uring_cmd",
+      "\thttp"
+    ],
+    "executable_sha256": "cc41c496ab8e78b1bc295b6500d4cd68d4ee68f1e0fbc491c6f10b77ca12c32b",
+    "libaio_compiled": false,
+    "source_commit": "a6e474c9e896e4ba1eb40066a03402afb040710a",
+    "source_tag": "fio-3.39",
+    "version": "fio-3.39"
+  }
+}

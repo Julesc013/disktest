@@ -55,3 +55,33 @@ Validation: `python3 -I -S -B disktest.py --version` returned RC5; `python3 -B -
 Next: correct F19 strictly on the observed initialization prefix, exercise all positive
 and negative synthetic controls and real ordinary-file native supervision. Then continue
 event-completeness/ownership and startup work; no candidate branch yet.
+
+## F19 — fio initialization and evidence follow-up
+
+Predecessor `56c9767c8c2a793e98608d46f8406be71f24474d`. The newly built upstream
+fio 3.39 tag reproduced io_uring EPERM on an owned ordinary file: terminated
+actor, zero I/O and diagnostic-prefixed stdout. The original classifier rejected
+it. The correction recognizes the precise io_uring initialization prefix with
+consistent errno and one strict JSON document; it does not discard raw bytes,
+accept arbitrary prose, allow duplicate counters, allow nonzero transfers or
+infer settled custody from process exit alone. Existing clean libaio stderr-only
+and split-stream controls remain supported. Live fallback requires terminated
+actor and no unresolved cleanup; verification work, mixed faults and unknown or
+incomplete results cannot follow this route.
+
+- Enforce all 28 deterministic fio classifier cases, with 13 added F19 controls.
+  The 57 synthetic discovery cases are unchanged. Four fixture methods, 11 remedy
+  methods and 17 recovery-policy methods pass (overlap the complete suite).
+- Three new methods passed: the positive/negative actual synthetic recovery-dispatch
+  branch, matching engine/actor boundary, and real supervised ordinary-file read.
+- Fresh 11-check native fio/GNU dd audit passed: the actual settled prefixed result
+  is now admitted by the production classifier, and the explicit same-descriptor
+  psync control completes 4096 read bytes and no writes. Native raw hashes retained
+  in the [bounded receipt](receipts/f19-implementation.json). The separate
+  unbound result is intentionally not authorized. Actual io_uring is unavailable
+  here and the local build lacks libaio; no physical effect or full native gate.
+- R5-FIO-01/02 implemented with scoped controls; remaining backend equivalence,
+  broader effect/authority and qualification items remain explicit and open.
+
+Next: complete application event/projection contracts, user-facing target-layout and
+selector controls, common startup and release tooling. Preserve tool/host limits.

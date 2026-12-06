@@ -44,9 +44,18 @@ def main():
         ('synthetic-plan', ['--simulate', 'sata-ssd', '--plan-only', '--no-log', '--color', 'never']),
     ]
     routes = [('source', ROOT / 'disktest.py')]
+    portable_identity = None
     if args.portable:
         if not args.portable.is_file():
             parser.error('Portable artifact is not a regular file')
+        manifest = json.loads((args.portable.parent / 'DELIVERY_MANIFEST.json').read_text())
+        file_record = manifest.get('files', {}).get(args.portable.name, {})
+        actual = sha(args.portable.read_bytes())
+        if (manifest.get('version') != version or manifest.get('runtime_tree_sha256') != before['runtime_tree_sha256'] or
+                manifest.get('formats', {}).get('pyz') != args.portable.name or file_record.get('sha256') != actual or
+                file_record.get('bytes') != args.portable.stat().st_size):
+            parser.error('Portable artifact identity differs from source-bound delivery manifest')
+        portable_identity = {'sha256': actual, 'delivery_commit': manifest['commit']}
         routes.append(('portable', args.portable.resolve()))
     checks = []
     with tempfile.TemporaryDirectory(prefix='disktest-exploratory-native-') as work:
@@ -62,7 +71,12 @@ def main():
                                          cwd=base, env=env, stdin=subprocess.DEVNULL,
                                          capture_output=True, timeout=30)
                     if system != 'Linux':
-                        good = (got.returncode == 125 and not got.stdout and b'support Linux only' in got.stderr)
+                        # The source/portable entry rejects before the package
+                        # bootstrap. Match either exact reviewed refusal, not
+                        # a generic exit code or arbitrary subprocess failure.
+                        scope_messages = (b'DiskTest requires Linux and Python 3.8 or newer.\n',
+                            b'DiskTest 0.9 and 1.0 support Linux only. Native ports are planned for 2.0.\n')
+                        good = got.returncode == 125 and not got.stdout and got.stderr in scope_messages
                         status = 'expected-platform-refusal' if good else 'unexpected-disposition'
                     else:
                         good = got.returncode == 0 and bool(got.stdout.strip())
@@ -77,7 +91,8 @@ def main():
                         status = 'passed' if good else 'failed'
                     checks.append({'route': route, 'case': label, 'exit': got.returncode, 'status': status,
                                    'stdout_sha256': sha(got.stdout), 'stderr_sha256': sha(got.stderr),
-                                   'stdout_bytes': len(got.stdout), 'stderr_bytes': len(got.stderr)})
+                                   'stdout_bytes': len(got.stdout), 'stderr_bytes': len(got.stderr),
+                                   'scope_refusal': got.stderr.decode('ascii').strip() if status == 'expected-platform-refusal' else None})
                 except (OSError, ValueError, KeyError, subprocess.TimeoutExpired) as exc:
                     checks.append({'route': route, 'case': label, 'status': 'failed', 'error': type(exc).__name__})
     wanted = 'passed' if system == 'Linux' else 'expected-platform-refusal'
@@ -87,6 +102,7 @@ def main():
               'architecture': machine, 'kernel': platform.release(), 'checks': checks,
               'scope': 'Native host target-free CLI and explicit synthetic inspection/plan; only refusal on unsupported hosts',
               'physical_target_access': False, 'physical_qualification': False, 'full_suite': False,
+              'portable_identity': portable_identity,
               'status': wanted if passed else 'failed'}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(record, indent=2, sort_keys=True) + '\n')

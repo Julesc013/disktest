@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "scope": "Focused synthetic specialist-preservation and useful local read validation; not candidate or physical qualification",
+  "date_aedt": "2026-12-07",
+  "preceding_committed_dev": "527661defd19964d61d6f078bf9fbd5115dd4450",
+  "tested_files": {
+    "disktest_core/models.py": "ae08e501e112ae4f6221402c9808811fd006bf4f6a396a4a113ba3f5f5fa5493",
+    "disktest_core/operation_catalog.py": "0168bfa7a1a4c25d8f29fd1e83a2d5777bafbe88366461f3bd4e2620080324c8",
+    "disktest_core/plan_model.py": "2d3cc858f6a1ab8a8ea577b4b28def80fa4a764e2b268b83733a53d938a86fd2",
+    "disktest_core/policy_rules.py": "e5cc7f8fa02f9e546c7522d7fa3d6e2f57f60e31347347a6982b7cdd4d292f7a",
+    "disktest_core/execution_flow.py": "6ce92a2b691dd71fee863c00bb1d2f164be5d7cfe03da321da94c5d012cfd12a",
+    "disktest_core/evidence_ledger.py": "ebb4a460591bd987037e84e6362b50bf9c348afc0112bcbf2a729b283c5dd962",
+    "disktest_core/result_model.py": "c55514ab31a14be240d56e6b584d4b939520f07c29f407964c62dd685a62474c",
+    "disktest_core/reporting.py": "0312485475a556fd42980dfbf7e0aaf723b66f69d9453762f418da91bc80e919",
+    "disktest_core/scenario_catalog.py": "310a77e64f3591fbb51a95974f2e358b262fa689acfac077559b45e5b262fea9",
+    "tests/test_specialist_read_090.py": "8d0edfbf7e1a57926a060ae87c1bd9690dac1b945ccbaad3c3c16c3626dd69b4"
+  },
+  "implementation_validation": {
+    "methods": 334,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "seconds": 24.785,
+    "new_methods": 15,
+    "cli_cases": 43,
+    "cli_passed": 43
+  },
+  "independent_review": {
+    "command": "PYTHONPATH=tests python3 -B -m unittest test_specialist_read_090 test_unified_085 test_policy_audit test_routing test_admission_08 test_qualification_083 test_disposition_084 test_evidence_07 -q",
+    "methods": 168,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "seconds": 13.651,
+    "additional_closed_synthetic_controls": 18
+  },
+  "physical_device_access": false,
+  "limitations": [
+    "Config.self_test=short does not yet distinguish explicit CLI selection from the release default; explicit step or site requirements remain obligations.",
+    "The operation cap does not implement discretionary specialist-to-generic reclassification.",
+    "Exact local completion retains intended-system acceptance and exits 4; it never creates physical or intended-system qualification.",
+    "Integrated full-suite, source-bound captures, packages and hosted qualification remain pending."
+  ]
+}

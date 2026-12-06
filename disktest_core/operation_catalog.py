@@ -59,5 +59,9 @@ MUTATING_OPERATIONS = tuple(spec.key for spec in OPERATIONS
 HOST_TEST_OPERATIONS = tuple(spec.key for spec in OPERATIONS
                              if spec.effect in ("metadata", "payload", "read"))
 
+# Appliance preservation permits evidence gathering and a qualified host read,
+# not firmware-test starts, metadata/payload changes, deallocation or detach.
+PRESERVATION_OPERATIONS = ("baseline", "read", "post")
+
 
 DIAGNOSTIC_EXCEPTION = "H-DIAGNOSTIC-EVIDENCE"

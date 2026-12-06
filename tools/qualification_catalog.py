@@ -130,11 +130,14 @@ CASES = {
     "specialist": {
         "tests": ("test_evidence_07.EvidenceEndToEnd.test_native_8k_and_520_receive_diagnostics_without_any_mutating_commands",
                   "test_qualification_083.WorkshopSafetyMatrix.test_diagnostic_routes_never_dispatch_active_commands",
-                  "test_unified_085.UnifiedWorkshop085.test_3par_execution_collects_diagnostics_without_host_workload",
+                  "test_unified_085.UnifiedWorkshop085.test_3par_execution_reads_but_keeps_forbidden_requested_work_missing",
                   "test_unified_085.UnifiedWorkshop085.test_3par_evidence_cannot_be_overridden_by_an_ordinary_hp_label",
                   "test_unified_085.UnifiedWorkshop085.test_3par_does_not_offer_the_ordinary_inactive_layout_exception",
+                  "test_specialist_read_090.SpecialistReadTests.test_each_observed_specialist_completes_exact_read_without_qualification",
+                  "test_specialist_read_090.SpecialistReadTests.test_site_hard_route_or_inventory_cap_still_prevents_local_reads",
+                  "test_specialist_read_090.SpecialistReadTests.test_transfer_requirement_independently_prevents_false_pass",
                   "test_admission_08.BoundedExceptionTests.test_no_sun_or_emc_exception_and_no_unsafe_geometry_exception"),
-        "boundary": "Transfer guidance is implemented. EMC/Sun/3PAR procedures, formatting and destination-array acceptance are not performed by this software. Current specialist routes collect diagnostics only; capability-scoped read-only qualification is a separate incomplete feature.",
+        "boundary": "Qualified EMC/Sun/3PAR Linux endpoints collect diagnostics and exact full logical reads without host writes, firmware-test starts, discard or detach. Unavailable formats remain diagnostics-only. Specialist system acceptance and reviewed generic reclassification are not established by local read completion.",
     },
     "geometry": {
         "tests": ("test_evidence_07.EvidenceEndToEnd.test_conventional_and_protected_geometries_execute_without_format_conversion",

@@ -2,6 +2,24 @@
 
 Updated 7 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## Specialist local-read increment — 7 December 2026
+
+The capacity consistency correction is committed at `527661d`. Built-in EMC,
+Sun and 3PAR preservation now caps local operations to baseline, full logical
+read and post-checks. Ordinary identity, activity, geometry and other hard gates
+still apply. Firmware-test starts, writes, discard and detach remain blocked.
+Only separately sourced intended-system acceptance notices can be deferred:
+exact local completion reports `TRANSFER — LOCAL CHECKS COMPLETED`, exit 4;
+other missing obligations or faults retain their stronger disposition.
+
+[Focused evidence](0.9.0/rc5/receipts/specialist-local-read-20261207.json)
+records 334 passing implementation methods and 43 CLI cases, plus independent
+168-method and 18-control reviews. The cap and intended-system obligations are
+material approval inputs. Explicit short-test selection still needs origin
+handling because its value equals the release default; explicit enabled steps
+and site requirements already remain obligations. That bounded follow-up is
+under investigation. No reclassification override or physical test is implied.
+
 ## Native-capacity consistency increment — 7 December 2026
 
 The adaptive procedure plan is committed at `d71151a`. A closed-fake regression

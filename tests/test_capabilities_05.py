@@ -227,16 +227,16 @@ class NarrowedPlanTests(unittest.TestCase):
         self.assertNotIn("filesystem", keys)
 
     def test_oem_sector_identity_and_manual_route_restrictions_cannot_be_promoted(self):
-        cases = [(device(vendor="EMC"), config()), (device(vendor="SUN"), config()),
-                 (device(logical=520, physical=520), config()),
-                 (device(serial="", wwn=""), config()),
-                 (device(mounts=["/SYNTHETIC-MOUNT"]), config()),
-                 (device(), config(platform="dell-equallogic")),
-                 (device(), config(part_match="no"))]
-        for dev, cfg in cases:
+        cases = [(device(vendor="EMC"), config(), "read"), (device(vendor="SUN"), config(), "read"),
+                 (device(logical=520, physical=520), config(), "inventory"),
+                 (device(serial="", wwn=""), config(), "inventory"),
+                 (device(mounts=["/SYNTHETIC-MOUNT"]), config(), "inventory"),
+                 (device(), config(platform="dell-equallogic"), "inventory"),
+                 (device(), config(part_match="no"), "inventory")]
+        for dev, cfg, expected in cases:
             with self.subTest(device=dev, platform=cfg.platform):
                 policy = plan_model.derive_policy(dev, cfg)
-                self.assertEqual(policy.profile, "inventory")
+                self.assertEqual(policy.profile, expected)
                 self.assertFalse(any(step.mutation for step in plan_model.build_plan(dev, cfg, policy)))
 
     def test_tool_recovery_does_not_expand_frozen_approved_snapshot(self):

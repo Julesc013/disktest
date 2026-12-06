@@ -166,7 +166,7 @@ def diagnostic_read_reasons(device, config):
     return []
 
 
-def hardware_policy(device, config):
+def hardware_policy(device, config, preservation_read=False):
     """Establish legal procedure family, then scope observed restrictions.
 
     Requirements are captured before a capability/evidence limitation reduces
@@ -174,10 +174,11 @@ def hardware_policy(device, config):
     operation: operation_states and the boundary gate are the authority.
     """
     reasons, notes, blocked, gaps = [], [], {}, []
+    intended_system_gaps = []
     limitations = list(device.telemetry_limitations)
     flags = disk_health.brand_flags(device, config.brand)
-    if flags & {"emc", "sun", "3par"}:
-        reasons.append("Workshop OEM restriction: " + ", ".join(sorted(flags & {"emc", "sun", "3par"})))
+    preservation_read = preservation_read or bool(flags & {"emc", "sun", "3par"})
+    allowed = operation_catalog.PRESERVATION_OPERATIONS if preservation_read else ()
     geometry_issue = disk_health.block_geometry_reason(device)
     if geometry_issue:
         reasons.append(geometry_issue)
@@ -194,6 +195,13 @@ def hardware_policy(device, config):
     if device.readonly and profile in ("metadata", "hdd", "ssd"):
         profile = "read"
         notes.append("Device is reported read-only: retain full read and diagnostics; do not disable protection")
+    if preservation_read:
+        if profile != "inventory":
+            profile = "read"
+        notes.append("Specialist preservation: diagnostics and a qualified full logical read only; no host writes, firmware-test starts, discard or detach. Current format and protection configuration are retained.")
+        gap = "Specialist intended-system acceptance remains required; local read coverage does not establish that acceptance"
+        gaps.append(gap)
+        intended_system_gaps.append(gap)
     if not device.unique_id():
         reasons.append("Unique physical identity is unavailable")
     if device.zoned not in ("none", ""):
@@ -204,7 +212,7 @@ def hardware_policy(device, config):
         raise runtime_errors.CheckError("Internal HDD procedure contradicts measured media; no workload authorized")
     if profile == "ssd" and device.media != "ssd":
         raise runtime_errors.CheckError("Internal SSD procedure contradicts measured media; no workload authorized")
-    original = tuple(sorted(_default_operation_keys(device, config, models.Policy(profile))))
+    original = tuple(sorted(_default_operation_keys(device, config, models.Policy(profile, allowed_operations=allowed))))
     if "hpe" in flags and not flags & {"emc", "sun", "3par"} and profile == "hdd":
         notes.append("Ordinary HP/HPE HDDs use full read by default; selected or required full zeroing remains available through the ordinary effect and approval checks.")
     for finding in admission.admission_findings(device):
@@ -235,6 +243,11 @@ def hardware_policy(device, config):
             notes.append(finding.message)
     if config.discard and profile != "ssd":
         blocked["discard"] = "Discard is permitted only after an eligible SSD procedure"
+    if allowed:
+        for spec in operation_catalog.OPERATIONS:
+            if spec.key not in allowed:
+                reason = "Specialist preservation permits diagnostics and full read only; this operation is not performed"
+                blocked[spec.key] = (blocked[spec.key] + "; " if spec.key in blocked else "") + reason
     if reasons:
         # Missing/malformed geometry is a local evidence hold. A specialist
         # format needs an established native length or the explicit large-block
@@ -245,22 +258,27 @@ def hardware_policy(device, config):
              geometry_issue.startswith("This logical block exceeds the host page size ")))
         return models.Policy("inventory", list(dict.fromkeys(reasons)), limitations, original,
                       notes=list(dict.fromkeys(notes)), blocked=blocked, acceptance_gaps=list(dict.fromkeys(gaps)),
-                      transfer_required=bool(flags & {"emc", "sun", "3par"}) or format_transfer)
+                      transfer_required=preservation_read or format_transfer, allowed_operations=allowed,
+                      intended_system_gaps=tuple(intended_system_gaps))
     return models.Policy(profile, [], limitations, original, notes=list(dict.fromkeys(notes)),
-                  blocked=blocked, acceptance_gaps=list(dict.fromkeys(gaps)))
+                  blocked=blocked, acceptance_gaps=list(dict.fromkeys(gaps)),
+                  transfer_required=preservation_read, allowed_operations=allowed,
+                  intended_system_gaps=tuple(intended_system_gaps))
 
 
 def derive_policy(device, config):
     route = policy_rules.routing_decision(device, config)
     local_config = dataclasses.replace(config, profile="inventory", discard=False, remove="none") if route["local_block_reasons"] else config
-    policy = hardware_policy(device, local_config)
+    policy = hardware_policy(device, local_config, preservation_read=route["preservation_read"])
     policy.transfer_required = policy.transfer_required or route["transfer_required"]
     policy.reasons += route["local_block_reasons"]
     if route["local_block_reasons"]:
         policy.profile = "inventory"
     # Intended-system qualification is distinct from safe local test permission.
-    # An explicit site route/OEM prohibition still prevents local active work.
-    policy.acceptance_gaps += [reason for reason in route["reasons"] if not reason.startswith("Manual handoff")]
+    # An explicit site route still prevents local active work. Only separately
+    # sourced destination obligations can be deferred after complete local work.
+    policy.intended_system_gaps += route["intended_system_gaps"]
+    policy.acceptance_gaps += list(route["intended_system_gaps"])
     policy.notes += route["reasons"]
     for cap in route["caps"]:
         allowed = {"inventory": ("inventory",), "read": ("inventory", "read"),
@@ -289,6 +307,7 @@ def derive_policy(device, config):
         policy.reasons.append("The applicable restrictions permit diagnostic information collection only")
     policy.reasons = list(dict.fromkeys(policy.reasons))
     policy.acceptance_gaps = list(dict.fromkeys(policy.acceptance_gaps))
+    policy.intended_system_gaps = tuple(dict.fromkeys(policy.intended_system_gaps))
     return policy
 
 
@@ -418,6 +437,27 @@ def _default_operation_keys(device, config, policy):
     """Procedure evidence before preferences, unavailable tools or skipped steps."""
     if policy.profile == "inventory":
         return {"inventory", "post"}
+    if policy.allowed_operations:
+        # The preservation cap supplies the applicable defaults. Explicit
+        # obligations remain visible even when the cap prohibits their execution.
+        keys = set(policy.allowed_operations)
+        if config.self_test in ("long", "both"):
+            keys.add("long")
+        if config.self_test == "both":
+            keys.add("short")
+        if config.full_compare or config.full_write_required == "yes":
+            keys.update(("zero", "compare"))
+        for rule in config.policy_data.get("rules", []):
+            if policy_rules.rule_matches(rule, device, config):
+                effect = rule["effect"]
+                if effect.get("require_full_write"):
+                    keys.update(("zero", "compare"))
+                keys.update(effect.get("require_self_tests", ()))
+        if config.discard:
+            keys.add("discard")
+        if config.remove != "none":
+            keys.add("remove")
+        return keys
     keys = {"baseline", "post"}
     if config.self_test in ("short", "both") and device.selftest_supported is not False:
         keys.add("short")
@@ -459,7 +499,22 @@ def plan_requirements(device, config, policy=None):
     """Required operation keys do not disappear when a test is disabled."""
     policy = policy or derive_policy(device, config)
     keys = set(policy.required_keys or _default_operation_keys(device, config, policy))
-    if policy.profile != "inventory" and device.selftest_supported is not False:
+    if policy.allowed_operations:
+        if config.self_test in ("long", "both"):
+            keys.add("long")
+        if config.self_test == "both":
+            keys.add("short")
+        if config.full_compare:
+            keys.update(("zero", "compare"))
+        for rule in config.policy_data.get("rules", []):
+            if policy_rules.rule_matches(rule, device, config):
+                keys.update(rule["effect"].get("require_self_tests", ()))
+        if config.discard:
+            keys.add("discard")
+        if config.remove != "none":
+            keys.add("remove")
+    if (policy.profile != "inventory" and device.selftest_supported is not False
+            and (not policy.allowed_operations or "short" in policy.allowed_operations)):
         keys.add("short")
     keys.update(key for key, state in config.step_overrides.items() if state == "on")
     return frozenset(keys)
@@ -499,7 +554,8 @@ def operation_states(device, config, policy=None):
     # invented after a command fails. Explicit requests remain unconditional.
     conditional_long = (config.self_test == "short" and "long" not in required
         and config.step_overrides.get("long", "auto") == "auto"
-        and device.selftest_supported is True)
+        and device.selftest_supported is True
+        and (not policy.allowed_operations or "long" in policy.allowed_operations))
     if conditional_long:
         selected.add("long")
     selected.update(("baseline", "post"))
@@ -535,6 +591,9 @@ def operation_states(device, config, policy=None):
             missing = sorted(tool for tool in operation_tools(device, config, spec.key) if not config.tool_snapshot.get(tool, False))
             if missing:
                 state, reason = "UNSUPPORTED", "missing tools: " + ", ".join(missing)
+        if policy.allowed_operations and spec.key not in policy.allowed_operations:
+            state = "BLOCKED"
+            reason = policy.blocked.get(spec.key, "Operation is outside the derived preservation scope")
         rows.append(models.Step(spec.key, spec.title, spec.effect in ("metadata", "payload", "deallocate", "detach"),
                          spec.key in required, spec.effect, spec.dependencies, state, reason, spec.handler or spec.key))
         if spec.key == "long" and conditional_long and state == "ON":
@@ -574,7 +633,8 @@ def plan_fingerprint(device, config, policy=None, steps=None):
         "diagnostic_gap": device.diagnostic_gap,
         "policy": config.policy_digest, "profile": policy.profile,
         "exceptions": config.exceptions, "blocked": policy.blocked,
-        "acceptance_gaps": policy.acceptance_gaps,
+        "allowed_operations": policy.allowed_operations, "transfer_required": policy.transfer_required,
+        "acceptance_gaps": policy.acceptance_gaps, "intended_system_gaps": policy.intended_system_gaps,
         "requirements": sorted(plan_requirements(device, config, policy)),
         "steps": [dataclasses.asdict(step) for step in steps],
         "parameters": models.material_parameters(config),

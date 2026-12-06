@@ -276,7 +276,8 @@ class ScopedAdmissionTests(unittest.TestCase):
 
     def test_array_and_explicit_site_routes_remain_restricted(self):
         for platform in ("emc-vnx2", "sun-solaris", "dell-equallogic", "ibm-san-v", "netapp"):
-            self.assertEqual(chosen(fixture(), models.Config(platform=platform, job_check="yes")), {"inventory", "post"})
+            expected = {"baseline", "read", "post"} if platform in ("emc-vnx2", "sun-solaris") else {"inventory", "post"}
+            self.assertEqual(chosen(fixture(), models.Config(platform=platform, job_check="yes")), expected)
         config = models.Config(policy_data={"rules": [{"id": "special", "match": {},
             "effect": {"route_to": "dell-poweredge"}, "reason": "controlled station only", "sources": ["project"]}]})
         self.assertEqual(chosen(fixture(), config), {"inventory", "post"})

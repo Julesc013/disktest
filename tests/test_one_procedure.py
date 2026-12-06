@@ -96,7 +96,7 @@ class AutomaticProcedureAcceptance(unittest.TestCase):
                 device.vendor = vendor
                 config = models.Config(brand='Dell', job_check='yes', allow_destructive=True, yes=True)
                 policy = plan_model.derive_policy(device, config)
-                self.assertEqual(policy.profile, 'inventory')
+                self.assertEqual(policy.profile, 'read')
                 self.assertFalse(any(step.mutation for step in plan_model.build_plan(device, config, policy)))
         device = simulation.simulated_device('nvme-ssd')
         device.vendor = ''
@@ -120,7 +120,7 @@ class AutomaticProcedureAcceptance(unittest.TestCase):
                 device = simulation.simulated_device('sata-hdd')
                 config = models.Config(job_check='yes', allow_destructive=True, **settings)
                 policy = plan_model.derive_policy(device, config)
-                self.assertEqual(policy.profile, 'inventory')
+                self.assertEqual(policy.profile, 'read' if settings.get('platform') == 'emc-vnx2' else 'inventory')
                 self.assertFalse(any(step.mutation for step in plan_model.build_plan(device, config, policy)))
 
     def test_full_write_requirement_never_promotes_ssd_to_hdd_writes(self):
@@ -196,7 +196,8 @@ class TargetSystemRecordAcceptance(unittest.TestCase):
         route = policy_rules.routing_decision(device, config)
         policy = plan_model.derive_policy(device, config)
         self.assertIn('emc-vnx2', route['routes'])
-        self.assertEqual(policy.profile, 'inventory')
+        self.assertEqual(policy.profile, 'read')
+        self.assertTrue(policy.transfer_required)
         self.assertFalse(any(step.mutation for step in plan_model.build_plan(device, config, policy)))
 
     def test_conflicting_manual_destinations_accumulate_without_last_record_override(self):

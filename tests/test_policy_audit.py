@@ -78,7 +78,7 @@ class PolicyMonotonicityAudit(unittest.TestCase):
                     effective = plan_model.derive_policy(device, config).profile
                     self.assertNotIn(effective, ('hdd', 'ssd'))
                     if scenario != 'hpe-hdd':
-                        self.assertEqual(effective, 'inventory')
+                        self.assertEqual(effective, 'read' if scenario == 'sun-disk' and cap != 'inventory' else 'inventory')
 
     def test_discard_cannot_survive_a_read_or_metadata_cap(self):
         for cap in ('read', 'metadata', 'inventory'):
@@ -110,7 +110,7 @@ class PolicyMonotonicityAudit(unittest.TestCase):
     def test_full_write_requirement_never_promotes_incompatible_profiles(self):
         for scenario, profile, expected in (('sata-hdd', 'read', 'read'), ('sata-hdd', 'metadata', 'metadata'),
                                   ('sata-ssd', 'ssd', 'ssd'), ('hpe-hdd', 'read', 'read'),
-                                  ('sun-disk', 'hdd', 'inventory'), ('emc-520', 'hdd', 'inventory')):
+                                  ('sun-disk', 'hdd', 'read'), ('emc-520', 'hdd', 'inventory')):
             with self.subTest(scenario=scenario, profile=profile):
                 config = configuration(profile, [{'require_full_write': True}])
                 device = self.device(scenario)
@@ -176,6 +176,9 @@ class PolicyMonotonicityAudit(unittest.TestCase):
                 if platform in ('dell-poweredge', 'hp-proliant', 'ibm-system-x'):
                     self.assertEqual(policy.profile, 'hdd')
                     self.assertTrue(policy.acceptance_gaps)
+                elif policy_rules.preservation_platform(platform):
+                    self.assertEqual(policy.profile, 'read')
+                    self.assertTrue(policy.transfer_required)
                 else:
                     self.assertEqual(policy.profile, 'inventory')
         config = configuration(effects=[{'route_to': 'sun-fc'}, {'route_to': 'emc-vnx2'}])

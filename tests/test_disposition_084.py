@@ -33,7 +33,7 @@ class DiagnosticDispositionTests(unittest.TestCase):
                 self.assertEqual(out.read_bytes, 0)
 
     def test_native_formats_and_explicit_specialist_routes_retain_transfer(self):
-        for scenario in ("emc-520", "sun-disk", "scsi-8k-native"):
+        for scenario in ("emc-520", "scsi-8k-native"):
             with self.subTest(scenario=scenario):
                 out, runner, text, engine = session(scenario)
                 self.assertEqual(out.verdict, "TRANSFER — DIAGNOSTICS ONLY")

@@ -108,7 +108,7 @@ class WorkshopSafetyMatrix(unittest.TestCase):
             "inactive-member": {"metadata", "payload", "deallocate"},
             "unknown-media": {"metadata", "payload", "deallocate"},
             "emc-520": {"metadata", "payload", "deallocate", "read", "self-test", "detach"},
-            "sun-disk": {"metadata", "payload", "deallocate", "read", "self-test", "detach"},
+            "sun-disk": {"metadata", "payload", "deallocate", "self-test", "detach"},
             "usb-limited": {"metadata", "payload", "deallocate", "read", "self-test", "detach"},
             "sed-locked": {"metadata", "payload", "deallocate", "read", "self-test", "detach"},
         }
@@ -122,7 +122,7 @@ class WorkshopSafetyMatrix(unittest.TestCase):
                                          for step in plan_model.build_plan(device, config)))
 
     def test_diagnostic_routes_never_dispatch_active_commands(self):
-        for scenario in ("emc-520", "sun-disk", "usb-limited", "sed-locked",
+        for scenario in ("emc-520", "usb-limited", "sed-locked",
                          "scsi-8k-native", "nvme-permission-denied"):
             with self.subTest(scenario=scenario):
                 outcome, _workflow, runner, text = complete(

@@ -197,7 +197,7 @@ class PolicyTests(unittest.TestCase):
     def test_emc_sun_and_dell_are_not_conflated(self):
         for vendor in ("EMC", "Dell EMC", "DGC", "SUN", "Sun Microsystems"):
             with self.subTest(vendor=vendor):
-                self.assertEqual(plan_model.derive_policy(disk(vendor=vendor), models.Config(platform="generic-linux", profile="hdd")).profile, "inventory")
+                self.assertEqual(plan_model.derive_policy(disk(vendor=vendor), models.Config(platform="generic-linux", profile="hdd")).profile, "read")
         self.assertEqual(plan_model.derive_policy(disk(vendor="DELL"), models.Config(platform="generic-linux", profile="hdd")).profile, "hdd")
         self.assertEqual(plan_model.derive_policy(disk(vendor="SAMSUNG"), models.Config(platform="generic-linux", profile="hdd")).profile, "hdd")
 
@@ -234,7 +234,7 @@ class PolicyTests(unittest.TestCase):
     def test_sun_oem_model_identifiers_are_protected(self):
         for model in ("ST330055SSUN300G", "HUS1030FASUN300G", "MAT3147F SUN146G"):
             with self.subTest(model=model):
-                self.assertEqual(plan_model.derive_policy(disk(vendor="SEAGATE", model=model), models.Config(platform="generic-linux", profile="hdd")).profile, "inventory")
+                self.assertEqual(plan_model.derive_policy(disk(vendor="SEAGATE", model=model), models.Config(platform="generic-linux", profile="hdd")).profile, "read")
 
     def test_media_profile_conflict_is_not_silently_overridden(self):
         for media, profile in (("ssd", "hdd"), ("hdd", "ssd"), ("unknown", "hdd")):
@@ -332,8 +332,14 @@ class EndToEndModelTests(unittest.TestCase):
             ex, runner, probe = execution("hdd", device=device)
             with self.subTest(device=device):
                 result = ex.execute()
-                self.assertEqual(result.verdict, "TRANSFER — DIAGNOSTICS ONLY")
-                self.assertFalse(set(row[0] for row in runner.history) & {"dd", "fio", "wipefs", "parted", "mkfs.ext4", "blkdiscard"})
+                self.assertEqual(result.verdict, "TRANSFER — DIAGNOSTICS ONLY" if device.logical == 520 else "TRANSFER — LOCAL CHECKS COMPLETED")
+                forbidden = {"wipefs", "parted", "mkfs.ext4", "blkdiscard"}
+                if device.logical == 520:
+                    forbidden.update(("dd", "fio"))
+                else:
+                    self.assertEqual(result.read_bytes, device.size)
+                    self.assertEqual(result.written_bytes, 0)
+                self.assertFalse(set(row[0] for row in runner.history) & forbidden)
 
     def test_hp_path_completes_samples_metadata_and_full_read_without_zero(self):
         ex, runner, probe = execution("hdd", device=disk(vendor="HP"))

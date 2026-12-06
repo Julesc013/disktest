@@ -345,6 +345,11 @@ class Policy:
     blocked: Dict[str, str] = field(default_factory=dict)
     acceptance_gaps: List[str] = field(default_factory=list)
     transfer_required: bool = False
+    # A derived code-owned cap, never a saved preference or an override grant.
+    # Empty means no additional cap; every other admission gate still applies.
+    allowed_operations: Tuple[str, ...] = ()
+    # Only code-owned destination acceptance, never health/evidence limitations.
+    intended_system_gaps: Tuple[str, ...] = ()
 
 
 @dataclass

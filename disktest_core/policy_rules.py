@@ -15,7 +15,7 @@ from . import runtime_errors
 # Embedded routing data is deliberately separate from the fixed command executor.
 # These are supplied-document routes, not a current compatibility database.
 POLICY_SOURCES = {
-    "project": "Project workshop policy: verified Linux/backend geometry; EMC/Sun/3PAR specialist handoff; ordinary HP/HPE full read by default, selected or required HDD zeroing through ordinary effect and approval checks",
+    "project": "Project workshop policy: verified Linux/backend geometry; EMC/Sun/3PAR preserve configuration and permit qualified local reads, with specialist acceptance separate; ordinary HP/HPE full read by default, selected or required HDD zeroing through ordinary effect and approval checks",
     "allocation": "Field Services Workshop Allocation, supplied copy, sections 4.2/5.1, pp. 10/11",
     "wiki": "Disk Testing Procedure, supplied internal wiki snapshot; several branches unfinished",
     "emc-training": "Lakrisi Training day EMC, 26 June 2025, pp. 1-2",
@@ -45,7 +45,7 @@ PLATFORMS = {
          "Ordinary HP/HPE HDDs use a full logical read by default. Samples, temporary metadata and selected or required full zeroing need the evaluated policy, work-order checks and fresh effect approval. The read default avoids unnecessary full zeroing; it is not a writing prohibition."], ["wiki", "project"]),
     "hp-3par": _platform("HP/HPE 3PAR acceptance", "Compatible 3PAR system and reviewed specialist procedure",
         ["Preserve appliance-specific layout, protection and security configuration; ordinary HP/HPE server-disk treatment does not establish this route.",
-         "The current local backend collects diagnostic information only; no host writes, formatting, discard or removal are authorized by the specialist label."], ["project"]),
+         "The local backend permits diagnostics and a qualified full logical read only; no host writes, firmware-test starts, formatting, discard or removal are authorized by the specialist label."], ["project"]),
     "hpe-unspecified": _platform("Unresolved HP/HPE offering", "Identify server versus storage offering and approved fixture",
         ["An HP/HPE brand alone does not identify ProLiant versus MSA or another offering."], ["allocation", "project"]),
     "ibm-system-x": _platform("IBM System x acceptance", "Compatible x3650 generation and reviewed DSA procedure",
@@ -96,6 +96,12 @@ PLATFORMS = {
 
 
 POLICY_MAX_BYTES = 128 * 1024
+
+
+def preservation_platform(identifier):
+    """Closed built-in policy; a site-supplied name cannot grant local work."""
+    return identifier in PLATFORMS and (
+        identifier == "hp-3par" or identifier.startswith(("emc-", "sun-")))
 
 
 POLICY_MATCH_FIELDS = ("vendor", "model", "serial", "firmware", "protocol", "transport", "media",
@@ -311,15 +317,21 @@ def routing_decision(device, config):
     if config.platform not in catalog:
         raise runtime_errors.CheckError("Unknown intended-system id %r; use --list-systems or an explicit validated policy file" % config.platform)
     reasons, manual_routes, matches, local_blocks = [], [], [], []
+    intended_system_gaps = []
     transfer_required = False
+    preservation_read = False
     caps = []
     full_write = config.full_write_required == "yes"
     forbid_discard = forbid_remove = False
     if config.platform != "generic-linux":
         manual_routes.append(config.platform)
-        reasons.append("Intended-system acceptance (%s) remains a separate requirement; authorized local Linux evidence does not establish that acceptance" % catalog[config.platform]["title"])
+        gap = "Intended-system acceptance (%s) remains a separate requirement; authorized local Linux evidence does not establish that acceptance" % catalog[config.platform]["title"]
+        reasons.append(gap)
+        intended_system_gaps.append(gap)
         if config.platform == "unknown":
             local_blocks.append("The intended deployment is unresolved; confirm the required environment before testing")
+        elif preservation_platform(config.platform):
+            preservation_read = transfer_required = True
         elif config.platform not in ("dell-poweredge", "hp-proliant", "ibm-system-x"):
             local_blocks.append("The recorded dedicated storage/specialist platform requires its approved test environment: " + catalog[config.platform]["title"])
             transfer_required = True
@@ -327,12 +339,18 @@ def routing_decision(device, config):
         recorded = recorded_system_route(config.target_system, catalog)
         if recorded is None:
             manual_routes.append("unknown")
-            reasons.append("The recorded target system %r has no classified acceptance route; confirm its required environment before deployment" % config.target_system)
+            gap = "The recorded target system %r has no classified acceptance route; confirm its required environment before deployment" % config.target_system
+            reasons.append(gap)
+            intended_system_gaps.append(gap)
         elif recorded != "generic-linux":
             manual_routes.append(recorded)
-            reasons.append("The recorded target system requires " + catalog[recorded]["title"])
+            gap = "The recorded target system requires " + catalog[recorded]["title"]
+            reasons.append(gap)
+            intended_system_gaps.append(gap)
             if recorded == "unknown":
                 local_blocks.append("The recorded target system is unresolved; confirm the required environment before testing")
+            elif preservation_platform(recorded):
+                preservation_read = transfer_required = True
             elif recorded not in ("dell-poweredge", "hp-proliant", "ibm-system-x"):
                 local_blocks.append("The recorded dedicated storage/specialist system has no authorized local active-test route: " + catalog[recorded]["title"])
                 transfer_required = True
@@ -365,6 +383,8 @@ def routing_decision(device, config):
         manual_routes.append("sun-unspecified")
     if "3par" in flags and "hp-3par" not in manual_routes:
         manual_routes.append("hp-3par")
+    if flags & {"emc", "sun", "3par"}:
+        preservation_read = transfer_required = True
     if disk_health.block_geometry_reason(device):
         local_blocks.append(disk_health.block_geometry_reason(device))
     if manual_routes:
@@ -372,4 +392,5 @@ def routing_decision(device, config):
     return {"reasons": list(dict.fromkeys(reasons)), "local_block_reasons": list(dict.fromkeys(local_blocks)), "routes": list(dict.fromkeys(manual_routes)),
             "matches": matches, "caps": caps, "full_write": full_write,
             "forbid_discard": forbid_discard, "forbid_remove": forbid_remove,
-            "transfer_required": transfer_required}
+            "transfer_required": transfer_required, "preservation_read": preservation_read,
+            "intended_system_gaps": tuple(dict.fromkeys(intended_system_gaps))}

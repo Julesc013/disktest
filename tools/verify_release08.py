@@ -135,10 +135,19 @@ def verify_startup_captures(root, version, source_hash, require):
                 'RC5 required HPE zero write establishes persisted coverage and independent full comparison')
         specialist_case = next(case for case in capture['cases'] if case['name'] == '3par')
         specialist_text = ' '.join((images / '3par.txt').read_text().split())
-        require(specialist_case['exit_status'] == 4 and
-                'Workshop OEM restriction: 3par' in specialist_text and
-                'Testing needs a compatible system' in specialist_text,
-                'RC5 ordinary HP restoration preserves the observed 3PAR specialist boundary')
+        require(specialist_case['exit_status'] == 3 and
+                'Specialist preservation' in specialist_text and
+                'Full readback: full logical read complete' in specialist_text and
+                'Not qualified for release' in specialist_text,
+                'RC5 3PAR read evidence does not waive a required forbidden full write')
+        for name in ('3par-read', 'emc-read', 'sun'):
+            case = next(case for case in capture['cases'] if case['name'] == name)
+            text = ' '.join((images / (name + '.txt')).read_text().split())
+            require(case['exit_status'] == 4 and
+                    'Full logical read completed; specialist acceptance remains' in text and
+                    'Full readback: full logical read complete' in text and
+                    'Full zero write: COMPLETE' not in text,
+                    'RC5 specialist route credits a read without writes or false acceptance: ' + name)
     artifact_check(capture['gallery'])
     require({path.name for path in images.iterdir() if path.is_file()} ==
             capture_names | {'startup-manifest.json'},

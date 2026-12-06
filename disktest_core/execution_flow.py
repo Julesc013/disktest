@@ -534,6 +534,8 @@ class Execution:
     def required(self, argv, timeout=None, display=True):
         command, effect = Path(argv[0]).name, command_contracts.command_effect(argv)
         mutates = effect in ("metadata", "payload-write", "deallocate")
+        if self.policy.allowed_operations and mutates:
+            raise runtime_errors.AuthorityConflict("Specialist preservation forbids this command effect: " + effect)
         if mutates and self.active_step is not None and not self.active_step.mutation:
             raise runtime_errors.AuthorityConflict("Backend effects exceed the approved operation: " + self.active_step.key)
         if mutates:
@@ -723,6 +725,8 @@ class Execution:
         return obj
 
     def run_selftest(self, kind):
+        if self.policy.allowed_operations and kind not in self.policy.allowed_operations:
+            raise runtime_errors.AuthorityConflict("Firmware self-tests are outside the derived preservation scope")
         self.gate()
         obj = self.checked_smart()
         running, previous, summary = disk_health.selftest_state(obj, self.device.protocol)
@@ -1157,6 +1161,8 @@ class Execution:
             self.outcome.diagnostic_notes.append("%s kernel fault/reset event(s) identify another device/path; retained as context, not attributed to this disk" % count_other)
 
     def detach(self):
+        if self.policy.allowed_operations and "remove" not in self.policy.allowed_operations:
+            raise runtime_errors.AuthorityConflict("Detach is outside the derived preservation scope")
         if self.config.remove != "scsi":
             raise runtime_errors.CheckError("Automatic USB/PCI/NVMe removal is not implemented without verified shared-unit ownership; use platform removal procedure")
         if not self.config.hotplug_confirmed or not self.config.slot or self.device.protocol == "nvme" or not self.device.sg:
@@ -1282,6 +1288,8 @@ class Execution:
 
     def run_operation(self, step):
         """The code-owned registry is the only dispatch map; data cannot add code."""
+        if self.policy.allowed_operations and step.key not in self.policy.allowed_operations + ("inventory",):
+            raise runtime_errors.AuthorityConflict("Operation is outside the derived preservation scope: " + step.key)
         spec = operation_catalog.OPERATION_BY_KEY.get("baseline" if step.key == "inventory" else step.key)
         if spec is None or not spec.handler:
             raise runtime_errors.CheckError("No validated executor for operation " + step.key)
@@ -1354,7 +1362,8 @@ class Execution:
 
     def conclude(self):
         assessment = self.evidence.assess(self.required_steps, self.policy.profile,
-                                          transfer_required=self.policy.transfer_required)
+                                          transfer_required=self.policy.transfer_required,
+                                          intended_system_pending=self.policy.intended_system_gaps)
         self.outcome.required_missing = list(assessment.required_missing)
         self.outcome.disposition = assessment.disposition
         self.outcome.assessment = assessment

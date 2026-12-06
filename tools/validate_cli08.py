@@ -27,7 +27,7 @@ EXPECTED = {
     'nvme-permission-denied': (3, 'HOLD'), 'hpe-hdd': (0, 'PASS'),
     'hpe-ssd': (0, 'PASS'), 'missing-host-tools': (3, 'HOLD INCOMPLETE'),
     'read-backend-unavailable': (3, 'HOLD INCOMPLETE'),
-    'emc-520': (4, 'TRANSFER'), 'sun-disk': (4, 'TRANSFER'), 'usb-limited': (3, 'HOLD'),
+    'emc-520': (4, 'TRANSFER'), 'sun-disk': (4, 'TRANSFER LOCAL'), 'usb-limited': (3, 'HOLD'),
     'medium-error': (2, 'FAIL DRIVE'), 'crc-error': (3, 'HOLD CONNECTION'),
     'unsupported-selftest': (0, 'PASS'), 'identity-change': (2, 'STOPPED UNSAFE'),
     'discard-error': (3, 'HOLD INCOMPLETE'), 'cancel': (130, 'HOLD INCOMPLETE — INTERRUPTED'),
@@ -51,6 +51,7 @@ RESULT_LABELS = {
     'FAIL DRIVE': 'Drive failed required checks',
     'STOPPED UNSAFE': 'Testing stopped: target safety needs attention',
     'TRANSFER': 'Testing needs a compatible system',
+    'TRANSFER LOCAL': 'Full logical read completed; specialist acceptance remains',
     'HOLD': 'Diagnostics collected; testing is still required',
     'HOLD CONNECTION': 'Testing incomplete: connection needs attention',
     'HOLD INCOMPLETE': 'Not qualified for release',
@@ -106,16 +107,18 @@ def check_cli_result(name, returncode, buffer):
     ok = (returncode == expected_code and card != buffer
           and RESULT_LABELS[expected_text] in compact_card and 'Why:' in card and 'Next:' in card
           and 'Traceback' not in buffer and 'SYNTHETIC' in buffer)
-    if name in ('unknown-media', 'encrypted-layout', 'inactive-member', 'diagnostic-gap',
+    if name in ('sun-disk', 'unknown-media', 'encrypted-layout', 'inactive-member', 'diagnostic-gap',
                 'diagnostic-command-gap'):
         emitted = emitted_synthetic_commands(buffer)
         ok = ok and not any('parted ' in line or 'wipefs --all' in line or '--rw=write' in line
                             or 'dd if=/dev/zero' in line or 'blkdiscard ' in line for line in emitted)
-        if name == 'diagnostic-gap':
+        if name in ('sun-disk', 'diagnostic-gap'):
             compact = re.sub(r'\s+', ' ', buffer)
             ok = ok and 'Full readback: full logical read complete' in compact
-        if name in ('diagnostic-gap', 'diagnostic-command-gap'):
+        if name in ('sun-disk', 'diagnostic-gap', 'diagnostic-command-gap'):
             ok = ok and not any('smartctl -t ' in line or 'device-self-test' in line for line in emitted)
+        if name == 'sun-disk':
+            ok = ok and not any('sg_start ' in line or re.search(r'\btee\b.*?/delete', line) for line in emitted)
         if name == 'diagnostic-command-gap':
             ok = (ok and 'Logical reads: 0 /' in compact_card and
                   'Coverage: 0 unique bytes read; 0 written; 0 compared; 0 persisted' in compact_card)

@@ -41,7 +41,7 @@ CASES = (
     ("nvme-4kn", 0, ()),
     ("hpe-hdd", 0, ()),
     ("emc-520", 4, ()),
-    ("sun-disk", 4, ()),
+    ("sun-disk", 3, ()),
     ("usb-limited", 4, ()),
     ("medium-error", 2, ()),
     ("crc-error", 2, ()),

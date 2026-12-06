@@ -13,7 +13,7 @@ SCENARIOS = {
     "missing-host-tools": "Host transfer tools absent; approved supported extended self-test still runs, without host coverage credit",
     "read-backend-unavailable": "Host read rejected before transfer; retain missing host evidence and run the already reviewed long fallback",
     "emc-520": "EMC/DGC 520-byte generic SCSI endpoint; inventory only",
-    "sun-disk": "Embedded SUN OEM model marker; inventory only",
+    "sun-disk": "Embedded SUN OEM model marker; qualified full read only, specialist acceptance remains",
     "usb-limited": "USB bridge with unavailable passthrough; inventory only",
     "medium-error": "Medium error during full-range read/compare; stop and diagnose",
     "crc-error": "ATA interface CRC count increases; review instead of clean PASS",

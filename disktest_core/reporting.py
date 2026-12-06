@@ -130,7 +130,7 @@ def result_guidance(device, config, policy, outcome, command_result=None):
     if disposition == "hold-connection":
         return ("Testing incomplete: connection needs attention", reason,
                 "Check this drive's cable, power and controller using a known-good isolated connection. Repeat the affected checks; a path error alone does not identify failed media.")
-    if disposition == "transfer-diagnostics":
+    if disposition in ("transfer-diagnostics", "transfer-local"):
         routes = policy_rules.routing_decision(device, config)["routes"]
         catalog = policy_rules.platform_catalog(config)
         stations = list(dict.fromkeys(catalog.get(identifier, catalog["unknown"])["station_hint"]
@@ -138,6 +138,11 @@ def result_guidance(device, config, policy, outcome, command_result=None):
         reason = "; ".join(policy.reasons[:2]) or reason
         destination = "; ".join(stations) if stations else (
             "Use a test system with a validated native %s-byte logical-sector backend" % device.logical)
+        if disposition == "transfer-local":
+            full_read = type(outcome.read_bytes) is int and outcome.read_bytes == device.size and device.size > 0
+            title = "Full logical read completed; specialist acceptance remains" if full_read else "Local checks completed; specialist acceptance remains"
+            return (title, "The permitted local checks completed without host writes. This does not qualify the drive for its intended system.",
+                    destination + ". Retain the read evidence and preserve the current format, protection and security configuration.")
         return ("Testing needs a compatible system", reason,
                 destination + ". Match the physical part and intended system before testing; preserve the current sector format and protection information.")
     codes = {item.code for item in findings}

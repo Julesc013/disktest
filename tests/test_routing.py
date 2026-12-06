@@ -57,6 +57,9 @@ class RoutingTests(unittest.TestCase):
                 if platform in ("dell-poweredge", "hp-proliant", "ibm-system-x"):
                     self.assertEqual(result.profile, "hdd")
                     self.assertTrue(result.acceptance_gaps)
+                elif policy_rules.preservation_platform(platform):
+                    self.assertEqual(result.profile, "read")
+                    self.assertTrue(result.transfer_required)
                 else:
                     self.assertEqual(result.profile, "inventory")
 
@@ -156,7 +159,7 @@ class RoutingTests(unittest.TestCase):
     def test_no_policy_can_reenable_builtin_sector_or_oem_restrictions(self):
         for scenario in ("emc-520", "sun-disk"):
             config = models.Config(platform="generic-linux", profile="hdd", policy_data=policy({"max_profile": "metadata"}))
-            self.assertEqual(plan_model.derive_policy(simulation.simulated_device(scenario), config).profile, "inventory")
+            self.assertEqual(plan_model.derive_policy(simulation.simulated_device(scenario), config).profile, "read" if scenario == "sun-disk" else "inventory")
 
 
 class PolicyValidationTests(unittest.TestCase):
@@ -281,13 +284,14 @@ class RoutingCLITests(unittest.TestCase):
             self.assertIn("SHA256=", result.stdout)
             self.assertNotIn("CMD", result.stdout)
 
-    def test_handoff_executes_diagnostics_but_no_workload(self):
+    def test_handoff_executes_qualified_reads_but_no_state_change(self):
         result = cli("--simulate", "sas-hdd", "--intended-system", "emc-vnx2",
-                     "--allow-destructive", "--yes", "--color", "never")
+                     "--allow-destructive", "--yes", "--job-checked", "--color", "never")
         self.assertEqual(result.returncode, 4)
         self.assertIn("HANDOFF emc-vnx2", result.stdout)
         self.assertIn("CMD [SYNTHETIC] sg_inq", result.stdout)
-        for command in ("dd ", "fio ", "parted ", "blkdiscard ", "ssh ", "smartctl -t"):
+        self.assertIn("dd if=", result.stdout)
+        for command in ("parted ", "blkdiscard ", "ssh ", "smartctl -t"):
             self.assertNotIn("CMD [SYNTHETIC] " + command, result.stdout)
 
     def test_policy_caps_real_plan_and_reports_exact_rule(self):

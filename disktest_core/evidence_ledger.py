@@ -393,10 +393,15 @@ class EvidenceLedger:
         return [message for bucket in (self.outcome.failures, self.outcome.warnings, self.outcome.limitations)
                 for message in bucket if message not in closed_messages]
 
-    def assess(self, required, profile, transfer_required=False):
+    def assess(self, required, profile, transfer_required=False, intended_system_pending=()):
         self.publish_findings()
         missing = tuple(self.missing_requirements(required))
         notices = tuple(self.open_notices())
+        # Required system acceptance is retained in the assessment, but it is
+        # distinct from a failed/incomplete local operation. Only a declared
+        # transfer can use this distinction; no acceptance gap becomes PASS.
+        blocking_notices = tuple(item for item in notices if not (
+            transfer_required is True and item in intended_system_pending))
         findings = tuple(item["id"] for item in self.open_findings())
         out = self.outcome
         if out.stopped_unsafe:
@@ -411,10 +416,12 @@ class EvidenceLedger:
             verdict = ("TRANSFER — DIAGNOSTICS ONLY" if transfer_required is True
                        else "HOLD — DIAGNOSTICS ONLY")
             disposition = "transfer-diagnostics" if transfer_required is True else "hold-diagnostics"
-        elif missing or notices or findings:
+        elif missing or blocking_notices or findings:
             interrupted = out.disposition == "interrupted"
             verdict = "HOLD INCOMPLETE" + (" — INTERRUPTED" if interrupted else "")
             disposition = "interrupted" if interrupted else "hold-incomplete"
+        elif transfer_required is True:
+            verdict, disposition = "TRANSFER — LOCAL CHECKS COMPLETED", "transfer-local"
         else:
             verdict, disposition = "PASS — PROCEDURE COMPLETED", "pass"
         return result_model.OutcomeAssessment(verdict, missing, findings, notices, disposition, result_model.DISPOSITION_EXITS[disposition])

@@ -114,9 +114,9 @@ class UnifiedWorkshop085(unittest.TestCase):
                     step_overrides={key: "on" for key in operation_catalog.ACTIVE_OPERATIONS})
                 self.assertIn("3par", disk_health.brand_flags(device, brand))
                 policy = plan_model.derive_policy(device, config)
-                self.assertEqual(policy.profile, "inventory")
+                self.assertEqual(policy.profile, "read")
                 self.assertTrue(policy.transfer_required)
-                self.assertEqual(set(selected(device, config)), {"inventory", "post"})
+                self.assertEqual(set(selected(device, config)), {"baseline", "read", "post"})
                 self.assertIn("hp-3par", policy_rules.routing_decision(device, config)["routes"])
                 self.assertEqual(admission.exception_candidates(device, config), [])
 
@@ -135,17 +135,18 @@ class UnifiedWorkshop085(unittest.TestCase):
         self.assertTrue(admission.exception_candidates(device, models.Config()))
         self.assertEqual(admission.exception_candidates(device, models.Config(brand="HPE 3PAR")), [])
 
-    def test_3par_execution_collects_diagnostics_without_host_workload(self):
+    def test_3par_execution_reads_but_keeps_forbidden_requested_work_missing(self):
         outcome, workflow, runner, text = complete("hpe-hdd", brand="HPE 3PAR",
             full_write_required="yes",
             step_overrides={key: "on" for key in operation_catalog.ACTIVE_OPERATIONS})
-        self.assertEqual(outcome.verdict, "TRANSFER — DIAGNOSTICS ONLY", text)
-        self.assertEqual([step.key for step in workflow.plan], ["inventory", "post"])
+        self.assertEqual(outcome.verdict, "HOLD INCOMPLETE", text)
+        self.assertTrue({"zero", "compare"} <= set(outcome.required_missing))
+        self.assertEqual(outcome.read_bytes, workflow.device.size)
+        self.assertEqual([step.key for step in workflow.plan], ["baseline", "read", "post"])
         self.assertFalse(any(command_contracts.command_effect(argv) in
                              ("metadata", "payload-write", "deallocate", "detach")
                              for argv in runner.history), text)
-        self.assertFalse(any(argv[0] == "dd" or argv[0] == "fio" and "--version" not in argv
-                             for argv in runner.history), text)
+        self.assertTrue(any(argv[0] == "dd" and "of=/dev/null" in argv for argv in runner.history), text)
 
     def test_recorded_3par_system_requires_its_specialist_route(self):
         original = simulation.simulated_device("hpe-hdd")
@@ -153,7 +154,7 @@ class UnifiedWorkshop085(unittest.TestCase):
             with self.subTest(target=target):
                 config = models.Config(target_system=target, full_write_required="yes")
                 policy = plan_model.derive_policy(original, config)
-                self.assertEqual(policy.profile, "inventory")
+                self.assertEqual(policy.profile, "read")
                 self.assertTrue(policy.transfer_required)
                 self.assertFalse(any(step.mutation for step in selected(original, config).values()))
 

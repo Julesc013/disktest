@@ -16,6 +16,7 @@ from pathlib import Path
 
 from validate_cli08 import runtime_metadata
 from source_metadata import runtime_binding, verify_runtime_binding
+from verify_control_rc5 import verify_control_gallery
 
 
 def digest(path):
@@ -218,6 +219,9 @@ def verify(root, suite_report=None):
             (': ' + repr(broken) if broken else ''))
 
     verify_startup_captures(root, version, source_hash, require)
+    control_captures = verify_control_gallery(root, version)
+    if control_captures is not None:
+        require(True, 'Supplemental control gallery verified: ' + control_captures['scope'])
 
     field = root / 'tests/fixtures/field_08'
     replay = json.loads((field / 'FIELD_REPLAY.json').read_text())
@@ -329,6 +333,7 @@ def verify(root, suite_report=None):
             'utc': datetime.now(timezone.utc).isoformat(timespec='seconds'),
             'python_version': platform.python_version(), 'check_count': len(checks),
             'checks': checks, 'checksums': checksum_status, 'suite_receipt': suite,
+            'control_captures': control_captures,
             'cli_runs': runs, 'physical_qualification_performed': False,
             'scope': 'Current files, anonymized fixture integrity and synthetic executable checks; '
                      'no physical target or hardware qualification'}

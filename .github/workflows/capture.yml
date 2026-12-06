@@ -28,12 +28,16 @@ jobs:
         run: |
           set -euo pipefail
           /usr/bin/python3 -B tools/capture_startup.py --baseline --output "$RUNNER_TEMP/gallery"
+          if [[ "$(/usr/bin/python3 -I -S -B disktest.py --version)" == 'disktest 0.9.0-rc.5' ]]; then
+            /usr/bin/python3 -B tools/capture_control_rc5.py --output "$RUNNER_TEMP/control-gallery"
+          fi
           /usr/bin/python3 -B - <<'PY'
           import json
           from pathlib import Path
           import os, shutil, sys
           sys.path.insert(0, "tools")
           from verify_release08 import digest, verify_startup_captures
+          from verify_control_rc5 import verify_control_gallery
           source, destination = Path(os.environ["RUNNER_TEMP"])/"gallery", Path("docs/images")
           old = json.loads((destination/"startup-manifest.json").read_text())
           owned = {item["file"] for case in old["cases"] for item in case["files"]}
@@ -49,11 +53,15 @@ jobs:
           metadata = json.loads((destination/"startup-manifest.json").read_text())
           verify_startup_captures(Path.cwd(), metadata["program_version"], digest(Path("disktest.py")), require)
           print(metadata["summary"])
+          control = Path(os.environ["RUNNER_TEMP"])/"control-gallery"
+          if metadata["program_version"] == "0.9.0-rc.5":
+              shutil.copytree(control, Path("docs/0.9.0/rc5/control-gallery"), dirs_exist_ok=True)
+          print(verify_control_gallery(Path.cwd(), metadata["program_version"]))
           PY
       - name: Commit the verified captures to their development branch
         run: |
           set -euo pipefail
-          git add -- docs/images
+          git add -- docs/images docs/0.9.0/rc5/control-gallery
           if git diff --cached --quiet; then exit 0; fi
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "docs(terminal): regenerate the source-bound synthetic gallery and transcripts"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "docs(terminal): regenerate source-bound startup and native control captures"
           git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"

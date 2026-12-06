@@ -2,6 +2,26 @@
 
 Updated 7 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## Supplemental control-gallery gate and capture freeze — 7 December 2026
+
+The full-catalog expectation correction is committed at `54adcd3`. A separate
+standard-library-only gallery verifier now checks the six declared native-control
+sessions and fourteen frames: exact runtime/generator binding, bounded safe
+artifacts, raw/printable results, ordered debug events, native byte streams,
+same-worker custody, observed suspension/continuation, final file outcomes and
+frame-specific semantic witnesses in both viewport and exact raw prefix.
+Rehashed blank/wrong-state frames and contradictory progress/status reject.
+
+[Focused gate evidence](0.9.0/rc5/receipts/control-gallery-gate-20261207.json)
+records 28 implementation methods and 25 parent-review methods, all passing.
+The existing capture workflow now generates and verifies both galleries on its
+dedicated capture branch. Current RC5 requires its new complete source-bound
+control gallery; future versions may preserve it as explicitly historical.
+Pixel rendering is not independently re-executed by the verifier, and the full
+82-state mapping remains open. Freeze runtime/tests/tools, generate the current
+captures, inspect them, fast-forward their reviewed commit to dev and run final
+integrated source/CLI/package checks. Stable rehearsal remains nonpublishing.
+
 ## Integrated-catalog expectation correction — 7 December 2026
 
 The explicit-request correction is committed at `a3b40ca`. Hosted Verify on

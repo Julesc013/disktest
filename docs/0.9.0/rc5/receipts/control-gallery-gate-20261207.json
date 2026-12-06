@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "date_aedt": "2026-12-07",
+  "scope": "Supplemental actual-control gallery gate and capture workflow; final current gallery still pending",
+  "preceding_committed_dev": "54adcd3348764c7223f18d042b0ee01400b14e9e",
+  "tested_files": {
+    "tools/verify_control_rc5.py": "ba1f86d5bcd0ad85f0c0183166a186e33d138e191e32322e94b5221d1127f324",
+    "tools/verify_release08.py": "adcc125f04841d6bde96d30cbd7a61456f09fcec674af329d883c48be0401aee",
+    "tests/test_rc5_control_verification.py": "bc4a826d3cc06846771e0d5cc96a304d066997158af1cf3fd7520b66c6e794e8",
+    ".github/workflows/capture.yml": "1ba1358f1434039129b789de33f7128142e684c36d0b70c802bcc41c0e35b2b6"
+  },
+  "implementation_validation": {
+    "methods": 28,
+    "new_methods": 20,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "seconds": 0.608
+  },
+  "parent_review": {
+    "methods": 25,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "seconds": 0.614,
+    "scope": "Independent source review, dependency-isolated import check, blank/wrong-frame/raw-prefix and journal/outcome mutation catalog; capture branch restriction and embedded Python syntax checked"
+  },
+  "existing_capture_validation": {
+    "sessions": 6,
+    "images": 14,
+    "scope": "Historical development capture only; current_runtime_bound false"
+  },
+  "physical_device_access": false,
+  "limitations": [
+    "Semantic witnesses bind frame text and its exact raw prefix; renderer and pixels are not re-executed by this verifier.",
+    "The six cases do not establish every registered screen or simultaneous actor state.",
+    "Current RC5 requires regenerated complete runtime/generator binding; future versions may retain explicitly historical RC5 artifacts without claiming current coverage.",
+    "The capture workflow generates only on its dedicated capture branch and cannot publish a release."
+  ]
+}

@@ -2,6 +2,24 @@
 
 Updated 7 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## Native-capacity consistency increment — 7 December 2026
+
+The adaptive procedure plan is committed at `d71151a`. A closed-fake regression
+then reproduced contradictory SMART block counts being ignored by initial
+geometry reconciliation and fresh binding. The following increment validates
+present native counts against exact positive logical data length and byte
+capacity from the same observation, with the existing signed-64-bit bound.
+Absent optional counts remain allowed; PI bytes are not added to data capacity.
+The same check now applies to original/current ATA and SCSI recovery observations.
+
+[Focused evidence](0.9.0/rc5/receipts/native-capacity-consistency-20261207.json)
+records 132 passing methods, including twelve new methods, and an independent
+103-method overlapping status/capacity review. Malformed/inconsistent counts
+cannot authorize work, while valid ordinary and PI-separated observations remain
+eligible. No device was accessed; no sg_readcap parser or new geometry backend
+was added. Final integrated qualification is still pending the remaining runtime
+and capture increments. The preceding plan entry remains a source-specific log.
+
 ## Current adaptive-procedure decisions — 7 December 2026
 
 The [consolidated decisions](0.9.0/rc5/ADAPTIVE-PROCEDURE-DECISIONS.md) now

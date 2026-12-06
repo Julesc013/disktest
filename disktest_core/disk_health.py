@@ -311,10 +311,8 @@ def scsi_core_evidence_error(original, current, continuing=False):
         for sample in (original, current):
             size = sample.get("user_capacity", {}).get("bytes")
             need(value_parsing.exact_int(size) is not None and size > 0, "core capacity is missing or invalid")
-            blocks = sample.get("user_capacity", {}).get("blocks")
-            if blocks is not None:
-                need(value_parsing.exact_int(blocks) is not None and blocks * sample["logical_block_size"] == size,
-                     "core block count and capacity disagree")
+            capacity_error = native_capacity_error(sample)
+            need(not capacity_error, capacity_error)
             need(sample.get("smart_support", {}).get("available") is True and
                  sample["smart_support"].get("enabled") is True, "SMART availability/enabled state is not proven")
             need(sample.get("smart_status", {}).get("passed") is True, "current healthy SMART status is not established")
@@ -393,6 +391,9 @@ def core_smart_evidence_error(original, current):
         size = current.get("user_capacity", {}).get("bytes")
         old_size = original.get("user_capacity", {}).get("bytes")
         need(value_parsing.exact_int(size) is not None and value_parsing.exact_int(old_size) is not None and size > 0 and size == old_size, "core capacity changed or is missing")
+        for sample in (original, current):
+            capacity_error = native_capacity_error(sample)
+            need(not capacity_error, capacity_error)
         need(current.get("smart_support", {}).get("available") is True and current["smart_support"].get("enabled") is True, "SMART availability/enabled state is not proven")
         need(current.get("smart_status", {}).get("passed") is True and original.get("smart_status", {}).get("passed") is True, "current healthy SMART status is not established")
         security_module.compare_security(security_module.security_observation(original), current)
@@ -841,8 +842,41 @@ def reconcile_native_identity(dev, obj):
             dev.firmware = firmware.strip()
 
 
+def native_capacity_error(obj):
+    """Validate a reported native block count against its own data geometry.
+
+    Missing optional counts remain unreported. Present counts require exact
+    positive native bytes and logical length; host geometry or PI metadata must
+    not fill in their meaning. The product uses the same signed-64-bit byte
+    bound as the workload backends and never establishes Linux block access.
+    """
+    capacity = obj.get("user_capacity", {})
+    if not isinstance(capacity, dict):
+        return "Malformed native capacity object"
+    if "blocks" not in capacity:
+        return ""
+    blocks = value_parsing.exact_int(capacity["blocks"])
+    logical = value_parsing.exact_int(obj.get("logical_block_size"))
+    size = value_parsing.exact_int(capacity.get("bytes"))
+    limit = 2 ** 63 - 1
+    if blocks is None or not 0 < blocks <= limit:
+        return "Native capacity block count is not a positive exact bounded integer"
+    if logical is None or not 0 < logical <= limit:
+        return "Native capacity block count lacks a positive exact logical block size"
+    if size is None or not 0 < size <= limit:
+        return "Native capacity block count lacks a positive exact bounded byte capacity"
+    if blocks > limit // logical:
+        return "Native capacity block count and logical size exceed the supported byte range"
+    if blocks * logical != size:
+        return "Native capacity block count and logical size disagree with reported bytes"
+    return ""
+
+
 def reconcile_native_geometry(dev, obj):
     """Retain exact native geometry/media observations and contradictions."""
+    capacity_error = native_capacity_error(obj)
+    if capacity_error:
+        dev.reasons.append(capacity_error)
     for attr, key in (("logical", "logical_block_size"), ("physical", "physical_block_size")):
         value = value_parsing.exact_int(obj.get(key))
         if key in obj and (value is None or value <= 0):
@@ -1206,6 +1240,9 @@ def validate_smart_binding(device, obj):
     capacity = obj.get("user_capacity", {})
     if not isinstance(capacity, dict):
         raise runtime_errors.CheckError("Fresh SMART capacity is malformed")
+    capacity_error = native_capacity_error(obj)
+    if capacity_error:
+        raise runtime_errors.CheckError("Fresh SMART capacity observation invalid: " + capacity_error)
     for label, value, expected, present in (
             ("capacity", capacity.get("bytes"), device.size, "bytes" in capacity),
             ("logical size", obj.get("logical_block_size"), device.logical, "logical_block_size" in obj),

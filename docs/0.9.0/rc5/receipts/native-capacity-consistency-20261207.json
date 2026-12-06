@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "scope": "Focused synthetic native-capacity consistency regression; not candidate or physical qualification",
+  "date_aedt": "2026-12-07",
+  "preceding_committed_dev": "d71151aa07b24b80988bbab40aa8c4169c67c97f",
+  "tested_files": {
+    "disktest_core/disk_health.py": "4a13b15a6912577e4a8e2415c0d52f1614c806306d787ea58d08865db5ec21ed",
+    "tests/test_native_capacity_090.py": "8dcbe98e7d2e4047f98ff309771ae7fd00bf52f733d92452b74b1e290b7ead46"
+  },
+  "implementation_validation": {
+    "methods": 132,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "seconds": 0.982,
+    "new_methods": 12,
+    "red_control": "Initial ten-method run reproduced 34 failing subcases; separate ATA fallback extension reproduced eight before correction."
+  },
+  "independent_review": {
+    "command": "PYTHONPATH=tests python3 -B -m unittest test_rc5_pause_status test_native_capacity_090 test_probe test_recovery_06 test_smart_recovery_051 -q",
+    "methods": 103,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "seconds": 5.146,
+    "scope": "Overlapping status/capacity/probe/recovery catalog; six native data lengths and 22 malformed own-geometry values independently probed."
+  },
+  "physical_device_access": false,
+  "limitations": [
+    "Optional sg_readcap output remains retained text; no new raw READ CAPACITY(16) parser is introduced.",
+    "Passing native arithmetic does not establish usable host geometry, endpoint ownership, PI verification or device qualification.",
+    "Whole integrated source needs its own final suite, captures and package receipts."
+  ]
+}

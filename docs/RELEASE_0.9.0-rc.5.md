@@ -14,10 +14,12 @@ must not enter the automatic main stable publication route.
   choices, strict JSON document/event routing, exact native byte and custody evidence.
 - Narrow fio initialization-rejection recognition for the demonstrated zero-I/O
   settled fallback, plus deterministic negative and disposable-file controls.
-- Explicit target layout and pagination, fresh layout binding before mutation,
-  an HP/HPE brand-only dd full-zero hold now identified as a regression against
-  the owner's already-clarified policy. Corrective implementation and affected
-  qualification remain open; missing evidence is retained.
+- Explicit target layout and pagination, fresh layout binding before mutation.
+- Restore ordinary HP/HPE selected/required HDD zeroing through independent
+  gates, retaining the full-read default and exact persistence/comparison
+  obligations. Recognize explicit 3PAR/3PARdata separately from ordinary HPE.
+- Repair linked TODO omission from the source package and make release-review
+  JSON nesting/byte bounds explicit across Python versions.
 - Shared default-on Debug activity logging, target-free resolved configuration
   show/validate, and preserved explicit None / legacy recovery semantics.
 - Bounded stock/kernel advisory startup, explicit simulated/physical selection

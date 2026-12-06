@@ -11,10 +11,10 @@ contains the original full hosted receipt and scoped local/exploratory results.
 
 **Policy correction:** the owner already clarified HP/HPE on 4 December.
 Default full read and eligible explicitly selected/required HDD zeroing are
-accepted requirements. RC5's reinstated brand-only full-zero hold is a software
-regression, not missing general permission. See
+accepted requirements. RC5's erroneous brand-only full-zero hold was corrected
+at `d500212` with focused positive/negative tests. See
 [policy reconciliation](rc5/POLICY-RECONCILIATION.md). Actual per-target
-authority, implementation correction and physical qualification remain separate.
+authority, exact-source qualification and physical qualification remain separate.
 
 | Evidence at its recorded source | Exact result / limitation |
 | --- | --- |
@@ -23,12 +23,15 @@ authority, implementation correction and physical qualification remain separate.
 | Twelve named userspaces | Declared scopes passed; UBI fio/ext4 and SystemRescue fio absence explicitly recorded; no RHEL/rescue boot claim |
 | Paired RC4 software performance | Five cases × ten paired repeats, existing wall/RSS gates passed; no hardware-throughput claim |
 | Stress and projections | Eleven stream/observation cases and forty representative display/log combinations passed; retained provenance is not constant memory |
-| Current runtime gallery | 75 sessions / 181 images / 555 prompt frames; full S01–S82 and generated-state mapping remains open |
+| Preceding 8f0cf6d runtime gallery | 75 sessions / 181 images / 555 prompt frames; invalidated by later runtime changes; full S01–S82 and generated-state mapping remains open |
 | Actual delivery at `73dd147` | Nine ordinary-user/custom/portable/wheel/sdist lifecycle checks; same runtime, distinct source; system/root/guest incomplete |
 | Exploration at `f767b8d` | Actual Python 3.8.0 and Linux ARM64 safe smoke; Darwin arm64 correctly refuses; no native macOS storage support |
 | Installer status at `5bf5fdd` | 41 installer and six delivery methods pass; later support/tests need their own final matrix |
 | Publication guard at `2b5c679` | 85 focused methods pass; independent review confirms the four final corrections; real unsealed register rejects publication |
 | Local full suite at `2b5c679` | [1,963 methods](rc5/receipts/closeout-suite-2b5c679-summary.json), zero failures/errors, eight unavailable libaio skips; all inputs unchanged during that run; later policy-template edits need fresh input-bound qualification |
+| Hosted `76f34f6`, run [47662870474](https://github.com/Julesc013/disktest/actions/runs/47662870474) | Failed: extracted-package TODO links on 3.8–3.13 and implicit JSON-depth rejection on 3.14–preview; twelve userspaces passed; assembly skipped |
+| Validation repair `a57718b` | Forty focused readiness/packaging methods pass, independently reviewed; actual newest-interpreter execution remains a separate gate |
+| HP/HPE restoration `d500212` | 234 focused methods pass; three actual synthetic PTY sessions/five images; canonical gallery and final-source/physical qualification remain separate |
 | Release readiness | All G1–G9 remain open until full charter closure; G10 publication unperformed; G11 physical/operator/company/design/1.0 acceptance open |
 
 The application reports 0.9.0-rc.5. The green baseline runtime tree is

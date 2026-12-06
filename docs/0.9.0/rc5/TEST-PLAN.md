@@ -165,7 +165,7 @@ Add explicit known 0.8.5/RC/stable semantic pairs and fixtures, including unknow
 Build 0.9.0 and later 1.0.0 in isolated disposable checkouts with their declared versions and separately bound receipts; do not rewrite a published RC/tag or reuse its byte identities.
 For the 1.0 dry build verify unset logging becomes verbose while explicit CLI/preferences remain unchanged, migration is deliberate, all formats agree and no new native platform/effect is advertised.
 `build_formats.py --expect-version VERSION` checks the declared version; it is not a version override. Do not publish the 1.0 rehearsal.
-Hardware/OEM/operator requirements and permitted stable claims are defined in [stable acceptance](../STABLE-ACCEPTANCE.md). HP/HPE general workshop policy is already confirmed; the current brand-only dd-write HOLD is an uncorrected software regression, not an external permission blocker. Actual target/effect approval and physical evidence remain separate.
+Hardware/OEM/operator requirements and permitted stable claims are defined in [stable acceptance](../STABLE-ACCEPTANCE.md). HP/HPE general workshop policy is already confirmed; the brand-only dd-write regression was corrected at d500212 with focused tests, and must retain exact-source qualification. It is not an external permission blocker. Actual target/effect approval and physical evidence remain separate.
 
 ## 6. Invalidation, final evidence and release decision
 

@@ -34,10 +34,12 @@ explicit managed opt-out; canonical on-demand observation snapshots; expanded
 required lane catalog; regenerated source-bound gallery; read-only installer
 status. See [implementation history](IMPLEMENTATION-STATUS.md) for exact scope.
 
-The implemented HP/HPE brand-only dd hold is a known regression, not accepted
-policy. The 4 December owner clarification and DT090-013 already permit selected
-or required HDD zero under ordinary gates. Its runtime/tests/captures remain to
-be corrected first in M1; see [policy reconciliation](POLICY-RECONCILIATION.md).
+`a57718b` repairs the package TODO omission and interpreter-dependent review-JSON
+depth bound. `d500212` corrects the HP/HPE brand-only dd regression and adds
+explicit 3PAR recognition, with 234 focused methods and actual synthetic captures.
+Full-read default and selected/required HDD zero retain the ordinary gates.
+See [policy reconciliation](POLICY-RECONCILIATION.md) and the
+[adaptive procedure decisions](ADAPTIVE-PROCEDURE-DECISIONS.md).
 
 Do not restart these from intake instructions. The 57 discovery and 28 enforced
 fio cases remain regression controls. The large gallery does not yet establish
@@ -45,9 +47,10 @@ all 82 stable registered screen states. Stable recovery readers remain absent.
 
 ## Next bounded work
 
-- **M1 first:** restore the accepted HP/HPE default/selected/required contract,
-  replacing the incorrect brand-only HOLD tests/catalog/captures while retaining
-  independent authority and restrictive-policy negatives (R5-FIO-24/DT090-013).
+- **Current slices:** finish/review the useful specialist-read cap, truthful
+  progress/control view and consistent native-capacity validation, then capture
+  the actual interface and qualify the integrated exact source. Preserve the
+  already-restored HP/HPE contract (R5-FIO-24/DT090-013).
 - **M1 then:** narrow Config/settings/authority ownership, canonical metadata and
   capabilities, public requested-engine/recovery policy, explicit stable/1.0
   migration pairs. Keep unknown versions and inherited authority rejected.
@@ -78,8 +81,7 @@ its excluded register, then perform final exact-commit CI/build/assembly.
 G10 is actual public-download verification after publication, not a prerequisite.
 No successful synthetic receipt can attest physical/operator/company acceptance.
 
-Correct the HP/HPE software regression under its already confirmed workshop
-policy; current runtime still holds the operation until that tested slice lands.
+Preserve the corrected HP/HPE contract and its independent negative controls.
 Obtain actual target/effect authority before physical mutation. Private procedures,
 credentials/work orders and real target identities are not public fixtures.
 Use safe helper processes and disposable regular files until a named bench and

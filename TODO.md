@@ -17,13 +17,29 @@ tests remain bound to their recorded source.
 - [x] Enforce and test the open [release-readiness register](docs/0.9.0/rc5/RELEASE-READINESS.json)
   before actual publication; preserve useful ordinary software CI.
 
+## Current procedure and status decisions
+
+Follow [ADAPTIVE-PROCEDURE-DECISIONS.md](docs/0.9.0/rc5/ADAPTIVE-PROCEDURE-DECISIONS.md)
+for generic/specialist handling, geometry/PI, scoped reclassification, the complete
+workflow, recovery, display/logging and RC5 → 0.9 → 1.0 boundaries.
+
+- [x] Repair package TODO omission and explicit JSON depth bounds (`a57718b`).
+- [ ] Qualify the useful specialist-read cap without writes, test starts, detach
+  or a false intended-system PASS.
+- [ ] Qualify retained progress and truthful same-observation Ctrl+C status;
+  map remaining inventory/local-I/O/firmware/journal actors.
+- [ ] Implement target-bound reviewed reclassification; preserve observations
+  and all independent technical/ownership/authority checks.
+- [ ] Explicitly resolve earlier preparation-stage discard proposal against
+  current optional-final ordering; do not claim it is already integrated.
+
 ## Required before RC5 publication
 
 - [ ] **M1:** Narrow settings/authority ownership, canonical metadata,
   capability/engine-selection contract and reviewed version migrations.
-- [ ] Restore the already-authorized HP/HPE policy in planner/executor controls:
-  default full read, explicitly selected/required HDD zeroing through ordinary
-  gates. The current brand-only hold is an implementation regression; see
+- [x] Restore ordinary HP/HPE default full read and selected/required HDD zeroing
+  through ordinary gates; detect explicit 3PAR evidence separately. Commit
+  `d500212` has 234 passing focused methods; see
   [policy reconciliation](docs/0.9.0/rc5/POLICY-RECONCILIATION.md).
 - [ ] **M2:** Common Adaptive/custom/stock/kernel/none inventory, actual
   provider custody and deadline/stream/trust controls, final selector map.

@@ -3,9 +3,13 @@
 **Reviewed 7 December 2026 (AEDT).** The HP/HPE full-zero restriction introduced
 during RC5 development is a regression against an already accepted procedure.
 The owner clarification has been recovered and confirmed. No new workshop
-permission decision is needed to specify the correction. The current runtime
-still imposes the restriction; this document changes its classification and
-the implementation plan, not executable behavior or qualification status.
+permission decision is needed to specify the correction. The restoration landed at `d5002120f4044866f792f26363542dc91dc3e542`: 234 focused
+methods pass, and actual synthetic HP default/required-write/3PAR captures
+have their expected outcomes. Exact-candidate and physical qualification remain
+separate. Sections 2–3 below retain the pre-correction inspection and acceptance
+contract; they are not a claim that the erroneous runtime hold still exists.
+See the [adaptive decisions](ADAPTIVE-PROCEDURE-DECISIONS.md) for the next
+specialist-read, classification and status work.
 
 ## 1. Accepted policy and public evidence
 
@@ -46,7 +50,7 @@ did; their passing status cannot validate a wrong acceptance expectation.
 This workshop direction is not a manufacturer guarantee, target ownership,
 approval for an attached drive, or evidence of hardware compatibility.
 
-## 2. Exact present regression and conflicting controls
+## 2. Historical pre-correction regression and conflicting controls
 
 The inspection is of dev `2b5c679b853fe92f36bc4aefe761465017041ac5`, whose relevant
 runtime still matches the preceding `8f0cf6d` baseline. No runtime test was run
@@ -65,7 +69,7 @@ as part of this policy reconciliation.
 | `tools/qualification_catalog.py` | Named HPE coverage references the hold tests and describes the incorrect policy boundary. |
 | `tests/generate_mock_buffers.py` | Still expects required HP/HPE zero, independent comparison and PASS, exposing a conflicting checked-in expectation. |
 
-## 3. First bounded M1 correction — R5-FIO-24 / DT090-013
+## 3. Implemented first M1 correction — R5-FIO-24 / DT090-013
 
 This is the first implementation slice in [the completion plan](COMPLETION-PLAN.md),
 before broader configuration/backend refactoring. It restores an accepted

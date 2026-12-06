@@ -29,7 +29,7 @@ reason and a next qualification action. A class required by the intended
 workshop cannot be silently removed to obtain a green release. Retain useful
 diagnostic/transfer outcomes for unsupported cases; never relabel them PASS.
 
-### HP/HPE policy is clarified; implementation and physical evidence remain
+### HP/HPE policy is clarified; exact-candidate and physical evidence remain
 
 The owner's 4 December clarification, retained in the
 [0.8.5 work record](../WORK_0.8.5.md#hphpe-workshop-policy-correction-added-before-publication),
@@ -38,9 +38,9 @@ temporary metadata/filesystem work remain in the common procedure; explicitly
 selected or required full-zero HDD work and eligible opt-in SSD discard use
 the ordinary gates. This is not a blanket brand-based write prohibition.
 
-Current RC5 mistakenly reinstates a brand-only full-zero `dd` hold. Correct
-that software regression and its tests before qualifying the affected route;
-do not ask for the already-given general policy decision again. See
+The erroneous RC5 brand-only full-zero `dd` hold was corrected at `d500212`
+with focused positive/negative regressions. Qualify the exact candidate and
+actual target; do not ask for the already-given general policy decision again. See
 [policy reconciliation](rc5/POLICY-RECONCILIATION.md). SSDs retain the common
 sample-and-read procedure without full zero. Each real target still requires
 its actual permitted effects, preservation rules, controller/geometry support,

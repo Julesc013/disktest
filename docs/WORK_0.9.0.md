@@ -2,6 +2,25 @@
 
 Updated 7 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## Current adaptive-procedure decisions — 7 December 2026
+
+The [consolidated decisions](0.9.0/rc5/ADAPTIVE-PROCEDURE-DECISIONS.md) now
+define generic versus specialist handling, useful permitted reads, PI/geometry
+investigation, scoped reclassification, the complete procedure, bounded recovery,
+display/logging, Ctrl+C status and RC5/stable/1.0 boundaries. The TODO and
+completion/FIO registers retain their actual partial and external-open status.
+HP/HPE restoration at `d500212` and validation repair at `a57718b` are already
+committed. Do not restart them from historical entries below.
+
+The next runtime increments are the explicit specialist baseline/read/post cap
+with no false intended-system PASS, retained-progress/same-observation control
+status, and a reproduced SMART block-count consistency defect. Independent
+review and focused tests are in progress; inspect status and later entries for
+their actual landed state. Once runtime stops changing, regenerate canonical
+and control captures, run the complete exact-source suite/CLI/package gates and
+read the actual hosted results. No readiness gate is sealed and no RC5/main
+publication is implied by this plan or its focused predecessors.
+
 ## HP/HPE restoration increment — 7 December 2026
 
 The CI repair is committed at `a57718b7f877b13b50faa729422ec851edb47109`.
@@ -45,7 +64,7 @@ malformed, quoted and depth-boundary inputs. Actual newest-interpreter and whole
 extracted-package qualification remains pending the subsequent exact-source CI.
 The release-readiness register remains open; no release or stable merge occurred.
 
-## Current closeout checkpoint — 7 December 2026
+## Historical planning closeout checkpoint — 7 December 2026
 
 **HP/HPE correction:** the owner had already clarified the workshop contract
 on 4 December; the older no-write interpretation was superseded before 0.8.5.

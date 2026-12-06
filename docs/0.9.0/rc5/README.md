@@ -4,12 +4,13 @@
 
 The aim is to make stable 0.9 the final coherent architecture, experience and delivery contract for 1.0. A subsequent 1.0 should principally change the version and the unset activity-file default from debug to verbose, plus fixes demonstrated by qualification. It should not require another architectural rewrite, another user workflow or a second installer.
 
-**First M1 correction:** the current HP/HPE brand-only full-zero hold contradicts
-the owner's confirmed 4 December clarification and inherited DT090-013. Restore
-the accepted full-read default with selected/required HDD zero under ordinary
-gates; general workshop permission is already settled. Runtime restoration,
-corrected acceptance and actual physical qualification remain open. See
-[policy reconciliation](POLICY-RECONCILIATION.md).
+**First M1 correction implemented:** `d500212` restores the accepted HP/HPE
+full-read default with selected/required HDD zero under ordinary gates, and
+recognizes explicit 3PAR evidence separately. Its 234 focused methods pass;
+final-source and physical qualification remain separate. See
+[policy reconciliation](POLICY-RECONCILIATION.md) and the
+[adaptive procedure decisions](ADAPTIVE-PROCEDURE-DECISIONS.md) for the complete
+workflow, geometry/PI, specialist-read, override, status and release contracts.
 
 ## Authoritative intake
 
@@ -24,7 +25,8 @@ corrected acceptance and actual physical qualification remain open. See
 | Document | Purpose |
 | --- | --- |
 | [COMPLETION-PLAN.md](COMPLETION-PLAN.md) | Current finite milestones, blockers, release boundaries and evidence policy |
-| [POLICY-RECONCILIATION.md](POLICY-RECONCILIATION.md) | Confirmed HP/HPE policy, the current RC5 regression and first M1 correction |
+| [POLICY-RECONCILIATION.md](POLICY-RECONCILIATION.md) | Confirmed HP/HPE policy, historical regression and implemented first M1 correction |
+| [ADAPTIVE-PROCEDURE-DECISIONS.md](ADAPTIVE-PROCEDURE-DECISIONS.md) | Unified procedure, handling classes, PI/geometry, scoped overrides, recovery, UI/logging and RC5/0.9/1.0 decisions |
 | [TEST-PLAN.md](TEST-PLAN.md) | Focused checks, frozen-source matrix, missing coverage and invalidation |
 | [completion-register.csv](completion-register.csv) | Current remaining action for all 51 work, 24 FIO and 11 FIX items |
 | [RELEASE-READINESS.json](RELEASE-READINESS.json) | All-open reviewed publication gate; software CI is separate |

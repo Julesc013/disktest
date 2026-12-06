@@ -13,9 +13,11 @@ and operator evidence, and separately qualified stable bytes.
 
 **Policy correction:** the owner already clarified HP/HPE policy on 4 December
 2026: full read is the quicker default, while selected/required HDD full zero
-remains permitted under the normal gates. The current RC5 brand-only veto is a
-regression to fix first in M1, not an unresolved permission blocker. See the
-[public evidence and bounded correction](POLICY-RECONCILIATION.md).
+remains permitted under the normal gates. The erroneous RC5 brand-only veto was
+corrected at `d500212` with 234 focused methods and actual synthetic captures.
+Full candidate and physical qualification remain separate. See the
+[public evidence and correction](POLICY-RECONCILIATION.md) and the
+[complete adaptive procedure decisions](ADAPTIVE-PROCEDURE-DECISIONS.md).
 
 ## 1. Current source and evidence
 
@@ -106,14 +108,20 @@ eventual commit's CI for their separate scopes. The release register stays open.
 
 ### M1 — Canonical selections, capabilities and reviewed migrations
 
-**First slice — restore DT090-013 (R5-FIO-24):** the planner/effect maintainer
-must remove the erroneous brand-only HP/HPE zero/compare and dd execution
-vetoes, restore selected/required HDD zero under the ordinary independent gates,
-and correct the regression/capture/catalog expectations. Retain full-read
-default, SSD behavior, restrictive-policy and missing-authority negative
-controls. The [reconciliation](POLICY-RECONCILIATION.md) defines exact owners,
-focused acceptance and evidence limits. The runtime hold persists until this
-tested correction lands; no physical qualification is claimed.
+**First slice implemented — DT090-013 (R5-FIO-24):** `d500212` removes the
+erroneous HP/HPE zero/compare and dd execution vetoes, restores selected/required
+HDD zero through ordinary independent gates and corrects acceptance expectations.
+Full-read default, SSD behaviour, restrictive-policy and missing-authority
+controls remain. Explicit 3PAR evidence now selects preservation treatment.
+The [reconciliation](POLICY-RECONCILIATION.md) records focused evidence and its
+limits. Do not restart this completed correction from historical intake text.
+
+**Current procedure closure:** finish and qualify the explicit specialist
+baseline/read/post cap, truthful intended-system disposition and source-bound
+status captures. Implement reviewed target-bound reclassification separately;
+resolve the earlier preparation-stage discard proposal against the current
+optional-final ordering. The [adaptive decisions](ADAPTIVE-PROCEDURE-DECISIONS.md)
+specify these boundaries, geometry/PI handling and the complete operator flow.
 
 **Then:** the settings/request maintainer closes R5-010–014 and related backend
 contracts. `Config` still has 84 fields and the effective-operation type copies

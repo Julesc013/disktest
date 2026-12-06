@@ -3,7 +3,28 @@
 7 December 2026 (AEDT). Active development, not releasable. Entries below retain
 their original source and evidence scope; later entries do not rewrite earlier results.
 
-## HP/HPE policy reconciliation — 7 December 2026
+## Current HP/HPE restoration and validation repair — 7 December 2026
+
+`a57718b` corrects the real `76f34f6` hosted failures: the extracted package
+omitted linked TODO.md, while newer Python JSON decoders invalidated an implicit
+recursion-limit assumption. The archive now includes TODO and review JSON has
+explicit 64-container/1 MiB bounds. Forty focused methods pass, independently
+reviewed; actual new full hosted results remain separate.
+
+`d500212` restores ordinary HP/HPE selected/required HDD zeroing through normal
+independent gates and distinguishes explicit 3PAR/3PARdata evidence. The final
+focused run passed 234 methods without failures/errors/skips. Three actual
+synthetic PTY sessions produced five images and fourteen prompts, with expected
+HPE default/required-write completion and the then-current 3PAR handoff. These
+are focused software observations, not final-source or physical qualification.
+
+The [adaptive procedure decisions](ADAPTIVE-PROCEDURE-DECISIONS.md) specify the
+next useful specialist-read cap, status/control improvements, reviewed
+reclassification, PI/geometry investigation and complete release boundaries.
+Read the latest [recovery checkpoint](../../WORK_0.9.0.md) before acting.
+The following entries preserve historical source-specific assessments.
+
+## Historical HP/HPE policy reconciliation — 7 December 2026
 
 The owner clarification of 4 December and the public 0.8.5/DT090-013 records
 confirm full read as the quicker HP/HPE default, with selected/required HDD

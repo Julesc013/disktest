@@ -46,6 +46,21 @@ NAMES = ("hdd-80x50", "ssd-80x50", "startup-80x24", "startup-40x24", "hdd-40x25"
 
 
 class TerminalPromptFramingTests(unittest.TestCase):
+    def test_repeated_log_label_keeps_startup_and_editor_offsets_distinct(self):
+        # State-attribution unit fixture, not a rendered screenshot.
+        prompts = [
+            {"prompt": "Log level [Debug]:", "answer": "debug", "byte_offset": 10},
+            {"prompt": "Device:", "answer": "1", "byte_offset": 20},
+            {"prompt": "Start this procedure [No]:", "answer": "options", "byte_offset": 30},
+            {"prompt": "Option group [0]:", "answer": "3", "byte_offset": 40},
+            {"prompt": "Setting [0]:", "answer": "2", "byte_offset": 50},
+            {"prompt": "Log level [Debug]:", "answer": "debug", "byte_offset": 60},
+        ]
+        frames = startup_capture.frame_offsets(b"x" * 80, prompts)
+        self.assertEqual(frames["startup-log-level"], 10)
+        self.assertEqual(frames["logging-detail"], 60)
+        self.assertNotIn("logging-detail", startup_capture.frame_offsets(b"x" * 80, prompts[:2]))
+
     def test_capture_terminal_delivers_ctrl_c_as_a_real_signal(self):
         for inherited in ("default", "ignored", "blocked"):
             with self.subTest(inherited=inherited):

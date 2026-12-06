@@ -208,7 +208,7 @@ def cases():
         ("Setting", "1"), ("Display detail", "?"), ("Display detail", "normal"),
         ("Setting", "2"), ("Log level", "debug"), ("Setting", "3"),
         ("Progress display", "plain"), ("Setting", "0"), ("Option group", "0")),
-        images=("options", "display-help", "logging-detail"))
+        images=("options", "display-help", "startup-log-level", "logging-detail"))
     add("settings-ssd-performance", "sata-ssd", script=(("Start this procedure", "options"), ("Option group", "1"),
         ("Setting", "4"), ("Advanced setting", "1"),
         ("Full-read fio engine", ""), ("Advanced setting", "2"), ("Read queue depth", ""),
@@ -245,7 +245,7 @@ def cases():
         images=("exceptions-unavailable", "conclusion"))
     add("step-pauses", start="yes", expected=0, extra=("--step",),
         images=("step-pause", "conclusion"))
-    add("logging-opt-in", log=True, images=("log-destination", "start", "conclusion"))
+    add("logging-opt-in", log=True, images=("startup-log-level", "log-destination", "start", "conclusion"))
     add("dumb-40x25", "sata-ssd", columns=40, rows=25, term="dumb", script=settings, images=("settings", "start"))
     add("no-color-80x50", extra=("--color", "never", "--progress", "plain"), script=settings, images=("plan", "settings"))
     add("resize", script=settings, images=("identity", "settings", "start"))
@@ -264,10 +264,11 @@ def cases():
         "Extended self-test not needed: a full host pass completed.")
     add("hpe", "hpe-hdd", start="yes", expected=0, images=("plan", "conclusion"),
         required=full_read_evidence + ("Full zero write: not required by this procedure",))
-    add("hpe-required-full-write", "hpe-hdd", start="yes", expected=0,
+    add("hpe-required-full-write", "hpe-hdd", start="yes", expected=3,
         extra=("--full-write-required", "yes"), images=("plan", "conclusion"),
-        required=("Full zero write: COMPLETE", "Full readback: COMPLETE — independent zero comparison",
-            "Extended self-test not needed: a full host pass completed."))
+        required=("Required zero: BLOCKED", "Full zero write: not completed", "Not qualified for release",
+                  "HP/HPE workshop dd-write permission is unresolved",
+                  "Extended self-test not needed: a full host pass completed."))
     add("hpe-ssd", "hpe-ssd", start="yes", expected=0, images=("plan", "conclusion"),
         required=full_read_evidence + ("SSD procedure",))
     fallback_evidence = ("Extended self-test if no full host pass completes",
@@ -300,8 +301,7 @@ def frame_offsets(raw, prompts):
         mapping = (("Does this model", "identity"), ("Are all these work-order", "work-order"),
             ("Option group", "options"), ("Setting", "settings"), ("Detail", "details"),
             ("Step", "edit"), ("short selection", "step-options"),
-            ("Temperature safeguards", "temperature"), ("Log detail", "logging-detail"),
-            ("Log level", "logging-detail"), ("Log destination", "log-destination"),
+            ("Temperature safeguards", "temperature"), ("Log destination", "log-destination"),
             ("Quit this run", "quit"),
             ("Reuse these settings for a fresh run", "recovery"),
             ("Continue with these changes", "exception"), ("After ", "step-pause"),
@@ -312,6 +312,13 @@ def frame_offsets(raw, prompts):
                 if (previous and previous["prompt"].startswith(prefix)
                         and previous["answer"].strip() == "99"):
                     frames.setdefault(name + "-retry", offset)
+        if prompt.startswith(("Log level", "Log detail")):
+            # The identical label occurs in startup and the nested editor.
+            # A first-match frame is not evidence of the latter's screen.
+            if not previous_starts:
+                frames.setdefault("startup-log-level", offset)
+            elif previous and previous["prompt"].startswith("Setting") and previous["answer"].strip() == "2":
+                frames.setdefault("logging-detail", offset)
         if prompt.startswith("Advanced setting"):
             text = capture.old_gallery.printable_terminal(raw[:offset].decode("utf-8"))
             name = "performance" if text.rfind("Full-read performance") > text.rfind(" > Timing") else "timing"

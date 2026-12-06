@@ -10,6 +10,8 @@ after a process has ended. These have different evidence and approval rules.
 | Only a text log exists, or logging was off | Review the old evidence manually and start a fresh audited invocation | No automatic settings restoration or completed-stage credit |
 | The target, required observations or loaded policy no longer matches the record | Select and review settings afresh | The rejected record grants no permission or coverage |
 
+Startup inventory preferences are invocation-only in RC5. The reviewed saved-run recovery field schema does not serialize or reapply them, and older recordings retain their original selection meanings.
+
 ## Pause, return or quit deliberately
 
 Ctrl+C opens or retains safe interruption controls in an interactive terminal.

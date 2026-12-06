@@ -104,6 +104,33 @@ def verify_startup_captures(root, version, source_hash, require):
              'output-concise', 'output-concise-persistence', 'output-normal', 'output-normal-persistence',
              'output-verbose', 'output-verbose-persistence', 'output-debug', 'output-debug-persistence'}.issubset(case_names),
             'Terminal matrix covers ordinary startup, advanced navigation, terminal modes, scoped exception decisions, validation retries and every verbosity')
+    if version == '0.9.0-rc.5':
+        require('settings-output' in case_names and 'hpe-required-full-write' in case_names,
+                'RC5 capture includes the actual nested log editor and required HPE hold')
+        log_case = next(case for case in capture['cases'] if case['name'] == 'settings-output')
+        frames = {frame['file']: frame for frame in log_case['images']}
+        initial = frames.get('settings-output-startup-log-level.png')
+        nested = frames.get('settings-output-logging-detail.png')
+        require(initial is not None and nested is not None,
+                'Startup and nested recording screens have distinct retained frames')
+        prompts = log_case['prompts']
+        initial_choices = [p for p in prompts if p['prompt'].startswith(('Log level', 'Log detail'))]
+        require(len(initial_choices) >= 2 and initial['source_end_byte'] == initial_choices[0]['byte_offset']
+                and nested['source_end_byte'] == initial_choices[-1]['byte_offset']
+                and initial['source_end_byte'] < nested['source_end_byte'],
+                'Log editor capture binds its later decision, not the initial recording choice')
+        editor_index = prompts.index(initial_choices[-1])
+        require(editor_index > 0 and prompts[editor_index - 1]['prompt'].startswith('Setting')
+                and prompts[editor_index - 1]['answer'].strip() == '2'
+                and any(p['prompt'].startswith('Start this procedure') for p in prompts[:editor_index]),
+                'Log editor frame follows the actual display/recording menu selection')
+        view = (images / 'settings-output-logging-detail.viewport.txt').read_text(encoding='utf-8')
+        require('Log level' in view and 'Display and recording' in ' '.join(view.split()),
+                'Nested recording viewport includes the actual setting and its group')
+        hpe_case = next(case for case in capture['cases'] if case['name'] == 'hpe-required-full-write')
+        require(hpe_case['exit_status'] == 3 and
+                'Full zero write: not completed' in ' '.join((images / 'hpe-required-full-write.txt').read_text().split()),
+                'RC5 required HPE zero write is an explicit HOLD, never fabricated coverage')
     artifact_check(capture['gallery'])
     require({path.name for path in images.iterdir() if path.is_file()} ==
             capture_names | {'startup-manifest.json'},

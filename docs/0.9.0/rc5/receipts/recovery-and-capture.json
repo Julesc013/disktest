@@ -1,0 +1,64 @@
+{
+  "actual_capture_subset": {
+    "frames": {
+      "settings-output-display-help.png": {
+        "offset": 7236,
+        "png_sha256": "ab9b37285c930dfee7c731837ebc963ea5bf79d7b6580043b521d9cb7be1a369",
+        "viewport_sha256": "ce9a5a66b2b9857eec264687a55bfdad2b20b924d3f3e30575f3fe63f84907de"
+      },
+      "settings-output-logging-detail.png": {
+        "offset": 8169,
+        "png_sha256": "5581cfb24210729913e44fd8cd175cfd00d49dbb65f91bdaa19d66679ce9ebf2",
+        "viewport_sha256": "4ed6e547c0606f8f4eaf42a0d74b83e23fc1c7f1eca0c45bed50126980ade1b3"
+      },
+      "settings-output-options.png": {
+        "offset": 6045,
+        "png_sha256": "fee4a9a0755180ec01b8ecbf9f148a3845b938c561bff98ad6597f6d272a57b2",
+        "viewport_sha256": "9f81193823f4c60277e0985061aef984bf721ded9b9a314f63d14e018c22ed85"
+      },
+      "settings-output-startup-log-level.png": {
+        "offset": 487,
+        "png_sha256": "1439e3c66b6983c1fbbcfe0c1ee397b84b2ab4a76bea26019972a03f19e8538f",
+        "viewport_sha256": "2f25d779dbd9e8889124ad2dcd2c15c0f7675b1c179604e6b47ee544f021068a"
+      }
+    },
+    "hpe_required_write_exit": 3,
+    "manifest_sha256": "4f0644822b4131f48cde8cbf99f38f892986a36999337ce678d19963c6d9cc0a",
+    "settings_output_nested_visual_inspection": true,
+    "summary": {
+      "images": 13,
+      "physical_hardware_qualified": false,
+      "prompts": 45,
+      "sessions": 4
+    }
+  },
+  "cli_scenarios": {
+    "passed": 43,
+    "report_sha256": "8b83e4ac33de74ed5d48b6de72262e1105936a039af1ad88422a0c76a630c1c9",
+    "source_unchanged": true,
+    "total": 43
+  },
+  "corrected_recovery": {
+    "failures": 0,
+    "methods": 91,
+    "skips": 0,
+    "transcript_sha256": "50e13ed671cde27f8954b53fe4ad20be16b69e7b7e403d208ea55a1638ea4776"
+  },
+  "predecessor_commit": "2229c4deca52bd76df6cc15a91074cfa34c0848c",
+  "predecessor_full_suite": {
+    "cause": "Invocation-only inventory settings leaked into dynamically derived recovery schema.",
+    "errors": 9,
+    "failures": 0,
+    "methods": 1911,
+    "report_sha256": "ce00a9fb8d13653329af48a4129f7e0c2b5b520707260c3b469ed08d03c3030f",
+    "skips": 8,
+    "unchanged": true
+  },
+  "scope": "Recovery migration boundary correction and actual four-journey terminal capture subset. No complete gallery or exact release gate implied.",
+  "terminal_and_recovery": {
+    "failures": 0,
+    "methods": 64,
+    "skips": 0,
+    "transcript_sha256": "524cf389e1f2c250f7cc6a310621253bffc4280f9a732756d7661175ff9f93b7"
+  }
+}

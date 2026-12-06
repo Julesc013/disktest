@@ -216,3 +216,28 @@ without discovery. [Receipt](receipts/common-startup.json).
 
 Next: repair capture-state attribution and expand the exact validation lane
 catalog; run fresh candidate-bound software validation.
+
+## Recovery schema ownership and actual capture correction
+
+At predecessor `2229c4deca52bd76df6cc15a91074cfa34c0848c`, the broad
+1,911-method local run found nine errors in old 0.8.5 settings migration; no
+assertion failures, eight missing libaio skips. Adding startup fields to the
+live setting registry had accidentally changed recovery's dynamic field set.
+The recoverable run-selection fields are now frozen separately by reviewed
+schema/version. Inventory mode/deadline apply before recovery and are never
+serialized, imported from a saved run, or changed by it. 91 focused methods and
+the subsequent 64 terminal/recovery methods passed with zero skips.
+
+The capture harness distinguishes the startup Log level decision and the
+actual later display/recording editor (selected from Setting 2). The RC5
+independent verifier requires both distinct prompt offsets, menu action and
+nested viewport context. Updated required-HPE-write journey expects the
+conservative HOLD, not the historical full-zero PASS. Actual four-journey
+capture: **13 images, 45 prompts**, including inspected nested settings frame;
+old capture remains unmodified until the full source-bound matrix is ready.
+All 43 synthetic CLI scenarios passed with unchanged runtime and harness.
+[Receipt](receipts/recovery-and-capture.json). Wider screen-register and
+exact full gallery gates remain open (R5-028/043 partial).
+
+Next: exact interpreter/Linux/preview lane policy, RC4 baseline and full
+capture branch. Do not publish a candidate with missing gates.

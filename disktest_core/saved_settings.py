@@ -50,6 +50,12 @@ RECOVERY_085_SETTINGS = frozenset(("self_test", "sample_bytes", "scratch_bytes",
     "cooldown_seconds", "max_temperature", "recovery", "retries", "audit_output", "log_level", "progress", "color"))
 
 
+# Frozen run-selection schema, independent of the live preference registry.
+# Startup-only settings have already taken effect before a recovery review
+# and are deliberately not serialized or reapplied by a saved run.
+RECOVERY_RC_SETTINGS = RECOVERY_085_SETTINGS | frozenset(("input_mode",))
+
+
 RECOVERY_VERSION_SEMANTICS = {
     "0.8.5": "settings-085",
     "0.9.0-rc.1": "settings-rc1-rc2",
@@ -98,7 +104,7 @@ def recovery_identity(device):
 
 def recovery_settings(config):
     """Allowlisted selections only; paths, policy and attestations stay fresh."""
-    values = {name: getattr(config, name) for name in settings_module.SETTING_BY_NAME}
+    values = {name: getattr(config, name) for name in RECOVERY_RC_SETTINGS}
     values["max_temperature"] = disk_health.temperature_setting(config)
     values.update({name: getattr(config, name) for name in RECOVERY_BOOLEAN_SETTINGS})
     return {"values": values, "step_overrides": copy.deepcopy(config.step_overrides),
@@ -118,7 +124,7 @@ def _validated_recovery_settings(settings, program_version=None):
     values, overrides, parameters = (settings[name] for name in
                                      ("values", "step_overrides", "step_parameters"))
     legacy = semantics == "settings-085" and program_version != version_module.VERSION
-    allowed = (set(RECOVERY_085_SETTINGS) if legacy else set(settings_module.SETTING_BY_NAME)) | set(RECOVERY_BOOLEAN_SETTINGS)
+    allowed = (RECOVERY_085_SETTINGS if legacy else RECOVERY_RC_SETTINGS) | frozenset(RECOVERY_BOOLEAN_SETTINGS)
     if not isinstance(values, dict) or set(values) != allowed:
         raise runtime_errors.CheckError("Recovery contains missing, unknown or authority settings")
     parsed = {}

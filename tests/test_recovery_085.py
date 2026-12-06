@@ -214,6 +214,23 @@ class Recovery085(unittest.TestCase):
         self.assertEqual(record["program_version"], before["program_version"])
         self.assertNotIn("input_mode", record["settings"]["values"])
 
+    def test_startup_preferences_are_not_recovery_selections(self):
+        original = dataclasses.replace(self.config, inventory_mode="none", inventory_timeout=7.0)
+        retained = saved_settings.recovery_settings(original)
+        self.assertEqual(set(retained["values"]), saved_settings.RECOVERY_RC_SETTINGS |
+                         frozenset(saved_settings.RECOVERY_BOOLEAN_SETTINGS))
+        self.assertNotIn("inventory_mode", retained["values"])
+        self.assertNotIn("inventory_timeout", retained["values"])
+        for version in ("0.9.0-rc.3", "0.9.0-rc.4", "0.9.0-rc.5"):
+            record = copy.deepcopy(self.record)
+            record["program_version"] = version
+            parsed = saved_settings.parse_recovery_record(encode_record(record), self.device, now=120)
+            restored = saved_settings.restore_recovery_settings(original, self.device, parsed)
+            self.assertEqual((restored.inventory_mode, restored.inventory_timeout), ("none", 7.0))
+            record["settings"]["values"]["inventory_mode"] = "stock"
+            with self.assertRaisesRegex(runtime_errors.CheckError, "missing, unknown or authority"):
+                saved_settings.parse_recovery_record(encode_record(record), self.device, now=120)
+
     def test_unreviewed_old_future_and_candidate_versions_are_rejected(self):
         for version in ("0.8.4", "0.8.5-custom", "0.9.0-rc.999", "0.10.0", "999.0.0"):
             record = copy.deepcopy(self.record)

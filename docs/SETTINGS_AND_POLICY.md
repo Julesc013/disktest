@@ -13,7 +13,7 @@ Open **Options** from Review. Its three numbered entries open short setting grou
 | 3 — Display and recording | Display detail; activity log; progress display; terminal colour; input mode; qualification report |
 | A — Advanced | Individual operation selections and typed parameters |
 
-Each group's selectable numbers are generated from its currently visible rows. Follow the displayed label rather than a remembered global number. An inapplicable HDD discard row is absent, with no hidden selectable index. Required coverage shows its effective value and reason; for example, HPE's required full read cannot be disabled by an ineffective preference. Timing / deadlines and SSD full-read performance open their own field menus. Nested Back or Escape returns one level; the individual-step editor also accepts the retained `done` alias. Escape at root Review remains in Review, and Escape at Quit declines quitting.
+Each group's selectable numbers are generated from its currently visible rows. Follow the displayed label rather than a remembered global number. An inapplicable HDD discard row is absent, with no hidden selectable index. Required coverage shows its effective value and reason; for example, an independently required full read cannot be disabled by an ineffective preference. Timing / deadlines and SSD full-read performance open their own field menus. Nested Back or Escape returns one level; the individual-step editor also accepts the retained `done` alias. Escape at root Review remains in Review, and Escape at Quit declines quitting.
 
 Each decision presents its details and relevant warnings before its available choices. The choices appear once, either in the printed menu or directly above the prompt. The prompt contains a short question and the default in brackets. Numbered menus retain their descriptive rows without repeating all numbers in the question. This layout applies at every display-detail level.
 
@@ -40,14 +40,14 @@ A test-setting change refreshes the plan and invalidates applicable approval; a 
 | Quit this run? | `no` | Yes quits safely; No or Enter returns to the pending decision or Resume controls. |
 | Reuse saved settings | `no` | Yes restores validated selections for a fresh procedure; No or Enter keeps current selections. Neither answer starts a test. |
 | Pause after stages | Off | When enabled, Enter resumes the already approved plan after a completed stage; no additional Yes is needed. |
-| File logging | Debug for operational runs in 0.9 and none for helpers/simulation | None disables automatic activity and recovery files. Enabled logging also permits a private settings-recovery record beside the log. |
+| File logging | Debug for meaningful 0.9 invocations, including helpers/simulation; help/version remain file-free | Explicit None disables automatic activity and recovery files. Enabled logging also permits a private settings-recovery record beside the log. |
 | Display detail | `normal` | Bounded native evidence, compact decisions and progress; ordinary prose fits within 100 columns. Exact commands preserve their copyable arguments. |
 | File detail when logging | `debug` | Structured evidence and repeated probes retained independently of display. |
 | Color / progress | `auto` | Semantic ANSI foreground emphasis and one live progress row on supported terminals; readable plain fallback. |
 | Self-test | `short` with conditional long fallback | Include a supported extended fallback in the reviewed scope; run it only if no full host pass completes and continued testing is permitted. Successful host coverage makes it Not needed. |
 | Ordinary HDD full coverage | One zero write plus persistence | No default second whole-device read. |
 | SSD full coverage | One complete logical read plus applicable samples | No default whole-device overwrite. |
-| HP/HPE full coverage | One complete logical read plus common applicable metadata/sample checks | Supplied workshop preference to save time; RC5 development withholds the disputed HDD full zero dd route pending authoritative policy clarification. SSDs retain the common sample-and-read procedure. |
+| HP/HPE full coverage | One complete logical read plus common applicable metadata/sample checks | Supplied workshop preference to save time; eligible selected/required HDD zeroing is accepted policy but currently blocked by an RC5 regression. SSDs retain the common sample-and-read procedure. |
 | Maximum sample / scratch | 1 GiB each | Clamped/aligned to the actual verified target/partition range. |
 | Final discard / detach | Off | Must be explicitly selected and independently eligible. |
 | Diagnostic recovery | `auto` | Known alternatives and finite safe investigation; no reset, unlock, repair or ambiguous write retry. Distinct from saved-run `--recover PATH`. |
@@ -142,7 +142,7 @@ Unknown fields, invalid ranges, duplicate JSON keys, non-finite values and unsup
 
 Rules can narrow the permitted scope, forbid discard/removal, add requirements or direct the operator to a reviewed specialist environment. They cannot inject argv, call shell code, replace built-in routes, weaken mandatory identity/security/format protections, supply fake measurements or authorize an arbitrary brand bypass. New platform IDs use the reserved `site-` prefix.
 
-The HP/HPE full-read default implements the operator's clarified workshop preference. It does not impose a brand-only ban on payload writes or deallocation. Applicable metadata/sample stages remain in the common procedure; eligible SSD opt-in discard uses the normal effect and approval checks. The pending HP/HPE full zero dd route is withheld; if required by the work order, its missing evidence prevents PASS. SSDs retain their common sample-and-read procedure without a full zero stage. A loaded policy that actually caps the profile or forbids an effect is still enforced. The example policy rules are unchanged by this correction.
+The accepted HP/HPE full-read default implements the operator's clarified workshop preference. It does not authorize a brand-only ban on payload writes or deallocation. Applicable metadata/sample stages remain in the common procedure; eligible SSD opt-in discard uses the normal effect and approval checks. Current RC5's reinstated full-zero dd hold is an implementation regression against the accepted selected/required HDD-write contract; its correction and tests remain open. Missing required write evidence still prevents PASS. See [policy reconciliation](0.9.0/rc5/POLICY-RECONCILIATION.md). SSDs retain their common sample-and-read procedure without a full zero stage. A loaded policy that actually caps the profile or forbids an effect remains binding. The example policy rules are unchanged by this documentation correction.
 
 Validate without opening a target:
 

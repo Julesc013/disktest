@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "scope": "Offline fixtures, subprocess/PTY supervision and disposable regular files; no physical disk qualification",
+  "commit": "2b5c679b853fe92f36bc4aefe761465017041ac5",
+  "tree": "24966667901d01f444762fb6e2b4f060395e35bb",
+  "python_version": "3.12.16",
+  "test_methods_run": 1963,
+  "failure_entries": 0,
+  "error_entries": 0,
+  "skips": [
+    {
+      "test": "test_active_observation_090.ActiveObservation090Tests.test_observer_timeout_stops_native_before_helper_settlement",
+      "reason": "Native fio engine is unavailable: libaio"
+    },
+    {
+      "test": "test_active_observation_090.ActiveObservation090Tests.test_pause_reaches_native_before_observer_returns",
+      "reason": "Native fio engine is unavailable: libaio"
+    },
+    {
+      "test": "test_active_observation_090.ActiveObservation090Tests.test_sigint_without_active_input_stops_native_even_on_a_tty",
+      "reason": "Native fio engine is unavailable: libaio"
+    },
+    {
+      "test": "test_active_observation_090.ActiveObservation090Tests.test_termination_stops_native_before_helper_settlement",
+      "reason": "Native fio engine is unavailable: libaio"
+    },
+    {
+      "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_killed_fio_leader_has_no_surviving_job_or_credited_range",
+      "reason": "Native fio engine is unavailable: libaio"
+    },
+    {
+      "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_libaio_exact_coverage_default_and_explicit_depths_with_aligned_tails",
+      "reason": "Native fio engine is unavailable: libaio"
+    },
+    {
+      "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_libaio_submission_pause_resume_keeps_exact_pin_and_lock",
+      "reason": "Native fio engine is unavailable: libaio"
+    },
+    {
+      "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_native_fio_keeps_cooperative_lock_after_controller_is_killed",
+      "reason": "Native fio engine is unavailable: libaio"
+    }
+  ],
+  "duration_seconds": 147.483,
+  "status": "passed",
+  "inputs_unchanged": true,
+  "outcomes_complete_and_unique": true,
+  "runtime_tree_sha256": "739987880816e8fd652a59c488f542714b17f1c5710313b0a57ba95f816e8410",
+  "archive": {
+    "path": "closeout-suite-2b5c679.zip",
+    "bytes": 72822,
+    "sha256": "acd582032b1c7dfbbddaf8fb3ff2e956ce103a67c5ab11227c13916a3e1dcb02"
+  },
+  "member": {
+    "path": "suite.json",
+    "bytes": 410710,
+    "sha256": "2a63115d1119d8f62deb467ad72b465fb2083cf2e3b7b535a9c6b21bbdf790f3"
+  },
+  "physical_tests_performed": 0,
+  "release_readiness_attested": false,
+  "limitations": [
+    "Eight libaio-dependent methods were skipped because the local fio build does not provide that engine.",
+    "This receipt belongs to the exact 2b5c679 inputs before the policy-document/template correction; it is not final-source qualification.",
+    "It does not establish physical, operator, company or missing accepted-requirement completion."
+  ]
+}

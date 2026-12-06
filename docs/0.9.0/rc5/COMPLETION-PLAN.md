@@ -11,6 +11,12 @@ baseline. It is not ready for publication. Stable 0.9 additionally requires
 explicit stable recovery compatibility, a frozen 1.0 contract, named physical
 and operator evidence, and separately qualified stable bytes.
 
+**Policy correction:** the owner already clarified HP/HPE policy on 4 December
+2026: full read is the quicker default, while selected/required HDD full zero
+remains permitted under the normal gates. The current RC5 brand-only veto is a
+regression to fix first in M1, not an unresolved permission blocker. See the
+[public evidence and bounded correction](POLICY-RECONCILIATION.md).
+
 ## 1. Current source and evidence
 
 The independent audit inspected dev `8f0cf6da9f4a52ce1d08f90a270a924baef3242e`.
@@ -100,7 +106,16 @@ eventual commit's CI for their separate scopes. The release register stays open.
 
 ### M1 — Canonical selections, capabilities and reviewed migrations
 
-**Owner:** settings/request maintainer. Close R5-010–014 and related backend
+**First slice — restore DT090-013 (R5-FIO-24):** the planner/effect maintainer
+must remove the erroneous brand-only HP/HPE zero/compare and dd execution
+vetoes, restore selected/required HDD zero under the ordinary independent gates,
+and correct the regression/capture/catalog expectations. Retain full-read
+default, SSD behavior, restrictive-policy and missing-authority negative
+controls. The [reconciliation](POLICY-RECONCILIATION.md) defines exact owners,
+focused acceptance and evidence limits. The runtime hold persists until this
+tested correction lands; no physical qualification is claimed.
+
+**Then:** the settings/request maintainer closes R5-010–014 and related backend
 contracts. `Config` still has 84 fields and the effective-operation type copies
 the complete Config; the planned narrow ownership split has not happened.
 Define immutable selections separately from target observations, attestations,
@@ -240,7 +255,8 @@ the independent companion remain on their separate routes.
 
 Follow [STABLE-ACCEPTANCE.md](../STABLE-ACCEPTANCE.md). Obtain actual authorized
 bench, device, operator and company evidence for a defined support envelope;
-resolve OEM effects before physical mutation. Exercise distinct 0.9.0 and
+apply the accepted workshop policy and establish actual target/effect authority
+before physical mutation. Exercise distinct 0.9.0 and
 1.0 dry-built migration/default/rollback behavior. Freeze the public contracts.
 Material findings require another immutable candidate and affected retests.
 
@@ -256,18 +272,19 @@ now disktest_core/version.py. Do not merge to main merely to obtain a download.
 | Missing accepted software contracts and coverage | M1–M5 implementers/reviewers | Exact tests and register-linked evidence; blocks RC5 |
 | Stale completion prose / no enforced readiness | M0 maintainer | Current register and fail-closed publication guard; does not invent passes |
 | Stable recovery allowlist absent | M1 settings owner | Positive stable/old-reader cases and future-negative controls; blocks stable |
-| HP/HPE Linux write scope ambiguous | Authorized workshop owner/work order | Confirm each effect (full-zero, samples, metadata, discard); retain current dd full-zero hold; no substitute writer loophole |
+| RC5 reintroduced an HP/HPE brand-only write veto against DT090-013 | M1 planner/effect maintainer and independent reviewer | Restore the already accepted default/selected/required contract; correct tests/catalog/captures and retain normal authority controls; blocks RC5 |
 | Real system/guest lifecycle and booted/security claims missing | Authorized isolated guest/images and delivery owner | Actual tests or explicit exclusion of the untested claim; containers are not substitute evidence |
 | Local libaio/other native prerequisites unavailable | Hosted required lanes or isolated provisioned environment | Required lane really executes with zero skips; local skips stay recorded |
 | Hardware/cache/controller behavior unobserved | Named bench and approved expendable media | Applicable physical template observations; blocks stable claims within that scope |
 | Unassisted usability unobserved | Representative actual operators | Recorded tasks, assistance/errors/time, fixes and retests; blocks stable acceptance |
 | Final immutable candidate not yet frozen | Completion of M1–M5 and exact-source M6 | New package/receipt/closure identity, then M7 |
 
-The original private HP procedure describes testing, volume creation/deletion
-and diagnostics; it does not settle the disputed Linux effects. No private
-procedure, credential, work order or real customer identity is published here.
-The conservative implementation hold remains while the workshop authority
-resolves scope. Other existing writes do not gain permission from that silence.
+The confirmed 4 December owner clarification and published 0.8.5 correction
+settle the general HP/HPE workshop rule; the earlier unresolved-permission
+classification was incorrect. [POLICY-RECONCILIATION.md](POLICY-RECONCILIATION.md)
+links the public evidence. No private procedure, credential, work order or real
+customer identity is published here. Actual target/effect approval and physical
+compatibility remain separate requirements; their evidence is still open.
 
 ## 5. Stop expanding scope without an accepted reason
 

@@ -29,10 +29,15 @@ The original planning-only first actions are superseded. Start with the
 
 F01–F04 journal/machine/doctor fixes; F19 strict settled zero-I/O recovery;
 default Debug logging and target-free config; target layout/pagination and
-fresh approval binding; conservative HPE dd hold; common stock/kernel inventory;
+fresh approval binding; common stock/kernel inventory;
 explicit managed opt-out; canonical on-demand observation snapshots; expanded
 required lane catalog; regenerated source-bound gallery; read-only installer
 status. See [implementation history](IMPLEMENTATION-STATUS.md) for exact scope.
+
+The implemented HP/HPE brand-only dd hold is a known regression, not accepted
+policy. The 4 December owner clarification and DT090-013 already permit selected
+or required HDD zero under ordinary gates. Its runtime/tests/captures remain to
+be corrected first in M1; see [policy reconciliation](POLICY-RECONCILIATION.md).
 
 Do not restart these from intake instructions. The 57 discovery and 28 enforced
 fio cases remain regression controls. The large gallery does not yet establish
@@ -40,7 +45,10 @@ all 82 stable registered screen states. Stable recovery readers remain absent.
 
 ## Next bounded work
 
-- **M1:** narrow Config/settings/authority ownership, canonical metadata and
+- **M1 first:** restore the accepted HP/HPE default/selected/required contract,
+  replacing the incorrect brand-only HOLD tests/catalog/captures while retaining
+  independent authority and restrictive-policy negatives (R5-FIO-24/DT090-013).
+- **M1 then:** narrow Config/settings/authority ownership, canonical metadata and
   capabilities, public requested-engine/recovery policy, explicit stable/1.0
   migration pairs. Keep unknown versions and inherited authority rejected.
 - **M2:** common Adaptive/custom provider custody, deadlines/trust/streams and
@@ -70,8 +78,9 @@ its excluded register, then perform final exact-commit CI/build/assembly.
 G10 is actual public-download verification after publication, not a prerequisite.
 No successful synthetic receipt can attest physical/operator/company acceptance.
 
-Keep disputed HP/HPE full-zero dd held; no alternate writer bypass. Obtain the
-workshop's per-effect authority before physical mutation. Private procedures,
+Correct the HP/HPE software regression under its already confirmed workshop
+policy; current runtime still holds the operation until that tested slice lands.
+Obtain actual target/effect authority before physical mutation. Private procedures,
 credentials/work orders and real target identities are not public fixtures.
 Use safe helper processes and disposable regular files until a named bench and
 expendable media are separately authorized.

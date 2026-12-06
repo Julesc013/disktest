@@ -8,6 +8,13 @@ for actual progress, remaining work and finite execution order. Passing software
 CI does not close unimplemented acceptance; all release-readiness gates remain
 open pending explicit gate-specific review.
 
+**Current first M1 slice:** [policy reconciliation](POLICY-RECONCILIATION.md)
+corrects the earlier HP/HPE permission classification. The accepted default
+full read and gated selected/required HDD zero were already clarified on
+4 December; the later RC5 brand-only veto is an uncorrected software regression
+under R5-FIO-24/DT090-013. Its tests/catalog/captures need correction before
+broader refactoring. Actual target approval and physical acceptance stay open.
+
 ~~~mermaid
 flowchart TD
     A["WP00 baseline and contracts"] --> B["WP01 proven event / output defects"]

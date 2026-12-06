@@ -4,6 +4,14 @@ Updated 7 December 2026 (AEDT). This file is the live recovery entry point. Read
 
 ## Current closeout checkpoint — 7 December 2026
 
+**HP/HPE correction:** the owner had already clarified the workshop contract
+on 4 December; the older no-write interpretation was superseded before 0.8.5.
+The current RC5 brand-only full-zero hold is an implementation regression,
+not an external permission blocker. The
+[policy reconciliation](0.9.0/rc5/POLICY-RECONCILIATION.md) records the public
+sources, remaining code/test work and physical boundaries. Historical entries
+below retain their original mistaken assessment; this correction supersedes it.
+
 Read the [finite completion plan](0.9.0/rc5/COMPLETION-PLAN.md),
 [TODO](../TODO.md), [86-row remaining-action register](0.9.0/rc5/completion-register.csv),
 [test plan](0.9.0/rc5/TEST-PLAN.md) and [stable acceptance](0.9.0/STABLE-ACCEPTANCE.md).
@@ -31,6 +39,14 @@ the tested bytes. It does not add stable recovery readers or finish the remainin
 runtime contracts. Inspect actual HEAD/status and that commit's full CI receipts;
 a checkpoint cannot contain its own eventual SHA or future whole-source results.
 
+The guard increment is now `2b5c679b853fe92f36bc4aefe761465017041ac5`.
+Its [retained local suite](0.9.0/rc5/receipts/closeout-suite-2b5c679-summary.json)
+ran 1,963 methods in 146.896 seconds with zero failures/errors and eight declared
+libaio prerequisite skips; all inputs stayed unchanged. The following policy
+reconciliation changes documentation and the blank physical template, so this
+receipt is not relabelled as final-source qualification. Inspect the eventual
+policy-correction commit's hosted CI separately.
+
 **Still open:** M1 canonical selections/capabilities/migrations; M2 common
 Adaptive/custom custody; M3 execution/event/backend closure; M4 registered
 screen and inherited requirement coverage; M5 remaining delivery/system/guest
@@ -40,9 +56,11 @@ reader and dry-build readiness, and correction of the stable version-owner
 workflow trigger. The current Config/effective copy and execution decomposition
 remain explicit engineering work, not known false-positive test failures.
 
-**Next implementation:** start M1 with narrow settings/capability ownership and explicit migration
-regressions; provision M5 isolated guests in parallel. Keep the disputed HP/HPE
-full-zero dd hold. No RC5 tag/release branch or main merge is authorized by a
+**Next implementation:** start M1 with the HP/HPE contract regression, narrow
+settings/capability ownership and explicit migration regressions; provision M5
+isolated guests in parallel. Full-read defaults and actual restrictive policies
+remain binding; restoring an eligible selected HDD zero must pass ordinary
+target/effect/approval/custody checks. No RC5 tag/release branch or main merge is authorized by a
 software CI pass alone. All physical template checks remain not_run.
 
 ## Historical implementation entry — 6 December 2026

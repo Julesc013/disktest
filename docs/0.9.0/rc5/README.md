@@ -4,6 +4,13 @@
 
 The aim is to make stable 0.9 the final coherent architecture, experience and delivery contract for 1.0. A subsequent 1.0 should principally change the version and the unset activity-file default from debug to verbose, plus fixes demonstrated by qualification. It should not require another architectural rewrite, another user workflow or a second installer.
 
+**First M1 correction:** the current HP/HPE brand-only full-zero hold contradicts
+the owner's confirmed 4 December clarification and inherited DT090-013. Restore
+the accepted full-read default with selected/required HDD zero under ordinary
+gates; general workshop permission is already settled. Runtime restoration,
+corrected acceptance and actual physical qualification remain open. See
+[policy reconciliation](POLICY-RECONCILIATION.md).
+
 ## Authoritative intake
 
 - Published RC4: [v0.9.0-rc.4](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.4), commit `ab611498f3c0c3a3e660eca3ac373bc44a391170`, Git tree `e12c6ea34178b0be5bbcc413da8ce5cbb8d5854d`.
@@ -17,6 +24,7 @@ The aim is to make stable 0.9 the final coherent architecture, experience and de
 | Document | Purpose |
 | --- | --- |
 | [COMPLETION-PLAN.md](COMPLETION-PLAN.md) | Current finite milestones, blockers, release boundaries and evidence policy |
+| [POLICY-RECONCILIATION.md](POLICY-RECONCILIATION.md) | Confirmed HP/HPE policy, the current RC5 regression and first M1 correction |
 | [TEST-PLAN.md](TEST-PLAN.md) | Focused checks, frozen-source matrix, missing coverage and invalidation |
 | [completion-register.csv](completion-register.csv) | Current remaining action for all 51 work, 24 FIO and 11 FIX items |
 | [RELEASE-READINESS.json](RELEASE-READINESS.json) | All-open reviewed publication gate; software CI is separate |

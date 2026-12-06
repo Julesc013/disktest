@@ -29,16 +29,24 @@ reason and a next qualification action. A class required by the intended
 workshop cannot be silently removed to obtain a green release. Retain useful
 diagnostic/transfer outcomes for unsupported cases; never relabel them PASS.
 
-### HP/HPE policy decision
+### HP/HPE policy is clarified; implementation and physical evidence remain
 
-Current RC5 conservatively holds the disputed full-zero `dd` route. The
-previous private procedure's testing/volume/diagnostic instructions do not
-settle broader Linux write permissions. The authorized owner must resolve
-full-zero writes, bounded sample writes, temporary metadata/filesystem changes
-and optional discard separately. Do not infer one permission from another,
-substitute another writer to bypass the hold, or treat a CLI acknowledgement
-as authority to override an OEM/site prohibition. Until resolved, perform only
-the independently authorized subset and retain missing acceptance evidence.
+The owner's 4 December clarification, retained in the
+[0.8.5 work record](../WORK_0.8.5.md#hphpe-workshop-policy-correction-added-before-publication),
+establishes a full-read workshop default to save time. Applicable samples and
+temporary metadata/filesystem work remain in the common procedure; explicitly
+selected or required full-zero HDD work and eligible opt-in SSD discard use
+the ordinary gates. This is not a blanket brand-based write prohibition.
+
+Current RC5 mistakenly reinstates a brand-only full-zero `dd` hold. Correct
+that software regression and its tests before qualifying the affected route;
+do not ask for the already-given general policy decision again. See
+[policy reconciliation](rc5/POLICY-RECONCILIATION.md). SSDs retain the common
+sample-and-read procedure without full zero. Each real target still requires
+its actual permitted effects, preservation rules, controller/geometry support,
+ownership, reviewed plan and ending state. Explicit site/OEM restrictions
+remain binding; a CLI acknowledgement does not override them. No existing
+physical result or unperformed full-zero check is promoted to PASS.
 
 ## 2. Required software work before stable
 

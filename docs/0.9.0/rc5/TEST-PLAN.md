@@ -30,6 +30,7 @@ The table names existing test files under `tests/`; add missing assertions to th
 | Change slice / work IDs | Existing focused families | Required additional closure |
 | --- | --- | --- |
 | Baseline and receipts: R5-001,038–039,044 | `test_validation_receipts_083.py`, `test_rc5_validation_lanes.py`, `test_rc4_contracts.py` | Reconcile all register IDs with actual executed method IDs and reject stale/wrong/duplicate/missing inputs. |
+| First M1 regression: R5-FIO-24 / inherited DT090-013 | `test_unified_085.py`, `test_rc5_selection.py`, `test_capabilities_05.py`, `test_one_procedure.py`, `test_admission_08.py` | Restore already accepted HP/HPE full-read default and gated selected/required HDD zero; correct the brand-only HOLD oracle, retain independent authority/restriction negatives, reconcile mock buffers/catalog/captures per [policy reconciliation](POLICY-RECONCILIATION.md). |
 | Events/logs: R5-002–009 | `test_rc5_event_routes.py`, `test_output_rc3.py`, `test_logging_05.py`, `test_logging_07.py`, `test_logging_policy_rc3.py` | Typed producer/schema inventory, complete projection equality, stream closure and all live segment transitions. |
 | Request/settings/host: R5-010–014 | `test_settings_083.py`, `test_rc4_contracts.py`, `test_rc5_config_recording.py`, `test_recovery_085.py` | Narrow ownership, defaults/origins/material fingerprints, config template/discovery and explicit stable migration pairs. |
 | Inventory/selection: R5-015–018 | `test_rc5_startup_inventory.py`, `test_rc5_selection.py`, `test_launcher_090.py`, `test_rc5_fixture_matrix.py` | Common Adaptive/custom custody, literal argv/trust/stream handling, shared budget and complete selector states. |
@@ -164,7 +165,7 @@ Add explicit known 0.8.5/RC/stable semantic pairs and fixtures, including unknow
 Build 0.9.0 and later 1.0.0 in isolated disposable checkouts with their declared versions and separately bound receipts; do not rewrite a published RC/tag or reuse its byte identities.
 For the 1.0 dry build verify unset logging becomes verbose while explicit CLI/preferences remain unchanged, migration is deliberate, all formats agree and no new native platform/effect is advertised.
 `build_formats.py --expect-version VERSION` checks the declared version; it is not a version override. Do not publish the 1.0 rehearsal.
-Hardware/OEM/operator requirements and permitted stable claims are defined in [stable acceptance](../STABLE-ACCEPTANCE.md); retain HP/HPE disputed dd-write HOLD pending an authentic policy disposition.
+Hardware/OEM/operator requirements and permitted stable claims are defined in [stable acceptance](../STABLE-ACCEPTANCE.md). HP/HPE general workshop policy is already confirmed; the current brand-only dd-write HOLD is an uncorrected software regression, not an external permission blocker. Actual target/effect approval and physical evidence remain separate.
 
 ## 6. Invalidation, final evidence and release decision
 

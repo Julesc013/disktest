@@ -3,6 +3,23 @@
 7 December 2026 (AEDT). Active development, not releasable. Entries below retain
 their original source and evidence scope; later entries do not rewrite earlier results.
 
+## HP/HPE policy reconciliation — 7 December 2026
+
+The owner clarification of 4 December and the public 0.8.5/DT090-013 records
+confirm full read as the quicker HP/HPE default, with selected/required HDD
+zero allowed through normal independent gates. The earlier interpretation of
+an unresolved permission question was incorrect. The later RC5 brand-only
+planner/execution hold is a regression, and the passing HOLD expectations below
+record that implementation rather than establish the intended policy.
+
+[POLICY-RECONCILIATION.md](POLICY-RECONCILIATION.md) specifies the first M1
+restoration slice, including affected runtime, tests, catalog and capture owners.
+Current runtime still imposes the hold. This update corrects documentation and
+remaining-action classification only; it changes no runtime, tests, captures or
+historical receipts and supplies no physical/operator acceptance. Original
+source-bound checkpoints below are retained and superseded on policy by this
+correction.
+
 ## Completion plan and publication control — 7 December 2026
 
 The finite completion plan, TODO, all 86 work/FIO/fixture mappings, testing and
@@ -33,8 +50,9 @@ results must be read for the eventual commit; focused tooling tests do not
 close runtime requirements or physical/operator/company gates. The guard checks
 review records and bindings, not reviewer identity or measurement truth.
 
-Next implementation: M1 canonical settings/capabilities and explicit migration
-regressions, with M5 isolated guest preparation in parallel. The completion plan
+Next implementation: M1 HP/HPE policy regression restoration, then canonical
+settings/capabilities and explicit migration regressions, with M5 isolated guest
+preparation in parallel. The completion plan
 defines the remaining dependency order; do not repeat the historical intake.
 
 ## Installer status and independent review — 7 December 2026
@@ -176,6 +194,10 @@ Next: implement selector/layout and settings/recording behavior, shared startup 
 candidate matrix; preserve the P0 authority/custody contracts.
 
 ## Target layout, selection pages and protective OEM boundary
+
+**Current correction:** the historical hold and its rationale below are
+superseded by [policy reconciliation](POLICY-RECONCILIATION.md). The code still
+contains the hold; restoring accepted DT090-013 behavior is first in M1.
 
 Predecessor `0d7e271cbe0a468520c03060127e462e2d14927b`. Plan review now
 discloses the count and actual paths of detected partitions, explicitly including

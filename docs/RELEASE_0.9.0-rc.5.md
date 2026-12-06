@@ -15,7 +15,9 @@ must not enter the automatic main stable publication route.
 - Narrow fio initialization-rejection recognition for the demonstrated zero-I/O
   settled fallback, plus deterministic negative and disposable-file controls.
 - Explicit target layout and pagination, fresh layout binding before mutation,
-  conservative HP/HPE disputed dd full-zero hold with missing evidence retained.
+  an HP/HPE brand-only dd full-zero hold now identified as a regression against
+  the owner's already-clarified policy. Corrective implementation and affected
+  qualification remain open; missing evidence is retained.
 - Shared default-on Debug activity logging, target-free resolved configuration
   show/validate, and preserved explicit None / legacy recovery semantics.
 - Bounded stock/kernel advisory startup, explicit simulated/physical selection

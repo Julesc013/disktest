@@ -6,6 +6,11 @@ later changes.
 
 ## Unreleased — 0.9.0-rc.5 development
 
+- Correct the HP/HPE completion-plan classification after recovering the owner's
+  4 December clarification and original DT090-013 requirement. Full read is a
+  time-saving default; selected/required HDD zeroing uses ordinary gates. The
+  current RC5 brand-only hold remains a software regression to fix; no new
+  physical authority, runtime correction or acceptance is claimed by this entry.
 - Commit the [finite RC5/stable completion plan](docs/0.9.0/rc5/COMPLETION-PLAN.md),
   current TODO and 86-row remaining-action map; retain original full hosted and
   scoped development evidence. Software CI and reviewed release readiness are
@@ -27,7 +32,7 @@ later changes.
   and regenerate the current runtime gallery. Full common providers and stable
   registered-screen coverage remain open.
 
-- Show and bind target-specific partition/signature layout, with a fresh pre-mutation review hold for changes; paginate large selectors without accepting hidden row numbers. Conservatively withhold the disputed HP/HPE full-zero dd stage and dependent compare until the workshop-policy scope is confirmed, retaining any missing required evidence and independent ordinary sample/read rules.
+- Show and bind target-specific partition/signature layout, with a fresh pre-mutation review hold for changes; paginate large selectors without accepting hidden row numbers. Early RC5 also introduced an HP/HPE full-zero dd and dependent-compare hold based on an outdated policy interpretation. That hold is now a known regression against the already-clarified workshop contract; its corrective implementation and qualification remain open.
 
 - Preserve exact event context, command executable/input/terminal fields and monotonic sequence; add invocation, dialogue and internal I/O lifecycle records, including descriptor cleanup on required delivery failure. Keep the displayed native body single-copy and receipt scope explicit.
 

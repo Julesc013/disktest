@@ -669,7 +669,7 @@
     {
       "id": "hpe_workshop_default",
       "description": "HP/HPE workshop default",
-      "expected_behavior": "Default full read; disputed full-zero dd and dependent comparison held pending explicit workshop policy. Separately permitted samples/temporary metadata and eligible opt-in SSD discard require their own authority and admission. Preserve missing requirements; no alternate-writer bypass.",
+      "expected_behavior": "Accepted policy: default full read with applicable samples/temporary metadata; selected or required HDD full zero and eligible opt-in SSD discard follow ordinary per-target authority and admission. Current RC5 brand-only full-zero hold is a software regression to correct before this affected route is qualified. Preserve actual restrictive policy, target protections and missing requirements; no physical result is implied by the clarified general policy.",
       "status": "not_run",
       "reason": null,
       "device": {

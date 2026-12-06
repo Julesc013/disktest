@@ -9,6 +9,13 @@ and [stable protocol](STABLE-ACCEPTANCE.md) define the remaining gates.
 The [retained evidence bundle](rc5/receipts/qualification-8f0cf6d/INDEX.json)
 contains the original full hosted receipt and scoped local/exploratory results.
 
+**Policy correction:** the owner already clarified HP/HPE on 4 December.
+Default full read and eligible explicitly selected/required HDD zeroing are
+accepted requirements. RC5's reinstated brand-only full-zero hold is a software
+regression, not missing general permission. See
+[policy reconciliation](rc5/POLICY-RECONCILIATION.md). Actual per-target
+authority, implementation correction and physical qualification remain separate.
+
 | Evidence at its recorded source | Exact result / limitation |
 | --- | --- |
 | Dev `8f0cf6d`, Verify run [47654001041](https://github.com/Julesc013/disktest/actions/runs/47654001041) | 1,924 methods on each of eight stable Python series plus 3.16.0a2; zero failures/errors/skips; 43 CLI scenarios per lane |
@@ -20,6 +27,8 @@ contains the original full hosted receipt and scoped local/exploratory results.
 | Actual delivery at `73dd147` | Nine ordinary-user/custom/portable/wheel/sdist lifecycle checks; same runtime, distinct source; system/root/guest incomplete |
 | Exploration at `f767b8d` | Actual Python 3.8.0 and Linux ARM64 safe smoke; Darwin arm64 correctly refuses; no native macOS storage support |
 | Installer status at `5bf5fdd` | 41 installer and six delivery methods pass; later support/tests need their own final matrix |
+| Publication guard at `2b5c679` | 85 focused methods pass; independent review confirms the four final corrections; real unsealed register rejects publication |
+| Local full suite at `2b5c679` | [1,963 methods](rc5/receipts/closeout-suite-2b5c679-summary.json), zero failures/errors, eight unavailable libaio skips; all inputs unchanged during that run; later policy-template edits need fresh input-bound qualification |
 | Release readiness | All G1–G9 remain open until full charter closure; G10 publication unperformed; G11 physical/operator/company/design/1.0 acceptance open |
 
 The application reports 0.9.0-rc.5. The green baseline runtime tree is

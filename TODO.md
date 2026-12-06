@@ -21,6 +21,10 @@ tests remain bound to their recorded source.
 
 - [ ] **M1:** Narrow settings/authority ownership, canonical metadata,
   capability/engine-selection contract and reviewed version migrations.
+- [ ] Restore the already-authorized HP/HPE policy in planner/executor controls:
+  default full read, explicitly selected/required HDD zeroing through ordinary
+  gates. The current brand-only hold is an implementation regression; see
+  [policy reconciliation](docs/0.9.0/rc5/POLICY-RECONCILIATION.md).
 - [ ] **M2:** Common Adaptive/custom/stock/kernel/none inventory, actual
   provider custody and deadline/stream/trust controls, final selector map.
 - [ ] **M3:** Explicit execution phases and native/synthetic lifecycle,
@@ -39,7 +43,8 @@ tests remain bound to their recorded source.
 
 - [ ] **M8:** Complete the [stable acceptance protocol](docs/0.9.0/STABLE-ACCEPTANCE.md)
   for a named, explicitly authorized support envelope.
-- [ ] Resolve HP/HPE physical-effect policy; retain disputed dd full-zero hold.
+- [ ] Record actual per-target HP/HPE work-order effects and physical outcomes;
+  the general workshop policy is already clarified and does not need reapproval.
 - [ ] Obtain applicable physical/controller/firmware, unassisted-operator and
   company acceptance; never substitute fixtures for those observations.
 - [ ] Add/test explicit stable recovery compatibility and actual 1.0 dry-built

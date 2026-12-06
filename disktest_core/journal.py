@@ -449,22 +449,20 @@ class EvidenceLog:
     def open(self, path, directory_guard, owner=None):
         """Create and initialize the requested log outside the control process.
 
-        The same no-follow/identity/backing rules are used by the direct helper;
-        only its location changes. No file descriptor or usable path is accepted
-        before secure creation, initial evidence and initial fsync complete.
+        The isolated helper creates and verifies the private file and returns
+        held descriptors. Only the application parent sequences events, replays
+        the prelude to the file, and confirms initial evidence and directory sync.
+        No successful return is possible before these stages complete.
         """
         if not self.isolated or self._worker_child:
             return self._open_direct(path, directory_guard, owner)
         def create():
             self.isolated = False
             try:
-                self.events._sinks = [self.accept_event]
-                self._open_direct(path, directory_guard, owner)
+                self._open_direct(path, directory_guard, owner, initialize=False)
                 return {'path': self.path, 'filename': self.filename,
                         'file_identity': self._file_identity, 'owner': self._owner,
-                        'bytes_written': self.bytes_written, 'event_sequence': self.events.sequence,
-                        'last_written_sequence': self.last_written_sequence,
-                        'last_synchronized_sequence': self.last_synchronized_sequence,
+                        'bytes_written': self.bytes_written,
                         'directory_observation': self.directory_observation}, (self.fd, self.directory_fd)
             except BaseException as exc:
                 exc.local_io_details = {'failed': self.failed, 'failure_reason': self.failure_reason}
@@ -484,19 +482,21 @@ class EvidenceLog:
         self.path, self.filename = result['path'], result['filename']
         self._file_identity, self._owner = tuple(result['file_identity']), tuple(result['owner'])
         self.bytes_written = result['bytes_written']
-        self.events.sequence = max(self.events.sequence, result['event_sequence'])
-        self.last_written_sequence = result['last_written_sequence']
-        self.last_synchronized_sequence = result['last_synchronized_sequence']
         self.directory_observation = result['directory_observation']
-        self._prelude = []
-        self.buffered_bytes = 0
         try:
             self._start_worker()
-        except (OSError, ValueError) as exc:
-            self._fail('cannot start the supervised audit writer: ' + str(exc), exc)
+            self._initialize_open_content()
+        except BaseException as exc:
+            # A file already exists. Do not advertise a successful open or
+            # allow work following an incomplete parent-side delivery.
+            if not self.failed:
+                self.failed = True
+                self.failure_reason = 'Evidence log initialization is incomplete: ' + str(exc)
+            self.close()  # Failed initialization: settle writer and release both held descriptors.
+            raise
         return self.path
 
-    def _open_direct(self, path, directory_guard, owner=None):
+    def _open_direct(self, path, directory_guard, owner=None, *, initialize=True):
         """Create one new private file after validating its opened directory.
 
         Existing files, symlink components and final symlinks are never followed
@@ -571,10 +571,20 @@ class EvidenceLog:
         self.path, self.filename = absolute, parts[-1]
         self._file_identity = (file_stat.st_dev, file_stat.st_ino)
         self._owner = expected_owner
-        try:
-            self._start_worker()
-        except (OSError, ValueError) as exc:
-            self._fail("cannot start the supervised audit writer: " + str(exc), exc)
+        if initialize:
+            try:
+                self._start_worker()
+                self._initialize_open_content()
+            except BaseException as exc:
+                if not self.failed:
+                    self.failed = True
+                    self.failure_reason = 'Evidence log initialization is incomplete: ' + str(exc)
+                self.close()
+                raise
+        return self.path
+
+    def _initialize_open_content(self):
+        """Deliver parent-owned records and persist the newly created entry."""
         prelude = self._prelude
         self._prelude = []
         self.buffered_bytes = 0
@@ -587,7 +597,6 @@ class EvidenceLog:
                 os.fsync(self.directory_fd)  # Persist the directory entry too.
         except (OSError, ValueError) as exc:
             self._fail("cannot synchronize the new log directory entry: " + str(exc), exc)
-        return self.path
 
     def _write_open_content(self, prelude):
         """Replay the bounded prelude before the opening event, preserving order."""

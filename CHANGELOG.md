@@ -6,6 +6,8 @@ later changes.
 
 ## Unreleased — 0.9.0-rc.5 development
 
+- Correct parent-owned journal-open sequencing, early machine rejection routing, frozen invocation representation and single-document doctor output. A protected journal starts with a confirmed writer and synchronization; post-close receipt is separate from the file. Recovery preserves the current display transport. New focused regressions and the prior red observations are tracked in the RC5 checkpoint.
+
 - Establish the distinct RC5 version and explicit RC5 settings-reader compatibility; no saved authority or coverage migrates. This development source is not a qualified release.
 
 - Add a deterministic [synthetic drive and fio matrix](docs/0.9.0/rc5/FIXTURE-MATRIX.md): 57 fake discovery cases, 14 enforced fio rejection controls and an explicitly open F19 acceptance case; document 11 follow-up items. Repair the stale historical replay import, bind its output to the complete runtime tree, and cover the standalone helper. No runtime device or release change.

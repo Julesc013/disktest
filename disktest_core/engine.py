@@ -231,13 +231,23 @@ def _run_main(argv=None, ui=None):
         parser.error(str(exc))
     arguments = list(request.arguments)
     args = parser.parse_args(arguments)
+    # Establish an explicitly valid transport before preference, policy,
+    # permission or control-channel validation. No second UI owns rejections.
+    if ui is None:
+        ui = terminal_ui.UI(log=journal_store.EvidenceLog())
+    ui.output, ui.color_mode, ui.progress_mode = args.audit_output, args.color, args.progress
+    ui.input_mode = args.input_mode
+    if args.doctor_json:
+        if ui.debug:
+            parser.error("doctor --json emits one document; --output debug selects JSONL events. Choose one.")
+        ui.use_document_stdout()
     if request.helper and args.device_ref:
         parser.error("Device-free helpers do not accept a target reference")
     supplied = {argument.split('=', 1)[0] for argument in arguments if argument.startswith('--')}
     explicit_log_level = args.log_level if '--log-level' in supplied else None
     if args.doctor or args.doctor_json or args.list_steps or args.list_scenarios:
-        helper_ui = ui or terminal_ui.UI()
-        helper_ui.output = args.audit_output
+        helper_ui = ui
+        helper_ui.freeze_output()
         helper_config = models.Config(log_path=args.log_path, log_level=args.log_level,
                                audit_output=args.audit_output, log_explicit=True)
         helper_config.log_level, helper_config.log_origin = events_module.resolve_log_level(version_module.VERSION, 'doctor' if args.doctor or args.doctor_json else 'catalog',
@@ -249,8 +259,6 @@ def _run_main(argv=None, ui=None):
             helper_ui.log.discard()
             helper_config.log_setup_done = True
         else:
-            if args.doctor_json and helper_ui.output != 'debug':
-                helper_ui.stream = sys.stderr
             journal_setup.configure_logging(helper_config, None, helper_ui, command_runner.Runner(helper_ui))
         if args.doctor or args.doctor_json:
             return host_module.doctor_report(helper_ui, machine=args.doctor_json)
@@ -298,6 +306,7 @@ def _run_main(argv=None, ui=None):
                 "Correct the preferences file or omit --preferences-file, then run DiskTest again. No device command was issued.",
                 verdict="PREFERENCES HOLD", role="danger")
             return 2
+    ui.output = config.audit_output
     config.interactive = config.interactive or request.verb == "wizard" or bool(recover_path) or config.advanced or not arguments or (not config.device and not config.simulate) or (sys.stdin.isatty() and not config.yes and not config.plan_only)
     command_scope = config.command
     if config.simulate:
@@ -319,6 +328,7 @@ def _run_main(argv=None, ui=None):
         raise runtime_errors.CheckError("Internal UI/log context is missing")
     ui.color_mode, ui.output, ui.progress_mode = config.color, config.audit_output, config.progress
     ui.input_mode = config.input_mode
+    ui.freeze_output()
     ui.log.level = config.log_level
     if config.audit_output == 'debug' and config.interactive:
         if not config.control_terminal or not sys.stdin.isatty():
@@ -631,30 +641,71 @@ def _main(argv=None):
     code = 2
     try:
         code = _run_main(argv, ui)
+    except (runtime_errors.Cancelled, KeyboardInterrupt) as exc:
+        code = 130
+        try:
+            ui.result("Session interrupted", str(exc) or "The operator stopped the session.",
+                      "Keep the latest stage results. Recheck the same drive before starting another procedure.",
+                      verdict="INCOMPLETE / INTERRUPTED")
+        except (runtime_errors.CheckError, OSError, ValueError):
+            ui._fallback("Session interrupted; output delivery incomplete. No later work is permitted.\n")
+    except (runtime_errors.CheckError, OSError, ValueError) as exc:
+        code = 2
+        try:
+            ui.result("Unable to continue", str(exc),
+                      "Resolve the reported condition and review a fresh run; completed evidence remains in its log.",
+                      verdict="HOLD", role="danger")
+        except (runtime_errors.CheckError, OSError, ValueError):
+            ui._fallback("Unable to continue; output delivery incomplete. No later work is permitted.\n")
     finally:
         failed = False
         current_log = ui.log or log
         try:
             ui.finish_progress()
-        except (runtime_errors.CheckError, OSError, ValueError) as exc:
+        except (runtime_errors.CheckError, OSError, ValueError, KeyboardInterrupt) as exc:
             failed = True
             ui._fallback("PROGRESS FINALIZATION FAILED: " + str(exc) + "\n")
         try:
             current_log.close()  # Always release the file, even if terminal output failed.
             if current_log is not log and not log.closed:
                 log.close()
-        except (runtime_errors.CheckError, OSError, ValueError) as exc:
+        except (runtime_errors.CheckError, OSError, ValueError, KeyboardInterrupt) as exc:
             failed = True
             ui._fallback("LOG FINALIZATION FAILED: " + str(exc) + "\n")
         failed = failed or current_log.failed or log.failed or ui.log_failed or ui.output_failed
         ui.log = None  # A closed log cannot accept a claim about its own sync.
         if failed:
             code = 2
+            if not ui.output_failed:
+                try:
+                    ui.event("journal.delivery", {"status": "incomplete", "path": current_log.path,
+                        "last_synchronized_sequence": current_log.last_synchronized_sequence,
+                        "bytes_written": current_log.bytes_written,
+                        "reason": current_log.failure_reason or "Requested evidence delivery did not finalize",
+                        "scope": "post-close; not written to the closed journal"})
+                except (runtime_errors.CheckError, OSError, ValueError):
+                    pass
             ui._fallback("Result: Evidence incomplete\nWhy: The requested log or display could not be finalized.\nNext: Keep the partial log and recorded stage results; resolve the output/storage failure before restarting.\n")
         elif current_log.closed_cleanly:
-            ui.say("Log saved and synchronized: " + current_log.path)
+            # Post-close delivery is intentionally outside the closed file's
+            # event range. It is never manufactured by the isolated writer.
+            message = "Log saved and synchronized: " + current_log.path
+            try:
+                ui.event("journal.delivery", {"status": "synchronized", "path": current_log.path,
+                    "last_synchronized_sequence": current_log.last_synchronized_sequence,
+                    "bytes_written": current_log.bytes_written, "message": message,
+                    "scope": "post-close; not written to the closed journal"})
+                if not ui.detailed:
+                    ui.text(message, log=False)
+            except (runtime_errors.CheckError, OSError, ValueError):
+                code = 2
+                ui._fallback("Log finalized; terminal delivery receipt failed. Check the retained activity file.\n")
         if ui.control_stream is not None:
-            ui.control_stream.close()
+            try:
+                ui.control_stream.close()
+            except (OSError, ValueError):
+                code = 2
+                ui._fallback("Control terminal could not be closed cleanly.\n")
     return code
 
 
@@ -685,13 +736,15 @@ def main(argv=None):
     try:
         return _main(argv)
     except (runtime_errors.Cancelled, KeyboardInterrupt) as exc:
-        terminal_ui.UI("never").result("Session interrupted", str(exc) or "The operator stopped the session.",
+        emergency = sys.stderr if requests.machine_stdout_requested(list(sys.argv[1:] if argv is None else argv)) else None
+        terminal_ui.UI("never", stream=emergency).result("Session interrupted", str(exc) or "The operator stopped the session.",
                            "Keep the latest stage results. Recheck the same drive before starting another procedure.",
                            verdict="INCOMPLETE / INTERRUPTED")
         return 130
     except (runtime_errors.CheckError, OSError, ValueError) as exc:
         try:
-            terminal_ui.UI("never").result("Unable to continue", str(exc),
+            emergency = sys.stderr if requests.machine_stdout_requested(list(sys.argv[1:] if argv is None else argv)) else None
+            terminal_ui.UI("never", stream=emergency).result("Unable to continue", str(exc),
                                "Resolve the reported condition and review a fresh run; completed evidence remains in its log.",
                                verdict="HOLD", role="danger")
         except (runtime_errors.CheckError, OSError, ValueError):

@@ -473,6 +473,7 @@ class UI:
         self.events.add_sink(self._display_event)
         self.machine_stream = self.stream
         self.control_stream = None
+        self._output_frozen = False
         self.completed_execution = None
         self.report_delivery = None
         self.target_session_id = ""
@@ -591,7 +592,32 @@ class UI:
     def output(self, value):
         if value not in events_module.DISPLAY_LEVELS:
             raise runtime_errors.CheckError("Unknown display level: " + str(value))
+        if self._output_frozen and not self.output_change_allowed(value):
+            raise runtime_errors.CheckError("Machine and human output cannot replace one another during an invocation; choose --output at startup")
         self._output = value
+
+    def output_change_allowed(self, value):
+        """Human detail can change; the invocation's stream representation cannot."""
+        return value in events_module.DISPLAY_LEVELS and (value == 'debug') == self.debug
+
+    def freeze_output(self):
+        self._output_frozen = True
+
+    def use_document_stdout(self):
+        """Route a single machine document to stdout, all presentation to stderr."""
+        if self.debug:
+            raise runtime_errors.CheckError("A machine document and a debug JSONL stream are mutually exclusive")
+        self.stream = sys.stderr
+        self.freeze_output()
+
+    def write_document(self, data):
+        try:
+            self._write_stream(self.machine_stream, json.dumps(data, indent=2, sort_keys=True,
+                               ensure_ascii=True, allow_nan=False) + "\n")
+        except (OSError, ValueError) as exc:
+            self.output_failed = True
+            self._fallback("Machine document delivery failed; the output may be incomplete.\n")
+            raise runtime_errors.CheckError("Machine document delivery failed: " + str(exc)) from exc
 
     @property
     def debug(self):

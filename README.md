@@ -40,7 +40,7 @@ python3 -I -S disktest.py --list-scenarios
 python3 -I -S disktest.py --help
 ```
 
-`--doctor` inventories the host and installed command versions without selecting or opening a target. `--doctor-json --output normal --no-log` emits the structured observations on stdout for a bench record or automation. The current candidate has a known conflicting verbose/debug selection issue, tracked in the [RC5 audit](docs/0.9.0/rc5/REPORT.md). A successful inventory command is not proof that all utilities or hardware are suitable for a particular plan. Neither command installs software.
+`--doctor` inventories the host and installed command versions without selecting or opening a target. `--doctor-json --output normal --no-log` emits the structured observations on stdout for a bench record or automation. RC4 has a known conflicting verbose/debug selection issue; RC5 development corrects this by reserving document stdout for doctor JSON and rejecting simultaneous debug event output. See the [RC5 implementation status](docs/0.9.0/rc5/IMPLEMENTATION-STATUS.md). A successful inventory command is not proof that all utilities or hardware are suitable for a particular plan. Neither command installs software.
 
 ## What DiskTest does
 

@@ -336,7 +336,7 @@ class RC1SettingsMigrationTests(unittest.TestCase):
                 saved_settings.parse_recovery_record(encode_record(record), self.device, now=120)
         # RC3 and RC4 now have explicit reviewed migration contracts. An unknown next
         # reader still cannot inherit compatibility from its version spelling.
-        with mock.patch.object(version_module, "VERSION", "0.9.0-rc.5"), self.assertRaisesRegex(runtime_errors.CheckError, "not supported"):
+        with mock.patch.object(version_module, "VERSION", "0.9.0-rc.6"), self.assertRaisesRegex(runtime_errors.CheckError, "not supported"):
             saved_settings.parse_recovery_record(encode_record(self.record), self.device, now=120)
 
 

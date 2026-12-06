@@ -41,7 +41,7 @@ def collect_host_capabilities(runner=None):
     This report is inventory, not an operation authorization or a qualification
     result. A version banner alone does not prove all required utility features.
     """
-    runner = runner or command_runner.Runner(terminal_ui.UI(color="never", stream=io.StringIO(), output="readable", progress="plain"))
+    runner = runner or command_runner.Runner(terminal_ui.UI(color="never", stream=io.StringIO(), output="concise", progress="plain"))
     records = []
     for name, category, arguments in command_contracts.HOST_TOOL_QUERIES:
         record = {"name": name, "category": category, "query": [name] + list(arguments),
@@ -93,11 +93,11 @@ def doctor_report(ui, machine=False):
         ui.section("DISKTEST %s - host and command capabilities" % version_module.VERSION)
         ui.text("Checking installed utilities. No target is opened and nothing is installed.")
     report = collect_host_capabilities(command_runner.Runner(ui))
-    if ui.output == 'debug':
-        ui.event('doctor.report', report)
-        return 0
+    ui.event('doctor.report', report)
     if machine:
-        print(json.dumps(report, indent=2, sort_keys=True))
+        ui.write_document(report)
+        return 0
+    if ui.output == 'debug':
         return 0
     host = report["host"]
     ui.field("Host", "%s | kernel %s | %s" % (host["platform"], host["kernel"], host["architecture"]))

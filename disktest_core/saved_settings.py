@@ -243,6 +243,9 @@ def restore_recovery_settings(config, device, record):
     if record["policy_digest"] != config.policy_digest:
         raise runtime_errors.CheckError("Recovery policy differs from the currently loaded policy; select settings afresh")
     values, overrides, parameters = _validated_recovery_settings(record["settings"], record["program_version"])
+    # The invocation display transport is already selected before recovery.
+    # Old target settings may not turn its live control stream into JSONL.
+    values['audit_output'] = config.audit_output
     # The established invocation sink is an explicit current choice. Restoring
     # old target settings cannot silently change its projection or enablement.
     if config.log_setup_done:

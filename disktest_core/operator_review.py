@@ -441,11 +441,19 @@ def edit_setting(config, name, device, ui):
         for key in candidate.step_parameters:
             settings_module.validate_config(settings_module.step_config(candidate, key), device)
         return value
+    choices = spec.choices
+    explanation = spec.help_text + " back cancels this edit."
+    if name == "audit_output":
+        choices = tuple(value for value in choices if ui.output_change_allowed(value))
+        explanation += " Changing between human output and debug JSONL requires a new invocation with an explicit control channel for interactive debug."
     try:
-        value = ui.question(spec.label, default, spec.choices or None,
-                validator=validated, help_text=spec.help_text + " back cancels this edit.")
+        value = ui.question(spec.label, default, choices or None,
+                validator=validated, help_text=explanation)
     except runtime_errors.Back:
         ui.text("Setting unchanged.", role="secondary")
+        return False
+    if name == "audit_output" and not ui.output_change_allowed(value):
+        ui.text("Setting unchanged. Choose --output debug or a human display level at the next invocation.", role="warning")
         return False
     setattr(config, name, value)
     if name == "audit_output":

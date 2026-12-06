@@ -23,3 +23,35 @@ Next: independent red/positive F01–F04 controls, then F19. Record source-bound
 and outstanding gates before advancing any requirement. No real storage targets tested.
 
 Validation: `python3 -I -S -B disktest.py --version` returned RC5; `python3 -B -m unittest discover -s tests -p test_rc4_contracts.py` ran 13 methods, all passed (Python 3.12.16).
+
+## WP01 first coding slice — F01–F04
+
+- Predecessor remote commit `1600af2b494624502c18edc055bf155ebed0176e`.
+- Parent now owns journal opening; the isolated creator only supplies verified private
+  descriptors; the parent replays the prelude to the new file, emits the common opening
+  event once, verifies writer acknowledgment and syncs before any workload. Failed
+  initialization settles/releases the writer and descriptors; no complete receipt.
+- Explicit valid debug stdout is selected before preference/control/log resolution.
+  Early typed rejection stays on the invocation stream; grammar errors remain stderr
+  with empty stdout. Current human/machine representation is frozen, and recovered
+  target settings do not silently replace it. Human detail can be changed in-session.
+- Doctor JSON is a single stdout document at concise/normal/verbose; debug JSONL is
+  available with ordinary doctor, not simultaneously with its machine document.
+  The typed doctor report belongs to the same event stream and any requested complete
+  journal. Human notices and journal delivery for document mode go to stderr.
+- Independent regression: eight methods reproduced intake defects (five failed
+  assertions and five subtest/error entries); all eight pass after correction.
+  The first 40-case real synthetic display/log matrix had 40 expected exits, ten
+  contiguous debug streams and both debug/debug pairs identical through file close.
+  First 43-case CLI corpus passed. First full 1,886-method suite at intermediate
+  source failed two methods and skipped 13 (missing native fio); inputs unchanged.
+  Subsequent targeted supervision (35), RC2 migration (18) and event routes (8)
+  passed after correcting both failures. The full corrected source is not yet qualified.
+- [Scoped receipt](receipts/wp01-events.json) records exact runtime binding and prior
+  failure hashes without elevating intermediate evidence to the new candidate. R5-002
+  through R5-005 implemented with focused acceptance; R5-G1 remains open for the
+  remaining event schema, failure/segment and recording scope acceptance.
+
+Next: correct F19 strictly on the observed initialization prefix, exercise all positive
+and negative synthetic controls and real ordinary-file native supervision. Then continue
+event-completeness/ownership and startup work; no candidate branch yet.

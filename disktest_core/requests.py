@@ -134,3 +134,18 @@ def normalize_request(arguments):
         if conflicts:
             raise RequestError("A device-free helper conflicts with " + ", ".join(sorted(conflicts)))
     return CommandRequest(verb, tuple(args), explicit, helper)
+
+
+def machine_stdout_requested(arguments):
+    """Best-effort emergency routing before/after the owned invocation.
+
+    Invalid requests are handled by the argument parser. An emergency
+    diagnostic for a recognized machine form must never contaminate stdout.
+    """
+    try:
+        args = normalize_request(arguments).arguments
+    except RequestError:
+        return True
+    return ("--doctor-json" in args or
+            any(option == "--output" and value == "debug"
+                for option, value in zip(args, args[1:])))

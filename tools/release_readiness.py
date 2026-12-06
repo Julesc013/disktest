@@ -34,6 +34,7 @@ SOFTWARE_GATES = tuple("R5-G%d" % number for number in range(1, 10))
 STABLE_COMPONENTS = ("physical", "operator", "company", "design", "1.0-readiness")
 EVIDENCE_TYPE = "disktest-release-readiness-evidence"
 MAX_REVIEW_BYTES = 1024 * 1024
+MAX_REVIEW_DEPTH = 64
 HEX256 = re.compile(r"[0-9a-f]{64}")
 # Frozen from build_historical.RECOVERED, RELEASE_0.8.2 through RELEASE_0.8.5,
 # and the retained RC1--RC4 publication records. Unrecovered 0.6.0/0.7.0,
@@ -188,6 +189,28 @@ def reviewed_inputs(root):
 
 
 def load_json(raw, description):
+    # CPython decoder recursion limits differ by interpreter. Bound review
+    # structure before decoding, independent of those implementation limits.
+    # Delimiters inside strings (including escaped quotes) do not add depth.
+    require(len(raw) <= MAX_REVIEW_BYTES, "Release review JSON is too large: " + description)
+    depth = 0
+    quoted = escaped = False
+    for value in raw:
+        if quoted:
+            if escaped:
+                escaped = False
+            elif value == 92:  # backslash
+                escaped = True
+            elif value == 34:  # double quote
+                quoted = False
+        elif value == 34:
+            quoted = True
+        elif value in (91, 123):  # array or object
+            depth += 1
+            require(depth <= MAX_REVIEW_DEPTH,
+                    "Invalid JSON nesting exceeds review limit in " + description)
+        elif value in (93, 125):
+            depth -= 1
     def pairs(items):
         result = {}
         for key, value in items:

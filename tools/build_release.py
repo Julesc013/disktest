@@ -15,7 +15,7 @@ import tempfile
 import zipfile
 
 
-ROOT_FILES = frozenset(("disktest.py", "install.py", "README.md", "CONTRIBUTING.md", "CHANGELOG.md",
+ROOT_FILES = frozenset(("disktest.py", "install.py", "README.md", "CONTRIBUTING.md", "CHANGELOG.md", "TODO.md",
                         "AGENTS.md", "pyproject.toml", "disktest_build.py",
                         "policy.example.json", "preferences.example.json"))
 PUBLIC_DIRS = frozenset(("docs", "tests", "tools", "disktest_core"))

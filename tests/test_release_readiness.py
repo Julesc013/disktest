@@ -348,6 +348,25 @@ class ReleaseReadinessTests(unittest.TestCase):
         self.assertIn("Release readiness rejected: Invalid JSON", error.getvalue())
         self.assertNotIn("Traceback", error.getvalue())
 
+    def test_json_depth_limit_is_explicit_and_ignores_quoted_delimiters(self):
+        depth = readiness.MAX_REVIEW_DEPTH
+        for opening, value, closing in ((b"[", b"0", b"]"),
+                                        (b'{"child":', b"null", b"}")):
+            with self.subTest(opening=opening):
+                accepted = opening * depth + value + closing * depth
+                self.assertIsNotNone(readiness.load_json(accepted, "at depth limit"))
+                rejected = opening * (depth + 1) + value + closing * (depth + 1)
+                with self.assertRaisesRegex(readiness.ReadinessError, "nesting exceeds"):
+                    readiness.load_json(rejected, "beyond depth limit")
+        # JSON escaping must not make data look like structural nesting.
+        value = {"summary": '[{"quoted": "\\\\\\\"' * (depth + 1)}
+        self.assertEqual(readiness.load_json(json.dumps(value).encode(), "quoted data"), value)
+
+    def test_json_direct_loader_enforces_byte_limit(self):
+        raw = b'"' + b"x" * readiness.MAX_REVIEW_BYTES + b'"'
+        with self.assertRaisesRegex(readiness.ReadinessError, "too large"):
+            readiness.load_json(raw, "oversized direct input")
+
     def test_missing_duplicate_untracked_and_wrong_hash_evidence_fail(self):
         original = copy.deepcopy(self.record)
         reference = original["gates"][0]["evidence"][0]

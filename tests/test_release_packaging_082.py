@@ -109,6 +109,22 @@ class ReleasePackagingTests(unittest.TestCase):
         self.assertEqual((self.output / "SHA256SUMS").read_text(),
                          hashlib.sha256(path.read_bytes()).hexdigest() + "  " + path.name + "\n")
 
+    def test_public_todo_links_survive_archive_extraction(self):
+        self.write("README.md", "# Synthetic release\n[Completion TODO](TODO.md)\n")
+        self.write("docs/WORK_0.9.0.md", "[Completion TODO](../TODO.md)\n")
+        self.write("TODO.md", "# Completion TODO\n[Guide](docs/guide.md)\n")
+        self.commit()
+        path, manifest = self.build()
+        extracted = Path(self.temporary.name) / "extracted"
+        with zipfile.ZipFile(path) as archive:
+            archive.extractall(extracted)
+        root = extracted / "DiskTest-0.8.2-python"
+        self.assertEqual((root / "TODO.md").read_text(), (self.root / "TODO.md").read_text())
+        self.assertTrue((root / "docs" / ".." / "TODO.md").is_file())
+        self.assertTrue((root / "docs/guide.md").is_file())
+        record = next(item for item in manifest["files"] if item["path"] == "TODO.md")
+        self.assertEqual(record["sha256"], hashlib.sha256((root / "TODO.md").read_bytes()).hexdigest())
+
     def test_dirty_unstaged_and_staged_changes_are_rejected(self):
         self.write("README.md", "Uncommitted changes.\n")
         with self.assertRaisesRegex(builder.PackageError, "uncommitted"):

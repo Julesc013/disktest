@@ -2,6 +2,30 @@
 
 Updated 7 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## Current implementation follow-up — 7 December 2026
+
+The owner has reiterated that ordinary HP/HPE disks are generic: full read is
+the efficient default, while selected/required HDD full zero is permitted by
+the ordinary independent gates. Explicit 3PAR identity is specialist evidence.
+The next policy/progress increments are being implemented and must retain
+fresh target authority, exact coverage and truthful worker custody.
+
+Hosted Verify [47662870474](https://github.com/Julesc013/disktest/actions/runs/47662870474)
+on `76f34f6ab391e6c97e4d8344f871325b85eac233` **failed**. Python 3.8–3.13
+completed the 1,963-method suite but extracted-package verification found
+missing `TODO.md` links. Python 3.14–3.16 reached a deep-JSON regression: their
+decoders accept the fixture's nesting rather than raising the older interpreter's
+recursion error. Twelve userspace lanes and publication preflight passed their
+separate scopes; release assembly was skipped. This is not candidate qualification.
+
+The CI correction adds the public TODO to the source archive and sets an explicit
+64-container JSON nesting limit with quote/escape-aware counting, retaining
+strict decoding and the 1 MiB byte bound. Forty focused readiness/packaging
+methods pass on Python 3.12.16; an independent review repeated them and checked
+malformed, quoted and depth-boundary inputs. Actual newest-interpreter and whole
+extracted-package qualification remains pending the subsequent exact-source CI.
+The release-readiness register remains open; no release or stable merge occurred.
+
 ## Current closeout checkpoint — 7 December 2026
 
 **HP/HPE correction:** the owner had already clarified the workshop contract

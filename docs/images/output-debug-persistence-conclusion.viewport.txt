@@ -1,50 +1,50 @@
-epoch":"0e914238aca42e0e7dbdd830","time_utc":"2026-12-06T12:40:42.364116+00:00"}
-{"category":"display","command_id":"","event_id":"0bd29de0f5ddcb63b3209c8944c11e
-d7:598","kind":"message","monotonic_seconds":0.06216438699999571,"payload":{"tex
-t":"[12:40:42] NOTE  An incomplete operation may have transferred additional byt
+epoch":"2504046f583d1ffa672dfc9b","time_utc":"2026-12-06T13:14:57.155281+00:00"}
+{"category":"display","command_id":"","event_id":"be80f76489cfaa9d4aeab620d725a2
+84:598","kind":"message","monotonic_seconds":0.11860075100000245,"payload":{"tex
+t":"[13:14:57] NOTE  An incomplete operation may have transferred additional byt
 es. Those bytes are not credited; partial changes have no automatic rollback.\n"
-},"schema":1,"sequence":598,"session":"0bd29de0f5ddcb63b3209c8944c11ed7","target
-_epoch":"0e914238aca42e0e7dbdd830","time_utc":"2026-12-06T12:40:42.364158+00:00"
+},"schema":1,"sequence":598,"session":"be80f76489cfaa9d4aeab620d725a284","target
+_epoch":"2504046f583d1ffa672dfc9b","time_utc":"2026-12-06T13:14:57.155375+00:00"
 }
-{"category":"display","command_id":"","event_id":"0bd29de0f5ddcb63b3209c8944c11e
-d7:599","kind":"message","monotonic_seconds":0.06219995000000722,"payload":{"tex
+{"category":"display","command_id":"","event_id":"be80f76489cfaa9d4aeab620d725a2
+84:599","kind":"message","monotonic_seconds":0.11868139199999916,"payload":{"tex
 t":"  Work order: checked by operator; technical result and company acceptance r
-emain distinct\n"},"schema":1,"sequence":599,"session":"0bd29de0f5ddcb63b3209c89
-44c11ed7","target_epoch":"0e914238aca42e0e7dbdd830","time_utc":"2026-12-06T12:40
-:42.364194+00:00"}
-{"category":"display","command_id":"","event_id":"0bd29de0f5ddcb63b3209c8944c11e
-d7:600","kind":"message","monotonic_seconds":0.062228622999995764,"payload":{"te
-xt":"  Evidence: File logging off; retained structured evidence can be saved exp
-licitly\n"},"schema":1,"sequence":600,"session":"0bd29de0f5ddcb63b3209c8944c11ed
-7","target_epoch":"0e914238aca42e0e7dbdd830","time_utc":"2026-12-06T12:40:42.364
-223+00:00"}
-{"category":"display","command_id":"","event_id":"0bd29de0f5ddcb63b3209c8944c11e
-d7:601","kind":"message","monotonic_seconds":0.062257235999993554,"payload":{"te
-xt":"  Recovery: Off; no saved recovery\n"},"schema":1,"sequence":601,"session":
-"0bd29de0f5ddcb63b3209c8944c11ed7","target_epoch":"0e914238aca42e0e7dbdd830","ti
-me_utc":"2026-12-06T12:40:42.364251+00:00"}
-{"category":"display","command_id":"","event_id":"0bd29de0f5ddcb63b3209c8944c11e
-d7:602","kind":"message","monotonic_seconds":0.0622814620000014,"payload":{"text
-":"Coverage refers to exposed logical addresses. It does not certify future reli
-ability, inaccessible media, sanitization or end-to-end protection tags.\n"},"sc
-hema":1,"sequence":602,"session":"0bd29de0f5ddcb63b3209c8944c11ed7","target_epoc
-h":"0e914238aca42e0e7dbdd830","time_utc":"2026-12-06T12:40:42.364275+00:00"}
-{"category":"display","command_id":"","event_id":"0bd29de0f5ddcb63b3209c8944c11e
-d7:603","kind":"message","monotonic_seconds":0.06231415099999538,"payload":{"tex
+emain distinct\n"},"schema":1,"sequence":599,"session":"be80f76489cfaa9d4aeab620
+d725a284","target_epoch":"2504046f583d1ffa672dfc9b","time_utc":"2026-12-06T13:14
+:57.155456+00:00"}
+{"category":"display","command_id":"","event_id":"be80f76489cfaa9d4aeab620d725a2
+84:600","kind":"message","monotonic_seconds":0.11874859799999626,"payload":{"tex
+t":"  Evidence: File logging off; retained structured evidence can be saved expl
+icitly\n"},"schema":1,"sequence":600,"session":"be80f76489cfaa9d4aeab620d725a284
+","target_epoch":"2504046f583d1ffa672dfc9b","time_utc":"2026-12-06T13:14:57.1555
+22+00:00"}
+{"category":"display","command_id":"","event_id":"be80f76489cfaa9d4aeab620d725a2
+84:601","kind":"message","monotonic_seconds":0.11881684600000142,"payload":{"tex
+t":"  Recovery: Off; no saved recovery\n"},"schema":1,"sequence":601,"session":"
+be80f76489cfaa9d4aeab620d725a284","target_epoch":"2504046f583d1ffa672dfc9b","tim
+e_utc":"2026-12-06T13:14:57.155586+00:00"}
+{"category":"display","command_id":"","event_id":"be80f76489cfaa9d4aeab620d725a2
+84:602","kind":"message","monotonic_seconds":0.11887830099999519,"payload":{"tex
+t":"Coverage refers to exposed logical addresses. It does not certify future rel
+iability, inaccessible media, sanitization or end-to-end protection tags.\n"},"s
+chema":1,"sequence":602,"session":"be80f76489cfaa9d4aeab620d725a284","target_epo
+ch":"2504046f583d1ffa672dfc9b","time_utc":"2026-12-06T13:14:57.155653+00:00"}
+{"category":"display","command_id":"","event_id":"be80f76489cfaa9d4aeab620d725a2
+84:603","kind":"message","monotonic_seconds":0.11894992499999546,"payload":{"tex
 t":"  Result: Testing incomplete: connection needs attention\n"},"schema":1,"seq
-uence":603,"session":"0bd29de0f5ddcb63b3209c8944c11ed7","target_epoch":"0e914238
-aca42e0e7dbdd830","time_utc":"2026-12-06T12:40:42.364308+00:00"}
-{"category":"display","command_id":"","event_id":"0bd29de0f5ddcb63b3209c8944c11e
-d7:604","kind":"message","monotonic_seconds":0.06233887800000559,"payload":{"tex
+uence":603,"session":"be80f76489cfaa9d4aeab620d725a284","target_epoch":"2504046f
+583d1ffa672dfc9b","time_utc":"2026-12-06T13:14:57.155724+00:00"}
+{"category":"display","command_id":"","event_id":"be80f76489cfaa9d4aeab620d725a2
+84:604","kind":"message","monotonic_seconds":0.11900959599999794,"payload":{"tex
 t":"  Next: Check this drive's cable, power and controller using a known-good is
 olated connection. Repeat the affected checks; a path error alone does not ident
-ify failed media.\n"},"schema":1,"sequence":604,"session":"0bd29de0f5ddcb63b3209
-c8944c11ed7","target_epoch":"0e914238aca42e0e7dbdd830","time_utc":"2026-12-06T12
-:40:42.364333+00:00"}
-{"category":"debug","command_id":"","event_id":"0bd29de0f5ddcb63b3209c8944c11ed7
-:605","kind":"invocation.finish","monotonic_seconds":0.06239017500000443,"payloa
+ify failed media.\n"},"schema":1,"sequence":604,"session":"be80f76489cfaa9d4aeab
+620d725a284","target_epoch":"2504046f583d1ffa672dfc9b","time_utc":"2026-12-06T13
+:14:57.155784+00:00"}
+{"category":"debug","command_id":"","event_id":"be80f76489cfaa9d4aeab620d725a284
+:605","kind":"invocation.finish","monotonic_seconds":0.11910758000000499,"payloa
 d":{"exit_before_delivery":3,"scope":"procedure result; final journal/display de
-livery is independently assessed"},"schema":1,"sequence":605,"session":"0bd29de0
-f5ddcb63b3209c8944c11ed7","target_epoch":"0e914238aca42e0e7dbdd830","time_utc":"
-2026-12-06T12:40:42.364384+00:00"}
+livery is independently assessed"},"schema":1,"sequence":605,"session":"be80f764
+89cfaa9d4aeab620d725a284","target_epoch":"2504046f583d1ffa672dfc9b","time_utc":"
+2026-12-06T13:14:57.155881+00:00"}
 

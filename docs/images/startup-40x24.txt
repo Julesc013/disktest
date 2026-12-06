@@ -2,7 +2,7 @@
 DISKTEST 0.9.0-rc.5 | SIMULATION - no
 real device access
 ----------------------------------------
-2026-12-06 12:40:02 UTC
+2026-12-06 13:13:52 UTC
 SYNTHETIC: 512e ATA/SATA HDD; metadata,
 sample, one full zero write
 Activity files can include device
@@ -38,7 +38,7 @@ next/prev | list | refresh | Help [?] |
 Quit [q]
 Device: 1
 
-[12:40:02] Checking identity, sector
+[13:13:52] Checking identity, sector
   format, health and whether the drive
   is in use...
 

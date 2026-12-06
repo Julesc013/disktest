@@ -16,7 +16,7 @@ Completed work
 --------------
   Device:    /dev/sdz | SYNTHETIC SIMULATION
   Identity:  SIMULATED WORKSHOP HDD | SIM-UNSUPPORTED-SELFTEST
-  Steps:     7 complete / 7 planned | elapsed 0.0s
+  Steps:     7 complete / 7 planned | elapsed 0.1s
   Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
                (including discovery). Firmware/device active time is not
                measured by this sum.

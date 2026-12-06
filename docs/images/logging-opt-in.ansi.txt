@@ -1,7 +1,7 @@
 
 [1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-06 12:40:34 UTC[0m
+[2m2026-12-06 13:14:44 UTC[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -14,10 +14,10 @@ remain even if a later target is rejected.[0m
 A new private file is required on proven storage. Existing files are never
 overwritten or appended.
 [1;36mLog destination
-[/home/runner/.local/state/disktest/logs/session-3a3d4f6d002a916f33d087080ebae31
-b-000012.jsonl]: [0m/tmp/disktest-captures-axusayq8/logging-opt-in/synthetic-session.log.txt
+[/home/runner/.local/state/disktest/logs/session-b937e180abcc3b4739966d61a7c1ab0
+3-000012.jsonl]: [0m/tmp/disktest-captures-9tp4x_c5/logging-opt-in/synthetic-session.log.txt
 
-[1;36m  Log:       [0m/tmp/disktest-captures-axusayq8/logging-opt-in/synthetic-session.lo
+[1;36m  Log:       [0m/tmp/disktest-captures-9tp4x_c5/logging-opt-in/synthetic-session.lo
              g.txt
 [1;36m  Log level: [0mdebug (interactive choice; independent of display)
 
@@ -35,7 +35,7 @@ checked again before approval.
 [q][0m
 [1;36mDevice: [0m1
 
-[2m[12:40:34] [0mChecking identity, sector format, health and whether the drive is in
+[2m[13:14:44] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -120,4 +120,4 @@ No returns to the pending decision; no work starts.
 [1;36m  Next:      [0m[1mRun DiskTest again when ready. Review the same drive and approve[0m
 [1m             the intended procedure.[0m
 Log saved and synchronized:
-/tmp/disktest-captures-axusayq8/logging-opt-in/synthetic-session.log.txt
+/tmp/disktest-captures-9tp4x_c5/logging-opt-in/synthetic-session.log.txt

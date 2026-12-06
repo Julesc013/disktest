@@ -15,7 +15,7 @@ Completed work
 --------------
   Device:    /dev/nvme7n1 | SYNTHETIC SIMULATION
   Identity:  SIMULATED WORKSHOP SSD | SIM-NVME-8K
-  Steps:     5 complete / 6 planned; 1 not needed | elapsed 0.0s
+  Steps:     5 complete / 6 planned; 1 not needed | elapsed 0.1s
   Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
                (including discovery). Firmware/device active time is not
                measured by this sum.

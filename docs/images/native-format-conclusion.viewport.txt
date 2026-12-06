@@ -28,12 +28,12 @@ Other reported counters unchanged. Existing defects remain findings below.
 Stage results
 -------------
 2 stages completed; --output verbose shows individual stage timings.
-[12:40:49] NOTE  Limitation: This logical block exceeds the host page size and
+[13:15:08] NOTE  Limitation: This logical block exceeds the host page size and
                  has no independently verified Linux block geometry; collect
                  native diagnostics for a specialist route
-[12:40:49] NOTE  Limitation: Endpoint is generic, not an established ordinary
+[13:15:08] NOTE  Limitation: Endpoint is generic, not an established ordinary
                  disk data endpoint
-[12:40:49] NOTE  Limitation: Native capacity is not exposed by this simulated
+[13:15:08] NOTE  Limitation: Native capacity is not exposed by this simulated
                  Linux SCSI block route
   Work order: checked by operator; technical result and company acceptance
               remain distinct

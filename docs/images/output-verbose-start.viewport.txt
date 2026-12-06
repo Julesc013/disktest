@@ -1,16 +1,16 @@
-, "path": "/dev/sdz", "planned_mutation": true, "usage_state": "inactive"}
+}, "path": "/dev/sdz", "planned_mutation": true, "usage_state": "inactive"}
 No recognized partition or signature is not proof that the drive is empty.
 Erases existing partitions and data on this drive.
-[e412cbcd4a831d7bf66c4284b97a3a72 #104 2026-12-06T12:40:40.140010+00:00] dialogu
-e.presented category=debug target="e8142310412dcf4762c108d8" command="" monotoni
-c_seconds=0.03353296500000624 {"actions": [{"aliases": [], "key": "yes", "label"
+[2b06138bcd190a991ece89b7d198f5bf #104 2026-12-06T13:14:53.294855+00:00] dialogu
+e.presented category=debug target="88aab0e29a77cfc3bbbb12ac" command="" monotoni
+c_seconds=0.05601615099999435 {"actions": [{"aliases": [], "key": "yes", "label"
 : "Yes", "mnemonic": "y"}, {"aliases": [], "key": "no", "label": "No", "mnemonic
 ": "n"}, {"aliases": [], "key": "options", "label": "Options", "mnemonic": "o"},
  {"aliases": [], "key": "details", "label": "Details", "mnemonic": "d"}, {"alias
 es": [], "key": "change", "label": "Change drive", "mnemonic": "c"}, {"aliases":
  [], "key": "help", "label": "Help", "mnemonic": "h"}, {"aliases": [], "key": "q
-uit", "label": "Quit", "mnemonic": "q"}], "attempt": 1, "decision_id": "e412cbcd
-4a831d7bf66c4284b97a3a72:D000006", "default": "no", "escape": "stay", "help": "Y
+uit", "label": "Quit", "mnemonic": "q"}], "attempt": 1, "decision_id": "2b06138b
+cd190a991ece89b7d198f5bf:D000006", "default": "no", "escape": "stay", "help": "Y
 es starts the displayed procedure, including any scoped changes above. No asks w
 hether to quit, with No as the initial default. y/n are accepted. Options change
 s the proposal; Details shows the plan, commands and observations. Change drive 

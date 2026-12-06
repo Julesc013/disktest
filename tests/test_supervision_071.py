@@ -456,7 +456,7 @@ class TransferStall071(unittest.TestCase):
         self.assertFalse(result.stalled)
         self.assertFalse(result.timed_out)
         self.assertEqual(result.returncode, 0)
-        self.assertIn('waiting for native result', self.stream.getvalue())
+        self.assertIn('waiting for native result', ' '.join(self.stream.getvalue().split()))
 
     def test_all_bytes_reported_waits_for_completion_not_byte_watchdog(self):
         worker = self.worker('dd', "print('4096 bytes copied, 0.1 s',file=__import__('sys').stderr,flush=True)\ntime.sleep(.32)")

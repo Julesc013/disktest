@@ -2,6 +2,24 @@
 
 Updated 7 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## Runner status and control-capture increment — 7 December 2026
+
+Specialist local reads are committed at `c44cbe3`. Heartbeats now retain the
+latest provisional native byte count, actual worker state and distinct freshness,
+active-no-progress and deadline facts. Ctrl+C displays the already observed
+worker/task census and evidence-writer state. Repeated Ctrl+C applies the same
+fresh observation before rendering; only an observed suspended worker is called
+paused. Buffered evidence explicitly says no file is open, and completed work
+without byte counts no longer says still active.
+
+[Focused evidence](0.9.0/rc5/receipts/runner-status-20261207.json) records 118
+methods with two explicit native-fio prerequisite skips, independent review and
+six actual disposable-fixture PTY sessions producing fourteen images. These
+exercise 8 MiB regular files and a continuing Python worker, never a disk device.
+A separate source-bound control gallery must be regenerated after runtime freeze.
+The broader simultaneous-actor panel during blocked local I/O and journal RPC
+waits remains open; firmware quiescence and final coverage are not inferred.
+
 ## Specialist local-read increment — 7 December 2026
 
 The capacity consistency correction is committed at `527661d`. Built-in EMC,

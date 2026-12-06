@@ -37,7 +37,7 @@ from disktest_core import terminal_ui
 
 
 class PtySession:
-    def __init__(self, testcase, mode='worker', duration=1.1, timeout=0, setup='', worker_setup='', lock=False, point=False, native='', color='never', cli_yes=False):
+    def __init__(self, testcase, mode='worker', duration=1.1, timeout=0, setup='', worker_setup='', lock=False, point=False, native='', color='never', cli_yes=False, columns=80, rows=50):
         self.test = testcase
         self.temp = tempfile.TemporaryDirectory()
         self.path = Path(self.temp.name)
@@ -50,25 +50,42 @@ class PtySession:
             "print('WORKER_DONE %s' % os.getpid(),flush=True)\n")
         runner_argv = [sys.executable,str(self.worker)]
         self.target = self.path / 'native.img'
-        if native == 'dd':
+        if native in ('dd', 'dd_direct', 'dd_read_stall'):
             dd_path = shutil.which('dd', path=constants.SAFE_PATH)
             version = subprocess.run([dd_path, '--version'], capture_output=True, text=True, timeout=5) if dd_path else None
             if version is None or version.returncode or re.match(r'dd \((?:GNU )?coreutils\) [0-9]',version.stdout) is None:
                 self.temp.cleanup()
                 raise unittest.SkipTest('Native GNU dd is unavailable')
-            fifo = self.path / 'slow-input'
-            os.mkfifo(str(fifo))
             self.target.write_bytes(b'')
-            native_args = [dd_path, 'if='+str(fifo), 'of='+str(self.target),
-                           'bs=64K', 'count=128', 'iflag=fullblock',
-                           'conv=fdatasync,nocreat', 'status=progress']
-            self.worker.write_text("import os,subprocess,threading,time\n" +
-                "def produce():\n try:\n  with open(%r,'wb',buffering=0) as stream:\n   for _ in range(128):\n    stream.write(bytes(65536));time.sleep(.02)\n except BrokenPipeError: pass\n" % str(fifo) +
-                # Spawn before starting the producer thread; do not execute
-                # Python between fork and exec in a multithreaded process.
-                "child=subprocess.Popen(%r)\n" % native_args +
-                "threading.Thread(target=produce,daemon=True).start()\n" +
-                "print('WORKER_READY %s' % os.getpid(),flush=True)\nraise SystemExit(child.wait())\n")
+            if native == 'dd_direct':
+                # Small blocks make actual native progress observable without
+                # replacing the command, fabricating counts or accessing disks.
+                runner_argv = [dd_path, 'if=/dev/zero', 'of='+str(self.target),
+                              'bs=1', 'count=8388608', 'iflag=count_bytes',
+                              'conv=fdatasync,nocreat', 'status=progress']
+                setup += '\nimport threading,time\ndef ready():\n while r.active is None: time.sleep(.005)\n print("WORKER_READY %s" % r.active.pid,flush=True)\nthreading.Thread(target=ready,daemon=True).start()\n'
+            else:
+                fifo = self.path / 'slow-input'
+                os.mkfifo(str(fifo))
+                native_args = [dd_path, 'if='+str(fifo), 'of='+str(self.target),
+                               'bs=64K', 'count=128', 'iflag=fullblock',
+                               'conv=fdatasync,nocreat', 'status=progress']
+                producer = "def produce():\n try:\n  with open(%r,'wb',buffering=0) as stream:\n   for _ in range(128):\n    stream.write(bytes(65536));time.sleep(.02)\n except BrokenPipeError: pass\n" % str(fifo)
+                if native == 'dd_read_stall':
+                    self.target.write_bytes(b'\xa5' * 8388608)
+                    native_args = [dd_path, 'if='+str(fifo), 'of=/dev/null',
+                                   'bs=64K', 'count=8388608', 'iflag=fullblock,count_bytes', 'status=progress']
+                    self.worker = self.path / 'dd'
+                    producer = "def produce():\n try:\n  with open(%r,'rb') as source,open(%r,'wb',buffering=0) as stream:\n   for index in range(128):\n    if index == 64: time.sleep(17)\n    stream.write(source.read(65536));time.sleep(.02)\n except BrokenPipeError: pass\n" % (str(self.target), str(fifo))
+                self.worker.write_text('#!' + sys.executable + "\nimport os,subprocess,threading,time\n" + producer +
+                    # Spawn before starting the producer thread; do not execute
+                    # Python between fork and exec in a multithreaded process.
+                    "child=subprocess.Popen(%r)\n" % native_args +
+                    "threading.Thread(target=produce,daemon=True).start()\n" +
+                    "print('WORKER_READY %s' % os.getpid(),flush=True)\nraise SystemExit(child.wait())\n")
+                if native == 'dd_read_stall':
+                    self.worker.chmod(0o700)
+                    runner_argv = [str(self.worker)] + native_args[1:]
         elif native in ('fio', 'fio_stream'):
             toolroot = Path(os.environ.get('DISKTEST_NATIVE_TOOL_ROOT', str(ROOT.parent / 'tooling/native_tools')))
             private = toolroot / 'usr/bin/fio'
@@ -128,7 +145,7 @@ class PtySession:
             ])
         pid, fd = pty.fork()
         if pid == 0:
-            fcntl.ioctl(0,termios.TIOCSWINSZ,struct.pack("HHHH",50,80,0,0))
+            fcntl.ioctl(0,termios.TIOCSWINSZ,struct.pack("HHHH",rows,columns,0,0))
             os.execve(sys.executable,[sys.executable,'-c',code],dict(os.environ,TERM='xterm-256color',PYTHONPATH=''))
         self.pid, self.fd, self.buffer, self.reaped = pid, fd, b'', False
         self.worker_pid = None
@@ -332,7 +349,7 @@ class InterruptPTYTests(unittest.TestCase):
         result=s.result();self.assertTrue(result['interrupted']);self.assertNotIn('Resume this run',s.text)
 
     def test_firmware_boundary_explicitly_does_not_claim_pause(self):
-        s=self.session(point=True);s.wait('Firmware activity continues.');s.interrupt();s.wait('Still paused.');s.answer('r');s.wait('POINT_RESULT')
+        s=self.session(point=True);s.wait('Firmware activity continues.');s.interrupt();s.wait('Control remains open; refreshing observed status.');s.answer('r');s.wait('POINT_RESULT')
         self.assertIn('RESUME_CHECK_OK',s.text)
 
     def test_kernel_blocked_observation_never_claims_paused(self):

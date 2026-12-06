@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "scope": "Focused runner-status and disposable-file capture validation; not full release or physical qualification",
+  "date_aedt": "2026-12-07",
+  "preceding_committed_dev": "c44cbe3a9751676c5b8a9c6038c9d9f2288c5689",
+  "tested_files": {
+    "disktest_core/command_runner.py": "566a1bb29927e28dc5c1787ca31f8e62279afc8a829035af59a723c79099801e",
+    "tests/test_rc5_pause_status.py": "0f48e860f2802317f6bda302dd1fe73b493972d3ecb3cc61b5492aeff1f0343c",
+    "tests/test_rc5_control_capture.py": "41fa768c2b3e298bbcb28810bfd373d8238f5739e5819d58ea14919a561db56b",
+    "tests/test_runner_07.py": "0a82619f8b4c22775464149648232e60a2b3bb6467cf1ac7123e7824c049b1a5",
+    "tools/capture_control_rc5.py": "4e0ce7fee030f859924651c157ffe765ca15c6e43865b298b8c7fe326f8879f1"
+  },
+  "implementation_validation": {
+    "methods": 118,
+    "failures": 0,
+    "errors": 0,
+    "skips": 2,
+    "skip_reason": "Native fio prerequisite unavailable for two existing methods",
+    "seconds": 35.919
+  },
+  "independent_review": {
+    "methods": 103,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "seconds": 5.146,
+    "scope": "Overlapping runner status, capacity, discovery and recovery review; reproduced stale T-to-D snapshot and completed-no-byte-label defects before correction"
+  },
+  "development_capture": {
+    "pty_sessions": 6,
+    "images": 14,
+    "hashed_artifacts": 53,
+    "cases": "Two terminal widths each for actual GNU dd zero-write/resume, paced-stream read stall/pause/quit, and continuing Python boundary worker",
+    "disposable_regular_file_bytes": 8388608,
+    "source_binding": "Development manifest only; regenerate after final runtime freeze"
+  },
+  "physical_device_access": false,
+  "limitations": [
+    "No universal simultaneous-actor panel during blocked local I/O or journal RPC waits.",
+    "At 80 columns the heartbeat prioritizes native count and state; expanded controls wrap detailed freshness and deadline facts.",
+    "Observed stopped userspace tasks do not prove queued I/O or firmware quiescence.",
+    "Recorded byte counts remain provisional until exact completion, coverage and persistence checks."
+  ]
+}

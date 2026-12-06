@@ -1,0 +1,66 @@
+"""The supplementary gallery must reject false custody and partial evidence."""
+import copy
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location('control_capture_rc5', ROOT / 'tools/capture_control_rc5.py')
+capture = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(capture)
+
+
+class ControlCaptureEvidenceTests(unittest.TestCase):
+    def record(self, **changes):
+        payload = {'state': 'paused', 'observed_task_states': {'T': 2},
+                   'coverage_validated': False, 'hardware_quiescence_established': False,
+                   'reported_bytes': 512, 'expected_bytes': capture.CAPACITY,
+                   'no_increase_active_seconds': 16.0, 'control_open': True}
+        payload.update(changes)
+        return {'kind': 'command.status', 'sequence': 1, 'payload': payload}
+
+    def test_complete_observation_is_accepted_but_false_paused_census_is_rejected(self):
+        self.assertEqual(len(capture.require_status_evidence([self.record()], 'dd_direct')), 1)
+        for states in (None, {}, {'D': 1}, {'T': 1, '?': 1}, {'T': 0}, {'T': True}):
+            with self.subTest(states=states), self.assertRaisesRegex(RuntimeError, 'all-stopped'):
+                capture.require_status_evidence([self.record(observed_task_states=states)], 'dd_direct')
+
+    def test_status_cannot_be_promoted_to_coverage_or_hardware_settlement(self):
+        for field in ('coverage_validated', 'hardware_quiescence_established'):
+            with self.subTest(field=field), self.assertRaisesRegex(RuntimeError, 'Provisional status'):
+                capture.require_status_evidence([self.record(**{field: True})], 'dd_direct')
+
+    def test_stall_requires_an_observed_interval_and_partial_native_count(self):
+        self.assertTrue(capture.require_status_evidence([self.record()], 'dd_read_stall'))
+        for changes in ({'no_increase_active_seconds': 1}, {'reported_bytes': None},
+                        {'reported_bytes': capture.CAPACITY}, {'expected_bytes': 4096}):
+            with self.subTest(changes=changes), self.assertRaises(RuntimeError):
+                capture.require_status_evidence([self.record(**changes)], 'dd_read_stall')
+
+    def test_boundary_example_requires_continuing_not_stopped_worker_evidence(self):
+        with self.assertRaisesRegex(RuntimeError, 'continuing worker'):
+            capture.require_status_evidence([self.record()], 'boundary')
+        self.assertTrue(capture.require_status_evidence([
+            self.record(state='waiting', observed_task_states={'S': 1})], 'boundary'))
+
+    def test_live_partial_tail_is_not_accepted_as_completed_or_missing_sequence(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / 'actual.jsonl'
+            record = self.record()
+            raw = json.dumps(record) + '\n'
+            path.write_text(raw + '{"sequence":', encoding='utf-8')
+            self.assertEqual(capture.read_events(path), [record])
+            with self.assertRaisesRegex(RuntimeError, 'partial event'):
+                capture.read_events(path, complete=True)
+            later = copy.deepcopy(record)
+            later['sequence'] = 3
+            path.write_text(raw + json.dumps(later) + '\n', encoding='utf-8')
+            with self.assertRaisesRegex(RuntimeError, 'lost or duplicated'):
+                capture.read_events(path, complete=True)
+
+
+if __name__ == '__main__':
+    unittest.main()

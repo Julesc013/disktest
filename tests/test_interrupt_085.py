@@ -532,7 +532,7 @@ class LiveInterruptControlsTests(unittest.TestCase):
         session.answer("")
         session.wait("Quit this run?")
         session.interrupt()
-        session.wait("Still paused.")
+        session.wait("Control remains open; refreshing observed status.")
         session.answer("")
         self.wait_count(session, "Resume this run", 2)
         self.assertNotIn("POINT_RESULT", session.text)

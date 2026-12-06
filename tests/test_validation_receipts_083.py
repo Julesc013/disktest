@@ -98,6 +98,10 @@ class TestMethodReceipts(unittest.TestCase):
         self.assertIn("tools/verify_release08.py", inputs)
         self.assertIn("docs/PHYSICAL_QUALIFICATION_TEMPLATE.json", inputs)
         self.assertTrue(all(len(value) == 64 for value in inputs.values()))
+        groups = receipts.input_hash_groups(inputs)
+        self.assertIn("tools/download_validation.sh", groups["tool_source_hashes"])
+        self.assertNotIn("tools/download_validation.sh", groups["fixture_and_config_hashes"])
+        self.assertEqual(groups, expected_inputs(ROOT))
 
 
 class ReleaseEvidenceGateTests(unittest.TestCase):

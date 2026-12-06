@@ -278,3 +278,41 @@ source-bound receipts have been verified. The complete existing journey gallery
 is regenerated, not the entire proposed screen-register/operation matrix.
 Floor/guest/external qualifications, further operation ownership, long-run
 stress, installer lifecycle and all release gates remain open.
+
+## Actual expanded run and provisioning/receipt correction
+
+[Verify run 47651232539](https://github.com/Julesc013/disktest/actions/runs/47651232539)
+at `c5d4b67d2e958d19dc855014a517379d58f97454` instantiated the reviewed
+matrix. Every provisioned stable 3.9.25 through 3.15.2 and experimental
+3.16.0a2 lane completed **1,920 methods, zero failures/errors/skips** each.
+Local exact runtime completed 1,920 (eight unavailable libaio skips, unchanged
+inputs). Nine named Linux userspaces passed, including new Debian12 and
+Rocky10. Source-only 3.8.20 was unavailable as a hosted Ubuntu24.04 binary;
+UBI8/9/10 package provisioning failed specifically on absent e2fsprogs.
+The post-suite reconciler refused the expanded receipts because .sh inputs were
+hashed but misclassified as fixture data. Shared test receipt categorization
+now matches the independent verifier exactly.
+
+Provision 3.8.20 from its official source archive with pinned independently
+reviewed SHA-256, ordinary runner-private build/install, actual version,
+OpenSSL/stdlib, venv and ensurepip checks. The [official release](https://www.python.org/downloads/release/python-3820/)
+was source-only; the archive SHA is also pinned in [pyenv python-build](https://github.com/pyenv/pyenv/blob/f3bd9757cb508f7635897209593e6323fc17b149/plugins/python-build/share/python-build/3.8.20).
+No newer patch or global system Python substitution. Actual hosted fallback
+remains to be executed.
+
+UBI remains a required reduced userspace observation. Attempt both fio and
+e2fsprogs from its actual repos. A missing ext4 route is accepted only in
+declared UBI lanes as **unavailable**, with explicit actual missing executable
+names corroborated by doctor and a passed real-capability/synthetic-device
+planner negative control; no native ext4 credit. Still require actual zero/read
+regular-file, installation, route and journal controls. The local Debian
+missing-tool control performed two 32 MiB regular-file transfers, observed
+both mkfs names/e2fsck absent and proved no missing-tool operations enabled;
+it is not a UBI run. 41 focused receipt/qualification methods passed.
+
+The actual paired [RC4 profile receipt](receipts/rc4-paired-performance.json)
+passed all five cases at 10 repetitions (100 measured fresh processes),
+wall and peak RSS gates unchanged, no hardware throughput claim.
+[Provisioning and matrix receipt](receipts/expanded-matrix-provisioning.json).
+R5-040 now implemented with local applied controls, retaining the exact hosted
+candidate gate; R5-034/035/038 still partial until actual current receipts pass.

@@ -3,6 +3,7 @@
 import argparse
 import base64
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -18,7 +19,7 @@ import zipfile
 # The container runs /qualify.py with -I -S. Load the exact read-only
 # catalog mount by path when the normal host-side module import is unavailable.
 try:
-    from validation_lanes import LINUX_IMAGES as IMAGES, linux_images, REDUCED_FIO_LANES
+    from validation_lanes import LINUX_IMAGES as IMAGES, linux_images, REDUCED_FIO_LANES, REDUCED_EXT4_LANES
 except ModuleNotFoundError as exc:
     if exc.name != "validation_lanes":
         raise
@@ -27,7 +28,8 @@ except ModuleNotFoundError as exc:
                                                   Path(__file__).with_name("validation_lanes.py"))
     catalog = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(catalog)
-    IMAGES, linux_images, REDUCED_FIO_LANES = catalog.LINUX_IMAGES, catalog.linux_images, catalog.REDUCED_FIO_LANES
+    IMAGES, linux_images = catalog.LINUX_IMAGES, catalog.linux_images
+    REDUCED_FIO_LANES, REDUCED_EXT4_LANES = catalog.REDUCED_FIO_LANES, catalog.REDUCED_EXT4_LANES
 RESCUE_SHA256 = "b71b98ba6b92145524cb1a72206b9888a59861ad6fb05d127faf618ca0136891"
 
 
@@ -77,19 +79,24 @@ def verify_journal(path):
     return {"events": len(rows), "sha256": sha(path), "status": "passed"}
 
 
-def native_file_smoke(source, root):
+def native_file_smoke(source, root, lane=None):
     """Actual code-owned command builders, confined to one disposable regular file."""
     sys.path.insert(0, str(source))
-    from disktest_core import command_builders, models
+    from disktest_core import command_builders, constants, models
     target = root / "native-check.img"
     size = 32 * 1024 * 1024
     target.write_bytes(b"\xa5" * size)
 
+    def available(name):
+        return shutil.which(name, path=constants.SAFE_PATH)
     def checked(argv):
         info = target.lstat()
         if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or target.parent != root:
             raise ValueError("Native test file is outside its owned disposable scope")
-        return subprocess.run(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+        executable = available(argv[0])
+        if not executable:
+            raise ValueError("Required regular-file utility is unavailable: " + argv[0])
+        return subprocess.run([executable] + argv[1:], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, timeout=90, text=True,
                               env={**os.environ, "LC_ALL": "C", "LANG": "C"})
 
@@ -102,8 +109,8 @@ def native_file_smoke(source, root):
     if read.returncode or not counts or int(counts[-1]) != size:
         raise ValueError("Exact regular-file direct read failed: " + read.stderr[-1000:])
     result["read"] = {"status": "passed", "bytes": size}
-    if shutil.which("fio"):
-        version = command(["fio", "--version"]).strip()
+    if available("fio"):
+        version = command([available("fio"), "--version"]).strip()
         if not version.startswith("fio-"):
             raise ValueError("The fio executable is not the Flexible I/O Tester")
         device = models.Device(path=str(target), logical=512, physical=512, size=size)
@@ -118,9 +125,39 @@ def native_file_smoke(source, root):
         result["fio"] = {"status": "passed", "bytes": size, "version": version}
     else:
         result["fio"] = {"status": "unavailable", "reason": "fio absent from the extracted userspace"}
+    # Use the same reviewed mkfs alternatives as the real procedure. A UBI
+    # userspace may not redistribute either filesystem utility; preserve that
+    # actual capability gap instead of crediting an unperformed native test.
+    mkfs_backend = "mkfs.ext4" if available("mkfs.ext4") else "mke2fs" if available("mke2fs") else None
+    missing = ([] if mkfs_backend else ["mkfs.ext4", "mke2fs"]) + [
+        name for name in ("e2fsck", "wipefs") if not available(name)]
+    if missing:
+        if lane not in REDUCED_EXT4_LANES:
+            raise ValueError("Required regular-file ext4 utilities unavailable: " + ", ".join(missing))
+        from disktest_core import command_runner, plan_model, simulation, terminal_ui
+        # Actual installed tool availability; only version/capability queries,
+        # on an in-memory synthetic device with no approval or real access.
+        device = simulation.simulated_device("sata-hdd")
+        config = models.Config(simulate="sata-hdd")
+        runner = command_runner.Runner(terminal_ui.UI("never", io.StringIO()))
+        plan_model.snapshot_tool_availability(config, device, runner)
+        if any(config.tool_snapshot.get(name) is not False for name in missing):
+            raise ValueError("Missing ext4 tool contradicts actual planner capability observation")
+        policy = plan_model.derive_policy(device, config)
+        plan = plan_model.build_plan(device, config, policy)
+        unsafe = [step.key for step in plan if step.state == "ON" and
+                  set(missing).intersection(plan_model.operation_tools(device, config, step.key))]
+        if unsafe:
+            raise ValueError("Planner enabled unavailable dependent operations: " + str(unsafe))
+        result["ext4"] = {"status": "unavailable", "missing_tools": missing,
+                          "reason": "Required ext4 utilities absent in prepared UBI userspace",
+                          "synthetic_planner_negative": {"status": "passed", "enabled_missing_operations": unsafe,
+                                                         "target_accessed": False}}
+        target.unlink()
+        return result
     # A force flag is needed only for this ordinary regular-file filesystem
     # fixture. This is not the appliance's block-device procedure.
-    mkfs = command_builders.mkfs_command(str(target))
+    mkfs = command_builders.mkfs_command(str(target), models.Config(command_backends={"mkfs": mkfs_backend}))
     made = checked(mkfs[:1] + ["-F"] + mkfs[1:])
     fsck = checked(command_builders.fsck_command(str(target)))
     signature = checked(["wipefs", "--no-act", "--json", str(target)])
@@ -177,7 +214,7 @@ def qualify(assets, lane, image_id):
             if logged_doctor["target_accessed"] or logged_doctor["hardware_qualification_performed"]:
                 raise ValueError("Target-free real log setup accessed a target")
             volatile_journal = verify_journal(real_log)
-        native = native_file_smoke(source, root)
+        native = native_file_smoke(source, root, lane)
         command(python + [source / "install.py", "uninstall", "--prefix", prefix, "--apply"])
         if (prefix / "bin/disktest").exists():
             raise ValueError("Uninstall retained the managed entry")
@@ -197,6 +234,21 @@ def verify(matrix, manifest):
         routes = row.get("routes", {})
         doctor = row.get("doctor", {})
         native = row.get("native_regular_files", {})
+        tool_status = {tool.get("name"): tool.get("status") for tool in doctor.get("tools", [])
+                       if isinstance(tool, dict)}
+        ext4 = native.get("ext4", {})
+        ext4_ok = (ext4.get("status") == "passed" and ext4.get("signature") == "ext4" and
+                   ext4.get("fsck_status") == 0 and ext4.get("backend", "mkfs.ext4") in ("mkfs.ext4", "mke2fs"))
+        if not ext4_ok and lane in REDUCED_EXT4_LANES and ext4.get("status") == "unavailable":
+            missing = ext4.get("missing_tools")
+            negative = ext4.get("synthetic_planner_negative", {})
+            ext4_ok = (isinstance(missing, list) and bool(missing) and
+                       len(set(missing)) == len(missing) and
+                       set(missing) <= {"mkfs.ext4", "mke2fs", "e2fsck", "wipefs"} and
+                       ({"mkfs.ext4", "mke2fs"} <= set(missing) or
+                        bool({"e2fsck", "wipefs"} & set(missing))) and
+                       all(tool_status.get(tool) == "missing" for tool in missing) and bool(ext4.get("reason")) and
+                       negative == {"status": "passed", "enabled_missing_operations": [], "target_accessed": False})
         def journal_bound(value):
             return (isinstance(value, dict) and value.get("status") == "passed"
                     and type(value.get("events")) is int and value["events"] > 0
@@ -213,7 +265,7 @@ def verify(matrix, manifest):
                     set(native) == {"zero", "read", "fio", "ext4"},
                     all(native.get(key, {}).get("status") == "passed" and
                         native[key].get("bytes") == 32 * 1024 * 1024 for key in ("zero", "read")),
-                    native.get("ext4") == {"status": "passed", "signature": "ext4", "fsck_status": 0},
+                    ext4_ok,
                     (native.get("fio", {}).get("status") == "passed" and
                      native["fio"].get("bytes") == 32 * 1024 * 1024 and str(native["fio"].get("version", "")).startswith("fio-")
                      or lane in REDUCED_FIO_LANES and native.get("fio", {}).get("status") == "unavailable" and bool(native["fio"].get("reason"))),

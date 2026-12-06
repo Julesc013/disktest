@@ -48,10 +48,15 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - id: interpreter
+        continue-on-error: ${{ matrix.version == '3.8.20' }}
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: ${{ matrix.version }}
           allow-prereleases: ${{ matrix.preview }}
+      - name: Build the exact source-only Python when no hosted binary exists
+        id: source_interpreter
+        if: matrix.version == '3.8.20' && steps.interpreter.outcome != 'success'
+        run: bash tools/provision_python.sh "${{ matrix.version }}" "$RUNNER_TEMP/cpython-${{ matrix.version }}"
       - name: Install native test utilities
         run: |
           sudo apt-get update -qq
@@ -91,16 +96,21 @@ jobs:
           REQUESTED: ${{ matrix.version }}
           EXPERIMENTAL: ${{ matrix.preview }}
           SETUP_OUTCOME: ${{ steps.interpreter.outcome }}
+          SOURCE_OUTCOME: ${{ steps.source_interpreter.outcome }}
           LANE_STATUS: ${{ job.status }}
         run: |
           mkdir -p evidence
           python3 -B - <<'PY'
           import json, os, platform
           from pathlib import Path
-          setup, state = os.environ["SETUP_OUTCOME"], os.environ["LANE_STATUS"]
+          binary, source = os.environ["SETUP_OUTCOME"], os.environ["SOURCE_OUTCOME"]
+          setup = "success" if "success" in (binary, source) else "failure"
+          state = os.environ["LANE_STATUS"]
           result = {"commit": os.environ["GITHUB_SHA"], "series": os.environ["SERIES"],
                     "requested": os.environ["REQUESTED"], "experimental": os.environ["EXPERIMENTAL"] == "true",
-                    "setup_outcome": setup, "observed": platform.python_version() if setup == "success" else None,
+                    "setup_outcome": setup, "binary_setup_outcome": binary, "source_build_outcome": source,
+                    "provision_method": "verified-source" if source == "success" else "hosted-binary" if binary == "success" else None,
+                    "observed": platform.python_version() if setup == "success" else None,
                     "status": "unavailable" if setup != "success" else "passed" if state == "success" else "failed"}
           Path("evidence/lane-status.json").write_text(json.dumps(result, indent=2) + "\n")
           print(result)

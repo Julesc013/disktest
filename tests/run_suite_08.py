@@ -112,6 +112,24 @@ def revision():
             for path in sorted(paths)}
 
 
+def input_hash_groups(before):
+    """Categorize each authored validation input exactly once.
+
+    Shell tools are tool evidence, not fixture/config data.
+    """
+    return {
+        "support_source_hashes": {name: digest for name, digest in before.items() if name == "install.py"},
+        "test_source_hashes": {name: digest for name, digest in before.items()
+                               if name.startswith("tests/") and name.endswith(".py")},
+        "tool_source_hashes": {name: digest for name, digest in before.items()
+                               if name.startswith("tools/") and name.endswith((".py", ".sh"))},
+        "document_hashes": {name: digest for name, digest in before.items() if name.startswith("docs/")},
+        "fixture_and_config_hashes": {name: digest for name, digest in before.items()
+                                      if name != "disktest.py" and not name.endswith(".py")
+                                      and not name.startswith(("docs/", "disktest_core/", "tools/"))},
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report-json", required=True, type=Path)
@@ -165,17 +183,7 @@ def main():
         "suite_successful": result.wasSuccessful(),
         "source_tests_and_fixtures_unchanged": unchanged,
         "source_sha256": before["disktest.py"],
-        "support_source_hashes": {name: digest for name, digest in before.items()
-                                  if name == "install.py"},
-        "test_source_hashes": {name: digest for name, digest in before.items()
-                               if name.startswith("tests/") and name.endswith(".py")},
-        "tool_source_hashes": {name: digest for name, digest in before.items()
-                               if name.startswith("tools/") and name.endswith(".py")},
-        "document_hashes": {name: digest for name, digest in before.items()
-                            if name.startswith("docs/")},
-        "fixture_and_config_hashes": {name: digest for name, digest in before.items()
-                                      if name != "disktest.py" and not name.endswith(".py")
-                                      and not name.startswith(("docs/", "disktest_core/"))},
+        **input_hash_groups(before),
         "changed_files": sorted(name for name in set(before) | set(after)
                                 if before.get(name) != after.get(name)),
         "status": "passed" if result.wasSuccessful() and unchanged and complete else "failed",

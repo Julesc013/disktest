@@ -1,0 +1,100 @@
+{
+  "applied_rc4_performance": {
+    "all_rules_applied": true,
+    "cases": 5,
+    "fresh_measured_processes": 100,
+    "paired_repetitions": 10,
+    "receipt": "rc4-paired-performance.json",
+    "sha256": "81a27d125c406aed45cf19d9c967255afa848ac516d81fa4e6a40cd36f5a0002",
+    "status": "passed"
+  },
+  "failures_per_executed_suite": 0,
+  "focused": {
+    "errors": 0,
+    "failures": 0,
+    "methods": 41,
+    "skips": 0,
+    "transcript_sha256": "e24d85ba0a454d3c9ef194a2eac7e5b081c7075fc355f5272d36d1247ec03500"
+  },
+  "hosted_full_suites": {
+    "3.10.22": 165.223,
+    "3.11.18": 195.647,
+    "3.12.16": 160.782,
+    "3.13.18": 161.616,
+    "3.14.10": 209.638,
+    "3.15.2": 180.98,
+    "3.16.0a2": 159.013,
+    "3.9.25": 172.358
+  },
+  "hosted_linux_failed": {
+    "ubi10": "e2fsprogs unavailable from enabled repositories",
+    "ubi8": "e2fsprogs unavailable from enabled repositories",
+    "ubi9": "e2fsprogs unavailable from enabled repositories"
+  },
+  "hosted_linux_passed": [
+    "debian",
+    "debian12",
+    "ubuntu",
+    "arch",
+    "fedora",
+    "rocky",
+    "rocky10",
+    "alpine",
+    "systemrescue"
+  ],
+  "hosted_run": 47651232539,
+  "hosted_stable_3_8_20": "unavailable: setup-python has no Ubuntu 24.04 x64 binary",
+  "local_full_suite": {
+    "errors": 0,
+    "failures": 0,
+    "inputs_unchanged": true,
+    "methods": 1920,
+    "report_sha256": "a124169e7068e270913c4a92eb02c8730404107b536e9a59425d2d4f611ec9ad",
+    "skip_count": 8
+  },
+  "methods_per_executed_hosted_suite": 1920,
+  "post_suite_failure": "Receipt does not bind the complete current tools source tree; .sh revision paths were categorized as fixtures rather than tools.",
+  "predecessor_commit": "c5d4b67d2e958d19dc855014a517379d58f97454",
+  "preview_experimental": true,
+  "provisioning_fix": {
+    "actual_source_build": "pending hosted execution",
+    "hash_reference": "https://github.com/pyenv/pyenv/blob/f3bd9757cb508f7635897209593e6323fc17b149/plugins/python-build/share/python-build/3.8.20",
+    "hash_reference_blob": "a01e7b5a38e486faec9643c7ebaf4210573c1594",
+    "official_release": "https://www.python.org/downloads/release/python-3820/",
+    "sha256": "6fb89a7124201c61125c0ab4cf7f6894df339a40c02833bfd28ab4d7691fafb4",
+    "source_url": "https://www.python.org/ftp/python/3.8.20/Python-3.8.20.tar.xz"
+  },
+  "reduced_prerequisite_control": {
+    "host": "Local Debian 13 environment; exercised UBI reduced-tool branch only",
+    "result": {
+      "ext4": {
+        "missing_tools": [
+          "mkfs.ext4",
+          "mke2fs",
+          "e2fsck"
+        ],
+        "reason": "Required ext4 utilities absent in prepared UBI userspace",
+        "status": "unavailable",
+        "synthetic_planner_negative": {
+          "enabled_missing_operations": [],
+          "status": "passed",
+          "target_accessed": false
+        }
+      },
+      "fio": {
+        "reason": "fio absent from the extracted userspace",
+        "status": "unavailable"
+      },
+      "read": {
+        "bytes": 33554432,
+        "status": "passed"
+      },
+      "zero": {
+        "bytes": 33554432,
+        "status": "passed"
+      }
+    }
+  },
+  "scope": "Actual exact predecessor host/local suites and provisioning/receipt correction. New tool lanes not yet re-executed.",
+  "skips_per_executed_suite": 0
+}

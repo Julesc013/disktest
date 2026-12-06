@@ -108,8 +108,20 @@ class ValidationLaneTests(unittest.TestCase):
         for lane in lanes.REDUCED_FIO_LANES:
             matrix[lane]["native_regular_files"]["fio"] = {"status": "unavailable", "reason": "fixture provisioning unavailable"}
         qualify_linux.verify(matrix, binding)
+        for name in ("ubi8", "ubi9", "ubi10"):
+            matrix[name]["doctor"]["tools"] = [{"name": tool, "status": "missing"}
+                for tool in ("mkfs.ext4", "mke2fs", "e2fsck", "fio")]
+            matrix[name]["native_regular_files"]["ext4"] = {
+                "status": "unavailable", "missing_tools": ["mkfs.ext4", "mke2fs", "e2fsck"],
+                "reason": "fixture missing tools",
+                "synthetic_planner_negative": {"status": "passed", "enabled_missing_operations": [],
+                                               "target_accessed": False}}
+        qualify_linux.verify(matrix, binding)
         for change in (lambda m: m.pop("ubi8"), lambda m: m["debian12"]["native_regular_files"].update(fio={"status": "unavailable", "reason": "fixture"}),
-                       lambda m: m["ubi9"]["native_regular_files"].update(ext4={"status": "unavailable"})):
+                       lambda m: m["ubi9"]["native_regular_files"].update(ext4={"status": "unavailable"}),
+                       lambda m: m["ubi9"]["doctor"]["tools"][0].update(status="reported"),
+                       lambda m: m["ubi9"]["native_regular_files"]["ext4"]["synthetic_planner_negative"].update(enabled_missing_operations=["mkfs"]),
+                       lambda m: m["debian12"]["native_regular_files"].update(ext4=copy.deepcopy(m["ubi9"]["native_regular_files"]["ext4"]))):
             broken = copy.deepcopy(matrix)
             change(broken)
             with self.assertRaises(ValueError):

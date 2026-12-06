@@ -32,6 +32,7 @@ LINUX_IMAGES = {**LEGACY_LINUX, "debian12": "debian:12-slim",
 # Explicit reduced-tool userspace scope. Missing fio may be reported here;
 # every other native control and every mandatory stable Python suite stays strict.
 REDUCED_FIO_LANES = frozenset(("systemrescue", "ubi8", "ubi9", "ubi10"))
+REDUCED_EXT4_LANES = frozenset(("ubi8", "ubi9", "ubi10"))
 RC4_BASELINE = "v0.9.0-rc.4"
 RC4_COMMIT = "ab611498f3c0c3a3e660eca3ac373bc44a391170"
 

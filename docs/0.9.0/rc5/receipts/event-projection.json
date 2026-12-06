@@ -1,0 +1,123 @@
+{
+  "focused_current": {
+    "CLI_logging": 20,
+    "RC4_contracts": 13,
+    "UI": 42,
+    "active_observation": {
+      "methods": 5,
+      "skips": 4
+    },
+    "doctor": 6,
+    "event_routes": 11,
+    "logging_policy": 5,
+    "native_process": {
+      "methods": 5,
+      "skips": 4
+    },
+    "output": 10,
+    "supervision": 35,
+    "writer": 15
+  },
+  "limitation": "Focused invocations overlap and occurred at incremental source states; no full current-candidate gate implied.",
+  "predecessor_commit": "a6df2091e4b3ce13a1e1fbb2525820c8bcfda153",
+  "previous_exact_suite": {
+    "duration_seconds": 135.251,
+    "errors": 0,
+    "failures": 0,
+    "methods": 1889,
+    "python": "3.12.16",
+    "runtime_tree_sha256": "f5a8037e5aebf2a3c88f918efabbb09fa1008aff013ea73a66fa67950459f813",
+    "sha256": "c9ea350a2a8a1516875de9eb61480ca3f5975c81c4bfe3636210cb5ff389a061",
+    "skips": [
+      {
+        "reason": "Native fio engine is unavailable: libaio",
+        "test": "test_active_observation_090.ActiveObservation090Tests.test_observer_timeout_stops_native_before_helper_settlement"
+      },
+      {
+        "reason": "Native fio engine is unavailable: libaio",
+        "test": "test_active_observation_090.ActiveObservation090Tests.test_pause_reaches_native_before_observer_returns"
+      },
+      {
+        "reason": "Native fio engine is unavailable: libaio",
+        "test": "test_active_observation_090.ActiveObservation090Tests.test_sigint_without_active_input_stops_native_even_on_a_tty"
+      },
+      {
+        "reason": "Native fio engine is unavailable: libaio",
+        "test": "test_active_observation_090.ActiveObservation090Tests.test_termination_stops_native_before_helper_settlement"
+      },
+      {
+        "reason": "Native fio engine is unavailable: libaio",
+        "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_killed_fio_leader_has_no_surviving_job_or_credited_range"
+      },
+      {
+        "reason": "Native fio engine is unavailable: libaio",
+        "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_libaio_exact_coverage_default_and_explicit_depths_with_aligned_tails"
+      },
+      {
+        "reason": "Native fio engine is unavailable: libaio",
+        "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_libaio_submission_pause_resume_keeps_exact_pin_and_lock"
+      },
+      {
+        "reason": "Native fio engine is unavailable: libaio",
+        "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_native_fio_keeps_cooperative_lock_after_controller_is_killed"
+      }
+    ],
+    "unchanged": true
+  },
+  "runtime_binding_after_projection": {
+    "runtime_source_hashes": {
+      "disktest.py": "1a8ae2b941e90e6ee3c0a15bcc8c76fbebb3943c7328658fea3930b21c7b2d20",
+      "disktest_core/__init__.py": "c1839e3453367357021752a09b2b0012323ee8eaf515c4a5bb4bda8230654489",
+      "disktest_core/admission.py": "2137da9a7ab010b0a5476f3ba11c07dfee74e2bbafef1f951c64a8c57fda5325",
+      "disktest_core/admission_codes.py": "5e56fe6ce89f4ba4e00037a1f63af71f2e6bd60a6a25ced6e8dd60063e163913",
+      "disktest_core/bootstrap.py": "0b978349062a986047146f80717c674c5eadc4dd5a20392350121cf7c0c5bef4",
+      "disktest_core/cli_schema.py": "5ada4487bc5b8bb2c41bd702321abc0bb57b2092d146eec53675649159f7530f",
+      "disktest_core/command_builders.py": "ed1733e1bbe120756c3354e82700095a2ba98388814e82fb303a911adecd00e4",
+      "disktest_core/command_contracts.py": "200612b28cdcc86487a30e0892b52fe0d29485e2347c1b4d76ca85e9e66656e2",
+      "disktest_core/command_output.py": "d395fcfe4b9885f8f4fb590e21ca5a216b0f79ae456a9bf926938e0961b408c5",
+      "disktest_core/command_runner.py": "12a3b757fdba00027729f4beedb377cc2ddd2c9b83920be67ae6d7c268ebf792",
+      "disktest_core/completion_checks.py": "6353349ddd70e346033fa9224537b2e8420fc0f2d8e8a702de8980740663ed3a",
+      "disktest_core/constants.py": "6c393439f195e4df9664b24ed889086ed9b97935b59852e13a2cffb2f905ad69",
+      "disktest_core/control_state.py": "96dae4ebaf38d3e9dd04ff9aa46e8cc3ad3833d66b155a8ee7ed884d5b5952ba",
+      "disktest_core/disk_health.py": "aa74dc876f36ca9c4c998e59d49b7295cadd9ac7a2bc1ef7c7742858f145486a",
+      "disktest_core/dispatch.py": "385b471da3a5625e70dad16423a9c762fcd69cb2342fb581663900ead7bba7fb",
+      "disktest_core/engine.py": "d4d5e5540372fef06c034e30a36a7c18ff4a718c003c6622a4c178cb42d34cd3",
+      "disktest_core/events.py": "8a1d4d7461ce35f85127cadb9cbbfc4482a200c0a190e8030dd780d7117dad67",
+      "disktest_core/evidence_ledger.py": "5f1613278f89bb5311d74a51e5182158097785b174bad8520b5f092926f06d99",
+      "disktest_core/execution_flow.py": "dbce67927a2cf5685659ce48849bdf9a993c1ca84f3bcb4670ce553e80ac3d63",
+      "disktest_core/host.py": "58ad40ad6365c0334377dd057eae6beb286fc0959ca62db4fe826cc283268d8f",
+      "disktest_core/journal.py": "40efd7cd188de445345039a97b23d8a098bf02ea19d3558bc9cf0e87a02878c3",
+      "disktest_core/journal_setup.py": "4a72ab6d756c6a5b930221c5e059a3bffc8cdae1a90935f7a039fdb1a967407a",
+      "disktest_core/linux_discovery.py": "84a30a9ac72967aaded03d359fce463df3b09af39ae388af6519b37ca71e0587",
+      "disktest_core/log_backing.py": "1df20a3b53c9d6a715406d7e80e71763a16abdb3c29cbc51177d5e5fcdfffe44",
+      "disktest_core/models.py": "e9d08e26a268ce5dd3e4cadda6b66e8fd4810b8a28693454d51fc282215fe16a",
+      "disktest_core/operation_catalog.py": "6326dd7cbe3becaddc070ab85b281838c8a2f9ddb437eac1a10e719c3b5241c6",
+      "disktest_core/operator_review.py": "7295a112ff02fdc12877d45bba24df520a19a950571ed93d4eb5bf012090c3a4",
+      "disktest_core/ownership_locks.py": "8a2a6aaa0dcc362adf5e5642ac31618eedb9ed29a8493afa370694ef71fb56a0",
+      "disktest_core/plan_model.py": "c1f2ebba64198cdc586b1434a37a997107028b05e957215b8376c6f77789388a",
+      "disktest_core/policy_rules.py": "f0e374f35be89151b746516bc0867bf449cfcbdd667a4fddb9aec6131a208cfa",
+      "disktest_core/process_supervision.py": "af408fee4e01a622a4e855ddecbeae86a62d326b996cdeed9eb4fda0ea856142",
+      "disktest_core/provenance.py": "c53e1d3428f05d005ec9994b0c8860d588e697661620af9dac451c7699551b05",
+      "disktest_core/recovery_control.py": "372e136f3c09def49f92552e35f14ef97d546ee5aad28a74cc6370da5b452567",
+      "disktest_core/reporting.py": "803eb309a5400b722dc7b503feeded9bcafd5b8633eb6d13e4fbea5ef63a8c96",
+      "disktest_core/requests.py": "ffc642576fb1114ff9687f1240588f65f4ec75a246d4181c79e250a0be3f0aa1",
+      "disktest_core/result_model.py": "2112ebc58a154d163040f481360f849e518e3b155cabb82545ea3f08ca21e6dd",
+      "disktest_core/runtime_errors.py": "7a1624ad944b56d9574984c658b62bedadfc3a630d4cca6999ad4980263ee2e3",
+      "disktest_core/saved_settings.py": "addd8bf84b0d5a2f3211154d66989c486e16da666bfe5686ea5a8a72b3bbda15",
+      "disktest_core/scenario_catalog.py": "1a18aa16d34dc73074cceff4080b181ef8555c7d4c4a2250de4e3459cc5b1937",
+      "disktest_core/security.py": "7a65757560aee0b4fa410f6b6f1c9154022803ed657e6eac04f3bb312d3874a5",
+      "disktest_core/settings.py": "f42e9e50ec602402e6435b83e30dc773cd59298c17a519874c4a0956d5cdd9fd",
+      "disktest_core/simulation.py": "b678d1cb70c5f3b462586303ce7c874b4a64d087885f148ba68406da49fd3a12",
+      "disktest_core/storage_state.py": "0c1b6c16819d882f36de5b1751138d695ce5bdda45e75e51fcfeb8a8f9d0633c",
+      "disktest_core/terminal_ui.py": "f218369ced5301cdbd7c621618f6b0410dc75c960b3ba92b76929ca47f0ab2b4",
+      "disktest_core/text_formatting.py": "947ea2bd2117862d58a5eb27dbe7af10a9cae60f305601651c8346ca19c7e9b3",
+      "disktest_core/usage.py": "e218ca6353320da8a2fb3b908e2a8aaad163a11fe5227fb19e018c8ff435592f",
+      "disktest_core/value_parsing.py": "f5af84b77ac88dd685049a70ecbdf3e744f976752d05a4d87833ae96938dbe92",
+      "disktest_core/version.py": "19c448d98c53861881b21e45a890ea70dddffd0f3fe1f90dab2411644955826e"
+    },
+    "runtime_source_schema": 1,
+    "runtime_tree_sha256": "76e24801a9d23dead7c291d4d10abeaa5e2a1640f4d428d86d939134de25baba"
+  },
+  "schema": 1,
+  "scope": "software only; synthetic and disposable ordinary files"
+}

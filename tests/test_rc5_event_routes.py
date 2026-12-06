@@ -127,5 +127,87 @@ class InvocationEventRoutes(unittest.TestCase):
         self.assertFalse(report["target_accessed"])
 
 
+class CompleteHumanEventTests(unittest.TestCase):
+    def test_verbose_command_preserves_exact_context_input_and_terminal_flags(self):
+        from disktest_core import events
+        captured = []
+        stream = events.EventStream(captured.append, session_id="synthetic")
+        started = stream.start_command("cmd-1", ["fixture", "literal argument"],
+            executable="/synthetic/utility", supplied_input=b"input\0", simulated=True)
+        shown = events.render_event(started, "verbose")
+        self.assertIn("/synthetic/utility", shown)
+        self.assertIn("aW5wdXQA", shown)
+        self.assertIn("cmd-1", shown)
+        self.assertEqual(shown.count("fixture 'literal argument'"), 1)
+        terminal = stream.finish_command("cmd-1", {
+            "status": 7, "interrupted": True, "timed_out": False, "skipped": False,
+            "elapsed_seconds": 1.234567, "paused_seconds": 0.123456,
+            "stop_kind": "operator", "capture_truncated": True, "simulated": True,
+            "actor_state": "terminated", "cleanup_causes": [{"kind": "synthetic"}]})
+        visible = events.render_event(terminal, "verbose")
+        for fragment in ('1.234567', '0.123456', '"interrupted": true', '"timed_out": false',
+                         '"skipped": false', '"capture_truncated": true', '"cleanup_causes"'):
+            self.assertIn(fragment, visible)
+        self.assertEqual([event.as_dict()["event_id"] for event in captured],
+                         ["synthetic:%d" % n for n in range(1, len(captured) + 1)])
+        times = [event.as_dict()["monotonic_seconds"] for event in captured]
+        self.assertEqual(times, sorted(times))
+
+    def test_dialogue_has_stable_presented_and_canonical_resolution(self):
+        ui = terminal_ui.UI("never", io.StringIO())
+        captured = []
+        ui.events.add_sink(captured.append)
+        with mock.patch("builtins.input", side_effect=["invalid", "y"]):
+            answer = ui.question("Fixture approval", "no", ("yes", "no", "other"))
+        self.assertEqual(answer, "yes")
+        presented = [row.as_dict()["payload"] for row in captured if row.as_dict()["kind"] == "dialogue.presented"]
+        resolved = [row.as_dict()["payload"] for row in captured if row.as_dict()["kind"] == "dialogue.resolved"]
+        self.assertEqual(len(presented), 2)
+        self.assertEqual(len(resolved), 2)
+        self.assertEqual(presented[0]["decision_id"], presented[1]["decision_id"])
+        self.assertEqual([row["attempt"] for row in presented], [1, 2])
+        self.assertEqual([row["disposition"] for row in resolved], ["invalid-choice", "accepted"])
+        self.assertEqual(resolved[-1]["canonical"], "yes")
+        self.assertEqual(presented[0]["default"], "no")
+
+
+    def test_internal_io_typed_terminal_keeps_original_cause_and_descriptor_custody(self):
+        from disktest_core import command_runner
+        ui = terminal_ui.UI("never", io.StringIO())
+        seen = []
+        ui.events.add_sink(seen.append)
+        runner = command_runner.Runner(ui)
+        self.assertEqual(runner.local_io("owned fixture", lambda: {"observed": 7}), {"observed": 7})
+        def failure():
+            raise runtime_errors.CheckError("synthetic observation refusal")
+        with self.assertRaisesRegex(runtime_errors.CheckError, "synthetic observation refusal"):
+            runner.local_io("failed fixture", failure)
+        rows = [event.as_dict() for event in seen if event.as_dict()["kind"].startswith("internal_io.")]
+        self.assertEqual([row["kind"] for row in rows], ["internal_io.start", "internal_io.terminal"] * 2)
+        for first, second in ((rows[0], rows[1]), (rows[2], rows[3])):
+            self.assertEqual(first["payload"]["activity_id"], second["payload"]["activity_id"])
+        self.assertEqual(rows[1]["payload"]["status"], "completed")
+        self.assertEqual(rows[3]["payload"]["status"], "not-completed")
+        self.assertEqual(rows[3]["payload"]["exception_type"], "CheckError")
+        self.assertIn("synthetic observation refusal", rows[3]["payload"]["reason"])
+        with tempfile.TemporaryDirectory() as temporary:
+            target = Path(temporary) / "owned-regular-file"
+            target.write_bytes(b"fixture")
+            def descriptor():
+                return {"owned": True}, (os.open(str(target), os.O_RDONLY),)
+            def fail_terminal(event):
+                if event.as_dict()["kind"] == "internal_io.terminal":
+                    raise OSError("synthetic sink failure")
+            ui.events.add_sink(fail_terminal)
+            with self.assertRaises(runtime_errors.CheckError):
+                runner.local_io("receive owned descriptor", descriptor, descriptor_count=1)
+            self.assertTrue(ui.audit_failed)
+            for entry in Path("/proc/self/fd").iterdir():
+                try:
+                    self.assertNotEqual(os.readlink(str(entry)), str(target))
+                except FileNotFoundError:
+                    pass
+
+
 if __name__ == "__main__":
     unittest.main()

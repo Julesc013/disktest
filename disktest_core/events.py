@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 import shlex
+import time
 from dataclasses import dataclass
 
 from . import text_formatting
@@ -38,6 +39,7 @@ class EventStream:
     def __init__(self, sink=None, session_id=None):
         self.session_id = session_id or os.urandom(16).hex()
         self.sequence = 0
+        self.started_monotonic = time.monotonic()
         self.target_epoch = ''
         self._sinks = [] if sink is None else [sink]
         self._streams = {}
@@ -53,8 +55,10 @@ class EventStream:
     def emit(self, kind, payload=None, category='display', command_id='', summary_text=''):
         self.sequence += 1
         data = {'schema': SCHEMA_REVISION, 'session': self.session_id,
-                'sequence': self.sequence, 'target_epoch': self.target_epoch,
+                'sequence': self.sequence, 'event_id': '%s:%d' % (self.session_id, self.sequence),
+                'target_epoch': self.target_epoch,
                 'time_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                'monotonic_seconds': time.monotonic() - self.started_monotonic,
                 'kind': str(kind), 'category': str(category),
                 'command_id': str(command_id), 'payload': payload or {}}
         event = Event(json.dumps(data, ensure_ascii=True, sort_keys=True,
@@ -74,13 +78,16 @@ class EventStream:
         self.target_epoch = str(epoch)
         return self.emit('target.context', facts or {})
 
-    def start_command(self, command_id, argv, executable='', supplied_input=None, simulated=False):
+    def start_command(self, command_id, argv, executable='', supplied_input=None, simulated=False,
+                      executable_identity=(), reported_version='', version_state='not-observed'):
         if not command_id or any((command_id, name) in self._streams for name in ('stdout', 'stderr')):
             raise ValueError('Command event identity must be new and nonempty')
         for name in ('stdout', 'stderr'):
             self._streams[(command_id, name)] = [0, hashlib.sha256()]
         arguments = list(argv)
         payload = {'argv': arguments, 'executable': str(executable), 'simulated': bool(simulated),
+                   'executable_identity': list(executable_identity), 'reported_version': str(reported_version),
+                   'version_state': str(version_state), 'phase': 'attempt',
                    'input_encoding': 'base64', 'input': None if supplied_input is None else
                    base64.b64encode(supplied_input).decode('ascii')}
         return self.emit('command.start', payload, 'display', command_id)
@@ -119,6 +126,20 @@ class EventStream:
         return self.emit('command.terminal', result, 'display', command_id)
 
 
+def verbose_context(data):
+    """Exact event identity/time and causal context, with no duplicate body."""
+    return "[%s #%s %s] %s" % (data['session'], data['sequence'], data['time_utc'], data['kind']) + \
+        " category=%s target=%s command=%s monotonic_seconds=%r" % (
+            data['category'], json.dumps(data['target_epoch'], ensure_ascii=True),
+            json.dumps(data['command_id'], ensure_ascii=True), data.get('monotonic_seconds', 0.0))
+
+
+def verbose_message_context(event):
+    data = event.as_dict()
+    fields = {key: value for key, value in data['payload'].items() if key != 'text'}
+    return verbose_context(data) + ('; ' + json.dumps(fields, ensure_ascii=True, sort_keys=True) if fields else '') + "\n"
+
+
 def render_event(event, level):
     """Project one event. Summary selection cannot manufacture full coverage."""
     if level == 'none':
@@ -139,6 +160,14 @@ def render_event(event, level):
         marker = 'CMD [SYNTHETIC] ' if payload.get('simulated') else '$ '
         display = marker + shlex.join(payload.get('argv', ()))
         display = text_formatting.safe_output(display)
+        if level == 'verbose':
+            details = {key: value for key, value in payload.items() if key != 'argv'}
+            # Printable argument vectors are losslessly represented by the
+            # shell-quoted display. Retain exact JSON for unusual control bytes.
+            if any(any(not char.isprintable() for char in arg) for arg in payload.get('argv', ())):
+                details['exact_argv'] = payload['argv']
+            return verbose_context(data) + " " + display + "\n  " + json.dumps(
+                details, ensure_ascii=True, sort_keys=True) + "\n"
         return prefix + ' ' + display + '\n'
     if kind == 'command.terminal':
         prefix = '[%s #%s %s]' % (data['session'][:8], data['sequence'], timestamp)
@@ -153,17 +182,18 @@ def render_event(event, level):
             line += ', elapsed=%.2fs' % float(payload.get('elapsed_seconds', 0.0))
             line += suffix
         if level == 'verbose':
-            detail = {key: payload.get(key) for key in (
-                'stop_kind', 'actor_state', 'capture_truncated', 'cleanup_causes')}
-            line += '; ' + json.dumps(detail, ensure_ascii=True, sort_keys=True)
+            return verbose_context(data) + ' ' + label + ': status=' + str(status) + '; ' + json.dumps(
+                payload, ensure_ascii=True, sort_keys=True) + '\n'
         return prefix + ' ' + text_formatting.safe_output(line) + '\n'
     if level in ('concise', 'normal') and (category == 'debug' or kind == 'command.output'):
         return ''
     if level == 'concise' and category == 'native':
         return ''
     if kind == 'message':
-        return payload.get('text', '')
-    prefix = '[%s #%s] %s' % (data['session'][:8], data['sequence'], kind)
+        text = payload.get('text', '')
+        return verbose_message_context(event) + text if level == 'verbose' else text
+    prefix = (verbose_context(data) if level == 'verbose' else
+              '[%s #%s] %s' % (data['session'][:8], data['sequence'], kind))
     if kind == 'command.excerpt' and level == 'normal':
         return prefix + ' ' + event.summary_text + '\n'
     if kind == 'command.output':

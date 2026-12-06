@@ -77,6 +77,7 @@ class Runner:
         self.tool_bindings = {}
         self.invocation_id = os.urandom(8).hex()
         self.command_sequence = 0
+        self.local_io_sequence = 0
         self.diagnostic_sequence = 0
         self.target_context = None
         self.observations = []
@@ -283,7 +284,9 @@ class Runner:
             simulated=self.simulated, command_id="C%s-%06d" % (self.invocation_id, self.command_sequence),
             target_context=self.target_context, started_monotonic=time.monotonic())
         self.ui.events.start_command(provenance.command_id, argv, executable=executable,
-                                     supplied_input=None, simulated=self.simulated)
+                                     supplied_input=None, simulated=self.simulated,
+                                     executable_identity=identity, reported_version=version,
+                                     version_state=version_state)
         return provenance
 
     def command_finished(self, result, provenance):
@@ -333,6 +336,9 @@ class Runner:
             'actor_state': result.actor_state, 'elapsed_seconds': result.elapsed,
             'capture_truncated': result.truncated, 'cleanup_causes': result.cleanup_causes,
             'skipped': result.skipped, 'paused_seconds': result.pause_seconds,
+            'stop_details': result.stop_details, 'stalled': result.stalled,
+            'stall_reason': result.stall_reason, 'process_model': result.process_model,
+            'progress_frames_omitted': result.progress_frames_omitted,
             'simulated': provenance.simulated})
         return result
 
@@ -362,16 +368,22 @@ class Runner:
                  allow_active=False, pass_fds=()):
         """Supervise an internal blocking observation or descriptor open.
 
+        One application event pair records the attempt and terminal boundary.
         allow_active is reserved for read-only monitoring of the currently owned
-        target. It does not replace or mutate the active native-worker record.
+        target; a callback result is not an approval or completed coverage.
         """
         if self.active is not None and not allow_active:
             raise runtime_errors.CheckError('Nested local I/O requires an explicit read-only monitoring boundary')
-        if self.simulated:
-            return callback()
         owner = self.active if allow_active else None
         if owner is not None and not callable(self._active_observer_control):
             raise runtime_errors.SupervisionError('Active observation lacks its native control contract')
+        self.local_io_sequence += 1
+        activity_id = "I%s-%06d" % (self.invocation_id, self.local_io_sequence)
+        began = time.monotonic()
+        self.ui.event("internal_io.start", {"activity_id": activity_id, "label": str(label),
+            "timeout_seconds": timeout, "descriptor_count": descriptor_count,
+            "active_observation": bool(owner), "simulated": bool(self.simulated)}, "debug")
+
         def notice(message):
             quiet = self.ui.quiet_depth
             self.ui.quiet_depth = 0
@@ -379,24 +391,60 @@ class Runner:
                 self.ui.say(message, 'WARN' if 'stop pending' in message else 'STEP')
             finally:
                 self.ui.quiet_depth = quiet
-        try:
+
+        def terminal(status, error=None):
+            payload = {"activity_id": activity_id, "label": str(label), "status": status,
+                "elapsed_seconds": time.monotonic() - began, "simulated": bool(self.simulated)}
+            if error is not None:
+                payload.update(exception_type=type(error).__name__, reason=text_formatting.safe_text(str(error))[:2000],
+                               stop_kind=getattr(error, "stop_kind", ""))
+            self.ui.event("internal_io.terminal", payload, "debug")
+
+        def perform():
+            if self.simulated:
+                return callback()
             options = dict(timeout=timeout, heartbeat=min(max(self.heartbeat, 0.1), 5.0),
                            pass_fds=tuple(self.pass_fds) + tuple(pass_fds),
                            descriptor_count=descriptor_count, notice=notice)
             if owner is not None:
                 options['control'] = self._active_observer_control
                 options['pause_allowed'] = self._active_observer_can_pause
-            return process_supervision.supervised_io(label, callback, **options)
-        except runtime_errors.SessionStopped as exc:
-            self.stop_reason = str(exc)
+            try:
+                return process_supervision.supervised_io(label, callback, **options)
+            except runtime_errors.SessionStopped as exc:
+                self.stop_reason = str(exc)
+                raise
+            except (runtime_errors.TargetStateStop, runtime_errors.SupervisionError, runtime_errors.Cancelled):
+                raise
+            except (runtime_errors.CheckError, OSError, UnicodeError) as exc:
+                if allow_active:
+                    raise runtime_errors.TargetStateStop('observer-unavailable', str(exc),
+                        dict(getattr(exc, 'stop_details', {}), exception_type=type(exc).__name__)) from exc
+                raise
+
+        try:
+            result = perform()
+        except BaseException as original:
+            # The worker boundary has settled according to its own supervision
+            # contract. A second presentation fault may not hide the first cause.
+            try:
+                terminal("not-completed", original)
+            except (runtime_errors.CheckError, OSError, ValueError):
+                pass
             raise
-        except (runtime_errors.TargetStateStop, runtime_errors.SupervisionError, runtime_errors.Cancelled):
+        try:
+            terminal("completed")
+        except BaseException:
+            # Descriptor custody has not reached the caller. Releasing only
+            # these returned owned handles avoids retaining untracked storage.
+            if descriptor_count and isinstance(result, tuple) and len(result) == 2:
+                for fd in result[1]:
+                    try:
+                        os.close(fd)
+                    except OSError:
+                        pass
             raise
-        except (runtime_errors.CheckError, OSError, UnicodeError) as exc:
-            if allow_active:
-                raise runtime_errors.TargetStateStop('observer-unavailable', str(exc),
-                    dict(getattr(exc, 'stop_details', {}), exception_type=type(exc).__name__)) from exc
-            raise
+        return result
 
     def present_native_result(self, result, requested=True):
         """Normal mode shows a completed excerpt instead of an unbounded stream."""

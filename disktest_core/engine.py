@@ -245,9 +245,15 @@ def _run_main(argv=None, ui=None):
         parser.error("Device-free helpers do not accept a target reference")
     supplied = {argument.split('=', 1)[0] for argument in arguments if argument.startswith('--')}
     explicit_log_level = args.log_level if '--log-level' in supplied else None
+    def record_request():
+        ui.event("invocation.request", {"version": version_module.VERSION, "verb": request.verb,
+            "arguments": list(request.arguments), "original_arguments": list(sys.argv[1:] if argv is None else argv),
+            "display": ui.output, "representation": "document" if args.doctor_json else "jsonl" if ui.debug else "human",
+            "platform": sys.platform, "python": sys.version.split()[0]}, "debug")
     if args.doctor or args.doctor_json or args.list_steps or args.list_scenarios:
         helper_ui = ui
         helper_ui.freeze_output()
+        record_request()
         helper_config = models.Config(log_path=args.log_path, log_level=args.log_level,
                                audit_output=args.audit_output, log_explicit=True)
         helper_config.log_level, helper_config.log_origin = events_module.resolve_log_level(version_module.VERSION, 'doctor' if args.doctor or args.doctor_json else 'catalog',
@@ -302,11 +308,13 @@ def _run_main(argv=None, ui=None):
                 if name not in explicit:
                     setattr(config, name, value)
         except (runtime_errors.CheckError, OSError, ValueError, argparse.ArgumentTypeError) as exc:
-            (ui or terminal_ui.UI()).result("Not started — saved preferences need attention", str(exc),
+            record_request()
+            ui.result("Not started — saved preferences need attention", str(exc),
                 "Correct the preferences file or omit --preferences-file, then run DiskTest again. No device command was issued.",
                 verdict="PREFERENCES HOLD", role="danger")
             return 2
     ui.output = config.audit_output
+    record_request()
     config.interactive = config.interactive or request.verb == "wizard" or bool(recover_path) or config.advanced or not arguments or (not config.device and not config.simulate) or (sys.stdin.isatty() and not config.yes and not config.plan_only)
     command_scope = config.command
     if config.simulate:
@@ -665,6 +673,13 @@ def _main(argv=None):
         except (runtime_errors.CheckError, OSError, ValueError, KeyboardInterrupt) as exc:
             failed = True
             ui._fallback("PROGRESS FINALIZATION FAILED: " + str(exc) + "\n")
+        if ui.events.sequence and not ui.audit_failed:
+            try:
+                ui.event("invocation.finish", {"exit_before_delivery": code,
+                    "scope": "procedure result; final journal/display delivery is independently assessed"}, "debug")
+            except (runtime_errors.CheckError, OSError, ValueError, KeyboardInterrupt) as exc:
+                failed = True
+                ui._fallback("INVOCATION RESULT DELIVERY FAILED: " + str(exc) + "\n")
         try:
             current_log.close()  # Always release the file, even if terminal output failed.
             if current_log is not log and not log.closed:

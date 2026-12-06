@@ -2,6 +2,7 @@
 import argparse
 import contextlib
 import copy
+import dataclasses
 import datetime
 import errno
 import fcntl
@@ -485,6 +486,7 @@ class UI:
         self.input_mode = input_mode
         self._control = None
         self._input_generation = 0
+        self._decision_sequence = 0
         self.width = 80
         self.height = 24
         self.color = False
@@ -541,12 +543,11 @@ class UI:
                 if data['kind'] != 'message':
                     self._write_stream(self.stream, events_module.render_event(event, 'verbose'))
                 elif data['category'] == 'debug':
-                    value = events_module.render_event(event, 'verbose')
-                    for line in value.splitlines(keepends=True):
-                        body = line.rstrip('\n')
-                        if not body.startswith('$ '):
-                            body = '\n'.join(text_formatting.wrap_cells(body, self.width))
-                        self._write_stream(self.stream, body + ('\n' if line.endswith('\n') else ''))
+                    self._write_stream(self.stream, events_module.render_event(event, 'verbose'))
+                else:
+                    # The view already renders the human body; only add its
+                    # exact semantic/context fields here, never a second body.
+                    self._write_stream(self.stream, events_module.verbose_message_context(event))
         except (OSError, ValueError) as exc:
             self.output_failed = True
             self._fallback("AUDIT OUTPUT FAILED: stopping active work; no later command is permitted.\n")
@@ -1104,6 +1105,14 @@ class UI:
         binary = bool(choices and default in ("yes", "no") and "yes" in choices and "no" in choices)
         panel = self.panel(label, actions if actions is not None else choices, default,
                            "no" if _quit_confirmation else escape_value or "back", show_choices, input_hint)
+        self._decision_sequence += 1
+        decision_id = "%s:D%06d" % (self.events.session_id, self._decision_sequence)
+        attempt = 0
+        def resolved(value, disposition="accepted"):
+            safe_value = value if isinstance(value, (str, int, float, bool)) or value is None else text_formatting.safe_text(str(value))
+            self.event("dialogue.resolved", {"decision_id": decision_id, "attempt": attempt,
+                "disposition": disposition, "canonical": safe_value}, "debug")
+            return value
         while True:
             if control_state.CONTROL_MAILBOX.consume_pause():
                 self.text("Paused at this question. No new work has been approved.", role="warning")
@@ -1112,6 +1121,12 @@ class UI:
                 continue
             self._refresh_terminal()
             plain_prompt = text_formatting.safe_text(self.prompt_text(panel))
+            attempt += 1
+            self.event("dialogue.presented", {"decision_id": decision_id, "attempt": attempt,
+                "label": str(label), "default": str(default), "escape": panel.escape,
+                "actions": [dataclasses.asdict(action) for action in panel.actions],
+                "hint": str(hint), "help": str(help_text), "requires_quit_confirmation": bool(quit_on_no),
+                "quit_confirmation": bool(_quit_confirmation)}, "debug")
             try:
                 previous_interrupt = None
                 if threading.current_thread() is threading.main_thread():
@@ -1151,12 +1166,14 @@ class UI:
                         signal.signal(signal.SIGINT, previous_interrupt)
             except EOFError:
                 self.record(plain_prompt + "<end of input>\n")
+                resolved(None, "end-of-input")
                 raise runtime_errors.SessionStopped("Input ended; no further work was approved")
             except KeyboardInterrupt as exc:
                 # input() owns this terminal line; its interrupted prompt and
                 # echoed ^C are not tracked by ordinary UI output bookkeeping.
                 self._emit("\n")
                 self.record(plain_prompt + "<interrupted>\n")
+                resolved(None, "interrupted")
                 # SIGTERM's orderly-stop handler supplies a reason. A normal
                 # Ctrl+C has none and opens controls without losing this input.
                 if isinstance(exc, runtime_errors.TerminationRequested):
@@ -1167,25 +1184,28 @@ class UI:
                     raise runtime_errors.OperatorQuit("Operator confirmed quit")
                 continue
             self.event('message', {'text': plain_prompt + text_formatting.safe_text(answer) + "\n",
-                'dialogue': {'label': str(label), 'default': str(default),
+                'dialogue': {'decision_id': decision_id, 'attempt': attempt,
+                             'label': str(label), 'default': str(default),
                              'choices': [item.key for item in panel.actions],
                              'submitted': text_formatting.safe_text(answer),
                              'entered_default': not bool(answer)}})
             if control_state.CONTROL_MAILBOX.pause_pending:
                 # A pause during durable prompt recording must be reviewed
                 # before the entered answer can approve or end this run.
+                resolved(None, "pause-before-acceptance")
                 continue
             lowered = answer.lower()
             if lowered == '\x1b':
                 if _quit_confirmation:
-                    return "no"
+                    return resolved("no")
                 if escape_value == "stay":
                     self.text("Review remains open. Choose an action; nothing was approved.")
                     continue
                 if escape_value is not None:
-                    return escape_value
+                    return resolved(escape_value, "escape")
                 if back_value is not None:
-                    return back_value
+                    return resolved(back_value, "back")
+                resolved(None, "back")
                 raise runtime_errors.Back()
             if aliases and lowered in aliases:
                 answer = lowered = aliases[lowered]
@@ -1197,12 +1217,13 @@ class UI:
                 answer = lowered = matched
             if lowered in ("back", "b"):
                 if _quit_confirmation:
-                    return "no"
+                    return resolved("no")
                 if escape_value == "stay":
                     self.text("This view has no parent. Choose an action; nothing was approved.")
                     continue
                 if back_value is not None:
-                    return back_value
+                    return resolved(back_value, "back")
+                resolved(None, "back")
                 raise runtime_errors.Back()
             if lowered in ("quit", "q", "exit", "stop") and (not choices or lowered not in choices):
                 if _quit_confirmation:
@@ -1211,12 +1232,12 @@ class UI:
                     raise runtime_errors.OperatorQuit("Operator confirmed quit")
                 continue
             if choices and "commands" in choices and lowered not in choices and any(word in lowered for word in ("command", "what steps", "show the plan")):
-                return "commands"
+                return resolved("commands", "navigation")
             if lowered in ("help", "?") and choices and "help" in choices:
-                return "help"
+                return resolved("help", "navigation")
             if lowered in ("help", "?") or (choices and lowered not in choices and answer and ("?" in answer or any(word in lowered for word in ("what ", "don't know", "dont know", "no idea", "do not know", "understand", "meaning")))):
                 if choices and "commands" in choices and "command" in lowered:
-                    return "commands"
+                    return resolved("commands", "navigation")
                 fallback = ("Enter selects the bracketed choice. Back returns; q asks to quit."
                             if binary else "Enter accepts the value in brackets; back returns, q asks to quit.")
                 self.text(help_text or hint or fallback)
@@ -1227,6 +1248,7 @@ class UI:
                 if alias in choices:
                     answer = alias
             if choices and answer.lower() not in choices:
+                resolved(answer, "invalid-choice")
                 self.text("Choose a displayed option; ? for help.", role="warning")
                 continue
             if choices:
@@ -1235,13 +1257,15 @@ class UI:
                 continue
             if validator:
                 try:
-                    return validator(answer)
+                    validated = validator(answer)
                 except runtime_errors.Cancelled:
                     raise
                 except (ValueError, runtime_errors.CheckError, argparse.ArgumentTypeError) as exc:
+                    resolved(answer, "invalid-value")
                     self.text(str(exc))
                     continue
-            return answer.lower() if choices else answer
+                return resolved(validated)
+            return resolved(answer.lower() if choices else answer)
 
     def pause(self, label="Next action", help_text=""):
         """Resume an already approved procedure; this never grants new authority."""

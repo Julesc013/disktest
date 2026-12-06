@@ -202,3 +202,15 @@ The [conditional-scope record](0.9.0/CONDITIONAL-SCOPE.md) names the 0.9 decisio
 ## 10. Release evidence is an explicit interface
 
 `tests/run_suite_08.py` records every executed method, including skips and failed subtests, together with runtime/test/tool/fixture/configuration/template hashes. The release consumes this exact receipt rather than inferring success from a count. The historical harness filename is retained because earlier receipts and workflow tooling identify it; it is not a legacy application entry point. `tools/qualify_software083.py` connects passed method IDs to every physical checklist item and explicitly keeps all physical results unexecuted. The package manifest and extracted-package verifier bind delivered bytes to the committed tree. `tools/assemble_validation.py` combines the required interpreter, CLI, native, profile and package receipts; product publishers preserve exact source/asset identity and immutable releases. Candidate publication remains separate from automatic stable publication on main. See [current qualification status](0.9.0/QUALIFICATION-STATUS.md), the [live requirement map](0.9.0/REQUIREMENT-STATUS.md) and [support scope](SUPPORT_MATRIX.md).
+
+
+### RC5 development event additions
+
+The application parent assigns event IDs (session plus sequence), UTC and monotonic
+timing. Verbose and JSONL expose the exact command identity, input and stop fields
+without repeating opaque native output. Dialogue presentation and canonical
+resolution share a decision ID; internal local-I/O attempts and terminal status
+share an activity ID. A result before the journal closes is distinct from actual
+journal delivery. Internal actor/evidence outcomes are not authorization or
+completed operation credit. Schema 1 additions are backward-compatible additive
+fields; consumers must not assume an exhaustive event kind list.

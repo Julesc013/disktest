@@ -85,3 +85,30 @@ incomplete results cannot follow this route.
 
 Next: complete application event/projection contracts, user-facing target-layout and
 selector controls, common startup and release tooling. Preserve tool/host limits.
+
+## WP01 second coding slice — event/projection lifecycle
+
+- At exact remote predecessor `a6df2091e4b3ce13a1e1fbb2525820c8bcfda153`, a detached
+  checkout completed all 1,889 methods under Python 3.12.16 in 134.655s:
+  no failures/errors, eight native libaio prerequisite skips, source/tests/fixtures
+  unchanged. The method count is not a zero-skip release gate.
+- Event schema 1 has additive event IDs and monotonic timing. Verbose command
+  attempts retain resolved executable, observed identity/version state, supplied
+  input encoding and exact command; terminals retain exact time/flags/custody,
+  cleanup/stop details, and reversible native bodies remain single-copy.
+  Human message context is explicit in verbose while the existing rendered body
+  remains single-copy. Normal/concise semantics remain independent.
+- Typed invocation request and pre-delivery exit, dialogue presented/resolved
+  records with stable per-invocation decision IDs, and internal I/O start/terminal
+  records keep exact scope, original cause and elapsed timing. A failed terminal
+  event during descriptor receipt closes the newly received handles before
+  propagation. No event grants authority or coverage.
+- Existing focused UI, logging, native output, launcher-independent command,
+  supervision and writer tests passed, except eight declared native libaio skips.
+  The new 11-method event-route suite passes including actual local I/O descriptor
+  settlement under injected sink failure. [Scoped receipt](receipts/event-projection.json).
+- R5-006/007 partial: additional producer coverage, event invariants and complete
+  exact-candidate performance/capture remain open. No gallery or release gate waived.
+
+Next: implement selector/layout and settings/recording behavior, shared startup and
+candidate matrix; preserve the P0 authority/custody contracts.

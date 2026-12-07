@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "date": "2026-12-07",
+  "base_commit": "120d3a125cac4eba8c552395d60cf89d85708ba5",
+  "problem": "Visual review found unconditional resume wording after a continuing boundary worker; human control view lacked existing attempt identity and recording path",
+  "scope": "Human presentation only; existing signals, guards, process observations, custody, pause accounting, dispatch and finalization unchanged",
+  "changes": [
+    "Observed suspension, continuing attempt and exited native leader get distinct wording",
+    "Reported progress is not described as completed coverage",
+    "Exited leader does not imply settled output or accepted result",
+    "Existing command_id shown as Attempt",
+    "Known journal path shown without a new lookup; none/discarded/buffered states remain explicit"
+  ],
+  "runtime_tree_sha256": "fe9f870a8ad38856ffc0e93b1822aa94ad07860217fffd01d841b8f035dc1380",
+  "changed_files": {
+    "disktest_core/command_runner.py": "005083e6bbc891de226bc8b1821f7cd0d6c3a61d1817b016c4c918621df0ae85",
+    "tests/test_rc5_pause_status.py": "52254388cc31e5a43148775a9cc67d4ea131cecbc8447a4473195acd02d98407"
+  },
+  "focused": {
+    "command": "PYTHONPATH=tests python3 -B -m unittest test_runner_07 test_interrupt_085 test_supervision_071 test_rc5_pause_status -v",
+    "methods": 115,
+    "passed": 113,
+    "skipped": 2,
+    "skip_reason": "Native Flexible I/O Tester unavailable",
+    "failures": 0,
+    "errors": 0,
+    "seconds": 37.38,
+    "status_methods": 8,
+    "status_methods_are_subset": true
+  },
+  "independent_review": {
+    "approved": true,
+    "status_methods": 8,
+    "status_seconds": 5.781,
+    "selected_existing_methods": 10,
+    "selected_existing_seconds": 7.31,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "hashes_unchanged": true
+  },
+  "actual_controls": [
+    "Boundary worker continued with zero pause accounting",
+    "Observed suspended worker resumes the same attempt",
+    "Exited leader retains ownership until result is consumed",
+    "Actual isolated journal path/command_id match event and final result",
+    "None/discarded/buffered recording exposes no invented active path",
+    "Status rendering rejects new file or process probes"
+  ],
+  "initial_test_correction": "New assertion used log.closed instead of the actual journal.close event; only the assertion was corrected",
+  "remaining": [
+    "Regenerate both source-bound galleries",
+    "Run exact integrated source/test/tool matrix",
+    "Common all-actor view remains open",
+    "Narrow heartbeat trailing fields may clip; expanded fields wrap"
+  ],
+  "physical_tests_performed": 0,
+  "release_readiness_attested": false
+}

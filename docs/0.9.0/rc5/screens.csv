@@ -4,16 +4,16 @@ S02,entry,Unsupported host or missing/old Python,explicit available scope/next a
 S03,entry,Incomplete source/pyz and trust/privilege hold,"actual route error, safe remedy, no device access",package/entry tests,planned
 S04,entry,Doctor human capability inventory,tool absent/unverified/reported; no target,doctor tests,planned
 S05,entry,Doctor single JSON document and error,"stdout single valid object or declared error policy, separate diagnostics",doctor tests; F04,planned
-S06,entry,Catalog / config show / validate,actual choices/origins/providers/scope/invalid config,catalog current; config planned,planned
+S06,entry,Catalog / config show / validate,actual choices/origins/providers/scope/invalid config,catalog and config implemented; complete origin coverage and dedicated frames remain open,planned
 S07,journal,Initial activity log selection,"five independent choices, RC default and safe help",logging-opt-in/settings-output; F07,planned
 S08,journal,Choose protected log destination,"exact proposed path, ownership/backing and file type",logging-opt-in-log-destination,planned
 S09,journal,Logging explicitly none / active summary,none no file; selected log actual location/level,"source captures, add separate frames",planned
 S10,journal,Destination invalid/race/ineligible/volatile,"actionable change/none/cancel, existing untouched; full log scope","log policy tests, incomplete gallery",planned
 S11,journal,Recording change and segment boundary,"old/new exact level/path, saved segment and scope gaps",settings-output; add routes,planned
-S12,inventory,Adaptive auto startup and output,"provider label, formatted table before independent selector; raw evidence",missing automatic route,planned
-S13,inventory,Stock / kernel fallback,"label actual source, ordinary failure/settled timeout and next route","launcher tests, not common UI",planned
-S14,inventory,Custom provider / explicitly none,actual choice/origin/budget; no custom privilege; none no advisory,"launcher config tests, planned",planned
-S15,inventory,Timeout/cancel/unresolved activity,5s deadline actual settlement; default-No continuation or hold,launcher tests; add screen,planned
+S12,inventory,Adaptive auto startup and output,"provider label, formatted table before independent selector; raw evidence",common auto stock/kernel implemented; common Adaptive integration missing,planned
+S13,inventory,Stock / kernel fallback,"label actual source, ordinary failure/settled timeout and next route",common runtime stock/kernel and settlement tests; dedicated native frames missing,planned
+S14,inventory,Custom provider / explicitly none,actual choice/origin/budget; no custom privilege; none no advisory,common none implemented; custom remains separate launcher integration,planned
+S15,inventory,Timeout/cancel/unresolved activity,5s default per route plus bounded stop; actual settlement; default-No continuation or hold,common and launcher tests; dedicated deadline/cancel/nonsettlement frames missing,planned
 S16,select,Blank initial drive list,"shown identities/current use, no default sda or synthetic prefill",RC4 wizard; improve sim,planned
 S17,select,Filter / page / refresh / direct ref,"snapshot context, visible rows and stable exact entry",selector tests; no dedicated gallery,planned
 S18,select,No rows/unavailable/malformed inventory,clear reason and safe direct verified reference route,selector coverage; add screen,planned
@@ -21,10 +21,10 @@ S19,select,Wrong/stale/invalid device and retry,no approval; fresh selection/cha
 S20,select,Target identity and label comparison,"path, model, serial/WWN, size/geometry, actual observation",hdd/ssd identity,planned
 S21,select,Layout/signature/data warning,"actual recognized data, not inferred empty; explicit effects",typed layout tests; add frame,planned
 S22,select,Mounted/system/active/unresolved current use hold,hard restriction; why/next no override,admission tests; add explicit screen,planned
-S23,select,Known restricted OEM/sector/security/media,"safe diagnostic/transfer or limited plan, facts/unknown",emc/sun/locked/encrypted cases,planned
+S23,select,Known restricted OEM/sector/security/media,"eligible preserved full read or diagnostic/transfer; facts/unknown; no implicit reclassification",specialist/locked/native-format captures are conclusion-only; pre-start classification frames missing,planned
 S24,select,Health/SMART gap / diagnostic evidence,"observed health and limitation, applicable recheck",diagnostic-gap cases,planned
 S25,select,Change drive / previous target close,"fresh target epoch, prior authority/preferences scope",target epoch tests; add journey,planned
-S26,review,Recovery settings offered accept/decline,"matching record, authority/coverage fresh, output/log mode unchanged",recovery-settings-accepted/declined,planned
+S26,review,Recovery settings offered accept/decline,"matching record; new current self-test adoption disclosed; authority/coverage fresh; output/log mode unchanged",recovery-settings-accepted/declined; current provenance disclosure needs recapture,planned
 S27,review,Work-order checks,"part, system, order coverage yes/no default-No",hdd/ssd work-order,planned
 S28,review,Work order incomplete/declined,"why next, no starts, retry/return",current tests; add frame,planned
 S29,review,Procedure plan/effective operation states,required/selected/conditional/unavailable/held/effects/coverage,hdd/ssd plan,planned
@@ -34,12 +34,12 @@ S32,review,Scoped exception offer/accept/decline/limited,"exact scope, missing e
 S33,review,Exception unavailable/recheck,"reason, supported independent observations only","locked-exception-unavailable, investigate",planned
 S34,review,No/quit double confirmation and return,"safe default No, repeated Enter and Ctrl+C preserve decision",quit-enter-default/quit-interrupt-return,planned
 S35,details,Details root + Back,"procedure, commands, observations, recheck, exceptions visible",keyboard-details,planned
-S36,details,Plan detail (required scope),"exact operation states, dependencies and coverage",review-routes,planned
+S36,details,Plan detail (required scope),"exact operation states, dependencies and coverage",review-routes visits plan detail but retains no dedicated frame,planned
 S37,details,Exact commands preview,"copyable argv, proposed not executed",review-routes-commands,planned
 S38,details,Observations/health and read-only recheck,"retained vs fresh, dependent limitations; no new effects",diagnostics tests; add frame,planned
 S39,options,Options root,coverage/behavior/display-recording/advanced and Back,keyboard-80x24-options,planned
 S40,options,Coverage group,self-test/sample/scratch/read/compare/discard/steps with effective states,settings-coverage,planned
-S41,options,Self-test editor,"short/long/both/none, conditional and disabled",settings-coverage journey,planned
+S41,options,Self-test editor,"short/long/both/none; default versus explicit origin; conditional and unsupported required; Back unchanged",settings-coverage visits default only; explicit-origin and required-gap frames missing,planned
 S42,options,Sample/scratch range editor,typed size unit/default/invalid and effects,settings-coverage journey,planned
 S43,options,Full read / comparison / engine / depth,"media applicability required lock, exact values",settings-ssd-performance,planned
 S44,options,Discard eligibility and flag,"off default, actual effect and unavailable/required distinction","settings tests, add frame",planned
@@ -51,20 +51,20 @@ S49,options,Recovery / retry selection,"auto/ask/stop explicit, no hidden mutati
 S50,options,Temperature and cooling controls,"off/auto/C and cooldown, observable bounds",settings-controls-temperature,planned
 S51,options,Display and recording group,"human modes, file level/path independent, progress/color/input/report",settings-output,planned
 S52,options,Display level editor and debug guidance,"concise/normal/verbose; debug route immutable, control requirement",settings-output-display-help; F03,planned
-S53,options,Activity file editor (actual nested),"five choices, active segment/destination/change/cancel",old frame mislabel F07,planned
+S53,options,Activity file editor (actual nested),"five choices, active segment/destination/change/cancel",settings-output logging-detail now selects nested occurrence; segment-transition variants missing,planned
 S54,options,"Progress, color and input editors","all actual choices, plain/no-color keyboard fallback",partial current journey,planned
 S55,options,Report destination and validation,"opt-in, no overwrite/backing/clear on reselect",report tests; add frame,planned
-S56,options,Inventory preference/editor,auto/adaptive/stock/kernel/custom/none timeout/origin; future selection only,planned,planned
+S56,options,Inventory preference/editor,auto/adaptive/stock/kernel/custom/none timeout/origin; future selection only,current CLI/preferences expose auto/stock/kernel/none and timeout; common editor and Adaptive/custom unimplemented,planned
 S57,options,Invalid/disabled/help/back and scope change,"no stale action, rejected edit keeps value, reviewed plan invalidation",prompt-retries; extend each group,planned
 S58,run,Live/plain progress & command/excerpt,"provisional vs credited, ETA/health, correct phase/evidence",stage/output captures,planned
 S59,run,Completed optional stage pause,"Enter resumes approved work, back/quit protected",step-pauses,planned
-S60,run,Active pause/resume/control,"activity actual state, stop/skip/default-No, no new approval",subprocess/PTY tests; add screens,planned
+S60,run,Active pause/resume/control,"activity actual state, stop/skip/default-No, no new approval",supplemental native cases declared; current complete gallery unaccepted; all-actor scope remains incomplete,planned
 S61,run,Cancel/quit/timeout/EOF/sink failure,"settlement/cause/no subsequent unknown work, retained evidence",cancelled and control tests,planned
 S62,run,Unresolved/autonomous worker hold,"actual nonsettled state and next step, no replacement",custody controls,planned
 S63,run,Missing utility/equivalent fallback/recovery,"bounded observed cause and permitted option/coverage, no extra effect",missing-tools/read-backend-unavailable,planned
 S64,result,Successful qualification (HDD/SSD),"Result/Why/Next, target, coverage, logs; actual pass semantics",hdd/ssd conclusion,planned
 S65,result,"Hold, incomplete, connection/thermal/failure","one correct disposition, required coverage and cause",persistence/path/media/hot captures,planned
-S66,result,Transfer / restricted diagnostic / no-work,"no invented writes or full PASS, explicit manual/compatible route",emc/sun/locked cases,planned
+S66,result,Transfer / restricted diagnostic / no-work,"eligible transfer-local or restricted diagnostic; extra explicit requirements HOLD; no full PASS; intended-system next step",3par-read/emc-read and restricted cases declared; current full-gallery acceptance pending,planned
 S67,result,"Safety stop, identity change, interruption","cause, partial/unknown work and next, delivery clear",identity-change/cancelled,planned
 S68,result,Inspect and plan only result,"no procedure/test/firmware/write/remove, accurate next",CLI tests; add gallery,planned
 S69,result,Completed run details / save / done,"visible actions, detailed assessment optional report, no old approval",completed prompts; add frame,planned

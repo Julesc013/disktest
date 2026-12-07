@@ -61,9 +61,11 @@ integrated source matrix, final galleries or stable package/hardware acceptance.
 ## Next bounded work
 
 - **Current slices:** explicit self-test selection provenance and the separate
-  control-gallery verifier are implemented. Resolve the observed capture timeout
-  and the two stale full-catalog assertions, capture the actual interface and
-  qualify the integrated exact source. Preserve the
+  control-gallery verifier are implemented. The capture timeout and two stale assertions are corrected at `4a884f3`;
+  the local 2,049-method catalog has no failures/errors (fourteen missing-fio
+  skips). The `120d3a1` gallery is inspected. Its discovered generic resume wording
+  and missing human attempt/path fields are corrected with focused independent
+  review; regenerate and qualify the changed exact source. Preserve the
   already-restored HP/HPE contract (R5-FIO-24/DT090-013).
 - **M1 then:** narrow Config/settings/authority ownership, canonical metadata and
   capabilities and public requested-engine/recovery policy. Preserve the now

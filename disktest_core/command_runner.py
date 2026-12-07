@@ -588,9 +588,11 @@ class Runner:
     def _pause_status(self, snapshot=None):
         """Present already observed custody; no new process or device probe."""
         if snapshot is None:
+            self.ui.field('Attempt', 'none at this control boundary')
             self.ui.field('Native worker', 'none at this control boundary')
         else:
             self.ui.event('command.status', snapshot, 'debug', snapshot['command_id'])
+            self.ui.field('Attempt', snapshot['command_id'])
             self.ui.field('Native worker', 'PID %s / group %s; %s' % (
                 snapshot['pid'], snapshot['pgid'], snapshot['process_model']))
             states = snapshot['observed_task_states']
@@ -609,20 +611,24 @@ class Runner:
             self.ui.field('Deadline', 'none for this command' if remaining is None else
                           '%.1fs active time remaining; confirmed pauses excluded' % remaining)
         log = getattr(self.ui, 'log', None)
+        destination = getattr(log, 'path', '') or 'not established'
         if log is None or getattr(log, 'discarded', False) or getattr(log, 'level', 'none') == 'none':
             recording = 'none'
+            destination = 'none'
         elif getattr(log, 'failed', False):
             recording = 'failed; evidence delivery is incomplete'
         elif getattr(log, 'closed', False):
             recording = 'closed; final synchronization %s' % ('confirmed' if getattr(log, 'closed_cleanly', False) else 'unconfirmed')
         elif not getattr(log, 'active', False):
             recording = '%s; buffered before destination; no file open' % getattr(log, 'level', 'unknown')
+            destination = 'not selected; no file open'
         else:
             writer = getattr(log, '_worker_pid', None)
             recording = '%s; %s; acknowledged event %s, synchronized event %s' % (
                 getattr(log, 'level', 'unknown'), 'writer PID %s' % writer if writer is not None else 'no isolated writer',
                 getattr(log, 'last_written_sequence', 0), getattr(log, 'last_synchronized_sequence', 0))
         self.ui.field('Recording', recording)
+        self.ui.field('Log destination', destination)
 
     def _pause_display(self, state, command='', progress='', elapsed=0.0, autonomous=False, controls=True, snapshot=None):
         self.ui.finish_progress()
@@ -1063,6 +1069,7 @@ class Runner:
                 if pause_pending or cancel_pending or control_state.CONTROL_MAILBOX.pause_pending:
                     self._pause_controls(quitting, control)
                     return
+                observed_suspension = self.state == 'paused'
                 finish_pause(time.monotonic())
                 if control is not None:
                     control.close()
@@ -1073,7 +1080,15 @@ class Runner:
                 sel.unregister(stdin_fd)
                 stdin_registered = False
                 self.state = 'running' if worker_alive() else 'completed'
-                self.ui.say('Resuming the same worker; completed progress is retained.')
+                if self.state == 'completed':
+                    resume_message = ('Native worker leader has exited; waiting for owned activity and output '
+                                      'to settle. Reported progress is retained.')
+                elif observed_suspension:
+                    resume_message = ('Resuming the same worker after observed suspension; '
+                                      'reported progress is retained.')
+                else:
+                    resume_message = 'Continuing the same attempt; reported progress is retained.'
+                self.ui.say(resume_message)
                 if menu_quiet is not None:
                     self.ui.quiet_depth = menu_quiet
                     menu_quiet = None
@@ -1258,7 +1273,7 @@ class Runner:
                     observe_control_state(now, group_running, group_states)
                     if self.state != last_pause_state:
                         last_pause_state = self.state
-                        self.ui.say('Worker state: %s. %s' % (self.state, 'Userspace suspended; queued I/O may still complete.' if self.state == 'paused' else 'Command finished; its result is retained.' if self.state == 'completed' else 'Ownership retained; hardware quiescence is not established.'))
+                        self.ui.say('Worker state: %s. %s' % (self.state, 'Userspace suspended; queued I/O may still complete.' if self.state == 'paused' else 'Native worker exit observed; output/result settlement may still be pending.' if self.state == 'completed' else 'Ownership retained; hardware quiescence is not established.'))
                         self._pause_status(status_snapshot(now, group_states, group_observed))
                 active_elapsed = now - started - pause_seconds - (now - paused_at if paused_at is not None else 0)
                 if timeout and active_elapsed >= timeout and stopping is None and group_running:

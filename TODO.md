@@ -30,8 +30,10 @@ workflow, recovery, display/logging and RC5 → 0.9 → 1.0 boundaries.
 - [x] Implement and independently review retained progress and truthful
   same-observation Ctrl+C status (`fa8f277`); actual disposable-file capture
   tooling covers stalled, paused, resumed and continuing workers.
-- [ ] Regenerate and verify the complete current canonical and control galleries;
-  map remaining inventory/local-I/O/firmware/journal actors.
+- [x] Generate and verify both complete declared capture catalogs at `120d3a1`:
+  78 canonical sessions/184 images and six native-control sessions/fourteen images.
+- [ ] Regenerate after the visual-review wording correction; map all required
+  screens and remaining inventory/local-I/O/firmware/journal actors.
 - [x] Reject contradictory native SMART block counts at initial/fresh/recovery
   observations (`527661d`); retain unknowns and PI/data separation.
 - [x] Retain explicit self-test requests across unsupported/prohibited/disabled
@@ -40,8 +42,12 @@ workflow, recovery, display/logging and RC5 → 0.9 → 1.0 boundaries.
   canonical settings ownership remains M1 work.
 - [ ] Implement target-bound reviewed reclassification; preserve observations
   and all independent technical/ownership/authority checks.
-- [ ] Explicitly resolve earlier preparation-stage discard proposal against
-  current optional-final ordering; do not claim it is already integrated.
+- [ ] Add the single reviewed generic-target preservation selection; individual
+  step edits and the HP/HPE full-read default are not that complete UI action.
+- [x] Settle RC5 discard ordering: explicitly selected final deallocation for
+  eligible SSDs, off by default, after samples/read/applicable cleanup and before
+  final assessment. Preserve its separate effect/evidence/physical limits; the
+  preparation-stage proposal is not implemented.
 
 ## Required before RC5 publication
 

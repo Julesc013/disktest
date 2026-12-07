@@ -186,6 +186,13 @@ not a reason to forbid all specialist observation.
 input can add evidence/restrictions. It cannot erase measured EMC/Sun/3PAR
 evidence or function as a verified reclassification record.
 
+A single public action to constrain an ordinary generic target to a complete
+read-only preservation plan is also not yet implemented. Internal read profiles,
+readonly-device restrictions and individual step edits are not that user-facing
+review workflow. Add it with an explicit effects preview and unchanged missing
+work-order obligations; do not label the ordinary HP/HPE full-read default as
+this preservation action.
+
 A future reclassification review must show observed identity and contradictory
 evidence, the proposed handling class, why the part is known to be generic,
 the responsible authorization reference, the exact effects that become eligible,
@@ -267,16 +274,31 @@ that plan. Do not ask users to pick competing company/technical/workshop modes.
     optional final discard/detach separate and explicitly permitted. Assess one
     immutable result from actual evidence, then close/synchronize the log.
 
-### Deallocation decision requiring explicit closure
+### Settled RC5 deallocation decision
 
-An earlier discussion proposed integrating deallocation with preparation. The
-current registry implements **optional final deallocation** with dependencies on
-completed samples and full read. It must not be described as already integrated
-with preparation. RC5 retains that existing ordering until a replacement has
-equivalent preservation, baseline-read, range, barrier, interruption and outcome
-evidence. Merely moving a `blkdiscard` call would change which evidence survives.
-The M1/M3 decision must either accept the existing order with a recorded rationale
-or implement and qualify a new sequence before claiming the earlier request done.
+**Retain explicitly selected final deallocation for eligible SSDs, off by
+default.** It runs after completed required samples, full logical read and
+applicable temporary-metadata cleanup, before final observations and assessment.
+Ordinary HP/HPE SSDs follow the same eligibility, exact-range, approval, barrier
+and outcome checks. Specialist preservation and other read-only caps prohibit it.
+Selected but unsupported/prohibited deallocation remains an unmet obligation;
+it is not silently removed from the requested work.
+
+The earlier preparation-stage proposal was evaluated against the adopted
+conditional scope. RC5 keeps final ordering because the logical read then occurs
+before whole-device deallocation, unfinished prerequisites prevent the destructive
+finishing operation, and later sample/metadata writes do not undo the requested
+final deallocated state. Ordinary metadata authority cannot silently authorize
+whole-device deallocation. Current ext4 preparation explicitly disables incidental
+discard. The inspected evidence establishes no measured benefit that justifies
+replacing this sequence now.
+
+Preparation-stage deallocation is not implemented. A future replacement needs a
+demonstrated benefit and a separately reviewed effect, evidence, interruption and
+physical qualification contract. This closes the ordering decision; it does not
+close broader conditional R5-050, the missing editor-state captures, or positive
+physical SSD/controller qualification. See the
+[decision record](receipts/discard-order-decision-20261207.json).
 
 Full zeroing, discard and a verified erase policy are different operations.
 DiskTest must state which occurred and which range was covered; it must not
@@ -356,8 +378,11 @@ The structured `command.status` event and human view explicitly distinguish
 reported progress from validated coverage and hardware quiescence. A coherent
 simultaneous view of inventory providers, local bounded I/O helpers, firmware
 observation and blocked journal RPC remains M2/M3 work. Do not market a single
-native-worker snapshot as a complete actor registry. Userspace suspension never
-proves that queued I/O or firmware is quiescent.
+native-worker snapshot as a complete actor registry. The human panel now shows the existing attempt ID and known recording
+destination alongside the command and writer state, without a new probe. Resume
+wording distinguishes observed suspension, continuing work and an exited leader
+whose activity/output may still be settling; reported progress is not completed
+coverage. See the [presentation correction](receipts/runner-control-presentation-20261207.json). Userspace suspension never proves that queued I/O or firmware is quiescent.
 
 Screenshots must be captured from real emitted UI: synthetic procedure sessions
 or supervised disposable regular-file workers. Retain source identity, dimensions,
@@ -440,8 +465,8 @@ the adopted 0.9/1.0 scope. Other platforms are separately evidenced investigatio
 1. Retain the committed HP/HPE restoration, explicit 3PAR distinction and
    validation repairs. Integrate the independently reviewed specialist-read and
    native-worker status increments with their focused positive/negative evidence.
-2. Close M1's canonical settings/origins/capabilities; resolve reclassification
-   and deallocation choices. Stable 0.9.0/1.0.0 reader mappings are now explicit
+2. Close M1's canonical settings/origins/capabilities; finish reviewed reclassification; preserve the settled optional-final
+   deallocation contract. Stable 0.9.0/1.0.0 reader mappings are now explicit
    and have focused settings-only tests plus a completed actual local package
    rehearsal (710 audit checks at `40cd378`). Finish the remaining distinct
    delivered-source and environment acceptance under the

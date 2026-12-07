@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "date": "2026-12-07",
+  "timezone": "AEDT",
+  "decision": "Retain explicitly selected final deallocation for eligible SSDs; off by default; after required samples/full read/applicable cleanup and before final observations/assessment",
+  "code_review_base": "120d3a125cac4eba8c552395d60cf89d85708ba5",
+  "implementation_changed": false,
+  "authority": "Current adopted adaptive decision explicitly permits retention with rationale; conditional R5-050/PLAN WP11 and inherited DT090-013/015 preserve opt-in and separate evidence and do not require preparation ordering",
+  "rationale": [
+    "Read precedes whole-device deallocation",
+    "Incomplete prerequisite work prevents the destructive finishing step",
+    "Later sample/metadata writes do not undo the requested final deallocation state",
+    "Metadata authority does not silently authorize whole-device deallocation",
+    "No comparative benefit or physical evidence justifies changing the current sequence"
+  ],
+  "independent_read_only_review": true,
+  "source_hashes": {
+    "disktest_core/models.py": "106f08c30c04dc44cabac4152262ea55baac59fc5614bff504ed9f5ddf464c35",
+    "disktest_core/operation_catalog.py": "0168bfa7a1a4c25d8f29fd1e83a2d5777bafbe88366461f3bd4e2620080324c8",
+    "disktest_core/plan_model.py": "0fb11af369f4ea0ed5863965cddea9eae1cfa45b0d4df9c9ff5ef1e44d10ba06",
+    "disktest_core/command_builders.py": "ed1733e1bbe120756c3354e82700095a2ba98388814e82fb303a911adecd00e4",
+    "disktest_core/execution_flow.py": "6ce92a2b691dd71fee863c00bb1d2f164be5d7cfe03da321da94c5d012cfd12a",
+    "disktest_core/completion_checks.py": "6353349ddd70e346033fa9224537b2e8420fc0f2d8e8a702de8980740663ed3a"
+  },
+  "existing_executed_controls": {
+    "source": "4a884f32de3f7ff62762ad3b9c027e06822fcfbd",
+    "receipt": "software-checkpoint-4a884f3.json",
+    "methods": [
+      "test_evidence_07.EvidenceEndToEnd.test_unsupported_discard_keeps_final_health_and_required_gap",
+      "test_execution_06.SelectedCommandExecutionTests.test_ext4_alternative_has_identical_no_discard_options",
+      "test_runtime_083.EvidenceLedgerTests.test_deallocation_retains_its_range_without_granting_test_or_persistence_credit",
+      "test_startup_082.StartupTests.test_ssd_finish_summary_tracks_selected_tail_and_discard_operations",
+      "test_unified_085.UnifiedWorkshop085.test_hpe_ssd_has_common_samples_read_and_explicit_discard",
+      "test_workflow.EndToEndModelTests.test_discard_failure_is_not_hidden_as_a_successful_qualification"
+    ],
+    "all_passed": true,
+    "not_an_additional_run": true
+  },
+  "remaining": [
+    "Bind required controls to final frozen suite",
+    "Complete S44/S46 editor and effective-plan capture variants",
+    "Positive actual SSD/controller deallocation and ending-state qualification",
+    "Other conditional R5-050 effects remain separately scoped"
+  ],
+  "preparation_stage_implemented": false,
+  "physical_qualification": false,
+  "release_readiness_attested": false
+}

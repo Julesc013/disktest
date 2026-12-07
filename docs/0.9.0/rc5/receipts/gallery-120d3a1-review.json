@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "source_commit": "120d3a125cac4eba8c552395d60cf89d85708ba5",
+  "parent_commit": "4a884f32de3f7ff62762ad3b9c027e06822fcfbd",
+  "capture_run": 47719205594,
+  "capture_job": 146302619295,
+  "status": "generated and automatically verified; selected images reviewed with one transcript wording finding",
+  "changed_paths": {
+    "canonical": 304,
+    "control": 54,
+    "only_owned_gallery_paths": true
+  },
+  "canonical": {
+    "sessions": 78,
+    "images": 184,
+    "prompts": 555,
+    "physical_hardware_qualified": false
+  },
+  "supplemental": {
+    "sessions": 6,
+    "images": 14,
+    "current_runtime_bound": true,
+    "physical_hardware_qualified": false
+  },
+  "runtime_tree_sha256": "3be638b48af45ffbf8e5f7dfafb8710134df0e646f95975753993563b9c9a0e7",
+  "independent_source_verification": {
+    "checks": 1336,
+    "status": "passed",
+    "receipt": "source-verification-120d3a1.json.gz",
+    "original_sha256": "12b93f999d2feb4b55d40b36dddf1b08b5b2faa8013d9a8a65d0a8b2c03835b6",
+    "scope": "Source-tree only; not checksummed delivery archive; local suite has 14 explicit native-fio skips"
+  },
+  "canonical_manifest_checks": 1309,
+  "visual_review": {
+    "independent_selected_pngs": 18,
+    "root_selected_pngs": 5,
+    "overlapping_counts": true,
+    "confirmed": [
+      "HP default exposes metadata/sample writes and full read without full-zero requirement",
+      "Required HP full zero includes independent comparison",
+      "Specialist full reads keep intended-system acceptance separate and no mutation credit",
+      "Required prohibited specialist writes remain unmet",
+      "Native stalled progress retains 3342336/8388608 reported bytes",
+      "Actual paused T=3 and boundary continuing S=1 states remain distinct",
+      "Resume and protected Quit remain default No"
+    ],
+    "finding": "Boundary-only workers continued throughout controls but unconditional later sentence said Resuming the same worker; pause accounting and outcome were correct",
+    "known_limit": "Narrow live heartbeat prioritizes count/state/no-increase age; trailing freshness fields can clip, with full detail in expanded controls"
+  },
+  "screen_register_accepted": false,
+  "physical_tests_performed": 0,
+  "release_readiness_attested": false
+}

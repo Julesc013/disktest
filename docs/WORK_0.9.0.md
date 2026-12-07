@@ -2,6 +2,55 @@
 
 Updated 7 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## Truthful continuation details and settled discard order — 7 December 2026
+
+The [narrow presentation follow-up](0.9.0/rc5/receipts/runner-control-presentation-20261207.json)
+is implemented and independently reviewed. Only a previously observed suspension
+gets resume wording; continuing work retains its attempt, and an exited leader
+still awaits owned-activity/output settlement. The human panel shows the existing
+attempt ID and known log path. None/buffered states remain explicit. No signals,
+guards, new probes, custody, pause accounting or dispatch behavior changed.
+The focused run passed 113 of 115 methods with two missing-native-fio skips;
+independent eight status and ten selected existing controls passed without skips.
+Freeze these source/tests/tools, regenerate both galleries and run the integrated
+matrix. The preceding `120d3a1` captures remain source-specific evidence.
+
+The [deallocation decision](0.9.0/rc5/receipts/discard-order-decision-20261207.json)
+now deliberately retains explicitly selected final SSD discard, off by default,
+after required samples/read/applicable cleanup and before final observations and
+assessment. This preserves the tested logical state and requested ending-state
+semantics. The earlier preparation-stage proposal is not implemented. Independent
+review confirmed this is permitted by the adopted conditional scope; six relevant
+existing controls passed in the retained `4a884f3` suite. No operation changed,
+and editor/physical/other conditional acceptance remains open.
+
+## Integrated regression pass and inspected capture source — 7 December 2026
+
+The validation correction is on dev at `4a884f3`. The
+[retained local software checkpoint](0.9.0/rc5/receipts/software-checkpoint-4a884f3.json)
+records 2,049 executed methods: 2,035 passed, fourteen native-fio prerequisite
+skips, no failures/errors and unchanged inputs; 43 CLI scenarios and eleven
+stream/observation stress cases passed. The physical checklist map covers
+19 cases/190 checks through 65 executed software methods; zero physical checks
+were performed. These are original receipts, not final hosted qualification.
+
+Hosted capture run `47719205594` succeeded. Artifact-only commit `120d3a1`,
+parent `4a884f3`, was independently checked and fast-forwarded to dev. The
+canonical gallery has 78 sessions/184 images/555 prompts; the separate native
+control gallery has six sessions/fourteen images and current runtime binding.
+Independent source verification passed 1,336 checks. Eighteen selected PNGs were
+visually inspected. Their corresponding boundary-worker transcript exposed the
+unconditional resume sentence despite zero observed pause time; correct that
+presentation and show the existing attempt ID/log destination, then regenerate
+and qualify the changed runtime. Keep this earlier gallery's source identity.
+
+The [screen implementation/evidence map](0.9.0/rc5/SCREEN-COVERAGE-STATUS.md)
+now accounts for every S01–S82 state, all 22 settings and 14 operations. It gives
+finite missing variants and owners; it does not close those acceptance rows.
+The planning checker includes that map and the current gallery guide. Broad
+M1–M5 and publication gates remain open; no stable or candidate publication
+occurred. Read live Git state before continuing this checkpoint.
+
 ## Actual versioned package rehearsal and integrated follow-up — 7 December 2026
 
 At frozen source `40cd378`, actual isolated RC5/0.9.0/1.0.0 packages passed

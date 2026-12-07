@@ -9,7 +9,9 @@ from unittest import mock
 
 from disktest_core import command_runner
 from disktest_core import journal
+from disktest_core import ownership_locks
 from disktest_core import process_supervision
+from disktest_core import runtime_errors
 from disktest_core import terminal_ui
 from runner_fixtures import fixture_runner
 from test_runner_07 import PtySession
@@ -54,7 +56,7 @@ class NativeStatusTests(unittest.TestCase):
                 self.assertNotIn('full read complete', text)
 
     def test_boundary_control_reports_continuing_worker_without_claiming_pause(self):
-        session = PtySession(self, mode='boundary', duration=1.1, lock=True)
+        session = PtySession(self, mode='boundary', duration=2, lock=True)
         self.addCleanup(session.close)
         pid = session.ready()
         session.interrupt()
@@ -76,6 +78,13 @@ class NativeStatusTests(unittest.TestCase):
         result = session.result()
         self.assertEqual(result['returncode'], 0)
         self.assertFalse(result['interrupted'])
+        self.assertEqual(result['pause_seconds'], 0)
+        plain = ' '.join(session.text.split())
+        self.assertIn('Continuing the same attempt; reported progress is retained.', plain)
+        self.assertNotIn('Resuming the same worker', plain)
+        self.assertNotIn('completed progress is retained', plain)
+        self.assertIn('Attempt: ' + result['provenance']['command_id'], plain)
+        self.assertIn('Log destination: none', plain)
 
     def test_confirmed_pause_shows_task_observation_and_repeated_ctrl_c_refreshes(self):
         session = PtySession(self, duration=1.1, lock=True)
@@ -100,6 +109,56 @@ class NativeStatusTests(unittest.TestCase):
         result = session.result()
         self.assertEqual(result['returncode'], 0)
         self.assertFalse(result['interrupted'])
+        self.assertGreater(result['pause_seconds'], 0)
+        plain = ' '.join(session.text.split())
+        self.assertIn('Resuming the same worker after observed suspension; reported progress is retained.', plain)
+        self.assertNotIn('Continuing the same attempt', plain)
+        self.assertNotIn('completed progress is retained', plain)
+        self.assertIn('Attempt: ' + result['provenance']['command_id'], plain)
+
+    def test_completed_leader_keeps_custody_and_reports_known_attempt_and_log_path(self):
+        temporary = tempfile.TemporaryDirectory(prefix='disktest-status-log-')
+        self.addCleanup(temporary.cleanup)
+        log_path = Path(temporary.name) / 'actual-debug.jsonl'
+        setup = ('import stat\n'
+                 'status_log=d.EvidenceLog(level="debug")\n'
+                 'r.ui.log=status_log\n'
+                 'status_log.open(%r,lambda fd,info:stat.S_ISDIR(info.st_mode))\n' % str(log_path) +
+                 'run_with_status=r.run\n'
+                 'def run_and_close(argv,**kwargs):\n'
+                 ' try: return run_with_status(argv,**kwargs)\n'
+                 ' finally: status_log.close()\n'
+                 'r.run=run_and_close\n')
+        session = PtySession(self, mode='boundary', duration=.35, setup=setup, lock=True)
+        self.addCleanup(session.close)
+        session.ready()
+        session.interrupt()
+        session.wait('Worker state: completed')
+        self.assertNotIn('FINAL_RESULT ', session.text)
+        with self.assertRaises(runtime_errors.CheckError):
+            ownership_locks.Ownership('fixture', str(session.path / 'locks'), require_root=False).acquire()
+        plain = ' '.join(session.text.split())
+        self.assertIn('Native worker exit observed; output/result settlement may still be pending.', plain)
+        self.assertNotIn('Command finished; its result is retained.', plain)
+        self.assertIn('Log destination: ' + str(log_path), plain)
+        self.assertIn('Recording: debug; writer PID', plain)
+        session.answer('yes')
+        result = session.result()
+        self.assertEqual(result['returncode'], 0)
+        self.assertEqual(result['actor_state'], 'terminated')
+        self.assertEqual(result['pause_seconds'], 0)
+        self.assertFalse(result['interrupted'])
+        self.assertFalse(result['cleanup_causes'])
+        plain = ' '.join(session.text.split())
+        self.assertIn('Native worker leader has exited; waiting for owned activity and output to settle. '
+                      'Reported progress is retained.', plain)
+        self.assertNotIn('Resuming the same worker', plain)
+        self.assertNotIn('completed progress is retained', plain)
+        self.assertIn('Attempt: ' + result['provenance']['command_id'], plain)
+        events = [json.loads(line) for line in log_path.read_text().splitlines()]
+        observed_ids = {event['payload']['command_id'] for event in events if event['kind'] == 'command.status'}
+        self.assertEqual(observed_ids, {result['provenance']['command_id']})
+        self.assertEqual(events[-1]['kind'], 'journal.close')
 
     def test_kernel_blocked_snapshot_never_renders_confirmed_pause(self):
         snapshot = {'reported_bytes': 512, 'expected_bytes': 4096,
@@ -152,14 +211,38 @@ class NativeStatusTests(unittest.TestCase):
 
     def test_buffered_recording_is_not_presented_as_an_open_file_and_no_probe_runs(self):
         log = journal.EvidenceLog()
+        plain = self.render_recording_without_probes(log)
+        self.assertIn('buffered before destination; no file open', plain)
+        self.assertIn('Log destination: not selected; no file open', plain)
+        self.assertIn('Attempt: none at this control boundary', plain)
+        self.assertFalse(log.active)
+        self.assertIsNone(log._worker_pid)
+        self.assertEqual(log.path, '')
+
+    def test_none_and_discarded_recording_do_not_present_a_stale_path(self):
+        none = journal.EvidenceLog(level='none')
+        none.path = '/stale-recording-must-not-appear'
+        discarded = journal.EvidenceLog()
+        discarded.discard()
+        discarded.path = '/stale-recording-must-not-appear'
+        for log in (None, none, discarded):
+            with self.subTest(log=log):
+                plain = self.render_recording_without_probes(log)
+                self.assertIn('Recording: none', plain)
+                self.assertIn('Log destination: none', plain)
+                self.assertNotIn('/stale-recording-must-not-appear', plain)
+
+    def render_recording_without_probes(self, log):
         output = io.StringIO()
         runner = command_runner.Runner(terminal_ui.UI('never', output, log=log))
         with mock.patch.object(process_supervision, 'owned_group_states',
-                               side_effect=AssertionError('Presentation must not probe')):
+                               side_effect=AssertionError('Presentation must not probe')), \
+                mock.patch('builtins.open', side_effect=AssertionError('Presentation must not open files')), \
+                mock.patch.object(journal.os, 'open', side_effect=AssertionError('Presentation must not open files')), \
+                mock.patch.object(journal.os, 'stat', side_effect=AssertionError('Presentation must not stat paths')), \
+                mock.patch.object(Path, 'resolve', side_effect=AssertionError('Presentation must not resolve paths')):
             runner._pause_status()
-        self.assertIn('buffered before destination; no file open', ' '.join(output.getvalue().split()))
-        self.assertFalse(log.active)
-        self.assertIsNone(log._worker_pid)
+        return ' '.join(output.getvalue().split())
 
 
 if __name__ == '__main__':

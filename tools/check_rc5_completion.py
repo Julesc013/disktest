@@ -22,6 +22,7 @@ DOCUMENTS = (
     "docs/0.9.0/STABLE-ACCEPTANCE.md", "docs/0.9.0/rc5/COMPLETION-PLAN.md",
     "docs/0.9.0/rc5/TEST-PLAN.md", "docs/0.9.0/rc5/IMPLEMENTATION-HANDOFF.md",
     "docs/0.9.0/rc5/ADAPTIVE-PROCEDURE-DECISIONS.md",
+    "docs/0.9.0/rc5/SCREEN-COVERAGE-STATUS.md", "docs/TERMINAL_GALLERY.md",
     "docs/0.9.0/rc5/IMPLEMENTATION-STATUS.md", "docs/0.9.0/rc5/POLICY-RECONCILIATION.md",
     "docs/0.9.0/rc5/README.md", "docs/0.9.0/rc5/PLAN.md",
     "docs/0.9.0/rc5/FIXTURE-MATRIX.md",

@@ -67,6 +67,9 @@ Two coverage registers need explicit closure rather than a larger test count:
 
 - [screens.csv](screens.csv): all 82 states, plus generated editable settings
   and operation-step states, must map to actual case/frame/semantic assertions.
+  [SCREEN-COVERAGE-STATUS.md](SCREEN-COVERAGE-STATUS.md) now maps every state,
+  all 22 registered settings and 14 operations to implementation, representative
+  evidence and a finite next action; it is not executable acceptance.
 - [traceability.csv](traceability.csv): all 172 inherited mappings (129 original
   requirements, 22 findings, 14 amendment decisions and seven RC4 packages)
   need current owners, actual tests, evidence and an explicit disposition.
@@ -122,8 +125,10 @@ consistency at `527661d`, each with independent focused review. Narrow explicit
 self-test selection provenance is corrected at `a3b40ca`; the broader canonical
 origin model remains open below. Regenerate source-bound captures and qualify
 the integrated source. Implement reviewed target-bound reclassification separately;
-resolve the earlier preparation-stage discard proposal against the current
-optional-final ordering. The [adaptive decisions](ADAPTIVE-PROCEDURE-DECISIONS.md)
+preserve the now-settled optional-final SSD discard contract: off by default,
+after required samples/read/applicable cleanup and before final assessment. The
+[decision](receipts/discard-order-decision-20261207.json) records why preparation
+ordering was not adopted; positive physical qualification remains separate. The [adaptive decisions](ADAPTIVE-PROCEDURE-DECISIONS.md)
 specify these boundaries, geometry/PI handling and the complete operator flow.
 
 **Then:** the settings/request maintainer closes R5-010–014 and related backend

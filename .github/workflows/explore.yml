@@ -91,8 +91,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p evidence
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends build-essential zlib1g-dev libbz2-dev libffi-dev liblzma-dev libreadline-dev libsqlite3-dev xz-utils curl
+          # This intentionally uses the hosted runner's existing toolchain;
+          # no package/host changes or elevated commands in this refusal lane.
+          command -v cc make curl xz
           build=$(mktemp -d "$RUNNER_TEMP/disktest-legacy-refusal-XXXXXX")
           archive="$build/Python-3.7.17.tar.xz"
           # Official CPython archive; SHA-256 cross-checked with the pyenv

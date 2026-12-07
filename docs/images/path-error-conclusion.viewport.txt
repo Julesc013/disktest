@@ -35,7 +35,7 @@ Stage results
 -------------
 NOT NEEDED long 0.0s Extended self-test if no full host pass completes
 8 stages completed; --output verbose shows individual stage timings.
-[23:58:40] NOTE  Review: ATA attribute 199 increased: 0 -> 1
+[00:13:40] NOTE  Review: ATA attribute 199 increased: 0 -> 1
   Work order: checked by operator; technical result and company acceptance
               remain distinct
   Evidence:  File logging off; retained structured evidence can be saved

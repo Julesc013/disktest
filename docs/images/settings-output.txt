@@ -1,7 +1,7 @@
 
 DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-06 23:57:56 UTC
+2026-12-07 00:13:07 UTC
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -14,10 +14,10 @@ remain even if a later target is rejected.
 A new private file is required on proven storage. Existing files are never
 overwritten or appended.
 Log destination
-[/home/runner/.local/state/disktest/logs/session-33a210dd5f2da277e6cb6ce3ae539fe
-0-000012.jsonl]: /tmp/disktest-captures-sfzchv12/settings-output/synthetic-session.log.txt
+[/home/runner/.local/state/disktest/logs/session-120e2bcc17f3d8dfa99695c48c88625
+e-000012.jsonl]: /tmp/disktest-captures-2hkm91ol/settings-output/synthetic-session.log.txt
 
-  Log:       /tmp/disktest-captures-sfzchv12/settings-output/synthetic-session.l
+  Log:       /tmp/disktest-captures-2hkm91ol/settings-output/synthetic-session.l
              og.txt
   Log level: debug (interactive choice; independent of display)
 
@@ -35,7 +35,7 @@ Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
 [q]
 Device: 1
 
-[23:57:56] Checking identity, sector format, health and whether the drive is in
+[00:13:07] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -122,7 +122,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 debug:
-                                   /tmp/disktest-captures-sfzchv12/settings-outp
+                                   /tmp/disktest-captures-2hkm91ol/settings-outp
                                    ut/synthetic-session.log.txt
    3  Progress display             auto
    4  Terminal colour              auto
@@ -147,7 +147,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 debug:
-                                   /tmp/disktest-captures-sfzchv12/settings-outp
+                                   /tmp/disktest-captures-2hkm91ol/settings-outp
                                    ut/synthetic-session.log.txt
    3  Progress display             auto
    4  Terminal colour              auto
@@ -167,7 +167,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 debug:
-                                   /tmp/disktest-captures-sfzchv12/settings-outp
+                                   /tmp/disktest-captures-2hkm91ol/settings-outp
                                    ut/synthetic-session.log.txt
    3  Progress display             auto
    4  Terminal colour              auto
@@ -185,7 +185,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 debug:
-                                   /tmp/disktest-captures-sfzchv12/settings-outp
+                                   /tmp/disktest-captures-2hkm91ol/settings-outp
                                    ut/synthetic-session.log.txt
    3  Progress display             plain
    4  Terminal colour              auto
@@ -225,4 +225,4 @@ Not started — you chose to quit
   Next:      Run DiskTest again when ready. Review the same drive and approve
              the intended procedure.
 Log saved and synchronized:
-/tmp/disktest-captures-sfzchv12/settings-output/synthetic-session.log.txt
+/tmp/disktest-captures-2hkm91ol/settings-output/synthetic-session.log.txt

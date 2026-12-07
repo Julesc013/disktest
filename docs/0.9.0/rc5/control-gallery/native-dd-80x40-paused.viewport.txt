@@ -1,9 +1,5 @@
-[23:58:45] $ /usr/bin/dd if=/dev/zero of=/tmp/tmpo0w2_c6p/native.img bs=1 count=
-8388608 iflag=count_bytes conv=fdatasync,nocreat status=progress
-  Progress:  Host write; reported bytes await command completion and
-             coverage/persistence validation.
-WORKER_READY 2911
-1473452/8388608 B reported; waiting for native result; no increase 0.4s; output^
+WORKER_READY 2729
+2142168/8388608 B reported; waiting for native result; no increase 0.4s; output^
 C
 
 Pause requested
@@ -11,30 +7,34 @@ Pause requested
   Target:    DISPOSABLE FIXTURE; no disk device
   Activity:  GNU dd zero write to disposable regular file
   State:     pause requested
-  Native worker: PID 2911 / group 2911; same-session
+  Attempt:   C390d61a139634022-000001
+  Native worker: PID 2729 / group 2729; same-session
   Task states: not yet observed; suspension is unconfirmed
   Freshness: last native output 0.5s ago; no byte increase for 0.5s active time
   Deadline:  28.6s active time remaining; confirmed pauses excluded
-  Recording: debug; writer PID 2909; acknowledged event 20, synchronized event 1
-[23:58:47] $ /usr/bin/dd if=/dev/zero of=/tmp/tmpo0w2_c6p/native.img bs=1 count=
+  Recording: debug; writer PID 2727; acknowledged event 21, synchronized event 1
+  Log destination: /tmp/disktest-control-log-9fmc_dil/actual-debug.jsonl
+[00:13:46] $ /usr/bin/dd if=/dev/zero of=/tmp/tmplmr0jl63/native.img bs=1 count=
 8388608 iflag=count_bytes conv=fdatasync,nocreat status=progress
   Elapsed:   1.4s wall time; ownership retained
-[####--------------------] 17.56% (1473452/8388608); ETA unknown
+[######------------------] 25.54% (2142168/8388608); ETA unknown
 Suspending userspace does not cancel queued I/O or prove persistence.
 Arrows/Tab: focus | Enter: select | Esc: No
 Yes [y] | > No [n] < | Skip step [s]
 Resume this run [No]: 
-[23:58:47] Worker state: paused. Userspace suspended; queued I/O may still
+[00:13:46] Worker state: paused. Userspace suspended; queued I/O may still
            complete.
-  Native worker: PID 2911 / group 2911; same-session
+  Attempt:   C390d61a139634022-000001
+  Native worker: PID 2729 / group 2729; same-session
   Task states: T=1
   Freshness: last native output 0.6s ago; no byte increase for 0.6s active time
   Deadline:  28.5s active time remaining; confirmed pauses excluded
-  Recording: debug; writer PID 2909; acknowledged event 31, synchronized event 1
+  Recording: debug; writer PID 2727; acknowledged event 34, synchronized event 1
+  Log destination: /tmp/disktest-control-log-9fmc_dil/actual-debug.jsonl
 Arrows/Tab: focus | Enter: select | Esc: No
 Yes [y] | > No [n] < | Skip step [s]
 Resume this run [No]: 
-1473452/8388608 B reported; paused; ownership retained; no increase 0.6s; outpu
+2142168/8388608 B reported; paused; ownership retained; no increase 0.6s; outpu
 Arrows/Tab: focus | Enter: select | Esc: No
 Yes [y] | > No [n] < | Skip step [s]
 Resume this run [No]: 

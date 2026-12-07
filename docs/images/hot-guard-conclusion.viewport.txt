@@ -33,8 +33,8 @@ NOT RUN teardown 0.0s Required temporary metadata cleanup
 NOT RUN zero 0.0s One full zero write with persistence
 NOT RUN long 0.0s Extended self-test if no full host pass completes
 NOT RUN post 0.0s Final health, coverage and conclusion
-[23:58:43] NOTE  Failure: Temperature 65.0C reached the 55.0C stop threshold
-[23:58:43] NOTE  Limitation: Investigation incomplete: Optional recovery
+[00:13:42] NOTE  Failure: Temperature 65.0C reached the 55.0C stop threshold
+[00:13:42] NOTE  Limitation: Investigation incomplete: Optional recovery
                  allowance is exhausted
   Work order: checked by operator; technical result and company acceptance
               remain distinct

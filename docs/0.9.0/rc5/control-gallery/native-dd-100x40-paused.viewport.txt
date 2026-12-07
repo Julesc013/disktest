@@ -1,9 +1,6 @@
-[23:58:52] $ /usr/bin/dd if=/dev/zero of=/tmp/tmpxkbi5m03/native.img bs=1 count=8388608 iflag=count_
-bytes conv=fdatasync,nocreat status=progress
-  Progress:  Host write; reported bytes await command completion and coverage/persistence
              validation.
-WORKER_READY 2919
-1474579/8388608 B reported; waiting for native result; no increase 0.4s; output age 0.4s; elapsed 1^
+WORKER_READY 2736
+2139183/8388608 B reported; waiting for native result; no increase 0.4s; output age 0.4s; elapsed 1^
 C
 
 Pause requested
@@ -11,30 +8,33 @@ Pause requested
   Target:    DISPOSABLE FIXTURE; no disk device
   Activity:  GNU dd zero write to disposable regular file
   State:     pause requested
-  Native worker: PID 2919 / group 2919; same-session
+  Attempt:   C30b35b247db1e2d7-000001
+  Native worker: PID 2736 / group 2736; same-session
   Task states: not yet observed; suspension is unconfirmed
   Freshness: last native output 0.5s ago; no byte increase for 0.5s active time
   Deadline:  28.6s active time remaining; confirmed pauses excluded
-  Recording: debug; writer PID 2917; acknowledged event 20, synchronized event 1
-[23:58:53] $ /usr/bin/dd if=/dev/zero of=/tmp/tmpxkbi5m03/native.img bs=1 count=8388608 iflag=count_
+  Recording: debug; writer PID 2734; acknowledged event 21, synchronized event 1
+  Log destination: /tmp/disktest-control-log-awtt7coz/actual-debug.jsonl
+[00:13:51] $ /usr/bin/dd if=/dev/zero of=/tmp/tmpgjaluyp4/native.img bs=1 count=8388608 iflag=count_
 bytes conv=fdatasync,nocreat status=progress
   Elapsed:   1.4s wall time; ownership retained
-[####--------------------] 17.58% (1474579/8388608); ETA unknown
+[######------------------] 25.50% (2139183/8388608); ETA unknown
 Suspending userspace does not cancel queued I/O or prove persistence.
 Arrows/Tab: focus | Enter: select | Esc: No
 Yes [y] | > No [n] < | Skip step [s]
 Resume this run [No]: 
-[23:58:53] Worker state: paused. Userspace suspended; queued I/O may still complete.
-  Native worker: PID 2919 / group 2919; same-session
+[00:13:51] Worker state: paused. Userspace suspended; queued I/O may still complete.
+  Attempt:   C30b35b247db1e2d7-000001
+  Native worker: PID 2736 / group 2736; same-session
   Task states: T=1
   Freshness: last native output 0.6s ago; no byte increase for 0.6s active time
   Deadline:  28.5s active time remaining; confirmed pauses excluded
-  Recording: debug; writer PID 2917; acknowledged event 31, synchronized event 1
+  Recording: debug; writer PID 2734; acknowledged event 34, synchronized event 1
+  Log destination: /tmp/disktest-control-log-awtt7coz/actual-debug.jsonl
 Arrows/Tab: focus | Enter: select | Esc: No
 Yes [y] | > No [n] < | Skip step [s]
 Resume this run [No]: 
-1474579/8388608 B reported; paused; ownership retained; no increase 0.6s; output age 0.7s; elapsed 
+2139183/8388608 B reported; paused; ownership retained; no increase 0.6s; output age 0.7s; elapsed 
 Arrows/Tab: focus | Enter: select | Esc: No
 Yes [y] | > No [n] < | Skip step [s]
 Resume this run [No]: 
-

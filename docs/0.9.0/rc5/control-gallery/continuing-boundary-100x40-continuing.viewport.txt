@@ -1,4 +1,4 @@
-[23:59:36] $ /usr/bin/python3 /tmp/tmpvujs_q92/worker.py
+[00:14:31] $ /usr/bin/python3 /tmp/tmp59cxay05/worker.py
 python3: waiting for native result; output age 0.3s; elapsed 0.3s; ETA unknown^C
 
 Pause requested
@@ -6,12 +6,14 @@ Pause requested
   Target:    DISPOSABLE FIXTURE; no disk device
   Activity:  Boundary-only disposable Python worker
   State:     waiting
-  Native worker: PID 2951 / group 2951; same-session
+  Attempt:   Cf9ede103cb129b11-000001
+  Native worker: PID 2764 / group 2764; same-session
   Task states: not yet observed; suspension is unconfirmed
   Freshness: last native output 0.4s ago; byte progress not yet reported
   Deadline:  29.6s active time remaining; confirmed pauses excluded
-  Recording: debug; writer PID 2950; acknowledged event 14, synchronized event 1
-[23:59:36] $ /usr/bin/python3 /tmp/tmpvujs_q92/worker.py
+  Recording: debug; writer PID 2763; acknowledged event 15, synchronized event 1
+  Log destination: /tmp/disktest-control-log-nag2jd_p/actual-debug.jsonl
+[00:14:31] $ /usr/bin/python3 /tmp/tmp59cxay05/worker.py
   Elapsed:   0.4s wall time; ownership retained
 No completed byte count reported; ETA unknown.
 This command finishes at its safe boundary; no next command starts while this menu is open.
@@ -22,8 +24,6 @@ python3: waiting; ownership retained; output age 0.6s; elapsed 0.6s; ETA unknown
 Arrows/Tab: focus | Enter: select | Esc: No
 Yes [y] | > No [n] < | Skip step [s]
 Resume this run [No]: 
-
-
 
 
 

@@ -838,3 +838,43 @@ their actual final dispositions in the initial expanded run. The historical
 baseline inherited a current-only prompt selector, which correctly failed;
 the pinned historical case now explicitly uses only its own original frames.
 Final regeneration and register verification remain separate.
+
+### RC5 exact-source finishing checkpoint — 7 December 2026
+
+The verified hosted capture at `31850ed`, generated from `d329d76` in
+workflow 47789771831, retains 92 startup/interaction sessions, 283 images,
+779 prompts, six native regular-file controls and 59 actual non-workload,
+fixture-provider and disposable delivery sessions. The locally independent
+verifier passed 1,977 checks. All 82 registered screens have a representative
+binding, 24 have closed scoped contracts and 58 remain explicit. The new
+traceability columns carry all 172 inherited rows to current owners, statuses
+and evidence pointers; that is not executed-method acceptance.
+
+At the same runtime, the 40 actual display/log combinations and seven edge
+routes passed the independent [finishing audit](0.9.0/rc5/receipts/m6-finishing-audit-20261207.json).
+The original concurrent 2,122-method suite had one Bash preflight timeout and
+14 native prerequisite skips; the isolated rerun had 2,108 passes, 14 skips.
+The original failure has not been reproduced and its cause is not proven.
+The revised fixture proves foreground process and session identity, normal
+VINTR/SIGINT delivery, an actual caught/re-raised KeyboardInterrupt, termination
+of the owned fixture and absence of provider/engine launch. One hundred
+repetitions of the final witness passed both shells without increasing the
+five-second settlement bound.
+
+Hosted Verify 47789357235 passed all nine interpreter regression/CLI steps
+(and the Python 3.12 native/performance steps) but failed current source gallery
+binding; UBI8/9/10 also independently failed an obsolete qualification-harness
+reference to the extracted capability owner. The current harness uses that
+owner; the new actual 32 MiB disposable-file missing-tool control passes.
+Regenerate and repeat all mandatory exact-source lanes.
+
+Retain all three local paired wall/RSS receipts: the first exceeded the
+restricted OEM budget; the second, after removing generated methods on the
+structural context owners, exceeded the HDD budget; the third, after an
+ASCII-cell fast path, exceeded the restricted OEM budget. Neither the fixed
+budgets nor the samples were changed. The optimized formatting matches 5,000
+deterministic old/new inputs (15,000 exact width/clip/wrap assertions); 100
+affected tests passed. The source changed so the published earlier captures,
+matrix and eleven passing stream/ledger stress cases remain historical until
+the new source is recaptured/requalified. Local performance remains open.
+No release tag or main/stable update is authorized by these receipts alone.

@@ -1,0 +1,65 @@
+# RC5 finishing status — 7 December 2026
+
+**Release decision remains HOLD.** This development checkpoint does not publish
+a candidate, advance stable, waive a screen contract or infer hardware
+qualification. The source-owned readiness guard remains open.
+
+## Implemented and exercised in this finishing pass
+
+- M1: separate procedure selections, identity constraints, observed tool
+  capabilities and reviewed scope. Typed current selection provenance is
+  consistent across registered fields; recovery imports no approval or
+  completion. Keep the clarified ordinary HP/HPE and preservation policy.
+- M2: actual ordinary-account fixture provider processes, literal argument
+  and raw stream retention, independent bounded fallback, cancel/settlement,
+  and snapshot generation/paged selector controls.
+- M3: account for reached command starts even when setup fails or work never
+  launches; independent finalizers, writer status and real segment changes,
+  explicit no-file scope and destination-specific prompts.
+- M4: retain actual editor, error, reselection, decline and report decisions
+  at precise prompt occurrences. The verified hosted capture at `31850ed`
+  covers 92 startup sessions, 283 images, 779 prompts, six native controls
+  and 59 non-workload/delivery/provider sessions. All 82 registered screen
+  IDs are represented; 24 contracts closed and 58 explicit variants remain.
+- M5: actual disposable managed RC4→RC5 install/upgrade/repeat/status,
+  rollback/reinstall/uninstall, Bash/Zsh hooks, source, relocated pyz,
+  offline wheel/sdist and ordinary environment/guard refusals captured.
+  Preserve separate companion identity and unrelated prefix/profile files.
+- M6: retain exact failed and succeeding full suite reports, event matrix
+  and static source inventory in the
+  [finishing audit receipt](receipts/m6-finishing-audit-20261207.json).
+  The current release test exposes only safe synthetic/disposable subjects.
+
+## Current evidence limits and blockers
+
+| Boundary | Actual state |
+| --- | --- |
+| Exact source tests | The pre-optimization full isolated suite ran 2,122 methods, 2,108 passed, 14 native-fio skips. A concurrent run had one unreproduced Bash preflight timeout; retain it. The final foreground witness passed 100 repetitions across both shells. The final revised source needs another full test. |
+| Hosted verification | Run 47789357235 passed all interpreter regression and CLI steps, Python 3.12 native and performance steps, but failed public stale-gallery verification and all three UBI reduced-tool harness routes. The obsolete UBI call is corrected and the disposable-file negative test passed. |
+| Performance | All local fixed-budget attempts are retained. First restricted-OEM, then HDD, then restricted-OEM exceeded paired wall budget. The context-owner and ASCII optimizations are exact-behavior-preserving, not a performance pass. No samples or gates waived. |
+| Evidence | Earlier runtime capture, local matrix and stress receipts keep their original identities. Regenerate/reverify after source modifications; final packages and source hash must match. |
+| Screen/requirements | [Executable screen evidence](screen-evidence.json) lists every outstanding variant. All 172 [inherited traceability rows](traceability.csv) carry current work-owner/status/evidence pointers; per-requirement method/variant acceptance is not complete. |
+| Linux delivery | Exact final eight stable CPython series, preview, 12 named userspaces, native-file prerequisite lane and system administrator-owned disposable rehearsal remain required. UBI intentionally does not claim unavailable fio/ext4 functionality. |
+| Physical | No real block device, controller, firmware, deployment or novice-operator qualification performed. Stable protocol stays separate. |
+
+Use [completion-register.csv](completion-register.csv) for the line-by-line
+remaining work. In particular, complete the producer/exception/actor and native
+backend map, close the still-explicit screen rows, qualify final delivery and
+seal all G1–G9 evidence against the exact publication input. Reattempt the
+candidate route only then. **Do not move a mandatory RC5 gate to RC6 merely to
+publish a version number.**
+
+## RC6 and stable
+
+RC6 is a follow-up candidate, not a way to bypass these gates. Its eventual
+scope is the user workshop results, concrete regressions/missing functionality
+found in RC5, any additional supported envelope or remaining nonmandatory
+polish decided after those observations. Keep Linux-only 0.9/1.0 scope;
+native non-Linux work remains future 2.0.
+
+Stable 0.9 requires actual named workshop hardware/HBA/firmware and operator
+acceptance per [STABLE-ACCEPTANCE.md](../STABLE-ACCEPTANCE.md), resolved
+work-order/physical gaps, reviewed final public contracts and separately built
+and verified stable 0.9.0 source and assets. A week of user testing can provide
+evidence, but elapsed time is not itself a passing test. Main and latest stable
+remain untouched until that decision.

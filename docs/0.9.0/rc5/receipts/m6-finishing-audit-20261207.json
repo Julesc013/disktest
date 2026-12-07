@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "scope": "Retained original failed concurrent run; isolated rerun and signal-readiness witness without modified production behavior. Synthetic/owned processes only.",
+  "runtime_tree_sha256": "c66e3daed9d1f0ea767fee56334c638ffd2cbb4531ab4aeff91bfa9b1c2d7388",
+  "concurrent": {
+    "methods": 2122,
+    "passed": 2107,
+    "failed_methods": 1,
+    "errors": 0,
+    "skips": 14,
+    "failure": "Bash Ctrl+C custody-preflight shell did not exit before original 5s deadline; exact cause unresolved",
+    "attachment": {
+      "file": "suite-c501987.json.gz",
+      "bytes": 77990,
+      "sha256": "dbba1eb7b8bbb69a1834416461cce3a24bc75f7eaa444d4962a92ec4ece9672b"
+    }
+  },
+  "isolated": {
+    "methods": 2122,
+    "passed": 2108,
+    "failures": 0,
+    "errors": 0,
+    "skips": 14,
+    "attachment": {
+      "file": "suite-c501987-isolated.json.gz",
+      "bytes": 77815,
+      "sha256": "c15a51555451442d3f0ce32672102cd46f9bb6ce98e344daa557b14d6a099ed7"
+    }
+  },
+  "diagnostics": {
+    "instrumented_subcases": 24,
+    "original_repetitions": 80,
+    "original_bash_zsh_subcases": 160,
+    "initial_witness_repetitions": 100,
+    "final_witness_repetitions": 100,
+    "final_witness_bash_zsh_subcases": 200,
+    "observed_failures": 0,
+    "root_cause_proven": false,
+    "change": "Test fixture publishes atomic foreground process/session, valid VINTR and default unblocked signal handler; catches and re-raises actual KeyboardInterrupt with receipt; same exit deadline and provider/engine no-launch assertions."
+  },
+  "matrix_and_source_audit": {
+    "actual_combinations": 40,
+    "actual_edge_cases": 7,
+    "tracked_python_files": 268,
+    "named_functions": 4407,
+    "runtime_python_files": 54,
+    "runtime_named_functions": 774,
+    "attachment": {
+      "file": "rc5-final-audit.json.gz",
+      "bytes": 95016,
+      "sha256": "c95b7f07dbacb4d43d993d65806e6c9ebbd49ec931ea143853f7756bba90e063"
+    },
+    "raw_matrix_attachment": {
+      "file": "event-matrix-current-20261207.tar.xz",
+      "bytes": 635068,
+      "sha256": "cadfe0a60034279dbf4c6c4c64f36b33fa89e0edf77a2c522f6f14a4d8cbf969"
+    }
+  },
+  "local_generated_verifier": {
+    "checks": 1977,
+    "status": "passed",
+    "capture_sessions": 92,
+    "startup_images": 283,
+    "prompts": 779,
+    "native_sessions": 6,
+    "route_sessions": 59,
+    "registered_screen_ids": 82,
+    "closed_screen_contracts": 24,
+    "remaining": 58
+  },
+  "limitations": [
+    "Ordinary local Python 3.12.16 only; fourteen native fio prerequisite skips; hosted exact final matrix still required",
+    "Function definitions parsed/compiled, not exhaustive behavior coverage",
+    "All remaining registered variants and physical acceptance not closed"
+  ]
+}

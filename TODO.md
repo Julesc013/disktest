@@ -72,8 +72,9 @@ workflow, recovery, display/logging and RC5 → 0.9 → 1.0 boundaries.
 
 - [x] Split invocation-only settings/destinations from the immutable procedure
   context (88 → 63 fields); add validatable config template and metadata.
-- [ ] **M1:** Finish observed capability owner and final classification/selection
-  roundtrip, capture and delivered acceptance. Procedure field owners and selection provenance are implemented and tested.
+- [ ] **M1:** Finish final classification/selection roundtrip and delivered acceptance.
+  Four procedure field owners, canonical selection provenance and observed
+  capability ownership are implemented and tested.
 - [x] Restore ordinary HP/HPE default full read and selected/required HDD zeroing
   through ordinary gates; detect explicit 3PAR evidence separately. Commit
   `d500212` has 234 passing focused methods; see
@@ -82,27 +83,34 @@ workflow, recovery, display/logging and RC5 → 0.9 → 1.0 boundaries.
   literal-argv ordinary-account provider custody and startup inventory editor.
   Focused provider/launcher checks and exact byte capture below; final acceptance
   stays open.
-- [ ] **M2:** Finish provider cancellation/evidence and delivered-route
-  qualification, selector/layout map and actual inventory captures.
+- [ ] **M2:** Finish remaining delivered provider/cancellation/nonsettlement and
+  selector/layout variants. Actual ordinary fixture provider and selector
+  streams and representative frames are retained.
 - [x] Add combined observed actor snapshot and single reached-stage start/terminal
   owner. Keep native progress, local/provider custody, autonomous firmware and
   recording distinct; synthetic evidence remains synthetic.
-- [ ] **M3:** Complete remaining phase/producer/journal transition and backend
-  evidence acceptance and blocked-writer coverage. The measured plan-only
+- [ ] **M3:** Complete remaining phase/producer/backend and exceptional actor acceptance.
+  Exactly-once command terminal, blocked-writer status and settled journal
+  transitions are implemented and tested. The measured plan-only
   startup regression is corrected with a passing unchanged paired gate;
   repeat at exact final publication freeze.
 - [x] Add the four new actual PTY review/editor journeys and executable semantic
   screen map (all 82 registered IDs explicitly accounted for; no implicit closure).
-- [ ] **M4:** Close explicit remaining screen variants in
-  [screen-evidence.json](docs/0.9.0/rc5/screen-evidence.json), and all generated
-  settings/steps and 172 inherited dispositions. Candidate workflow rejects
+- [ ] **M4:** Close the explicitly remaining 58 registered screen contracts in
+  [screen-evidence.json](docs/0.9.0/rc5/screen-evidence.json), and all generated settings/steps. All 82 IDs are now mapped and 24 scoped
+  contracts closed; all 172 inherited entries have current work-owner/evidence
+  pointers but final per-requirement acceptance remains open. Candidate workflow rejects
   an incomplete screen register; ordinary CI reports the open contracts.
 - [x] Correct selected launcher schema ownership and exercise actual RC4 ↔ RC5
   ordinary-user install/upgrade/rollback/downgrade/status/uninstall.
-- [ ] **M5:** Execute the new isolated hosted administrator-owned rehearsal,
-  final four-format/user/system/shell and environment qualification.
+- [ ] **M5:** Execute the isolated hosted administrator-owned rehearsal and final
+  four-format/user/system/shell/environment qualification. Actual ordinary
+  RC4↔RC5 managed and wheel lifecycle and Bash/Zsh activation/cleanup passed.
 - [ ] **M6:** Freeze exact source; execute the [final test plan](docs/0.9.0/rc5/TEST-PLAN.md),
   review all G1–G9 evidence and seal publication-input binding.
+  Preserve the measured local performance failures; final mandatory hosted
+  performance/native/interpreter/userspace gates and complete screen register
+  must pass before publication.
 - [ ] **M7:** Publish immutable RC5 through its candidate route; independently
   download, verify and rebuild all assets; preserve latest stable and companion.
 

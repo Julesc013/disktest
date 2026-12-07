@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 from generate_previews_07 import replay, png_view
 from build_formats import build_formats
 from source_metadata import runtime_binding
-from verify_route_gallery_rc5 import INPUTS, RULES, VERSION, digest, verify_observation
+from verify_route_gallery_rc5 import INPUTS, RULES, VERSION, digest, verify_observation, verify_provider_events
 
 
 def run_capture(destination):
@@ -42,12 +42,12 @@ def run_capture(destination):
                "PYTHONDONTWRITEBYTECODE": "1", "PIP_NO_INDEX": "1", "PIP_DISABLE_PIP_VERSION_CHECK": "1"}
         base = [sys.executable, "-I", "-S", "-B", str(ROOT/"disktest.py")]
         no = ["--no-log", "--color", "never"]
-        def run(args, *, timeout=90, extra_env=None):
-            return subprocess.run([str(x) for x in args], stdin=subprocess.DEVNULL,
+        def run(args, *, timeout=90, extra_env=None, stdin_data=None):
+            return subprocess.run([str(x) for x in args], **({"stdin":subprocess.DEVNULL} if stdin_data is None else {"input":stdin_data}),
                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=str(root), env={**env, **(extra_env or {})}, timeout=timeout)
-        def execute(name, args, *, extra_env=None):
+        def execute(name, args, *, extra_env=None, stdin_data=None, event_path=None):
             print("Capturing " + name, flush=True)
-            p = run(args, extra_env=extra_env)
+            p = run(args, extra_env=extra_env, stdin_data=stdin_data)
             raw = verify_observation(name, p.returncode, p.stdout, p.stderr)
             row = {"name": name, "scope": RULES[name][0], "command": [str(x) for x in args],
                    "exit_status": p.returncode, "files": [], "images": []}
@@ -56,6 +56,10 @@ def run_capture(destination):
                 row["files"].append({"file": filename, "bytes": len(data), "sha256": digest(data)})
             for suffix, data in ((".stdout", p.stdout), (".stderr", p.stderr), (".ansi.txt", raw)):
                 keep(name+suffix, data)
+            if event_path is not None:
+                event_bytes = event_path.read_bytes()
+                verify_provider_events(name, event_bytes)
+                keep(name+".events.jsonl", event_bytes)
             offsets = [("result", len(raw))]
             # Retain the beginning of long actual documents/installer previews,
             # then the exact end; do not fabricate a summary in the terminal.
@@ -68,6 +72,12 @@ def run_capture(destination):
                     if len(matches) != 1:
                         raise RuntimeError("Missing unique JSON safety fact " + key)
                     offsets.append((key.replace("_", "-"), sum(len(line) for line in lines[:matches[0]+1])))
+            if name == "inventory-selector":
+                for label, anchor in (("page-two",b"2/2"),("hidden-row",b"Choose a row number"),
+                                      ("no-matches",b"No matching list entries"),("fresh-row",b"FIXTURE-SERIAL-01-2")):
+                    position = raw.index(anchor)
+                    end = raw.index(b"Device:",position) + len(b"Device:")
+                    offsets.append((label,end))
             for label, end in offsets:
                 screen = replay(raw, 100, 42, [], end=end)
                 png = png_view(screen, name+" / "+label, "ACTUAL PROCESS / "+RULES[name][0].upper())
@@ -99,6 +109,12 @@ def run_capture(destination):
         execute("catalog", base+["catalog"]+no)
         for name in ("inspect", "plan"):
             execute(name, base+[name, "--simulate", "sata-ssd"]+no)
+        for mode in ("adaptive","custom","stock","kernel","fallback","timeout","none","selector"):
+            event_path = root/(mode+".events.jsonl")
+            execute("inventory-"+mode, base[:-1]+[ROOT/"tools/capture_inventory_fixture_rc5.py", mode,
+                "--events", event_path],
+                stdin_data=b"next\n1\nprev\nfilter NOMATCH\nlist\nrefresh\n2\n" if mode=="selector" else None,
+                event_path=event_path)
         # Build from the committed clean input, not from an unrelated cached artifact.
         formats = build_formats(ROOT, root/"formats", VERSION)
         relocated = root/"relocated space"; relocated.mkdir()

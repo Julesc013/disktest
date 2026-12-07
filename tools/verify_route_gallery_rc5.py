@@ -1,4 +1,5 @@
 """Verify captured non-workload routes from exact actual process streams."""
+import base64
 import hashlib
 import json
 from pathlib import Path
@@ -59,7 +60,18 @@ RULES = {
     "sdist-uninstall": ("disposable-venv", 0, "stdout", ("Successfully uninstalled disktest-0.9.0rc5",)),
 
 }
+RULES.update({
+    "inventory-adaptive": ("fixture-provider", 0, "stdout", ("adaptive", "5 s per route", "FIXTURE ADAPTIVE TABLE", "without elevated disk authority")),
+    "inventory-custom": ("fixture-provider", 0, "stdout", ("custom", "explicit invocation", "FIXTURE CUSTOM TABLE")),
+    "inventory-stock": ("fixture-provider", 0, "stdout", ("Stock lsblk listing", "FIXTURE STOCK TABLE")),
+    "inventory-kernel": ("fixture-provider", 0, "stdout", ("Basic kernel inventory", "/dev/fixture-kernel")),
+    "inventory-fallback": ("fixture-provider", 0, "stdout", ("Owned activity has settled", "trying stock lsblk", "FIXTURE STOCK TABLE")),
+    "inventory-timeout": ("fixture-provider", 0, "stdout", ("0.35 s per route", "timeout", "Owned activity has settled", "Basic kernel inventory")),
+    "inventory-none": ("fixture-provider", 0, "stdout", ("Advisory inventory disabled", "Independent target selection")),
+    "inventory-selector": ("fixture-provider", 0, "stdout", ("Page:", "1/2", "2/2", "Choose a row number actually shown", "No matching list entries", "FIXTURE-SERIAL-01-2")),
+})
 INPUTS = ("tools/capture_routes_rc5.py", "tools/verify_route_gallery_rc5.py",
+          "tools/capture_inventory_fixture_rc5.py",
           "tools/build_formats.py", "tools/build_release.py", "disktest_build.py",
           "install.py", "tools/disktest_launcher.py", "tests/generate_previews_07.py",
           "tests/generate_previews_06.py", "tests/generate_mock_buffers.py", "tools/source_metadata.py")
@@ -91,6 +103,58 @@ def verify_observation(name, status, stdout, stderr):
         require(b"Stage 1/" not in stdout, "Inspect/plan started a qualification workload")
     return raw
 
+
+def verify_provider_events(name, raw):
+    rows = [json.loads(line) for line in raw.splitlines()]
+    require(bool(rows) and [r["sequence"] for r in rows] == list(range(1, len(rows)+1))
+            and all(r["payload"].get("authorization") is not True for r in rows),
+            "Fixture inventory event order/authority: " + name)
+    active, captures, finished = set(), {}, set()
+    for row in rows:
+        kind, ident, payload = row["kind"], row.get("command_id"), row["payload"]
+        if kind == "command.start":
+            require(ident and ident not in active and ident not in finished, "Repeated provider command")
+            active.add(ident)
+            for stream in ("stdout", "stderr"): captures[(ident,stream)] = (0, hashlib.sha256())
+        elif kind == "command.output":
+            key = (ident,payload["stream"])
+            require(ident in active and key in captures, "Output without open provider capture")
+            count, sha = captures[key]
+            part = base64.b64decode(payload["data"], validate=True)
+            require(count == payload["offset"] and len(part) == payload["bytes"], "Provider byte range")
+            sha.update(part); captures[key] = (count+len(part),sha)
+        elif kind == "command.stream_close":
+            key = (ident,payload["stream"])
+            require(ident in active and key in captures, "Provider stream closed twice")
+            count, sha = captures.pop(key)
+            require(payload["observed_eof"] is True and count == payload["bytes"] and
+                    sha.hexdigest() == payload["sha256"], "Provider stream not completely retained")
+        elif kind == "command.terminal":
+            require(ident in active and not any(key[0] == ident for key in captures)
+                    and payload["actor_state"] == "terminated", "Provider terminal before owned settlement")
+            active.remove(ident); finished.add(ident)
+    require(not active and not captures, "Unsettled provider command")
+    expected = {
+        "inventory-adaptive": [("adaptive","completed")],
+        "inventory-custom": [("custom","completed")],
+        "inventory-stock": [("stock","completed")],
+        "inventory-fallback": [("custom","failed"),("stock","completed")],
+        "inventory-timeout": [("custom","timeout"),("stock","not-launched")],
+        "inventory-kernel": [], "inventory-none": [], "inventory-selector": [],
+    }
+    terminals = [(r["payload"]["provider"],r["payload"]["status"]) for r in rows
+                 if r["kind"] == "inventory.terminal"]
+    require(terminals == expected[name], "Provider route did not retain expected observed disposition")
+    if name in ("inventory-kernel","inventory-timeout"):
+        require(any(r["kind"] == "inventory.kernel" and r["payload"]["status"] == "completed" for r in rows),
+                "Missing simulated kernel fixture observation")
+    if name == "inventory-selector":
+        snapshots = [r["payload"] for r in rows if r["kind"]=="selector.snapshot"]
+        choices = [r["payload"] for r in rows if r["kind"]=="selector.choice"]
+        require([r["generation"] for r in snapshots] == [1,2] and len(choices)==1 and
+                choices[0]["generation"]==2 and choices[0]["row"]==2 and
+                choices[0]["requires_fresh_discovery"] is True, "Selected stale/hidden row")
+    return len(rows)
 
 def verify_route_gallery(root, version):
     if version != VERSION:
@@ -128,6 +192,8 @@ def verify_route_gallery(root, version):
         stdout, stderr = by_file[name+".stdout"], by_file[name+".stderr"]
         raw = verify_observation(name, row["exit_status"], stdout, stderr)
         require(by_file[name+".ansi.txt"] == raw, "Rendered source stream is not actual stdout/stderr: " + name)
+        if row["scope"] == "fixture-provider":
+            verify_provider_events(name, by_file[name+".events.jsonl"])
         frames = row["images"]
         require(bool(frames), "Missing route viewport: " + name)
         for frame in frames:

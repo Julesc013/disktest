@@ -67,12 +67,107 @@
           "case": "wheel-help",
           "frame": "wheel-help-opening.png",
           "tokens": [
+            "usage: disktest",
+            "Python 3.8+"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "source-noargs",
+          "frame": "source-noargs-result.png",
+          "tokens": [
+            "DISKTEST 0.9.0-rc.5",
+            "administrator access required",
+            "No disk command was run"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "extracted-source-noargs",
+          "frame": "extracted-source-noargs-result.png",
+          "tokens": [
+            "DISKTEST 0.9.0-rc.5",
+            "administrator access required",
+            "No disk command was run"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "pyz-noargs",
+          "frame": "pyz-noargs-result.png",
+          "tokens": [
+            "DISKTEST 0.9.0-rc.5",
+            "administrator access required",
+            "No disk command was run"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-noargs",
+          "frame": "managed-noargs-result.png",
+          "tokens": [
+            "DISKTEST 0.9.0-rc.5",
+            "administrator access required",
+            "No disk command was run"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "wheel-noargs",
+          "frame": "wheel-noargs-result.png",
+          "tokens": [
+            "DISKTEST 0.9.0-rc.5",
+            "administrator access required",
+            "No disk command was run"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "sdist-noargs",
+          "frame": "sdist-noargs-result.png",
+          "tokens": [
+            "DISKTEST 0.9.0-rc.5",
+            "administrator access required",
+            "No disk command was run"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "extracted-source-help",
+          "frame": "extracted-source-help-opening.png",
+          "tokens": [
             "usage:",
+            "Python 3.8+"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "extracted-source-version",
+          "frame": "extracted-source-version-result.png",
+          "tokens": [
+            "disktest 0.9.0-rc.5"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-help",
+          "frame": "managed-help-opening.png",
+          "tokens": [
+            "usage:",
+            "Python 3.8+"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "sdist-help",
+          "frame": "sdist-help-opening.png",
+          "tokens": [
+            "usage: disktest",
             "Python 3.8+"
           ]
         }
       ],
-      "remaining": "Actual no-argument startup on delivered routes without guessed target; managed help and extracted-source variants"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S02",
@@ -87,7 +182,7 @@
           ]
         }
       ],
-      "remaining": "Actual unavailable/old Python and non-Linux launch refusal on final source; missing pyz interpreter is captured"
+      "remaining": "Actual below-floor CPython 3.7.17 and native Darwin early refusals on final integrated source; dispatch separate isolated explore/disktest branch."
     },
     {
       "screen_id": "S03",
@@ -109,9 +204,27 @@
             "source is incomplete",
             "entire source bundle"
           ]
+        },
+        {
+          "catalog": "route",
+          "case": "source-noargs",
+          "frame": "source-noargs-result.png",
+          "tokens": [
+            "administrator access required",
+            "No disk command was run"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-noargs",
+          "frame": "managed-noargs-result.png",
+          "tokens": [
+            "administrator access required",
+            "No disk command was run"
+          ]
         }
       ],
-      "remaining": "Privileged/trust guard actual hosted administrator-context and insufficient privilege routes"
+      "remaining": "Exact final hosted isolated administrator trust/isolation refusal and positive owned-source version evidence; local insufficient privilege and incomplete delivery captured."
     },
     {
       "screen_id": "S04",
@@ -133,9 +246,19 @@
             "Missing utilities affect",
             "machine-readable inventory"
           ]
+        },
+        {
+          "catalog": "route",
+          "case": "doctor-controlled-human",
+          "frame": "doctor-controlled-human-tools.png",
+          "tokens": [
+            "FIXTURE smartctl 1.0",
+            "version unverified [query status 7]",
+            "not installed"
+          ]
         }
       ],
-      "remaining": "Controlled absent/unverified/reported utility variants; retain actual environment-specific document"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S05",
@@ -236,9 +359,123 @@
             "Verbose",
             "Debug"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-choice-none",
+          "frame": "journal-choice-none-log-help.png",
+          "tokens": [
+            "Log level [Debug]",
+            "None | Concise | Normal | Verbose | Debug",
+            "Display level remains independent",
+            "no activity file or automatic recovery companion"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-choice-none",
+          "frame": "journal-choice-none-after-choice.png",
+          "tokens": [
+            "Activity logging: none"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-choice-concise",
+          "frame": "journal-choice-concise-log-help.png",
+          "tokens": [
+            "Log level [Debug]",
+            "None | Concise | Normal | Verbose | Debug",
+            "Display level remains independent",
+            "no activity file or automatic recovery companion"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-choice-concise",
+          "frame": "journal-choice-concise-after-choice.png",
+          "tokens": [
+            "Log level: concise"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-choice-normal",
+          "frame": "journal-choice-normal-log-help.png",
+          "tokens": [
+            "Log level [Debug]",
+            "None | Concise | Normal | Verbose | Debug",
+            "Display level remains independent",
+            "no activity file or automatic recovery companion"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-choice-normal",
+          "frame": "journal-choice-normal-after-choice.png",
+          "tokens": [
+            "Log level: normal"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-choice-verbose",
+          "frame": "journal-choice-verbose-log-help.png",
+          "tokens": [
+            "Log level [Debug]",
+            "None | Concise | Normal | Verbose | Debug",
+            "Display level remains independent",
+            "no activity file or automatic recovery companion"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-choice-verbose",
+          "frame": "journal-choice-verbose-after-choice.png",
+          "tokens": [
+            "Log level: verbose"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-choice-debug",
+          "frame": "journal-choice-debug-log-help.png",
+          "tokens": [
+            "Log level [Debug]",
+            "None | Concise | Normal | Verbose | Debug",
+            "Display level remains independent",
+            "no activity file or automatic recovery companion"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-choice-debug",
+          "frame": "journal-choice-debug-after-choice.png",
+          "tokens": [
+            "Log level: debug"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-choice-default",
+          "frame": "journal-choice-default-log-help.png",
+          "tokens": [
+            "Log level [Debug]",
+            "None | Concise | Normal | Verbose | Debug",
+            "Display level remains independent",
+            "no activity file or automatic recovery companion"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-choice-default",
+          "frame": "journal-choice-default-after-choice.png",
+          "tokens": [
+            "Log level: debug"
+          ]
         }
       ],
-      "remaining": "five independent choices, RC default and safe help"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S08",
@@ -250,9 +487,88 @@
           "tokens": [
             "Log destination"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-choice-debug",
+          "frame": "journal-choice-debug-log-destination.png",
+          "tokens": [
+            "Intended log owner",
+            "private regular file (0600)",
+            "never overwritten or appended",
+            "Log destination"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-choice-debug",
+          "frame": "journal-choice-debug-after-choice.png",
+          "tokens": [
+            "Log protection",
+            "intended-account read access verified",
+            "Synthetic target only; no physical backing comparison"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-fault-owner-mismatch",
+          "frame": "journal-fault-owner-mismatch-refusal.png",
+          "tokens": [
+            "synthetic mismatched owner",
+            "Log parent is not owned by the verified intended account"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-fault-volatile-backing",
+          "frame": "journal-fault-volatile-backing-after-choice.png",
+          "tokens": [
+            "tmpfs; volatile memory, no persistent backing",
+            "provide reboot persistence"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-ineligible-destination",
+          "frame": "journal-ineligible-destination-directory-only.png",
+          "tokens": [
+            "Logging setup",
+            "Change destination",
+            "Cancel setup"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-ineligible-destination",
+          "frame": "journal-ineligible-destination-existing-directory.png",
+          "tokens": [
+            "Logging setup",
+            "Change destination",
+            "Cancel setup"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-ineligible-destination",
+          "frame": "journal-ineligible-destination-existing-fifo.png",
+          "tokens": [
+            "Logging setup",
+            "Change destination",
+            "Cancel setup"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-ineligible-destination",
+          "frame": "journal-ineligible-destination-existing-symlink.png",
+          "tokens": [
+            "Logging setup",
+            "Change destination",
+            "Cancel setup"
+          ]
         }
       ],
-      "remaining": "Explicit backing/owner and volatile/ineligible file-type variants in live view"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S09",
@@ -308,9 +624,67 @@
             "Log destination",
             "Existing files are never overwritten"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-ineligible-destination",
+          "frame": "journal-ineligible-destination-directory-only.png",
+          "tokens": [
+            "trailing separator names a directory",
+            "No activity file",
+            "Cancel setup"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-fault-parent-race",
+          "frame": "journal-fault-parent-race-refusal.png",
+          "tokens": [
+            "Log parent directory changed during selection",
+            "No log file was created",
+            "Change destination"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-fault-target-backing",
+          "frame": "journal-fault-target-backing-refusal.png",
+          "tokens": [
+            "shares physical backing",
+            "No log file was created",
+            "Change destination"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-fault-volatile-backing",
+          "frame": "journal-fault-volatile-backing-after-choice.png",
+          "tokens": [
+            "volatile memory storage",
+            "provide reboot persistence"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-collision-none",
+          "frame": "journal-collision-none-collision.png",
+          "tokens": [
+            "Change destination",
+            "No activity file",
+            "Cancel setup"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-collision-cancel",
+          "frame": "journal-collision-cancel-conclusion.png",
+          "tokens": [
+            "Operator cancelled protected journal setup",
+            "No qualification stage started"
+          ]
         }
       ],
-      "remaining": "Race, target-backed and volatile transitions, none/cancel actual variants beyond tested and captured collision/replacement"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S11",
@@ -375,9 +749,42 @@
             "Adaptive LSBLK",
             "FIXTURE ADAPTIVE TABLE"
           ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-adaptive-select",
+          "frame": "inventory-adaptive-select-result.png",
+          "tokens": [
+            "Adaptive LSBLK",
+            "FIXTURE ADAPTIVE TABLE",
+            "Select the physical drive",
+            "FIXTURE-SELECT-SERIAL",
+            "mount observations unknown"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-delivered-pyz",
+          "frame": "inventory-delivered-pyz-selector.png",
+          "tokens": [
+            "DELIVERED PORTABLE FIXTURE",
+            "adaptive (release default); 5 s per route",
+            "DELIVERED FIXTURE ADAPTIVE TABLE",
+            "Select the physical drive",
+            "DELIVERED-FIXTURE-SELECT-SERIAL"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-delivered-pyz",
+          "frame": "inventory-delivered-pyz-result.png",
+          "tokens": [
+            "Quit this run? [No]",
+            "No qualification stage started"
+          ]
         }
       ],
-      "remaining": "Same-entry provider listing followed by independent selector and delivered real route; ordinary fixture custody/table retained"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S13",
@@ -418,9 +825,30 @@
             "Owned activity has settled",
             "Basic kernel inventory"
           ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-stock-failure",
+          "frame": "inventory-stock-failure-result.png",
+          "tokens": [
+            "Stock lsblk: exit 7",
+            "owned activity has settled",
+            "Basic kernel inventory"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-stock-deadline",
+          "frame": "inventory-stock-deadline-result.png",
+          "tokens": [
+            "0.35 s per route",
+            "Stock lsblk: deadline reached",
+            "owned activity has settled",
+            "/dev/fixture-kernel"
+          ]
         }
       ],
-      "remaining": "Explicit stock failure/timeout fallback variants at actual scope; fixture route evidence retained"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S14",
@@ -459,9 +887,109 @@
             "timeout",
             "Owned activity has settled"
           ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-pause-default",
+          "frame": "inventory-pause-default-continuation.png",
+          "tokens": [
+            "Advisory activity has settled",
+            "Continue to independent target selection [No]"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-pause-default",
+          "frame": "inventory-pause-default-result.png",
+          "tokens": [
+            "Operator declined continuation",
+            "No replacement provider or target work"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-pause-yes",
+          "frame": "inventory-pause-yes-result.png",
+          "tokens": [
+            "Continue to independent target selection [No]",
+            "FIXTURE-SELECT-SERIAL"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-pause-eof",
+          "frame": "inventory-pause-eof-result.png",
+          "tokens": [
+            "Input ended",
+            "No replacement provider or target work"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-pause-term",
+          "frame": "inventory-pause-term-result.png",
+          "tokens": [
+            "SIGTERM requested an orderly stop",
+            "No replacement provider or target work"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-receipt-unresolved",
+          "frame": "inventory-receipt-unresolved-result.png",
+          "tokens": [
+            "External inventory custody or terminal receipt unresolved",
+            "No replacement provider or target work"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-stock-pause-default",
+          "frame": "inventory-stock-pause-default-continuation.png",
+          "tokens": [
+            "Stock lsblk listing",
+            "Advisory activity has settled",
+            "Continue to independent target selection [No]"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-stock-pause-default",
+          "frame": "inventory-stock-pause-default-result.png",
+          "tokens": [
+            "Operator declined continuation",
+            "No replacement provider or target work"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-stock-pause-yes",
+          "frame": "inventory-stock-pause-yes-result.png",
+          "tokens": [
+            "Continue to independent target selection [No]",
+            "FIXTURE-SELECT-SERIAL"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-stock-pause-eof",
+          "frame": "inventory-stock-pause-eof-result.png",
+          "tokens": [
+            "Input ended",
+            "No replacement provider or target work"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-stock-pause-term",
+          "frame": "inventory-stock-pause-term-result.png",
+          "tokens": [
+            "SIGTERM requested an orderly stop",
+            "No replacement provider or target work"
+          ]
         }
       ],
-      "remaining": "Operator cancel/EOF/unresolved actor/default-No continuation and actual settlement hold variants"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S16",
@@ -484,9 +1012,30 @@
             "Select the physical drive",
             "mounts reported; requires resolution"
           ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-adaptive-select",
+          "frame": "inventory-adaptive-select-result.png",
+          "tokens": [
+            "Select the physical drive",
+            "FIXTURE-SELECT-SERIAL",
+            "mount observations unknown",
+            "Device:"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-stable-empty",
+          "frame": "review-stable-empty-blank-selector.png",
+          "tokens": [
+            "No matching list entries",
+            "Direct path or stable-identifier",
+            "no drive is guessed"
+          ]
         }
       ],
-      "remaining": "Additional unresolved-current-use and no-device variants; real fixture rows and blank selector captured"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S17",
@@ -549,9 +1098,47 @@
             "No matching list entries",
             "Direct path or stable-identifier"
           ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-stable-unavailable",
+          "frame": "review-stable-unavailable-blank-selector.png",
+          "tokens": [
+            "Internal target list is unavailable",
+            "No matching list entries",
+            "stable-identifier"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-stable-malformed",
+          "frame": "review-stable-malformed-blank-selector.png",
+          "tokens": [
+            "Native selector observations unavailable",
+            "malformed device list",
+            "Internal target list is unavailable"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-stable-unavailable",
+          "frame": "review-stable-unavailable-result.png",
+          "tokens": [
+            "Selected drive",
+            "Serial: SNA"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-stable-malformed",
+          "frame": "review-stable-malformed-result.png",
+          "tokens": [
+            "Selected drive",
+            "Serial: SNA"
+          ]
         }
       ],
-      "remaining": "Unavailable/malformed inventory and direct stable verified reference after that refusal"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S19",
@@ -572,9 +1159,46 @@
           "tokens": [
             "Choose a row number actually shown"
           ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-stale-retry",
+          "frame": "review-stale-retry-stale.png",
+          "tokens": [
+            "STALE-FIXTURE-NOT-THIS-DRIVE",
+            "Selected inventory row changed (serial). No work approved",
+            "Select the device again [No]"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-stale-retry",
+          "frame": "review-stale-retry-retry-blank.png",
+          "tokens": [
+            "SIM-SATA-HDD",
+            "no drive is guessed"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-stale-retry",
+          "frame": "review-stale-retry-invalid-reference.png",
+          "tokens": [
+            "Simulation accepts only its fixture device reference"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-stale-retry",
+          "frame": "review-stale-retry-back.png",
+          "tokens": [
+            "Does this model and serial match your drive [No]",
+            "Closing the reviewed target epoch",
+            "Choose the next physical drive"
+          ]
         }
       ],
-      "remaining": "Stale row identity rejection, exact direct-reference invalid retry and safe Back; wrong identity and hidden row captured"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S20",
@@ -627,9 +1251,39 @@
             "Scoped continuation",
             "Inactive storage-member"
           ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-layout-signature",
+          "frame": "review-layout-signature-layout.png",
+          "tokens": [
+            "1 partition; signatures: ext4",
+            "contents have not been inspected",
+            "Detected partitions: 1",
+            "including unmounted partitions",
+            "Recognized existing storage signatures"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-layout-unknown",
+          "frame": "review-layout-unknown-layout.png",
+          "tokens": [
+            "Signature evidence incomplete",
+            "Incomplete signature evidence is not an empty disk"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-layout-unrecognized",
+          "frame": "review-layout-unrecognized-layout.png",
+          "tokens": [
+            "No recognized signatures",
+            "not proof that the drive is empty"
+          ]
         }
       ],
-      "remaining": "actual recognized data, not inferred empty; explicit effects"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S22",
@@ -642,9 +1296,48 @@
             "Mounted or held target/child storage",
             "No workload, format, write, discard or removal"
           ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-system-root",
+          "frame": "review-system-root-hold.png",
+          "tokens": [
+            "Active use observed; dependent tests are held",
+            "root mount in visible namespace",
+            "No workload, format, write, discard or removal"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-swap",
+          "frame": "review-swap-hold.png",
+          "tokens": [
+            "swap backing",
+            "An active swap file/device is backed by this target",
+            "No workload, format, write, discard or removal"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-active-member",
+          "frame": "review-active-member-hold.png",
+          "tokens": [
+            "mounted Btrfs filesystem member",
+            "No workload, format, write, discard or removal"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-namespace-unknown",
+          "frame": "review-namespace-unknown-hold.png",
+          "tokens": [
+            "Current use not fully established",
+            "mount namespace returned malformed mount information",
+            "No workload, format, write, discard or removal"
+          ]
         }
       ],
-      "remaining": "Actual system/swap/active member/unresolved-use variants; mounted-hard-hold fixture and tests mapped"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S23",
@@ -666,9 +1359,50 @@
           "tokens": [
             "specialist acceptance remains"
           ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-specialist-read",
+          "frame": "review-specialist-read-preservation.png",
+          "tokens": [
+            "Full read and diagnostics within the permitted scope",
+            "Specialist preservation",
+            "no host writes",
+            "Current format"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-security-locked",
+          "frame": "review-security-locked-hold.png",
+          "tokens": [
+            "security is enabled and locked",
+            "No workload, format, write, discard or removal"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-native-unsupported",
+          "frame": "review-native-unsupported-hold.png",
+          "tokens": [
+            "520 logical / 520 physical bytes",
+            "Logical data length 520 B is not supported",
+            "without converting format",
+            "No workload, format, write, discard or removal"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-media-unknown",
+          "frame": "review-media-unknown-preservation.png",
+          "tokens": [
+            "Media technology is not established",
+            "use full read and diagnostics",
+            "No host data writes are planned"
+          ]
         }
       ],
-      "remaining": "eligible preserved full read or diagnostic/transfer; facts/unknown; no implicit reclassification"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S24",
@@ -681,9 +1415,37 @@
             "Required SMART evidence is missing",
             "Missing health evidence"
           ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-health-gap-recheck",
+          "frame": "review-health-gap-recheck-retained-health.png",
+          "tokens": [
+            "Health: unavailable; this is not a healthy-drive result"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-health-gap-recheck",
+          "frame": "review-health-gap-recheck-result.png",
+          "tokens": [
+            "Investigating current setup",
+            "No format, erase, unlock, reset or workload",
+            "Health: unavailable; this is not a healthy-drive result"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-health-gap-refused",
+          "frame": "review-health-gap-refused-result.png",
+          "tokens": [
+            "Missing required evidence prevents PASS",
+            "Recheck not started",
+            "Optional recovery is disabled"
+          ]
         }
       ],
-      "remaining": "observed health and limitation, applicable recheck"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S25",
@@ -725,8 +1487,10 @@
           "case": "recovery-settings-accepted",
           "frame": "recovery-settings-accepted-recovery.png",
           "tokens": [
-            "Reuse these settings for a fresh run",
-            "Completed stages are not carried over"
+            "Reuse these settings for a fresh run [No]",
+            "Completed stages are not carried over",
+            "both (restored selection; earlier origin unavailable)",
+            "normal / none (retained for this invocation)"
           ]
         },
         {
@@ -734,11 +1498,34 @@
           "case": "recovery-settings-declined",
           "frame": "recovery-settings-declined-recovery.png",
           "tokens": [
-            "Reuse these settings for a fresh run"
+            "Reuse these settings for a fresh run [No]",
+            "Completed stages are not carried over",
+            "both (restored selection; earlier origin unavailable)",
+            "normal / none (retained for this invocation)"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "review-recovery-recorded",
+          "frame": "review-recovery-recorded-recovery.png",
+          "tokens": [
+            "Reuse these settings for a fresh run [No]",
+            "both (restored selection; earlier origin unavailable)",
+            "verbose / debug (retained for this invocation)",
+            "Completed stages are not carried over"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "review-recovery-recorded",
+          "frame": "review-recovery-recorded-conclusion.png",
+          "tokens": [
+            "Log saved and synchronized",
+            "Not started"
           ]
         }
       ],
-      "remaining": "Restored explicit self-test choice disclosed in actual screen; exact log/presentation preservation variants"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S27",
@@ -812,9 +1599,40 @@
             "Missing required evidence",
             "Adopt the data preservation plan [No]"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "review-detail-operations",
+          "frame": "review-detail-operations-operation-detail.png",
+          "tokens": [
+            "Operation scope and dependencies",
+            "Coverage: Requires verified samples + full read",
+            "PROHIBITED One full zero write",
+            "read | selection auto | required | effect read",
+            "optional; conditional"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-strict-read-unavailable",
+          "frame": "settings-strict-read-unavailable-effective-coverage.png",
+          "tokens": [
+            "Required read: UNSUPPORTED",
+            "Strict fio engine unavailable: io_uring",
+            "Completion cannot PASS"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-preserved-ssd-coverage",
+          "frame": "settings-preserved-ssd-coverage-effective-coverage.png",
+          "tokens": [
+            "BLOCKED: Selected data preservation",
+            "Missing required evidence prevents PASS"
+          ]
         }
       ],
-      "remaining": "required/selected/conditional/unavailable/held/effects/coverage"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S30",
@@ -982,9 +1800,30 @@
             "No eligible exception",
             "Collect these diagnostics"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "review-locked-options",
+          "frame": "review-locked-options-exceptions-unavailable.png",
+          "tokens": [
+            "No eligible exception changes this plan",
+            "Current scope (not approved)",
+            "Collect supported identity, capacity and diagnostics",
+            "Collect these diagnostics [No]"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "review-locked-options",
+          "frame": "review-locked-options-disabled-coverage.png",
+          "tokens": [
+            "supported independent observations only",
+            "No setting changed",
+            "diagnostics only [not editable]"
+          ]
         }
       ],
-      "remaining": "reason, supported independent observations only"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S34",
@@ -1065,9 +1904,21 @@
             "Start this procedure [No]",
             "Erases existing partitions and data"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "review-detail-operations",
+          "frame": "review-detail-operations-operation-detail.png",
+          "tokens": [
+            "Operation scope and dependencies",
+            "Coverage: Requires verified samples + full read",
+            "depends on zero, teardown",
+            "depends on front, tail, read, teardown",
+            "Detail [Back]"
+          ]
         }
       ],
-      "remaining": "Dedicated detailed operation dependency/coverage frame; actual returned plan route mapped"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S37",
@@ -1096,9 +1947,40 @@
             "Start this procedure [No]",
             "Target:"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "review-detail-operations",
+          "frame": "review-detail-operations-retained-observation.png",
+          "tokens": [
+            "Previously collected observations; opening this view issues no device query",
+            "Exact serial:",
+            "Health: device reports passed",
+            "Detail [Back]"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "review-detail-operations",
+          "frame": "review-detail-operations-fresh-observation.png",
+          "tokens": [
+            "Investigating current setup",
+            "No format, erase, unlock, reset or workload will be issued",
+            "Health: device reports passed",
+            "Start this procedure [No]"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "review-recheck-stop",
+          "frame": "review-recheck-stop-refused-recheck.png",
+          "tokens": [
+            "Optional recovery is disabled by --recovery stop",
+            "Select the device again [No]"
+          ]
         }
       ],
-      "remaining": "Dedicated retained vs fresh health observation and specific unavailable recheck frame"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S39",
@@ -1150,9 +2032,33 @@
             "Temporary partition",
             "Individual steps"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-preferred-read-alternative",
+          "frame": "settings-preferred-read-alternative-effective-coverage.png",
+          "tokens": [
+            "Verified sample size",
+            "Temporary partition",
+            "required read; fio/psync",
+            "Final SSD discard",
+            "Individual steps",
+            "long conditional"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-preserved-ssd-coverage",
+          "frame": "settings-preserved-ssd-coverage-effective-coverage.png",
+          "tokens": [
+            "Verified sample size not permitted",
+            "Temporary partition not permitted",
+            "Final SSD discard blocked",
+            "diagnostics and read only"
+          ]
         }
       ],
-      "remaining": "Eligible/prohibited SSD coverage group and all required-step effects in dedicated variants"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S41",
@@ -1174,9 +2080,38 @@
             "both / short",
             "interactive selection"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-explicit-selftest-unavailable",
+          "frame": "settings-explicit-selftest-unavailable-required-unsupported.png",
+          "tokens": [
+            "short required; unsupported",
+            "long required; unsupported",
+            "both (explicit invocation)"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-explicit-selftest-unavailable",
+          "frame": "settings-explicit-selftest-unavailable-explicit-request.png",
+          "tokens": [
+            "both / short (explicit invocation)",
+            "Short | Long | Both | None",
+            "Drive self-tests [Both]"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-locked-hpe-read",
+          "frame": "settings-locked-hpe-read-locked-read.png",
+          "tokens": [
+            "short selected, long conditional",
+            "short (procedure default)"
+          ]
         }
       ],
-      "remaining": "Unsupported required and conditional self-test explicit variants; default, explicit and Back captured"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S42",
@@ -1268,9 +2203,46 @@
             "Read queue depth",
             "maximum 64"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-locked-hpe-read",
+          "frame": "settings-locked-hpe-read-locked-read.png",
+          "tokens": [
+            "Required by this procedure; dd [not editable]",
+            "not an optional No toggle",
+            "No setting changed"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-preferred-read-alternative",
+          "frame": "settings-preferred-read-alternative-effective-coverage.png",
+          "tokens": [
+            "required read; fio/psync; depth 1; preferred",
+            "Preferred io_uring unavailable"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-strict-read-unavailable",
+          "frame": "settings-strict-read-unavailable-effective-coverage.png",
+          "tokens": [
+            "read unsupported; Strict fio engine unavailable: io_uring",
+            "Completion cannot PASS"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-missing-read-tools",
+          "frame": "settings-missing-read-tools-effective-coverage.png",
+          "tokens": [
+            "No qualified direct-read backend available",
+            "Required read: UNSUPPORTED"
+          ]
         }
       ],
-      "remaining": "Required locked read and missing/strict/alternate backend exact effects captured across media"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S44",
@@ -1292,9 +2264,46 @@
             "Discard after testing [Yes]",
             "on / off (interactive selection)"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-no-discard-coverage",
+          "frame": "settings-no-discard-coverage-effective-coverage.png",
+          "tokens": [
+            "Final SSD discard off; unsupported: Linux reports no discard support",
+            "no native bypass"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-discard-disabled-edit",
+          "frame": "settings-discard-disabled-edit-disabled-edit.png",
+          "tokens": [
+            "when selected, discard evidence is required after front/tail samples, full read and cleanup",
+            "No setting changed",
+            "no native bypass"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-preserved-ssd-coverage",
+          "frame": "settings-preserved-ssd-coverage-effective-coverage.png",
+          "tokens": [
+            "Final SSD discard blocked",
+            "Selected data preservation"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-step-variant",
+          "frame": "settings-step-variant-dependency-hold.png",
+          "tokens": [
+            "Final SSD discard off; requires read",
+            "Required read: OFF"
+          ]
         }
       ],
-      "remaining": "Prohibited/unavailable discard and dependency/cleanup consequence screen; eligible off/on captured"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S45",
@@ -1307,9 +2316,20 @@
             "Step",
             "Required"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-step-variant",
+          "frame": "settings-step-variant-step-off.png",
+          "tokens": [
+            "[baseline: auto]",
+            "PROHIBITED One full zero write with persistence [zero: auto]",
+            "OFF One full logical read [read: off]",
+            "Turning a required test off leaves HOLD INCOMPLETE"
+          ]
         }
       ],
-      "remaining": "visible operation IDs/states and selected/effective scope"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S46",
@@ -1341,9 +2361,38 @@
             "Self-test wait [auto]",
             "Selected / global"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-step-variant",
+          "frame": "settings-step-variant-step-invalid.png",
+          "tokens": [
+            "Queue depth must be an integer from 0 through 64",
+            "Selected / global: 0 / auto",
+            "Read queue depth [0]"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-step-variant",
+          "frame": "settings-step-variant-step-off.png",
+          "tokens": [
+            "Changed read selection: auto \u2192 off; required evidence is retained",
+            "OFF One full logical read [read: off]"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-step-variant",
+          "frame": "settings-step-variant-step-prohibited.png",
+          "tokens": [
+            "A selection cannot bypass that boundary",
+            "PROHIBITED One full zero write",
+            "Step [Back]"
+          ]
         }
       ],
-      "remaining": "Additional operation-specific typed parameter invalid/back and required-off/disallowed routes"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S47",
@@ -1462,9 +2511,47 @@
             "Read-only investigation after a failure",
             "Auto | Ask | Stop"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-recovery-all",
+          "frame": "settings-recovery-all-safe-help.png",
+          "tokens": [
+            "auto uses bounded safe diagnostics",
+            "ask asks first; stop adds no investigation",
+            "Ambiguous writes are never retried automatically",
+            "Auto | Ask | Stop"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-recovery-all",
+          "frame": "settings-recovery-all-auto.png",
+          "tokens": [
+            "Read-only investigation after a failure [Auto]",
+            "Auto | Ask | Stop"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-recovery-all",
+          "frame": "settings-recovery-all-ask.png",
+          "tokens": [
+            "Read-only investigation after a failure [Auto]",
+            "Auto | Ask | Stop"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-recovery-all",
+          "frame": "settings-recovery-all-stop.png",
+          "tokens": [
+            "Read-only investigation after a failure [Stop]",
+            "Changed Read-only investigation after a failure: ask \u2192 stop"
+          ]
         }
       ],
-      "remaining": "auto/ask/stop explicit, no hidden mutation retry"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S50",
@@ -1486,9 +2573,67 @@
             "Total idle cooling budget seconds",
             "0 disables waiting"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-celsius",
+          "frame": "settings-celsius-celsius.png",
+          "tokens": [
+            "Temperature safeguards [55]",
+            "55 / off (interactive selection)",
+            "2 s"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "thermal-idle-wait",
+          "frame": "thermal-idle-wait-thermal-wait.png",
+          "tokens": [
+            "Temperature 65.0C reached 55.0C",
+            "No workload is running",
+            "Cooling: 65.0C | target below 52.0C",
+            "cooling ETA unavailable"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "thermal-idle-wait",
+          "frame": "thermal-idle-wait-conclusion.png",
+          "tokens": [
+            "Bounded cooling did not establish sufficient thermal margin; further workload is held",
+            "Testing incomplete: temperature needs attention"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "thermal-cooling-decline",
+          "frame": "thermal-cooling-decline-cooling-choice.png",
+          "tokens": [
+            "Wait at this idle boundary for cooling",
+            "Wait for cooling before this step [No]"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "thermal-cooling-decline",
+          "frame": "thermal-cooling-decline-cooling-quit.png",
+          "tokens": [
+            "Wait for cooling before this step [No]",
+            "Quit this run? [No]"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "thermal-cooling-decline",
+          "frame": "thermal-cooling-decline-conclusion.png",
+          "tokens": [
+            "Operator confirmed quit while the temperature remained above the stop threshold",
+            "No host mutation attempted",
+            "0 unique bytes read; 0 written; 0 compared; 0 persisted"
+          ]
         }
       ],
-      "remaining": "Explicit Celsius threshold, cutoff/thermal wait and cancellation; auto/cooldown captured"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S51",
@@ -1546,9 +2691,48 @@
             "New log destination",
             "earlier files remain retained"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-editor-same-back",
+          "frame": "journal-editor-same-back-after-same.png",
+          "tokens": [
+            "Log choice unchanged",
+            "Activity log",
+            "debug:"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-editor-same-back",
+          "frame": "journal-editor-same-back-new-path.png",
+          "tokens": [
+            "Back preserves the existing log and settings",
+            "earlier files remain retained"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-editor-same-back",
+          "frame": "journal-editor-same-back-after-back.png",
+          "tokens": [
+            "Log choice unchanged",
+            "Activity log",
+            "debug:"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-fault-segment-close-sync",
+          "frame": "journal-fault-segment-close-sync-conclusion.png",
+          "tokens": [
+            "AUDIT LOG FAILED",
+            "no new work is permitted",
+            "Result: Evidence incomplete"
+          ]
         }
       ],
-      "remaining": "Same choice/back and failed close on actual segment screen; positive transition/path captured"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S54",
@@ -1603,9 +2787,47 @@
             "Report destination already exists",
             "never overwrite it"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-fault-report-race",
+          "frame": "journal-fault-report-race-refusal.png",
+          "tokens": [
+            "Report destination not accepted",
+            "shares physical backing"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-fault-report-race",
+          "frame": "journal-fault-report-race-preflight.png",
+          "tokens": [
+            "Read-only destination check",
+            "rechecked at delivery",
+            "Report backing"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-fault-report-race",
+          "frame": "journal-fault-report-race-delivery-failure.png",
+          "tokens": [
+            "Report delivery: FAILED",
+            "target session changed after preflight",
+            "assessed drive result is unchanged"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "change-drive-review",
+          "frame": "change-drive-review-fresh-selection.png",
+          "tokens": [
+            "qualification-report destination is cleared for the new target",
+            "choose it again explicitly"
+          ]
         }
       ],
-      "remaining": "Target-backed/race destination refusal; clear on reselection and conflict/success captured"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S56",
@@ -1671,9 +2893,46 @@
             "Use integer bytes",
             "Maximum bytes per verified sample"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-step-variant",
+          "frame": "settings-step-variant-step-invalid.png",
+          "tokens": [
+            "Queue depth must be an integer from 0 through 64",
+            "Read queue depth [0]"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-step-variant",
+          "frame": "settings-step-variant-step-off.png",
+          "tokens": [
+            "Step parameter unchanged",
+            "OFF One full logical read [read: off]"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-step-variant",
+          "frame": "settings-step-variant-step-prohibited.png",
+          "tokens": [
+            "A selection cannot bypass that boundary",
+            "Step [Back]"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-step-variant",
+          "frame": "settings-step-variant-fresh-check.png",
+          "tokens": [
+            "Required read: OFF - not selected",
+            "Completion cannot PASS without it",
+            "Are all these work-order checks complete [No]"
+          ]
         }
       ],
-      "remaining": "no stale action, rejected edit keeps value, reviewed plan invalidation"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S58",
@@ -1683,11 +2942,43 @@
           "case": "native-dd-80x40",
           "frame": "native-dd-80x40-running.png",
           "tokens": [
-            "B reported"
+            "B reported",
+            "ETA unknown",
+            "reported bytes await command completion"
+          ]
+        },
+        {
+          "catalog": "control",
+          "case": "native-stalled-dd-80x40",
+          "frame": "native-stalled-dd-80x40-stalled.png",
+          "tokens": [
+            "no increase",
+            "ETA unknown"
+          ]
+        },
+        {
+          "catalog": "control",
+          "case": "native-stalled-dd-plain-80x40",
+          "frame": "native-stalled-dd-plain-80x40-stalled.png",
+          "tokens": [
+            "B reported;",
+            "no increase",
+            "ETA unknown"
+          ]
+        },
+        {
+          "catalog": "control",
+          "case": "debug-recovery-yes-80x40",
+          "frame": "debug-recovery-yes-80x40-conclusion.png",
+          "tokens": [
+            "Equivalent synchronous read",
+            "PASS \u2014 Required tests completed",
+            "Health: before \u2192 after",
+            "COMPLETE read"
           ]
         }
       ],
-      "remaining": "provisional vs credited, ETA/health, correct phase/evidence"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S59",
@@ -1700,9 +2991,45 @@
             "Stage complete",
             "Next action [Continue]"
           ]
+        },
+        {
+          "catalog": "control",
+          "case": "debug-step-80x40",
+          "frame": "debug-step-80x40-stage.png",
+          "tokens": [
+            "Stage complete: baseline",
+            "Next action [Continue]"
+          ]
+        },
+        {
+          "catalog": "control",
+          "case": "debug-step-80x40",
+          "frame": "debug-step-80x40-back.png",
+          "tokens": [
+            "Already completed work cannot be undone",
+            "existing plan only."
+          ]
+        },
+        {
+          "catalog": "control",
+          "case": "debug-step-80x40",
+          "frame": "debug-step-80x40-quit.png",
+          "tokens": [
+            "No returns to the pending decision; no work starts.",
+            "Quit this run? [No]"
+          ]
+        },
+        {
+          "catalog": "control",
+          "case": "debug-step-80x40",
+          "frame": "debug-step-80x40-resumed.png",
+          "tokens": [
+            "Stage complete: short",
+            "Next action [Continue]"
+          ]
         }
       ],
-      "remaining": "Enter resumes approved work, back/quit protected"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S60",
@@ -1724,9 +3051,45 @@
             "waiting",
             "Resume this run"
           ]
+        },
+        {
+          "catalog": "control",
+          "case": "debug-active-80x40",
+          "frame": "debug-active-80x40-paused.png",
+          "tokens": [
+            "Worker state: paused",
+            "Task states: T=",
+            "Resume this run [No]"
+          ]
+        },
+        {
+          "catalog": "control",
+          "case": "debug-active-80x40",
+          "frame": "debug-active-80x40-quit.png",
+          "tokens": [
+            "No returns to Resume; no work restarts."
+          ]
+        },
+        {
+          "catalog": "control",
+          "case": "debug-active-80x40",
+          "frame": "debug-active-80x40-review.png",
+          "tokens": [
+            "Resume this run [No]",
+            "Ctrl+C keeps these controls open."
+          ]
+        },
+        {
+          "catalog": "control",
+          "case": "debug-skip-80x40",
+          "frame": "debug-skip-80x40-skipped.png",
+          "tokens": [
+            "Skip requested",
+            "partial work is not a pass."
+          ]
         }
       ],
-      "remaining": "activity actual state, stop/skip/default-No, no new approval"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S61",
@@ -1739,9 +3102,53 @@
             "Quit this run",
             "No"
           ]
+        },
+        {
+          "catalog": "control",
+          "case": "debug-active-80x40",
+          "frame": "debug-active-80x40-stopped.png",
+          "tokens": [
+            "Cancel requested",
+            "partial work is not a pass."
+          ]
+        },
+        {
+          "catalog": "control",
+          "case": "debug-eof-80x40",
+          "frame": "debug-eof-80x40-stopped.png",
+          "tokens": [
+            "Cancel requested",
+            "partial work is not a pass."
+          ]
+        },
+        {
+          "catalog": "control",
+          "case": "debug-timeout-80x40",
+          "frame": "debug-timeout-80x40-deadline.png",
+          "tokens": [
+            "Command deadline exceeded",
+            "not claiming quiescence."
+          ]
+        },
+        {
+          "catalog": "control",
+          "case": "debug-sink-80x40",
+          "frame": "debug-sink-80x40-failed.png",
+          "tokens": [
+            "AUDIT OUTPUT FAILED:"
+          ]
+        },
+        {
+          "catalog": "control",
+          "case": "debug-sink-80x40",
+          "frame": "debug-sink-80x40-settled.png",
+          "tokens": [
+            "Evidence incomplete",
+            "requested log or display could not be finalized"
+          ]
         }
       ],
-      "remaining": "settlement/cause/no subsequent unknown work, retained evidence"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S62",
@@ -1755,9 +3162,45 @@
             "ownership retained",
             "no next command starts"
           ]
+        },
+        {
+          "catalog": "control",
+          "case": "debug-kernel-model-80x40",
+          "frame": "debug-kernel-model-80x40-held.png",
+          "tokens": [
+            "Worker state: kernel-blocked",
+            "Task states: D=",
+            "Modelled kernel-blocked observation"
+          ]
+        },
+        {
+          "catalog": "control",
+          "case": "debug-firmware-model-80x40",
+          "frame": "debug-firmware-model-80x40-firmware.png",
+          "tokens": [
+            "Modelled autonomous self-test",
+            "Firmware activity continues.",
+            "synthetic fixture"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-pause-term",
+          "frame": "inventory-pause-term-result.png",
+          "tokens": [
+            "No replacement provider or target work"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-receipt-unresolved",
+          "frame": "inventory-receipt-unresolved-result.png",
+          "tokens": [
+            "No replacement provider or target work"
+          ]
         }
       ],
-      "remaining": "Actual autonomous firmware and unresolved additional actor/custody hold variants; continuing owned boundary captured"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S63",
@@ -1781,9 +3224,63 @@
             "known read-only command capability rejection",
             "One full logical read"
           ]
+        },
+        {
+          "catalog": "control",
+          "case": "debug-recovery-yes-80x40",
+          "frame": "debug-recovery-yes-80x40-choice.png",
+          "tokens": [
+            "same read-only range",
+            "Attempt this bounded recovery [No]"
+          ]
+        },
+        {
+          "catalog": "control",
+          "case": "debug-recovery-yes-80x40",
+          "frame": "debug-recovery-yes-80x40-remedy.png",
+          "tokens": [
+            "read-only range with psync/depth 1",
+            "no writes were added."
+          ]
+        },
+        {
+          "catalog": "control",
+          "case": "debug-recovery-no-80x40",
+          "frame": "debug-recovery-no-80x40-conclusion.png",
+          "tokens": [
+            "Not qualified for release",
+            "One full logical read"
+          ]
+        },
+        {
+          "catalog": "control",
+          "case": "debug-recovery-strict-80x40",
+          "frame": "debug-recovery-strict-80x40-strict.png",
+          "tokens": [
+            "Strict read-engine selection",
+            "failed range remains uncredited."
+          ]
+        },
+        {
+          "catalog": "control",
+          "case": "debug-recovery-strict-80x40",
+          "frame": "debug-recovery-strict-80x40-continuation.png",
+          "tokens": [
+            "Leave its requirement incomplete",
+            "independent steps already approved."
+          ]
+        },
+        {
+          "catalog": "control",
+          "case": "debug-recovery-strict-80x40",
+          "frame": "debug-recovery-strict-80x40-conclusion.png",
+          "tokens": [
+            "Not qualified for release",
+            "One full logical read"
+          ]
         }
       ],
-      "remaining": "Dedicated exact causal fallback/remedy choice and strict rejection views; conclusion and required coverage mapped"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S64",
@@ -1807,9 +3304,37 @@
             "Result:",
             "Next:"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "hdd-success-recorded",
+          "frame": "hdd-success-recorded-conclusion.png",
+          "tokens": [
+            "PASS \u2014 Required tests completed",
+            "Target: /dev/sdz | SIM-SATA-HDD",
+            "Why: Every required check in this procedure completed successfully",
+            "Still required: none in this assessed procedure",
+            "Full readback: not selected; a zero write does not prove readback",
+            "Log saved and synchronized",
+            "Next:"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "ssd-success-recorded",
+          "frame": "ssd-success-recorded-conclusion.png",
+          "tokens": [
+            "PASS \u2014 Required tests completed",
+            "Target: /dev/sdz | SIM-SATA-SSD",
+            "Why: Every required check in this procedure completed successfully",
+            "Still required: none in this assessed procedure",
+            "Full readback: full logical read complete",
+            "Log saved and synchronized",
+            "Next:"
+          ]
         }
       ],
-      "remaining": "Result/Why/Next, target, coverage, logs; actual pass semantics"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S65",
@@ -2048,9 +3573,48 @@
             "Log saved and synchronized",
             "later.log.txt"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-choice-debug",
+          "frame": "journal-choice-debug-conclusion.png",
+          "tokens": [
+            "Log saved and synchronized",
+            "Final synchronized sequence",
+            "Post-close receipt; not written to the closed journal"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-choice-verbose",
+          "frame": "journal-choice-verbose-conclusion.png",
+          "tokens": [
+            "Log saved and synchronized",
+            "Post-close receipt; not written to the closed journal"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-fault-final-close-sync",
+          "frame": "journal-fault-final-close-sync-conclusion.png",
+          "tokens": [
+            "LOG FINALIZATION FAILED",
+            "Result: Evidence incomplete",
+            "Keep the partial log"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "journal-fault-segment-close-sync",
+          "frame": "journal-fault-segment-close-sync-conclusion.png",
+          "tokens": [
+            "AUDIT LOG FAILED",
+            "Result: Evidence incomplete",
+            "Keep the partial log"
+          ]
         }
       ],
-      "remaining": "true retained segment/close sync, screen-only receipt boundary"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S72",
@@ -2063,9 +3627,72 @@
             "\"kind\":\"invocation.finish\"",
             "\"exit_before_delivery\":0"
           ]
+        },
+        {
+          "catalog": "control",
+          "case": "debug-rejected-80x40",
+          "frame": "debug-rejected-80x40-rejected.png",
+          "tokens": [
+            "Redirect",
+            "HOLD"
+          ]
+        },
+        {
+          "catalog": "control",
+          "case": "debug-step-80x40",
+          "frame": "debug-step-80x40-stage.png",
+          "tokens": [
+            "Stage complete: baseline",
+            "Next action [Continue]"
+          ]
+        },
+        {
+          "catalog": "control",
+          "case": "debug-active-80x40",
+          "frame": "debug-active-80x40-paused.png",
+          "tokens": [
+            "Worker state: paused",
+            "Resume this run [No]"
+          ]
+        },
+        {
+          "catalog": "control",
+          "case": "debug-active-80x40",
+          "frame": "debug-active-80x40-stopped.png",
+          "tokens": [
+            "Cancel requested",
+            "partial work is not a pass."
+          ]
+        },
+        {
+          "catalog": "control",
+          "case": "debug-eof-80x40",
+          "frame": "debug-eof-80x40-stopped.png",
+          "tokens": [
+            "Cancel requested",
+            "partial work is not a pass."
+          ]
+        },
+        {
+          "catalog": "control",
+          "case": "debug-timeout-80x40",
+          "frame": "debug-timeout-80x40-deadline.png",
+          "tokens": [
+            "Command deadline exceeded",
+            "not claiming quiescence."
+          ]
+        },
+        {
+          "catalog": "control",
+          "case": "debug-sink-80x40",
+          "frame": "debug-sink-80x40-settled.png",
+          "tokens": [
+            "Evidence incomplete",
+            "requested log or display could not be finalized"
+          ]
         }
       ],
-      "remaining": "Direct debug with actual separate interactive TTY, rejection/cancel/hold native stream variants and full producer map"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S73",
@@ -2131,9 +3758,61 @@
             "Status: preview",
             "No installation changes"
           ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-custom-preview",
+          "frame": "managed-custom-preview-opening.png",
+          "tokens": [
+            "Scope: custom",
+            "selected version: 0.9.0-rc.5"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-custom-preview",
+          "frame": "managed-custom-preview-result.png",
+          "tokens": [
+            "No installation changes"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-portable-preview",
+          "frame": "managed-portable-preview-opening.png",
+          "tokens": [
+            "Scope: portable",
+            "selected version: 0.9.0-rc.5"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-portable-preview",
+          "frame": "managed-portable-preview-result.png",
+          "tokens": [
+            "No installation changes"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "installer-system-refusal",
+          "frame": "installer-system-refusal-result.png",
+          "tokens": [
+            "System installation requires an explicitly elevated invocation"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "installer-system-status",
+          "frame": "installer-system-status-result.png",
+          "tokens": [
+            "Scope: system",
+            "not-installed",
+            "No changes"
+          ]
         }
       ],
-      "remaining": "Explicit system/custom/portable preview and delivered scope variants; ordinary user actual preview"
+      "remaining": "Exact final hosted administrator-owned disposable system current-version preview and actual selected scope; user/custom/portable preview and ordinary system refusal captured."
     },
     {
       "screen_id": "S75",
@@ -2155,9 +3834,61 @@
           "tokens": [
             "disktest 0.9.0-rc.5"
           ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-custom-install",
+          "frame": "managed-custom-install-result.png",
+          "tokens": [
+            "Status: committed"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-custom-status",
+          "frame": "managed-custom-status-result.png",
+          "tokens": [
+            "Scope: custom",
+            "record-matches",
+            "PATH:"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-custom-version",
+          "frame": "managed-custom-version-result.png",
+          "tokens": [
+            "disktest 0.9.0-rc.5"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-portable-install",
+          "frame": "managed-portable-install-result.png",
+          "tokens": [
+            "Status: committed"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-portable-status",
+          "frame": "managed-portable-status-result.png",
+          "tokens": [
+            "Scope: portable",
+            "record-matches",
+            "PATH:"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-portable-version",
+          "frame": "managed-portable-version-result.png",
+          "tokens": [
+            "disktest 0.9.0-rc.5"
+          ]
         }
       ],
-      "remaining": "Actual PATH resolution and separate system/custom/portable scopes; managed user status/version captured"
+      "remaining": "Exact final hosted administrator-owned disposable system actual PATH resolution/version/status; custom and relocated portable actual PATH status/version captured."
     },
     {
       "screen_id": "S76",
@@ -2238,9 +3969,56 @@
             "\"action\": \"recover\"",
             "\"status\": \"preview\""
           ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-interrupted-preview",
+          "frame": "managed-interrupted-preview-result.png",
+          "tokens": [
+            "\"journal_status\": \"applying\"",
+            "\"writes_performed\": false",
+            "\"transaction\":"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-interrupted-recover",
+          "frame": "managed-interrupted-recover-result.png",
+          "tokens": [
+            "\"status\": \"rolled-back\"",
+            "\"conflicts\": []"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-conflict-preview",
+          "frame": "managed-conflict-preview-result.png",
+          "tokens": [
+            "\"journal_status\": \"applying\"",
+            "\"writes_performed\": false"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-conflict-recover",
+          "frame": "managed-conflict-recover-result.png",
+          "tokens": [
+            "\"status\": \"rollback-pending\"",
+            "\"conflicts\":"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-conflict-retained",
+          "frame": "managed-conflict-retained-result.png",
+          "tokens": [
+            "\"journal_status\": \"rollback-pending\"",
+            "\"recorded_conflicts\":",
+            "\"writes_performed\": false"
+          ]
         }
       ],
-      "remaining": "Actual interrupted transaction recover apply/conflict preservation; named rollback preview/apply and prior version captured"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S78",
@@ -2270,9 +4048,43 @@
             "not-installed",
             "No changes"
           ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-custom-uninstall-preview",
+          "frame": "managed-custom-uninstall-preview-opening.png",
+          "tokens": [
+            "Scope: custom",
+            "Python: not required",
+            "remove recorded product"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-custom-uninstall-preview",
+          "frame": "managed-custom-uninstall-preview-result.png",
+          "tokens": [
+            "No installation changes"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-custom-uninstall",
+          "frame": "managed-custom-uninstall-result.png",
+          "tokens": [
+            "Status: committed"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-portable-uninstall",
+          "frame": "managed-portable-uninstall-result.png",
+          "tokens": [
+            "Status: committed"
+          ]
         }
       ],
-      "remaining": "Uninstall retention of real isolated log/preferences plus other scopes; unrelated file and actual shell retention captured"
+      "remaining": "Exact final hosted administrator-owned disposable system uninstall retaining log/preferences; local ordinary user/custom log/preference and portable uninstall, shell and unrelated files captured."
     },
     {
       "screen_id": "S79",
@@ -2284,9 +4096,42 @@
           "tokens": [
             "Custom installation requires --prefix"
           ]
+        },
+        {
+          "catalog": "route",
+          "case": "installer-missing-python",
+          "frame": "installer-missing-python-result.png",
+          "tokens": [
+            "Selected Python interpreter is unavailable"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "installer-prefix-conflict",
+          "frame": "installer-prefix-conflict-result.png",
+          "tokens": [
+            "Existing file is externally owned",
+            "choose another prefix"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "installer-permission-refusal",
+          "frame": "installer-permission-refusal-result.png",
+          "tokens": [
+            "Permission denied"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "installer-system-refusal",
+          "frame": "installer-system-refusal-result.png",
+          "tokens": [
+            "System installation requires an explicitly elevated invocation"
+          ]
         }
       ],
-      "remaining": "Missing interpreter, prefix conflict and permissions variants; actual invalid custom prefix retained"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S80",
@@ -2315,9 +4160,92 @@
             "disktest: record-matches",
             "lsblk-auto: not-installed"
           ]
+        },
+        {
+          "catalog": "route",
+          "case": "companion-preview",
+          "frame": "companion-preview-opening.png",
+          "tokens": [
+            "Product: lsblk-auto",
+            "selected version: 2.0.0"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "companion-install",
+          "frame": "companion-install-result.png",
+          "tokens": [
+            "Status: committed"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "companion-bash-help",
+          "frame": "companion-bash-help-result.png",
+          "tokens": [
+            "lsblk-auto 2.0",
+            "--auto-help"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "companion-zsh-help",
+          "frame": "companion-zsh-help-result.png",
+          "tokens": [
+            "lsblk-auto 2.0",
+            "--auto-help"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-companion-status",
+          "frame": "managed-companion-status-result.png",
+          "tokens": [
+            "disktest: record-matches",
+            "lsblk-auto: record-matches",
+            "Recorded provider:",
+            "\"ownership\": \"managed\"",
+            "Shell: bash",
+            "Shell: zsh"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-companion-retained",
+          "frame": "managed-companion-retained-result.png",
+          "tokens": [
+            "disktest: not-installed",
+            "lsblk-auto: record-matches"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "companion-independent-uninstall",
+          "frame": "companion-independent-uninstall-result.png",
+          "tokens": [
+            "Status: committed"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-external-status",
+          "frame": "managed-external-status-result.png",
+          "tokens": [
+            "Recorded provider:",
+            "external provider fixture",
+            "\"external\""
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-external-uninstall",
+          "frame": "managed-external-uninstall-result.png",
+          "tokens": [
+            "Status: committed"
+          ]
         }
       ],
-      "remaining": "Independent companion actual lifecycle and provider hook variants; Bash/Zsh activation, profile preservation and separate status captured"
+      "remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture."
     },
     {
       "screen_id": "S81",

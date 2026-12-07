@@ -265,6 +265,21 @@ def print_plan(device, config, policy, steps, ui, commands=False, proposal=False
         print_command_detail(device, config, policy, steps, ui)
 
 
+def print_operation_details(device, config, policy, ui):
+    """Project all evaluated operations, without inferring evidence or authority."""
+    ui.section("Operation scope and dependencies")
+    ui.text("Selected preferences are not completed coverage. OFF, BLOCKED, UNSUPPORTED and PROHIBITED required work leaves an acceptance gap.", role="secondary")
+    for index, row in enumerate(plan_model.operation_states(device, config, policy), 1):
+        selected = config.step_overrides.get(row.key, "auto")
+        disposition = "required" if row.required else "optional"
+        if row.condition:
+            disposition += "; conditional"
+        scope = "%s | selection %s | %s | effect %s" % (row.key, selected, disposition, row.effect)
+        dependencies = "; depends on " + ", ".join(row.depends_on) if row.depends_on else ""
+        reason = "; " + row.reason if row.reason else ""
+        ui.operation(index, row.state, row.title, row.required, scope + dependencies + reason)
+
+
 def print_command_detail(device, config, policy, steps, ui):
     ui.section("Command detail - review before starting")
     ui.text("This preview shows the planned device path. At execution the program pins it to a verified /proc/self/fd/N descriptor and prints the actual argv before each operation. The temporary partition is verified after creation; it is not guessed.")
@@ -423,6 +438,8 @@ def exceptions_menu(device, config, ui):
         print_exception_review(device, preview, ui)
     else:
         ui.text("No eligible exception changes this plan. Already-permitted reads need no override; identity, active-use, security and OEM restrictions still apply.", role="warning")
+        policy = plan_model.derive_policy(device, config)
+        ui.field("Current scope (not approved)", "; ".join(step.title for step in plan_model.build_plan(device, config, policy)))
     return config
 
 
@@ -682,8 +699,9 @@ def edit_steps(config, device, ui, parent_label="Review"):
             ui.text("The target currently permits diagnostic collection only. Resolve the displayed restriction; step settings cannot override it.")
             return config
         for index, row in enumerate(rows, 1):
-            reason = row.reason if row.state in ("UNSUPPORTED", "PROHIBITED") or row.reason.startswith("requires") else ""
-            ui.operation(index, row.state, row.title, row.required, reason)
+            reason = row.reason if row.state in ("BLOCKED", "UNSUPPORTED", "PROHIBITED") or row.reason.startswith("requires") else ""
+            selection = config.step_overrides.get(row.key, "auto")
+            ui.operation(index, row.state, "%s [%s: %s]" % (row.title, row.key, selection), row.required, reason)
         ui.text("* Required evidence. Turning a required test off leaves HOLD INCOMPLETE.", role="warning")
         ui.menu_item(0, "Back to " + parent_label)
         choice = ui.question("Step", "0", tuple(str(n) for n in range(len(rows) + 1)) + ("done",),
@@ -699,7 +717,7 @@ def edit_steps(config, device, ui, parent_label="Review"):
         if row.key == "remove":
             ui.text("Removal requires --remove scsi, --slot and --hotplug-confirmed before plan review. It cannot be enabled as an unbound step.")
             continue
-        if row.state in ("PROHIBITED", "UNSUPPORTED"):
+        if row.state in ("PROHIBITED", "UNSUPPORTED", "BLOCKED"):
             ui.text(row.title + ": " + row.reason + ". A selection cannot bypass that boundary.", role="warning")
             continue
         locked = row.key in ("baseline", "post", "teardown")
@@ -771,43 +789,77 @@ def settings_rows(config, device, ui):
     """Project the existing policy/operation states into three visible groups."""
     policy = plan_model.derive_policy(device, config)
     states = {row.key: row for row in plan_model.operation_states(device, config, policy)}
-    selected = {key for key, row in states.items() if row.state == "ON"}
-    read_settings = settings_module.step_config(config, "read")
-    without_read_preference = dataclasses.replace(config, full_read_required=False)
-    base_required = set(plan_model.derive_policy(device, without_read_preference).required_keys)
-    fixed_read = device.media != "ssd" and "read" in base_required
-    read_effective = ("Required by this procedure" if fixed_read else
-        "read %s; compare %s" % ("on" if "read" in selected else "off", "on" if "compare" in selected else "off"))
-    if device.media == "ssd":
-        choice = command_builders.read_choice(device, read_settings)
-        read_effective = "required read; " + (choice.unavailable or "%s%s; depth %s; %s" % (
-            choice.tool, ("/" + choice.engine) if choice.engine else "", choice.depth, read_settings.read_engine_policy))
-    tests = ", ".join(key + (" conditional" if states[key].condition else " selected")
-                       for key in ("short", "long") if states[key].state == "ON") or "none currently available/selected"
-    unavailable_tests = [key + " required; " + states[key].state.lower()
-                         for key in ("short", "long") if states[key].required and states[key].state != "ON"]
-    if unavailable_tests:
-        tests += "; " + ", ".join(unavailable_tests)
-    tests += " | " + settings_module.self_test_selection(config)
-    coverage = [
-        UISetting("self_test", "Self-tests", config.self_test, tests),
-        UISetting("sample_bytes", "Verified sample size", text_formatting.readable_bytes(config.sample_bytes),
-                  text_formatting.readable_bytes(config.sample_bytes) + " maximum per sample", "Actual ranges are bounded by the evaluated device geometry."),
-        UISetting("scratch_bytes", "Temporary partition", text_formatting.readable_bytes(config.scratch_bytes),
-                  text_formatting.readable_bytes(config.scratch_bytes) + " maximum", "Existing partitions and data are still erased by metadata preparation."),
-        UISetting("read", "Full-read performance" if device.media == "ssd" else "Full reads / comparison",
-                  "additional read " + ("on" if config.full_read_required else "off"), read_effective,
-                  "The effective procedure requires this read. It is not an optional No toggle." if fixed_read else "", not fixed_read),
-    ]
-    if policy.profile == "ssd":
-        row = states["discard"]
-        coverage.append(UISetting("discard", "Final SSD discard", "on" if config.discard else "off",
-            "on" if row.state == "ON" else row.state.lower(), row.reason if row.state not in ("ON", "OFF") else "",
-            row.state not in ("PROHIBITED", "BLOCKED", "UNSUPPORTED")))
-    coverage.append(UISetting("steps", "Individual steps", "", "selections and parameters", "Omitting required work never removes the evidence requirement."))
-    coverage.append(UISetting("preservation", "Preserve data", "on" if config.preserve_data else "off",
-        "diagnostics and read only" if policy.allowed_operations else "ordinary applicable procedure",
-        "A preservation selection does not remove the original required work or override a specialist restriction."))
+    if policy.profile == "inventory":
+        # Inventory plans have only inventory/post, not the ordinary operation
+        # registry. Diagnostic-only users may still choose independent display
+        # and recovery settings; there is no ordinary coverage toggle here.
+        coverage = [UISetting("steps", "Tests and coverage", "", "diagnostics only",
+            "Current target restrictions allow supported independent observations only. Ordinary test settings cannot remove this restriction.", False)]
+    else:
+        selected = {key for key, row in states.items() if row.state == "ON"}
+        read_settings = settings_module.step_config(config, "read")
+        without_read_preference = dataclasses.replace(config, full_read_required=False)
+        base_required = set(plan_model.derive_policy(device, without_read_preference).required_keys)
+        fixed_read = device.media != "ssd" and "read" in base_required
+        read_effective = ("Required by this procedure" if fixed_read else
+            "read %s; compare %s" % ("on" if "read" in selected else "off", "on" if "compare" in selected else "off"))
+        if device.media == "ssd":
+            choice = command_builders.read_choice(device, read_settings)
+            read_effective = "required read; " + (choice.unavailable or "%s%s; depth %s; %s" % (
+                choice.tool, ("/" + choice.engine) if choice.engine else "", choice.depth, read_settings.read_engine_policy))
+            if states["read"].state != "ON":
+                read_effective = "read %s; %s" % (states["read"].state.lower(), states["read"].reason)
+            elif choice.reason:
+                read_effective += "; " + choice.reason
+        elif fixed_read or "read" in selected:
+            choice = command_builders.read_choice(device, read_settings)
+            read_effective += "; " + (choice.unavailable or choice.tool + ("/" + choice.engine if choice.engine else ""))
+            if states["read"].state != "ON":
+                read_effective += "; " + states["read"].state.lower() + ": " + states["read"].reason
+            elif choice.reason:
+                read_effective += "; " + choice.reason
+        tests = ", ".join(key + (" conditional" if states[key].condition else " selected")
+                           for key in ("short", "long") if states[key].state == "ON") or "none currently available/selected"
+        unavailable_tests = [key + " required; " + states[key].state.lower()
+                             for key in ("short", "long") if states[key].required and states[key].state != "ON"]
+        if unavailable_tests:
+            tests += "; " + ", ".join(unavailable_tests)
+        tests += " | " + settings_module.self_test_selection(config)
+        sample_available = not all(states[key].state in ("PROHIBITED", "BLOCKED") for key in ("front", "tail"))
+        scratch_available = states["prepare"].state not in ("PROHIBITED", "BLOCKED")
+        coverage = [
+            UISetting("self_test", "Self-tests", config.self_test, tests),
+            UISetting("sample_bytes", "Verified sample size", text_formatting.readable_bytes(config.sample_bytes),
+                      text_formatting.readable_bytes(config.sample_bytes) + " maximum per sample" if sample_available else "not permitted",
+                      "Actual ranges are bounded by the evaluated device geometry." if sample_available else "No sample write is permitted in the current scope.", sample_available),
+            UISetting("scratch_bytes", "Temporary partition", text_formatting.readable_bytes(config.scratch_bytes),
+                      text_formatting.readable_bytes(config.scratch_bytes) + " maximum" if scratch_available else "not permitted",
+                      "Existing partitions and data are still erased by metadata preparation." if scratch_available else states["prepare"].reason, scratch_available),
+            UISetting("read", "Full-read performance" if device.media == "ssd" else "Full reads / comparison",
+                      "additional read " + ("on" if config.full_read_required else "off"), read_effective,
+                      "The effective procedure requires this read. It is not an optional No toggle." if fixed_read else "", not fixed_read),
+        ]
+        if device.media == "ssd":
+            row = states["discard"]
+            # Even with discard currently OFF, show whether selecting it would
+            # be unavailable/prohibited. A detached preview cannot add authority.
+            # Keep an already explicit operation override when evaluating present
+            # scope; evaluate a separate hypothetical ON only for eligibility.
+            preview = row
+            if row.state == "OFF":
+                overrides = dict(config.step_overrides, discard="on")
+                candidate = dataclasses.replace(config, discard=True, step_overrides=overrides)
+                preview = next(item for item in plan_model.operation_states(device, candidate) if item.key == "discard")
+            unavailable = preview.state in ("PROHIBITED", "BLOCKED", "UNSUPPORTED")
+            consequence = "; " + preview.state.lower() + ": " + preview.reason if preview.state != "ON" else ""
+            coverage.append(UISetting("discard", "Final SSD discard", "on" if config.discard else "off",
+                row.state.lower() + consequence,
+                "Default off; releases blocks after front/tail samples, full read and required cleanup. Not secure erase." + consequence,
+                not unavailable))
+        coverage.append(UISetting("steps", "Individual steps", "", "selections and parameters", "Omitting required work never removes the evidence requirement."))
+        coverage.append(UISetting("preservation", "Preserve data", "on" if config.preserve_data else "off",
+            "diagnostics and read only" if policy.allowed_operations else "ordinary applicable procedure",
+            "A preservation selection does not remove the original required work or override a specialist restriction."))
     active = bool(ui.log and ui.log.active)
     return {
         "coverage": tuple(coverage),
@@ -1045,6 +1097,7 @@ def details_menu(device, config, policy, plan, ui):
         action = rows[int(choice) - 1][0]
         if action == "plan":
             print_plan(device, config, policy, plan, ui)
+            print_operation_details(device, config, policy, ui)
         elif action == "commands":
             print_command_detail(device, config, policy, plan, ui)
         elif action == "observations":

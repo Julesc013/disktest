@@ -136,6 +136,10 @@ def offer_session_recovery(config, device, runner, ui, explicit_path=""):
         ui.field("Earlier stop", record["summary"]["message"][:240])
     ui.text("Reuse its settings, then review and approve a fresh procedure. Completed stages are not carried over.")
     ui.field("Self-tests", settings_module.self_test_selection(candidate))
+    ui.field("Current display / recording", "%s / %s (retained for this invocation)" %
+             (config.audit_output, config.log_level) if config.log_setup_done else
+             "%s / %s (display retained; recording setup is not yet established)" %
+             (config.audit_output, candidate.log_level))
     ui.text("Reusing these settings adopts the recorded self-test choice as a new current request. Requested tests remain required if unavailable or turned off; no earlier choice origin or approval is restored.")
     recovered_semantics = saved_settings.recovery_settings_semantics(record["program_version"])
     if recovered_semantics == "settings-085" and record["program_version"] != version_module.VERSION:

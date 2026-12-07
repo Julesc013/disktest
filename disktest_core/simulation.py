@@ -28,7 +28,7 @@ def simulated_device(scenario):
     nvme = scenario in ("nvme-ssd", "nvme-4kn", "nvme-legacy-dell", "nvme-permission-denied", "nvme-8k", "nvme-worn", "async-fallback", "nvme-temperature")
     scsi = scenario in ("sas-hdd", "emc-520", "sun-disk", "sas-4kn-pi2", "scsi-8k-native", "scsi-history", "hpe-unknown-defects", "hpe-ssd",
                         "diagnostic-gap", "diagnostic-command-gap")
-    ssd = nvme or scenario in ("sata-ssd", "discard-error", "medium-error", "cancel", "encrypted-layout", "sed-locked", "hpe-unknown-defects", "hpe-ssd", "read-backend-unavailable", "other-disk-events", "hot-ssd")
+    ssd = nvme or scenario in ("ssd-no-discard", "sata-ssd", "discard-error", "medium-error", "cancel", "encrypted-layout", "sed-locked", "hpe-unknown-defects", "hpe-ssd", "read-backend-unavailable", "other-disk-events", "hot-ssd")
     logical = {"nvme-4kn": 4096, "sas-4kn-pi2": 4096, "emc-520": 520, "sata-hdd-1k": 1024,
                "sata-hdd-2k": 2048, "nvme-8k": 8192, "scsi-8k-native": 8192}.get(scenario, 512)
     path = "/dev/nvme7n1" if nvme else "/dev/sg77" if scenario == "emc-520" else "/dev/sdz"
@@ -92,7 +92,7 @@ def simulated_device(scenario):
     if dev.peripheral == "disk":
         dev.block_geometry = {"logical": dev.logical, "physical": dev.physical, "size": dev.size,
                               "ioctl_verified": True, "source": "SYNTHETIC Linux block geometry",
-                              "discard_max_bytes": constants.GIB if ssd else 0, "discard_granularity": dev.logical, "discard_alignment": 0}
+                              "discard_max_bytes": constants.GIB if ssd and scenario != "ssd-no-discard" else 0, "discard_granularity": dev.logical, "discard_alignment": 0}
     return dev
 
 

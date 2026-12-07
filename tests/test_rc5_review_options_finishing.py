@@ -1,0 +1,145 @@
+"""Reviewed options project the actual synthetic plan, never extra authority."""
+import copy
+import dataclasses
+import io
+import unittest
+from unittest import mock
+
+from disktest_core import models, operator_review, plan_model, runtime_errors, simulation, terminal_ui
+
+
+class ReviewOptionFinishingTests(unittest.TestCase):
+    @staticmethod
+    def stream():
+        return terminal_ui.UI("never", io.StringIO())
+
+    @staticmethod
+    def coverage(device, config):
+        return {r.key: r for r in operator_review.settings_rows(config, device, ReviewOptionFinishingTests.stream())["coverage"]}
+
+    def test_all_inventory_only_options_are_safe_to_visit(self):
+        for scenario in ("sed-locked", "emc-520", "usb-limited"):
+            with self.subTest(scenario=scenario):
+                device = simulation.simulated_device(scenario)
+                config = models.Config()
+                self.assertEqual(plan_model.derive_policy(device, config).profile, "inventory")
+                before = copy.deepcopy(config)
+                ui = self.stream()
+                # Actual UI question handling, then select disabled coverage,
+                # navigate behavior and display, and return without approval.
+                with mock.patch("builtins.input", side_effect=["1", "1", "0", "2", "0", "3", "0", "0"]):
+                    operator_review.settings_menu(config, device, ui)
+                self.assertEqual(config, before)
+                output = " ".join(ui.stream.getvalue().split())
+                self.assertIn("supported independent observations only", output)
+                self.assertIn("No setting changed", output)
+                self.assertIn("Run behaviour", output)
+                self.assertIn("Display and recording", output)
+
+    def test_preservation_ssd_states_are_not_editable_mutations(self):
+        device = simulation.simulated_device("sata-ssd")
+        config = models.Config(preserve_data=True)
+        before = copy.deepcopy(config)
+        rows = self.coverage(device, config)
+        for key in ('sample_bytes', 'scratch_bytes', 'discard'):
+            with self.subTest(field=key):
+                self.assertFalse(rows[key].editable)
+        self.assertIn("blocked", rows['discard'].effective.lower())
+        ui = self.stream()
+        with mock.patch('builtins.input', side_effect=['3', '12', '0']):
+            operator_review.edit_steps(config, device, ui)
+        self.assertEqual(config, before)
+        self.assertIn('A selection cannot bypass that boundary', ' '.join(ui.stream.getvalue().split()))
+        self.assertEqual({s.key for s in plan_model.build_plan(device, config)}, {'baseline', 'read', 'post'})
+
+    def test_off_discard_truthfully_reports_eligibility(self):
+        supported = simulation.simulated_device('sata-ssd')
+        absent = simulation.simulated_device('ssd-no-discard')
+        config = models.Config()
+        before = copy.deepcopy(config)
+        self.assertTrue(self.coverage(supported, config)['discard'].editable)
+        row = self.coverage(absent, config)['discard']
+        self.assertFalse(row.editable)
+        self.assertIn('Linux reports no discard support', row.effective)
+        self.assertIn('unsupported', row.effective)
+        self.assertEqual(config, before)
+        required = dataclasses.replace(config, step_overrides={'read':'off'})
+        row = self.coverage(supported, required)['discard']
+        self.assertIn('requires read', row.effective)
+        self.assertTrue(row.editable)  # A dependency may be restored, unlike a hard prohibition.
+        self.assertIn('off', self.coverage(supported, required)['read'].effective)
+        self.assertNotIn('discard', {s.key for s in plan_model.build_plan(absent, dataclasses.replace(config, discard=True))})
+
+    def test_selected_unavailable_read_and_preferred_alternative_are_visible(self):
+        device = simulation.simulated_device('sata-ssd')
+        config = models.Config(read_engine='io_uring', tool_snapshot={'fio': True, 'dd': True, 'lsblk': True, 'smartctl': True},
+                               command_backends={'read': 'fio'}, tool_features={'fio_engines': ['psync']})
+        row = self.coverage(device, config)['read']
+        self.assertIn('required read; fio/psync', row.effective)
+        self.assertIn('Preferred io_uring unavailable', row.effective)
+        strict = dataclasses.replace(config, read_engine_policy='strict')
+        self.assertIn('Strict fio engine unavailable: io_uring', self.coverage(device, strict)['read'].effective)
+        self.assertNotIn('read', {s.key for s in plan_model.build_plan(device, strict)})
+        self.assertIn('read', plan_model.plan_requirements(device, strict))
+        hpe = simulation.simulated_device('hpe-hdd')
+        row = self.coverage(hpe, models.Config())['read']
+        self.assertFalse(row.editable)
+        self.assertIn('Required by this procedure', row.effective)
+
+    def test_operation_details_list_exact_registry_and_dependencies(self):
+        device = simulation.simulated_device('sata-ssd')
+        config = models.Config(step_overrides={'read': 'off'}, discard=True)
+        policy = plan_model.derive_policy(device, config)
+        before = copy.deepcopy(config)
+        ui = self.stream()
+        operator_review.print_operation_details(device, config, policy, ui)
+        output = ' '.join(ui.stream.getvalue().split())
+        for row in plan_model.operation_states(device, config, policy):
+            with self.subTest(operation=row.key):
+                self.assertIn(row.key+' | selection '+config.step_overrides.get(row.key, 'auto'), output)
+                self.assertIn('effect '+row.effect, output)
+        self.assertIn('read | selection off | required | effect read', output)
+        self.assertIn('discard | selection auto | required | effect deallocate', output)
+        self.assertIn('depends on front, tail, read, teardown', output)
+        self.assertIn('requires read', output)
+        self.assertIn('conditional', output)
+        self.assertEqual(config, before)
+
+    def test_ineligible_step_edit_is_not_a_new_selection(self):
+        device = simulation.simulated_device('sata-ssd')
+        config = models.Config(job_check='yes', allow_destructive=True, approved_plan_digest='reviewed')
+        before = copy.deepcopy(config)
+        ui = self.stream()
+        with mock.patch('builtins.input', side_effect=['7','0']):
+            operator_review.edit_steps(config, device, ui)
+        self.assertEqual(config, before)
+        output = ' '.join(ui.stream.getvalue().split())
+        self.assertIn('[zero: auto]', output)
+        self.assertIn('PROHIBITED', output)
+        self.assertIn('A selection cannot bypass that boundary', output)
+
+    def test_rejected_step_parameter_then_back_does_not_replace_value(self):
+        device = simulation.simulated_device('sata-ssd')
+        config = models.Config(step_overrides={'read':'auto'}, step_parameters={'read':{'read_depth':8}},
+                               job_check='yes', allow_destructive=True, approved_plan_digest='reviewed')
+        before = copy.deepcopy(config)
+        ui = self.stream()
+        with mock.patch('builtins.input', side_effect=['10','auto','read_depth','65','back','0']):
+            operator_review.edit_steps(config, device, ui)
+        # A same-state explicit selection may update its provenance; the typed
+        # parameter rejection and Back preserve both scope and approval.
+        self.assertEqual(config.step_parameters, before.step_parameters)
+        self.assertEqual(config.approved_plan_digest, before.approved_plan_digest)
+        self.assertTrue(config.allow_destructive)
+        self.assertIn('Step parameter unchanged', ui.stream.getvalue())
+        with mock.patch('builtins.input', side_effect=['10','off','0','0']):
+            operator_review.edit_steps(config, device, self.stream())
+        self.assertEqual(config.approved_plan_digest, '')
+        self.assertFalse(config.allow_destructive)
+        self.assertEqual(config.job_check, 'unknown')
+        self.assertIn('read', plan_model.plan_requirements(device, config))
+        self.assertNotIn('read', {s.key for s in plan_model.build_plan(device, config)})
+
+
+if __name__ == '__main__':
+    unittest.main()

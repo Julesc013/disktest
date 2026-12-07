@@ -22,7 +22,7 @@ from source_metadata import runtime_declarations, runtime_binding
 
 ROOT = Path(__file__).resolve().parent.parent
 EXPECTED = {
-    'sata-hdd': (0, 'PASS'), 'sas-hdd': (0, 'PASS'), 'sata-ssd': (0, 'PASS'),
+    'sata-hdd': (0, 'PASS'), 'sas-hdd': (0, 'PASS'), 'sata-ssd': (0, 'PASS'), 'ssd-no-discard': (0, 'PASS'),
     'nvme-ssd': (0, 'PASS'), 'nvme-4kn': (0, 'PASS'), 'nvme-legacy-dell': (0, 'PASS'),
     'nvme-permission-denied': (3, 'HOLD'), 'hpe-hdd': (0, 'PASS'),
     'hpe-ssd': (0, 'PASS'), 'missing-host-tools': (3, 'HOLD INCOMPLETE'),

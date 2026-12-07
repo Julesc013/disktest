@@ -60,7 +60,7 @@ RULES = {
     "wheel-downgraded-version": ("target-free", 0, "stdout", ("disktest 0.9.0-rc.4",)),
     "wheel-reupgrade": ("disposable-venv", 0, "stdout", ("Successfully installed disktest-0.9.0rc5",)),
 
-    "wheel-help": ("target-free", 0, "stdout", ("usage:", "Python 3.8+")),
+    "wheel-help": ("target-free", 0, "stdout", ("usage: disktest", "Python 3.8+")),
     "wheel-version": ("target-free", 0, "stdout", ("disktest " + VERSION,)),
     "wheel-uninstall": ("disposable-venv", 0, "stdout", ("Successfully uninstalled disktest-",)),
     "sdist-install": ("disposable-venv", 0, "stdout", ("Successfully installed disktest-",)),
@@ -202,7 +202,7 @@ def verify_route_gallery(root, version):
         require(row["scope"] == RULES[name][0] and bool(row["command"]) and
                 all(isinstance(x, str) for x in row["command"]), "Missing actual route identity: " + name)
         if name in ("managed-upgrade","managed-repeat","managed-reinstall","managed-shell-install",
-                    "managed-custom-install","managed-portable-install","managed-companion-reference"):
+                    "managed-custom-install","managed-portable-install","managed-companion-reference","managed-external-reference"):
             command = row["command"]
             require("--source" in command and command.index("--source")+1 < len(command)
                     and command[command.index("--source")+1].endswith(".zip"),

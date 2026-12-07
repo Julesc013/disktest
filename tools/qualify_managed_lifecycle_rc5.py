@@ -89,6 +89,10 @@ def main():
         transitions.append({"action": "historical-install", "version": prior})
         marker = prefix / "operator-keep.json"
         marker.write_text('{"fixture":"keep"}\n')
+        log, preferences = prefix / "operator.log", prefix / "preferences.json"
+        log.write_bytes(b"disposable operator activity record\n")
+        preferences.write_bytes(b'{"fixture":"preferences"}\n')
+        retained_operator_files = {path: path.read_bytes() for path in (marker,log,preferences)}
         saved = marker.read_bytes()
         current_preview = install(effective_installer, effective_current, False)
         require(current_preview["status"] == "preview" and current_preview["scope"] == scope and
@@ -144,7 +148,8 @@ def main():
         rolled = manage(effective_installer, "rollback", ("--transaction", upgrade["transaction"], "--apply"))
         require(rolled["status"] == "rolled-back", "Rollback actual upgrade")
         status(prior)
-        require(marker.read_bytes() == saved, "Rollback retained operator file")
+        require(all(path.read_bytes()==before for path,before in retained_operator_files.items()),
+                "Rollback retained operator file, log and preferences bytes")
         transitions.append({"action": "rollback", "version": prior})
         install(effective_installer, effective_current)
         status(candidate, 2)
@@ -160,7 +165,8 @@ def main():
         require(manage(effective_installer, "uninstall")["status"] == "preview" and entry.is_file(),
                 "Uninstall preview retained current entry")
         require(manage(effective_installer, "uninstall", ("--apply",))["status"] == "committed", "Uninstall managed product")
-        require(not entry.exists() and marker.read_bytes() == saved, "Uninstall retained unrelated operator file")
+        require(not entry.exists() and all(path.read_bytes()==before for path,before in retained_operator_files.items()),
+                "Uninstall retained unrelated operator file, log and preferences bytes")
         observation = manage(effective_installer, "status")
         require(observation["products"][0]["state"] == "not-installed", "Fresh status reports not installed")
         transitions.append({"action": "uninstall", "version": None})

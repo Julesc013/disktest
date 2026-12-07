@@ -23,7 +23,7 @@ DELIVERY_RULES = {
     "managed-help": ("target-free", 0, "stdout", ("usage:", "Python 3.8+")),
     "managed-noargs": ("guard-refusal", 2, "stdout", NO_ARGUMENTS),
     "wheel-noargs": ("guard-refusal", 2, "stdout", NO_ARGUMENTS),
-    "sdist-help": ("target-free", 0, "stdout", ("usage:", "Python 3.8+")),
+    "sdist-help": ("target-free", 0, "stdout", ("usage: disktest", "Python 3.8+")),
     "sdist-noargs": ("guard-refusal", 2, "stdout", NO_ARGUMENTS),
     "doctor-controlled-human": ("fixture-host-capabilities", 0, "stdout", ("No target is opened", "FIXTURE smartctl 1.0", "version unverified", "not installed")),
     "doctor-controlled-json": ("fixture-host-capabilities", 0, "stdout", ('"operation_authorization": false', '"target_accessed": false', "FIXTURE smartctl 1.0")),
@@ -57,6 +57,10 @@ DELIVERY_RULES = {
     "managed-companion-disktest-uninstall": ("disposable-installation", 0, "stdout", ("Product: disktest", "Status: committed")),
     "managed-companion-retained": ("disposable-installation", 0, "stdout", ("disktest: not-installed", "lsblk-auto: record-matches", "2.0.0")),
     "companion-independent-uninstall": ("disposable-installation", 0, "stdout", ("Product: lsblk-auto", "Status: committed")),
+    "managed-external-reference": ("disposable-installation", 0, "stdout", ("Keep external reference:", "Status: committed", VERSION)),
+    "managed-external-status": ("disposable-installation", 0, "stdout", ("record-matches", "Recorded provider:", '"ownership": "external"', "external provider fixture")),
+    "managed-external-version": ("target-free", 0, "stdout", ("disktest " + VERSION,)),
+    "managed-external-uninstall": ("disposable-installation", 0, "stdout", ("Product: disktest", "Status: committed")),
 }
 
 
@@ -196,3 +200,16 @@ def managed_variants(execute, run, root, installer, archive, old, fixture, compa
     execute("companion-independent-uninstall",manage("uninstall",shared,"--product","lsblk-auto","--apply"))
     if (shared/"bin/lsblk-auto").exists() or bash.read_bytes()!=sentinel or zsh.read_bytes()!=sentinel:
         raise RuntimeError("Independent uninstall affected unrelated shell setup")
+    # Explicit external provider selection is a separate ownership boundary.
+    # Its harmless fixture must not be invoked during status/version or removed
+    # when the selected managed product is uninstalled.
+    external=root/"external provider fixture"; marker=root/"external provider called"
+    provider_bytes=("#!/bin/sh\nprintf called > '"+str(marker)+"'\nprintf 'FIXTURE PROVIDER\n'\n").encode()
+    external.write_bytes(provider_bytes); external.chmod(0o700)
+    execute("managed-external-reference",manage("install",shared,"--source",archive,"--provider",external,
+            "--no-inventory","--disktest-shell","none","--apply"))
+    execute("managed-external-status",manage("status",shared))
+    execute("managed-external-version",[shared/"bin/disktest","--version"])
+    execute("managed-external-uninstall",manage("uninstall",shared,"--apply"))
+    if external.read_bytes()!=provider_bytes or marker.exists():
+        raise RuntimeError("External provider was changed or launched by a target-free route")

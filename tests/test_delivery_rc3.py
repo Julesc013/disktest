@@ -131,6 +131,7 @@ class DeliveryRC3Tests(unittest.TestCase):
         self.assertEqual(json.loads(result.stdout)["argv"], self.arguments)
         self.assertEqual(json.loads(result.stdout)["version"], "0.9.0-rc.3")
         (self.source / "disktest_core/version.py").write_text('VERSION = "0.9.0-rc.4"\n')
+        (self.source / "disktest_core/cli_schema.py").write_text("import argparse\ndef argument_parser(): return argparse.ArgumentParser()\n")
         commit_package(self.source)
         upgraded = build_formats(self.source, self.root / "upgrade")
         pip("install", "--no-index", "--no-deps", "--upgrade",
@@ -139,6 +140,10 @@ class DeliveryRC3Tests(unittest.TestCase):
                                 preexec_fn=drop, cwd=str(self.root), timeout=8)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), "disktest 0.9.0-rc.4")
+        help_result = subprocess.run([str(command), "--help"], text=True, capture_output=True,
+                                     preexec_fn=drop, cwd=str(self.root), timeout=8)
+        self.assertEqual(help_result.returncode, 0, help_result.stderr)
+        self.assertTrue(help_result.stdout.startswith("usage: disktest "), help_result.stdout)
         pip("uninstall", "-y", "disktest")
         self.assertFalse(command.exists())
         self.assertEqual(marker.read_text(), "preserve")

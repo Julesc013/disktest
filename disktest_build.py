@@ -27,7 +27,7 @@ if [ ! -x "$disktest_bin/python" ]; then
     printf '%s\\n' 'DiskTest wheel command requires an isolated environment with bin/python. Use the managed installer or a virtual environment.' >&2
     exit 125
 fi
-exec "$disktest_bin/python" -I -B -c 'import sys; sys.dont_write_bytecode=True; sys.pycache_prefix="/dev/null/disktest-bytecode"; from disktest_core.bootstrap import console_main; sys.exit(console_main())' "$@"
+exec "$disktest_bin/python" -I -B -c 'import sys; sys.argv=sys.argv[1:]; sys.dont_write_bytecode=True; sys.pycache_prefix="/dev/null/disktest-bytecode"; from disktest_core.bootstrap import console_main; sys.exit(console_main())' "$disktest_entry" "$@"
 '''
 
 

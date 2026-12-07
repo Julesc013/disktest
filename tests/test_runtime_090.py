@@ -23,6 +23,7 @@ from disktest_core import command_output
 from disktest_core import command_runner
 from disktest_core import constants
 from disktest_core import models
+from disktest_core import capabilities
 from disktest_core import plan_model
 from disktest_core import process_supervision
 from disktest_core import runtime_errors
@@ -94,7 +95,7 @@ class ProcessContract090Tests(unittest.TestCase):
                                                    'fio_engines': ['psync']})
                 with mock.patch.object(runner, 'available', side_effect=lambda name: name == 'fio'), \
                         mock.patch.object(runner, 'run', side_effect=run):
-                    plan_model.snapshot_tool_availability(config, device, runner)
+                    capabilities.snapshot_tool_availability(config, device, runner)
                 self.assertEqual(queries, [('fio', '--cmdhelp=thread')])
                 self.assertIs(config.tool_features['fio_thread'], expected)
                 self.assertIs(config.tool_snapshot['fio'], expected)

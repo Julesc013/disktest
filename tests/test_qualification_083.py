@@ -12,6 +12,7 @@ from disktest_core import constants
 from disktest_core import execution_flow
 from disktest_core import models
 from disktest_core import operation_catalog
+from disktest_core import capabilities
 from disktest_core import plan_model
 from disktest_core import simulation
 from disktest_core import terminal_ui
@@ -29,7 +30,7 @@ def environment(scenario, runner_type=simulation.SimRunner, **settings):
     config = models.Config(simulate=scenario, device=device.path,
                        allow_destructive=True, job_check="yes", audited=True,
                        log_level="none", expect_serial=device.serial, **settings)
-    plan_model.snapshot_tool_availability(config, device, runner)
+    capabilities.snapshot_tool_availability(config, device, runner)
     policy = plan_model.derive_policy(device, config)
     plan_model.approve_plan(device, config, policy)
     return device, config, runner, probe, ui

@@ -13,6 +13,7 @@ from disktest_core import disk_health
 from disktest_core import execution_flow
 from disktest_core import models
 from disktest_core import operation_catalog
+from disktest_core import capabilities
 from disktest_core import plan_model
 from disktest_core import runtime_errors
 from disktest_core import terminal_ui
@@ -121,7 +122,7 @@ class RequiredToolBoundaryTests(unittest.TestCase):
         cfg.tool_features = {"dd_version": "dd (GNU coreutils) 9.7"}
         runner = mock.Mock()
         runner.available.side_effect = lambda name: name != "fio"
-        plan_model.snapshot_tool_availability(cfg, device("scsi"), runner)
+        capabilities.snapshot_tool_availability(cfg, device("scsi"), runner)
         self.assertIs(cfg.tool_snapshot["fio"], False)
         self.assertTrue(CORE_READ <= set(cfg.tool_snapshot))
         self.assertTrue({"sg_logs", "sg_inq", "journalctl"} <= set(cfg.tool_snapshot))

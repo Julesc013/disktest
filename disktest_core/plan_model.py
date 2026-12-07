@@ -3,7 +3,6 @@ import dataclasses
 import hashlib
 import json
 import os
-import re
 
 from . import admission
 from . import command_builders
@@ -31,97 +30,6 @@ def required_tools(device, config, profile):
     for step in build_plan(device, effective, policy):
         needed.update(operation_tools(device, config, step.key))
     return needed
-
-
-def snapshot_tool_availability(config, device, runner):
-    names = {"smartctl", "blockdev", "fuser", "lsblk", "wipefs", "parted", "udevadm",
-             "e2fsck", "sg_requests", "sg_start", "sg_sync", "hdparm", "blkdiscard"}
-    names |= {argv[0] for argv in command_builders.diagnostic_commands(device)}
-    names |= {"nvme", "journalctl", "dmesg", "mke2fs", "partprobe", "mkfs.ext4", "dd", "fio"}
-    config.tool_snapshot = {name: bool(runner.available(name)) for name in sorted(names)}
-    choices = (("read", "dd", "fio"), ("mkfs", "mkfs.ext4", "mke2fs"),
-               ("refresh", "partprobe", "blockdev"), ("kernel", "journalctl", "dmesg"))
-    config.command_backends = {purpose: preferred if config.tool_snapshot.get(preferred) else
-                               alternative if config.tool_snapshot.get(alternative) else preferred
-                               for purpose, preferred, alternative in choices}
-    if config.tool_snapshot.get("dd") and "dd_version" not in config.tool_features:
-        if runner.simulated:
-            config.tool_features["dd_version"] = "GNU coreutils (synthetic)"
-        else:
-            with runner.ui.inspection():
-                version = runner.run(["dd", "--version"], timeout=15, display=False)
-            config.tool_features["dd_version"] = (version.stdout.splitlines()[0] if
-                version.returncode == 0 and not (version.interrupted or version.timed_out or version.truncated)
-                and re.search(r"^dd \((?:GNU )?coreutils\) [0-9]", version.stdout) else "unverified")
-    if config.tool_features.get("dd_version") == "unverified":
-        config.tool_snapshot["dd"] = False
-        config.command_backends["read"] = "fio"
-    # Capability probes are read-only and cached for this invocation. Merely
-    # finding an executable called fio does not identify Flexible I/O Tester.
-    if config.tool_snapshot.get("fio") and "fio_version" not in config.tool_features:
-        with runner.ui.inspection():
-            version = runner.run(["fio", "--version"], timeout=15, display=False)
-        if version.returncode == 0 and not (version.interrupted or version.timed_out or version.truncated) and re.fullmatch(r"fio-\d[^\n]*\n?", version.stdout):
-            config.tool_features["fio_version"] = version.stdout.strip()
-            if runner.simulated:
-                config.tool_features["fio_engines"] = ["psync", "libaio"]
-                config.tool_features["fio_status_interval"] = True
-            else:
-                with runner.ui.inspection():
-                    engines = runner.run(["fio", "--enghelp"], timeout=15, display=False)
-                    help_result = runner.run(["fio", "--help"], timeout=15, display=False)
-                config.tool_features["fio_engines"] = [engine for engine in ("psync", "libaio", "io_uring")
-                    if engines.returncode == 0 and not (engines.interrupted or engines.timed_out or engines.truncated)
-                    and re.search(r"(?m)^\s*" + engine + r"\s*$", engines.stdout)]
-                config.tool_features["fio_status_interval"] = bool(
-                    help_result.returncode == 0 and not (help_result.interrupted or help_result.timed_out or help_result.truncated)
-                    and "--status-interval" in help_result.stdout)
-        else:
-            config.tool_features["fio_version"] = "unverified"
-            config.tool_features["fio_engines"] = []
-    if config.tool_features.get("fio_version") == "unverified":
-        config.tool_snapshot["fio"] = False
-    if config.tool_snapshot.get("fio") and "fio_thread" not in config.tool_features:
-        if runner.simulated:
-            config.tool_features["fio_thread"] = True
-        else:
-            with runner.ui.inspection():
-                thread_help = runner.run(["fio", "--cmdhelp=thread"], timeout=15, display=False)
-            config.tool_features["fio_thread"] = bool(
-                thread_help.returncode == 0 and not (thread_help.interrupted or thread_help.timed_out or thread_help.truncated)
-                and re.search(r"(?m)^\s*thread:\s*Use threads instead of processes\s*$", thread_help.stdout)
-                and re.search(r"(?m)^\s*type:.*boolean", thread_help.stdout))
-    if config.tool_features.get("fio_thread") is False:
-        config.tool_snapshot["fio"] = False
-    if device.media == "ssd" and config.tool_snapshot.get("fio") and config.tool_features.get("fio_engines"):
-        config.command_backends["read"] = "fio"
-    if config.command_backends.get("read") == "fio" and not config.tool_snapshot.get("fio"):
-        config.command_backends["read"] = "dd"
-
-
-def backend_notes(config, device=None):
-    """Choices are fixed before approval; failed writes never select another writer."""
-    alternatives = {"read": ("dd", "fio", "Direct reads use fio with exact byte validation"),
-                    "mkfs": ("mkfs.ext4", "mke2fs", "ext4 creation uses mke2fs -t ext4 with the same no-discard options"),
-                    "refresh": ("partprobe", "blockdev", "Partition refresh uses blockdev --rereadpt followed by udev settle"),
-                    "kernel": ("journalctl", "dmesg", "Kernel evidence uses dmesg for the requested run interval")}
-    notes = [description + "; " + preferred + " is unavailable."
-            for purpose, (preferred, alternative, description) in alternatives.items()
-            if config.command_backends.get(purpose) == alternative and
-            not (purpose == "read" and (config.tool_snapshot or {}).get("dd"))]
-    choice = command_builders.read_choice(device, settings_module.step_config(config, "read")) if device is not None else None
-    if (choice.tool if choice is not None and not choice.unavailable else config.command_backends.get("read")) == "fio" and not (choice and choice.unavailable):
-        notes.append("Full reads use the verified Flexible I/O Tester; engine/depth are printed in the exact command. A compiled async engine can still be unavailable on this kernel.")
-    if config.tool_features.get("fio_version") == "unverified":
-        notes.append("The executable named fio did not establish the Flexible I/O Tester version contract. Dependent tests remain unavailable; this is not a drive failure.")
-    elif config.tool_features.get("fio_thread") is False:
-        notes.append("fio did not establish explicit thread-job support. Dependent work remains unavailable because its process-control contract is unverified; this is not a drive failure.")
-    if config.tool_features.get("dd_version") == "unverified":
-        notes.append("The dd executable did not establish the GNU coreutils contract for exact byte counts, direct I/O and progress. Only verified alternative read operations remain available.")
-    if device is not None:
-        if choice.reason:
-            notes.append(choice.reason + ". Exact commands show the selected backend; no coverage is inferred.")
-    return notes
 
 
 def constrain_to_available_tools(policy, device, config):

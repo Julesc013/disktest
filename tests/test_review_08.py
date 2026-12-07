@@ -13,6 +13,7 @@ from disktest_core import engine
 from disktest_core import models
 from disktest_core import cli_schema
 from disktest_core import operator_review
+from disktest_core import capabilities
 from disktest_core import plan_model
 from disktest_core import journal as journal_store
 from disktest_core import process_supervision
@@ -54,7 +55,7 @@ class Review08Tests(unittest.TestCase):
         probe = simulation.SimProbe(runner, ui)
         device = probe.discover(runner.device.path, verbose=False)
         cfg = models.Config(audited=True, job_check="yes", log_level="none")
-        plan_model.snapshot_tool_availability(cfg, device, runner)
+        capabilities.snapshot_tool_availability(cfg, device, runner)
         return device, cfg, ui, out
 
     def test_exception_menu_is_read_only_and_does_not_add_an_approval_question(self):

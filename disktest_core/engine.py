@@ -24,6 +24,7 @@ from . import log_backing
 from . import models
 from . import operation_catalog
 from . import operator_review
+from . import capabilities
 from . import plan_model
 from . import policy_rules
 from . import process_supervision
@@ -498,7 +499,7 @@ def _run_main(argv=None, ui=None):
                 displayed_review = None
                 offered_exceptions = set()
                 while True:
-                    plan_model.snapshot_tool_availability(config, device, runner)
+                    capabilities.snapshot_tool_availability(config, device, runner)
                     current_candidates = {item.code: item for item in admission.exception_candidates(device, config)}
                     if config.exceptions:
                         retained = [record for record in config.exceptions if isinstance(record, dict)
@@ -529,7 +530,7 @@ def _run_main(argv=None, ui=None):
                             operator_review.show_blocked(device, config, policy, ui, probe)
                         operator_review.print_plan(device, config, policy, plan, ui, commands=config.plan_only)
                         if policy.profile != "inventory":
-                            for note in plan_model.backend_notes(config, device):
+                            for note in capabilities.backend_notes(config, device):
                                 ui.text("Available alternative: " + note, role="secondary")
                         displayed_review = review
                     else:

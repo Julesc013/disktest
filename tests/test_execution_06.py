@@ -15,6 +15,7 @@ from disktest_core import execution_flow
 from disktest_core import linux_discovery
 from disktest_core import models
 from disktest_core import operation_catalog
+from disktest_core import capabilities
 from disktest_core import plan_model
 from disktest_core import runtime_errors
 from disktest_core import storage_state
@@ -32,7 +33,7 @@ def selected(dev=None, missing=(), **settings):
     cfg.tool_features = {"dd_version": "dd (GNU coreutils) 9.7", "fio_version": "fio-3.39", "fio_engines": ["psync"]}
     runner = mock.Mock()
     runner.available.side_effect = lambda name: name not in missing
-    plan_model.snapshot_tool_availability(cfg, dev, runner)
+    capabilities.snapshot_tool_availability(cfg, dev, runner)
     runner.run.assert_not_called()
     return cfg
 
@@ -63,7 +64,7 @@ class SelectedToolTests(unittest.TestCase):
         cfg = selected()
         self.assertEqual(cfg.command_backends,
                          {"read": "dd", "mkfs": "mkfs.ext4", "refresh": "partprobe", "kernel": "journalctl"})
-        self.assertEqual(plan_model.backend_notes(cfg), [])
+        self.assertEqual(capabilities.backend_notes(cfg), [])
 
     def test_missing_dd_keeps_ssd_plan_but_hdd_loses_zero_write(self):
         for media, expected in (("ssd", "ssd"), ("hdd", "hdd")):

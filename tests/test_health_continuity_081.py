@@ -10,6 +10,7 @@ import unittest
 from disktest_core import disk_health
 from disktest_core import execution_flow
 from disktest_core import models
+from disktest_core import capabilities
 from disktest_core import plan_model
 from disktest_core import simulation
 from disktest_core import terminal_ui
@@ -95,7 +96,7 @@ class FinalHealthContinuityTests(unittest.TestCase):
         device = probe.discover(runner.device.path)
         config = models.Config(simulate="nvme-ssd", allow_destructive=True, job_check="yes",
                            audited=True, max_temperature=0)
-        plan_model.snapshot_tool_availability(config, device, runner)
+        capabilities.snapshot_tool_availability(config, device, runner)
         policy = plan_model.derive_policy(device, config)
         plan_model.approve_plan(device, config, policy)
         engine = execution_flow.Execution(device, config, runner, probe, ui)

@@ -22,6 +22,7 @@ from disktest_core import execution_flow
 from disktest_core import models
 from disktest_core import operation_catalog
 from disktest_core import operator_review
+from disktest_core import capabilities
 from disktest_core import plan_model
 from disktest_core import runtime_errors
 from disktest_core import settings
@@ -53,7 +54,7 @@ class RegistryPlanTests(unittest.TestCase):
                 runner.available.side_effect = lambda name: name == "dd"
                 runner.run.return_value = models.CommandResult(["dd", "--version"], 0, banner)
                 config = models.Config()
-                plan_model.snapshot_tool_availability(config, fixture(), runner)
+                capabilities.snapshot_tool_availability(config, fixture(), runner)
                 self.assertIs(config.tool_snapshot["dd"], accepted)
                 runner.run.assert_called_once_with(["dd", "--version"], timeout=15, display=False)
 

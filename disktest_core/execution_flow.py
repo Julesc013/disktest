@@ -28,6 +28,7 @@ from . import models
 from . import operation_catalog
 from . import operator_review
 from . import ownership_locks
+from . import capabilities
 from . import plan_model
 from . import policy_rules
 from . import recovery_control
@@ -54,7 +55,7 @@ class Execution:
         self._reviewed_layout = usage_module.layout_binding(device)
         self._plans_mutation = any(step.mutation for step in self.plan)
         self.outcome = result_model.Outcome(limitations=list(dict.fromkeys(list(self.policy.limitations) + list(getattr(self.policy, "acceptance_gaps", [])))),
-                               diagnostic_notes=list(getattr(device, "recovered_diagnostics", [])) + plan_model.backend_notes(config) + list(getattr(self.policy, "notes", [])))
+                               diagnostic_notes=list(getattr(device, "recovered_diagnostics", [])) + capabilities.backend_notes(config) + list(getattr(self.policy, "notes", [])))
         self.evidence = evidence_ledger.EvidenceLedger(self.outcome, device.size, runner=runner)
         self.baseline = copy.deepcopy(device.health)
         query = getattr(probe, "last_smart_query", {})

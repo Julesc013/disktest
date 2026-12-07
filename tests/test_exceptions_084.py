@@ -18,6 +18,7 @@ from disktest_core import execution_flow
 from disktest_core import models
 from disktest_core import operation_catalog
 from disktest_core import operator_review
+from disktest_core import capabilities
 from disktest_core import plan_model
 from disktest_core import runtime_errors
 from disktest_core import simulation
@@ -53,7 +54,7 @@ def setup(scenario="diagnostic-gap", telemetry=None, query_transform=None, **set
     device = probe.discover(runner.device.path, verbose=False)
     config = models.Config(simulate=scenario, device=device.path, job_check="yes", audited=True,
                        log_level="none", expect_serial=device.serial, **settings)
-    plan_model.snapshot_tool_availability(config, device, runner)
+    capabilities.snapshot_tool_availability(config, device, runner)
     return device, config, runner, probe, ui
 
 

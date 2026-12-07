@@ -2,6 +2,19 @@
 
 Updated 7 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## RC5 observed capability owner — 7 December 2026 (AEDT)
+
+The existing read-only availability/version/feature probes now belong to
+`disktest_core/capabilities.py`, not the pure procedure planner. The same
+material decisions and independent dispatch/effect validators remain; the
+new typed capability event distinguishes missing, present, reported and
+unverified tools, advertised or unknown engine states, and proposed backend
+selection. It never declares an engine usable before actual operation evidence.
+No additional native queries or physical operations are introduced. Tests and
+consumers now use the true owner. The affected 284-method catalog passed 282,
+with two local missing-native-fio skips; see the capability-owner receipt.
+Final native/hosted, capture, runtime evidence and release acceptance remain open.
+
 ## RC5 recovery and canonical selection owners — 7 December 2026 (AEDT)
 
 Recovered the generated capture commit `4862751` (parent `2cc806c`) onto

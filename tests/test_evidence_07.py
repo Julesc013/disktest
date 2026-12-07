@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from disktest_core import command_contracts
 from disktest_core import execution_flow
 from disktest_core import models
+from disktest_core import capabilities
 from disktest_core import plan_model
 from disktest_core import result_model
 from disktest_core import runtime_errors
@@ -26,7 +27,7 @@ def session(scenario="sata-hdd", runner_class=simulation.SimRunner, **options):
         probe = simulation.SimProbe(runner, ui)
         device = probe.discover(runner.device.path)
         cfg = models.Config(simulate=scenario, allow_destructive=True, job_check="yes", audited=True, **options)
-        plan_model.snapshot_tool_availability(cfg, device, runner)
+        capabilities.snapshot_tool_availability(cfg, device, runner)
         policy = plan_model.derive_policy(device, cfg)
         plan_model.approve_plan(device, cfg, policy)
         engine = execution_flow.Execution(device, cfg, runner, probe, ui)

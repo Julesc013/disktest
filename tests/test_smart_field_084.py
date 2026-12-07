@@ -15,6 +15,7 @@ from disktest_core import evidence_ledger
 from disktest_core import execution_flow
 from disktest_core import linux_discovery
 from disktest_core import models
+from disktest_core import capabilities
 from disktest_core import plan_model
 from disktest_core import result_model
 from disktest_core import runtime_errors
@@ -146,7 +147,7 @@ class FieldSmartRecovery084(unittest.TestCase):
             config = models.Config(simulate="sas-hdd", device=dev.path, platform="generic-linux",
                 allow_destructive=True, job_check="yes", audited=True, log_level="none",
                 expect_serial=dev.serial)
-            plan_model.snapshot_tool_availability(config, dev, runner)
+            capabilities.snapshot_tool_availability(config, dev, runner)
             policy = plan_model.derive_policy(dev, config)
             plan_model.approve_plan(dev, config, policy)
             execution = execution_flow.Execution(dev, config, runner, probe, ui)

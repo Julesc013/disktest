@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+"""Capture actual non-workload commands and ordinary disposable installations.
+
+No disk target, elevated install, network package acquisition, default prefix
+or real profile is used. The exact candidate runtime is captured; final
+packaging of the resulting gallery is separately qualified.
+"""
+import argparse
+import datetime
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tests"))
+from generate_previews_07 import replay, png_view
+from build_formats import build_formats
+from source_metadata import runtime_binding
+from verify_route_gallery_rc5 import INPUTS, RULES, VERSION, digest, verify_observation
+
+
+def run_capture(destination):
+    if os.geteuid() == 0:
+        raise RuntimeError("Route gallery requires an ordinary account, not root")
+    destination = Path(destination).resolve()
+    destination.mkdir(parents=True, exist_ok=True)
+    before = runtime_binding(ROOT)
+    inputs = {name: digest((ROOT/name).read_bytes()) for name in INPUTS}
+    cases = []
+    with tempfile.TemporaryDirectory(prefix="disktest-route-gallery-") as temporary:
+        root = Path(temporary)
+        home = root/"home"; home.mkdir(mode=0o700)
+        env = {"PATH": os.defpath, "HOME": str(home), "XDG_STATE_HOME": str(root/"state"),
+               "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "TERM": "dumb",
+               "PYTHONDONTWRITEBYTECODE": "1", "PIP_NO_INDEX": "1", "PIP_DISABLE_PIP_VERSION_CHECK": "1"}
+        base = [sys.executable, "-I", "-S", "-B", str(ROOT/"disktest.py")]
+        no = ["--no-log", "--color", "never"]
+        def run(args, *, timeout=90):
+            return subprocess.run([str(x) for x in args], stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=str(root), env=env, timeout=timeout)
+        def execute(name, args):
+            print("Capturing " + name, flush=True)
+            p = run(args)
+            raw = verify_observation(name, p.returncode, p.stdout, p.stderr)
+            row = {"name": name, "scope": RULES[name][0], "command": [str(x) for x in args],
+                   "exit_status": p.returncode, "files": [], "images": []}
+            def keep(filename, data):
+                (destination/filename).write_bytes(data)
+                row["files"].append({"file": filename, "bytes": len(data), "sha256": digest(data)})
+            for suffix, data in ((".stdout", p.stdout), (".stderr", p.stderr), (".ansi.txt", raw)):
+                keep(name+suffix, data)
+            offsets = [("result", len(raw))]
+            # Retain the beginning of long actual documents/installer previews,
+            # then the exact end; do not fabricate a summary in the terminal.
+            lines = raw.splitlines(keepends=True)
+            if len(lines) > 38:
+                offsets.insert(0, ("opening", sum(len(line) for line in lines[:32])))
+            for label, end in offsets:
+                screen = replay(raw, 100, 42, [], end=end)
+                png = png_view(screen, name+" / "+label, "ACTUAL PROCESS / "+RULES[name][0].upper())
+                image_name = name+"-"+label+".png"
+                import io
+                buffer = io.BytesIO(); png.save(buffer, "PNG", optimize=True)
+                keep(image_name, buffer.getvalue())
+                text = ["".join(cell[0] for cell in line[:screen.columns]) for line in screen.lines[-screen.rows:]]
+                viewport = ("\n".join(text + [""]*(screen.rows-len(text)))+"\n").encode()
+                keep(name+"-"+label+".viewport.txt", viewport)
+                row["images"].append({"file": image_name, "source_end_byte": end, "source_sha256": digest(raw),
+                    "viewport_sha256": digest(viewport), "pixel_width": png.width, "pixel_height": png.height})
+            cases.append(row)
+            return p
+        execute("source-help", base+["--help"])
+        execute("source-version", base+["--version"])
+        incomplete = root/"incomplete"; incomplete.mkdir()
+        shutil.copyfile(ROOT/"disktest.py", incomplete/"disktest.py")
+        execute("source-incomplete", base[:-1]+[incomplete/"disktest.py", "--version"])
+        execute("doctor-human", base+["doctor"]+no)
+        execute("doctor-json", base+["doctor", "--json"]+no)
+        execute("doctor-json-error", base+["doctor", "--json", "--output", "debug", "--no-log"])
+        execute("config-show", base+["config", "show"]+no)
+        template = execute("config-template", base+["config", "template", "--no-log"])
+        pref = root/"preferences.json"; pref.write_bytes(template.stdout)
+        execute("config-valid", base+["config", "validate", "--preferences-file", pref]+no)
+        invalid = root/"invalid.json"; invalid.write_text('{"schema_version":2,"preferences":{"read_depth":-1}}\n')
+        execute("config-invalid", base+["config", "validate", "--preferences-file", invalid]+no)
+        execute("catalog", base+["catalog"]+no)
+        for name in ("inspect", "plan"):
+            execute(name, base+[name, "--simulate", "sata-ssd"]+no)
+        # Build from the committed clean input, not from an unrelated cached artifact.
+        formats = build_formats(ROOT, root/"formats", VERSION)
+        relocated = root/"relocated space"; relocated.mkdir()
+        pyz = relocated/("candidate.pyz")
+        shutil.copyfile(root/"formats"/formats["formats"]["pyz"], pyz)
+        portable = base[:-1]+[pyz]
+        execute("pyz-help", portable+["--help"])
+        execute("pyz-relocated-version", portable+["--version"])
+        old = root/"rc4"; old.mkdir()
+        # Extract the explicitly named historical trusted repository paths.
+        archive = subprocess.run(["git", "-C", str(ROOT), "archive", "v0.9.0-rc.4", "--",
+            "disktest.py", "disktest_core", "install.py", "tools/disktest_launcher.py"],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True, timeout=30).stdout
+        subprocess.run(["tar", "-x", "-C", str(old)], input=archive, check=True, timeout=30)
+        prefix = root/"owned prefix"; entry = prefix/"bin/disktest"
+        def manage(tool, action, *tail):
+            return [sys.executable, "-I", "-S", "-B", tool, action, "--scope", "user",
+                    "--prefix", prefix, "--interpreter", sys.executable, *tail]
+        def install(tool, source, apply):
+            return manage(tool, "install", "--source", source, "--native-inventory", "--no-inventory",
+                          "--disktest-shell", "none", *(["--apply"] if apply else []))
+        installer = ROOT/"install.py"
+        execute("managed-rc4-preview", install(old/"install.py", old, False))
+        if prefix.exists(): raise RuntimeError("Preview created an installation")
+        execute("managed-rc4-install", install(old/"install.py", old, True))
+        marker = prefix/"unrelated.txt"; marker.write_bytes(b"operator data stays\n")
+        upgraded = execute("managed-upgrade", install(installer, ROOT, True))
+        txn = re.search(rb"Recovery/rollback transaction: ([^\s]+)", upgraded.stdout).group(1).decode()
+        execute("managed-status", manage(installer, "status"))
+        execute("managed-version", [entry, "--version"])
+        execute("managed-repeat", install(installer, ROOT, True))
+        execute("managed-rollback-preview", manage(installer, "rollback", "--transaction", txn))
+        execute("managed-rollback", manage(installer, "rollback", "--transaction", txn, "--apply"))
+        execute("managed-old-version", [entry, "--version"])
+        execute("managed-reinstall", install(installer, ROOT, True))
+        execute("managed-recovery-preview", manage(installer, "recover"))
+        execute("managed-uninstall-preview", manage(installer, "uninstall"))
+        if not entry.is_file(): raise RuntimeError("Uninstall preview changed entrypoint")
+        execute("managed-uninstall", manage(installer, "uninstall", "--apply"))
+        execute("managed-uninstalled-status", manage(installer, "status"))
+        if entry.exists() or marker.read_bytes() != b"operator data stays\n":
+            raise RuntimeError("Uninstall failed or affected unrelated file")
+        execute("installer-invalid-prefix", [sys.executable, "-I", "-S", installer, "install", "--scope", "custom"])
+        venv = root/"venv"
+        p = run([sys.executable, "-m", "venv", venv], timeout=120)
+        if p.returncode:
+            raise RuntimeError("Disposable venv prerequisite failed: " + p.stderr.decode("utf-8", "replace"))
+        pip = [venv/"bin/python", "-m", "pip", "--disable-pip-version-check"]
+        wheel = root/"formats"/formats["formats"]["wheel"]
+        sdist = root/"formats"/formats["formats"]["sdist"]
+        execute("wheel-install", pip+["install","--no-index","--no-deps",wheel])
+        execute("wheel-help", [venv/"bin/disktest", "--help"])
+        execute("wheel-version", [venv/"bin/disktest", "--version"])
+        execute("wheel-uninstall", pip+["uninstall","-y","disktest"])
+        if (venv/"bin/disktest").exists(): raise RuntimeError("Wheel uninstall retained entry")
+        execute("sdist-install", pip+["install","--no-index","--no-deps","--no-build-isolation",sdist])
+        execute("sdist-version", [venv/"bin/disktest", "--version"])
+        if set(RULES) != {r["name"] for r in cases}: raise RuntimeError("Incomplete route catalogue")
+        manifest = {"schema": 1, "version": VERSION, **before, "generator_inputs": inputs,
+            "captured_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            "ordinary_account": True, "physical_target_operations": 0, "source_commit": formats["commit"],
+            "build_runtime_tree_sha256": formats["runtime_tree_sha256"],
+            "managed_checks":{"operator_file_preserved":True,"preview_no_prefix":True,"fresh_uninstalled_status":True},
+            "cases": cases}
+    if before != runtime_binding(ROOT) or inputs != {name: digest((ROOT/name).read_bytes()) for name in INPUTS}:
+        raise RuntimeError("Source/generator changed during capture")
+    (destination/"route-manifest.json").write_text(json.dumps(manifest, indent=2)+"\n")
+    print("Captured %d actual non-workload/install routes" % len(cases))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, required=True)
+    run_capture(parser.parse_args().output)

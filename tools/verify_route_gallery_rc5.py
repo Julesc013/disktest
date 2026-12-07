@@ -1,0 +1,132 @@
+"""Verify captured non-workload routes from exact actual process streams."""
+import hashlib
+import json
+from pathlib import Path
+
+from source_metadata import verify_runtime_binding
+from verify_control_rc5 import require, ordinary_path
+
+DIRECTORY = Path("docs/0.9.0/rc5/route-gallery")
+VERSION = "0.9.0-rc.5"
+# Each item specifies route scope, status, displayed stream, semantic assertions.
+RULES = {
+    "source-help": ("target-free", 0, "stdout", ("usage:", "No arguments starts the audited wizard")),
+    "source-version": ("target-free", 0, "stdout", ("disktest " + VERSION,)),
+    "source-incomplete": ("guard-refusal", 125, "stderr", ("source is incomplete", "entire source bundle")),
+    "doctor-human": ("target-free", 0, "stdout", ("host and command capabilities", "No target is opened", "Missing utilities affect")),
+    "doctor-json": ("target-free", 0, "stdout", ('"target_accessed": false', '"operation_authorization": false')),
+    "doctor-json-error": ("guard-refusal", 2, "stderr", ("--json emits one document", "Choose one")),
+    "config-show": ("target-free", 0, "stdout", ("Resolved configuration", "no device selected", "release default", "prior approval")),
+    "config-template": ("target-free", 0, "stdout", ('"schema_version": 2', '"preferences"')),
+    "config-valid": ("target-free", 0, "stdout", ("valid", "no device selected")),
+    "config-invalid": ("guard-refusal", 2, "stdout", ("Unable to continue", "Why:", "Next:")),
+    "catalog": ("target-free", 0, "stdout", ("baseline observe", "discard deallocate", "remove detach")),
+    "inspect": ("synthetic-observation", 0, "stdout", ("SIMULATION", "No qualification workload was started")),
+    "plan": ("synthetic-observation", 0, "stdout", ("SIMULATION", "PLAN ONLY", "no test, self-test, metadata change, write, discard or removal")),
+    "pyz-help": ("target-free", 0, "stdout", ("usage:", "Python 3.8+")),
+    "pyz-relocated-version": ("target-free", 0, "stdout", ("disktest " + VERSION,)),
+    "managed-rc4-preview": ("disposable-installation", 0, "stdout", ("DiskTools install preview", "No installation changes")),
+    "managed-rc4-install": ("disposable-installation", 0, "stdout", ("Status: committed", "0.9.0-rc.4")),
+    "managed-upgrade": ("disposable-installation", 0, "stdout", ("Status: committed", VERSION)),
+    "managed-status": ("disposable-installation", 0, "stdout", ("read-only status", "record-matches", VERSION, "No changes")),
+    "managed-version": ("target-free", 0, "stdout", ("disktest " + VERSION,)),
+    "managed-repeat": ("disposable-installation", 0, "stdout", ("Status: unchanged",)),
+    "managed-rollback-preview": ("disposable-installation", 0, "stdout", ("rollback", "preview", "--apply")),
+    "managed-rollback": ("disposable-installation", 0, "stdout", ("rolled-back",)),
+    "managed-old-version": ("target-free", 0, "stdout", ("disktest 0.9.0-rc.4",)),
+    "managed-reinstall": ("disposable-installation", 0, "stdout", ("Status: committed", VERSION)),
+    "managed-recovery-preview": ("disposable-installation", 0, "stdout", ("recover", "preview", "--apply")),
+    "managed-uninstall-preview": ("disposable-installation", 0, "stdout", ("No installation changes", "remove")),
+    "managed-uninstall": ("disposable-installation", 0, "stdout", ("Status: committed",)),
+    "managed-uninstalled-status": ("disposable-installation", 0, "stdout", ("not-installed", "No changes")),
+    "installer-invalid-prefix": ("guard-refusal", 2, "stderr", ("Custom installation requires --prefix",)),
+    "wheel-install": ("disposable-venv", 0, "stdout", ("Successfully installed disktest-",)),
+    "wheel-help": ("target-free", 0, "stdout", ("usage:", "Python 3.8+")),
+    "wheel-version": ("target-free", 0, "stdout", ("disktest " + VERSION,)),
+    "wheel-uninstall": ("disposable-venv", 0, "stdout", ("Successfully uninstalled disktest-",)),
+    "sdist-install": ("disposable-venv", 0, "stdout", ("Successfully installed disktest-",)),
+    "sdist-version": ("target-free", 0, "stdout", ("disktest " + VERSION,)),
+}
+INPUTS = ("tools/capture_routes_rc5.py", "tools/verify_route_gallery_rc5.py",
+          "tools/build_formats.py", "tools/build_release.py", "disktest_build.py",
+          "install.py", "tools/disktest_launcher.py", "tests/generate_previews_07.py",
+          "tests/generate_previews_06.py", "tests/generate_mock_buffers.py", "tools/source_metadata.py")
+
+
+def digest(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def verify_observation(name, status, stdout, stderr):
+    scope, code, channel, tokens = RULES[name]
+    require(type(status) is int and status == code, "Unexpected route status: " + name)
+    raw = stdout if channel == "stdout" else stderr
+    shown = " ".join(raw.decode("utf-8").split()).lower()
+    require(raw and all(" ".join(token.split()).lower() in shown for token in tokens),
+            "Actual route output is missing semantic assertions: " + name)
+    require(b"Traceback (most recent call last)" not in stdout + stderr, "Unhandled route error: " + name)
+    if channel == "stderr":
+        require(not stdout, "Refusal polluted stdout: " + name)
+    if name == "doctor-json":
+        doc = json.loads(stdout)
+        require(doc["report_type"] == "host_capability_inventory" and
+                doc["target_accessed"] is False and doc["operation_authorization"] is False,
+                "Doctor did not retain target-free document boundary")
+    if name == "config-template":
+        doc = json.loads(stdout)
+        require(doc["schema_version"] == 2 and isinstance(doc["preferences"], dict), "Invalid preference template")
+    if scope == "synthetic-observation":
+        require(b"Stage 1/" not in stdout, "Inspect/plan started a qualification workload")
+    return raw
+
+
+def verify_route_gallery(root, version):
+    if version != VERSION:
+        return {"status": "not-applicable"}
+    root = Path(root)
+    directory = root / DIRECTORY
+    manifest = json.loads((directory / "route-manifest.json").read_text())
+    require(manifest["schema"] == 1 and manifest["version"] == VERSION and
+            manifest["physical_target_operations"] == 0, "Route evidence scope/schema")
+    verify_runtime_binding(manifest, root, require)
+    require(manifest["generator_inputs"] == {name: digest((root / name).read_bytes()) for name in INPUTS},
+            "Route generator inputs changed")
+    cases = manifest["cases"]
+    require(len(cases) == len(RULES) and {row["name"] for row in cases} == set(RULES),
+            "Missing or repeated route evidence cases")
+    files = {"route-manifest.json"}
+    for row in cases:
+        name = row["name"]
+        require(row["scope"] == RULES[name][0] and bool(row["command"]) and
+                all(isinstance(x, str) for x in row["command"]), "Missing actual route identity: " + name)
+        by_file = {}
+        for record in row["files"]:
+            filename = record["file"]
+            require(Path(filename).name == filename and filename not in files, "Repeated/invalid route path")
+            path = ordinary_path(directory, filename)
+            data = path.read_bytes()
+            require(path.is_file() and len(data) == record["bytes"] and digest(data) == record["sha256"],
+                    "Route artifact changed: " + filename)
+            files.add(filename); by_file[filename] = data
+        stdout, stderr = by_file[name+".stdout"], by_file[name+".stderr"]
+        raw = verify_observation(name, row["exit_status"], stdout, stderr)
+        require(by_file[name+".ansi.txt"] == raw, "Rendered source stream is not actual stdout/stderr: " + name)
+        frames = row["images"]
+        require(bool(frames), "Missing route viewport: " + name)
+        for frame in frames:
+            filename = frame["file"]
+            png = by_file[filename]
+            view = by_file[str(Path(filename).with_suffix(".viewport.txt"))]
+            require(frame["source_sha256"] == digest(raw) and frame["viewport_sha256"] == digest(view)
+                    and type(frame["source_end_byte"]) is int and 0 <= frame["source_end_byte"] <= len(raw)
+                    and png[:8] == b"\x89PNG\r\n\x1a\n"
+                    and int.from_bytes(png[16:20], "big") == frame["pixel_width"]
+                    and int.from_bytes(png[20:24], "big") == frame["pixel_height"],
+                    "Route viewport source or dimensions changed: " + filename)
+    require({p.name for p in directory.iterdir()} == files, "Unbound route gallery member")
+    require(manifest["ordinary_account"] is True and manifest["managed_checks"]["operator_file_preserved"] is True
+            and manifest["managed_checks"]["preview_no_prefix"] is True
+            and manifest["managed_checks"]["fresh_uninstalled_status"] is True,
+            "Disposable lifecycle isolation assertions absent")
+    return {"status": "passed", "cases": len(cases),
+            "images": sum(len(row["images"]) for row in cases), "physical_target_operations": 0}

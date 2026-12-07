@@ -68,6 +68,24 @@ class RecordingSegments(unittest.TestCase):
         self.assertIn(b'previous_last_synchronized_sequence', second.read_bytes())
         self.assertEqual(set(p.name for p in self.root.iterdir()), {'summary.log', 'debug.jsonl', 'second.jsonl'})
 
+    def test_startup_collision_displays_destination_not_drive_action(self):
+        occupied = self.root / "existing"
+        occupied.write_bytes(b"untouched")
+        self.config.log_level = "debug"
+        self.config.log_explicit = False
+        self.config.log_setup_done = False
+        self.ui.log = journal.EvidenceLog()
+        with mock.patch("builtins.input", side_effect=["debug", str(occupied), "none"]):
+            journal_setup.configure_logging(self.config, self.runner.device, self.ui, self.runner)
+        output = self.ui.stream.getvalue()
+        self.assertIn("Change destination", output)
+        self.assertIn("No activity file", output)
+        self.assertNotIn("Change drive", output)
+        self.assertEqual(occupied.read_bytes(), b"untouched")
+        self.assertEqual(self.config.log_origin, "explicit setup opt-out")
+        self.assertEqual(self.config._selection_origins["log_level"], "editor")
+        self.assertFalse(self.ui.log.active)
+
     def test_back_and_unresolved_actor_do_not_replace_current_segment(self):
         path = self.root / 'existing.jsonl'
         replacement = self.root / 'replacement.log'

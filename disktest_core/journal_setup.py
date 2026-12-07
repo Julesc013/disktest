@@ -10,6 +10,8 @@ from . import events as events_module
 from . import log_backing
 from . import process_supervision
 from . import runtime_errors
+from . import settings as settings_module
+from . import terminal_ui
 
 
 def enable_recording(config, device, ui, runner):
@@ -26,6 +28,10 @@ def enable_recording(config, device, ui, runner):
         selected = ui.question('Log level', config.log_level, events_module.LOG_LEVELS,
             help_text='Concise/normal are summaries; verbose/debug cover complete application events. A new segment cannot reconstruct earlier omitted history.')
         if selected == config.log_level and ((old_log is not None and old_log.active) or selected == 'none'):
+            config.log_origin, config.log_explicit = 'explicit settled-boundary choice', True
+            settings_module.record_origin(config, 'log_level', 'editor')
+            ui.event('settings.selection', {**settings_module.selection_metadata(config, 'log_level'),
+                     'operation_authorization': False}, 'debug')
             ui.text('Log choice unchanged.', role='secondary')
             return
         destination = None
@@ -52,6 +58,7 @@ def enable_recording(config, device, ui, runner):
     if old_log is not None and old_log.path:
         ui.text('Previous segment saved and synchronized: ' + old_log.path + '. Its earlier writes and coverage remain unchanged.')
     config.log_level, config.log_origin, config.log_explicit = selected, 'explicit settled-boundary choice', True
+    settings_module.record_origin(config, 'log_level', 'editor')
     config.log_path, config.log_setup_done = destination, False
     ui.log = journal_store.EvidenceLog(level=selected)
     ui.event('journal.capture_boundary', {'meaning': ('Recording stops here; later activity is screen-only' if selected == 'none' else
@@ -60,6 +67,10 @@ def enable_recording(config, device, ui, runner):
         'previous_level': old_log.level if old_log is not None else 'none',
         'previous_last_synchronized_sequence': old_log.last_synchronized_sequence if old_log is not None else None,
         'new_level': selected, 'new_path': destination})
+    ui.event('settings.selection', {**settings_module.selection_metadata(config, 'log_level'),
+             'operation_authorization': False}, 'debug')
+    ui.field('Recording boundary', 'Stops here; later activity is screen-only' if selected == 'none' else
+             'Begins here; earlier discarded or filtered output is unavailable')
     interactive = config.interactive
     config.interactive = False  # The exact level/path were just reviewed once.
     try:
@@ -218,6 +229,9 @@ def configure_logging(config, device, ui, runner, diagnostic=False, *, target_fr
             help_text='none creates no activity file or automatic recovery companion. Logging starts before inventory; its backing is protected from target work. Display level remains independent.')
         config.log_origin = 'interactive choice'
         config.log_explicit = True
+        settings_module.record_origin(config, 'log_level', 'editor')
+        ui.event('settings.selection', {**settings_module.selection_metadata(config, 'log_level'),
+                 'operation_authorization': False}, 'debug')
     log.level = config.log_level
     if config.log_level == 'none':
         log.discard()
@@ -280,9 +294,15 @@ def configure_logging(config, device, ui, runner, diagnostic=False, *, target_fr
                 raise runtime_errors.CheckError(str(exc) + '; choose an explicit proven --log PATH, --log-level none, or correct the destination') from exc
             ui.say(str(exc), 'WARN')
             action = ui.question('Logging setup', 'change', ('change', 'none', 'cancel'),
+                                 actions=(terminal_ui.UIAction('change', 'Change destination', 'c'),
+                                          terminal_ui.UIAction('none', 'No activity file', 'n'),
+                                          terminal_ui.UIAction('cancel', 'Cancel setup', 'q')),
                                  hint='Change chooses another exact path. None is an explicit opt-out. Cancel closes setup.')
             if action == 'none':
                 config.log_level, config.log_origin = 'none', 'explicit setup opt-out'
+                settings_module.record_origin(config, 'log_level', 'editor')
+                ui.event('settings.selection', {**settings_module.selection_metadata(config, 'log_level'),
+                         'operation_authorization': False}, 'debug')
                 log.level = 'none'
                 log.discard()
                 config.log_path, config.log_setup_done = None, True

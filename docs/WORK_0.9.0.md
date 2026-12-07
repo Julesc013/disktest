@@ -811,3 +811,17 @@ are explicit. The integrated regression run executed 330 methods (323 pass,
 [receipt](0.9.0/rc5/receipts/m3-event-command-segments-20261207.json).
 This is not the final-source release qualification; gallery, delivery and
 full event/operation/screen acceptance remain open.
+
+### RC5 full local regression and actual journal UX correction
+
+The full detached `a8ba653` run passed 2,102 of 2,116 executed methods,
+with 14 specifically native-fio prerequisite skips, zero failures/errors,
+and unchanged source, tests and fixtures. Preserve the complete
+[suite receipt](0.9.0/rc5/receipts/suite-a8ba653.json.gz) and
+[summary / subsequent correction](0.9.0/rc5/receipts/m4-recording-ui-20261207.json).
+The actual synthetic PTY collision journey exposed the inappropriate generic
+"Change drive" action during log setup. Replace it with explicit destination,
+no-file and cancel actions; show human-readable retained-scope boundaries;
+record explicit log selections without reopening an unchanged segment. Two
+corrected PTY journeys (14 frames, 32 prompts) and 111 affected test methods
+pass. The exact-source final full run must include these newer runtime bytes.

@@ -7,7 +7,7 @@ ready.** The [completion plan](rc5/COMPLETION-PLAN.md),
 [remaining-action register](rc5/completion-register.csv), [test plan](rc5/TEST-PLAN.md)
 and [stable protocol](STABLE-ACCEPTANCE.md) define the remaining gates.
 The [retained evidence bundle](rc5/receipts/qualification-8f0cf6d/INDEX.json)
-contains the original full hosted receipt and scoped local/exploratory results.
+contains the original full hosted receipt and scoped local/exploratory results. The newer [exact 692e634 hosted baseline](rc5/receipts/qualification-692e634/README.md) is independently validated; all nine 2,128-method lanes, 12 Linux userspaces, required native and paired tests, package checks and isolated system lifecycle passed. It is historical to 692e634, not a qualification of subsequent fixes.
 
 **Policy correction:** the owner already clarified HP/HPE on 4 December.
 Default full read and eligible explicitly selected/required HDD zeroing are

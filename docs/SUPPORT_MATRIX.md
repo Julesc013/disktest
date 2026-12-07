@@ -21,7 +21,7 @@ The [RC5 delivery and compatibility plan](0.9.0/rc5/DELIVERY-AND-COMPATIBILITY.m
 | Environment | Candidate check | Qualification boundary |
 | --- | --- | --- |
 | CPython 3.8, 3.12, 3.15 on Linux | Full offline suite, all synthetic CLI cases and extracted package | Exact patch releases and per-method outcomes are recorded in VALIDATION.json |
-| RC5 preceding development baseline `8f0cf6d` | Eight pinned stable series 3.8–3.15, separate 3.16.0a2 preview and twelve named userspaces within their declared scopes | Retained preceding-source evidence; later runtime changes require a new exact-source matrix and do not inherit this pass |
+| RC5 preceding development baseline `692e634` | [2,128 methods per lane](0.9.0/rc5/receipts/qualification-692e634/README.md), eight pinned stable series 3.8–3.15, separate 3.16.0a2 preview and twelve named userspaces; required 61 native checks and isolated administrator lifecycle passed | Retained exact preceding-source evidence; later runtime changes require a new exact-source matrix. UBI fio/ext4 and SystemRescue fio remain absent; userspace is not booted kernel or physical qualification |
 | Debian 13, Ubuntu 24.04 | Source, pyz, managed lifecycle, actual doctor journals, exact disposable-file utility controls | The exact userspace images share the CI kernel |
 | Arch Linux base, Fedora 44, Rocky Linux 9 | Same delivery, synthetic inspection, doctor journaling and native regular-file controls | Image digests identify the tested snapshots. SELinux enforcement, Btrfs and vendor kernels need separate evidence |
 | Alpine 3.23 | Minimal musl userspace, delivery, native regular-file controls and missing-tool handling | The doctor result enumerates actually present commands |

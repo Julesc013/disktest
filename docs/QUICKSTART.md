@@ -54,11 +54,11 @@ The simulator announces **SIMULATION — no real device access**. The synthetic 
 4. At **Start this procedure [No]**, select Options to see coverage, run behavior, display/recording and advanced per-step settings. Back (0) returns from a menu. Details exposes evidence and exact planned commands; Help explains the decision. Escape returns or keeps the current review; Enter does not automatically approve destructive work.
 5. Return to Review. In the simulated session only, deliberately choose Yes to run it, or choose Quit and confirm to leave without a simulated workload. Read Result / Why / Next at the end. For real tests do not approve unless the effects and target are authorized.
 
-![Published RC4 synthetic review on an 80-column terminal](images/keyboard-80x24-start.png)
+![RC5 development synthetic review on an 80-column terminal](images/keyboard-80x24-start.png)
 
-![Published RC4 synthetic options menu](images/keyboard-80x24-options.png)
+![RC5 development synthetic options menu](images/keyboard-80x24-options.png)
 
-[See the actual RC4 terminal gallery](TERMINAL_GALLERY.md) for identity, layout, work-order, fault, settings, log destination, interrupt and result frames. [Full synthetic HDD transcript](images/hdd-80x50.txt). [Verbose persistence-failure transcript](images/output-verbose-persistence.txt) and [machine-readable debug stream](images/output-debug-persistence.txt) illustrate the scope of screen modes. These are recorded demonstrations, not benchmark or physical-device results.
+[See the actual RC5 development terminal gallery](TERMINAL_GALLERY.md) for identity, layout, work-order, fault, settings, log destination, interrupt and result frames. [Full synthetic HDD transcript](images/hdd-80x50.txt). [Verbose persistence-failure transcript](images/output-verbose-persistence.txt) and [machine-readable debug stream](images/output-debug-persistence.txt) illustrate the scope of screen modes. These are recorded demonstrations, not benchmark or physical-device results.
 
 ## 3. Install the command (optional)
 
@@ -135,7 +135,7 @@ disktest config show --json --no-log
 disktest config validate --preferences-file PATH --json --no-log
 ```
 
-**Advisory drive inventory:** RC5 development now runs common stock lsblk or bounded kernel metadata after recording setup on a bare human target-selection route. Use `--inventory auto|stock|kernel|none`; `--inventory-timeout` defaults to five seconds per advisory attempt. Simulations use synthetic observations only. Type a visible row number or exact device reference: an empty interactive selection never guesses a drive. The listing grants no authority; even a kernel-only row requires fresh independent discovery. Shared Adaptive LSBLK/custom-provider custody and migration of the legacy optional launcher remain work in progress; see the [startup contract](0.9.0/rc5/DESIGN.md#5-startup-advisory-inventory-and-authoritative-selection) and [launcher](LAUNCHER.md).
+**Advisory drive inventory:** RC5 development runs the common adaptive, stock or bounded kernel route after recording setup on a bare human target-selection entry. Use `--inventory auto|adaptive|stock|kernel|custom|none`; `--inventory-timeout` defaults to five seconds per advisory attempt. Custom uses a bounded literal argument list, never a shell command or elevated disk authority. Only an accounted settled attempt permits fallback; a paused or unresolved attempt cannot silently continue. Simulations use synthetic observations only. Type a visible row number or independently verified exact device reference: a blank or stale choice never guesses a drive. The listing grants no authority. See the [startup contract](0.9.0/rc5/DESIGN.md#5-startup-advisory-inventory-and-authoritative-selection) and [launcher](LAUNCHER.md).
 
 ## 5. Use the workshop procedure, and keep your evidence
 

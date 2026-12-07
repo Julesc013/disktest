@@ -19,7 +19,7 @@ Optional JSON preferences, policy and settings-recovery files are data inputs, n
 | `disktest_core/operation_catalog.py`, `plan_model.py`, `execution_flow.py`, `command_runner.py` | Operations, reviewed plans, execution, native dispatch | Yes |
 | `disktest_core/evidence_ledger.py`, `result_model.py`, `journal.py`, `terminal_ui.py` | Independent evidence/assessment, journal and terminal delivery | Yes |
 | `disktest_core/events.py`, `usage.py` and `requests.py` | Ordered events, observed usage/layout and normalized workflow choices | Yes |
-| `disktest_core/startup_inventory.py`, `journal_setup.py` | Common bounded stock/kernel advisory and protected journal opening/segments | On the applicable invocation route |
+| `disktest_core/inventory_entry.py`, `startup_inventory.py`, `journal_setup.py` | Canonical lightweight advisory request, bounded provider/selector and protected journal opening/segments | On the applicable invocation route |
 | `disktest_core/observation_store.py` | Canonical retained observations and detached on-demand report snapshots | Yes; no permanently duplicated report history |
 | `tools/disktest_launcher.py` | Optional installed entry point and bounded advisory inventory | Only through that entry point; direct engine invocation remains supported |
 | `install.py` and `companions/` | Explicit staged product installation and independently frozen optional renderer | Installer only when requested; no startup installation or update |

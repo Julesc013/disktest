@@ -5,32 +5,29 @@ fixture driven through a Linux terminal. The canonical procedure hardware is
 synthetic. The native-control supplement uses actual GNU dd/Python processes and
 owned regular files, never disk devices.
 
-The source-bound gallery commit `120d3a1` records **78 canonical sessions,
-184 images and 555 prompt frames**, including one separately identified historical
-0.8.1 comparison. Its supplemental gallery records **six sessions and fourteen
-images**. The two manifests retain exact runtime/generator identities, arguments,
-dimensions, responses, raw/printable buffers, viewport text and PNG hashes.
+The current canonical, native-control and delivery/provider manifests are the
+exact count and case authorities. Each retains runtime/generator identity,
+arguments, dimensions, responses, raw/printable buffers, viewport text and PNG
+hashes. The previously independently verified `692e634` baseline retained 92
+startup sessions, 283 images, 779 prompts, six native-control sessions and 59
+delivery/provider sessions. Earlier manifests and frames remain at their own
+Git commits; never infer current qualification from an old frame count.
 
 [Browse procedure captures](images/index.html) ·
 [Canonical manifest](images/startup-manifest.json) ·
 [Browse native controls](0.9.0/rc5/control-gallery/index.html) ·
-[Control manifest](0.9.0/rc5/control-gallery/control-manifest.json)
+[Control manifest](0.9.0/rc5/control-gallery/control-manifest.json) ·
+[Route manifest](0.9.0/rc5/route-gallery/route-manifest.json)
 
-**Evidence boundary:** run `47719205594` generated and automatically verified
-both galleries at the `4a884f3` runtime. Independent source verification passed
-1,336 checks. Review of eighteen selected PNGs confirmed HP effects, specialist
-outcomes, retained progress, observed suspension and protected default-No controls.
-The matching continuing-worker transcript exposed an inaccurate generic resume
-sentence; its next correction requires freshly bound captures. See the live
-[checkpoint](WORK_0.9.0.md) for that follow-up rather than treating these older
-bytes as evidence for changed code.
-
-Neither a complete generator invocation nor an image count closes all registered
-screens. The [screen-by-screen map](0.9.0/rc5/SCREEN-COVERAGE-STATUS.md) identifies
-implemented behavior, retained examples, missing variants and unimplemented
-routes. All 82 register rows remain open for the executable acceptance map.
-Screenshots are not physical qualification or an unassisted operator trial.
-Historical galleries stay available at their original Git commits and releases.
+**Evidence boundary:** see the [live checkpoint](WORK_0.9.0.md) for the current
+source-bound qualification and any outstanding failed or unreviewed routes.
+The executable [screen-by-screen evidence map](0.9.0/rc5/screen-evidence.json)
+links registered IDs to actual cases, frames and semantic assertions; explicit
+remaining text identifies unfinished contracts. A complete generator invocation
+or an image count does not prove every registered variant. Screenshots and
+fixture interactions do not substitute for unassisted operators or actual
+hardware qualification. Historical galleries stay available at their original
+Git commits and releases.
 
 ## Corrected procedure and actual controls
 

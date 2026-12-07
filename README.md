@@ -19,7 +19,7 @@ Actual RC5 development output from synthetic hardware, bound to the recorded run
 
 DiskTest runs on **Linux with Python 3.8+ and the standard library**. Real procedures also require the native utilities for the selected operations. Simulation uses an in-memory backend and does not run disk commands.
 
-The published 0.9 RC4 release validation matrix ran full suites on Python **3.8, 3.12 and 3.15**. Retained 3.8 compatibility supports older environments; use a security-maintained interpreter for a permanent workshop installation. The release receipt records the versions that actually executed. The exact RC5 development baseline at 8f0cf6d passed eight stable 3.8–3.15 series, a separate 3.16.0a2 preview and twelve named userspaces within their declared scopes. Later development changes need matching final receipts; this is not an RC5 release, hardware certification or proof that every accepted RC5 feature is complete.
+The published 0.9 RC4 release validation matrix ran full suites on Python **3.8, 3.12 and 3.15**. Retained 3.8 compatibility supports older environments; use a security-maintained interpreter for a permanent workshop installation. The release receipt records the versions that actually executed. The independently reviewed [RC5 development baseline at 692e634](docs/0.9.0/rc5/receipts/qualification-692e634/README.md) passed 2,128 methods on each of eight stable 3.8–3.15 series and a separate 3.16.0a2 preview, plus twelve named userspaces within their declared scopes. Later development changes need matching final receipts; this is not an RC5 release, hardware certification or proof that every accepted RC5 feature is complete.
 
 ```sh
 python3 -I -S disktest.py --simulate sata-hdd --interactive --no-log

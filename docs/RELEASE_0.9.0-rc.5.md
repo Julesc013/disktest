@@ -62,9 +62,26 @@ must not enter the automatic main stable publication route.
   plan/TODO/register and add source-bound release-readiness enforcement before
   actual publication. All readiness gates remain open, with no physical approval.
 
-**Remaining:** shared adaptive/custom provider custody, full settings/operation
-ownership and other ledger items, final registered screen/requirement coverage and exact-source requalification,
-full declared installer/system lifecycle and separate operator/hardware acceptance.
-See the [current completion plan](0.9.0/rc5/COMPLETION-PLAN.md). This is not
-an announced candidate and the release branch must not be created merely because
-a source build or focused test passed.
+- Qualify canonical typed selection choices, quantity boundaries and literal
+  inventory argument handling; correct old malformed display preferences.
+- Distinguish advisory cancellation from settlement, reject stale/rejected
+  selector defaults, preserve active/unknown consumption evidence, and defer
+  dormant optional owners without changing qualified command effects.
+- Expose protected log file ownership/backing, volatility, destination races,
+  actual sync and post-close boundaries. Directory-only paths are not file
+  requests.
+- Show exact operation IDs, chosen/effective state, dependencies and effects in
+  review, including inventory-only settings and required versus unavailable
+  coverage; disclose selected recovery and presentation preservation.
+- The verified `692e634` development baseline passed 2,128 methods per nine
+  pinned interpreter lanes, twelve Linux userspaces, 61 native regular-file
+  controls, paired performance and 46 isolated system-lifecycle checks. See the
+  [exact retained hosted receipt](0.9.0/rc5/receipts/qualification-692e634/README.md).
+  Later corrections require a distinct final source receipt.
+
+**Remaining:** the [live completion register](0.9.0/rc5/completion-register.csv)
+and [screen evidence](0.9.0/rc5/screen-evidence.json) identify exact still-open
+variants and contracts. Complete the exact-source requalification and reviewed
+G1–G9 closure before publication. Separate physical, operator, company and
+stable/1.0 acceptance remain outstanding. This is not an announced candidate;
+do not create a release branch merely because a focused test passed.

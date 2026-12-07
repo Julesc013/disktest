@@ -2,7 +2,7 @@
 
 The installer offers independent DiskTest and Adaptive LSBLK actions. Its default is a read-only preview. Review the selected prefix, interpreter, owned files, external provider and startup-file edits before adding `--apply`. Installation does not select a drive or approve a test.
 
-[Start here / quick start](QUICKSTART.md) explains how to choose, run and install a format. This page describes the current RC5 development source, including read-only installer status, application config discovery and bounded stock/kernel startup inventory. These changes are not in the published RC4 assets. The [RC5 delivery design](0.9.0/rc5/DELIVERY-AND-COMPATIBILITY.md) identifies the remaining common adaptive/custom provider and lifecycle work; development features are not a published support claim.
+[Start here / quick start](QUICKSTART.md) explains how to choose, run and install a format. This page describes the current RC5 development source, including read-only installer status, application config discovery and bounded adaptive/stock/kernel/custom startup inventory. These changes are not in the published RC4 assets. The [RC5 delivery design](0.9.0/rc5/DELIVERY-AND-COMPATIBILITY.md) identifies current lifecycle, compatibility and exact-source qualification requirements; development features are not a published support claim.
 
 ## Choose a distribution
 

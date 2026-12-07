@@ -37,6 +37,7 @@ SCANNED_APIS = ROOT_APIS | UI_MESSAGES | UI_CHOICES | frozenset(("_emit", "_fall
 DYNAMIC_SOURCE_OWNERS = {
     "observation.terminal": "command_runner.Runner.observation_record",
     "observation.recovery": "command_runner.Runner.mark_diagnostic_recovered",
+    "observation.attribution": "command_runner.Runner.confirm_discovery_observation; first verified binding only, preserving captured context",
     "recovery.transition": "recovery_control.RecoveryController.event; details from its call sites",
     "target.context": "events.EventStream.bind_target; command_runner.Runner target context dataclass and engine target closure",
     "command.terminal": "events.EventStream.finish_command; command_runner.Runner.command_finished and unlaunched fallback",
@@ -83,7 +84,8 @@ EXCLUSION_REASONS = {
     "sink-write": "Existing event bytes delivered by a terminal/file sink, not an event producer.",
     "non-event-io": "Non-event protocol, settings or device-control I/O; no application event created by this write call itself.",
     "not-event-api": "Unrelated dataclasses.field declaration, not the UI field method.",
-    "retained-ledger-only": "Local structured retained evidence update, not independently emitted at this append call; report projection and later terminal state remain distinct.",
+    "retained-ledger-only": "Emergency retained terminal annotation when a terminal output callback failed; do not retry an unavailable sink or invent a second terminal command.",
+    "paired-ledger-update": "Structured retained evidence and the matching canonical typed event are paired at their reviewed owner; the append is not a second event producer.",
 }
 
 
@@ -335,7 +337,15 @@ class Inventory(ast.NodeVisitor):
                 route = "non-event-io"
             self.record(node, api, receiver, route or "unknown")
         elif api == "append" and receiver.endswith(("observation_events", "recovery_events", ".events")):
-            self.record(node, api, receiver, "retained-ledger-only", payload=argument(node, 0, "record"))
+            paired = {
+                ("disktest_core/command_runner.py", "Runner.confirm_discovery_observation"),
+                ("disktest_core/command_runner.py", "Runner.mark_diagnostic_recovered"),
+                ("disktest_core/recovery_control.py", "RecoveryController.event"),
+            }
+            emergency = ("disktest_core/command_runner.py", "Runner.annotate_observation")
+            owner = (self.path, self.scope)
+            route = "paired-ledger-update" if owner in paired else "retained-ledger-only" if owner == emergency else "unknown"
+            self.record(node, api, receiver, route, payload=argument(node, 0, "record"))
         elif api == "getattr" and len(node.args) > 1:
             owner = source_text(self.text, node.args[0])
             attribute = literal_string(node.args[1])

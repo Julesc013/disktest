@@ -96,7 +96,9 @@ def example(ui, other, name):
         capacity = [shape for shape in kinds["capacity.readcap16"]["reviewed_owner_shapes"] if "fields" in shape]
         self.assertIn("capacity.logical_bytes", capacity[0]["fields"])
         self.assertTrue(document["counts"]["emergency"])
-        self.assertTrue(document["counts"]["retained-ledger-only"])
+        self.assertEqual(document["counts"]["retained-ledger-only"], 1)
+        self.assertEqual(document["counts"]["paired-ledger-update"], 3)
+        self.assertIn("verified_target_context", kinds["observation.attribution"]["possible_local_fields"])
         self.assertTrue(kinds["doctor.report"]["dynamic_payloads"])
         self.assertTrue(kinds["doctor.report"]["reviewed_owner_shapes"])
 

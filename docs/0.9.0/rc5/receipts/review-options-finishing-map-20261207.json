@@ -1,0 +1,775 @@
+{
+  "schema": 1,
+  "scope": "Proposed exact screen register edits; requires reexecution and verification at integrated final source before closure.",
+  "screens": [
+    {
+      "screen_id": "S26",
+      "add": [
+        {
+          "catalog": "startup",
+          "case": "review-recovery-recorded",
+          "frame": "review-recovery-recorded-recovery.png",
+          "tokens": [
+            "Reuse these settings for a fresh run [No]",
+            "both (restored selection; earlier origin unavailable)",
+            "verbose / debug (retained for this invocation)",
+            "Completed stages are not carried over"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "review-recovery-recorded",
+          "frame": "review-recovery-recorded-conclusion.png",
+          "tokens": [
+            "Log saved and synchronized",
+            "Not started"
+          ]
+        }
+      ],
+      "replace_existing": [
+        {
+          "catalog": "startup",
+          "case": "recovery-settings-accepted",
+          "frame": "recovery-settings-accepted-recovery.png",
+          "tokens": [
+            "Reuse these settings for a fresh run [No]",
+            "Completed stages are not carried over",
+            "both (restored selection; earlier origin unavailable)",
+            "normal / none (retained for this invocation)"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "recovery-settings-declined",
+          "frame": "recovery-settings-declined-recovery.png",
+          "tokens": [
+            "Reuse these settings for a fresh run [No]",
+            "Completed stages are not carried over",
+            "both (restored selection; earlier origin unavailable)",
+            "normal / none (retained for this invocation)"
+          ]
+        }
+      ],
+      "proposed_remaining": ""
+    },
+    {
+      "screen_id": "S29",
+      "add": [
+        {
+          "catalog": "startup",
+          "case": "review-detail-operations",
+          "frame": "review-detail-operations-operation-detail.png",
+          "tokens": [
+            "Operation scope and dependencies",
+            "Coverage: Requires verified samples + full read",
+            "PROHIBITED One full zero write",
+            "read | selection auto | required | effect read",
+            "optional; conditional"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-strict-read-unavailable",
+          "frame": "settings-strict-read-unavailable-effective-coverage.png",
+          "tokens": [
+            "Required read: UNSUPPORTED",
+            "Strict fio engine unavailable: io_uring",
+            "Completion cannot PASS"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-preserved-ssd-coverage",
+          "frame": "settings-preserved-ssd-coverage-effective-coverage.png",
+          "tokens": [
+            "BLOCKED: Selected data preservation",
+            "Missing required evidence prevents PASS"
+          ]
+        }
+      ],
+      "replace_existing": [],
+      "proposed_remaining": ""
+    },
+    {
+      "screen_id": "S33",
+      "add": [
+        {
+          "catalog": "startup",
+          "case": "review-locked-options",
+          "frame": "review-locked-options-exceptions-unavailable.png",
+          "tokens": [
+            "No eligible exception changes this plan",
+            "Current scope (not approved)",
+            "Collect supported identity, capacity and diagnostics",
+            "Collect these diagnostics [No]"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "review-locked-options",
+          "frame": "review-locked-options-disabled-coverage.png",
+          "tokens": [
+            "supported independent observations only",
+            "No setting changed",
+            "diagnostics only [not editable]"
+          ]
+        }
+      ],
+      "replace_existing": [],
+      "proposed_remaining": ""
+    },
+    {
+      "screen_id": "S36",
+      "add": [
+        {
+          "catalog": "startup",
+          "case": "review-detail-operations",
+          "frame": "review-detail-operations-operation-detail.png",
+          "tokens": [
+            "Operation scope and dependencies",
+            "Coverage: Requires verified samples + full read",
+            "depends on zero, teardown",
+            "depends on front, tail, read, teardown",
+            "Detail [Back]"
+          ]
+        }
+      ],
+      "replace_existing": [],
+      "proposed_remaining": ""
+    },
+    {
+      "screen_id": "S38",
+      "add": [
+        {
+          "catalog": "startup",
+          "case": "review-detail-operations",
+          "frame": "review-detail-operations-retained-observation.png",
+          "tokens": [
+            "Previously collected observations; opening this view issues no device query",
+            "Exact serial:",
+            "Health: device reports passed",
+            "Detail [Back]"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "review-detail-operations",
+          "frame": "review-detail-operations-fresh-observation.png",
+          "tokens": [
+            "Investigating current setup",
+            "No format, erase, unlock, reset or workload will be issued",
+            "Health: device reports passed",
+            "Start this procedure [No]"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "review-recheck-stop",
+          "frame": "review-recheck-stop-refused-recheck.png",
+          "tokens": [
+            "Optional recovery is disabled by --recovery stop",
+            "Select the device again [No]"
+          ]
+        }
+      ],
+      "replace_existing": [],
+      "proposed_remaining": ""
+    },
+    {
+      "screen_id": "S40",
+      "add": [
+        {
+          "catalog": "startup",
+          "case": "settings-preferred-read-alternative",
+          "frame": "settings-preferred-read-alternative-effective-coverage.png",
+          "tokens": [
+            "Verified sample size",
+            "Temporary partition",
+            "required read; fio/psync",
+            "Final SSD discard",
+            "Individual steps",
+            "long conditional"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-preserved-ssd-coverage",
+          "frame": "settings-preserved-ssd-coverage-effective-coverage.png",
+          "tokens": [
+            "Verified sample size not permitted",
+            "Temporary partition not permitted",
+            "Final SSD discard blocked",
+            "diagnostics and read only"
+          ]
+        }
+      ],
+      "replace_existing": [],
+      "proposed_remaining": ""
+    },
+    {
+      "screen_id": "S41",
+      "add": [
+        {
+          "catalog": "startup",
+          "case": "settings-explicit-selftest-unavailable",
+          "frame": "settings-explicit-selftest-unavailable-required-unsupported.png",
+          "tokens": [
+            "short required; unsupported",
+            "long required; unsupported",
+            "both (explicit invocation)"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-explicit-selftest-unavailable",
+          "frame": "settings-explicit-selftest-unavailable-explicit-request.png",
+          "tokens": [
+            "both / short (explicit invocation)",
+            "Short | Long | Both | None",
+            "Drive self-tests [Both]"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-locked-hpe-read",
+          "frame": "settings-locked-hpe-read-locked-read.png",
+          "tokens": [
+            "short selected, long conditional",
+            "short (procedure default)"
+          ]
+        }
+      ],
+      "replace_existing": [],
+      "proposed_remaining": ""
+    },
+    {
+      "screen_id": "S43",
+      "add": [
+        {
+          "catalog": "startup",
+          "case": "settings-locked-hpe-read",
+          "frame": "settings-locked-hpe-read-locked-read.png",
+          "tokens": [
+            "Required by this procedure; dd [not editable]",
+            "not an optional No toggle",
+            "No setting changed"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-preferred-read-alternative",
+          "frame": "settings-preferred-read-alternative-effective-coverage.png",
+          "tokens": [
+            "required read; fio/psync; depth 1; preferred",
+            "Preferred io_uring unavailable"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-strict-read-unavailable",
+          "frame": "settings-strict-read-unavailable-effective-coverage.png",
+          "tokens": [
+            "read unsupported; Strict fio engine unavailable: io_uring",
+            "Completion cannot PASS"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-missing-read-tools",
+          "frame": "settings-missing-read-tools-effective-coverage.png",
+          "tokens": [
+            "No qualified direct-read backend available",
+            "Required read: UNSUPPORTED"
+          ]
+        }
+      ],
+      "replace_existing": [],
+      "proposed_remaining": ""
+    },
+    {
+      "screen_id": "S44",
+      "add": [
+        {
+          "catalog": "startup",
+          "case": "settings-no-discard-coverage",
+          "frame": "settings-no-discard-coverage-effective-coverage.png",
+          "tokens": [
+            "Final SSD discard off; unsupported: Linux reports no discard support",
+            "no native bypass"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-discard-disabled-edit",
+          "frame": "settings-discard-disabled-edit-disabled-edit.png",
+          "tokens": [
+            "when selected, discard evidence is required after front/tail samples, full read and cleanup",
+            "No setting changed",
+            "no native bypass"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-preserved-ssd-coverage",
+          "frame": "settings-preserved-ssd-coverage-effective-coverage.png",
+          "tokens": [
+            "Final SSD discard blocked",
+            "Selected data preservation"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-step-variant",
+          "frame": "settings-step-variant-dependency-hold.png",
+          "tokens": [
+            "Final SSD discard off; requires read",
+            "Required read: OFF"
+          ]
+        }
+      ],
+      "replace_existing": [],
+      "proposed_remaining": ""
+    },
+    {
+      "screen_id": "S45",
+      "add": [
+        {
+          "catalog": "startup",
+          "case": "settings-step-variant",
+          "frame": "settings-step-variant-step-off.png",
+          "tokens": [
+            "[baseline: auto]",
+            "PROHIBITED One full zero write with persistence [zero: auto]",
+            "OFF One full logical read [read: off]",
+            "Turning a required test off leaves HOLD INCOMPLETE"
+          ]
+        }
+      ],
+      "replace_existing": [],
+      "proposed_remaining": ""
+    },
+    {
+      "screen_id": "S46",
+      "add": [
+        {
+          "catalog": "startup",
+          "case": "settings-step-variant",
+          "frame": "settings-step-variant-step-invalid.png",
+          "tokens": [
+            "Queue depth must be an integer from 0 through 64",
+            "Selected / global: 0 / auto",
+            "Read queue depth [0]"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-step-variant",
+          "frame": "settings-step-variant-step-off.png",
+          "tokens": [
+            "Changed read selection: auto \u2192 off; required evidence is retained",
+            "OFF One full logical read [read: off]"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-step-variant",
+          "frame": "settings-step-variant-step-prohibited.png",
+          "tokens": [
+            "A selection cannot bypass that boundary",
+            "PROHIBITED One full zero write",
+            "Step [Back]"
+          ]
+        }
+      ],
+      "replace_existing": [],
+      "proposed_remaining": ""
+    },
+    {
+      "screen_id": "S49",
+      "add": [
+        {
+          "catalog": "startup",
+          "case": "settings-recovery-all",
+          "frame": "settings-recovery-all-safe-help.png",
+          "tokens": [
+            "auto uses bounded safe diagnostics",
+            "ask asks first; stop adds no investigation",
+            "Ambiguous writes are never retried automatically",
+            "Auto | Ask | Stop"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-recovery-all",
+          "frame": "settings-recovery-all-auto.png",
+          "tokens": [
+            "Read-only investigation after a failure [Auto]",
+            "Auto | Ask | Stop"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-recovery-all",
+          "frame": "settings-recovery-all-ask.png",
+          "tokens": [
+            "Read-only investigation after a failure [Auto]",
+            "Auto | Ask | Stop"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-recovery-all",
+          "frame": "settings-recovery-all-stop.png",
+          "tokens": [
+            "Read-only investigation after a failure [Stop]",
+            "Changed Read-only investigation after a failure: ask \u2192 stop"
+          ]
+        }
+      ],
+      "replace_existing": [],
+      "proposed_remaining": ""
+    },
+    {
+      "screen_id": "S50",
+      "add": [
+        {
+          "catalog": "startup",
+          "case": "settings-celsius",
+          "frame": "settings-celsius-celsius.png",
+          "tokens": [
+            "Temperature safeguards [55]",
+            "55 / off (interactive selection)",
+            "2 s"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "thermal-idle-wait",
+          "frame": "thermal-idle-wait-thermal-wait.png",
+          "tokens": [
+            "Temperature 65.0C reached 55.0C",
+            "No workload is running",
+            "Cooling: 65.0C | target below 52.0C",
+            "cooling ETA unavailable"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "thermal-idle-wait",
+          "frame": "thermal-idle-wait-conclusion.png",
+          "tokens": [
+            "Bounded cooling did not establish sufficient thermal margin; further workload is held",
+            "Testing incomplete: temperature needs attention"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "thermal-cooling-decline",
+          "frame": "thermal-cooling-decline-cooling-choice.png",
+          "tokens": [
+            "Wait at this idle boundary for cooling",
+            "Wait for cooling before this step [No]"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "thermal-cooling-decline",
+          "frame": "thermal-cooling-decline-cooling-quit.png",
+          "tokens": [
+            "Wait for cooling before this step [No]",
+            "Quit this run? [No]"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "thermal-cooling-decline",
+          "frame": "thermal-cooling-decline-conclusion.png",
+          "tokens": [
+            "Operator confirmed quit while the temperature remained above the stop threshold",
+            "No host mutation attempted",
+            "0 unique bytes read; 0 written; 0 compared; 0 persisted"
+          ]
+        }
+      ],
+      "replace_existing": [],
+      "proposed_remaining": ""
+    },
+    {
+      "screen_id": "S57",
+      "add": [
+        {
+          "catalog": "startup",
+          "case": "settings-step-variant",
+          "frame": "settings-step-variant-step-invalid.png",
+          "tokens": [
+            "Queue depth must be an integer from 0 through 64",
+            "Read queue depth [0]"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-step-variant",
+          "frame": "settings-step-variant-step-off.png",
+          "tokens": [
+            "Step parameter unchanged",
+            "OFF One full logical read [read: off]"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-step-variant",
+          "frame": "settings-step-variant-step-prohibited.png",
+          "tokens": [
+            "A selection cannot bypass that boundary",
+            "Step [Back]"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-step-variant",
+          "frame": "settings-step-variant-fresh-check.png",
+          "tokens": [
+            "Required read: OFF - not selected",
+            "Completion cannot PASS without it",
+            "Are all these work-order checks complete [No]"
+          ]
+        }
+      ],
+      "replace_existing": [],
+      "proposed_remaining": ""
+    },
+    {
+      "screen_id": "S64",
+      "add": [
+        {
+          "catalog": "startup",
+          "case": "hdd-success-recorded",
+          "frame": "hdd-success-recorded-conclusion.png",
+          "tokens": [
+            "PASS \u2014 Required tests completed",
+            "Target: /dev/sdz | SIM-SATA-HDD",
+            "Why: Every required check in this procedure completed successfully",
+            "Still required: none in this assessed procedure",
+            "Full readback: not selected; a zero write does not prove readback",
+            "Log saved and synchronized",
+            "Next:"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "ssd-success-recorded",
+          "frame": "ssd-success-recorded-conclusion.png",
+          "tokens": [
+            "PASS \u2014 Required tests completed",
+            "Target: /dev/sdz | SIM-SATA-SSD",
+            "Why: Every required check in this procedure completed successfully",
+            "Still required: none in this assessed procedure",
+            "Full readback: full logical read complete",
+            "Log saved and synchronized",
+            "Next:"
+          ]
+        }
+      ],
+      "replace_existing": [],
+      "proposed_remaining": ""
+    }
+  ],
+  "capture_source_commit": "9b4a227acd9a138174a9723b490b842789710c86",
+  "capture_runtime_tree_sha256": "de23ab4258de19cf02a6e326424643ad715b8b7a976e9294667fd6456b87b0d1",
+  "capture_generator_inputs": {
+    "tools/capture_startup.py": "c8c26f41be0b50ec5d24fa60b113ce21bfdf127a507ab18abc600cfcd71e1f1e",
+    "tools/screen_prompts_rc5.py": "c64eb35cd355710c6df352d808a078594b77ad365788380ffd230c752711bba2",
+    "tests/generate_previews_07.py": "b227289e2f7d44bf0c76ebb8397bc1ae91bb4bf158dc3bfa6c035bd4b93fe0d2",
+    "tests/generate_previews_06.py": "e9061bfd79bfaf06ad1b2d4f6aceb2038d05d17aa3b3e438411e35e1df53d87b",
+    "tests/generate_mock_buffers.py": "f9194132029fba1ecf254daffb06e6d2e4da4ef4743deb726d2af2eae7326223"
+  },
+  "capture_manifest_sha256": "f283664c32c82014ef2a37e81e5d1ec12aaa1b77334d61eaea243beb3adc3227",
+  "capture_scope": "Actual PTY/redirected bytes replayed by retained terminal-cell renderer; synthetic fixtures; no real disk commands or workload",
+  "capture_summary": {
+    "sessions": 21,
+    "images": 68,
+    "prompts": 230,
+    "physical_hardware_qualified": false
+  },
+  "semantic_frame_checks": 46,
+  "cases": [
+    {
+      "name": "recovery-settings-accepted",
+      "exit_status": 0,
+      "prompts": 7,
+      "images": 5,
+      "raw_sha256": "7219e3e1cdf5b901a6832c15bb11c3d73b06d347632e0e72cc66e5815703280d"
+    },
+    {
+      "name": "recovery-settings-declined",
+      "exit_status": 0,
+      "prompts": 7,
+      "images": 4,
+      "raw_sha256": "7c3b253021d3125e8205d01d502c72284752f3de3dcf91cdfa02f94b1ae49047"
+    },
+    {
+      "name": "review-detail-operations",
+      "exit_status": 130,
+      "prompts": 11,
+      "images": 5,
+      "raw_sha256": "dfed764891b3d22269e464f0a5a0440228cec64ecc1c5bc97551eea9e1309774"
+    },
+    {
+      "name": "review-recheck-stop",
+      "exit_status": 130,
+      "prompts": 8,
+      "images": 2,
+      "raw_sha256": "867771ad69ede60639ae4988e8b6c78cc1b91d3b5e29f26f5b41f5c79cdfcfb6"
+    },
+    {
+      "name": "review-locked-options",
+      "exit_status": 130,
+      "prompts": 12,
+      "images": 3,
+      "raw_sha256": "813b3398463bfe72427385d6c04b6ee7ad711e2f5ee97b374dd1ff3ea5f0c099"
+    },
+    {
+      "name": "settings-locked-hpe-read",
+      "exit_status": 130,
+      "prompts": 12,
+      "images": 3,
+      "raw_sha256": "63b62c286e3538b4cf5f3873a83b934c049ce6f7724a4c288a777170b5bc0053"
+    },
+    {
+      "name": "settings-preferred-read-alternative",
+      "exit_status": 130,
+      "prompts": 11,
+      "images": 3,
+      "raw_sha256": "4eadd34f1b8d4b4f22b277adba67f302391de9a1de9d512cb6cd5a7e925e71ee"
+    },
+    {
+      "name": "settings-strict-read-unavailable",
+      "exit_status": 130,
+      "prompts": 11,
+      "images": 3,
+      "raw_sha256": "4709b3540c645f73413a2c71ee076f847e9f8ab3f74a277d2a91d9ddc3fa7960"
+    },
+    {
+      "name": "settings-missing-read-tools",
+      "exit_status": 130,
+      "prompts": 11,
+      "images": 3,
+      "raw_sha256": "97d02da5d249a6224d520bf1d5645c2a98af247837924580e14cfe2933c7fe10"
+    },
+    {
+      "name": "settings-preserved-ssd-coverage",
+      "exit_status": 130,
+      "prompts": 11,
+      "images": 3,
+      "raw_sha256": "59396aa088c38f787bf0a6ab00181bd1d2993d06a11aa848b147bb702736f71b"
+    },
+    {
+      "name": "settings-no-discard-coverage",
+      "exit_status": 130,
+      "prompts": 11,
+      "images": 3,
+      "raw_sha256": "fd859a3ca19389350ccdb8d275c5505358fa1635f4d4ebead8a4b9f1c45c7767"
+    },
+    {
+      "name": "settings-discard-disabled-edit",
+      "exit_status": 130,
+      "prompts": 12,
+      "images": 2,
+      "raw_sha256": "ef6dbe9ea7af57a5751439e81c08c71d82bb4075902f190c199b71565dc33dcc"
+    },
+    {
+      "name": "settings-explicit-selftest-unavailable",
+      "exit_status": 3,
+      "prompts": 13,
+      "images": 4,
+      "raw_sha256": "cdd4d1f8ffcbe9a5df59a0b4d9f36df7f9e47164b01addc28190d795cdfd01fb"
+    },
+    {
+      "name": "settings-step-variant",
+      "exit_status": 130,
+      "prompts": 23,
+      "images": 7,
+      "raw_sha256": "30397dea9f72c4f1c1a4794a7764ef05ef1ac2bca6eec066db8b9931ce2f3767"
+    },
+    {
+      "name": "settings-recovery-all",
+      "exit_status": 130,
+      "prompts": 20,
+      "images": 5,
+      "raw_sha256": "1605c8ba119c6aa454089d1db1fb17851e14b2fb58418cbf3b6dfade9aa7afb8"
+    },
+    {
+      "name": "settings-celsius",
+      "exit_status": 130,
+      "prompts": 16,
+      "images": 3,
+      "raw_sha256": "dff84da1da09effccddca6a9e5966d5c3740060c1f775cacd6372d9fc6441e30"
+    },
+    {
+      "name": "thermal-idle-wait",
+      "exit_status": 3,
+      "prompts": 0,
+      "images": 2,
+      "raw_sha256": "de12eb3ea0453cbe404fffd3613f4429e89ce58e9877419aeba057715f41d16a"
+    },
+    {
+      "name": "thermal-cooling-decline",
+      "exit_status": 3,
+      "prompts": 9,
+      "images": 3,
+      "raw_sha256": "9c50428d59a3dec58cd65f37500c78f02b3746678c8696307d0ce51530442b98"
+    },
+    {
+      "name": "hdd-success-recorded",
+      "exit_status": 0,
+      "prompts": 8,
+      "images": 1,
+      "raw_sha256": "09e2ba0cf5fc014aa0685824d50ca9815903c72b9a7c64984201c03e55764853"
+    },
+    {
+      "name": "ssd-success-recorded",
+      "exit_status": 0,
+      "prompts": 8,
+      "images": 1,
+      "raw_sha256": "29813571f5d2fecaec6813d15f4286174053395a90a8ceb943b624e505380505"
+    },
+    {
+      "name": "review-recovery-recorded",
+      "exit_status": 130,
+      "prompts": 9,
+      "images": 3,
+      "raw_sha256": "7c710d5b01a385df26d217251f24399e5143772b59c10244fb3257788458dcc1"
+    }
+  ],
+  "reviewed_images": [
+    "review-detail-operations-operation-detail.png",
+    "settings-no-discard-coverage-effective-coverage.png",
+    "thermal-idle-wait-thermal-wait.png"
+  ],
+  "prior_attempts": [
+    {
+      "scope": "Initial capture sequence",
+      "outcome": "recheck refusal asked Select the device again; script corrected to explicitly decline/protect quit, not product failure."
+    },
+    {
+      "scope": "18 individually captured branches",
+      "outcome": "16 passed; thermal protected cancellation actual HOLD 3 rather than wrongly expected 130, restored-origin text expected wrong; both corrected and reexecuted."
+    }
+  ],
+  "local_cli": {
+    "passed": 44,
+    "total": 44,
+    "source_unchanged": true
+  },
+  "focused_tests": {
+    "new_review_finishing": 8,
+    "settings_083": 21,
+    "preservation_backend": 9,
+    "selection_origins": 6,
+    "temperature_settings": 20,
+    "fio": 3,
+    "fio_prerequisite_skips": 1,
+    "prompt_frames": 2
+  },
+  "actual_keyboard_stale_generation": "Rejects combined Back + queued later Yes, preserves retained read_depth and reviewed scope; independently selects No on new Review; terminal restored. Real isolated PTY; no physical target."
+}

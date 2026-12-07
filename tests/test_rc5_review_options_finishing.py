@@ -118,6 +118,36 @@ class ReviewOptionFinishingTests(unittest.TestCase):
         self.assertIn('PROHIBITED', output)
         self.assertIn('A selection cannot bypass that boundary', output)
 
+    def test_actual_keyboard_stale_submissions_do_not_leave_operation_editor(self):
+        from test_ui_09 import QuestionPTY
+        process = QuestionPTY(self, 'from disktest_core import models, operator_review, simulation\nconfig=models.Config(step_overrides={"read":"auto"},step_parameters={"read":{"read_depth":8}},job_check="yes",allow_destructive=True,approved_plan_digest="reviewed")\noperator_review.edit_steps(config,simulation.simulated_device("sata-ssd"),ui)\nprint("RETURNED",config.step_parameters,config.approved_plan_digest,flush=True)\nprint("REVIEW",ui.question("Start fixture","no",("yes","no")),flush=True)', mode='keyboard', width=80)
+        self.addCleanup(process.close)
+        process.wait('Step [Back]: ')
+        process.send('10\r')
+        process.wait('read selection [Auto]: ')
+        process.send('auto\r')
+        process.wait('Parameter to adjust')
+        process.send('read_depth\r')
+        process.wait('Read queue depth [8]: ')
+        process.send('65\r')
+        process.wait('Queue depth must be an integer from 0 through 64')
+        process.wait('Read queue depth [8]: ', count=2)
+        process.send('back\r')
+        process.wait('Step parameter unchanged')
+        process.wait('Step [Back]: ', count=2)
+        # Queue a menu Back AND a would-be later approval into this single
+        # input generation. Neither may act on a later question.
+        process.send('0\ryes\r')
+        process.wait('Multiple queued submissions discarded')
+        self.assertNotIn('RETURNED', process.text)
+        self.assertNotIn('REVIEW yes', process.text)
+        process.send('0\r')
+        process.wait("RETURNED {'read': {'read_depth': 8}} reviewed")
+        process.wait('Start fixture [No]: ')
+        process.send('no\r')
+        process.wait('REVIEW no')
+        process.wait('RESTORED True')
+
     def test_rejected_step_parameter_then_back_does_not_replace_value(self):
         device = simulation.simulated_device('sata-ssd')
         config = models.Config(step_overrides={'read':'auto'}, step_parameters={'read':{'read_depth':8}},

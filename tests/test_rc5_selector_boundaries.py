@@ -4,6 +4,7 @@ import io
 import unittest
 from unittest import mock
 
+from disktest_core import inventory_entry
 from disktest_core import admission, command_runner, engine, models, operator_review
 from disktest_core import runtime_errors, simulation, startup_inventory, terminal_ui
 from test_probe import LinuxFixture
@@ -26,10 +27,10 @@ class SelectorBoundaries(unittest.TestCase):
                         mock.patch.object(startup_inventory, "stock_executable") as stock, \
                         mock.patch("builtins.input", return_value=choice) as answer:
                     if choice == "yes":
-                        startup_inventory.show_advisory(self.config, self.runner, self.ui, human_terminal=True)
+                        inventory_entry.show_advisory(self.config, self.runner, self.ui, human_terminal=True)
                     else:
                         with self.assertRaises(runtime_errors.SessionStopped):
-                            startup_inventory.show_advisory(self.config, self.runner, self.ui, human_terminal=True)
+                            inventory_entry.show_advisory(self.config, self.runner, self.ui, human_terminal=True)
                     stock.assert_not_called()
                 self.assertEqual(answer.call_args.args[0], "Continue to independent target selection [No]: ")
                 receipt = [e["payload"] for e in self.events if e["kind"] == "inventory.continuation"][-1]

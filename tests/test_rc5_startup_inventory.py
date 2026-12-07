@@ -14,6 +14,7 @@ import tempfile
 import unittest
 from unittest import mock
 
+from disktest_core import inventory_entry
 from disktest_core import command_runner, engine, models, operator_review, runtime_errors
 from disktest_core import settings, simulation, startup_inventory as inventory, terminal_ui
 
@@ -62,7 +63,7 @@ class InventoryTests(unittest.TestCase):
             with self.subTest(mode=mode, terminal=terminal), \
                     mock.patch.object(self.runner, "run") as native, mock.patch.object(self.runner, "local_io") as local:
                 self.config.inventory_mode, self.config.device, self.config.interactive = mode, device, interactive
-                inventory.show_advisory(self.config, self.runner, self.ui, human_terminal=terminal)
+                inventory_entry.show_advisory(self.config, self.runner, self.ui, human_terminal=terminal)
                 native.assert_not_called()
                 local.assert_not_called()
                 self.assertEqual(next(row for row in reversed(self.events) if row["kind"] == "inventory.request")["payload"]["effective"], "none")
@@ -72,7 +73,7 @@ class InventoryTests(unittest.TestCase):
         self.config.inventory_mode = "stock"
         with mock.patch.object(inventory, "stock_executable", return_value=executable), \
                 mock.patch.object(inventory, "kernel_snapshot", side_effect=AssertionError("successful stock must not fallback")):
-            inventory.show_advisory(self.config, self.runner, self.ui, human_terminal=True)
+            inventory_entry.show_advisory(self.config, self.runner, self.ui, human_terminal=True)
         self.assertEqual(self.screen.getvalue().count("fixture 4K disk"), 1)
         terminal = next(row for row in self.events if row["kind"] == "inventory.terminal")
         self.assertEqual(terminal["payload"]["status"], "completed")
@@ -100,7 +101,7 @@ class InventoryTests(unittest.TestCase):
         self.config.inventory_argv = (sys.executable, "-c", payload, argument, "")
         with self.external_account(), mock.patch.object(inventory, "stock_executable",
                 side_effect=AssertionError("successful provider must not fallback")):
-            inventory.show_advisory(self.config, self.runner, self.ui, human_terminal=True)
+            inventory_entry.show_advisory(self.config, self.runner, self.ui, human_terminal=True)
         terminals = [row for row in self.events if row["kind"] == "inventory.terminal"]
         self.assertEqual(len(terminals), 1)
         receipt = terminals[0]["payload"]
@@ -137,7 +138,7 @@ class InventoryTests(unittest.TestCase):
                              "LC_ALL": "C", "TERM": "dumb"})
         with mock.patch.object(inventory, "ordinary_provider_context", return_value=context), \
                 mock.patch.object(inventory, "stock_executable", side_effect=AssertionError("Adaptive succeeded")):
-            inventory.show_advisory(self.config, self.runner, self.ui, human_terminal=True)
+            inventory_entry.show_advisory(self.config, self.runner, self.ui, human_terminal=True)
         records = [json.loads(line) for line in self.screen.getvalue().splitlines()]
         terminal = next(r["payload"] for r in records if r["kind"] == "inventory.terminal")
         self.assertEqual((terminal["provider"], terminal["status"]), ("adaptive", "completed"))
@@ -156,7 +157,7 @@ class InventoryTests(unittest.TestCase):
         self.ui.events.add_sink(failing)
         with self.external_account(), mock.patch.object(inventory, "stock_executable") as stock, \
                 self.assertRaises(OSError):
-            inventory.show_advisory(self.config, self.runner, self.ui, human_terminal=True)
+            inventory_entry.show_advisory(self.config, self.runner, self.ui, human_terminal=True)
         stock.assert_not_called()
         self.assertIn("evidence delivery failed", self.runner.blocked_reason)
         terminals = [row["payload"] for row in self.events if row["kind"] == "command.terminal"]
@@ -173,7 +174,7 @@ class InventoryTests(unittest.TestCase):
         script = """
 import io,json,os,sys
 from unittest import mock
-from disktest_core import command_runner,models,runtime_errors,startup_inventory,terminal_ui
+from disktest_core import command_runner,inventory_entry,models,runtime_errors,startup_inventory,terminal_ui
 marker=sys.argv[1]
 ui=terminal_ui.UI('never',io.StringIO())
 runner=command_runner.Runner(ui,heartbeat=.1)
@@ -188,7 +189,7 @@ if os.geteuid()==0:
 context=(identity,{'HOME':os.path.dirname(marker),'PATH':'/usr/bin:/bin','LC_ALL':'C'})
 with mock.patch.object(startup_inventory,'ordinary_provider_context',return_value=context), mock.patch.object(startup_inventory,'stock_executable',side_effect=AssertionError('replacement after operator stop')):
     try:
-        startup_inventory.show_advisory(config,runner,ui,human_terminal=False)
+        inventory_entry.show_advisory(config,runner,ui,human_terminal=False)
     except runtime_errors.Cancelled as error:
         print(json.dumps({'status':'cancelled','stop_reason':str(error),'blocked':bool(runner.blocked_reason)}))
     else:
@@ -227,7 +228,7 @@ with mock.patch.object(startup_inventory,'ordinary_provider_context',return_valu
                 before = len(self.events)
                 with self.external_account(), mock.patch.object(inventory, "stock_executable", return_value=executable), \
                         mock.patch.object(inventory, "kernel_snapshot", side_effect=AssertionError("settled stock succeeded")):
-                    inventory.show_advisory(self.config, self.runner, self.ui, human_terminal=True)
+                    inventory_entry.show_advisory(self.config, self.runner, self.ui, human_terminal=True)
                 terminal = [r["payload"] for r in self.events[before:] if r["kind"] == "inventory.terminal"]
                 self.assertEqual([r["provider"] for r in terminal], ["custom", "stock"])
                 self.assertEqual(terminal[0]["actor_state"], "terminated")
@@ -251,7 +252,7 @@ with mock.patch.object(startup_inventory,'ordinary_provider_context',return_valu
         with self.external_account(), mock.patch.object(inventory, "stock_executable", side_effect=check_after), \
                 mock.patch.object(inventory, "kernel_snapshot", return_value=snapshot):
             started = time.monotonic()
-            inventory.show_advisory(self.config, self.runner, self.ui, human_terminal=True)
+            inventory_entry.show_advisory(self.config, self.runner, self.ui, human_terminal=True)
         self.assertLess(time.monotonic() - started, 8)
         terminals = [r["payload"] for r in self.events if r["kind"] == "inventory.terminal"]
         self.assertEqual([(r["provider"], r["status"]) for r in terminals],
@@ -263,7 +264,7 @@ with mock.patch.object(startup_inventory,'ordinary_provider_context',return_valu
         self.config.inventory_argv = (sys.executable, "-c", "import sys; sys.stdout.write('x'*400000)")
         with self.external_account(), mock.patch.object(inventory, "stock_executable", return_value=None), \
                 mock.patch.object(inventory, "kernel_snapshot", return_value={"rows": [], "complete": True, "observed_nodes": 0}):
-            inventory.show_advisory(self.config, self.runner, self.ui, human_terminal=True)
+            inventory_entry.show_advisory(self.config, self.runner, self.ui, human_terminal=True)
         terminal = next(r["payload"] for r in self.events if r["kind"] == "inventory.terminal")
         self.assertEqual(terminal["status"], "output-limit")
         self.assertTrue(terminal["capture_truncated"])
@@ -276,7 +277,7 @@ with mock.patch.object(startup_inventory,'ordinary_provider_context',return_valu
         self.config.inventory_argv = ("fixture-provider",)
         with mock.patch.object(self.runner, "local_io", side_effect=runtime_errors.SupervisionError("unknown worker")), \
                 mock.patch.object(inventory, "stock_executable") as stock, self.assertRaises(runtime_errors.SupervisionError):
-            inventory.show_advisory(self.config, self.runner, self.ui, human_terminal=True)
+            inventory_entry.show_advisory(self.config, self.runner, self.ui, human_terminal=True)
         stock.assert_not_called()
         self.assertIn("unresolved", self.runner.blocked_reason)
         terminal = next(r["payload"] for r in self.events if r["kind"] == "inventory.terminal")
@@ -307,7 +308,7 @@ with mock.patch.object(startup_inventory,'ordinary_provider_context',return_valu
         self.assertEqual(config.inventory_origin, "launcher managed Adaptive")
         with mock.patch.object(inventory, "show_external", return_value=True) as external:
             config.interactive = True
-            inventory.show_advisory(config, self.runner, self.ui, human_terminal=True)
+            inventory_entry.show_advisory(config, self.runner, self.ui, human_terminal=True)
             self.assertEqual(external.call_args.args[-1], "adaptive")
             self.assertEqual(inventory.external_command(config, "adaptive"), ("/fixture/lsblk-auto",))
         config.inventory_mode = "none"
@@ -322,7 +323,7 @@ with mock.patch.object(startup_inventory,'ordinary_provider_context',return_valu
         self.config.inventory_mode, self.config.inventory_timeout = "stock", .1
         with mock.patch.object(inventory, "stock_executable", return_value=executable), \
                 mock.patch.object(inventory, "kernel_snapshot", return_value=expected):
-            inventory.show_advisory(self.config, self.runner, self.ui, human_terminal=True)
+            inventory_entry.show_advisory(self.config, self.runner, self.ui, human_terminal=True)
         events = [row for row in self.events if row["kind"] in ("inventory.terminal", "inventory.kernel")]
         self.assertEqual([row["kind"] for row in events], ["inventory.terminal", "inventory.kernel"])
         self.assertTrue(events[0]["payload"]["timed_out"])
@@ -344,7 +345,7 @@ with mock.patch.object(startup_inventory,'ordinary_provider_context',return_valu
                     mock.patch.object(self.runner, "available", return_value=True), \
                     mock.patch.object(self.runner, "run", return_value=result), \
                     mock.patch.object(self.runner, "local_io") as local, self.assertRaises(error):
-                inventory.show_advisory(self.config, self.runner, self.ui, human_terminal=True)
+                inventory_entry.show_advisory(self.config, self.runner, self.ui, human_terminal=True)
             local.assert_not_called()
 
     def test_kernel_nodes_are_bounded_separate_observations_not_proven_physical_targets(self):
@@ -398,7 +399,7 @@ with mock.patch.object(startup_inventory,'ordinary_provider_context',return_valu
         runner = simulation.SimRunner("sata-ssd", self.ui)
         self.config.simulate, self.config.inventory_mode = "sata-ssd", "kernel"
         with mock.patch.object(runner, "run") as native, mock.patch.object(runner, "local_io") as local:
-            inventory.show_advisory(self.config, runner, self.ui, human_terminal=True)
+            inventory_entry.show_advisory(self.config, runner, self.ui, human_terminal=True)
             native.assert_not_called()
             local.assert_not_called()
         self.assertIn("SYNTHETIC only", self.screen.getvalue())

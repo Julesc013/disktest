@@ -24,7 +24,6 @@ from . import reporting
 from . import runtime_errors
 from . import security as security_module
 from . import settings as settings_module
-from . import startup_inventory
 from . import terminal_ui
 from . import text_formatting
 from . import value_parsing
@@ -935,6 +934,7 @@ def target_inventory(runner, ui):
                  "wwn": device.wwn, "size": device.size, "major_minor": device.major_minor,
                  "diskseq": device.diskseq, "transport": device.transport,
                  "use": "SYNTHETIC; no physical device access"}]
+    from . import startup_inventory
     return startup_inventory.selector_inventory(runner, ui)
 
 
@@ -952,6 +952,7 @@ def select_target(config, runner, ui):
                 runtime_errors.AuthorityConflict):
             raise
         except (runtime_errors.CheckError, OSError, ValueError) as exc:
+            from . import startup_inventory
             startup_inventory.check_session(runner, ui)
             ui.text(str(exc), role="warning")
             result, status = [], "unavailable"

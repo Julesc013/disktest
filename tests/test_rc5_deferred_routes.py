@@ -48,13 +48,13 @@ class DeferredRouteTests(unittest.TestCase):
             result, imports = self.run_route(["config", "show", "--json", "--no-log"], cwd)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads(result.stdout)["target_accessed"], False)
-            for name in ("host", "saved_settings", "scsi_capacity", "execution_flow"):
+            for name in ("host", "saved_settings", "scsi_capacity", "execution_flow", "startup_inventory"):
                 self.assertNotIn("disktest_core." + name, imports)
             result, imports = self.run_route(self.synthetic("sata-hdd",
                 ["--no-log", "--plan-only"]), cwd)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("PLAN ONLY: no test", result.stdout)
-            for name in ("host", "saved_settings", "scsi_capacity", "execution_flow"):
+            for name in ("host", "saved_settings", "scsi_capacity", "execution_flow", "startup_inventory"):
                 self.assertNotIn("disktest_core." + name, imports)
 
     def test_synthetic_required_capacity_evidence_without_recovery_owner(self):
@@ -64,12 +64,34 @@ class DeferredRouteTests(unittest.TestCase):
             self.assertIn("disktest_core.scsi_capacity", imports)
             self.assertNotIn("disktest_core.saved_settings", imports)
             self.assertNotIn("disktest_core.host", imports)
+            self.assertNotIn("disktest_core.startup_inventory", imports)
             events = [json.loads(line) for line in result.stdout.splitlines()]
             self.assertEqual([e["sequence"] for e in events],
                              list(range(1, len(events) + 1)))
+            requested = [e["payload"] for e in events if e["kind"] == "inventory.request"]
+            self.assertEqual(len(requested), 1)
+            self.assertEqual(requested[0]["effective"], "none")
+            self.assertFalse(requested[0]["authorization"])
             capacity = [e for e in events if e["kind"] == "capacity.readcap16"]
             self.assertTrue(capacity, "SCSI capacity observations must not be skipped")
             self.assertIn("Off; no saved recovery", result.stdout)
+
+    def test_explicit_advisory_route_keeps_independent_provider_owner(self):
+        with tempfile.TemporaryDirectory() as cwd:
+            result, imports = self.run_route(self.synthetic("sata-hdd",
+                ["--no-log", "--plan-only", "--inventory", "stock"]), cwd)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("disktest_core.startup_inventory", imports)
+            events = [json.loads(line) for line in result.stdout.splitlines()]
+            requests = [e["payload"] for e in events if e["kind"] == "inventory.request"]
+            terminals = [e["payload"] for e in events if e["kind"] == "inventory.terminal"]
+            self.assertEqual(len(requests), 1)
+            self.assertEqual(requests[0]["effective"], "stock")
+            self.assertFalse(requests[0]["authorization"])
+            self.assertEqual(len(terminals), 1)
+            self.assertEqual(terminals[0]["provider"], "synthetic")
+            self.assertFalse(terminals[0]["authorization"])
+            self.assertFalse(terminals[0]["actual_native_commands"])
 
     def test_active_log_still_creates_and_synchronizes_recovery_sidecar(self):
         with tempfile.TemporaryDirectory() as cwd:

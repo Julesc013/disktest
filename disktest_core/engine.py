@@ -31,7 +31,7 @@ from . import reporting
 from . import requests
 from . import result_model
 from . import runtime_errors
-from . import startup_inventory
+from . import inventory_entry
 from . import settings as settings_module
 from . import simulation
 from . import terminal_ui
@@ -214,7 +214,7 @@ def change_target_session(config, ui, runner, probe, execution_started=False):
     config.profile, config.interactive = "auto", True
     ui.text("Choose the next physical drive. Identity, current use, work order and Start approval will be checked afresh.")
     next_runner, next_probe = new_target_runtime(config, ui)
-    startup_inventory.show_advisory(config, next_runner, ui,
+    inventory_entry.show_advisory(config, next_runner, ui,
         human_terminal=bool(sys.stdin.isatty() and ui.stream.isatty()))
     return next_runner, next_probe
 
@@ -456,7 +456,7 @@ def _run_main(argv=None, ui=None):
     execution_started = False
     try:
         journal_setup.configure_logging(config, None, ui, runner)
-        startup_inventory.show_advisory(config, runner, ui, human_terminal=bool(sys.stdin.isatty() and ui.stream.isatty()))
+        inventory_entry.show_advisory(config, runner, ui, human_terminal=bool(sys.stdin.isatty() and ui.stream.isatty()))
         while True:
             try:
                 selected = None

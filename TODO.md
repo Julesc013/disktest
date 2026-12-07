@@ -49,6 +49,8 @@ workflow, recovery, display/logging and RC5 → 0.9 → 1.0 boundaries.
   steps; distinguish current invocation, editor and newly restored selections.
   The narrow fix has 323 affected and 96 independent passing methods; broad
   canonical settings ownership remains M1 work.
+- [x] Decode supported optional READ CAPACITY(16) diagnostic reports; keep
+  native vs Linux geometry and protection evidence separate, hold contradictions.
 - [ ] Implement target-bound reviewed reclassification; preserve observations
   and all independent technical/ownership/authority checks.
 - [x] Add reviewed generic Preserve data action and CLI; preserve unmet ordinary

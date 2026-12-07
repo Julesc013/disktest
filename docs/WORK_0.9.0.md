@@ -2,6 +2,22 @@
 
 Updated 7 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## Structured SCSI capacity diagnostics — 7 December 2026 (AEDT)
+
+The optional diagnostic now uses READ CAPACITY(16) in read-only mode and
+parses supported sg_readcap C-locale human reports. Capture retains raw
+bytes; exact count/length/LBA, physical exponent and PI fields are separate
+from Linux geometry. Contradictions hold active work; unavailable text
+parsing is an explicit optional gap. No new surface reader, formatting or
+PI verification is introduced; zero Linux capacity remains a hold.
+
+The 8610a5d frozen suite ran 2,070 methods with eight errors (all injected
+invalid Config cases where isinstance referenced a mocked constructor) and
+14 native-fio skips. Validation now checks the actual dataclass and narrow
+view rather than the Config constructor name. The 94-method affected
+capacity/temperature/plan/diagnostic suite passed, as did all 43 CLI
+scenarios. Preserve the failing full receipt and rerun on final bytes.
+
 ## Narrow procedure context and portable preferences — 7 December 2026 (AEDT)
 
 Config's operation snapshot no longer inherits the entire 88-field mutable

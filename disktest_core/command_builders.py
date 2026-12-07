@@ -113,7 +113,7 @@ def diagnostic_commands(device):
     if device.sg or device.protocol == "scsi":
         sg = device.sg or device.path
         commands += [["sg_inq", sg], ["sg_inq", "--page=0x80", sg],
-                     ["sg_inq", "--page=0x83", sg], ["sg_readcap", "--readonly", sg],
+                     ["sg_inq", "--page=0x83", sg], ["sg_readcap", "--long", "--readonly", sg],
                      ["sg_logs", "--list", sg], ["sg_logs", "--all", sg]]
     return commands
 

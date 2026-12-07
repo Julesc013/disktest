@@ -34,6 +34,7 @@ from . import recovery_control
 from . import reporting
 from . import result_model
 from . import runtime_errors
+from . import scsi_capacity
 from . import saved_settings
 from . import settings as settings_module
 from . import storage_state
@@ -652,6 +653,36 @@ class Execution:
         notices = command_output.native_warning_lines(result)
         if notices:
             raise runtime_errors.ReviewRequired("Native diagnostic warning requires review before further work: " + "; ".join(notices))
+        if Path(argv[0]).name == "sg_readcap" and "--long" in argv:
+            try:
+                observation = scsi_capacity.parse(result)
+            except scsi_capacity.CapacityConflict as exc:
+                self.outcome.limitations.append(str(exc))
+                if self.policy.profile != "inventory":
+                    raise runtime_errors.ReviewRequired(str(exc)) from exc
+                self.ui.text(str(exc), role="warning")
+            except runtime_errors.CheckError as exc:
+                note = "Structured READ CAPACITY(16) unavailable: " + str(exc) + "; raw response retained"
+                self.outcome.optional_gaps.append(note)
+                self.ui.text(note, role="warning")
+            else:
+                report = scsi_capacity.compare(self.device, observation)
+                self.ui.event("capacity.readcap16", report, "debug",
+                    result.provenance.command_id if result.provenance else "")
+                self.ui.field("Native capacity (16)", "%s logical blocks × %s B; %s B total" %
+                              (observation.blocks, observation.logical_bytes, observation.data_bytes))
+                if observation.protection_enabled:
+                    self.ui.field("Native protection", "type %s; interval exponent %s" %
+                                  (observation.protection_type if observation.protection_type is not None else "unresolved",
+                                   observation.protection_interval_exponent if observation.protection_interval_exponent is not None else "unreported"))
+                for note in report["notes"]:
+                    self.ui.text(note, role="warning")
+                if report["conflicts"]:
+                    self.outcome.limitations.extend(report["conflicts"])
+                    if self.policy.profile != "inventory":
+                        raise runtime_errors.ReviewRequired("; ".join(report["conflicts"]))
+                    for note in report["conflicts"]:
+                        self.ui.text(note, role="warning")
         if finding:
             self.resolve_finding(finding, "Equivalent compatible read-only report completed successfully",
                                  dict(command_contracts.command_evidence(result), remedy="compatibility"))

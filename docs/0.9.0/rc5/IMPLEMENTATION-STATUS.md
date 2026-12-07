@@ -41,8 +41,7 @@ a present SMART block count against that observation's own exact positive
 logical length and byte capacity, including the signed 64-bit product bound.
 Absent optional counts remain allowed; malformed, contradictory and overflowing
 counts cannot be cleared by discovery, fresh binding or ATA/SCSI core-query
-fallback. PI metadata is not added to logical data capacity. This is not a raw
-READ CAPACITY(16) decoder or a new native surface-I/O backend.
+fallback. PI metadata is not added to logical data capacity. The additional optional sg_readcap(16) report now has structured human-output parsing and cross-source contradiction checks; no raw binary CDB decoder or native surface-I/O backend is inferred.
 
 **Stable preparation.** `saved_settings.py` now has explicit 0.9.0/1.0.0
 reader/producer mappings. Prepared stable readers accept only their reviewed
@@ -89,8 +88,7 @@ source identities.
   records 323 affected methods and independent 96-method/15-control review.
 - Reviewed specialist-to-generic reclassification remains planned. A brand
   annotation cannot erase an observed specialist identity or independent gate.
-- Structured raw READ CAPACITY(16) parsing, complete PI capability/state cases
-  and a qualified new unusual-format native reader remain unimplemented.
+- Complete PI capability/state and device/tool-version qualification, binary CDB decoding if justified, and a qualified new unusual-format native reader remain open.
 - The simultaneous inventory-provider/helper/firmware/journal actor view remains
   M2/M3 work; the implemented status describes the managed native worker.
 - The remaining screen/requirement mappings, actual delivery/environment matrix,

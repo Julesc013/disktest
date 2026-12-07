@@ -501,8 +501,8 @@ def validate_config(config, device=None):
         raise runtime_errors.CheckError("Preserve-data selection must be a Boolean")
     if type(config.self_test_origin) is not str or config.self_test_origin not in SELF_TEST_ORIGINS:
         raise runtime_errors.CheckError("Self-test request origin is not recognized")
-    invocation = isinstance(config, models.Config)
-    names = {item.name for item in dataclasses.fields(models.Config if invocation else models.ProcedureContext)}
+    invocation = not isinstance(config, models.EffectiveOperationSettings)
+    names = {item.name for item in dataclasses.fields(config)}
     for spec in SETTING_SPECS:
         if spec.name not in names:
             continue  # Invocation-only values are validated at their own boundary.

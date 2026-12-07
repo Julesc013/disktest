@@ -350,7 +350,20 @@ class SimRunner(command_runner.Runner):
         elif name == "sg_inq":
             result.stdout = "[SYNTHETIC] standard/VPD inquiry\n  Vendor identification: %s\n  Product identification: %s\n  Unit serial number: %s\n  Device identifier: %s\n" % (self.device.vendor, self.device.model, self.device.serial, self.device.wwn)
         elif name == "sg_readcap":
-            result.stdout = "Read Capacity results [SYNTHETIC]:\n  Last logical block address=%s\n  Logical block length=%s bytes\n  Exposed capacity=%s bytes\n" % (self.device.size // self.device.logical - 1, self.device.logical, self.device.size)
+            count = self.device.size // self.device.logical if self.device.logical else 0
+            if count and self.device.size % self.device.logical == 0:
+                protection = self.device.protection.get("type") or 0
+                ratio = self.device.physical // self.device.logical
+                exponent = ratio.bit_length() - 1 if ratio > 0 and ratio & (ratio - 1) == 0 else 0
+                result.stdout = ("Read Capacity results [SYNTHETIC]:\n  Protection: prot_en=%d, p_type=%d, p_i_exponent=0\n"
+                    "  Last LBA=%d (0x%x), Number of logical blocks=%d\n"
+                    "  Logical block length=%d bytes\n  Logical blocks per physical block exponent=%d\n"
+                    "  Lowest aligned LBA=0\n  Device size: %d bytes\n" %
+                    (int(protection > 0), max(0, protection - 1), count - 1, count - 1, count,
+                     self.device.logical, exponent, self.device.size))
+            else:
+                result.returncode = 1
+                result.stderr = "Synthetic native capacity unavailable\n"
         elif name == "sg_logs":
             result.stdout = "[SYNTHETIC] Supported log pages: read/write/verify error counters, temperature, self-test\n  Total uncorrected read errors: %d\n  Temperature: 32 C\n" % int(self.medium_failed)
         elif name in ("journalctl", "dmesg") and self.scenario == "other-disk-events":

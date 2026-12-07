@@ -150,13 +150,20 @@ binding and the supported ATA/SCSI core-query fallback paths use the same
 validation. They do not borrow missing native fields from host geometry or add
 PI bytes to logical data capacity.
 
-This is **not a structured raw READ CAPACITY(16) parser**. That parser, including
-raw last-LBA and protection-state decoding, remains unimplemented. A new native
-surface reader for unusual formats also remains unavailable. Existing raw
-observations may help explain a held endpoint, but neither plausible capacity
-nor a source document establishes an executable read backend. The focused
-`tests/test_native_capacity_090.py` controls do not close every geometry/PI case
-listed below or qualify a physical format.
+The existing optional read-capacity diagnostic now requests the read-only
+16-byte command and parses the established C-locale sg3_utils human-output
+forms (see [current source](https://github.com/hreinecke/sg3_utils/blob/master/src/sg_readcap.c)
+and [older Debian source](https://sources.debian.org/src/sg3-utils/1.24-2/sg_readcap.c)).
+The structured report checks last LBA (decimal/hex), count, length, exact
+capacity, physical exponent/alignment, protection enabled/type/interval
+exponent and optional provisioning. Raw native text remains in the command
+journal. Contradictions block active work; unsupported report formats are
+explicit optional gaps. A zero host exposure never becomes a usable I/O range.
+This is a human-output parser, not a general binary CDB decoder, and does
+not introduce another probe at each fresh discovery or a new unusual-format
+surface reader. No format conversion or PI verification is inferred. The
+focused `test_scsi_capacity_rc5.py` and SMART capacity controls use fabricated
+responses and are not physical qualification.
 
 ### Meaning of preservation
 

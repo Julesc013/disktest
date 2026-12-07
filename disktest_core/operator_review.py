@@ -97,6 +97,11 @@ def print_device_card(device, ui):
     ui.field("Type", kind)
     ui.field("Capacity", "%s (%s bytes)" % (text_formatting.readable_bytes(device.size), format(device.size, ",")), role="strong")
     ui.field("Sectors", "%s logical / %s physical bytes" % (device.logical, device.physical))
+    if device.block_geometry and (device.block_geometry.get("size") == 0 or
+            device.block_geometry.get("logical") != device.logical):
+        ui.field("Linux block exposure", "%s B; %s B logical" %
+                 (device.block_geometry.get("size", "unknown"), device.block_geometry.get("logical", "unknown")), role="warning")
+        ui.text("Reported native geometry is separate from the Linux block endpoint. No ordinary I/O range is inferred from a zero or contradictory exposure.", role="warning")
     ui.field("Firmware", device.firmware or "not reported", role="secondary")
     usage, layout = admission.target_facts(device)
     ui.field("In use", usage.summary, role="danger" if usage.state == "active" else "warning" if usage.state == "unknown" else "secondary")

@@ -512,6 +512,50 @@ def cases():
         "new-path": select("New log destination"),
         "after-back": select("Setting", after=("New log destination", "back")),
     })
+    # Explicit fault-injected PTY entry; separate from ordinary CLI cases.
+    for fault, path, action, message in (
+        ("parent-race", "race-parent/never.jsonl", "none", "Log parent directory changed during selection"),
+        ("target-backing", "target-backed/never.jsonl", "none", "shares physical backing"),
+        ("owner-mismatch", "never.jsonl", "none", "Log parent is not owned by the verified intended account"),
+    ):
+        name = "journal-fault-" + fault
+        add(name, scenario="sata-ssd", script=(("Log level", "debug"),
+            ("Log destination", "__CASE_DIR__/" + path), ("Logging setup", action)),
+            images=("conclusion",), journal_fault=fault,
+            required=("DEVELOPMENT FIXTURE: " + fault, message,
+                      "no automatic recovery companion"))
+        bind(name, **{"refusal": select("Logging setup"), "opt-out": select("Device")})
+    add("journal-fault-volatile-backing", scenario="sata-ssd", script=(
+        ("Log level", "debug"), ("Log destination", "__CASE_DIR__/activity.jsonl")),
+        images=("conclusion",), journal_fault="volatile-backing", retained_logs=("activity.jsonl",),
+        required=("DEVELOPMENT FIXTURE: volatile-backing", "volatile memory storage",
+                  "synchronization does not provide reboot persistence"))
+    bind("journal-fault-volatile-backing", **{"after-choice": select("Device")})
+    add("journal-fault-segment-close-sync", scenario="sata-ssd", expected=2, script=(
+        ("Log level", "debug"), ("Log destination", "__CASE_DIR__/active.jsonl"),
+        ("Start this procedure", "options"), ("Option group", "3"), ("Setting", "2"),
+        ("Log level", "verbose"), ("New log destination", "__CASE_DIR__/never.log.txt")),
+        images=("logging-detail", "conclusion"), journal_fault="segment-close-sync",
+        partial_logs=("active.jsonl",),
+        required=("DEVELOPMENT FIXTURE: segment-close-sync", "injected closing checkpoint failure",
+                  "Evidence incomplete"))
+    bind("journal-fault-segment-close-sync", **{"new-path": select("New log destination")})
+    add("journal-fault-final-close-sync", scenario="sata-ssd", expected=2, script=(
+        ("Log level", "debug"), ("Log destination", "__CASE_DIR__/active.jsonl"),),
+        images=("start", "conclusion"), journal_fault="final-close-sync", partial_logs=("active.jsonl",),
+        required=("DEVELOPMENT FIXTURE: final-close-sync", "injected closing checkpoint failure",
+                  "Evidence incomplete"))
+    add("journal-fault-report-race", scenario="sata-ssd", start="yes", expected=0, journal_fault="report-race",
+        script=(("Start this procedure", "options"), ("Option group", "3"), ("Setting", "6"),
+          ("Save a qualification report", "yes"), ("Report destination", "__CASE_DIR__/target-backed/never.json"),
+          ("Report destination", "__CASE_DIR__/report-parent/never.json"), ("Setting", "0"), ("Option group", "0"),
+          ("Start this procedure", "yes"), ("Completed run", "done")),
+        images=("conclusion",), required=("DEVELOPMENT FIXTURE: report-race",
+          "shares physical backing", "Report destination or target session changed after preflight",
+          "assessed drive result is unchanged"))
+    bind("journal-fault-report-race", **{"refusal": select("Report destination", occurrence=2),
+          "preflight": select("Setting", occurrence=2),
+          "delivery-failure": select("Completed run")})
     add("recording-transitions", script=(
         ("Start this procedure", "options"), ("Option group", "3"),
         ("Setting", "2"), ("Log level", "concise"), ("New log destination", "__CASE_DIR__/summary.log.txt"),
@@ -681,6 +725,13 @@ def capture_one(case, runtime, temporary, destination):
         (capture.DEST / "directory").mkdir()
         os.mkfifo(str(capture.DEST / "fifo"))
         (capture.DEST / "alias").symlink_to(capture.DEST / "directory", target_is_directory=True)
+    fault = case.get("journal_fault")
+    if fault == "parent-race":
+        (capture.DEST / "race-parent").mkdir()
+    if fault in ("target-backing", "report-race"):
+        (capture.DEST / "target-backed").mkdir()
+    if fault == "report-race":
+        (capture.DEST / "report-parent").mkdir()
     script = [(label, answer.replace("__CASE_DIR__", str(capture.DEST))) for label, answer in case["script"]]
     answers = JourneyAnswers(script, case["start"], log_path,
                              device_answer="" if case.get("baseline") else "1")
@@ -721,8 +772,17 @@ def capture_one(case, runtime, temporary, destination):
             raise RuntimeError("Redirected output contains terminal controls")
     else:
         name = "resize" if case["name"] == "resize" else "wizard" if case["interactive"] else "case"
-        result = capture.capture_case(name, (case["scenario"], case["interactive"], tuple(extra),
-                                     case["columns"], case["term"]), runtime)
+        original_entry = capture.SCRIPT
+        if fault:
+            if not case["interactive"] or case.get("baseline") or case["scenario"] != "sata-ssd":
+                raise RuntimeError("Journal fixture must be a current interactive synthetic SSD route")
+            capture.SCRIPT = ROOT / "tests/journal_fault_entry_rc5.py"
+            extra += ["--journal-fixture", fault, "--journal-fixture-dir", str(capture.DEST)]
+        try:
+            result = capture.capture_case(name, (case["scenario"], case["interactive"], tuple(extra),
+                                         case["columns"], case["term"]), runtime)
+        finally:
+            capture.SCRIPT = original_entry
         raw = (capture.DEST / (name + ".ansi.txt")).read_bytes()
     if result["exit_status"] != case["expected"]:
         raise RuntimeError("%s: expected exit %s, got %s\n%s" %
@@ -769,6 +829,10 @@ def capture_one(case, runtime, temporary, destination):
         "resize_events": result["resize_events"], "files": [], "images": [], "line_count": len(plain.splitlines())}
     record["program_version"] = runtime.VERSION
     record["source_sha256"] = digest(capture.SCRIPT)
+    if fault:
+        record["fault_fixture"] = {"kind": fault, "entry": "tests/journal_fault_entry_rc5.py",
+            "entry_sha256": digest(ROOT / "tests/journal_fault_entry_rc5.py"),
+            "synthetic": True, "physical_work": False}
     if case.get("baseline"):
         record["historical_commit"] = BASELINE_COMMIT
     first_start = next((p for p in result["prompts"] if p["prompt"].startswith("Start this procedure")), None)
@@ -843,6 +907,19 @@ def capture_one(case, runtime, temporary, destination):
             if events[-1]["kind"] != "journal.close" or not any(e["kind"] == "journal.open" for e in events):
                 raise RuntimeError("Debug segment missing close/open evidence: " + name)
         retain(path, case["name"] + "-" + name)
+    for name in case.get("partial_logs", ()):
+        path = capture.DEST / name
+        events = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+        if (events[-1]["kind"] != "journal.close" or
+                "synchronization follows" not in events[-1]["payload"]["status"] or
+                any(e["kind"] == "journal.delivery" for e in events) or
+                "Log saved and synchronized" in plain):
+            raise RuntimeError("Incomplete journal must retain the close request, not a successful receipt")
+        retain(path, case["name"] + "-partial-" + name)
+        record["partial_log_retained"] = True
+    if fault and (list(capture.DEST.rglob("never.jsonl")) or
+                  list(capture.DEST.rglob("never.log.txt")) or list(capture.DEST.rglob("never.json"))):
+        raise RuntimeError("Fault fixture created a destination that should have been refused")
     for name in case.get("retained_reports", ()):
         path = capture.DEST / name
         payload = json.loads(path.read_text(encoding="utf-8"))
@@ -946,7 +1023,8 @@ def main():
         "method": "Actual PTY/redirected bytes replayed by retained terminal-cell renderer",
         "reproduce": "python3 tools/capture_startup.py" + (" --baseline" if args.baseline else ""), "complete_matrix": not bool(args.case),
         "generator_inputs": {name: digest(ROOT / name) for name in ("tools/capture_startup.py", "tools/screen_prompts_rc5.py",
-            "tests/generate_previews_07.py", "tests/generate_previews_06.py", "tests/generate_mock_buffers.py")}, "cases": []}
+            "tests/generate_previews_07.py", "tests/generate_previews_06.py", "tests/generate_mock_buffers.py",
+            "tests/journal_fault_entry_rc5.py")}, "cases": []}
     with tempfile.TemporaryDirectory(prefix="disktest-captures-") as temporary:
         for case in selected:
             print("Capturing " + case["name"], flush=True)

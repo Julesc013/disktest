@@ -68,6 +68,25 @@ def verify_startup_captures(root, version, source_hash, require):
         case_names.add(name)
         require('--simulate' in case['command'] and case['columns'] > 0 and case['rows'] > 0,
                 'Captured session uses explicit synthetic hardware: ' + name)
+        # Development fault injection is a distinct, auditable entry route.
+        # It does not acquire production launch or physical target authority.
+        if name.startswith("journal-fault-"):
+            fixture = case.get("fault_fixture", {})
+            command = case["command"]
+            fault = name[len("journal-fault-"):]
+            entry = "tests/journal_fault_entry_rc5.py"
+            require(fault in ("parent-race", "target-backing", "owner-mismatch", "volatile-backing",
+                              "segment-close-sync", "final-close-sync", "report-race") and
+                    fixture == {"kind": fault, "entry": entry, "entry_sha256": digest(root / entry),
+                                "synthetic": True, "physical_work": False} and
+                    capture["generator_inputs"].get(entry) == fixture.get("entry_sha256") and
+                    len(command) > 2 and Path(command[1]).parts[-2:] == tuple(Path(entry).parts) and
+                    "--journal-fixture" in command and command[command.index("--journal-fixture")+1:][:1] == [fault] and
+                    "--simulate" in command and command[command.index("--simulate")+1:][:1] == ["sata-ssd"] and
+                    "--interactive" in command,
+                    "Fault capture identifies the actual synthetic fixture entry and source bytes: " + name)
+        else:
+            require("fault_fixture" not in case, "Ordinary capture cannot masquerade as a journal fault fixture")
         expected = historical.get(case.get('historical_commit')) if 'historical_commit' in case else (version, source_hash)
         require(expected is not None and (case['program_version'], case['source_sha256']) == expected,
                 'Captured runtime provenance matches current or pinned historical source: ' + name)
@@ -92,6 +111,21 @@ def verify_startup_captures(root, version, source_hash, require):
                     int.from_bytes(header[16:20], 'big') == frame['pixel_width'] and
                     int.from_bytes(header[20:24], 'big') == frame['pixel_height'],
                     'Terminal PNG dimensions match the rendered viewport: ' + filename)
+        if name.startswith("journal-fault-"):
+            transcript = (images / (name + ".txt")).read_text(encoding="utf-8")
+            require("DEVELOPMENT FIXTURE: " + fault in transcript,
+                    "Fault fixture is visibly labelled in its actual emitted output: " + name)
+            if fault in ("segment-close-sync", "final-close-sync"):
+                partial_name = name + "-partial-active.jsonl"
+                require(case["exit_status"] == 2 and case.get("partial_log_retained") is True and
+                        partial_name in capture_names and "Evidence incomplete" in transcript and
+                        "Log saved and synchronized" not in transcript,
+                        "Failed journal close has incomplete delivery, never a saved receipt: " + name)
+                events = [json.loads(line) for line in (images / partial_name).read_text(encoding="utf-8").splitlines()]
+                require(events and events[-1]["kind"] == "journal.close" and
+                        "synchronization follows" in events[-1]["payload"]["status"] and
+                        all(event["kind"] != "journal.delivery" for event in events),
+                        "Actual partial log has a close request, not its own post-close receipt: " + name)
         prompt_bindings = case.get("prompt_frames", {})
         if prompt_bindings:
             selected = prompt_frames(case["prompts"], {key: record["selector"]
@@ -120,6 +154,31 @@ def verify_startup_captures(root, version, source_hash, require):
     if version == '0.9.0-rc.5':
         require({'settings-output', 'hpe-required-full-write', '3par'} <= case_names,
                 'RC5 capture includes the actual nested log editor, required HPE write and restricted 3PAR')
+        journal_cases = {"journal-choice-" + value for value in
+                         ("none", "concise", "normal", "verbose", "debug", "default")}
+        journal_cases.update({"journal-collision-none", "journal-collision-cancel",
+                              "journal-ineligible-destination", "journal-editor-same-back"})
+        journal_cases.update("journal-fault-" + fault for fault in
+                             ("parent-race", "target-backing", "owner-mismatch", "volatile-backing",
+                              "segment-close-sync", "final-close-sync", "report-race"))
+        require(journal_cases <= case_names, "RC5 captures all initial recording choices and its explicit failure seams")
+        for choice in ("none", "concise", "normal", "verbose", "debug", "default"):
+            name = "journal-choice-" + choice
+            case = next(row for row in capture["cases"] if row["name"] == name)
+            answers = [prompt["answer"] for prompt in case["prompts"] if prompt["prompt"].startswith("Log level")]
+            require(answers == ["?", "" if choice == "default" else choice],
+                    "Actual initial log choice and help/default interaction: " + name)
+            chosen = "debug" if choice == "default" else choice
+            files = [item["file"] for item in case["files"] if item["file"].startswith(name + "-activity.")]
+            require(len(files) == (0 if chosen == "none" else 1), "Initial choice has its exact retained log: " + name)
+            if files:
+                evidence = (images / files[0]).read_text(encoding="utf-8")
+                require("journal.close" in evidence and "journal.delivery" not in evidence,
+                        "Initial retained log has close request and no post-close receipt: " + name)
+                if chosen == "debug":
+                    events = [json.loads(line) for line in evidence.splitlines()]
+                    require(events[-1]["kind"] == "journal.close" and events[-1]["payload"]["level"] == "debug",
+                            "Debug/default choice retained strict JSONL close request: " + name)
         log_case = next(case for case in capture['cases'] if case['name'] == 'settings-output')
         frames = {frame['file']: frame for frame in log_case['images']}
         initial = frames.get('settings-output-startup-log-level.png')

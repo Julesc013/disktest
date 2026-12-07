@@ -11,6 +11,19 @@ capture commit `120d3a125cac4eba8c552395d60cf89d85708ba5` has parent `4a884f3` a
 adds generated artifacts without changing those runtime/source anchors. This
 document is an implementation and evidence map, not a screen-acceptance receipt.
 
+
+The executable [screen-evidence register](screen-evidence.json) now accounts
+for all 82 IDs. The first mapping has 36 screen states with actual representative
+frames, 57 semantic frame bindings and five closed screen contracts; remaining
+rows are explicit, not inferred from gallery size. The verifier binds both
+viewports and the corresponding exact transcript prefix to manifest membership
+and current runtime bytes. The RC5 publication workflow requires zero open
+screen contracts; ordinary CI can measure progress without claiming completion.
+The new preservation, strict engine, inventory and reviewed classification
+journeys have 13 actual frames and 56 prompts. Physical/operator acceptance is
+separate.
+
+
 ## 1. Current decision
 
 **All 82 rows in [screens.csv](screens.csv) remain `planned`.** Existing behavior,

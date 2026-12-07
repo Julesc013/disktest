@@ -14,6 +14,7 @@ import time
 from dataclasses import dataclass
 
 from . import text_formatting
+from . import status_board
 
 SCHEMA_REVISION = 1
 DISPLAY_LEVELS = ('concise', 'normal', 'verbose', 'debug')
@@ -153,6 +154,14 @@ def render_event(event, level):
             '%Y-%m-%d %H:%M:%S %Z')
     except (KeyError, TypeError, ValueError, OverflowError):
         timestamp = str(data.get('time_utc', 'time unavailable'))
+    if kind == 'activity.snapshot':
+        lines = "".join("  %s: %s\n" % (label, text_formatting.safe_output(value))
+                        for label, value in status_board.additional_lines(payload))
+        # The native worker and recording view have their own existing
+        # projections. Do not duplicate their content in this human view.
+        if level == "verbose":
+            return verbose_context(data) + " (observed status only; no coverage or hardware quiescence)\n" + lines
+        return lines
     if kind == 'command.start':
         if level == 'concise':
             return ''

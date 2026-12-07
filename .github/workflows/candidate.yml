@@ -41,6 +41,9 @@ jobs:
           python -B tools/build_formats.py --output-dir dist
           bash tools/download_validation.sh "$GITHUB_RUN_ID" "$RUNNER_TEMP"
           version=$(python -I -S -B disktest.py --version | cut -d ' ' -f 2)
+          if [[ "$version" == '0.9.0-rc.5' ]]; then
+            python -B tools/check_screen_coverage_rc5.py --require-complete
+          fi
           python -B tools/assemble_validation.py \
             --evidence-root "$RUNNER_TEMP" \
             --archive "dist/DiskTest-${version}-python.zip" --commit "$GITHUB_SHA" \

@@ -81,13 +81,21 @@ workflow, recovery, display/logging and RC5 → 0.9 → 1.0 boundaries.
   stays open.
 - [ ] **M2:** Finish provider cancellation/evidence and delivered-route
   qualification, selector/layout map and actual inventory captures.
-- [ ] **M3:** Explicit execution phases and native/synthetic lifecycle,
-  complete typed events, journal transitions and backend/evidence matrices.
-- [ ] **M4:** Stable screen IDs; all 82 states and generated settings/steps
-  mapped to actual semantic captures; current guides and all 172 inherited
-  requirement dispositions reconciled.
-- [ ] **M5:** Complete supported four-format/system/user/shell lifecycle;
-  preserve required interpreter/userspace lanes and explicit limitations.
+- [x] Add combined observed actor snapshot and single reached-stage start/terminal
+  owner. Keep native progress, local/provider custody, autonomous firmware and
+  recording distinct; synthetic evidence remains synthetic.
+- [ ] **M3:** Complete remaining phase/producer/journal transition and backend
+  evidence acceptance, blocked-writer coverage and measured performance.
+- [x] Add the four new actual PTY review/editor journeys and executable semantic
+  screen map (all 82 registered IDs explicitly accounted for; no implicit closure).
+- [ ] **M4:** Close explicit remaining screen variants in
+  [screen-evidence.json](docs/0.9.0/rc5/screen-evidence.json), and all generated
+  settings/steps and 172 inherited dispositions. Candidate workflow rejects
+  an incomplete screen register; ordinary CI reports the open contracts.
+- [x] Correct selected launcher schema ownership and exercise actual RC4 ↔ RC5
+  ordinary-user install/upgrade/rollback/downgrade/status/uninstall.
+- [ ] **M5:** Execute the new isolated hosted administrator-owned rehearsal,
+  final four-format/user/system/shell and environment qualification.
 - [ ] **M6:** Freeze exact source; execute the [final test plan](docs/0.9.0/rc5/TEST-PLAN.md),
   review all G1–G9 evidence and seal publication-input binding.
 - [ ] **M7:** Publish immutable RC5 through its candidate route; independently

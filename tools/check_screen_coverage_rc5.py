@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""Reconcile every registered screen to actual viewport evidence or explicit gaps.
+
+This checks semantic markers and manifest membership; it does not claim that
+a representative frame proves every variation or human usability. The
+publication reviewer may require complete rows; no missing state is implicit.
+"""
+import argparse
+import csv
+import hashlib
+import json
+import re
+from pathlib import Path
+
+from source_metadata import verify_runtime_binding
+
+ROOT = Path(__file__).resolve().parents[1]
+REGISTER = Path("docs/0.9.0/rc5/screens.csv")
+MAP = Path("docs/0.9.0/rc5/screen-evidence.json")
+CATALOGS = {"startup": (Path("docs/images"), "startup-manifest.json"),
+            "control": (Path("docs/0.9.0/rc5/control-gallery"), "control-manifest.json")}
+
+
+def require(value, explanation):
+    if not value:
+        raise ValueError(explanation)
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def verify(root, *, require_complete=False):
+    with (root / REGISTER).open(encoding="utf-8", newline="") as stream:
+        register = list(csv.DictReader(stream))
+    ids = {row["screen_id"] for row in register}
+    doc = json.loads((root / MAP).read_text(encoding="utf-8"))
+    require(set(doc) == {"schema", "screens"} and doc["schema"] == 1, "Screen evidence schema")
+    records = doc["screens"]
+    require(isinstance(records, list) and len(records) == len(ids) and
+            {row["screen_id"] for row in records} == ids, "Missing, duplicated or unexpected screen evidence identity")
+    manifests = {}
+    for key, (directory, filename) in CATALOGS.items():
+        manifest = json.loads((root / directory / filename).read_text(encoding="utf-8"))
+        verify_runtime_binding(manifest, root, require)
+        manifests[key] = (root / directory, {row["name"]: row for row in manifest["cases"]})
+    count_frames = 0
+    gaps = []
+    for row in records:
+        screen = row["screen_id"]
+        require(set(row) == {"screen_id", "evidence", "remaining"} and isinstance(row["remaining"], str)
+                and isinstance(row["evidence"], list), "Malformed screen row: " + screen)
+        if row["remaining"]:
+            gaps.append({"screen_id": screen, "remaining": row["remaining"]})
+        else:
+            require(bool(row["evidence"]), "A closed screen must have actual evidence: " + screen)
+        seen = set()
+        for item in row["evidence"]:
+            require(set(item) == {"catalog", "case", "frame", "tokens"} and item["catalog"] in manifests
+                    and isinstance(item["tokens"], list) and item["tokens"] and
+                    all(isinstance(t, str) and t for t in item["tokens"]), "Malformed frame binding: " + screen)
+            directory, cases = manifests[item["catalog"]]
+            filename = item["frame"]
+            identity = (item["catalog"], item["case"], filename)
+            require(identity not in seen and isinstance(filename, str) and Path(filename).name == filename
+                    and filename.endswith(".png"), "Unsafe or repeated frame binding: " + screen)
+            seen.add(identity)
+            require(item["case"] in cases, "Missing actual case for " + screen + ": " + item["case"])
+            case = cases[item["case"]]
+            images = [record for record in case["images"] if record["file"] == filename]
+            require(len(images) == 1, "Frame is not bound to the asserted case: " + screen + "/" + filename)
+            frame = images[0]
+            viewport = directory / str(Path(filename).with_suffix(".viewport.txt"))
+            require(viewport.is_file() and sha(viewport) == frame["viewport_sha256"],
+                    "Viewport is missing/stale: " + filename)
+            text = " ".join(viewport.read_text(encoding="utf-8").split()).lower()
+            raw = (directory / (item["case"] + ".ansi.txt")).read_bytes()
+            end = frame.get("source_end_byte")
+            require(type(end) is int and 0 <= end <= len(raw) and
+                    hashlib.sha256(raw).hexdigest() == frame["source_sha256"],
+                    "Semantic frame source transcript changed: " + filename)
+            prefix = raw[:end].decode("utf-8", "replace")
+            prefix = " ".join(re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", prefix).split()).lower()
+            require(all(" ".join(token.split()).lower() in text and
+                        " ".join(token.split()).lower() in prefix for token in item["tokens"]),
+                    "Semantic markers missing from the actual viewport/transcript prefix: " + screen + "/" + filename)
+            count_frames += 1
+    require(not require_complete or not gaps, "There are %d explicit outstanding registered screen contracts" % len(gaps))
+    return {"schema": 1, "status": "complete" if not gaps else "mapped-with-open-contracts",
+            "registered_screens": len(ids), "with_representative_frames": sum(bool(r["evidence"]) for r in records),
+            "semantic_frame_bindings": count_frames, "closed_screen_contracts": len(ids) - len(gaps),
+            "remaining": gaps, "physical_or_operator_qualification": False}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=ROOT)
+    parser.add_argument("--require-complete", action="store_true")
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    result = verify(args.root.resolve(), require_complete=args.require_complete)
+    raw = json.dumps(result, indent=2) + "\n"
+    if args.output:
+        args.output.write_text(raw)
+    print(raw, end="")
+
+
+if __name__ == "__main__":
+    main()

@@ -136,9 +136,11 @@ ordering was not adopted; positive physical qualification remains separate. The 
 specify these boundaries, geometry/PI handling and the complete operator flow.
 
 **Then:** the settings/request maintainer closes R5-010–014 and related backend
-contracts. Config currently has 88 fields; the effective-operation view now copies the
-63 explicit ProcedureContext fields, excluding 25 invocation-only presentation,
-inventory, destination and preference fields. This is a real ownership reduction;
+contracts. The 88-field Config at 8610a5d was narrowed to 63 explicit ProcedureContext
+fields; the subsequent classification attribution adds its review and target
+epoch binding. Invocation-only presentation,
+inventory, destination and preference fields remain outside the operation view.
+This is a real ownership reduction;
 the procedure/evaluated capability/approval context still needs finer ownership
 review, not another wholesale rewrite.
 Define immutable selections separately from target observations, attestations,

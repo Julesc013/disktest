@@ -2,6 +2,32 @@
 
 Updated 7 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## Actor, stage, capture and managed lifecycle checkpoint — 7 December 2026 (AEDT)
+
+The common status projection retains native progress and known individual
+local, advisory, firmware and recording observations. A separate firmware
+state cannot be confused with suspended userspace; the journal owner and
+written/synchronized sequences remain visible. There is one terminal row and
+event per reached stage, with conditional/dependency skips explicitly
+unattempted. No fresh probes were added for the status view. Blocked-writer
+and complete capture coverage still need acceptance.
+
+Four actual synthetic PTY review/editor journeys passed (13 images, 56
+prompts); an initial nested JSON default and inherited work-order label
+were corrected before regeneration. The semantic verifier checks actual
+prompt offsets, viewport/transcript markers and source binding. The 82-ID
+screen map has 36 representative states, 57 frame bindings and five closed
+contracts. It explicitly reports all remaining states; publication requires
+zero open screen contracts, not an inflated image count.
+
+Selected launcher schema now follows selected source. The actual immutable
+RC4 -> working RC5 ordinary-user lifecycle passed on a disposable prefix:
+install, upgrade, repeat, status, template, rollback, selected downgrade,
+re-upgrade and removal with unrelated file retention. The hosted
+administrator-owned prefix exercise has been added, not yet run here.
+The prior 8a8d739 full suite passed 2,081 methods with 14 native-fio skips,
+zero failures/errors. The current final-source suite/capture/matrix must run.
+
 ## Exact reviewed part classification — 7 December 2026 (AEDT)
 
 Trusted policy now optionally carries exact independently referenced site

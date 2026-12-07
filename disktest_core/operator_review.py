@@ -463,12 +463,16 @@ def edit_setting(config, name, device, ui):
     previous_plan = plan_model.plan_fingerprint(device, config)
     previous_value = getattr(config, name)
     previous_self_test_origin = config.self_test_origin
-    if name not in ("max_temperature", "selftest_timeout", "inventory_argv"):
+    prior_display = default
+    if name == "inventory_argv":
+        ui.field("Current literal arguments", default)
+        default = "keep"
+    elif name not in ("max_temperature", "selftest_timeout"):
         default = str(getattr(config, name))
     elif name == "selftest_timeout" and config.selftest_timeout:
         default = str(config.selftest_timeout)
     def validated(text):
-        value = settings_module.setting_value(name, text)
+        value = previous_value if name == "inventory_argv" and str(text).lower() == "keep" else settings_module.setting_value(name, text)
         candidate = dataclasses.replace(config, **{name: value})
         if name == "self_test":
             candidate.self_test_origin = "editor"
@@ -478,6 +482,8 @@ def edit_setting(config, name, device, ui):
         return value
     choices = spec.choices
     explanation = spec.help_text + " back cancels this edit."
+    if name == "inventory_argv":
+        explanation += " Keep retains the current literal array; [] clears it."
     if name == "audit_output":
         choices = tuple(value for value in choices if ui.output_change_allowed(value))
         explanation += " Changing between human output and debug JSONL requires a new invocation with an explicit control channel for interactive debug."
@@ -509,7 +515,7 @@ def edit_setting(config, name, device, ui):
         if name == "self_test":
             ui.text("Self-test choice: " + settings_module.self_test_selection(config) + ". Requested results remain required even if unavailable or turned off.", role="strong")
         else:
-            ui.text("Changed %s: %s → %s." % (spec.menu_label or spec.label, default, settings_module.setting_display(config, name)), role="strong")
+            ui.text("Changed %s: %s → %s." % (spec.menu_label or spec.label, prior_display if name == "inventory_argv" else default, settings_module.setting_display(config, name)), role="strong")
         invalidate_edited_approval(config, device, previous_scope, previous_plan, ui)
     return True
 
@@ -582,7 +588,7 @@ def edit_classification(device, config, ui):
         record = candidates[0]
         reviewed = policy_rules.generic_part_review(device, config, record)
         proposal = dataclasses.replace(config, _classification_review=reviewed, allow_destructive=False,
-                                       approved_plan_digest="")
+                                       approved_plan_digest="", job_check="unknown", exceptions=[], _exception_activation={})
         proposed_policy = plan_model.derive_policy(device, proposal)
         proposed_plan = plan_model.build_plan(device, proposal, proposed_policy)
         proposed_fingerprint = plan_model.plan_fingerprint(device, proposal, proposed_policy, proposed_plan)
@@ -610,7 +616,8 @@ def edit_classification(device, config, ui):
         current = policy_rules.generic_part_candidates(device, config)
         if (len(current) != 1 or policy_rules.generic_part_review(device, config, current[0]) != reviewed or
                 plan_model.plan_fingerprint(device, dataclasses.replace(config, _classification_review=reviewed,
-                    allow_destructive=False, approved_plan_digest="")) != proposed_fingerprint):
+                    allow_destructive=False, approved_plan_digest="", job_check="unknown",
+                    exceptions=[], _exception_activation={})) != proposed_fingerprint):
             raise runtime_errors.CheckError("Classification evidence or proposed effects changed; review it again")
         config._classification_review = reviewed
     config.approved_plan_digest = ""
@@ -628,7 +635,8 @@ def edit_classification(device, config, ui):
 def edit_preservation(device, config, ui):
     """Review a complete restrictive selection, never grant write authority."""
     candidate = dataclasses.replace(config, preserve_data=not config.preserve_data,
-                                    allow_destructive=False, approved_plan_digest="")
+                                    allow_destructive=False, approved_plan_digest="", job_check="unknown",
+                                    exceptions=[], _exception_activation={})
     proposed = plan_model.derive_policy(device, candidate)
     plan = plan_model.build_plan(device, candidate, proposed)
     ui.section("Data preservation selection")
@@ -644,6 +652,8 @@ def edit_preservation(device, config, ui):
     previous_scope = settings_module.job_scope(config)
     previous_plan = plan_model.plan_fingerprint(device, config)
     config.preserve_data = candidate.preserve_data
+    config.exceptions = []
+    config._exception_activation = {}
     invalidate_edited_approval(config, device, previous_scope, previous_plan, ui)
     ui.event("plan.preservation_selection", {"selected": config.preserve_data,
              "target": device.path, "permitted_operations": list(proposed.allowed_operations),

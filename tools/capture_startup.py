@@ -88,6 +88,10 @@ def prompt_reader(buffer):
     # That final input line is the readiness boundary in both input modes. The
     # older footer-terminated keyboard reader remains for retained comparisons.
     tail = capture.old_gallery.ANSI.sub("", buffer[-4096:])
+    # This free-form exact attribution deliberately has no nonempty default.
+    # Bind its own final input line, not the preceding Yes/No review prompt.
+    if re.search(r"Type the serial and site review reference: *\Z", tail):
+        return "Type the serial and site review reference:"
     if tail.endswith((": ", "> ", ":")):
         plain = capture.old_gallery.printable_terminal(buffer)
         flat = capture.old_gallery.normalize(plain)
@@ -213,6 +217,28 @@ def cases():
         ("Setting", "4"), ("Advanced setting", "1"),
         ("Full-read fio engine", ""), ("Advanced setting", "2"), ("Read queue depth", ""),
         ("Advanced setting", "back"), ("Setting", "back"), ("Option group", "back")), images=("performance",))
+    add("preservation-review", start="no", expected=130,
+        script=(("Start this procedure", "preserve"), ("Adopt the data preservation plan", "yes")),
+        images=("preservation", "returned-start", "conclusion"),
+        required=("Data preservation selection", "Preserve data selected", "No approval or earlier completed evidence"))
+    add("strict-engine-editor", "sata-ssd", script=(("Start this procedure", "options"),
+        ("Option group", "1"), ("Setting", "4"), ("Advanced setting", "3"),
+        ("Full-read engine selection", "strict"), ("Advanced setting", "0"),
+        ("Setting", "0"), ("Option group", "0")), images=("engine-policy", "returned-start"),
+        required=("Full-read engine selection", "strict"))
+    add("inventory-settings", script=(("Start this procedure", "options"), ("Option group", "3"),
+        ("Setting", "7"), ("Advanced setting", "1"), ("Startup advisory inventory", "custom"),
+        ("Advanced setting", "2"), ("Inventory deadline seconds", "3"),
+        ("Advanced setting", "3"), ("Custom inventory argument list", '["fixture-provider","literal argument",""]'),
+        ("Advanced setting", "0"), ("Setting", "0"), ("Option group", "0")),
+        images=("inventory-mode", "inventory-timeout", "inventory-command", "returned-start"),
+        required=("Startup inventory", "custom", "literal argument"))
+    add("reviewed-classification", "sas-4kn-pi2", start="no", expected=130, classification=True,
+        extra=("--brand", "EMC", "--part-number", "FIXTURE-PART", "--order-ref", "FIXTURE-ORDER"),
+        script=(("Start this procedure", "classify"), ("Review this exact part as generic", "yes"),
+                ("Type the serial and site review reference", "SIM-SAS-4KN-PI2 FIXTURE-REVIEW")),
+        images=("classification", "classification-confirm", "returned-start", "conclusion"),
+        required=("Reviewed device classification", "FIXTURE-REVIEW", "Classification review changed", "Reviewed generic part equivalence"))
     add("review-routes", script=(("Start this procedure", "?"), ("Start this procedure", "plan"),
         ("Start this procedure", "commands"), ("Start this procedure", "investigate"),
         ("Start this procedure", "edit"), ("Step", "0"),
@@ -318,7 +344,14 @@ def frame_offsets(raw, prompts):
             ("Quit this run", "quit"),
             ("Reuse these settings for a fresh run", "recovery"),
             ("Continue with these changes", "exception"), ("After ", "step-pause"),
-            ("Next action", "step-pause"))
+            ("Next action", "step-pause"),
+            ("Adopt the data preservation plan", "preservation"),
+            ("Full-read engine selection", "engine-policy"),
+            ("Startup advisory inventory", "inventory-mode"),
+            ("Inventory deadline seconds", "inventory-timeout"),
+            ("Custom inventory argument list", "inventory-command"),
+            ("Review this exact part as generic", "classification"),
+            ("Type the serial and site review reference", "classification-confirm"))
         for prefix, name in mapping:
             if prompt.startswith(prefix):
                 frames.setdefault(name, offset)
@@ -426,6 +459,23 @@ def capture_one(case, runtime, temporary, destination):
     recovery_digest = digest(recovery_inputs[0]) if recovery_inputs else ""
     if recovery_inputs:
         extra += ["--recover", str(recovery_inputs[0]), "--no-log"]
+    classification_path = None
+    if case.get("classification"):
+        from disktest_core import simulation, policy_rules
+        device = simulation.simulated_device(case["scenario"])
+        match = {name: getattr(device, name) for name in ("vendor", "model", "firmware", "protocol",
+                                                         "media", "size", "logical", "physical")}
+        match.update(part_number="FIXTURE-PART", protection_type=device.protection["type"])
+        document = {"schema_version": 1, "policy_id": "capture-fixture", "rules": [], "platforms": [],
+            "sources": [{"id": "capture-source", "title": "Fabricated capture evidence",
+                         "revision": "fixture", "reference": "SYNTHETIC ONLY"}],
+            "reviewed_generic_parts": [{"id": "site-capture-fixture", "reference": "FIXTURE-REVIEW",
+                "reason": "Fabricated reviewed generic equivalence for a synthetic display only",
+                "sources": ["capture-source"], "match": match}]}
+        policy_rules.validate_policy_document(document)
+        classification_path = capture.DEST / "synthetic-classification.json"
+        classification_path.write_text(json.dumps(document, indent=2) + "\n")
+        extra += ["--policy-file", str(classification_path)]
     if case.get("redirected"):
         command = [sys.executable, str(ROOT / "disktest.py"), "--simulate", case["scenario"],
                    "--yes", "--allow-destructive", "--job-checked", "--no-log"] + extra
@@ -501,6 +551,10 @@ def capture_one(case, runtime, temporary, destination):
     plain_path.write_text(plain, encoding="utf-8")
     retain(raw_path, case["name"] + ".ansi.txt")
     retain(plain_path, case["name"] + ".txt")
+    if classification_path is not None:
+        retain(classification_path, case["name"] + "-input.policy.json")
+        record["classification_fixture"] = {"synthetic": True, "sha256": digest(classification_path),
+            "actual_site_evidence": False, "physical_work": False}
     if recovery_inputs:
         if digest(recovery_inputs[0]) != recovery_digest:
             raise RuntimeError("Reviewing saved settings changed the previous recovery record")
@@ -595,7 +649,9 @@ def main():
         r"Advanced setting", r"Require an additional full logical read", r"Add full zero readback/comparison",
         r"Drive self-tests", r"Pause after every completed stage", r"Discard after testing",
         r"Continue with these changes", r"After [a-z0-9_-]+: press Enter to continue", r"Next action",
-        r"Run one read-only recheck", r"Select the device again"]
+        r"Run one read-only recheck", r"Select the device again",
+        r"Adopt the data preservation plan", r"Remove the voluntary preservation restriction",
+        r"Review this exact part as generic", r"Type the serial and site review reference"]
     capture.BASE_PROMPT_PATTERN = "|".join(labels)
     capture.old_gallery.displayed_prompt = prompt_reader
     available = cases()

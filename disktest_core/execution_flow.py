@@ -47,6 +47,8 @@ class Execution:
         self.device, self.config, self.runner, self.probe = device, config, runner, probe
         self.base_config = config
         self.ui = ui or runner.ui
+        self._stage_attempts = set()
+        self._stage_terminals = set()
         self.policy = plan_model.derive_policy(device, config)
         self.plan = plan_model.build_plan(device, config, self.policy)
         self._reviewed_layout = usage_module.layout_binding(device)
@@ -778,6 +780,7 @@ class Execution:
         argv = command_builders.selftest_command(self.device, kind)
         wait_limit = disk_health.selftest_wait_seconds(self.device, self.config, kind)
         self.ui.text(disk_health.selftest_wait_description(self.device, self.config, kind))
+        self.runner.set_firmware_actor(kind + " self-test", "start requested; device state unconfirmed")
         result = self.runner.run(argv, timeout=45)
         self.last_result = result
         if result.interrupted or result.timed_out:
@@ -788,6 +791,7 @@ class Execution:
         notices = command_output.native_warning_lines(result)
         if notices:
             raise runtime_errors.ReviewRequired("Self-test start reported a warning; autonomous test may already be active: " + "; ".join(notices))
+        self.runner.set_firmware_actor(kind + " self-test", "start acknowledged; fresh device status pending")
         start = time.monotonic()
         seen_running = False
         execution_witness = False
@@ -818,6 +822,10 @@ class Execution:
             self.check_health_delta(disk_health.decode_health(current))
             disk_health.temperature_guard(self.device, self.config, disk_health.decode_health(current))
             running, record, summary = disk_health.selftest_state(current, self.device.protocol)
+            self.runner.set_firmware_actor(kind + " self-test",
+                "observed running; cannot suspend firmware" if running is True else
+                "observed idle; fresh result still required" if running is False else "device state unknown",
+                summary)
             allowed = disk_health.runtime_smart_issues_allowed(disk_health.decode_health(current), self.config)
             if running is None or any(x not in allowed for x in issues):
                 raise runtime_errors.CheckError("Self-test polling failed; completion cannot be inferred")
@@ -870,6 +878,7 @@ class Execution:
                 [before_source, result] + ([witness_source] if witness_source is not None else []) + [source] +
                 ([sense_source] if sense_source is not None else []))
             self.ui.say("Fresh %s self-test completed successfully%s" % (kind, " after observed running state" if seen_running else ""), "PASS")
+            self.runner.set_firmware_actor(kind + " self-test", "result validated", active=False)
             return
 
     def flush(self, target=None):
@@ -1284,6 +1293,7 @@ class Execution:
         """Wait for observed firmware work, never abort somebody else's test."""
         if self.device.selftest_active is not True:
             return
+        self.runner.set_firmware_actor("Previously active self-test", "observed running; not started by DiskTest")
         route = self.recovery.route("existing-firmware-wait", target_epoch=repr(self.device.identity()),
             reason="Wait for the previously active firmware test using bounded read-only state queries; do not abort or credit that earlier test.")
         self.recovery.authorize(route)
@@ -1300,6 +1310,10 @@ class Execution:
                 raise runtime_errors.ReviewRequired("Existing self-test state cannot be safely observed: " + "; ".join(issues))
             self.record_thermal_health(health)
             running, _record, summary = disk_health.selftest_state(obj, self.device.protocol)
+            self.runner.set_firmware_actor("Previously active self-test",
+                "observed running; cannot suspend firmware" if running is True else
+                "observed idle" if running is False else "device state unknown", summary,
+                active=running is not False)
             if running is False:
                 self.resolve_finding(finding, "Firmware now reports idle; full eligibility is revalidated before any workload",
                                      {"identity": list(self.device.identity()), "selftest_running": False, "state_summary": summary})
@@ -1534,6 +1548,28 @@ class Execution:
         if self.runner.active is None and self.runner.tick_check == self.watch_target:
             self.runner.tick_check = self._previous_observer_ports[1]
 
+    def record_stage_start(self, step):
+        """One reached attempt, before the code-owned effect handler."""
+        if step.key in self._stage_attempts or step.key in self._stage_terminals:
+            raise runtime_errors.SupervisionError("Stage lifecycle is already owned: " + step.key)
+        self._stage_attempts.add(step.key)
+        self.ui.event("stage.start", {"key": step.key, "title": step.title,
+            "required": step.required, "effect": step.effect, "mutation": step.mutation,
+            "condition": step.condition, "simulated": self.runner.simulated}, "debug")
+
+    def record_stage_terminal(self, step, status, started=None, reason=""):
+        """Single accountable terminal, including unattempted conditional/dependency rows."""
+        if step.key in self._stage_terminals:
+            raise runtime_errors.SupervisionError("Duplicate terminal stage outcome: " + step.key)
+        elapsed = max(0.0, time.monotonic() - started) if started is not None else 0.0
+        row = {"key": step.key, "title": step.title, "status": status, "elapsed": elapsed}
+        self._stage_terminals.add(step.key)
+        self.outcome.stage_results.append(row)
+        if not self.ui.audit_failed:
+            self.ui.event("stage.terminal", dict(row, attempted=step.key in self._stage_attempts,
+                required=step.required, effect=step.effect, mutation=step.mutation,
+                reason=str(reason), simulated=self.runner.simulated), "debug")
+
     def execute(self):
         active_step = None
         stage_started = None
@@ -1548,8 +1584,7 @@ class Execution:
                     if step.key != "long" or step.condition != "host-coverage-incomplete":
                         raise runtime_errors.CheckError("Unknown conditional operation; review a fresh procedure")
                     if self.evidence.completed_host_pass():
-                        self.outcome.stage_results.append({"key": step.key, "title": step.title,
-                                                          "status": "NOT NEEDED", "elapsed": 0.0})
+                        self.record_stage_terminal(step, "NOT NEEDED", reason="A complete host pass satisfies the conditional fallback")
                         self.ui.text("Extended self-test not needed: a full host pass completed.", role="secondary")
                         self.checkpoint_session()
                         continue
@@ -1563,7 +1598,7 @@ class Execution:
                 complete = {key.split(":", 1)[0] for key in self.outcome.completed}
                 unavailable = [key for key in step.depends_on if key not in complete]
                 if unavailable:
-                    self.outcome.stage_results.append({"key": step.key, "title": step.title, "status": "NOT RUN", "elapsed": 0.0})
+                    self.record_stage_terminal(step, "NOT RUN", reason="Incomplete prerequisites: " + ", ".join(unavailable))
                     self.outcome.skipped.append(step.key)
                     self.ui.say("Not run: prerequisite incomplete: " + ", ".join(unavailable), "WARN")
                     active_step = None
@@ -1574,11 +1609,12 @@ class Execution:
                 self._stage_sources = []
                 self._stage_proof = None
                 try:
+                    self.record_stage_start(step)
                     self.run_operation(step)
                 except runtime_errors.SkipStep as exc:
                     self.outcome.skipped.append(step.key)
                     self.finding("operator", str(exc))
-                    self.outcome.stage_results.append({"key": step.key, "title": step.title, "status": "SKIPPED", "elapsed": time.monotonic() - stage_started})
+                    self.record_stage_terminal(step, "SKIPPED", stage_started, str(exc))
                     active_step = None
                     self.ui.say("Step skipped. Its required evidence remains missing; completed work is retained.", "WARN")
                     if step.key in ("prepare", "teardown", "filesystem"):
@@ -1595,15 +1631,13 @@ class Execution:
                 except (runtime_errors.ReviewRequired, runtime_errors.CheckError) as exc:
                     if not self.continue_independent_after(step, exc):
                         raise
-                    self.outcome.stage_results.append({"key": step.key, "title": step.title, "status": "UNAVAILABLE", "elapsed": time.monotonic() - stage_started})
+                    self.record_stage_terminal(step, "UNAVAILABLE", stage_started, str(exc))
                     active_step = None
                     self.checkpoint_session()
                     continue
                 limited = len(self.outcome.limitations) > prior_limitations
                 self.complete_stage(step, limited, stage_started)
-                self.outcome.stage_results.append({"key": step.key, "title": step.title,
-                                                   "status": "LIMITED" if limited else "COMPLETE",
-                                                   "elapsed": time.monotonic() - stage_started})
+                self.record_stage_terminal(step, "LIMITED" if limited else "COMPLETE", stage_started)
                 active_step = None
                 self.ui.say("Stage %s/%s %s." % (index, len(self.plan), "finished with a limitation" if limited else "complete"), "WARN" if limited else "PASS")
                 self.checkpoint_session()
@@ -1660,10 +1694,14 @@ class Execution:
         finally:
             self.config = self.base_config
             self.base_config._exception_activation = {}
-            if active_step is not None:
-                self.outcome.stage_results.append({"key": active_step.key, "title": active_step.title,
-                                                   "status": "INTERRUPTED" if "INTERRUPTED" in self.outcome.verdict else "STOPPED",
-                                                   "elapsed": time.monotonic() - stage_started})
+            if active_step is not None and active_step.key not in self._stage_terminals:
+                try:
+                    self.record_stage_terminal(active_step,
+                        "INTERRUPTED" if "INTERRUPTED" in self.outcome.verdict else "STOPPED",
+                        stage_started, self.outcome.failures[-1] if self.outcome.failures else
+                        self.outcome.warnings[-1] if self.outcome.warnings else "Stage did not establish completion")
+                except (runtime_errors.CheckError, OSError, ValueError) as exc:
+                    self.internal_failure(exc, "stage terminal evidence")
             try:
                 self.outcome.verdict = self.conclude()
             except Exception as exc:

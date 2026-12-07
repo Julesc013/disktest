@@ -17,6 +17,7 @@ from pathlib import Path
 from validate_cli08 import runtime_metadata
 from source_metadata import runtime_binding, verify_runtime_binding
 from verify_control_rc5 import verify_control_gallery
+from check_screen_coverage_rc5 import verify as verify_screen_coverage
 
 
 def digest(path):
@@ -149,6 +150,50 @@ def verify_startup_captures(root, version, source_hash, require):
                     'Full readback: full logical read complete' in text and
                     'Full zero write: COMPLETE' not in text,
                     'RC5 specialist route credits a read without writes or false acceptance: ' + name)
+        # RC5's newly adopted screens must identify the actual decision and
+        # frame, not just a generated filename or matching image dimensions.
+        screen_assertions = {
+            "preservation-review": {
+                "preservation": ("Adopt the data preservation plan", ("Adopt the data preservation plan [No]",)),
+                "returned-start": ("Start this procedure", ("Start this procedure [No]",))},
+            "strict-engine-editor": {
+                "engine-policy": ("Full-read engine selection", ("Full-read engine selection", "Preferred", "Strict"))},
+            "inventory-settings": {
+                "inventory-mode": ("Startup advisory inventory", ("Auto | Adaptive | Stock | Kernel | Custom | None",)),
+                "inventory-timeout": ("Inventory deadline seconds", ("Inventory deadline seconds", "0.1..30")),
+                "inventory-command": ("Custom inventory argument list", ("Current literal arguments", "Custom inventory argument list [keep]"))},
+            "reviewed-classification": {
+                "classification": ("Review this exact part as generic", ("Review this exact part as generic [No]",)),
+                "classification-confirm": ("Type the serial and site review reference", (
+                    "Exact confirmation", "SIM-SAS-4KN-PI2 FIXTURE-REVIEW", "Type the serial and site review reference:"))}}
+        for name, assertions in screen_assertions.items():
+            require(name in case_names, "RC5 required added screen journey: " + name)
+            case = next(item for item in capture["cases"] if item["name"] == name)
+            require(case["exit_status"] == 130, "Review journey declines actual qualification: " + name)
+            for frame, (prompt, tokens) in assertions.items():
+                filename = name + "-" + frame + ".png"
+                matched = [item for item in case["images"] if item["file"] == filename]
+                require(len(matched) == 1, "Required screen frame is unique: " + filename)
+                item = matched[0]
+                require(any(p["prompt"].startswith(prompt) and p["byte_offset"] == item["source_end_byte"]
+                            for p in case["prompts"]),
+                        "Frame binds the actual corresponding prompt offset: " + filename)
+                viewport = " ".join((images / (name + "-" + frame + ".viewport.txt")).read_text().split())
+                require(all(token in viewport for token in tokens), "Actual screen semantics: " + filename)
+        reviewed = next(item for item in capture["cases"] if item["name"] == "reviewed-classification")
+        require(reviewed.get("classification_fixture", {}).get("synthetic") is True and
+                reviewed["classification_fixture"].get("actual_site_evidence") is False and
+                reviewed["classification_fixture"].get("sha256") == digest(images / "reviewed-classification-input.policy.json"),
+                "Classification capture binds explicitly fabricated policy input")
+        for name in ("preservation-review", "reviewed-classification"):
+            transcript = " ".join((images / (name + ".txt")).read_text().split())
+            require("Proposed procedure (not yet approved)" in transcript and
+                    ("no qualification stage executed" in transcript.lower() or "not started" in transcript.lower()),
+                    "Changed-scope review never starts a qualification stage: " + name)
+            proposed = transcript.split("Proposed procedure (not yet approved)", 1)[1]
+            decision = "Review this exact part as generic" if name == "reviewed-classification" else "Adopt the data preservation plan"
+            require("Work order confirmed for this procedure" not in proposed.split(decision, 1)[0],
+                    "New scope preview does not claim prior work-order confirmation: " + name)
     artifact_check(capture['gallery'])
     require({path.name for path in images.iterdir() if path.is_file()} ==
             capture_names | {'startup-manifest.json'},
@@ -222,6 +267,12 @@ def verify(root, suite_report=None):
     control_captures = verify_control_gallery(root, version)
     if control_captures is not None:
         require(True, 'Supplemental control gallery verified: ' + control_captures['scope'])
+    if version == '0.9.0-rc.5':
+        screen_coverage = verify_screen_coverage(root)
+        require(screen_coverage["registered_screens"] == 82,
+                "Registered screen map checked: %s representative screens, %s bindings, %s closed; open contracts remain explicit" %
+                (screen_coverage["with_representative_frames"], screen_coverage["semantic_frame_bindings"],
+                 screen_coverage["closed_screen_contracts"]))
 
     field = root / 'tests/fixtures/field_08'
     replay = json.loads((field / 'FIELD_REPLAY.json').read_text())

@@ -88,8 +88,7 @@ source identities.
   records 323 affected methods and independent 96-method/15-control review.
 - Reviewed exact site-part reclassification is implemented, with explicit identity/part review, new plan and no inherited approval. A brand annotation cannot erase observed specialist identity or independent gates. Final UI and physical/site acceptance remain open.
 - Complete PI capability/state and device/tool-version qualification, binary CDB decoding if justified, and a qualified new unusual-format native reader remain open.
-- The simultaneous inventory-provider/helper/firmware/journal actor view remains
-  M2/M3 work; the implemented status describes the managed native worker.
+- The combined activity snapshot now includes the observed native worker, local helper, advisory subtree, firmware activity and recording owner/counters without fresh probes. Complete blocked-journal, cancellation and native/firmware capture coverage remain open.
 - The remaining screen/requirement mappings, actual delivery/environment matrix,
   distinct stable/1.0 exercise and physical/operator/company acceptance stay open.
 

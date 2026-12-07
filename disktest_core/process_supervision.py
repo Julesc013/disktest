@@ -110,7 +110,7 @@ def owned_group_states(pgid):
 
 
 def supervised_io(label, callback, timeout=30.0, heartbeat=5.0, pass_fds=(),
-                  descriptor_count=0, notice=None, control=None, pause_allowed=None):
+                  descriptor_count=0, notice=None, control=None, pause_allowed=None, observation=None):
     """Run one blocking local-I/O callback in a private, reaped worker.
 
     Values cross a bounded JSON channel; descriptors use SCM_RIGHTS. The callback
@@ -125,6 +125,8 @@ def supervised_io(label, callback, timeout=30.0, heartbeat=5.0, pass_fds=(),
         raise runtime_errors.CheckError('Invalid supervised local-I/O contract')
     if control is not None and not callable(control):
         raise runtime_errors.CheckError('Invalid local-I/O control notification')
+    if observation is not None and not callable(observation):
+        raise runtime_errors.CheckError('Invalid local-I/O observation receiver')
     if pause_allowed is not None and type(pause_allowed) is not bool:
         raise runtime_errors.CheckError('Invalid local-I/O pause capability')
     if (not isinstance(timeout, (int, float)) or isinstance(timeout, bool) or
@@ -185,10 +187,21 @@ def supervised_io(label, callback, timeout=30.0, heartbeat=5.0, pass_fds=(),
             else:
                 failure.stop_details = dict(getattr(failure, 'stop_details', {}),
                                             observer_control_errors=list(control_errors))
+    def describe(state):
+        nonlocal failure
+        if observation is not None:
+            try:
+                observation({"pid": pid, "state": state, "observed_monotonic": time.monotonic()})
+            except BaseException as exc:
+                # Observation/presentation failures cannot abandon a worker.
+                if failure is None:
+                    failure = runtime_errors.SupervisionError("Local-I/O actor observation failed",
+                        {"exception_type": type(exc).__name__})
     def request_stop():
         nonlocal stop_at
         if stop_at is None:
             stop_at = time.monotonic()
+            describe("stop requested; settlement pending")
             notify_control('stop')
             try:
                 os.kill(pid, signal.SIGTERM)
@@ -209,7 +222,10 @@ def supervised_io(label, callback, timeout=30.0, heartbeat=5.0, pass_fds=(),
                     exit_status = status
             except ChildProcessError:
                 reaped = True
+        was_quiescent = quiescent
         quiescent = reaped and not owned_group_states(pid)
+        if quiescent and not was_quiescent:
+            describe("owned local worker exited; receipt settling")
         return quiescent
     try:
         for sig in (signal.SIGTERM, signal.SIGHUP):
@@ -262,6 +278,7 @@ def supervised_io(label, callback, timeout=30.0, heartbeat=5.0, pass_fds=(),
                 os._exit(0)
         child.close()
         child = None
+        describe("owned local worker; result pending")
         parent.setblocking(False)
         selector = selectors.DefaultSelector()
         selector.register(parent, selectors.EVENT_READ)

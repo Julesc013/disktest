@@ -228,6 +228,9 @@ def show_external(config, runner, ui, effective):
     began = time.monotonic()
     provenance = runner.command_started(argv)
     command_id = provenance.command_id
+    runner.advisory_actor = {"kind": "Advisory provider", "activity_id": command_id, "label": effective,
+        "state": "awaiting settled descendant receipt", "summary": "ordinary account only; no target authority",
+        "began_monotonic": began, "observed_monotonic": began, "pid": None}
     ui.event("inventory.attempt", {"provider": effective, "argv": argv, "command_id": command_id,
              "deadline_seconds": config.inventory_timeout, "stdin": "closed",
              "authority": "ordinary account only", "authorization": False}, "debug")
@@ -250,6 +253,7 @@ def show_external(config, runner, ui, effective):
             raise runtime_errors.SupervisionError("Provider capture exceeds its declared bound")
     except (runtime_errors.CheckError, OSError, ValueError, TypeError, KeyError) as exc:
         runner.blocked_reason = "External inventory custody or terminal receipt unresolved: " + str(exc)
+        runner.advisory_actor.update(state="unresolved", summary=str(exc), observed_monotonic=time.monotonic())
         if not ui.audit_failed:
             runner.command_finished(models.CommandResult(argv, 125,
                 elapsed=time.monotonic() - began, interrupted=isinstance(exc, runtime_errors.Cancelled),
@@ -260,6 +264,7 @@ def show_external(config, runner, ui, effective):
         if isinstance(exc, runtime_errors.Cancelled):
             raise
         raise runtime_errors.SupervisionError(runner.blocked_reason) from exc
+    runner.advisory_actor = None
     try:
         for name in ("stdout", "stderr"):
             ui.events.native_bytes(command_id, name, raw[name])

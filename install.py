@@ -433,6 +433,20 @@ def runtime_version(data):
     return versions[0]
 
 
+def launcher_config_schema(data):
+    """The selected launcher owns its config schema, not today's installer."""
+    try:
+        tree = ast.parse(data.decode("utf-8"))
+        schemas = [node.value.value for node in tree.body if isinstance(node, ast.Assign)
+                   and any(isinstance(target, ast.Name) and target.id == "SCHEMA" for target in node.targets)
+                   and isinstance(node.value, ast.Constant) and type(node.value.value) is int]
+    except (UnicodeError, SyntaxError) as error:
+        raise InstallError("Cannot inspect selected launcher configuration schema") from error
+    if len(schemas) != 1 or schemas[0] not in (1, 2):
+        raise InstallError("Selected launcher does not declare a supported configuration schema")
+    return schemas[0]
+
+
 def interpreter_path(value):
     path = Path(shutil.which(value) or value).resolve(strict=True)
     if not path.is_file() or not os.access(str(path), os.X_OK):
@@ -543,9 +557,12 @@ class Planner:
             if any("bin/" + name not in value["files"] for name in entries):
                 raise InstallError("Managed status has an unrecorded product entrypoint")
             result.update({name: value.get(name) for name in ("version", "interpreter", "active_version_directory",
-                "configuration_sources", "provider", "core_inventory", "inventory", "inventory_policy")})
+                "configuration_sources", "provider", "core_inventory", "inventory", "inventory_policy", "launcher_schema")})
             if product == "disktest" and result["core_inventory"] is None:
                 result["core_inventory"] = "auto (legacy manifest: core choice not recorded)"
+            if product == "disktest":
+                result["core_inventory_supported"] = (result["launcher_schema"] == 2
+                    if result["launcher_schema"] in (1, 2) else None)
             if len(value["files"]) > 8192 or len(value["shell_blocks"]) > 64:
                 raise InstallError("Managed status exceeds the bounded observation size")
             for name, expected in sorted(value["files"].items()):
@@ -628,6 +645,7 @@ class Planner:
                         raise InstallError("Application package exceeds the supported member bound")
                     modules[path.relative_to(source).as_posix()] = read_file(path)
         version = runtime_version(modules.get("disktest_core/version.py", runtime))
+        launcher_schema = launcher_config_schema(launcher)
         # New packages carry the common custody module in disktest_core.
         # A standalone source delivery may explicitly supply the same
         # sidecar; retain its exact bytes with this version, not another
@@ -664,9 +682,11 @@ class Planner:
             selected = {"argv": ["../../../../bin/lsblk-auto"], "ownership": "managed"}
             self.external.append({"product": product, "kind": "independent managed provider", "path": "bin/lsblk-auto",
                                   "ownership": "lsblk-auto product"})
-        config = json_bytes({"schema": 2, "engine": "disktest.py", "interpreter": interpreter,
-                             "inventory": bool(inventory), "core_inventory": core_inventory,
-                             "inventory_seconds": 10.0, "provider": selected})
+        launch_config = {"schema": launcher_schema, "engine": "disktest.py", "interpreter": interpreter,
+                         "inventory": bool(inventory), "inventory_seconds": 10.0, "provider": selected}
+        if launcher_schema == 2:
+            launch_config["core_inventory"] = core_inventory
+        config = json_bytes(launch_config)
         module_hashes = {name: digest(data) for name, data in sorted(modules.items())}
         identity = digest(runtime + launcher + installer + config + custody_sidecar + json_bytes(module_hashes))[:16]
         base = "share/disktest/versions/" + version + "-" + identity
@@ -688,7 +708,7 @@ class Planner:
                               "provider": selected, "configuration_sources": [base + "/launcher.json"],
                               "runtime_sha256": digest(runtime), "runtime_module_hashes": module_hashes,
                               "inventory": bool(inventory), "inventory_policy": "explicit-only",
-                              "core_inventory": core_inventory})
+                              "launcher_schema": launcher_schema, "core_inventory": core_inventory})
 
     def install_companion(self, package, interpreter, shell_files=()):
         product = "lsblk-auto"
@@ -982,6 +1002,8 @@ def main(argv=None):
                                          ("interpreter", "Recorded interpreter"), ("core_inventory", "Core advisory default")):
                         if row.get(field) is not None:
                             print("  %s: %s" % (label, json.dumps(row[field])))
+                    if row.get("core_inventory_supported") is False:
+                        print("  Core advisory choice is saved for a later core; selected launcher supports legacy inventory only.")
                     for item in row["entrypoints"]:
                         print("  Entry: %s | PATH: %s" % (json.dumps(item["path"]), json.dumps(item["path_resolution"])))
                     for item in row["files"] + row["shell_blocks"]:

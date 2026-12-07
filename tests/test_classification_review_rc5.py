@@ -51,6 +51,7 @@ class ClassificationTests(unittest.TestCase):
         self.assertEqual(self.config.job_check, "unknown")
         self.assertFalse(self.config.allow_destructive)
         self.assertEqual(self.config.approved_plan_digest, "")
+        self.assertNotIn("Work order confirmed for this procedure", self.ui.stream.getvalue())
         self.assertIn("prepare", self.keys())
         self.assertIn("read", self.keys())  # ordinary HPE remains read by default
         self.assertNotIn("zero", self.keys())

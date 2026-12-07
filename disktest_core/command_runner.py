@@ -29,6 +29,7 @@ from . import observation_store
 from . import process_supervision
 from . import recovery_control
 from . import runtime_errors
+from . import status_board
 from . import terminal_ui
 from . import text_formatting
 
@@ -79,6 +80,9 @@ class Runner:
         self.invocation_id = os.urandom(8).hex()
         self.command_sequence = 0
         self.local_io_sequence = 0
+        self.internal_actor = None
+        self.advisory_actor = None
+        self.firmware_actor = None
         self.diagnostic_sequence = 0
         self.target_context = None
         self.observation_events = []
@@ -376,15 +380,23 @@ class Runner:
         self.local_io_sequence += 1
         activity_id = "I%s-%06d" % (self.invocation_id, self.local_io_sequence)
         began = time.monotonic()
+        if getattr(self, "internal_actor", None) is not None:
+            raise runtime_errors.SupervisionError("An earlier internal actor has not settled")
+        self.internal_actor = {"kind": "Local I/O", "activity_id": activity_id, "label": str(label),
+            "state": "synthetic callback" if self.simulated else "launch pending",
+            "began_monotonic": began, "observed_monotonic": began, "pid": None}
         self.ui.event("internal_io.start", {"activity_id": activity_id, "label": str(label),
             "timeout_seconds": timeout, "descriptor_count": descriptor_count,
             "active_observation": bool(owner), "simulated": bool(self.simulated)}, "debug")
 
+        def observed(fields):
+            self.internal_actor.update(fields)
         def notice(message):
             quiet = self.ui.quiet_depth
             self.ui.quiet_depth = 0
             try:
                 self.ui.say(message, 'WARN' if 'stop pending' in message else 'STEP')
+                self.show_additional_actors()
             finally:
                 self.ui.quiet_depth = quiet
 
@@ -394,6 +406,10 @@ class Runner:
             if error is not None:
                 payload.update(exception_type=type(error).__name__, reason=text_formatting.safe_text(str(error))[:2000],
                                stop_kind=getattr(error, "stop_kind", ""))
+            # The local worker boundary returned or raised after its own
+            # custody contract. External provider settlement remains a
+            # separate actor/receipt.
+            self.internal_actor = None
             self.ui.event("internal_io.terminal", payload, "debug")
 
         def perform():
@@ -401,7 +417,7 @@ class Runner:
                 return callback()
             options = dict(timeout=timeout, heartbeat=min(max(self.heartbeat, 0.1), 5.0),
                            pass_fds=tuple(self.pass_fds) + tuple(pass_fds),
-                           descriptor_count=descriptor_count, notice=notice)
+                           descriptor_count=descriptor_count, notice=notice, observation=observed)
             if owner is not None:
                 options['control'] = self._active_observer_control
                 options['pause_allowed'] = self._active_observer_can_pause
@@ -585,6 +601,26 @@ class Runner:
         return prefix + detail + '; ' + freshness + '%s; elapsed %.1fs; ETA unknown' % (
             output, snapshot['wall_seconds'])
 
+    def set_firmware_actor(self, label, state, summary="", *, active=True):
+        """Remember only the firmware state already observed by its owner."""
+        now = time.monotonic()
+        previous = self.firmware_actor
+        if not active:
+            self.firmware_actor = None
+            return
+        self.firmware_actor = {"kind": "Firmware", "activity_id": "device-managed",
+            "label": label, "state": state, "summary": str(summary),
+            "began_monotonic": previous.get("began_monotonic", now) if previous else now,
+            "observed_monotonic": now, "pid": None}
+
+    def show_additional_actors(self, native=None, primary_present=False):
+        """Same-observation status; no new process/device queries."""
+        board = status_board.snapshot(self, native, primary_present)
+        self.ui.event("activity.snapshot", board, "display")
+        if not self.ui.detailed:
+            for label, value in status_board.additional_lines(board):
+                self.ui.field(label, value, log=False)
+
     def _pause_status(self, snapshot=None):
         """Present already observed custody; no new process or device probe."""
         if snapshot is None:
@@ -629,6 +665,7 @@ class Runner:
                 getattr(log, 'last_written_sequence', 0), getattr(log, 'last_synchronized_sequence', 0))
         self.ui.field('Recording', recording)
         self.ui.field('Log destination', destination)
+        self.show_additional_actors(snapshot, primary_present=True)
 
     def _pause_display(self, state, command='', progress='', elapsed=0.0, autonomous=False, controls=True, snapshot=None):
         self.ui.finish_progress()

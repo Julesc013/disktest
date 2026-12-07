@@ -141,3 +141,16 @@ together, run synthetic previews and the offline suite from the checkout, and
 build a new versioned distribution rather than patching managed installation
 files. The build and verification workflow binds the modified source to its
 own receipt; old release evidence never qualifies edited code.
+
+
+### Exact-version lifecycle qualification
+
+The selected launcher owns its configuration schema. Installing the actual
+immutable RC4 source with the current manager writes legacy schema 1; RC5
+uses schema 2. Core preferences may be retained in the management manifest
+for a later version without claiming that a legacy launcher implements them.
+The disposable actual-source lifecycle rehearsal checks RC4 installation,
+RC5 upgrade/status, repeat, rollback, selected downgrade and removal while
+retaining unrelated operator files. Hosted CI additionally runs the same
+rehearsal with an administrator-owned temporary prefix and isolated home,
+never the default system destination.

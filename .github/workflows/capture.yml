@@ -57,6 +57,9 @@ jobs:
           if metadata["program_version"] == "0.9.0-rc.5":
               shutil.copytree(control, Path("docs/0.9.0/rc5/control-gallery"), dirs_exist_ok=True)
           print(verify_control_gallery(Path.cwd(), metadata["program_version"]))
+          if metadata["program_version"] == "0.9.0-rc.5":
+              from check_screen_coverage_rc5 import verify
+              print(verify(Path.cwd()))
           PY
       - name: Commit the verified captures to their development branch
         run: |

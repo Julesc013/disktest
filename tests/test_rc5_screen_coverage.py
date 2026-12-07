@@ -1,0 +1,75 @@
+"""Screen evidence checker must reject wrong/missing/rehashed evidence."""
+import hashlib
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+import check_screen_coverage_rc5 as checker
+
+
+class ScreenEvidenceTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        (self.root / checker.REGISTER.parent).mkdir(parents=True)
+        (self.root / checker.REGISTER).write_text("screen_id\nS01\nS02\n")
+        self.doc = {"schema": 1, "screens": [{"screen_id": "S01", "evidence": [{
+            "catalog": "startup", "case": "fixture", "frame": "fixture-review.png",
+            "tokens": ["Exact safe review", "No"]}], "remaining": ""},
+            {"screen_id": "S02", "evidence": [], "remaining": "Unexecuted state"}]}
+        self.raw = b"Exact safe review [No]: "
+        self.view = "Exact safe review [No]: "
+        for key, (directory, manifest) in checker.CATALOGS.items():
+            path = self.root / directory
+            path.mkdir(parents=True, exist_ok=True)
+            if key == "startup":
+                self.startup, self.manifest_path = path, path / manifest
+            else:
+                (path / manifest).write_text('{"cases":[]}')
+        self.write()
+        self.patch = mock.patch.object(checker, "verify_runtime_binding")
+        self.patch.start(); self.addCleanup(self.patch.stop)
+
+    def write(self):
+        (self.root / checker.MAP).write_text(json.dumps(self.doc))
+        (self.startup / "fixture.ansi.txt").write_bytes(self.raw)
+        (self.startup / "fixture-review.viewport.txt").write_text(self.view)
+        self.manifest_path.write_text(json.dumps({"cases": [{"name": "fixture", "images": [
+            {"file": "fixture-review.png", "source_end_byte": len(self.raw),
+             "source_sha256": hashlib.sha256(self.raw).hexdigest(),
+             "viewport_sha256": hashlib.sha256(self.view.encode()).hexdigest()}]}]}))
+
+    def test_explicit_gaps_are_not_complete(self):
+        report = checker.verify(self.root)
+        self.assertEqual(report["registered_screens"], 2)
+        self.assertEqual(report["with_representative_frames"], 1)
+        self.assertEqual(report["closed_screen_contracts"], 1)
+        with self.assertRaisesRegex(ValueError, "outstanding"):
+            checker.verify(self.root, require_complete=True)
+
+    def test_rehashed_wrong_view_or_transcript_cannot_pass(self):
+        for raw, view in ((self.raw, "Different screen"), (b"Different actual transcript", self.view)):
+            with self.subTest(raw=raw, view=view):
+                self.raw, self.view = raw, view
+                self.write()
+                with self.assertRaisesRegex(ValueError, "Semantic markers"):
+                    checker.verify(self.root)
+
+    def test_missing_duplicate_and_unexecuted_closed_state_rejected(self):
+        original = json.loads(json.dumps(self.doc))
+        cases = [original["screens"][:1], [original["screens"][0]]*2,
+                 [original["screens"][0], dict(original["screens"][1], remaining="")]]
+        for rows in cases:
+            self.doc["screens"] = rows
+            self.write()
+            with self.assertRaises(ValueError):
+                checker.verify(self.root)
+
+
+if __name__ == "__main__":
+    unittest.main()

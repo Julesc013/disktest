@@ -12,6 +12,10 @@ final-source and physical qualification remain separate. See
 [adaptive procedure decisions](ADAPTIVE-PROCEDURE-DECISIONS.md) for the complete
 workflow, geometry/PI, specialist-read, override, status and release contracts.
 
+## Latest recovery and design checkpoint
+
+[7 December recovery design](RECOVERY-DESIGN-20261207.md) records the current failed hosted runs, verified separate capture branch, concrete P0 fixture/binding recovery, architecture and procedure decisions, and [supplemental fixture coverage design](RECOVERY-FIXTURE-DESIGN.csv). It prioritizes existing acceptance work rather than replacing the 86-row register. No release gate is closed by this planning checkpoint.
+
 ## Authoritative intake
 
 - Published RC4: [v0.9.0-rc.4](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.4), commit `ab611498f3c0c3a3e660eca3ac373bc44a391170`, Git tree `e12c6ea34178b0be5bbcc413da8ce5cbb8d5854d`.

@@ -2,6 +2,10 @@
 
 Updated 7 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## Planning recovery freeze — 7 December 2026 (AEDT)
+
+Read the [recovery design overlay](0.9.0/rc5/RECOVERY-DESIGN-20261207.md) and its [intake receipt](0.9.0/rc5/receipts/recovery-design-20261207.json). No runtime, test, gate seal or publication change in this planning commit. The inspected parent was `55be28f`; both hosted Verify runs failed, with a diagnosed PTY fixture counter read race (3.13) and runtime-source receipt binding failure. All twelve userspaces passed; release evidence assembly was skipped. The replacement capture branch successfully produced `44178ac` but is not integrated. Review its images, manifest hashes and diff before bringing it forward; do not weaken verifier. Reproduce and repair the fixture race, then resume the ordered M1–M5 design, not another speculative rewrite. The [supplemental fixture design](0.9.0/rc5/RECOVERY-FIXTURE-DESIGN.csv) is proposed coverage, not executed evidence. RC4 and stable 0.8.5 remain immutable.
+
 ## Truthful continuation details and settled discard order — 7 December 2026
 
 The [narrow presentation follow-up](0.9.0/rc5/receipts/runner-control-presentation-20261207.json)

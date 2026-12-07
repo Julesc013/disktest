@@ -1,0 +1,394 @@
+{
+  "schema": 1,
+  "scope": "GitHub repository inspection and planning only; no new runtime or physical tests",
+  "observed_date": "2026-12-07 AEDT",
+  "base_dev": "55be28fde24ede04796ac47a7b14cb325bec7f92",
+  "main": "bb5dda89f516231fb27edff3dd56f7c3e63a52c2",
+  "release": {
+    "stable": "v0.8.5",
+    "candidate": "v0.9.0-rc.4",
+    "rc5": "not published"
+  },
+  "runs": [
+    {
+      "id": 47720718720,
+      "url": "https://github.com/Julesc013/disktest/actions/runs/47720718720",
+      "conclusion": "failure",
+      "jobs": [
+        {
+          "id": 146307522737,
+          "name": "Reviewed qualification matrix",
+          "conclusion": "success",
+          "failed_steps": []
+        },
+        {
+          "id": 146307568555,
+          "name": "Python 3.8.20",
+          "conclusion": "failure",
+          "failed_steps": [
+            "Verify public source and packaged CLI"
+          ]
+        },
+        {
+          "id": 146307568560,
+          "name": "Python 3.10.22",
+          "conclusion": "failure",
+          "failed_steps": [
+            "Verify public source and packaged CLI"
+          ]
+        },
+        {
+          "id": 146307568566,
+          "name": "Python 3.9.25",
+          "conclusion": "failure",
+          "failed_steps": [
+            "Verify public source and packaged CLI"
+          ]
+        },
+        {
+          "id": 146307568575,
+          "name": "Python 3.15.2",
+          "conclusion": "failure",
+          "failed_steps": [
+            "Verify public source and packaged CLI"
+          ]
+        },
+        {
+          "id": 146307568580,
+          "name": "Python 3.11.18",
+          "conclusion": "failure",
+          "failed_steps": [
+            "Verify public source and packaged CLI"
+          ]
+        },
+        {
+          "id": 146307568581,
+          "name": "Python 3.13.18",
+          "conclusion": "failure",
+          "failed_steps": [
+            "Offline regression suite"
+          ]
+        },
+        {
+          "id": 146307568620,
+          "name": "Python 3.12.16",
+          "conclusion": "failure",
+          "failed_steps": [
+            "Verify public source and packaged CLI"
+          ]
+        },
+        {
+          "id": 146307568639,
+          "name": "Python 3.14.10",
+          "conclusion": "failure",
+          "failed_steps": [
+            "Verify public source and packaged CLI"
+          ]
+        },
+        {
+          "id": 146307568645,
+          "name": "Python 3.16.0-alpha.2",
+          "conclusion": "failure",
+          "failed_steps": [
+            "Verify public source and packaged CLI"
+          ]
+        },
+        {
+          "id": 146307568663,
+          "name": "Linux userspace · rocky",
+          "conclusion": "success",
+          "failed_steps": []
+        },
+        {
+          "id": 146307568665,
+          "name": "Linux userspace · alpine",
+          "conclusion": "success",
+          "failed_steps": []
+        },
+        {
+          "id": 146307568668,
+          "name": "Linux userspace · ubi8",
+          "conclusion": "success",
+          "failed_steps": []
+        },
+        {
+          "id": 146307568669,
+          "name": "Linux userspace · debian",
+          "conclusion": "success",
+          "failed_steps": []
+        },
+        {
+          "id": 146307568670,
+          "name": "Linux userspace · ubi9",
+          "conclusion": "success",
+          "failed_steps": []
+        },
+        {
+          "id": 146307568695,
+          "name": "Linux userspace · fedora",
+          "conclusion": "success",
+          "failed_steps": []
+        },
+        {
+          "id": 146307568701,
+          "name": "Linux userspace · debian12",
+          "conclusion": "success",
+          "failed_steps": []
+        },
+        {
+          "id": 146307568714,
+          "name": "Linux userspace · rocky10",
+          "conclusion": "success",
+          "failed_steps": []
+        },
+        {
+          "id": 146307568723,
+          "name": "Linux userspace · ubi10",
+          "conclusion": "success",
+          "failed_steps": []
+        },
+        {
+          "id": 146307568740,
+          "name": "Linux userspace · ubuntu",
+          "conclusion": "success",
+          "failed_steps": []
+        },
+        {
+          "id": 146307568760,
+          "name": "Linux userspace · arch",
+          "conclusion": "success",
+          "failed_steps": []
+        },
+        {
+          "id": 146307568770,
+          "name": "Linux userspace · systemrescue",
+          "conclusion": "success",
+          "failed_steps": []
+        },
+        {
+          "id": 146309447600,
+          "name": "Complete release evidence",
+          "conclusion": "skipped",
+          "failed_steps": []
+        }
+      ]
+    },
+    {
+      "id": 47720723786,
+      "url": "https://github.com/Julesc013/disktest/actions/runs/47720723786",
+      "conclusion": "failure",
+      "jobs": [
+        {
+          "id": 146307514901,
+          "name": "Reviewed qualification matrix",
+          "conclusion": "success",
+          "failed_steps": []
+        },
+        {
+          "id": 146307604328,
+          "name": "Python 3.15.2",
+          "conclusion": "failure",
+          "failed_steps": [
+            "Verify public source and packaged CLI"
+          ]
+        },
+        {
+          "id": 146307604343,
+          "name": "Python 3.8.20",
+          "conclusion": "failure",
+          "failed_steps": [
+            "Verify public source and packaged CLI"
+          ]
+        },
+        {
+          "id": 146307604358,
+          "name": "Python 3.12.16",
+          "conclusion": "failure",
+          "failed_steps": [
+            "Verify public source and packaged CLI"
+          ]
+        },
+        {
+          "id": 146307604368,
+          "name": "Python 3.9.25",
+          "conclusion": "failure",
+          "failed_steps": [
+            "Verify public source and packaged CLI"
+          ]
+        },
+        {
+          "id": 146307604374,
+          "name": "Python 3.14.10",
+          "conclusion": "failure",
+          "failed_steps": [
+            "Verify public source and packaged CLI"
+          ]
+        },
+        {
+          "id": 146307604385,
+          "name": "Python 3.16.0-alpha.2",
+          "conclusion": "failure",
+          "failed_steps": [
+            "Verify public source and packaged CLI"
+          ]
+        },
+        {
+          "id": 146307604398,
+          "name": "Python 3.10.22",
+          "conclusion": "failure",
+          "failed_steps": [
+            "Verify public source and packaged CLI"
+          ]
+        },
+        {
+          "id": 146307604399,
+          "name": "Linux userspace · arch",
+          "conclusion": "success",
+          "failed_steps": []
+        },
+        {
+          "id": 146307604401,
+          "name": "Linux userspace · fedora",
+          "conclusion": "success",
+          "failed_steps": []
+        },
+        {
+          "id": 146307604414,
+          "name": "Linux userspace · debian",
+          "conclusion": "success",
+          "failed_steps": []
+        },
+        {
+          "id": 146307604424,
+          "name": "Python 3.13.18",
+          "conclusion": "failure",
+          "failed_steps": [
+            "Verify public source and packaged CLI"
+          ]
+        },
+        {
+          "id": 146307604451,
+          "name": "Linux userspace · rocky",
+          "conclusion": "success",
+          "failed_steps": []
+        },
+        {
+          "id": 146307604501,
+          "name": "Linux userspace · ubi9",
+          "conclusion": "success",
+          "failed_steps": []
+        },
+        {
+          "id": 146307604518,
+          "name": "Linux userspace · systemrescue",
+          "conclusion": "success",
+          "failed_steps": []
+        },
+        {
+          "id": 146307604522,
+          "name": "Linux userspace · rocky10",
+          "conclusion": "success",
+          "failed_steps": []
+        },
+        {
+          "id": 146307604543,
+          "name": "Linux userspace · alpine",
+          "conclusion": "success",
+          "failed_steps": []
+        },
+        {
+          "id": 146307604547,
+          "name": "Linux userspace · ubuntu",
+          "conclusion": "success",
+          "failed_steps": []
+        },
+        {
+          "id": 146307604551,
+          "name": "Linux userspace · debian12",
+          "conclusion": "success",
+          "failed_steps": []
+        },
+        {
+          "id": 146307604591,
+          "name": "Linux userspace · ubi10",
+          "conclusion": "success",
+          "failed_steps": []
+        },
+        {
+          "id": 146307604703,
+          "name": "Linux userspace · ubi8",
+          "conclusion": "success",
+          "failed_steps": []
+        },
+        {
+          "id": 146307604756,
+          "name": "Python 3.11.18",
+          "conclusion": "failure",
+          "failed_steps": [
+            "Verify public source and packaged CLI"
+          ]
+        },
+        {
+          "id": 146310186853,
+          "name": "Complete release evidence",
+          "conclusion": "skipped",
+          "failed_steps": []
+        }
+      ]
+    }
+  ],
+  "diagnoses": [
+    {
+      "job": 146307568581,
+      "test": "test_boundary_control_reports_continuing_worker_without_claiming_pause",
+      "error": "ValueError: invalid literal for int() with base 10: ''",
+      "source": "tests/test_rc5_pause_status.py:66",
+      "inference": "shared test worker Path.write_text counter truncation/read race; not reproduced locally",
+      "status": "open"
+    },
+    {
+      "job": 146307604358,
+      "error": "AssertionError: Receipt does not bind the complete current runtime source tree",
+      "status": "open; inspect/integrate verified capture branch, recheck binding"
+    }
+  ],
+  "capture": {
+    "run": 47720785851,
+    "conclusion": "success",
+    "ref": "capture/disktest-rc5-55be28fde24e",
+    "commit": "44178ac4cb9e893eaa15c0e3cde083b37407cf38",
+    "runtime_tree_sha256": "fe9f870a8ad38856ffc0e93b1822aa94ad07860217fffd01d841b8f035dc1380",
+    "startup_cases": 78,
+    "control_cases": 6,
+    "integrated": false,
+    "physical_qualified": false
+  },
+  "previous": {
+    "verification_run": 47719895705,
+    "source": "120d3a1",
+    "conclusion": "success"
+  },
+  "preflight": {
+    "run": 47720718740,
+    "conclusion": "success"
+  },
+  "readiness": {
+    "open_gates": 9,
+    "fingerprint": null
+  },
+  "core": {
+    "python_files": 49,
+    "bytes": 1100448,
+    "config_declared_fields": 85
+  },
+  "fixture_counts": {
+    "discovery_cases": 57,
+    "fio_rejection_cases": 28
+  },
+  "limitations": [
+    "No full local checkout, suite or capture run performed during planning",
+    "No image inspection in this session",
+    "No physical or operator qualification",
+    "No raw private workshop inputs published"
+  ]
+}

@@ -5,6 +5,15 @@ stable remains 0.8.5. Start with the [completion plan](docs/0.9.0/rc5/COMPLETION
 and [live recovery checkpoint](docs/WORK_0.9.0.md). Historical successful
 tests remain bound to their recorded source.
 
+## Recovery planning checkpoint — 7 December 2026 (AEDT)
+
+Read the [source-bound recovery design](docs/0.9.0/rc5/RECOVERY-DESIGN-20261207.md) first. Planning only; publication stays blocked.
+
+- [ ] Repair the hosted PTY fixture counter race and repeatedly qualify the preserved progress assertion.
+- [ ] Review the successful replacement capture commit `44178ac` and integrate or regenerate against the exact prospective runtime; retain the source-binding gate.
+- [ ] Reconcile the [supplemental fixture design](docs/0.9.0/rc5/RECOVERY-FIXTURE-DESIGN.csv) against existing cases and implement uncovered obligations in M1–M5.
+- [ ] Rerun affected qualification; both hosted Verify runs on `55be28f` failed. All twelve userspace lanes passed; full release evidence was skipped. See the linked design and receipt.
+
 ## Immediate closeout work
 
 - [x] Independently audit RC5 implementation, delivery and stable release gaps.

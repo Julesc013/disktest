@@ -19,6 +19,10 @@ Full candidate and physical qualification remain separate. See the
 [public evidence and correction](POLICY-RECONCILIATION.md) and the
 [complete adaptive procedure decisions](ADAPTIVE-PROCEDURE-DECISIONS.md).
 
+## Recovery priority before M1
+
+The [7 December recovery design](RECOVERY-DESIGN-20261207.md) records the exact 55be28f hosted failures, diagnosed PTY fixture counter race, verified replacement capture branch 44178ac (not integrated), and ordered architecture/fixture acceptance. Perform those P0 fixes and source-binding review first; preserve all prior evidence and existing gate checks. The actual stable package/default/migration rehearsal at 40cd378 passed 710 ordinary-user checks; remaining system/guest/shell and distinct final-source qualification stay open.
+
 ## 1. Current source and evidence
 
 The independent audit inspected dev `8f0cf6da9f4a52ce1d08f90a270a924baef3242e`.

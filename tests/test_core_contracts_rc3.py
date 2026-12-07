@@ -149,6 +149,21 @@ class SettingsOwnershipRC3Tests(unittest.TestCase):
         self.assertEqual(selected.read_depth, 4)
         self.assertEqual(settings.step_config(config, "read").read_depth, 8)
 
+    def test_operation_view_excludes_invocation_only_preferences_and_destinations(self):
+        config = models.Config(inventory_argv=("/unexecuted/fixture",), report_path="/report-fixture",
+                               log_path="/log-fixture", preferences_file="/preferences-fixture")
+        view = settings.step_config(config, "read")
+        fields = {item.name for item in dataclasses.fields(view)}
+        self.assertEqual(fields, {item.name for item in dataclasses.fields(models.ProcedureContext)})
+        self.assertLess(fields, {item.name for item in dataclasses.fields(config)})
+        for name in ("inventory_argv", "inventory_mode", "report_path", "log_path",
+                     "preferences_file", "audit_output", "_report_preflight", "control_terminal"):
+            self.assertFalse(hasattr(view, name), name)
+        self.assertTrue(set(models.MATERIAL_PARAMETER_FIELDS) <= fields)
+        self.assertEqual(view.approved_plan_digest, "")
+        self.assertFalse(view.allow_destructive)
+        settings.validate_config(view)
+
     def test_effective_scratch_inheritance_and_nested_replacement_are_valid(self):
         config = self.make_config(True)
         for key in ("prepare", "front", "filesystem", "teardown"):

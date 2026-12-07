@@ -14,7 +14,7 @@ CATALOGS = {"steps": "--list-steps", "systems": "--list-systems", "scenarios": "
 DISPLAY_ALIASES = {"readable": "concise", "native": "verbose"}
 FORMER_AUDIT_OUTPUT = {"compact": "concise", "full": "debug"}
 HELPER_FLAGS = {"--doctor", "--doctor-json", "--list-steps", "--list-systems",
-                "--list-scenarios", "--check-policy", "--config-show", "--config-validate"}
+                "--list-scenarios", "--check-policy", "--config-show", "--config-validate", "--config-template"}
 PRESENTATION_FLAGS = {"--help", "--version", "--output", "--color", "--progress",
                       "--input-mode", "--log", "--log-level", "--no-log", "--control-terminal", "--preferences-file"}
 INSPECTION_CONFLICTS = {
@@ -90,10 +90,12 @@ def normalize_request(arguments):
                 raise RequestError("doctor cannot be combined with another helper command")
         elif verb == "config":
             selection = args.pop(0) if args and not args[0].startswith("-") else "show"
-            if selection not in ("show", "validate") or helpers:
-                raise RequestError("Use config show or config validate, optionally --json")
+            if selection not in ("show", "validate", "template") or helpers:
+                raise RequestError("Use config show, config validate or config template")
             if "--json" in args:
                 args.remove("--json")
+                args.append("--config-json")
+            if selection == "template" and "--config-json" not in args:
                 args.append("--config-json")
             args.append("--config-" + selection)
         elif verb == "catalog":
@@ -123,7 +125,7 @@ def normalize_request(arguments):
             verb = "catalog"
         elif "--check-policy" in helpers:
             verb = "validate"
-        elif helpers.intersection(("--config-show", "--config-validate")):
+        elif helpers.intersection(("--config-show", "--config-validate", "--config-template")):
             verb = "config"
         elif "--plan-only" in flags:
             verb = "plan"

@@ -2,6 +2,23 @@
 
 Updated 7 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## Narrow procedure context and portable preferences — 7 December 2026 (AEDT)
+
+Config's operation snapshot no longer inherits the entire 88-field mutable
+invocation: ProcedureContext owns 63 required material/capability/approval
+fields; the 25 invocation-only presentation, inventory, log/report and
+preference fields stay outside. Independent effect and approval validators
+remain intact. Config template emits valid schema-2 JSON with no target,
+old approval or inherited provider hint; unset logging remains version-derived.
+Config reports include kind, units, materiality, origin and default strategy.
+
+The frozen 93149e7 suite ran 2,067 methods: two failures, two errors and 14
+native-fio prerequisite skips. The four nonpasses came from obsolete menu
+indices/field-count expectations after preservation and strict-engine additions.
+All 175 affected methods passed after the corrections, including new narrowed
+view and actual template/validate CLI regressions. Retain the original failing
+receipt; rerun exact-final-source validation, not a retroactive PASS.
+
 ## Common advisory inventory — 7 December 2026 (AEDT)
 
 The common engine now owns Auto Adaptive LSBLK → stock lsblk → bounded kernel

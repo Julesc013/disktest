@@ -81,6 +81,47 @@ class ConfigRecordingRC5(unittest.TestCase):
         self.assertFalse(json.loads(result.stdout)["target_accessed"])
         self.assertEqual(self.logs(), [])
 
+    def test_template_is_valid_data_only_and_does_not_pin_unset_logging_or_launcher_hint(self):
+        self.env["DISKTEST_ADVISORY_PROVIDER"] = json.dumps({
+            "argv": ["/unexecuted/provider"], "ownership": "external"})
+        output = self.run_cli(["config", "template", "--no-log"]).stdout
+        template = json.loads(output)
+        self.assertEqual(set(template), {"schema_version", "preferences"})
+        self.assertEqual(template["schema_version"], 2)
+        values = template["preferences"]
+        self.assertNotIn("log_level", values)
+        self.assertNotIn("device", values)
+        self.assertNotIn("allow_destructive", values)
+        self.assertNotIn("approved_plan_digest", values)
+        self.assertEqual(values["inventory_argv"], [])
+        self.assertEqual(values["inventory_mode"], "auto")
+        path = self.base / "template.json"
+        path.write_text(output)
+        doc = json.loads(self.run_cli(["config", "validate", "--json", "--no-log",
+                                      "--preferences-file", str(path)]).stdout)
+        self.assertFalse(doc["target_accessed"] or doc["operation_authorization"])
+        rows = {row["name"]: row for row in doc["settings"]}
+        self.assertEqual(rows["inventory_timeout"]["unit"], "seconds")
+        self.assertEqual(rows["inventory_argv"]["scope"], "advisory")
+        self.assertFalse(rows["log_level"]["material_plan_parameter"])
+        self.assertEqual(rows["log_level"]["default_strategy"], "release version")
+        self.assertTrue(rows["read_engine_policy"]["material_plan_parameter"])
+        self.assertEqual(self.logs(), [])
+
+    def test_template_keeps_explicit_saved_choices_and_literal_custom_argv(self):
+        path = self.base / "choices.json"
+        path.write_text(json.dumps({"schema_version": 2, "preferences": {
+            "log_level": "verbose", "max_temperature": "auto"}}))
+        result = self.run_cli(["config", "template", "--json", "--no-log",
+                              "--preferences-file", str(path),
+                              "--inventory-command", '["/unexecuted/provider","an argument",""]'])
+        values = json.loads(result.stdout)["preferences"]
+        self.assertEqual(values["log_level"], "verbose")
+        self.assertEqual(values["max_temperature"], "auto")
+        self.assertEqual(values["inventory_argv"], ["/unexecuted/provider", "an argument", ""])
+        self.assertEqual(values["inventory_mode"], "custom")
+        self.assertEqual(self.logs(), [])
+
     def test_launcher_advisory_preference_precedence_is_target_free(self):
         marker = "DISKTEST_ADVISORY_DEFAULT"
         path = self.base / "inventory.json"

@@ -136,18 +136,22 @@ ordering was not adopted; positive physical qualification remains separate. The 
 specify these boundaries, geometry/PI handling and the complete operator flow.
 
 **Then:** the settings/request maintainer closes R5-010–014 and related backend
-contracts. The audited Config had 84 fields and the effective-operation type
-continues to copy the complete Config; adding narrow origin tracking does not
-complete the planned ownership split.
+contracts. Config currently has 88 fields; the effective-operation view now copies the
+63 explicit ProcedureContext fields, excluding 25 invocation-only presentation,
+inventory, destination and preference fields. This is a real ownership reduction;
+the procedure/evaluated capability/approval context still needs finer ownership
+review, not another wholesale rewrite.
 Define immutable selections separately from target observations, attestations,
 approved plans and live resources. Keep independent safety validators and
 material fingerprints. Finish one metadata owner for default, choice, unit,
 validation, origin, applicability, persistence and material effect.
 
-Expose target-free configuration/template discovery through that owner. Define
-the public strict/preferred engine policy and its relationship to
-`--recovery auto|ask|stop`: current explicit io_uring selection can take the
-reviewed zero-I/O psync recovery. Do not claim strictness already exists.
+Target-free config show/validate expose typed metadata, units, scope, value,
+origin and default strategy. Config template emits a directly validatable
+portable preferences document without implicit launcher hints or version-pinned
+unset logging. Preferred/strict engine selection is now implemented; strict
+does not enter the alternate-engine recovery path, while preferred may use
+reviewed zero-I/O fallback. Final delivery and capture evidence remains open.
 
 **Stable mapping defect corrected:** `c8c48ea` adds literal reviewed stable 0.9
 and 1.0 reader/producer pairs, preserving strict unknown/future/downgrade

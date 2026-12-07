@@ -64,8 +64,10 @@ workflow, recovery, display/logging and RC5 → 0.9 → 1.0 boundaries.
 
 ## Required before RC5 publication
 
-- [ ] **M1:** Narrow settings/authority ownership, canonical metadata,
-  capability/engine-selection contract and reviewed version migrations.
+- [x] Split invocation-only settings/destinations from the immutable procedure
+  context (88 → 63 fields); add validatable config template and metadata.
+- [ ] **M1:** Finish finer procedure/observed capability/approval ownership,
+  target-bound classification review and final roundtrip/delivery acceptance.
 - [x] Restore ordinary HP/HPE default full read and selected/required HDD zeroing
   through ordinary gates; detect explicit 3PAR evidence separately. Commit
   `d500212` has 234 passing focused methods; see

@@ -226,7 +226,7 @@ class TranscriptUX(unittest.TestCase):
         out = io.StringIO()
         ui = terminal_ui.UI('never', out)
         config = models.Config()
-        with mock.patch('builtins.input', side_effect=['1', '6', '0', '0']):
+        with mock.patch('builtins.input', side_effect=['1', '7', '0', '0']):
             operator_review.settings_menu(config, simulation.simulated_device('hpe-hdd'), ui)
         self.assertFalse(config.discard)
         self.assertIn('Choose a displayed option; ? for help.', ' '.join(out.getvalue().split()))

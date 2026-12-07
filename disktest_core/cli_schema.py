@@ -107,6 +107,7 @@ def argument_parser():
     config_group = parser.add_mutually_exclusive_group()
     config_group.add_argument("--config-show", action="store_true", help=argparse.SUPPRESS)
     config_group.add_argument("--config-validate", action="store_true", help=argparse.SUPPRESS)
+    config_group.add_argument("--config-template", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--config-json", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--exception", dest="exception_requests", action="append", type=parse_exception_request, default=[], metavar="JSON",
                         help="Explicit scoped exception object: code, reference, reason, acknowledge:true, confirmation:'SERIAL REFERENCE'. Never overrides hard safety or format/security restrictions.")

@@ -243,9 +243,9 @@ def _run_main(argv=None, ui=None):
         ui = terminal_ui.UI(log=journal_store.EvidenceLog())
     ui.output, ui.color_mode, ui.progress_mode = args.audit_output, args.color, args.progress
     ui.input_mode = args.input_mode
-    machine_document = args.doctor_json or args.config_json
-    if args.config_json and not (args.config_show or args.config_validate):
-        parser.error("--config-json requires config show or config validate")
+    machine_document = args.doctor_json or args.config_json or args.config_template
+    if args.config_json and not (args.config_show or args.config_validate or args.config_template):
+        parser.error("--config-json requires config show, validate or template")
     if machine_document:
         if ui.debug:
             parser.error("--json emits one document; --output debug selects JSONL events. Choose one.")
@@ -260,7 +260,7 @@ def _run_main(argv=None, ui=None):
             "display": ui.output, "representation": "document" if machine_document else "jsonl" if ui.debug else "human",
             "platform": sys.platform, "python": sys.version.split()[0]}, "debug")
     if (args.doctor or args.doctor_json or args.list_steps or args.list_scenarios or
-            args.config_show or args.config_validate):
+            args.config_show or args.config_validate or args.config_template):
         helper_ui = ui
         helper_config = models.Config(command=request.verb, log_path=args.log_path,
             log_level=args.log_level, audit_output=args.audit_output, color=args.color,
@@ -292,6 +292,12 @@ def _run_main(argv=None, ui=None):
         if args.doctor or args.doctor_json:
             return host_module.doctor_report(helper_ui, machine=args.doctor_json)
         if request.verb == 'config':
+            if args.config_template:
+                document = settings_module.preference_template(helper_config, preferences, explicit)
+                helper_ui.event("config.template", {"document": document, "target_accessed": False,
+                    "operation_authorization": False})
+                helper_ui.write_document(document)
+                return 0
             report = settings_module.preference_report(helper_config, preferences, explicit,
                 "validate" if args.config_validate else "show")
             report.update(version=version_module.VERSION, entry=__file__, interpreter=sys.executable)
@@ -326,6 +332,7 @@ def _run_main(argv=None, ui=None):
     values.pop("list_steps")
     values.pop("config_show")
     values.pop("config_validate")
+    values.pop("config_template")
     values.pop("config_json")
     exception_requests = values.pop("exception_requests")
     recover_path = values.pop("recover_path")

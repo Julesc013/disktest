@@ -42,7 +42,7 @@ python3 -I -S disktest.py --help
 
 `--doctor` inventories the host and installed command versions without selecting or opening a target. `--doctor-json --output normal --no-log` emits the structured observations on stdout for a bench record or automation. RC4 has a known conflicting verbose/debug selection issue; RC5 development corrects this by reserving document stdout for doctor JSON and rejecting simultaneous debug event output. See the [RC5 implementation status](docs/0.9.0/rc5/IMPLEMENTATION-STATUS.md). A successful inventory command is not proof that all utilities or hardware are suitable for a particular plan. Neither command installs software.
 
-In RC5 development, `disktest config show --json --no-log` lists resolved persistent settings and their origins; `disktest config validate --preferences-file PATH --json --no-log` validates a data-only preference file. Neither selects a device or imports approval. JSON documents and debug JSONL are separate stdout representations.
+In RC5 development, `disktest config show --json --no-log` lists resolved persistent settings, origins, units, defaults and material scope; `disktest config validate --preferences-file PATH --json --no-log` validates a data-only preference file. `disktest config template --no-log` emits an editable, directly validatable JSON preference file, omitting an unset log level so release defaults can advance. These target-free helpers never select a device or import approval. JSON documents and debug JSONL are separate stdout representations.
 
 ## What DiskTest does
 

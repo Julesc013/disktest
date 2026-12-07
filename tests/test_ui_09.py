@@ -392,8 +392,8 @@ class EffectiveSettings(unittest.TestCase):
         device, config = simulation.simulated_device('sata-hdd'), models.Config()
         ui = terminal_ui.UI('never', io.StringIO())
         rows = operator_review.settings_rows(config, device, ui)['coverage']
-        self.assertEqual([row.key for row in rows], ['self_test', 'sample_bytes', 'scratch_bytes', 'read', 'steps'])
-        with mock.patch('builtins.input', side_effect=['1', '6', '0', '0']) as questions, \
+        self.assertEqual([row.key for row in rows], ['self_test', 'sample_bytes', 'scratch_bytes', 'read', 'steps', 'preservation'])
+        with mock.patch('builtins.input', side_effect=['1', str(len(rows) + 1), '0', '0']) as questions, \
                 mock.patch.object(operator_review, 'edit_boolean_setting') as edit:
             operator_review.settings_menu(config, device, ui)
         edit.assert_not_called()

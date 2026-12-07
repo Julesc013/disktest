@@ -359,12 +359,56 @@ def preference_report(config, preferences, explicit, action):
             source = config.inventory_origin
         rows.append({"name": name, "label": spec.label, "value": getattr(config, name),
                      "default": getattr(defaults, name), "origin": source,
+                     "kind": spec.kind, "unit": setting_unit(spec),
+                     "material_plan_parameter": name in models.MATERIAL_PARAMETER_FIELDS,
+                     "scope": "advisory" if name.startswith("inventory_") else
+                              "procedure" if name in models.MATERIAL_PARAMETER_FIELDS else "presentation/status",
+                     "default_strategy": "release version" if name == "log_level" else "declared setting",
                      "choices": list(spec.choices), "help": spec.help_text})
     return {"schema_version": 1, "report_type": "resolved_preferences", "action": action,
             "preferences_file": config.preferences_file or None,
             "preferences_sha256": config.preferences_digest or None,
             "settings": rows, "target_accessed": False,
             "operation_authorization": False, "physical_qualification": False}
+
+
+def setting_unit(spec):
+    kind = PARAMETERS[spec.name][1] if spec.kind == "parameter" else spec.kind
+    if kind in ("seconds", "positive", "selftest", "watch", "inventory-seconds"):
+        return "seconds"
+    return {"size": "bytes", "scratch": "bytes", "depth": "requests", "temperature": "Celsius",
+            "retries": "attempts", "argv": "literal argument array"}.get(kind, "")
+
+
+def preference_template(config, preferences, explicit):
+    """A valid editable preference file, never an invocation or authority export.
+
+    Leave the release log choice unset unless the operator deliberately supplied
+    a value; --no-log suppresses this helper's journal, not a future operation.
+    Launcher environment hints are not copied into a portable preference file.
+    """
+    defaults = models.Config()
+    values = {}
+    for spec in SETTING_SPECS:
+        if not spec.persistent:
+            continue
+        name = spec.name
+        selected = name in explicit or name in preferences
+        if name == "inventory_mode" and ("inventory_argv" in explicit or "inventory_argv" in preferences):
+            selected = True
+        if name == "log_level" and not selected:
+            continue
+        if name == "log_level" and "log_level" not in explicit:
+            value = preferences.get(name, getattr(defaults, name))
+        else:
+            value = getattr(config if selected else defaults, name)
+        if name == "max_temperature":
+            value = "auto" if value is None else "off" if value == 0 else value
+        elif spec.kind == "argv":
+            value = list(value)
+        setting_value(name, value)
+        values[name] = value
+    return {"schema_version": 2, "preferences": values}
 
 
 def parameter_value(name, value):
@@ -419,7 +463,7 @@ def step_config(config, key):
     values.update(config.step_parameters.get(key, {}))
     if isinstance(config, models.EffectiveOperationSettings) and not values:
         return config
-    fields = {item.name: getattr(config, item.name) for item in dataclasses.fields(models.Config)}
+    fields = {item.name: getattr(config, item.name) for item in dataclasses.fields(models.ProcedureContext)}
     fields.update(values)
     return models.EffectiveOperationSettings(**fields)
 
@@ -457,17 +501,22 @@ def validate_config(config, device=None):
         raise runtime_errors.CheckError("Preserve-data selection must be a Boolean")
     if type(config.self_test_origin) is not str or config.self_test_origin not in SELF_TEST_ORIGINS:
         raise runtime_errors.CheckError("Self-test request origin is not recognized")
+    invocation = isinstance(config, models.Config)
+    names = {item.name for item in dataclasses.fields(models.Config if invocation else models.ProcedureContext)}
     for spec in SETTING_SPECS:
+        if spec.name not in names:
+            continue  # Invocation-only values are validated at their own boundary.
         try:
             validate_setting_canonical(spec.name, getattr(config, spec.name))
         except argparse.ArgumentTypeError as exc:
             raise runtime_errors.CheckError(spec.name + ": " + str(exc)) from exc
-    if config.log_level == 'none' and config.log_path is not None:
-        raise runtime_errors.CheckError("An explicit log path conflicts with log level none")
-    if config.report_path is not None and (not isinstance(config.report_path, str) or not config.report_path.strip()
-            or len(config.report_path) > 8192 or any(not char.isprintable() for char in config.report_path)
-            or config.report_path.endswith(os.sep)):
-        raise runtime_errors.CheckError("Report destination must be a bounded nonempty filename without control characters")
+    if invocation:
+        if config.log_level == 'none' and config.log_path is not None:
+            raise runtime_errors.CheckError("An explicit log path conflicts with log level none")
+        if config.report_path is not None and (not isinstance(config.report_path, str) or not config.report_path.strip()
+                or len(config.report_path) > 8192 or any(not char.isprintable() for char in config.report_path)
+                or config.report_path.endswith(os.sep)):
+            raise runtime_errors.CheckError("Report destination must be a bounded nonempty filename without control characters")
     if config.job_check not in ("unknown", "yes", "no"):
         raise runtime_errors.CheckError("Work-order confirmation must be unknown, yes or no")
     if config.profile not in ("auto",) + constants.PROFILES:

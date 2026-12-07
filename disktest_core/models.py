@@ -107,9 +107,14 @@ class Device:
 
 
 @dataclass
-class Config:
+class ProcedureContext:
+    """Material selections, observed capabilities and current approval bindings.
+
+    Only this explicit context reaches command previews and per-operation
+    snapshots. The invocation owns presentation, advisory providers,
+    recording destinations and live resource handles separately.
+    """
     device: str = ""
-    command: str = "wizard"
     # Executor scope is derived automatically for every public invocation.
     # Explicit narrower scopes remain internal for policy/engine regression tests.
     profile: str = "auto"
@@ -123,7 +128,6 @@ class Config:
     target_system: str = ""
     system_match: str = "unknown"
     full_write_required: str = "unknown"
-    policy_file: str = ""
     policy_data: Dict[str, Any] = field(default_factory=dict, repr=False)
     policy_digest: str = ""
     expect_serial: str = ""
@@ -140,8 +144,6 @@ class Config:
     expect_size: Optional[int] = None
     allow_destructive: bool = False
     yes: bool = False
-    plan_only: bool = False
-    simulate: str = ""
     self_test: str = "short"
     # Current request provenance only; never imported as earlier authority.
     self_test_origin: str = "default"
@@ -155,29 +157,12 @@ class Config:
     heartbeat: float = 15.0
     # Off by default. None selects the explicit automatic workshop guard.
     max_temperature: Optional[float] = 0.0
-    color: str = "auto"
-    input_mode: str = "auto"
-    interactive: bool = False
-    inventory_mode: str = "auto"
-    inventory_timeout: float = 5.0
-    inventory_argv: Tuple[str, ...] = ()
-    inventory_origin: str = "release default"
     audited: bool = False
     hotplug_confirmed: bool = False
     slot: str = ""
     recovery: str = "auto"
     step: bool = False
-    audit_output: str = "normal"
-    progress: str = "auto"
-    log_path: Optional[str] = None
-    log_level: str = field(default_factory=lambda: events.default_log_level(version.VERSION))
-    log_setup_done: bool = False
-    log_origin: str = "release default"
-    log_explicit: bool = False
-    control_terminal: bool = False
-    report_path: Optional[str] = None
     tool_snapshot: Optional[Dict[str, bool]] = field(default=None, repr=False)
-    advanced: bool = False
     accept_optional_smart_gap: bool = False
     command_backends: Dict[str, str] = field(default_factory=dict, repr=False)
     # Preferences never grant permission. Evaluated operations and required
@@ -194,14 +179,40 @@ class Config:
     read_depth: int = 0
     approved_plan_digest: str = ""
     tool_features: Dict[str, Any] = field(default_factory=dict, repr=False)
-    preferences_file: str = ""
-    preferences_digest: str = ""
     watch_seconds: float = 15.0
     stall_seconds: float = 300.0
     cooldown_seconds: float = 900.0
     # Session-specific operator attestations. Never loaded from preferences.
     exceptions: List[Dict[str, Any]] = field(default_factory=list, repr=False)
     _exception_activation: Dict[str, Any] = field(default_factory=dict, repr=False)
+
+
+@dataclass
+class Config(ProcedureContext):
+    """Mutable invocation selections; never copied wholesale for an operation."""
+    command: str = "wizard"
+    policy_file: str = ""
+    plan_only: bool = False
+    simulate: str = ""
+    color: str = "auto"
+    input_mode: str = "auto"
+    interactive: bool = False
+    inventory_mode: str = "auto"
+    inventory_timeout: float = 5.0
+    inventory_argv: Tuple[str, ...] = ()
+    inventory_origin: str = "release default"
+    audit_output: str = "normal"
+    progress: str = "auto"
+    log_path: Optional[str] = None
+    log_level: str = field(default_factory=lambda: events.default_log_level(version.VERSION))
+    log_setup_done: bool = False
+    log_origin: str = "release default"
+    log_explicit: bool = False
+    control_terminal: bool = False
+    report_path: Optional[str] = None
+    advanced: bool = False
+    preferences_file: str = ""
+    preferences_digest: str = ""
     _report_preflight: Optional[Dict[str, Any]] = field(default=None, repr=False)
     _target_session_id: str = field(default="", repr=False)
 
@@ -251,10 +262,11 @@ def _freeze_settings_value(value):
 
 
 @dataclass
-class EffectiveOperationSettings(Config):
-    """Detached immutable compatibility view for one evaluated operation.
+class EffectiveOperationSettings(ProcedureContext):
+    """Detached immutable procedure view for one evaluated operation.
 
-    Only declared input/snapshot fields are copied. Live resources and dynamic
+    Only explicit procedure/snapshot fields are copied. Invocation-only settings,
+    live resources and dynamic
     coordinator attributes stay with the session. Existing independent approval
     validators may read frozen authority bindings; this view cannot alter them.
     """

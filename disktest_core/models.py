@@ -160,6 +160,7 @@ class Config:
     interactive: bool = False
     inventory_mode: str = "auto"
     inventory_timeout: float = 5.0
+    inventory_argv: Tuple[str, ...] = ()
     inventory_origin: str = "release default"
     audited: bool = False
     hotplug_confirmed: bool = False

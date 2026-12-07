@@ -70,8 +70,12 @@ workflow, recovery, display/logging and RC5 → 0.9 → 1.0 boundaries.
   through ordinary gates; detect explicit 3PAR evidence separately. Commit
   `d500212` has 234 passing focused methods; see
   [policy reconciliation](docs/0.9.0/rc5/POLICY-RECONCILIATION.md).
-- [ ] **M2:** Common Adaptive/custom/stock/kernel/none inventory, actual
-  provider custody and deadline/stream/trust controls, final selector map.
+- [x] Implement the common Adaptive/custom/stock/kernel/none inventory,
+  literal-argv ordinary-account provider custody and startup inventory editor.
+  Focused provider/launcher checks and exact byte capture below; final acceptance
+  stays open.
+- [ ] **M2:** Finish provider cancellation/evidence and delivered-route
+  qualification, selector/layout map and actual inventory captures.
 - [ ] **M3:** Explicit execution phases and native/synthetic lifecycle,
   complete typed events, journal transitions and backend/evidence matrices.
 - [ ] **M4:** Stable screen IDs; all 82 states and generated settings/steps

@@ -169,14 +169,16 @@ acyclic. No line-count target or broad rewrite substitutes for these outcomes.
 ### M2 — Complete common advisory inventory and target selection
 
 **Owner:** startup/provider maintainer, independent custody review. Stock,
-kernel and none already work in the common application route. Adaptive/custom
-providers do not yet share that route's custody. Finish trusted, literal-argv
-provider selection without changing the independent companion's bytes/config.
-Expose the choices through the canonical settings owner and the missing S56 UI.
+kernel, none, Adaptive and custom now share the common application entry.
+The external-provider path uses the extracted shared pidfd/subreaper custody
+implementation with bounded literal argv, closed stdin, ordinary-account
+execution and one captured command terminal. S56 has the editor. Final
+route-specific capture, cancellation/sink/selector and delivered-package
+acceptance remain required; the separate companion bytes/config are unchanged.
 
 The accepted default is **five seconds per route**, at most three attempts
-(15 seconds route processing), plus a separately bounded two-second stop
-observation per started route. This is not a five-second global deadline or a
+(15 seconds route processing), plus separately bounded stop and terminal-receipt
+handling per started route (the external capture helper allows four seconds for stop/receipt overhead). This is not a five-second global deadline or a
 promise that stalled kernel work can be killed. An unresolved actor holds the
 next route and target continuation. Preserve stdin, machine stdout, exit
 status, cancellation and elevated-provider trust boundaries.

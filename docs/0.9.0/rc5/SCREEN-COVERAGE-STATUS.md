@@ -75,7 +75,7 @@ those changed bytes. It does not implement the wider all-actor registry.
 | Owner key | Existing implementation boundary |
 |---|---|
 | Entry | [bootstrap.py](../../../disktest_core/bootstrap.py), [cli_schema.py](../../../disktest_core/cli_schema.py), [dispatch.py](../../../disktest_core/dispatch.py) and [usage.py](../../../disktest_core/usage.py): route parsing, help, catalog, config and doctor. |
-| Inventory | [startup_inventory.py](../../../disktest_core/startup_inventory.py), especially `show_advisory()` / `selector_inventory()`, and [constants.py](../../../disktest_core/constants.py): current common modes are `auto`, `stock`, `kernel`, `none`. The separate [launcher](../../../tools/disktest_launcher.py) is not evidence of common Adaptive/custom integration. |
+| Inventory | [startup_inventory.py](../../../disktest_core/startup_inventory.py), especially `show_advisory()` / `selector_inventory()`, and [constants.py](../../../disktest_core/constants.py): common modes are `auto`, `adaptive`, `stock`, `kernel`, `custom`, `none`; external custody shares [inventory_custody.py](../../../disktest_core/inventory_custody.py) with the explicit legacy launcher. |
 | Target | [operator_review.py](../../../disktest_core/operator_review.py), [disk_health.py](../../../disktest_core/disk_health.py), [admission.py](../../../disktest_core/admission.py) and [engine.py](../../../disktest_core/engine.py): selector, identity, health, current use and fresh target epochs. |
 | Plan/editor | [plan_model.py](../../../disktest_core/plan_model.py), [policy_rules.py](../../../disktest_core/policy_rules.py), [settings.py](../../../disktest_core/settings.py) and `operator_review.py`: policy, requirements, typed values, effective steps, decisions and navigation. |
 | Recording | [journal_setup.py](../../../disktest_core/journal_setup.py), [journal.py](../../../disktest_core/journal.py), [saved_settings.py](../../../disktest_core/saved_settings.py) and [events.py](../../../disktest_core/events.py): independent projections, safe destinations, segments and recovery selections. |
@@ -110,10 +110,10 @@ do not replace `rc5_capture_status` and do not assert full behavioral validation
 | S09 | Implemented; Recording | H startup/conclusion buffers, no dedicated state frame | Add distinct none and active-summary frames. Assert none creates no activity file/recovery companion; active shows the real level and path without claiming a complete transcript. |
 | S10 | Implemented guards; Recording | T log-destination tests; — | Capture invalid path, existing object, race, target-backed/ineligible and volatile destination branches with change/none/cancel outcomes; preserve the original object and exact delivery limitation. |
 | S11 | Implemented settled segment change; wider status incomplete | H `settings-output` visits a same-level selection; no changed-segment proof | Exercise none→file, file→none and summary→full at settled boundaries; retain old/new paths, close outcome and unrecoverable earlier scope. Add failed-close refusal without starting a replacement segment. |
-| S12 | Partial: common auto stock/kernel exists; common Adaptive missing | H simulation has a synthetic inventory banner, not native Adaptive evidence | Complete the adopted common Adaptive route/custody integration, then capture automatic provider selection and byte-exact output before the independent selector. Also capture current stock auto behavior honestly. |
+| S12 | Implemented common Auto Adaptive→stock→kernel; native capture pending | H simulation has a synthetic inventory banner, not native Adaptive evidence | Capture automatic provider selection and byte-exact output before the independent selector. Also capture current stock auto behavior honestly. |
 | S13 | Implemented common stock/kernel fallback | T `test_rc5_startup_inventory.py`; no native inventory frame | Capture explicit stock, explicit kernel, missing stock, settled stock failure and settled timeout→kernel. Assert provider labels and no fallback while the previous actor is unresolved. |
 | S14 | Partial: common none exists; common custom missing | Separate launcher tests; no common custom frame | Capture explicit none with independent target discovery still required. Implement the adopted common custom-provider contract before capturing its choice/origin/budget and privilege boundary. |
-| S15 | Partial: current common settlement holds exist; full provider route incomplete | T inventory/custody tests; — | Capture ordinary deadline settlement, user cancel and unresolved-actor hold separately. Preserve the adopted five-second **per-route** default and bounded stop accounting; do not describe it as a global five-second budget or a proof of exit. |
+| S15 | Implemented common settlement and unresolved holds; capture and remaining controls pending | T inventory/custody tests; — | Capture ordinary deadline settlement, user cancel and unresolved-actor hold separately. Preserve the adopted five-second **per-route** default and bounded stop accounting; do not describe it as a global five-second budget or a proof of exit. |
 
 ### Selection and classification
 
@@ -169,7 +169,7 @@ do not replace `rc5_capture_status` and do not assert full behavioral validation
 | S53 | Implemented nested activity-file editor | H `settings-output:logging-detail`, selected after the display-group `Setting=2` occurrence | The generator now distinguishes this from startup; do not retain the old first-match-label diagnosis as a current defect. Add actual changed-level/path, none, cancel and failed-close cases from S11. |
 | S54 | Implemented progress/color/input editors | `settings-output` sets plain; H `keyboard-no-color-80x24`, `dumb-40x25`, `resize` demonstrate selected outcomes | Capture the editor states for every declared choice and keyboard→line fallback; retain narrow/plain/no-color/resize behavior without multiplying unrelated hardware combinations. |
 | S55 | Implemented report-destination editor | T report tests; — | Capture opt-in path, clear, existing-file conflict, ineligible backing and Back. Bind the final path approval and its clearing on target change. |
-| S56 | **Unimplemented common UI editor**; current CLI/preferences support four modes and timeout | — | Add the adopted inventory preference/editor and reviewed provider origins, including Adaptive/custom only after common integration. State future-selection scope; editing it must not silently rerun inventory or select a target. |
+| S56 | Implemented common UI editor, CLI/preferences and literal argv | T `test_rc5_startup_inventory.py`; actual editor frames pending | Capture choices and provider origins, verify future-selection scope and no automatic target authorization. |
 | S57 | Implemented generic navigation/validation; full generated matrix missing | H `prompt-retries-line` / `prompt-retries-keyboard:options-retry,settings-retry` | Generate invalid/disabled/help/Back/material-change cases from each distinct editor family below. Assert rejected edits preserve value, material changes revoke approval and row numbers use the current visible snapshot. |
 
 ### Running procedure and control states
@@ -221,7 +221,7 @@ of every typed value, conditional row or operation parameter.
 
 ### Registered settings
 
-`settings.SETTING_SPECS` currently has **22 fields**. The following list accounts
+`settings.SETTING_SPECS` currently has **24 fields**. The following list accounts
 for all of them. Every implemented editor needs one accepted value, one rejected
 value where meaningful, Help/Back, and an assertion about whether the edit changes
 the reviewed scope. Enumerated choices require coverage of each semantic branch;
@@ -239,7 +239,7 @@ request. Other same-value edits must retain their actual declared behavior.
 | `max_temperature`, `cooldown_seconds` | S50/S57 | off/auto/explicit Celsius; zero/nonzero cooling; rejected values; disabled waiting versus disabled temperature safeguard. |
 | `audit_output`, `log_level` | S51–S53/S57/S72/S73 | Screen concise/normal/verbose/debug versus file none/concise/normal/verbose/debug; immutable debug route after startup; independent projections; summary/full scope and settled segment changes. |
 | `progress`, `color`, `input_mode` | S54/S57 | auto/plain; auto/always/never; auto/keyboard/line; actual fallback, narrow terminal and resize without making color the navigation authority. |
-| `inventory_mode`, `inventory_timeout` | S56/S12–S15 | Current CLI/preference values auto/stock/kernel/none and 0.1–30 seconds. Common editor and Adaptive/custom integration remain unimplemented; the current registry must not be described as already exposing six common modes. |
+| `inventory_mode`, `inventory_timeout`, `inventory_argv` | S56/S12–S15 | Six modes, 0.1–30 seconds per route, bounded JSON argv. Common editor and Adaptive/custom route implemented; capture current choices and actual provider outcomes. |
 
 Additional displayed controls are not separate `SettingSpec` fields:
 `full_read_required`, `full_compare`, `discard`, `step`, report destination and
@@ -285,7 +285,7 @@ parameter owner and effective plan. Do not infer all parameters from one generic
 
 | Priority | Registered states | Required implementation or explicit remaining decision |
 |---|---|---|
-| P0 | S12–S15/S56 | Finish the adopted common Adaptive/custom provider integration and inventory editor. Current common stock/kernel/none routes exist; a separate launcher or CLI setting is not the missing common editor. Preserve independent selection, bounded settlement and provider trust. |
+| P0 | S12–S15/S56 | Capture the implemented common Adaptive/custom provider integration and inventory editor; finish route-specific delivery, cancellation and sink controls. Preserve independent selection, bounded settlement and provider trust. |
 | P0 | S23/S29/S32/S33 | Implement reviewed specialist→generic reclassification with observed-restriction precedence, explicit new effect review and invalidated old approval. Current `--brand` cannot remove observed restrictions. Existing diagnostic exceptions are not this override. |
 | P0 | S58/S60–S62/S71 | Extend the native-command panel to the adopted simultaneous actor/status contract, including firmware, local I/O and journal writer during blocked waits. Current count retention/task census is useful but does not show every actor or establish hardware quiescence. |
 | P0 | S09–S11/S51–S53/S71–S73 | Finish the adopted current-attempt/log-segment status and transition presentation where absent, then capture segment start/change/none/close/failure. Existing settled segment machinery is implemented; a same-level editor visit does not establish these transitions. |

@@ -458,7 +458,7 @@ def edit_setting(config, name, device, ui):
     previous_plan = plan_model.plan_fingerprint(device, config)
     previous_value = getattr(config, name)
     previous_self_test_origin = config.self_test_origin
-    if name not in ("max_temperature", "selftest_timeout"):
+    if name not in ("max_temperature", "selftest_timeout", "inventory_argv"):
         default = str(getattr(config, name))
     elif name == "selftest_timeout" and config.selftest_timeout:
         default = str(config.selftest_timeout)
@@ -488,6 +488,8 @@ def edit_setting(config, name, device, ui):
     setattr(config, name, value)
     if name == "self_test":
         config.self_test_origin = "editor"
+    elif name in ("inventory_mode", "inventory_argv", "inventory_timeout"):
+        config.inventory_origin = "interactive selection"
     elif name == "audit_output":
         ui.output = config.audit_output
     elif name == "log_level" and ui.log is not None:
@@ -717,7 +719,10 @@ def settings_rows(config, device, ui):
             UISetting("color", "Terminal colour", config.color, config.color),
             UISetting("input_mode", "Input mode", config.input_mode, config.input_mode),
             UISetting("report", "Qualification report", config.report_path or "off", config.report_path or "off; explicit retained-evidence export",
-                      "An optional JSON file uses the same final assessment. It cannot recreate discarded native output or authorize a future run.")),
+                      "An optional JSON file uses the same final assessment. It cannot recreate discarded native output or authorize a future run."),
+            UISetting("inventory", "Startup inventory", config.inventory_mode,
+                      "%s; %g s per route (%s)" % (config.inventory_mode, config.inventory_timeout, config.inventory_origin),
+                      "Changes apply to a later invocation or drive selection; advisory listing does not authorize a target.")),
     }
 
 
@@ -752,6 +757,9 @@ def settings_group(config, device, ui, group, title, runner=None):
             journal_setup.enable_recording(config, device, ui, runner)
         elif key == "report":
             reporting.choose_report_destination(config, device, ui, runner)
+        elif key == "inventory":
+            settings_submenu(config, device, ui, parent + " > Startup inventory",
+                             ("inventory_mode", "inventory_timeout", "inventory_argv"), parent)
         elif key == "discard":
             ui.text("Discard/TRIM tells an SSD that blocks are no longer needed. It is not a verification test or secure erase. Default off; if selected, it runs after verification under the current device and site requirements.")
             edit_boolean_setting(config, "discard", "Discard after testing", ui,

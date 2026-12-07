@@ -1,10 +1,13 @@
 """Bounded advisory inventory and conservative internal-selector observations.
 
-No row authorizes a target. This common runtime currently owns only the
-code-defined stock and kernel routes; the optional external-provider launcher
-has a distinct process-tree custody contract.
+No row authorizes a target. Optional external providers run through shared,
+bounded descendant custody without the engine's elevated storage authority.
+Stock and kernel observations keep their existing independent contracts.
 """
+import base64
 import os
+import pwd
+import time
 from pathlib import Path
 import re
 import shutil
@@ -13,6 +16,8 @@ import stat
 from . import command_output
 from . import constants
 from . import control_state
+from . import inventory_custody
+from . import models
 from . import runtime_errors
 from . import text_formatting
 from . import value_parsing
@@ -154,16 +159,155 @@ def stock_executable():
         return None
 
 
+def ordinary_provider_context():
+    """Resolve an ordinary account in the bounded helper, never as authority.
+
+    A sudo hint only narrows the account chosen for an advisory subprocess.
+    Direct root has no implied ordinary account. External code cannot acquire
+    root via this route or inherit the engine's privileged descriptors.
+    """
+    identity = None
+    if os.geteuid() == 0:
+        uid = os.environ.get("SUDO_UID", "")
+        if not re.fullmatch(r"[1-9][0-9]{0,9}", uid):
+            raise inventory_custody.InventoryUnavailable("No ordinary account; elevated external advisory launch refused")
+        try:
+            account = pwd.getpwuid(int(uid))
+        except (KeyError, OverflowError) as exc:
+            raise inventory_custody.InventoryUnavailable("Unknown ordinary account") from exc
+        if account.pw_uid <= 0 or account.pw_gid <= 0 or os.environ.get("SUDO_USER", account.pw_name) != account.pw_name:
+            raise inventory_custody.InventoryUnavailable("Invalid ordinary account")
+        identity = (account.pw_uid, account.pw_gid)
+    else:
+        try:
+            account = pwd.getpwuid(os.geteuid())
+        except KeyError as exc:
+            raise inventory_custody.InventoryUnavailable("Unknown ordinary account") from exc
+    home = account.pw_dir
+    if not os.path.isabs(home):
+        raise inventory_custody.InventoryUnavailable("Ordinary account has no absolute home")
+    environment = {"HOME": home, "USER": account.pw_name, "LOGNAME": account.pw_name,
+                   "PATH": os.path.join(home, ".local/bin") + ":" + constants.SAFE_PATH,
+                   "LC_ALL": "C", "TERM": "dumb", "DISKTEST_LAUNCH_DEPTH": "1",
+                   "DISKTEST_ADVISORY_NESTED": "1"}
+    return identity, environment
+
+
+def external_command(config, effective):
+    if effective == "adaptive":
+        return config.inventory_argv if config.inventory_origin == "launcher managed Adaptive" else ("lsblk-auto",)
+    return config.inventory_argv
+
+
+def external_receipt(argv, seconds):
+    """Called only by Runner's isolated local-I/O worker."""
+    if (not argv or ("/" in argv[0] and not os.path.isabs(argv[0])) or
+            os.path.basename(argv[0]) in ("disktest", "disktest.py", "disktest.pyz", "disktest-inventory", "launcher.py")):
+        return {"status": "not-launched", "returncode": 127, "launched": False, "settled": True,
+                "truncated": False, "reason": "No usable, nonrecursive literal provider executable",
+                "streams": {"stdout": "", "stderr": ""}}
+    try:
+        identity, environment = ordinary_provider_context()
+        with inventory_custody.InventorySupervisor(seconds) as supervisor:
+            return supervisor.run_capture(argv, seconds, environment, identity)
+    except inventory_custody.InventoryUnavailable as exc:
+        return {"status": "not-launched", "returncode": 127, "launched": False, "settled": True,
+                "truncated": False, "reason": str(exc), "streams": {"stdout": "", "stderr": ""}}
+    except inventory_custody.InventoryCancelled as exc:
+        raise runtime_errors.SessionStopped("Inventory cancelled before provider launch") from exc
+    except inventory_custody.UnknownActivity as exc:
+        raise runtime_errors.SupervisionError(str(exc)) from exc
+
+
+def show_external(config, runner, ui, effective):
+    argv = list(external_command(config, effective))
+    if not argv:
+        ui.event("inventory.terminal", {"provider": effective, "status": "not-launched",
+                 "reason": "No configured literal command", "authorization": False}, "debug")
+        return False
+    began = time.monotonic()
+    provenance = runner.command_started(argv)
+    command_id = provenance.command_id
+    ui.event("inventory.attempt", {"provider": effective, "argv": argv, "command_id": command_id,
+             "deadline_seconds": config.inventory_timeout, "stdin": "closed",
+             "authority": "ordinary account only", "authorization": False}, "debug")
+    try:
+        receipt = runner.local_io("Supervise " + effective + " advisory provider",
+            lambda: external_receipt(argv, config.inventory_timeout), timeout=config.inventory_timeout + 4.0)
+        if (not isinstance(receipt, dict) or receipt.get("settled") is not True or
+                receipt.get("status") not in ("completed", "failed", "not-launched", "timeout", "cancelled", "output-limit") or
+                type(receipt.get("returncode")) is not int or type(receipt.get("launched")) is not bool or
+                type(receipt.get("truncated")) is not bool or not isinstance(receipt.get("streams"), dict) or
+                set(receipt["streams"]) != {"stdout", "stderr"}):
+            raise runtime_errors.SupervisionError("Advisory provider receipt is incomplete or inconsistent")
+        status = receipt["status"]
+        if ((status == "not-launched") != (not receipt["launched"]) or
+                (status == "completed") != (receipt["returncode"] == 0) or
+                (status == "completed" and receipt["truncated"])):
+            raise runtime_errors.SupervisionError("Advisory provider receipt has contradictory outcomes")
+        raw = {name: base64.b64decode(value, validate=True) for name, value in receipt["streams"].items()}
+        if sum(map(len, raw.values())) > 256 * 1024:
+            raise runtime_errors.SupervisionError("Provider capture exceeds its declared bound")
+    except (runtime_errors.CheckError, OSError, ValueError, TypeError, KeyError) as exc:
+        runner.blocked_reason = "External inventory custody or terminal receipt unresolved: " + str(exc)
+        if not ui.audit_failed:
+            runner.command_finished(models.CommandResult(argv, 125,
+                elapsed=time.monotonic() - began, interrupted=isinstance(exc, runtime_errors.Cancelled),
+                stop_kind="supervisor-error", actor_state="unobserved",
+                cleanup_causes=[{"kind": "provider-custody-unconfirmed", "message": str(exc)}]), provenance)
+            ui.event("inventory.terminal", {"provider": effective, "status": "unresolved",
+                     "command_id": command_id, "authorization": False, "reason": str(exc)}, "debug")
+        if isinstance(exc, runtime_errors.Cancelled):
+            raise
+        raise runtime_errors.SupervisionError(runner.blocked_reason) from exc
+    try:
+        for name in ("stdout", "stderr"):
+            ui.events.native_bytes(command_id, name, raw[name])
+            ui.events.close_stream(command_id, name, complete=not receipt["truncated"])
+        result = models.CommandResult(argv, receipt["returncode"],
+            stdout=raw["stdout"].decode("utf-8", "replace"), stderr=raw["stderr"].decode("utf-8", "replace"),
+            elapsed=time.monotonic() - began, actor_state="terminated",
+            truncated=receipt["truncated"], skipped=not receipt["launched"],
+            interrupted=status in ("cancelled", "timeout"), timed_out=status == "timeout",
+            stop_kind={"timeout": "timeout", "cancelled": "operator-interruption"}.get(status, ""),
+            process_model="advisory-subtree")
+        runner.command_seconds += result.elapsed
+        runner.history.append(list(argv))
+        runner.command_finished(result, provenance)
+        ui.event("inventory.terminal", {"provider": effective, "status": status,
+                 "command_id": command_id, "returncode": result.returncode,
+                 "launched": receipt["launched"], "actor_state": result.actor_state,
+                 "capture_truncated": result.truncated, "reason": receipt.get("reason", ""),
+                 "listing_usable": status == "completed" and bool(result.stdout.strip()),
+                 "authorization": False}, "debug")
+        check_session(runner, ui)
+    except (runtime_errors.CheckError, OSError, ValueError) as exc:
+        runner.blocked_reason = "External inventory evidence delivery failed: " + str(exc)
+        raise
+    if status == "cancelled":
+        raise runtime_errors.SessionStopped("Advisory provider cancelled; no target work was approved")
+    if status != "completed" or not result.stdout.strip():
+        return False
+    if not ui.detailed:
+        for value in (result.stdout, result.stderr):
+            if value:
+                ui.raw(value + ("" if value.endswith("\n") else "\n"), log=False)
+    return True
+
+
 def show_advisory(config, runner, ui, *, human_terminal):
     """Common invocation prelude after journal establishment, before selection."""
     requested = config.inventory_mode
     effective = requested
     if requested == "auto":
-        effective = "stock" if config.interactive and not config.device and human_terminal else "none"
+        effective = ("custom" if config.inventory_origin == "launcher configured provider" and config.inventory_argv
+                     else "adaptive") if config.interactive and not config.device and human_terminal else "none"
+    if os.environ.get("DISKTEST_ADVISORY_NESTED") == "1":
+        effective = "none"
     ui.event("inventory.request", {"requested": requested, "effective": effective, "origin": config.inventory_origin,
              "timeout_seconds_per_route": config.inventory_timeout,
              "simulated": bool(runner.simulated), "authorization": False,
-             "adaptive_custom_shared_custody": False}, "debug")
+             "adaptive_custom_shared_custody": True}, "debug")
     if effective == "none":
         return
     check_session(runner, ui)
@@ -175,6 +319,13 @@ def show_advisory(config, runner, ui, *, human_terminal):
         ui.event("inventory.terminal", {"provider": "synthetic", "status": "completed",
                  "actual_native_commands": False, "authorization": False})
         return
+    if effective in ("adaptive", "custom"):
+        ui.text(("Adaptive LSBLK" if effective == "adaptive" else "Custom advisory listing") +
+                "; independently supervised, without elevated disk authority.", role="secondary")
+        if show_external(config, runner, ui, effective):
+            return
+        ui.text("Optional inventory unavailable; trying stock lsblk.", role="warning")
+        effective = "stock"
     if effective == "stock":
         executable = stock_executable()
         if executable is not None and runner.available(executable):

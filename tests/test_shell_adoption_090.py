@@ -26,6 +26,7 @@ class ShellAdoptionTests(InstallFixture):
         (self.source / 'tools').mkdir(parents=True)
         (self.source / 'disktest.py').write_text("VERSION='0.9.0'\nimport sys,json\nprint('ENGINE:'+json.dumps(sys.argv[1:]),flush=True)\nsys.exit(7)\n")
         shutil.copyfile(ROOT / 'tools/disktest_launcher.py', self.source / 'tools/disktest_launcher.py')
+        shutil.copyfile(ROOT / "disktest_core/inventory_custody.py", self.source / "tools/inventory_custody.py")
         self.startup = self.root / 'startup with spaces'
         self.python = str(Path(sys.executable).resolve())
         planner = installer.Planner(self.prefix)
@@ -234,10 +235,10 @@ class ShellAdoptionTests(InstallFixture):
 
     def test_missing_pidfd_support_uses_no_actor_fallback_before_forking_provider(self):
         manifest = installer.Planner(self.prefix).load('disktest')
-        launcher_path = self.prefix / manifest['active_version_directory'] / 'launcher.py'
-        source = launcher_path.read_text()
+        custody_path = self.prefix / manifest['active_version_directory'] / 'inventory_custody.py'
+        source = custody_path.read_text()
         self.assertIn('def pidfd_open(pid):\n', source)
-        launcher_path.write_text(source.replace('def pidfd_open(pid):\n',
+        custody_path.write_text(source.replace('def pidfd_open(pid):\n',
             'def pidfd_open(pid):\n    raise OSError(errno.ENOSYS, "injected unsupported host")\n', 1))
         for shell in ('bash', 'zsh'):
             with self.subTest(shell=shell):

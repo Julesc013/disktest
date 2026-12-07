@@ -2,6 +2,21 @@
 
 Updated 7 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## Common advisory inventory — 7 December 2026 (AEDT)
+
+The common engine now owns Auto Adaptive LSBLK → stock lsblk → bounded kernel
+metadata, explicit modes including custom/none, literal JSON argv and the
+Startup inventory editor. The installed launcher passes a configured ordinary
+provider hint; the explicit legacy shell route shares the same pidfd/subreaper
+owner. External code is never launched with engine root authority; direct root
+without an ordinary account falls back. Raw stdout/stderr are captured in
+canonical events (bounded 256 KiB, explicit incompleteness), and unresolved
+custody blocks the next route/target work. 141 focused methods passed, then the
+20-method inventory/config catalog passed after final provider-origin
+refinement; see `docs/0.9.0/rc5/receipts/m2-inventory-20261207.json`.
+Remaining source-bound capture/delivery, cancellation/evidence and selector
+acceptance must be completed; no physical claims.
+
 ## Generic preservation and read-engine selection — 7 December 2026 (AEDT)
 
 A single reviewed Preserve data action and `--preserve-data` now close the

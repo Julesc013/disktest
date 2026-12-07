@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "date_utc": "2026-12-07T07:26:58.985580+00:00",
+  "base_commit": "2071fc866598489b296c72fb9b7dd47df35b2beb",
+  "scope": "Common advisory inventory and legacy launcher custody, real disposable regular-file/process controls only",
+  "input_sha256": {
+    "disktest_core/inventory_custody.py": "dee5b472a8b034b1f1ef74478fb6cd790acdc48e59fe432deac46cd29a93a08a",
+    "disktest_core/startup_inventory.py": "3b7138e3b0d408bdb1621341426fa43e8c328b29fac0f34b91b9f84c264302be",
+    "disktest_core/settings.py": "036d58603e9177daa05a7d50f92e9302a329dd95bed3298521a3d563862c7b99",
+    "disktest_core/operator_review.py": "a0ebf2e602ceb75146a773c8afbc6a0e3a528ed7ebe96c67a4e01cf00e215e24",
+    "tools/disktest_launcher.py": "13ede9a2d1d348d7be92ce8603f3c0f491b983d782313a7c365a0b0ab5cf988f",
+    "install.py": "133a9176d14f5cc5c7b29f6ee5f2458399e48415d414ddc0aa11920e1b415921",
+    "tests/test_rc5_startup_inventory.py": "43bac7c595898ffe828ec13ed26b0aea35176252f7ed4f83e0c9c5d9a5f1f58a",
+    "tests/test_shell_adoption_090.py": "9adbcacd4529d988de0acaabb322bb2198055c5af9719dcb8bde4b0b312bab07"
+  },
+  "runs": [
+    {
+      "methods": 141,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "scope": "inventory, launcher, installer, settings, core contracts, Bash/Zsh adoption and config recording before final managed-provider label refinement"
+    },
+    {
+      "methods": 20,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "scope": "startup inventory and configuration recording after final managed-provider label and useability refinement"
+    }
+  ],
+  "prior_failures": [
+    "Two initial import errors from wrong test PYTHONPATH; corrected invocation",
+    "One shell-adoption fault injection patched old launcher owner; changed to shared custody module and reran entire focused catalog"
+  ],
+  "observations": [
+    "literal argv including empty operand and shell metacharacters remained literal",
+    "closed stdin; exact native output reconstructed from base64, one human projection",
+    "timeout reaped detached descendant before fallback",
+    "256 KiB overflow was retained as explicitly incomplete",
+    "missing ordinary account refused elevated external execution",
+    "unresolved worker held all subsequent routes"
+  ],
+  "planning_check": "passed; not release or physical acceptance",
+  "physical_device_operations": 0,
+  "remaining": [
+    "source/pyz/managed route and semantic UI captures",
+    "remaining signal, sink and selector acceptance",
+    "full source matrix and reviewed release gates"
+  ]
+}

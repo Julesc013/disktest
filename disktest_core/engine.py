@@ -212,7 +212,10 @@ def change_target_session(config, ui, runner, probe, execution_started=False):
     config._exception_activation = {}
     config.profile, config.interactive = "auto", True
     ui.text("Choose the next physical drive. Identity, current use, work order and Start approval will be checked afresh.")
-    return new_target_runtime(config, ui)
+    next_runner, next_probe = new_target_runtime(config, ui)
+    startup_inventory.show_advisory(config, next_runner, ui,
+        human_terminal=bool(sys.stdin.isatty() and ui.stream.isatty()))
+    return next_runner, next_probe
 
 
 def _run_main(argv=None, ui=None):
@@ -262,7 +265,7 @@ def _run_main(argv=None, ui=None):
         helper_config = models.Config(command=request.verb, log_path=args.log_path,
             log_level=args.log_level, audit_output=args.audit_output, color=args.color,
             progress=args.progress, input_mode=args.input_mode, log_explicit=True,
-            inventory_mode=args.inventory_mode, inventory_timeout=args.inventory_timeout,
+            inventory_mode=args.inventory_mode, inventory_timeout=args.inventory_timeout, inventory_argv=args.inventory_argv,
             preferences_file=args.preferences_file)
         preferences = settings_module.apply_preferences(helper_config, parser, supplied,
             None if request.verb == 'config' else {"audit_output", "log_level", "color", "progress", "input_mode"})

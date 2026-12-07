@@ -12,7 +12,7 @@ def make_package(root):
     package.mkdir(parents=True)
     entry = ROOT / "disktest.py"
     shutil.copyfile(entry, root / "disktest.py")
-    for name in ("__init__.py", "bootstrap.py", "provenance.py"):
+    for name in ("__init__.py", "bootstrap.py", "provenance.py", "inventory_custody.py"):
         shutil.copyfile(ROOT / "disktest_core" / name, package / name)
     (package / "version.py").write_text('VERSION = "0.9.0-rc.3"\n')
     (package / "engine.py").write_text('''import json, os, sys

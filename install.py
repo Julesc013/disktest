@@ -628,6 +628,13 @@ class Planner:
                         raise InstallError("Application package exceeds the supported member bound")
                     modules[path.relative_to(source).as_posix()] = read_file(path)
         version = runtime_version(modules.get("disktest_core/version.py", runtime))
+        # New packages carry the common custody module in disktest_core.
+        # A standalone source delivery may explicitly supply the same
+        # sidecar; retain its exact bytes with this version, not another
+        # installed version's implementation.
+        custody_sidecar = (read_file(source / "tools/inventory_custody.py")
+                           if "disktest_core/inventory_custody.py" not in modules and
+                           (source / "tools/inventory_custody.py").is_file() else b"")
         selected = None
         previous = self.load(product)
         # The old legacy-listing boolean did not distinguish default-off
@@ -661,7 +668,7 @@ class Planner:
                              "inventory": bool(inventory), "core_inventory": core_inventory,
                              "inventory_seconds": 10.0, "provider": selected})
         module_hashes = {name: digest(data) for name, data in sorted(modules.items())}
-        identity = digest(runtime + launcher + installer + config + json_bytes(module_hashes))[:16]
+        identity = digest(runtime + launcher + installer + config + custody_sidecar + json_bytes(module_hashes))[:16]
         base = "share/disktest/versions/" + version + "-" + identity
         files = dict(self.load(product)["files"])
         for name, data, mode in (("disktest.py", runtime, 0o644), ("launcher.py", launcher, 0o644),
@@ -669,6 +676,9 @@ class Planner:
             self.add(product, base + "/" + name, data, mode, "staged complete version", files)
         for name, data in sorted(modules.items()):
             self.add(product, base + "/" + name, data, 0o644, "staged application module/resource", files)
+        if custody_sidecar:
+            self.add(product, base + "/inventory_custody.py", custody_sidecar, 0o644,
+                     "staged standalone inventory custody", files)
         blocks = self.plan_shell(product, shell_files, base, interpreter, inventory=bool(inventory))
         for entry, listing in (("disktest", False), ("disktest-inventory", True)):
             self.add(product, "bin/" + entry, executable_wrapper(base + "/launcher.py", interpreter,

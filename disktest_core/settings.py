@@ -103,7 +103,9 @@ SETTING_SPECS = (
     SettingSpec("color", "Terminal colour", "choice", ("auto", "always", "never"),
                 "auto uses colour only on a supported terminal and honours NO_COLOR. Text labels retain meaning without colour.", True),
     SettingSpec("inventory_mode", "Startup advisory inventory", "choice", constants.INVENTORY_MODES,
-                "auto uses the common stock/kernel listing for human target selection; explicit stock/kernel selects that route. none disables advisory only, not target discovery.", True),
+                "auto uses Adaptive LSBLK, stock lsblk, then bounded kernel metadata for human target selection. Custom uses a literal argv list. none disables advisory only, not target discovery.", True),
+    SettingSpec("inventory_argv", "Custom inventory argument list", "argv", help_text=
+                "JSON array of literal arguments, including an executable path or name. Custom providers run without elevated disk authority; shell syntax is not evaluated. Empty list means no configured command.", persistent=True),
     SettingSpec("inventory_timeout", "Inventory deadline seconds (0.1..30)", "inventory-seconds",
                 help_text="Five seconds by default per advisory route. A deadline is not proof of worker settlement.", persistent=True),
     SettingSpec("input_mode", "Input mode", "choice", ("auto", "keyboard", "line"),
@@ -142,6 +144,21 @@ def setting_value(name, value):
         if value not in spec.choices:
             raise runtime_errors.CheckError("Choose " + ", ".join(spec.choices))
         return value
+    if spec.kind == "argv":
+        if isinstance(value, str):
+            if len(value) > 16384:
+                raise runtime_errors.CheckError("Inventory argument list exceeds its bound")
+            try:
+                value = json.loads(value)
+            except (ValueError, RecursionError) as exc:
+                raise runtime_errors.CheckError("Enter a JSON array of literal arguments") from exc
+        if (not isinstance(value, (list, tuple)) or len(value) > 32 or
+                any(type(item) is not str or len(item) > 4096 or
+                    any(ord(character) < 32 or ord(character) == 127 for character in item)
+                    for item in value) or sum(len(item) for item in value) > 8192 or
+                (value and (not value[0] or value[0].startswith("-")))):
+            raise runtime_errors.CheckError("Inventory arguments require a bounded literal string array and nonempty executable")
+        return tuple(value)
     if spec.kind == "parameter":
         return parameter_value(name, value)
     if spec.kind == "temperature":
@@ -168,6 +185,10 @@ def validate_setting_canonical(name, value):
     The same registered choices and numeric parsers own both boundaries.
     """
     spec = SETTING_BY_NAME[name]
+    if spec.kind == "argv":
+        if type(value) is not tuple or setting_value(name, value) != value:
+            raise runtime_errors.CheckError("Inventory arguments must be a canonical tuple")
+        return
     if spec.kind == "parameter":
         return validate_parameter_canonical(name, value)
     if spec.kind == "temperature":
@@ -191,6 +212,8 @@ def validate_setting_canonical(name, value):
 
 def setting_display(config, name):
     value = getattr(config, name)
+    if name == "inventory_argv":
+        return json.dumps(list(value), ensure_ascii=True)
     if name == "max_temperature":
         return disk_health.temperature_setting(config)
     if name in ("sample_bytes", "scratch_bytes"):
@@ -257,7 +280,7 @@ def read_preferences_file(filename):
     values = document["preferences"]
     allowed = {spec.name for spec in SETTING_SPECS if spec.persistent}
     if not isinstance(values, dict) or set(values) - allowed:
-        raise runtime_errors.CheckError("Preferences may set only display/log detail, color, progress, recovery, timing, temperature safeguards, retries and read engine/depth; identity, approval and procedure skips are never persisted")
+        raise runtime_errors.CheckError("Preferences may set only registered display, timing, recovery, read performance and advisory inventory settings; identity, approval and procedure skips are never persisted")
     parsed = PreferenceSelections()
     if document['schema_version'] == 1 and 'log_level' in values:
         parsed.log_choice_required = True
@@ -287,18 +310,36 @@ def apply_preferences(config, parser, supplied, allowed=None):
 
 
 def resolve_inventory_preference(config, supplied, preferences, environ=None):
-    """Resolve only an advisory default; never adopt a provider or its custody."""
-    if "--inventory" in supplied:
+    """Resolve advisory defaults, never target authority or proof of settlement."""
+    environment = os.environ if environ is None else environ
+    if "--inventory" in supplied or "--inventory-command" in supplied:
         config.inventory_origin = "explicit invocation"
-    elif "inventory_mode" in preferences:
+        if "--inventory" not in supplied and config.inventory_argv:
+            config.inventory_mode = "custom"
+    elif "inventory_mode" in preferences or "inventory_argv" in preferences:
         config.inventory_origin = "preference file"
+        if "inventory_mode" not in preferences and config.inventory_argv:
+            config.inventory_mode = "custom"
     else:
-        marker = (os.environ if environ is None else environ).get("DISKTEST_ADVISORY_DEFAULT")
+        marker = environment.get("DISKTEST_ADVISORY_DEFAULT")
         origins = {"none:configured": "launcher configured default",
                    "none:legacy-listing": "legacy launcher advisory attempted"}
         if marker in origins:
             config.inventory_mode = "none"
             config.inventory_origin = origins[marker]
+        elif environment.get("DISKTEST_ADVISORY_PROVIDER"):
+            try:
+                provider = json.loads(environment["DISKTEST_ADVISORY_PROVIDER"])
+                if not isinstance(provider, dict) or set(provider) != {"argv", "ownership"} or provider["ownership"] not in ("external", "managed"):
+                    raise ValueError("invalid provider descriptor")
+                argv = setting_value("inventory_argv", provider["argv"])
+                if not argv:
+                    raise ValueError("empty provider")
+            except (ValueError, RecursionError, runtime_errors.CheckError):
+                return  # An inherited hint cannot disable independent inventory.
+            config.inventory_mode = "auto"
+            config.inventory_argv = argv
+            config.inventory_origin = ("launcher managed Adaptive" if provider["ownership"] == "managed" else "launcher configured provider")
 
 
 def preference_report(config, preferences, explicit, action):
@@ -312,6 +353,8 @@ def preference_report(config, preferences, explicit, action):
         source = "explicit invocation" if name in explicit else "preference file" if name in preferences else "release default"
         if name == "log_level":
             source = config.log_origin
+        elif name in ("inventory_mode", "inventory_argv") and config.inventory_origin in ("launcher managed Adaptive", "launcher configured provider"):
+            source = config.inventory_origin
         elif name == "inventory_mode":
             source = config.inventory_origin
         rows.append({"name": name, "label": spec.label, "value": getattr(config, name),

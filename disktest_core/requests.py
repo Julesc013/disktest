@@ -138,7 +138,7 @@ def normalize_request(arguments):
     if verb in ("doctor", "catalog", "validate", "config"):
         allowed = PRESENTATION_FLAGS | HELPER_FLAGS
         if verb == "config":
-            allowed = allowed | {"--config-json", "--inventory", "--inventory-timeout"}
+            allowed = allowed | {"--config-json", "--inventory", "--inventory-timeout", "--inventory-command"}
         if verb in ("catalog", "validate") and any(item in args for item in ("--list-systems", "--check-policy")):
             allowed = allowed | {"--policy-file"}
         conflicts = flags - allowed

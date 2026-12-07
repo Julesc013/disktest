@@ -60,6 +60,7 @@ def argument_parser():
     parser.add_argument("--advanced", action="store_true", help="Open optional settings during the wizard")
     settings_module.add_setting_argument(parser, "inventory_mode", flag="--inventory")
     settings_module.add_setting_argument(parser, "inventory_timeout")
+    settings_module.add_setting_argument(parser, "inventory_argv", flag="--inventory-command", metavar="JSON-ARGV")
     settings_module.add_setting_argument(parser, "self_test")
     settings_module.add_setting_argument(parser, "sample_bytes", help_text="Maximum front/tail sample size, default 1GiB")
     settings_module.add_setting_argument(parser, "scratch_bytes", help_text="Maximum temporary partition size, default 1GiB")

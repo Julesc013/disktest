@@ -262,6 +262,7 @@ class ProductTests(InstallFixture):
         (self.source / "tools").mkdir(parents=True)
         (self.source / "disktest.py").write_text("VERSION='0.9.0'\nimport sys,json\nprint(json.dumps(sys.argv[1:]))\nsys.exit(7)\n")
         shutil.copyfile(ROOT / "tools/disktest_launcher.py", self.source / "tools/disktest_launcher.py")
+        shutil.copyfile(ROOT / "disktest_core/inventory_custody.py", self.source / "tools/inventory_custody.py")
         self.python = str(Path(sys.executable).resolve())
         self.companion = ROOT / "companions/lsblk-auto-2.0.zip"
 

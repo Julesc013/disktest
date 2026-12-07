@@ -19,4 +19,4 @@ KNOWN_HP_MODELS = ("MM2000JEFRC", "LK0200GEYMR")
 SAFE_PATH = "/usr/sbin:/usr/bin:/sbin:/bin"
 
 
-INVENTORY_MODES = ("auto", "stock", "kernel", "none")
+INVENTORY_MODES = ("auto", "adaptive", "stock", "kernel", "custom", "none")

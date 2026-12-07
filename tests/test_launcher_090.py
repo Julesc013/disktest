@@ -142,7 +142,7 @@ class LauncherTests(unittest.TestCase):
     def test_elevated_inventory_never_executes_a_provider_or_native_route(self):
         data = launcher.load_config(self.config)
         data["provider"] = {"argv": ["untrusted"], "ownership": "external"}
-        with mock.patch.object(launcher.os, "geteuid", return_value=0), mock.patch.object(launcher, "InventorySupervisor") as supervisor:
+        with mock.patch.object(launcher.os, "geteuid", return_value=0), mock.patch.object(launcher.custody, "InventorySupervisor") as supervisor:
             launcher.inventory(data)
         supervisor.assert_not_called()
 
@@ -161,7 +161,7 @@ class LauncherTests(unittest.TestCase):
         fake.__enter__.return_value = fake
         fake.run.side_effect = [7, 0]
         fake.cancelled = 0
-        with mock.patch.object(launcher.os, "geteuid", return_value=1000), mock.patch.object(launcher, "InventorySupervisor", return_value=fake), mock.patch.object(launcher, "native_inventory_argv", return_value=["/native"]):
+        with mock.patch.object(launcher.os, "geteuid", return_value=1000), mock.patch.object(launcher.custody, "InventorySupervisor", return_value=fake), mock.patch.object(launcher, "native_inventory_argv", return_value=["/native"]):
             launcher.inventory(data)
             self.assertEqual([call.args[0] for call in fake.run.call_args_list], [["/deliberately/missing"], ["/native"]])
             fake.run.reset_mock()
@@ -176,7 +176,7 @@ class LauncherTests(unittest.TestCase):
             self.assertIsNone(launcher.inventory(data))
 
     def test_unavailable_custody_with_no_actor_can_use_kernel_inventory_and_engine(self):
-        with mock.patch.object(launcher.os, "geteuid", return_value=1000), mock.patch.object(launcher, "interactive", return_value=True), mock.patch.object(launcher, "pidfd_open", side_effect=OSError(errno.ENOSYS, "unsupported")), mock.patch.object(launcher, "kernel_inventory", return_value=True) as kernel, mock.patch.object(launcher.subprocess, "Popen") as spawn, mock.patch.object(launcher.os, "execve") as engine:
+        with mock.patch.object(launcher.os, "geteuid", return_value=1000), mock.patch.object(launcher, "interactive", return_value=True), mock.patch.object(launcher.custody, "pidfd_open", side_effect=OSError(errno.ENOSYS, "unsupported")), mock.patch.object(launcher, "kernel_inventory", return_value=True) as kernel, mock.patch.object(launcher.custody.subprocess, "Popen") as spawn, mock.patch.object(launcher.os, "execve") as engine:
             self.assertEqual(launcher.main(["--config", str(self.config), "--"]), 0)
         kernel.assert_called_once_with()
         spawn.assert_not_called()
@@ -186,7 +186,7 @@ class LauncherTests(unittest.TestCase):
         data = launcher.load_config(self.config)
         child = subprocess.Popen([sys.executable, "-c", "import time;time.sleep(20)"])
         try:
-            with mock.patch.object(launcher.os, "geteuid", return_value=1000), mock.patch.object(launcher, "pidfd_open", side_effect=OSError(errno.ENOSYS, "unsupported")), mock.patch.object(launcher, "kernel_inventory") as kernel:
+            with mock.patch.object(launcher.os, "geteuid", return_value=1000), mock.patch.object(launcher.custody, "pidfd_open", side_effect=OSError(errno.ENOSYS, "unsupported")), mock.patch.object(launcher, "kernel_inventory") as kernel:
                 with self.assertRaises(launcher.UnknownActivity):
                     launcher.inventory(data)
                 with self.assertRaises(launcher.InventoryUnavailable):
@@ -199,7 +199,7 @@ class LauncherTests(unittest.TestCase):
     def test_unknown_started_activity_is_not_an_unavailable_capability_fallback(self):
         data = launcher.load_config(self.config)
         data["provider"] = {"argv": ["provider"], "ownership": "external"}
-        with mock.patch.object(launcher.os, "geteuid", return_value=1000), mock.patch.object(launcher.InventorySupervisor, "run", side_effect=launcher.UnknownActivity("owned activity unknown")), mock.patch.object(launcher, "kernel_inventory") as kernel:
+        with mock.patch.object(launcher.os, "geteuid", return_value=1000), mock.patch.object(launcher.custody.InventorySupervisor, "run", side_effect=launcher.UnknownActivity("owned activity unknown")), mock.patch.object(launcher, "kernel_inventory") as kernel:
             with self.assertRaisesRegex(launcher.UnknownActivity, "owned activity unknown"):
                 launcher.inventory(data)
         kernel.assert_not_called()
@@ -219,9 +219,9 @@ for i in range(1000):
  time.sleep(.01)
 """ % str(heartbeat))
         started = time.monotonic()
-        with launcher.InventorySupervisor(0.25) as supervisor:
+        with launcher.custody.InventorySupervisor(0.25) as supervisor:
             self.assertEqual(supervisor.run([sys.executable, str(provider)], .2), 124)
-            self.assertFalse(launcher.owned_processes())
+            self.assertFalse(launcher.custody.owned_processes())
         self.assertLess(time.monotonic() - started, 2.7)
         before = heartbeat.read_text()
         time.sleep(.08)
@@ -231,14 +231,14 @@ for i in range(1000):
         marker = self.root / "done"
         provider = self.root / "detach-success.py"
         provider.write_text("import os,time\nfrom pathlib import Path\nif os.fork(): os._exit(0)\nos.setsid()\nos.close(1)\nos.close(2)\ntime.sleep(.15)\nPath(%r).touch()\n" % str(marker))
-        with launcher.InventorySupervisor(2) as supervisor:
+        with launcher.custody.InventorySupervisor(2) as supervisor:
             self.assertEqual(supervisor.run([sys.executable, str(provider)], 1), 0)
             self.assertTrue(marker.exists())
-            self.assertFalse(launcher.owned_processes())
+            self.assertFalse(launcher.custody.owned_processes())
 
     def test_supervisor_restores_signal_handlers_and_preserves_nonzero_status(self):
         handlers = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
-        with launcher.InventorySupervisor(1) as supervisor:
+        with launcher.custody.InventorySupervisor(1) as supervisor:
             self.assertEqual(supervisor.run([sys.executable, "-c", "raise SystemExit(19)"], 1), 19)
         self.assertEqual(handlers, {sig: signal.getsignal(sig) for sig in handlers})
 
@@ -252,7 +252,7 @@ for i in range(1000):
             while not ready.exists() and time.monotonic() < deadline:
                 time.sleep(.01)
             self.assertTrue(ready.exists())
-            with launcher.InventorySupervisor(2) as supervisor:
+            with launcher.custody.InventorySupervisor(2) as supervisor:
                 with mock.patch.object(launcher.os, "kill", side_effect=AssertionError("numeric PID signals are not identity safe")):
                     supervisor.stop()
                 self.assertIn(child.pid, supervisor.statuses)
@@ -264,41 +264,41 @@ for i in range(1000):
                 child.wait()
 
     def test_pidfd_support_is_required_before_provider_launch(self):
-        with mock.patch.object(launcher, "pidfd_open", side_effect=OSError(errno.ENOSYS, "unsupported"), create=True), mock.patch.object(launcher.subprocess, "Popen") as spawn:
+        with mock.patch.object(launcher.custody, "pidfd_open", side_effect=OSError(errno.ENOSYS, "unsupported"), create=True), mock.patch.object(launcher.custody.subprocess, "Popen") as spawn:
             with self.assertRaisesRegex(launcher.LaunchError, "pidfd"):
-                with launcher.InventorySupervisor(1) as supervisor:
+                with launcher.custody.InventorySupervisor(1) as supervisor:
                     supervisor.run(["provider-must-not-start"], 1)
         spawn.assert_not_called()
 
     def test_pidfd_child_wait_support_is_required_before_provider_launch(self):
-        with mock.patch.object(launcher, "child_status", side_effect=OSError(errno.EINVAL, "P_PIDFD unsupported")), mock.patch.object(launcher.subprocess, "Popen") as spawn:
+        with mock.patch.object(launcher.custody, "child_status", side_effect=OSError(errno.EINVAL, "P_PIDFD unsupported")), mock.patch.object(launcher.custody.subprocess, "Popen") as spawn:
             with self.assertRaisesRegex(launcher.LaunchError, "pidfd"):
-                with launcher.InventorySupervisor(1) as supervisor:
+                with launcher.custody.InventorySupervisor(1) as supervisor:
                     supervisor.run(["provider-must-not-start"], 1)
         spawn.assert_not_called()
 
     def test_custody_preflight_never_launches_provider_or_engine(self):
-        with mock.patch.object(launcher.subprocess, "Popen") as spawn, mock.patch.object(launcher.os, "execve") as engine:
+        with mock.patch.object(launcher.custody.subprocess, "Popen") as spawn, mock.patch.object(launcher.os, "execve") as engine:
             self.assertEqual(launcher.main(["--check-inventory-custody"]), 0)
             self.assertEqual(launcher.main(["--check-inventory-custody", "--", "--version"]), 125)
         spawn.assert_not_called()
         engine.assert_not_called()
 
     def test_kernel_child_ownership_refuses_unrelated_process_even_with_matching_snapshot(self):
-        record = launcher.process_record(os.getpid())
-        with mock.patch.object(launcher, "pidfd_send_signal", create=True) as send:
-            self.assertFalse(launcher.signal_owned_child(os.getpid(), record, signal.SIGTERM))
+        record = launcher.custody.process_record(os.getpid())
+        with mock.patch.object(launcher.custody, "pidfd_send_signal", create=True) as send:
+            self.assertFalse(launcher.custody.signal_owned_child(os.getpid(), record, signal.SIGTERM))
         send.assert_not_called()
 
     def test_reaped_child_handle_cannot_signal_a_later_numeric_identity(self):
         child = subprocess.Popen([sys.executable, "-c", "pass"])
         descriptor = None
         try:
-            descriptor = launcher.pidfd_open(child.pid)
+            descriptor = launcher.custody.pidfd_open(child.pid)
             child.wait(timeout=2)
             with mock.patch.object(launcher.os, "kill", side_effect=AssertionError("numeric PID fallback")):
                 with self.assertRaises(ProcessLookupError):
-                    launcher.pidfd_send_signal(descriptor, signal.SIGTERM)
+                    launcher.custody.pidfd_send_signal(descriptor, signal.SIGTERM)
         finally:
             if descriptor is not None:
                 os.close(descriptor)
@@ -309,17 +309,17 @@ for i in range(1000):
     def test_changed_observed_identity_cannot_authorize_a_signal(self):
         child = subprocess.Popen([sys.executable, "-c", "import time;time.sleep(20)"])
         try:
-            record = launcher.process_record(child.pid)
+            record = launcher.custody.process_record(child.pid)
             stale = (record[0], record[1] - 1, record[2])
-            with mock.patch.object(launcher, "pidfd_send_signal") as send:
-                self.assertFalse(launcher.signal_owned_child(child.pid, stale, signal.SIGTERM))
+            with mock.patch.object(launcher.custody, "pidfd_send_signal") as send:
+                self.assertFalse(launcher.custody.signal_owned_child(child.pid, stale, signal.SIGTERM))
             send.assert_not_called()
         finally:
             child.kill()
             child.wait()
 
     def test_route_status_preserves_first_reap_and_resets_before_next_launch(self):
-        supervisor = launcher.InventorySupervisor(2)
+        supervisor = launcher.custody.InventorySupervisor(2)
         with mock.patch.object(launcher.os, "waitpid", side_effect=[(99999, 7 << 8), (99999, 9 << 8), ChildProcessError()]):
             supervisor.reap()
         self.assertEqual(supervisor.statuses[99999], 7)
@@ -336,9 +336,9 @@ for i in range(1000):
                 child = subprocess.Popen([sys.executable, "-c", "import time;time.sleep(20)"])
                 descriptor = None
                 try:
-                    with mock.patch.object(launcher.os, "pidfd_open", None, create=True), mock.patch.object(launcher.signal, "pidfd_send_signal", None, create=True), mock.patch.object(launcher.ctypes, "CDLL", return_value=backend):
-                        descriptor = launcher.pidfd_open(child.pid)
-                        launcher.pidfd_send_signal(descriptor, signal.SIGTERM)
+                    with mock.patch.object(launcher.os, "pidfd_open", None, create=True), mock.patch.object(launcher.signal, "pidfd_send_signal", None, create=True), mock.patch.object(launcher.custody.ctypes, "CDLL", return_value=backend):
+                        descriptor = launcher.custody.pidfd_open(child.pid)
+                        launcher.custody.pidfd_send_signal(descriptor, signal.SIGTERM)
                     self.assertEqual(child.wait(timeout=2), -signal.SIGTERM)
                 finally:
                     if descriptor is not None:
@@ -350,17 +350,17 @@ for i in range(1000):
     def test_python38_unknown_syscall_abi_refuses_numeric_fallback(self):
         class NoPidfdLibc:
             pass
-        with mock.patch.object(launcher.os, "pidfd_open", None, create=True), mock.patch.object(launcher.ctypes, "CDLL", return_value=NoPidfdLibc()), mock.patch.object(launcher.os, "uname", return_value=mock.Mock(machine="unqualified-architecture")):
+        with mock.patch.object(launcher.os, "pidfd_open", None, create=True), mock.patch.object(launcher.custody.ctypes, "CDLL", return_value=NoPidfdLibc()), mock.patch.object(launcher.os, "uname", return_value=mock.Mock(machine="unqualified-architecture")):
             with self.assertRaises(OSError) as error:
-                launcher.pidfd_open(os.getpid())
+                launcher.custody.pidfd_open(os.getpid())
         self.assertEqual(error.exception.errno, errno.ENOSYS)
 
     def test_term_is_queued_before_continuing_an_owned_stopped_child(self):
         child = subprocess.Popen([sys.executable, "-c", "import time;time.sleep(20)"])
         try:
-            record = launcher.process_record(child.pid)
-            with mock.patch.object(launcher, "pidfd_send_signal") as send:
-                self.assertTrue(launcher.signal_owned_child(child.pid, record, signal.SIGTERM))
+            record = launcher.custody.process_record(child.pid)
+            with mock.patch.object(launcher.custody, "pidfd_send_signal") as send:
+                self.assertTrue(launcher.custody.signal_owned_child(child.pid, record, signal.SIGTERM))
             self.assertEqual([call.args[1] for call in send.call_args_list], [signal.SIGTERM, signal.SIGCONT])
         finally:
             child.kill()

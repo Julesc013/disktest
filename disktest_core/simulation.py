@@ -415,8 +415,9 @@ class SimProbe(linux_discovery.Probe):
             current.selftest_active = disk_health.selftest_state(obj, current.protocol)[0]
             admission.record_diagnostic_admission(current, obj, issues, self.last_smart_query)
         if verbose:
-            self.ui.say("SYNTHETIC topology: %s, diskseq=%s, children=%s, no mounts/holders/process users" %
-                        (current.path, current.diskseq, len(current.children)))
+            assessed, _layout = admission.target_facts(current)
+            self.ui.say("SYNTHETIC topology: %s, diskseq=%s, children=%s; %s" %
+                        (current.path, current.diskseq, len(current.children), assessed.summary))
         return current
 
     def revalidate(self, expected):

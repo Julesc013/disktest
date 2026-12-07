@@ -686,6 +686,9 @@ def _run_main(argv=None, ui=None):
                     if action == "yes":
                         probe.release()
                         ui.events.bind_target('', {'state': 'selection rejected'})
+                        # The failed reference was not a reviewed selection and
+                        # must not become the default on the next blank prompt.
+                        config.device = ""
                         config.job_check, config.audited, config.allow_destructive = "unknown", False, False
                         config.exceptions = []
                         config._classification_review = {}

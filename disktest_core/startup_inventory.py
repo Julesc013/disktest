@@ -100,8 +100,37 @@ def kernel_snapshot(root=Path("/sys/class/block")):
 
 def check_session(runner, ui):
     control_state._raise_if_session_stopped(runner)
-    if getattr(runner, "active", None) is not None or getattr(runner, "blocked_reason", "") or ui.audit_failed:
+    if (getattr(runner, "active", None) is not None or getattr(runner, "internal_actor", None) is not None or
+            getattr(runner, "advisory_actor", None) is not None or getattr(runner, "blocked_reason", "") or ui.audit_failed):
         raise runtime_errors.SupervisionError("Advisory inventory cannot proceed with unresolved activity or evidence delivery")
+
+
+
+def continue_after_settled_pause(config, runner, ui, human_terminal):
+    """A deferred Ctrl+C cannot silently launch another provider or selector.
+
+    Local-I/O supervision may keep a pause pending until its bounded owner
+    returns. Only this settled, evidence-complete boundary can offer a fresh
+    continuation. A lost receipt, termination request or unknown actor remains
+    a stop; it cannot be reset here. Yes skips further advisory routes, not
+    authoritative discovery, work-order review or Start.
+    """
+    check_session(runner, ui)
+    mailbox = getattr(runner, "control", control_state.CONTROL_MAILBOX)
+    if not mailbox.consume_pause():
+        return False
+    if not config.interactive or not human_terminal:
+        raise runtime_errors.SessionStopped("Inventory interrupted; no interactive continuation is available")
+    ui.text("Advisory activity has settled. No target was selected and no workload was approved.", role="warning")
+    choice = ui.question("Continue to independent target selection", "no", ("yes", "no"),
+                         escape_value="no", help_text="Yes skips remaining advisory routes and opens fresh independent target selection. No ends this run without selecting a target.")
+    check_session(runner, ui)
+    ui.event("inventory.continuation", {"actor_state": "terminated", "choice": choice,
+             "next": "independent-selection" if choice == "yes" else "stop",
+             "authorization": False}, "debug")
+    if choice != "yes":
+        raise runtime_errors.SessionStopped("Operator declined continuation after advisory inventory interruption")
+    return True
 
 
 def settled_result(result, runner, ui):
@@ -353,7 +382,8 @@ def show_advisory(config, runner, ui, *, human_terminal):
     if effective in ("adaptive", "custom"):
         ui.text(("Adaptive LSBLK" if effective == "adaptive" else "Custom advisory listing") +
                 "; independently supervised, without elevated disk authority.", role="secondary")
-        if show_external(config, runner, ui, effective):
+        usable = show_external(config, runner, ui, effective)
+        if continue_after_settled_pause(config, runner, ui, human_terminal) or usable:
             return
         ui.text("Optional inventory unavailable; trying stock lsblk.", role="warning")
         effective = "stock"
@@ -386,6 +416,8 @@ def show_advisory(config, runner, ui, *, human_terminal):
                      "returncode": result.returncode, "timed_out": result.timed_out,
                      "actor_state": result.actor_state, "capture_truncated": result.truncated,
                      "authorization": False}, "debug")
+            if continue_after_settled_pause(config, runner, ui, human_terminal):
+                return
             if success and result.stdout.strip():
                 # Detailed projections already received the exact native stream.
                 if not ui.detailed:
@@ -401,6 +433,8 @@ def show_advisory(config, runner, ui, *, human_terminal):
                      "reason": "system lsblk unavailable or not trusted", "authorization": False}, "debug")
         ui.text("Stock inventory unavailable; trying bounded kernel metadata.", role="warning")
     snapshot = basic_observation(runner, ui, config.inventory_timeout, "advisory")
+    if continue_after_settled_pause(config, runner, ui, human_terminal):
+        return
     if snapshot is None:
         ui.text("Advisory inventory unavailable. Exact target selection remains independently checked.", role="warning")
         return
@@ -421,7 +455,7 @@ def selector_rows(document):
     """Parse one bounded native selector snapshot in a single postorder walk."""
     if not isinstance(document, dict) or not isinstance(document.get("blockdevices"), list):
         raise runtime_errors.CheckError("Internal inventory has a malformed device list")
-    rows, seen = [], set()
+    rows, seen, seen_paths = [], set(), set()
     nodes_seen = 0
 
     def visit(node, depth):
@@ -455,9 +489,10 @@ def selector_rows(document):
                 any(part in ("", ".", "..") for part in path[5:].split("/")) or
                 not isinstance(number, str) or NUMBER.fullmatch(number) is None):
             raise runtime_errors.CheckError("Internal inventory lacks an exact block path/device number")
-        if number in seen:
+        if number in seen or path in seen_paths:
             raise runtime_errors.CheckError("Internal inventory repeats a whole-node device identity; use independent metadata")
         seen.add(number)
+        seen_paths.add(path)
         if len(rows) >= MAX_ROWS:
             raise runtime_errors.CheckError("Internal inventory exceeds the bounded selector; use an exact path")
         size = value_parsing.exact_int(node.get("size"))

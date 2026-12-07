@@ -17,7 +17,6 @@ from . import command_runner
 from . import control_state
 from . import disk_health
 from . import events as events_module
-from . import execution_flow
 from . import host as host_module
 from . import journal_setup
 from . import linux_discovery
@@ -654,6 +653,13 @@ def _run_main(argv=None, ui=None):
                     reporting.prepare_report_destination(config, device, runner)
                 plan_model.approve_plan(device, config, policy, plan)
                 ui.record("Approved plan SHA256: " + config.approved_plan_digest + "\n", "debug")
+                # Plan/inspect/helper paths never need the workload executor.
+                # Load authored execution code at the approved entry boundary,
+                # before claiming that any qualification work has started.
+                try:
+                    from . import execution_flow
+                except (ImportError, SyntaxError) as exc:
+                    raise runtime_errors.CheckError("Execution source is incomplete or invalid; reinstall the complete trusted package. No workload started.") from exc
                 execution_started = True
                 outcome = execution_flow.execute(device, config, runner, probe, ui)
                 finish_qualification_delivery(config, runner, ui)

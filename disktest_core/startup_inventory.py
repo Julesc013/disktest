@@ -6,7 +6,6 @@ Stock and kernel observations keep their existing independent contracts.
 """
 import base64
 import os
-import pwd
 import time
 from pathlib import Path
 import re
@@ -16,7 +15,6 @@ import stat
 from . import command_output
 from . import constants
 from . import control_state
-from . import inventory_custody
 from . import models
 from . import runtime_errors
 from . import text_formatting
@@ -166,6 +164,8 @@ def ordinary_provider_context():
     Direct root has no implied ordinary account. External code cannot acquire
     root via this route or inherit the engine's privileged descriptors.
     """
+    import pwd
+    from . import inventory_custody
     identity = None
     if os.geteuid() == 0:
         uid = os.environ.get("SUDO_UID", "")
@@ -201,6 +201,7 @@ def external_command(config, effective):
 
 def external_receipt(argv, seconds):
     """Called only by Runner's isolated local-I/O worker."""
+    from . import inventory_custody
     if (not argv or ("/" in argv[0] and not os.path.isabs(argv[0])) or
             os.path.basename(argv[0]) in ("disktest", "disktest.py", "disktest.pyz", "disktest-inventory", "launcher.py")):
         return {"status": "not-launched", "returncode": 127, "launched": False, "settled": True,

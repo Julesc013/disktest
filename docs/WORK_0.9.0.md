@@ -2,6 +2,27 @@
 
 Updated 7 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## Measured startup performance correction — 7 December 2026 (AEDT)
+
+The frozen 8279dcc suite passed 2,087 methods (zero failures/errors, 14
+native-fio prerequisites skipped), all 43 synthetic CLI scenarios and all
+11 stream/observation stress cases. The hosted capture at c2511b6 passed
+and locally verified 1,455 checks, 82 startup sessions/197 images/611
+prompts, six native safe-control sessions/14 images. These artifacts
+remain bound to 8279dcc's runtime.
+
+The first enforced paired RC4 comparison **failed**: plan-only startup
+median wall 0.200626 s -> 0.242406 s (+20.8%, +41.8 ms), exceeding the
+unchanged 15%/25 ms bounds. Profile inspection identified cold authored
+module loading as avoidable work; nonexecuting routes now defer loading
+the workload executor and external-provider custody until their actual
+entry boundaries. Missing executor source refuses before workload start.
+67 focused methods passed; the next alternating 100-process/5-case
+profile on the changed runtime passed all original budgets, with
+plan-only 0.170164 s -> 0.163296 s. This is software overhead only.
+Retain both runs; regenerate source-bound captures and rerun integrated
+qualification on the changed runtime.
+
 ## Actor, stage, capture and managed lifecycle checkpoint — 7 December 2026 (AEDT)
 
 The common status projection retains native progress and known individual

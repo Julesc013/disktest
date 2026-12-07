@@ -85,7 +85,9 @@ workflow, recovery, display/logging and RC5 → 0.9 → 1.0 boundaries.
   owner. Keep native progress, local/provider custody, autonomous firmware and
   recording distinct; synthetic evidence remains synthetic.
 - [ ] **M3:** Complete remaining phase/producer/journal transition and backend
-  evidence acceptance, blocked-writer coverage and measured performance.
+  evidence acceptance and blocked-writer coverage. The measured plan-only
+  startup regression is corrected with a passing unchanged paired gate;
+  repeat at exact final publication freeze.
 - [x] Add the four new actual PTY review/editor journeys and executable semantic
   screen map (all 82 registered IDs explicitly accounted for; no implicit closure).
 - [ ] **M4:** Close explicit remaining screen variants in

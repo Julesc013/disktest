@@ -11,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import shutil
 import sys
 import tempfile
 
@@ -37,6 +38,19 @@ def main():
         root = Path(directory)
         prefix, home = root / "isolated prefix", root / "home"
         home.mkdir(mode=0o700)
+        # A disposable root qualification uses root-owned copies of the
+        # deliberately selected input bytes. Do not relax production trust
+        # checks just because the hosted checkout belongs to the runner user.
+        effective_installer, effective_old, effective_current = installer, old, current
+        if args.system:
+            if not old.is_dir() or not current.is_file() or any(p.is_symlink() for p in old.rglob("*")):
+                raise RuntimeError("System rehearsal requires an ordinary historical source and verified current archive")
+            effective_old = root / "rc4-source"
+            shutil.copytree(old, effective_old, symlinks=False)
+            effective_installer = root / "current-installer.py"
+            shutil.copyfile(installer, effective_installer)
+            effective_current = root / "current-source.zip"
+            shutil.copyfile(current, effective_current)
         environment = {"PATH": os.defpath, "HOME": str(home), "XDG_STATE_HOME": str(root / "state"),
                        "LC_ALL": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1"}
         entry = prefix / "bin/disktest"
@@ -54,7 +68,7 @@ def main():
             return manage(tool, "install", ("--source", source, "--no-inventory", "--native-inventory",
                 "--disktest-shell", "none") + (("--apply",) if apply else ()))
         def status(expected, schema=None):
-            observation = manage(installer, "status")
+            observation = manage(effective_installer, "status")
             product = observation["products"][0]
             require(observation["writes_performed"] is False and observation["executables_launched"] is False,
                     "Read-only installed status")
@@ -67,16 +81,16 @@ def main():
                     "Installed entrypoint owner/mode")
             return product
         prior, candidate = "0.9.0-rc.4", "0.9.0-rc.5"
-        require(install(old / "install.py", old, False)["status"] == "preview" and not prefix.exists(),
+        require(install(effective_old / "install.py", effective_old, False)["status"] == "preview" and not prefix.exists(),
                 "Historical installation preview made no directory")
-        installed = install(old / "install.py", old)
+        installed = install(effective_old / "install.py", effective_old)
         require(installed["status"] == "committed", "Install immutable RC4 using its own installer")
         status(prior)
         transitions.append({"action": "historical-install", "version": prior})
         marker = prefix / "operator-keep.json"
         marker.write_text('{"fixture":"keep"}\n')
         saved = marker.read_bytes()
-        upgrade = install(installer, current)
+        upgrade = install(effective_installer, effective_current)
         require(upgrade["status"] == "committed", "Upgrade actual older installation to RC5")
         active = status(candidate, 2)
         require(active["core_inventory"] == "none", "Explicit advisory opt-out retained")
@@ -87,31 +101,31 @@ def main():
         require("SYNTHETIC" in synthetic and "Procedure for this drive" in synthetic and
                 "planned, not yet verified" in synthetic and "Stage 1/" not in synthetic,
                 "Installed explicit synthetic plan")
-        require(install(installer, current)["status"] == "unchanged", "Repeat current delivery is idempotent")
+        require(install(effective_installer, effective_current)["status"] == "unchanged", "Repeat current delivery is idempotent")
         transitions.append({"action": "upgrade", "version": candidate, "transaction": upgrade["transaction"]})
-        preview = manage(installer, "rollback", ("--transaction", upgrade["transaction"]))
+        preview = manage(effective_installer, "rollback", ("--transaction", upgrade["transaction"]))
         require(preview["status"] == "preview", "Rollback preview before any changes")
-        rolled = manage(installer, "rollback", ("--transaction", upgrade["transaction"], "--apply"))
+        rolled = manage(effective_installer, "rollback", ("--transaction", upgrade["transaction"], "--apply"))
         require(rolled["status"] == "rolled-back", "Rollback actual upgrade")
         status(prior)
         require(marker.read_bytes() == saved, "Rollback retained operator file")
         transitions.append({"action": "rollback", "version": prior})
-        install(installer, current)
+        install(effective_installer, effective_current)
         status(candidate, 2)
-        downgraded = install(installer, old)
+        downgraded = install(effective_installer, effective_old)
         require(downgraded["status"] == "committed", "Current manager explicitly selects legacy source")
         product = status(prior, 1)
         require(product["core_inventory_supported"] is False and product["core_inventory"] == "none",
                 "Legacy schema retains future core preference without claiming support")
         transitions.append({"action": "selected-downgrade", "version": prior, "launcher_schema": 1})
-        install(installer, current)
+        install(effective_installer, effective_current)
         status(candidate, 2)
-        require(manage(installer, "recover")["status"] == "preview", "Recovery preview")
-        require(manage(installer, "uninstall")["status"] == "preview" and entry.is_file(),
+        require(manage(effective_installer, "recover")["status"] == "preview", "Recovery preview")
+        require(manage(effective_installer, "uninstall")["status"] == "preview" and entry.is_file(),
                 "Uninstall preview retained current entry")
-        require(manage(installer, "uninstall", ("--apply",))["status"] == "committed", "Uninstall managed product")
+        require(manage(effective_installer, "uninstall", ("--apply",))["status"] == "committed", "Uninstall managed product")
         require(not entry.exists() and marker.read_bytes() == saved, "Uninstall retained unrelated operator file")
-        observation = manage(installer, "status")
+        observation = manage(effective_installer, "status")
         require(observation["products"][0]["state"] == "not-installed", "Fresh status reports not installed")
         transitions.append({"action": "uninstall", "version": None})
         require(not list(home.iterdir()), "No real shell or home configuration changed")

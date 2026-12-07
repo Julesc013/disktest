@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "recorded_utc": "2026-12-07T08:09:55.840142+00:00",
+  "scope": "Development evidence; not release or physical/operator qualification",
+  "previous_runtime_commit": "8279dcc48dc90c0b7e0bb35b6dfeeed40701de00",
+  "capture_commit": "c2511b65d550c447ad884fdced482314e0620290",
+  "capture_run": 47776915294,
+  "source_verifier_checks": 1455,
+  "suite": {
+    "methods": 2087,
+    "failures": 0,
+    "errors": 0,
+    "skips": 14,
+    "receipt": "suite-8279dcc.json.gz"
+  },
+  "startup_gallery": {
+    "sessions": 82,
+    "images": 197,
+    "prompts": 611
+  },
+  "control_gallery": {
+    "sessions": 6,
+    "images": 14
+  },
+  "screen_map": {
+    "registered": 82,
+    "representative": 36,
+    "semantic_bindings": 57,
+    "closed": 5,
+    "open": 77
+  },
+  "paired_performance": {
+    "first": "performance-8279dcc-failed.json.gz",
+    "changed_runtime": "performance-deferred-owners.json.gz",
+    "budget_unchanged": true
+  },
+  "cli_scenarios": 43,
+  "physical_cases_executed": 0,
+  "ordinary_managed_lifecycle": {
+    "checks": 46,
+    "scope": "actual immutable RC4 source and development RC5 source in disposable ordinary-user prefix"
+  },
+  "limitations": [
+    "Native fio unavailable locally",
+    "Final exact-source and package matrix required",
+    "Screen, producer/phase, delivery, physical and operator reviews remain open"
+  ]
+}

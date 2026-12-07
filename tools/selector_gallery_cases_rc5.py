@@ -321,12 +321,39 @@ def verify_delivered_provider_events(rows, require):
             Path(commands[1]["payload"]["argv"][0]).parent.name.startswith("disktest-delivered-fixture-") and
             selectors_seen[0]["payload"]["source"] == "lsblk-json" and selectors_seen[0]["payload"]["rows"] == 1,
             "Delivered entry did not use auto provider then independent structured selector")
-    dialogs = [row["payload"] for row in rows if row["kind"] == "dialogue.presented"]
-    resolved = [row["payload"] for row in rows if row["kind"] == "dialogue.resolved"]
-    require([(item["label"],item["default"]) for item in dialogs] == [("Device",""),("Quit this run?","no")] and
-            len(resolved) == 1 and resolved[0]["canonical"] == "yes" and
-            not any(row["kind"] in ("selector.choice","target.context") for row in rows),
-            "Delivered fixture reached target selection or skipped its safe quit confirmation")
+    dialogs = [row for row in rows if row["kind"] == "dialogue.presented"]
+    submitted = [row for row in rows if row["kind"] == "message" and isinstance(row["payload"].get("dialogue"),dict)]
+    resolved = [row for row in rows if row["kind"] == "dialogue.resolved"]
+    finished = [row for row in rows if row["kind"] == "invocation.finish"]
+    # A navigation action is now itself canonically closed before opening the
+    # nested confirmation. Do not treat the parent q as an accepted target or
+    # filter out the navigation event merely to recover the old count.
+    diagnostic = ("Delivered fixture decision witness mismatch: presented=" + repr([r["payload"] for r in dialogs]) +
+                  "; submitted=" + repr([r["payload"]["dialogue"] for r in submitted]) +
+                  "; resolved=" + repr([r["payload"] for r in resolved]) +
+                  "; invocation=" + repr([r["payload"] for r in finished]))
+    require(len(dialogs) == len(submitted) == len(resolved) == 2 and len(finished) == 1 and
+            not any(row["kind"] in ("selector.choice","target.context") for row in rows), diagnostic)
+    device, quit_dialog = (r["payload"] for r in dialogs)
+    require([(item["label"],item["default"],item["quit_confirmation"],item["attempt"]) for item in (device,quit_dialog)] ==
+            [("Device","",False,1),("Quit this run?","no",True,1)] and device["escape"] == "stay" and
+            quit_dialog["escape"] == "no" and [item["key"] for item in quit_dialog["actions"]] == ["yes","no"] and
+            isinstance(device["decision_id"],str) and device["decision_id"] and
+            isinstance(quit_dialog["decision_id"],str) and quit_dialog["decision_id"] and
+            device["decision_id"] != quit_dialog["decision_id"], diagnostic)
+    for index,(label,default,answer,canonical,disposition) in enumerate((
+            ("Device","","q","quit-confirmation","navigation"),
+            ("Quit this run?","no","yes","yes","accepted"))):
+        entry = submitted[index]["payload"]["dialogue"]
+        closure = resolved[index]["payload"]
+        identity = dialogs[index]["payload"]["decision_id"]
+        require(entry["decision_id"] == closure["decision_id"] == identity and entry["attempt"] == closure["attempt"] == 1 and
+                entry["label"] == label and entry["default"] == default and entry["submitted"] == answer and
+                entry["entered_default"] is False and closure["canonical"] == canonical and
+                closure["disposition"] == disposition, diagnostic)
+    require(selectors_seen[0]["sequence"] < dialogs[0]["sequence"] < submitted[0]["sequence"] < resolved[0]["sequence"] <
+            dialogs[1]["sequence"] < submitted[1]["sequence"] < resolved[1]["sequence"] < finished[0]["sequence"] and
+            finished[0]["payload"]["exit_before_delivery"] == 130, diagnostic)
 
 
 def run_delivered_inventory_fixture(argv, *, cwd, env):

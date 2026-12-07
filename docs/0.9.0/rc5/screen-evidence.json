@@ -2963,7 +2963,8 @@
           "tokens": [
             "B reported;",
             "no increase",
-            "ETA unknown"
+            "ETA unknown",
+            "reported bytes await command completion"
           ]
         },
         {
@@ -2971,10 +2972,10 @@
           "case": "debug-recovery-yes-80x40",
           "frame": "debug-recovery-yes-80x40-conclusion.png",
           "tokens": [
-            "Equivalent synchronous read",
-            "PASS \u2014 Required tests completed",
             "Health: before \u2192 after",
-            "COMPLETE read"
+            "COMPLETE read",
+            "Equivalent synchronous read",
+            "PASS \u2014 Required tests completed"
           ]
         }
       ],
@@ -3067,7 +3068,8 @@
           "case": "debug-active-80x40",
           "frame": "debug-active-80x40-quit.png",
           "tokens": [
-            "No returns to Resume; no work restarts."
+            "No returns to Resume; no work restarts.",
+            "Quit this run? [No]"
           ]
         },
         {
@@ -3277,6 +3279,15 @@
           "tokens": [
             "Not qualified for release",
             "One full logical read"
+          ]
+        },
+        {
+          "catalog": "control",
+          "case": "debug-recovery-no-80x40",
+          "frame": "debug-recovery-no-80x40-choice.png",
+          "tokens": [
+            "same read-only range",
+            "Attempt this bounded recovery [No]"
           ]
         }
       ],
@@ -3652,6 +3663,7 @@
           "frame": "debug-active-80x40-paused.png",
           "tokens": [
             "Worker state: paused",
+            "Task states: T=",
             "Resume this run [No]"
           ]
         },

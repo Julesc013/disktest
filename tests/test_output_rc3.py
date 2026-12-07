@@ -79,6 +79,19 @@ class LinearWrappingRC3Tests(unittest.TestCase):
                 expected = textwrap.wrap(normalized, width=width, break_on_hyphens=False)
                 self.assertEqual(text_formatting.wrap_cells(text, width), expected)
 
+    def test_ascii_cell_fast_path_keeps_exact_width_clip_and_indent_semantics(self):
+        all_ascii = "".join(chr(n) for n in range(128))
+        self.assertEqual(text_formatting.display_cells(all_ascii), sum(
+            0 if unicodedata.combining(c) else
+            2 if unicodedata.east_asian_width(c) in ("W","F") else 1 for c in all_ascii))
+        with mock.patch.object(unicodedata, "combining", side_effect=AssertionError("ASCII Unicode lookup")):
+            self.assertEqual(text_formatting.display_cells(all_ascii), 128)
+            for width in (0,1,2,7,40,128,150):
+                self.assertEqual(text_formatting.clip_cells(all_ascii,width), all_ascii[:width])
+            self.assertEqual(text_formatting.wrap_cells("alpha verylongword beta",8,"> ","  "),
+                ["> alpha","  verylo","  ngword","  beta"])
+            self.assertEqual(text_formatting.wrap_cells("abc",1,"> ","  "),["> a","  b","  c"])
+
     def test_long_token_character_work_is_linear(self):
         original = unicodedata.combining
         for width in (1, 20, 80, 160):

@@ -58,8 +58,14 @@ def progress_text(done, total, elapsed=None):
 
 def display_cells(value):
     """Conservative terminal cells, without a third-party width dependency."""
+    value = str(value)
+    # Every ASCII code point has exactly one cell under this existing
+    # conservative policy. Avoid per-character Unicode database lookups
+    # on the overwhelming majority of command and worksheet output.
+    if value.isascii():
+        return len(value)
     count = 0
-    for char in str(value):
+    for char in value:
         if unicodedata.combining(char):
             continue
         count += 2 if unicodedata.east_asian_width(char) in ("W", "F") else 1
@@ -67,8 +73,11 @@ def display_cells(value):
 
 
 def clip_cells(value, width):
+    value = str(value)
+    if value.isascii() and type(width) is int:
+        return value[:max(0, width)]
     result, used = [], 0
-    for char in str(value):
+    for char in value:
         cells = 0 if unicodedata.combining(char) else 2 if unicodedata.east_asian_width(char) in ("W", "F") else 1
         if used + cells > max(0, width):
             break
@@ -91,10 +100,12 @@ def wrap_cells(value, width, initial_indent="", subsequent_indent=""):
     continuation_width = display_cells(subsequent_indent)
     used = prefix_width
     for word in str(value).split():
-        cells = [0 if unicodedata.combining(char) else
-                 2 if unicodedata.east_asian_width(char) in ("W", "F") else 1
-                 for char in word]
-        word_width = sum(cells)
+        ascii_word = word.isascii()
+        cells = None if ascii_word else [
+            0 if unicodedata.combining(char) else
+            2 if unicodedata.east_asian_width(char) in ("W", "F") else 1
+            for char in word]
+        word_width = len(word) if ascii_word else sum(cells)
         separator = " " if used > prefix_width else ""
         if used + len(separator) + word_width <= width:
             line += separator + word
@@ -107,12 +118,16 @@ def wrap_cells(value, width, initial_indent="", subsequent_indent=""):
         start = 0
         while prefix_width + word_width > width:
             room = max(1, width - prefix_width)
-            end, taken = start, 0
-            while end < len(word) and taken + cells[end] <= room:
-                taken += cells[end]
-                end += 1
-            if end == start:
-                end, taken = start + 1, cells[start]
+            if ascii_word:
+                taken = min(len(word) - start, int(room))
+                end = start + taken
+            else:
+                end, taken = start, 0
+                while end < len(word) and taken + cells[end] <= room:
+                    taken += cells[end]
+                    end += 1
+                if end == start:
+                    end, taken = start + 1, cells[start]
             result.append(prefix + word[start:end])
             start, word_width = end, word_width - taken
             prefix, prefix_width = subsequent_indent, continuation_width

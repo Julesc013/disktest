@@ -106,7 +106,11 @@ class Device:
         return "physical:" + self.unique_id()
 
 
-@dataclass
+# These disjoint owners declare fields, not independently constructible
+# instances. Dataclass inheritance collects their field/default metadata into
+# the concrete composed context. Do not generate unused constructors, reprs and
+# comparisons four more times on every fresh interpreter startup.
+@dataclass(init=False, repr=False, eq=False)
 class ProcedureSelections:
     """Current operator selections, independent of observed tools and approval."""
     # Executor scope is derived automatically for every public invocation.
@@ -141,7 +145,7 @@ class ProcedureSelections:
     cooldown_seconds: float = 900.0
 
 
-@dataclass
+@dataclass(init=False, repr=False, eq=False)
 class TargetExpectations:
     """Requested target and independent identity constraints, never observations."""
     device: str = ""
@@ -159,7 +163,7 @@ class TargetExpectations:
     expect_size: Optional[int] = None
 
 
-@dataclass
+@dataclass(init=False, repr=False, eq=False)
 class ObservedCapabilityContext:
     """Observed utility availability/features and evaluated command backends.
 
@@ -171,7 +175,7 @@ class ObservedCapabilityContext:
     tool_features: Dict[str, Any] = field(default_factory=dict, repr=False)
 
 
-@dataclass
+@dataclass(init=False, repr=False, eq=False)
 class ReviewedScopeContext:
     """Current work-order/site inputs, review and invocation authority bindings.
 

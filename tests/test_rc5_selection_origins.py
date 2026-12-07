@@ -39,6 +39,22 @@ class CanonicalSelections(unittest.TestCase):
         groups = [set(f.name for f in dataclasses.fields(owner)) for owner in owners]
         self.assertEqual(sum(map(len, groups)), len(set.union(*groups)))
         self.assertEqual(set.union(*groups), {f.name for f in dataclasses.fields(models.ProcedureContext)})
+        self.assertTrue(all("__init__" not in owner.__dict__ and "__repr__" not in owner.__dict__
+                            and "__eq__" not in owner.__dict__ for owner in owners))
+        # Every concrete context still gets a complete generated constructor
+        # and independent mutable defaults; only unused owner construction
+        # is removed.
+        first, second = models.ProcedureContext(), models.ProcedureContext()
+        first.step_overrides["short"] = "off"
+        first.tool_features["fixture"] = True
+        first.exceptions.append({"fixture": True})
+        self.assertEqual(second.step_overrides, {})
+        self.assertEqual(second.tool_features, {})
+        self.assertEqual(second.exceptions, [])
+        self.assertEqual(second.sample_bytes, constants.GIB)
+        self.assertEqual(dataclasses.replace(second, read_depth=4).read_depth, 4)
+        self.assertEqual(second, models.ProcedureContext())
+
         config = models.Config(read_depth=4, tool_snapshot={'fio': True},
             tool_features={'fio': {'engines': ['libaio']}}, approved_plan_digest='reviewed',
             _selection_origins={'read_depth': 'invocation'})

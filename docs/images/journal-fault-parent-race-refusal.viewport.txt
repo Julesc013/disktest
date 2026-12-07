@@ -1,0 +1,50 @@
+DEVELOPMENT FIXTURE: parent-race; synthetic target and injected boundary only.
+
+DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+--------------------------------------------------------
+2026-12-07 12:29:37 UTC
+SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
+Activity files can include device serials and local paths. Concise/normal retain
+summaries; verbose/debug retain complete application events. Nothing is
+uploaded.
+None | Concise | Normal | Verbose | Debug
+Log level [Debug]: debug
+
+A private activity journal is created before drive selection. These setup writes
+remain even if a later target is rejected.
+  Intended log owner: ordinary-user (UID 1001, GID 1001)
+A new private regular file (0600) is required on proven storage. Existing files
+are never overwritten or appended.
+Log destination
+[/home/runner/.local/state/disktest/logs/session-db4262ecc33414b0747e9ccdf075620
+e-000013.jsonl]: /tmp/disktest-captures-8oa6powa/journal-fault-parent-race/race-
+parent/never.jsonl
+
+[12:29:37] NOTE  Cannot create evidence log
+                 /tmp/disktest-captures-8oa6powa/journal-fault-parent-race/race-
+                 parent/never.jsonl: Log parent directory changed during
+                 selection. No log file was created.
+Change chooses another exact path. None is an explicit opt-out. Cancel closes
+setup.
+Change destination [c] | No activity file [n] | Cancel setup [q]
+Logging setup [Change destination]: 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

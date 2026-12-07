@@ -1,0 +1,40 @@
+Stage results
+-------------
+COMPLETE baseline 0.0s Initial identity and health evidence
+COMPLETE short 0.0s Short internal self-test
+COMPLETE prepare 0.0s Temporary GPT and scratch partition
+COMPLETE front 0.0s Front sample write and comparison
+COMPLETE filesystem 0.0s Temporary ext4 creation and read-only check
+COMPLETE teardown 0.0s Required temporary metadata cleanup
+COMPLETE tail 0.0s Tail sample write and comparison
+STOPPED read 0.0s One full logical read
+NOT RUN long 0.0s Extended self-test if no full host pass completes
+NOT RUN post 0.0s Final health, coverage and conclusion
+[12:31:23] NOTE  Failure: Command failed with status 1: fio --name=disktest
+                 --filename=/dev/nvme7n1 --ioengine=libaio --iodepth=16
+                 --numjobs=1 --thread=1 --direct=1 --offset=0 --size=2147483648
+                 --bs=1048576 --rw=read --allow_file_create=0
+                 --verify_state_save=0 --verify_dump=0 --verify_fatal=1
+                 --exitall_on_error=1 --eta=never --output-format=json
+                 --readonly --verify=0 --status-interval=10
+[12:31:23] NOTE  Limitation: Optional recovery was declined; prior evidence and
+                 failure retained
+F001 UNRESOLVED [capability]: Native command failed
+Procedure note: Full reads use the verified Flexible I/O Tester; engine/depth
+are printed in the exact command. A compiled async engine can still be
+unavailable on this kernel.
+Procedure note: Optional recovery was declined; original evidence retained
+[12:31:23] NOTE  An incomplete operation may have transferred additional bytes.
+                 Those bytes are not credited; partial changes have no automatic
+                 rollback.
+  Work order: checked by operator; technical result and company acceptance
+              remain distinct
+  Evidence:  File logging off; retained structured evidence can be saved
+             explicitly
+  Recovery:  Off; no saved recovery
+Coverage refers to exposed logical addresses. It does not certify future
+reliability, inaccessible media, sanitization or end-to-end protection tags.
+  Result:    Not qualified for release
+  Next:      Review and complete these missing checks on the approved bench:
+             Final health, coverage and conclusion; One full logical read.
+

@@ -1,7 +1,7 @@
 
 [1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-07 09:42:19 UTC[0m
+[2m2026-12-07 12:27:51 UTC[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -27,7 +27,7 @@ checked again before approval.
 [q][0m
 [1;36mDevice: [0m1
 
-[2m[09:42:19] [0mChecking identity, sector format, health and whether the drive is in
+[2m[12:27:51] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -204,21 +204,21 @@ Omitting required work never removes the evidence requirement.
 
 [1;36mOptions > Test coverage > Individual steps[0m
 [2m------------------------------------------[0m
-[1m1. ON Initial identity and health evidence *[0m
-[1m2. ON Short internal self-test *[0m
-[1m3. ON Temporary GPT and scratch partition *[0m
-[1m4. ON Front sample write and comparison *[0m
-[1m5. ON Temporary ext4 creation and read-only check *[0m
-[1m6. ON Required temporary metadata cleanup *[0m
-[1m7. ON One full zero write with persistence *[0m
-[2m8. OFF Full zero readback and comparison[0m
-[2m9. OFF Tail sample write and comparison[0m
-[2m10. OFF One full logical read[0m
-[1m11. ON Extended self-test if no full host pass completes[0m
-[1;31m12. PROHIBITED Optional final deallocation[0m
+[1m1. ON Initial identity and health evidence [baseline: auto] *[0m
+[1m2. ON Short internal self-test [short: auto] *[0m
+[1m3. ON Temporary GPT and scratch partition [prepare: auto] *[0m
+[1m4. ON Front sample write and comparison [front: auto] *[0m
+[1m5. ON Temporary ext4 creation and read-only check [filesystem: auto] *[0m
+[1m6. ON Required temporary metadata cleanup [teardown: auto] *[0m
+[1m7. ON One full zero write with persistence [zero: auto] *[0m
+[2m8. OFF Full zero readback and comparison [compare: auto][0m
+[2m9. OFF Tail sample write and comparison [tail: auto][0m
+[2m10. OFF One full logical read [read: auto][0m
+[1m11. ON Extended self-test if no full host pass completes [long: auto][0m
+[1;31m12. PROHIBITED Optional final deallocation [discard: auto][0m
 [1;33m    discard is only available for an eligible SSD[0m
-[1m13. ON Final health, coverage and conclusion *[0m
-[2m14. OFF Approved local SCSI detach[0m
+[1m13. ON Final health, coverage and conclusion [post: auto] *[0m
+[2m14. OFF Approved local SCSI detach [remove: auto][0m
 [1;33m* Required evidence. Turning a required test off leaves HOLD INCOMPLETE.[0m
 [1;36m   0  [0m[1mBack to Options > Test coverage[0m
 [1;36mStep [Back]: [0m2
@@ -235,21 +235,21 @@ required evidence. Dependencies are updated in the plan.
 
 [1;36mOptions > Test coverage > Individual steps[0m
 [2m------------------------------------------[0m
-[1m1. ON Initial identity and health evidence *[0m
-[1m2. ON Short internal self-test *[0m
-[1m3. ON Temporary GPT and scratch partition *[0m
-[1m4. ON Front sample write and comparison *[0m
-[1m5. ON Temporary ext4 creation and read-only check *[0m
-[1m6. ON Required temporary metadata cleanup *[0m
-[1m7. ON One full zero write with persistence *[0m
-[2m8. OFF Full zero readback and comparison[0m
-[2m9. OFF Tail sample write and comparison[0m
-[2m10. OFF One full logical read[0m
-[1m11. ON Extended self-test if no full host pass completes[0m
-[1;31m12. PROHIBITED Optional final deallocation[0m
+[1m1. ON Initial identity and health evidence [baseline: auto] *[0m
+[1m2. ON Short internal self-test [short: auto] *[0m
+[1m3. ON Temporary GPT and scratch partition [prepare: auto] *[0m
+[1m4. ON Front sample write and comparison [front: auto] *[0m
+[1m5. ON Temporary ext4 creation and read-only check [filesystem: auto] *[0m
+[1m6. ON Required temporary metadata cleanup [teardown: auto] *[0m
+[1m7. ON One full zero write with persistence [zero: auto] *[0m
+[2m8. OFF Full zero readback and comparison [compare: auto][0m
+[2m9. OFF Tail sample write and comparison [tail: auto][0m
+[2m10. OFF One full logical read [read: auto][0m
+[1m11. ON Extended self-test if no full host pass completes [long: auto][0m
+[1;31m12. PROHIBITED Optional final deallocation [discard: auto][0m
 [1;33m    discard is only available for an eligible SSD[0m
-[1m13. ON Final health, coverage and conclusion *[0m
-[2m14. OFF Approved local SCSI detach[0m
+[1m13. ON Final health, coverage and conclusion [post: auto] *[0m
+[2m14. OFF Approved local SCSI detach [remove: auto][0m
 [1;33m* Required evidence. Turning a required test off leaves HOLD INCOMPLETE.[0m
 [1;36m   0  [0m[1mBack to Options > Test coverage[0m
 [1;36mStep [Back]: [0m0

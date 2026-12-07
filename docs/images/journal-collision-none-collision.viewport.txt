@@ -1,0 +1,50 @@
+
+DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+--------------------------------------------------------
+2026-12-07 12:29:32 UTC
+SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
+Activity files can include device serials and local paths. Concise/normal retain
+summaries; verbose/debug retain complete application events. Nothing is
+uploaded.
+None | Concise | Normal | Verbose | Debug
+Log level [Debug]: debug
+
+A private activity journal is created before drive selection. These setup writes
+remain even if a later target is rejected.
+  Intended log owner: ordinary-user (UID 1001, GID 1001)
+A new private regular file (0600) is required on proven storage. Existing files
+are never overwritten or appended.
+Log destination
+[/home/runner/.local/state/disktest/logs/session-d2a455a87c0f6c084d12ffbfd704086
+9-000013.jsonl]: /tmp/disktest-captures-8oa6powa/journal-collision-none/occupied
+
+[12:29:32] NOTE  Cannot create evidence log
+                 /tmp/disktest-captures-8oa6powa/journal-collision-none/occupied
+                 : [Errno 17] File exists: 'occupied'. No log file was created.
+Change chooses another exact path. None is an explicit opt-out. Cancel closes
+setup.
+Change destination [c] | No activity file [n] | Cancel setup [q]
+Logging setup [Change destination]: 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

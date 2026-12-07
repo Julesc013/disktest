@@ -1,0 +1,50 @@
+  Procedure: HDD procedure - one full zero write with persistence
+  Activity:  synthetic commands only; no real device accessed
+  Changes:   unpartitioned; full exposed range zero-written and persistence
+             barriers completed; no full readback claimed
+  Coverage:  1,073,741,824 unique bytes read; 2,147,484,160 written;
+             1,073,741,824 compared; 2,147,484,160 persisted
+  Full readback: not selected; a zero write does not prove readback
+  Still required: Extended internal self-test; Short internal self-test
+  Next:      Review and complete these missing checks on the approved bench:
+             Extended internal self-test; Short internal self-test.
+
+Completed work
+--------------
+  Device:    /dev/sdz | SYNTHETIC SIMULATION
+  Identity:  SIMULATED WORKSHOP HDD | SIM-UNSUPPORTED-SELFTEST
+  Steps:     7 complete / 7 planned | elapsed 0.1s
+  Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
+               (including discovery). Firmware/device active time is not
+               measured by this sum.
+  Temperature guard: off — temperatures recorded; no thermal pauses/stops
+  Temperature: peak observed 32.0C across 11 readings; 0.0s cooling wait
+Verified coverage and condition
+  Full zero write: COMPLETE — 2,147,484,160 bytes; persistence barriers
+                   completed
+  Logical reads: 1,073,741,824 / 2,147,484,160 unique bytes
+  Internal tests: no fresh successful completion credited
+
+Health: before → after
+----------------------
+  Overall health: PASS → PASS
+  Temperature C: 32 → 32
+Other reported counters unchanged. Existing defects remain findings below.
+
+Stage results
+-------------
+7 stages completed; --output verbose shows individual stage timings.
+  Work order: checked by operator; technical result and company acceptance
+              remain distinct
+  Evidence:  File logging off; retained structured evidence can be saved
+             explicitly
+  Recovery:  Off; no saved recovery
+Coverage refers to exposed logical addresses. It does not certify future
+reliability, inaccessible media, sanitization or end-to-end protection tags.
+  Result:    Not qualified for release
+  Next:      Review and complete these missing checks on the approved bench:
+             Extended internal self-test; Short internal self-test.
+Done [e] | Details [d] | Save report [s]
+Completed run [Done]: done
+
+

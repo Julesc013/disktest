@@ -1,0 +1,42 @@
+[12:31:44] Route source emc-matrix: VNX/CLARiiON/Celerra compatibility matrix,
+           28 February 2020; current revision unverified
+[12:31:44] Remote work is a separate reviewed session. Establish the approved
+           station and ownership before login, then re-audit there; this program
+           never selects a host or invokes SSH.
+
+Procedure for this drive
+------------------------
+  Procedure: Diagnostic information only
+  Target:    /dev/sg77 | EMC VNX SIMULATION | serial SIM-EMC-520
+No recognized partition or signature is not proof that the drive is empty.
+Information collection only. This will not qualify the disk.
+  Preserve:  Sector format, PI and security/encryption configuration
+Review: Logical data length 520 B is not supported by these ordinary Linux I/O
+backends; collect native capacity/protection evidence without converting format
+Review: Endpoint is generic, not an established ordinary disk data endpoint
+Review: Synthetic generic endpoint has no established ordinary block-data target
+Review: Specialist preservation: diagnostics and a qualified full logical read
+only; no host writes, firmware-test starts, discard or detach. Current format
+and protection configuration are retained.
+Review: Manual handoff is informational only: no SSH connection, remote program
+or array mutation will be executed
+1. * Required: Collect supported identity, capacity and diagnostics
+2. * Required: Report restrictions and observed health; no qualification
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
+[12:31:44] NOTE  HANDOFF emc-unspecified: Unresolved Dell EMC family; station:
+                 Identify the exact array family and compatible fixture
+[12:31:44] NOTE  Required before platform work: Match carrier TLA, marketing
+                 part, enclosure, platform and current OE compatibility before
+                 insertion.
+[12:31:44] NOTE  Required before platform work: Do not infer test eligibility
+                 from unbound status; system disks require independent
+                 protection.
+[12:31:44] Route source emc-training: Lakrisi Training day EMC, 26 June 2025,
+           pp. 1-2
+[12:31:44] Route source emc-matrix: VNX/CLARiiON/Celerra compatibility matrix,
+           28 February 2020; current revision unverified
+[12:31:44] Remote work is a separate reviewed session. Establish the approved
+           station and ownership before login, then re-audit there; this program
+           never selects a host or invokes SSH.
+

@@ -1,0 +1,13 @@
+
+Advisory drive inventory — does not select a target
+---------------------------------------------------
+  Provider:  custom (explicit invocation); 5 s per route
+Custom advisory listing; independently supervised, without elevated disk
+authority.
+
+Result
+------------
+Inventory stopped; no target selected
+  Why:       External inventory custody or terminal receipt unresolved: Advisory
+             provider receipt is incomplete or inconsistent
+  Next:      No replacement provider or target work is permitted in this run.

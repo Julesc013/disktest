@@ -1,0 +1,7 @@
+{
+  "exit_code": 2,
+  "event_count": 92,
+  "scope": "Actual CLI/control and owned test subprocesses; synthetic device or modelled actor only; no physical hardware qualification",
+  "invocation_finish": [],
+  "redirected_jsonl": true
+}

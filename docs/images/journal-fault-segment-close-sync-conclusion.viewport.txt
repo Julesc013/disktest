@@ -1,0 +1,50 @@
+Options
+------------
+   1  Test coverage                tests, ranges and required work
+   2  Run behaviour                pauses, timing and investigation
+   3  Display and recording        screen, input and optional evidence file
+   a  Advanced                     individual steps and parameters
+   0  Back to Review
+Option group [Back]: 3
+
+
+Options > Display and recording
+-------------------------------
+   1  Display detail               normal
+   2  Activity log                 debug:
+                                   /tmp/disktest-captures-8oa6powa/journal-fault
+                                   -segment-close-sync/active.jsonl
+   3  Progress display             auto
+   4  Terminal colour              auto
+   5  Input mode                   line
+   6  Qualification report         off; explicit retained-evidence export
+   7  Startup inventory            auto; 5 s per route (release default)
+   0  Back to Options
+Setting [Back]: 2
+
+One independent choice: none, concise, normal, verbose or debug. Changing an
+active projection creates a new segment.
+None | Concise | Normal | Verbose | Debug
+Log level [Debug]: verbose
+
+A new exact path is required. Back preserves the existing log and settings;
+earlier files remain retained.
+New log destination
+[/home/runner/.local/state/disktest/logs/session-af537ab544543ad46d8d5f8f6e1f91d
+1-000156.log.txt]: /tmp/disktest-captures-8oa6powa/journal-fault-segment-close-s
+ync/never.log.txt
+
+AUDIT LOG FAILED: no new work is permitted; settle current custody.
+
+Result
+------------
+Unable to continue
+  Why:       Application event delivery failed: Evidence log failed: [Errno 5]
+             injected closing checkpoint failure; logging remains blocked
+  Next:      Resolve the reported condition and review a fresh run; completed
+             evidence remains in its log.
+Result: Evidence incomplete
+Why: The requested log or display could not be finalized.
+Next: Keep the partial log and recorded stage results; resolve the output/storag
+e failure before restarting.
+

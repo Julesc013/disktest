@@ -1,0 +1,42 @@
+SYNTHETIC fixture review; no real device access or qualification workload.
+
+DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+--------------------------------------------------------
+2026-12-07 12:31:39 UTC
+SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
+Activity logging: none; no automatic recovery companion. Save the terminal
+buffer if needed.
+
+Select the physical drive
+-------------------------
+This compact list is a snapshot. Match the physical label; the selected drive is
+checked again before approval.
+   1  /dev/sdz | 2 GiB             SIMULATED WORKSHOP HDD | sata
+      ID: STALE-FIXTURE-NOT-THIS-DRIVE | SYNTHETIC; independent discovery
+      required
+Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
+[q]
+Device: [12:31:39] Checking identity, sector format, health and whether the drive is in
+           use...
+[12:31:39] STOP  Selected inventory row changed (serial). No work approved;
+                 refresh and select the physical drive again.
+Yes [y] | No [n]
+Select the device again [No]: 
+Select the physical drive
+-------------------------
+This compact list is a snapshot. Match the physical label; the selected drive is
+checked again before approval.
+   1  /dev/sdz | 2 GiB             SIMULATED WORKSHOP HDD | sata
+      ID: SIM-SATA-HDD | SYNTHETIC; independent discovery required
+Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
+[q]
+Device: Enter an exact device name or a visible row number; no drive is guessed
+Device: [12:31:39] Checking identity, sector format, health and whether the drive is in
+           use...
+[12:31:39] STOP  Simulation accepts only its fixture device reference: /dev/sdz
+
+
+
+
+
+

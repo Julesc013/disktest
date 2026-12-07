@@ -1,0 +1,42 @@
+  Self-tests: supported
+  Health:    device reports passed
+  Temperature: 32 C | Grown defects: 0 | Uncorrected read errors: 0 |
+  Uncorrected write errors: 0 | Uncorrected verify errors: 0
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+
+Procedure for this drive
+------------------------
+  Procedure: Full read and diagnostics within the permitted scope
+  Target:    /dev/sdz | ST330055SSUN300G | serial SIM-SUN-DISK
+No recognized partition or signature is not proof that the drive is empty.
+No host data writes are planned.
+  Preserve:  Sector format, PI and security/encryption configuration
+Review: Specialist preservation: diagnostics and a qualified full logical read
+only; no host writes, firmware-test starts, discard or detach. Current format
+and protection configuration are retained.
+Review: Manual handoff is informational only: no SSH connection, remote program
+or array mutation will be executed
+1. * Required: Initial identity and health evidence
+2. * Required: One full logical read
+3. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
+  Temperature: off; reported values are still recorded
+[12:31:43] NOTE  HANDOFF sun-unspecified: Unresolved Sun offering; station:
+                 Identify the applicable Solaris or storage fixture
+[12:31:43] NOTE  Required before platform work: A Linux scan does not replace
+                 the documented Sun acceptance route.
+[12:31:43] Route source sun-solaris: Solaris Disk Testing2, supplied Publisher
+           procedure, rendered pp. 1-7
+[12:31:43] Route source sun-fc: Testing SUN FC Drives, supplied FC-AL procedure,
+           pp. 1-21
+[12:31:43] Route source project: Project workshop policy: verified Linux/backend
+           geometry; EMC/Sun/3PAR preserve configuration and permit qualified
+           local reads, with specialist acceptance separate; ordinary HP/HPE
+           full read by default, selected or required HDD zeroing through
+           ordinary effect and approval checks
+[12:31:43] Remote work is a separate reviewed session. Establish the approved
+           station and ownership before login, then re-audit there; this program
+           never selects a host or invokes SSH.
+

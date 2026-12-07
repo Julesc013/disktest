@@ -1,5 +1,3 @@
-2. * Required: Short internal self-test
-3. * Required: Temporary GPT and scratch partition
 4. * Required: Front sample write and comparison
 5. * Required: Temporary ext4 creation and read-only check
 6. * Required: Required temporary metadata cleanup
@@ -46,5 +44,7 @@ Not started — you chose to quit
   Next:      Run DiskTest again when ready. Review the same drive and approve
              the intended procedure.
 Log saved and synchronized:
-/tmp/disktest-captures-mdmn4ngh/logging-destination-conflict/corrected.jsonl
+/tmp/disktest-captures-8oa6powa/logging-destination-conflict/corrected.jsonl.
+Final synchronized sequence: 149. Post-close receipt; not written to the closed
+journal.
 

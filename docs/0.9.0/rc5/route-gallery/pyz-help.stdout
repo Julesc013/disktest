@@ -226,7 +226,7 @@ options:
                         procedure; new private path outside the target, never
                         overwritten. Delivery status is separate from the
                         drive result
-  --simulate {sata-hdd,sas-hdd,sata-ssd,nvme-ssd,nvme-4kn,nvme-legacy-dell,nvme-permission-denied,hpe-hdd,hpe-ssd,missing-host-tools,read-backend-unavailable,emc-520,sun-disk,usb-limited,medium-error,crc-error,unsupported-selftest,identity-change,discard-error,cancel,sata-hdd-1k,sata-hdd-2k,sata-8k-physical,nvme-8k,sas-4kn-pi2,scsi-8k-native,ata-pending,nvme-worn,scsi-history,async-fallback,flush-error,unknown-media,encrypted-layout,inactive-member,sed-locked,missing-metadata-tools,hpe-unknown-defects,other-disk-events,hot-hdd,hot-ssd,nvme-temperature,diagnostic-gap,diagnostic-command-gap}
+  --simulate {sata-hdd,sas-hdd,ssd-no-discard,sata-ssd,nvme-ssd,nvme-4kn,nvme-legacy-dell,nvme-permission-denied,hpe-hdd,hpe-ssd,missing-host-tools,read-backend-unavailable,emc-520,sun-disk,usb-limited,medium-error,crc-error,unsupported-selftest,identity-change,discard-error,cancel,sata-hdd-1k,sata-hdd-2k,sata-8k-physical,nvme-8k,sas-4kn-pi2,scsi-8k-native,ata-pending,nvme-worn,scsi-history,async-fallback,flush-error,unknown-media,encrypted-layout,inactive-member,sed-locked,missing-metadata-tools,hpe-unknown-defects,other-disk-events,hot-hdd,hot-ssd,nvme-temperature,diagnostic-gap,diagnostic-command-gap}
                         Use a synthetic in-memory backend; no real command or
                         device access
   --list-scenarios

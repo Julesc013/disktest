@@ -1,0 +1,42 @@
+
+Advisory drive inventory — does not select a target
+---------------------------------------------------
+  Provider:  custom (explicit invocation); 3 s per route
+Custom advisory listing; independently supervised, without elevated disk
+authority.
+[12:31:36] STEP  Supervise custom advisory provider: pause requested; this local
+                 operation must reach its boundary first
+  Local I/O: I26c5026f13804b71-000001 / PID 3212 | Supervise custom advisory
+             provider | owned local worker; result pending; elapsed 0.1s;
+             observation age 0.1s
+  Advisory provider: C26c5026f13804b71-000001 | custom | awaiting settled
+                     descendant receipt; elapsed 0.1s; observation age 0.1s;
+                     ordinary account only; no target authority
+FIXTURE PROVIDER SETTLED OUTPUT
+Advisory activity has settled. No target was selected and no workload was
+approved.
+Yes [y] | No [n]
+Continue to independent target selection [No]: 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,42 @@
+lsblk-auto 2.0: your adaptive table, with optional live updates
+
+  lsblk-auto.py                     Original adaptive table (also when redirected)
+  lsblk-auto.py NATIVE_ARGS...      Native lsblk, unchanged arguments
+  lsblk-auto.py --auto [OPTIONS] [--] [DEVICE ...]
+  lsblk-auto.py --live [OPTIONS] [--] [DEVICE ...]
+      --interval SECONDS           Live refresh interval; default 0.5
+      --timeout SECONDS            Per native query timeout; default 30
+      --width N                    Explicit terminal width (1..10000)
+      --config FILE                Use this config, or fail
+      --explain                    Actual query and selection on stderr
+  --auto-live                      Alias for --live
+  --auto-help                      This help; ordinary --help remains native
+  --auto-check                     Check config/backend columns, without inventory
+  --auto-plan [WIDTH]               Explain actual query and selected columns
+  --auto-probe                      Show measured field widths and priorities
+  --auto-test                       Run tests/ from the complete ZIP
+
+Config: --config > LSBLK_AUTO_CONFIG > XDG lsblk-auto/lsblk-auto.conf > defaults.
+Backend override: LSBLK_AUTO_REAL=/absolute/path/to/native/lsblk
+No installation or automatic sudo. Live needs a cursor-capable terminal.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,42 @@
+SYNTHETIC fixture review; no real device access or qualification workload.
+
+Selected drive
+--------------
+  Device:    /dev/sdz
+  Model:     SIMULATED WORKSHOP HDD
+  Serial:    SIM-UNKNOWN-MEDIA
+  Type:      UNKNOWN / ATA / SATA
+  Capacity:  2 GiB (2,147,484,160 bytes)
+  Sectors:   512 logical / 4096 physical bytes
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,50 @@
+  Model:     SIMULATED WORKSHOP SSD
+  Serial:    SIM-SATA-SSD
+  Type:      SSD / ATA / SATA
+  Capacity:  2 GiB (2,147,484,160 bytes)
+  Sectors:   512 logical / 4096 physical bytes
+  Firmware:  SIM1
+  In use:    No active use observed; rechecked before work
+  Layout:    No recognized signatures; this does not establish an empty or
+             erased disk
+  Self-tests: supported
+  Health:    device reports passed
+  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
+  uncorrectable: 0 | Interface CRC errors: 0
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+Check model and serial against the physical drive.
+Yes [y] | No [n]
+Does this model and serial match your drive [No]: yes
+
+Use the carrier/label brand; Enter keeps the detected value.
+Brand/OEM on the physical label [SIMVENDOR]: 
+
+
+Procedure for this drive
+------------------------
+  Procedure: Full read and diagnostics within the permitted scope
+  Target:    /dev/sdz | SIMULATED WORKSHOP SSD | serial SIM-SATA-SSD
+No recognized partition or signature is not proof that the drive is empty.
+No host data writes are planned.
+  Preserve:  Sector format, PI and security/encryption configuration
+Review: Preserve data selected: diagnostics and qualified full logical read
+only; no host writes, firmware-test starts, discard or detach. Unperformed
+ordinary requirements remain missing.
+1. * Required: Initial identity and health evidence
+2. * Required: One full logical read
+3. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
+Required steps not available: Short internal self-test; Temporary GPT and
+scratch partition; Front sample write and comparison; Temporary ext4 creation
+and read-only check; Required temporary metadata cleanup; Tail sample write and
+comparison.
+BLOCKED: Selected data preservation permits diagnostics and full read only; this
+operation is not performed. Missing required evidence prevents PASS.
+  Temperature: off; reported values are still recorded
+Available alternative: Full reads use the verified Flexible I/O Tester;
+engine/depth are printed in the exact command. A compiled async engine can still
+be unavailable on this kernel.
+
+

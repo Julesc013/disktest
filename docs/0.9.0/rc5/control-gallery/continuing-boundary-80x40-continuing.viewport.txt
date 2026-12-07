@@ -1,4 +1,4 @@
-[09:44:08] $ /usr/bin/python3 /tmp/tmplvfphi72/worker.py
+[12:30:54] $ /usr/bin/python3 /tmp/tmpc9nknrpw/worker.py
 python3: waiting for native result; output age 0.3s; elapsed 0.3s; ETA unknown^C
 
 Pause requested
@@ -6,14 +6,14 @@ Pause requested
   Target:    DISPOSABLE FIXTURE; no disk device
   Activity:  Boundary-only disposable Python worker
   State:     waiting
-  Attempt:   C181007fea07c8cf0-000001
-  Native worker: PID 2956 / group 2956; same-session
+  Attempt:   C1a8a147400e8faff-000001
+  Native worker: PID 3055 / group 3055; same-session
   Task states: not yet observed; suspension is unconfirmed
   Freshness: last native output 0.4s ago; byte progress not yet reported
   Deadline:  29.6s active time remaining; confirmed pauses excluded
-  Recording: debug; writer PID 2955; acknowledged event 15, synchronized event 1
-  Log destination: /tmp/disktest-control-log-rpig48xs/actual-debug.jsonl
-[09:44:09] $ /usr/bin/python3 /tmp/tmplvfphi72/worker.py
+  Recording: debug; writer PID 3054; acknowledged event 15, synchronized event 1
+  Log destination: /tmp/disktest-control-log-ceqtwfqm/actual-debug.jsonl
+[12:30:54] $ /usr/bin/python3 /tmp/tmpc9nknrpw/worker.py
   Elapsed:   0.4s wall time; ownership retained
 No completed byte count reported; ETA unknown.
 This command finishes at its safe boundary; no next command starts while this
@@ -21,7 +21,7 @@ menu is open.
 Arrows/Tab: focus | Enter: select | Esc: No
 Yes [y] | > No [n] < | Skip step [s]
 Resume this run [No]: 
-python3: waiting; ownership retained; output age 0.6s; elapsed 0.6s; ETA unknow
+python3; waiting; ownership retained; ETA unknown
 Arrows/Tab: focus | Enter: select | Esc: No
 Yes [y] | > No [n] < | Skip step [s]
 Resume this run [No]: 

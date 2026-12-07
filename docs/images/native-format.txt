@@ -1,11 +1,11 @@
 
 DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 09:43:00 UTC
+2026-12-07 12:28:38 UTC
 SYNTHETIC: Native 8192-byte SCSI capacity without an ordinary Linux block route
 Activity logging: none; no automatic recovery companion. Save the terminal
 buffer if needed.
-[09:43:00] Checking identity, sector format, health and whether the drive is in
+[12:28:38] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -59,7 +59,7 @@ Initial SMART / health evidence
 -------------------------------
 Source: captured response from this earlier query:
 $ smartctl --json=o -x /dev/sg77
-Observation C7d78699d0db424c1-000001 | captured 2026-12-07T09:43:00.935109+00:00
+Observation C96d624ff5509f2c0-000001 | captured 2026-12-07T12:28:38.378142+00:00
 | complete
 smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
 === START OF INFORMATION SECTION ===
@@ -77,17 +77,17 @@ Native detail omitted from this display; no complete file log is active. Use
   Uncorrected read errors: 0
   Uncorrected write errors: 0
   Uncorrected verify errors: 0
-[09:43:00] Collecting additional native reports; missing optional reports are
+[12:28:38] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output verbose. Its full
 command responses are retained when debug logging is enabled.
-[09:43:00] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[09:43:00] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[09:43:00] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[09:43:00] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[09:43:00] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[09:43:00] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[09:43:00] STEP  CMD [SYNTHETIC] sg_readcap --long --readonly /dev/sg77
+[12:28:38] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[12:28:38] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:28:38] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[12:28:38] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:28:38] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[12:28:38] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:28:38] STEP  CMD [SYNTHETIC] sg_readcap --long --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
 Protection: prot_en=0, p_type=0, p_i_exponent=0
 Last LBA=262144 (0x40000), Number of logical blocks=262145
@@ -95,13 +95,13 @@ Logical block length=8192 bytes
 Logical blocks per physical block exponent=0
 Lowest aligned LBA=0
 Device size: 2147491840 bytes
-[09:43:00] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:28:38] EXIT [SYNTHETIC] status=0 elapsed=0.001s
   Native capacity (16): 262145 logical blocks × 8192 B; 2147491840 B total
-[09:43:00] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[09:43:00] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[09:43:00] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[09:43:00] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[09:43:00] OK  Stage 1/2 complete.
+[12:28:38] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[12:28:38] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:28:38] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[12:28:38] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:28:38] OK  Stage 1/2 complete.
 
 Step 2 of 2 - Check final health and errors; report completed coverage and
 result.
@@ -111,7 +111,7 @@ Final SMART / health evidence
 -----------------------------
 Source: captured response from this earlier query:
 $ smartctl --json=o -x /dev/sg77
-Observation C7d78699d0db424c1-000010 | captured 2026-12-07T09:43:00.964362+00:00
+Observation C96d624ff5509f2c0-000010 | captured 2026-12-07T12:28:38.410674+00:00
 | complete
 smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
 === START OF INFORMATION SECTION ===
@@ -129,18 +129,18 @@ Native detail omitted from this display; no complete file log is active. Use
   Uncorrected read errors: 0
   Uncorrected write errors: 0
   Uncorrected verify errors: 0
-[09:43:00] Health comparison: no new issue found in the checked fields
-[09:43:00] Collecting additional native reports; missing optional reports are
+[12:28:38] Health comparison: no new issue found in the checked fields
+[12:28:38] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output verbose. Its full
 command responses are retained when debug logging is enabled.
-[09:43:00] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[09:43:00] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[09:43:00] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[09:43:00] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[09:43:00] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[09:43:00] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[09:43:00] STEP  CMD [SYNTHETIC] sg_readcap --long --readonly /dev/sg77
+[12:28:38] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[12:28:38] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:28:38] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[12:28:38] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:28:38] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[12:28:38] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:28:38] STEP  CMD [SYNTHETIC] sg_readcap --long --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
 Protection: prot_en=0, p_type=0, p_i_exponent=0
 Last LBA=262144 (0x40000), Number of logical blocks=262145
@@ -148,13 +148,13 @@ Logical block length=8192 bytes
 Logical blocks per physical block exponent=0
 Lowest aligned LBA=0
 Device size: 2147491840 bytes
-[09:43:00] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:28:38] EXIT [SYNTHETIC] status=0 elapsed=0.001s
   Native capacity (16): 262145 logical blocks × 8192 B; 2147491840 B total
-[09:43:00] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[09:43:00] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[09:43:00] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[09:43:00] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[09:43:00] OK  Stage 2/2 complete.
+[12:28:38] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[12:28:38] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:28:38] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[12:28:38] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:28:38] OK  Stage 2/2 complete.
 
 Result
 ------------
@@ -199,12 +199,12 @@ Other reported counters unchanged. Existing defects remain findings below.
 Stage results
 -------------
 2 stages completed; --output verbose shows individual stage timings.
-[09:43:00] NOTE  Limitation: This logical block exceeds the host page size and
+[12:28:38] NOTE  Limitation: This logical block exceeds the host page size and
                  has no independently verified Linux block geometry; collect
                  native diagnostics for a specialist route
-[09:43:00] NOTE  Limitation: Endpoint is generic, not an established ordinary
+[12:28:38] NOTE  Limitation: Endpoint is generic, not an established ordinary
                  disk data endpoint
-[09:43:00] NOTE  Limitation: Native capacity is not exposed by this simulated
+[12:28:38] NOTE  Limitation: Native capacity is not exposed by this simulated
                  Linux SCSI block route
   Work order: checked by operator; technical result and company acceptance
               remain distinct

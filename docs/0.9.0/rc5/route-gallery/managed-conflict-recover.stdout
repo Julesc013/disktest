@@ -1,0 +1,8 @@
+{
+  "status": "rollback-pending",
+  "conflicts": [
+    "/tmp/disktest-route-gallery-nxco_gig/actual interrupted transaction conflict/fixture-owned-file"
+  ],
+  "transaction": "20261207T123230Z-71df799e050f",
+  "scope": "custom"
+}

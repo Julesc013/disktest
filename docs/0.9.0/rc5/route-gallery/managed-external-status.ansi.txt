@@ -1,0 +1,11 @@
+DiskTools read-only status: "/tmp/disktest-route-gallery-nxco_gig/independent products"
+Scope: custom
+disktest: record-matches (recorded version "0.9.0-rc.5")
+  Active version directory: "share/disktest/versions/0.9.0-rc.5-e88c67552d28370e"
+  Recorded interpreter: "/usr/bin/python3.12"
+  Core advisory default: "none"
+  Recorded provider: {"argv": ["/tmp/disktest-route-gallery-nxco_gig/external provider fixture"], "ownership": "external"}
+  Entry: "/tmp/disktest-route-gallery-nxco_gig/independent products/bin/disktest" | PATH: null
+  Entry: "/tmp/disktest-route-gallery-nxco_gig/independent products/bin/disktest-inventory" | PATH: null
+Transaction: none-observed
+No changes. Use --json for recorded configuration, paths and file observations.

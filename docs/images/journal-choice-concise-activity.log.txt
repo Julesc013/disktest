@@ -1,0 +1,111 @@
+
+DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+--------------------------------------------------------
+2026-12-07 12:29:25 UTC
+SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
+Activity files can include device serials and local paths. Concise/normal retain summaries; verbose/debug retain complete application events. Nothing is uploaded.
+None | Concise | Normal | Verbose | Debug
+Log level [Debug]: ?
+none creates no activity file or automatic recovery companion. Logging starts before inventory; its backing is protected from target work. Display level remains independent.
+None | Concise | Normal | Verbose | Debug
+Log level [Debug]: concise
+A private activity journal is created before drive selection. These setup writes remain even if a later target is rejected.
+  Intended log owner: ordinary-user (UID 1001, GID 1001)
+A new private regular file (0600) is required on proven storage. Existing files are never overwritten or appended.
+Log destination [/home/runner/.local/state/disktest/logs/session-a4fb825a016a15cbe1ca2627d1f0ae25-000018.log.txt]: /tmp/disktest-captures-8oa6powa/journal-choice-concise/activity.log.txt
+[a4fb825a #27] journal.open {"coverage": "filtered-summary", "first_retained_sequence": 2, "level": "concise", "native_bytes": "base64 chunks in JSONL; reversible bytes literals in verbose", "path": "/tmp/disktest-captures-8oa6powa/journal-choice-concise/activity.log.txt", "persistence": "local-filesystem", "prelude": "bounded application observations; interpreter/pre-sink failures are outside coverage", "prior_target_writes": "Journal setup writes precede target admission and are not undone by reselection", "representation": "human-readable", "scope": "this recorded segment only; earlier omitted events are unavailable", "segment_start_sequence": 1}
+[a4fb825a #30] logging.selection {"backing": {"backing": [], "fstype": "simulation", "volatile": false}, "level": "concise", "operator_access_verified": true, "origin": "interactive choice", "owner_gid": 1001, "owner_route": "ordinary-user", "owner_uid": 1001, "path": "/tmp/disktest-captures-8oa6powa/journal-choice-concise/activity.log.txt"}
+  Log: /tmp/disktest-captures-8oa6powa/journal-choice-concise/activity.log.txt
+  Log level: concise (interactive choice; independent of display)
+  Log protection: Private regular file (0600); intended-account read access verified
+  Log backing: Synthetic target only; no physical backing comparison
+
+Advisory drive inventory — does not select a target
+---------------------------------------------------
+  Provider: adaptive (release default); 5 s per route
+SYNTHETIC only: /dev/sdz | 2 GiB | SIMULATED WORKSHOP HDD
+[a4fb825a #39] inventory.terminal {"actual_native_commands": false, "authorization": false, "provider": "synthetic", "status": "completed"}
+
+Select the physical drive
+-------------------------
+This compact list is a snapshot. Match the physical label; the selected drive is checked again before approval.
+  1  /dev/sdz | 2 GiB: SIMULATED WORKSHOP HDD | sata
+      ID: SIM-SATA-HDD | SYNTHETIC; no physical device access
+Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit [q]
+Device: 1
+[12:29:25] Checking identity, sector format, health and whether the drive is in use...
+[a4fb825a #51] target.context {"binding": "unverified-reference", "controller": "", "diskseq": "", "epoch": "1da8871be523d78834edcfa1", "holders": [], "identity": [], "logical": 0, "major_minor": "", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 0, "protocol": "", "readonly": false, "sg": "", "size": 0, "sys_path": ""}
+[a4fb825a #52] target.context {"binding": "observed-device", "controller": "", "diskseq": "7701", "epoch": "3628d49d7473e81b3a71743e", "holders": [], "identity": ["SIM-SATA-HDD", "SIMULATED WORKSHOP HDD", "sim-wwn-sata-hdd", 2147484160, 512, 4096, "8:240", "7701", "", 0, null, null, [], []], "logical": 512, "major_minor": "8:240", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 4096, "protocol": "ata", "readonly": false, "sg": "/dev/sg77", "size": 2147484160, "sys_path": "/sys/devices/SYNTHETIC/0000:00:07.0/sdz"}
+[a4fb825a #58 2026-12-07 12:29:25 UTC] EXIT [SYNTHETIC]: status=0
+[a4fb825a #60] target.context {"binding": "observed-device", "controller": "", "diskseq": "7701", "epoch": "3628d49d7473e81b3a71743e", "holders": [], "identity": ["SIM-SATA-HDD", "SIMULATED WORKSHOP HDD", "sim-wwn-sata-hdd", 2147484160, 512, 4096, "8:240", "7701", "", 0, null, null, [], []], "logical": 512, "major_minor": "8:240", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 4096, "protocol": "ata", "readonly": false, "sg": "/dev/sg77", "size": 2147484160, "sys_path": "/sys/devices/SYNTHETIC/0000:00:07.0/sdz"}
+
+Selected drive
+--------------
+  Device: /dev/sdz
+  Model: SIMULATED WORKSHOP HDD
+  Serial: SIM-SATA-HDD
+  Type: HDD / ATA / SATA | 7200 rpm
+  Capacity: 2 GiB (2,147,484,160 bytes)
+  Sectors: 512 logical / 4096 physical bytes
+  Firmware: SIM1
+  In use: No active use observed; rechecked before work
+  Layout: No recognized signatures; this does not establish an empty or erased disk
+  Self-tests: supported
+  Health: device reports passed
+  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline uncorrectable: 0 | Interface CRC errors: 0
+Security/encryption configuration: unreported; no unlock, key change or erase is performed
+Check model and serial against the physical drive.
+Yes [y] | No [n]
+Does this model and serial match your drive [No]: yes
+Use the carrier/label brand; Enter keeps the detected value.
+Brand/OEM on the physical label [SIMVENDOR]: 
+[a4fb825a #93 2026-12-07 12:29:25 UTC] EXIT [SYNTHETIC]: status=0
+
+Procedure for this drive
+------------------------
+  Procedure: HDD procedure - one full zero write with persistence
+  Target: /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD
+No recognized partition or signature is not proof that the drive is empty.
+Erases existing partitions and data on this drive.
+  Preserve: Sector format, PI and security/encryption configuration
+ 1. * Required: Initial identity and health evidence
+ 2. * Required: Short internal self-test
+ 3. * Required: Temporary GPT and scratch partition
+ 4. * Required: Front sample write and comparison
+ 5. * Required: Temporary ext4 creation and read-only check
+ 6. * Required: Required temporary metadata cleanup
+ 7. * Required: One full zero write with persistence
+ 8. Conditional: Extended self-test if no full host pass completes
+    Only if no complete host pass was recorded; missing host checks remain required.
+ 9. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and optional steps do not replace missing requirements.
+  Coverage: Full zero write: 2 GiB (2,147,484,160 bytes); full readback off
+Written bytes count after persistence; a write is not read verification.
+  Finish: No recognized partition/filesystem signatures
+  Temperature: off; reported values are still recorded
+
+Work-order check
+----------------
+  Order: QO specifications and additional instructions reviewed.
+  Part: Drive/carrier and compatibility match the order.
+  System: This bench is allowed; SAN parts use their specified system.
+  Coverage: All QO tests included; unavailable/skipped checks remain outstanding.
+Yes [y] | No [n]
+Are all these work-order checks complete [No]: yes
+Work order confirmed for this procedure.
+  Target: /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
+No recognized partition or signature is not proof that the drive is empty.
+Erases existing partitions and data on this drive.
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q] | Preserve data [p]
+Start this procedure [No]: no
+No returns to the pending decision; no work starts.
+Yes [y] | No [n]
+Quit this run? [No]: yes
+[12:29:25] FINAL CONCLUSION — NOT STARTED — operator declined; no workload executed
+
+Result
+------------
+Not started — you chose to quit
+  Why: The proposed work was not approved; no qualification stage executed.
+  Next: Run DiskTest again when ready. Review the same drive and approve the intended procedure.
+[a4fb825a #142] journal.close {"first_retained_sequence": 2, "last_synchronized_sequence": 83, "last_written_sequence": 140, "level": "concise", "path": "/tmp/disktest-captures-8oa6powa/journal-choice-concise/activity.log.txt", "segment_start_sequence": 1, "status": "close requested; synchronization follows this event"}

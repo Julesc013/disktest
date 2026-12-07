@@ -1,21 +1,21 @@
+[12:30:36] $ /tmp/tmpqqhxorrs/dd if=/tmp/tmpqqhxorrs/slow-input of=/dev/null bs=64K count=8388608 if
 lag=fullblock,count_bytes status=progress
   Progress:  Host read; reported bytes await command completion and coverage/persistence validation.
-3342336/8388608 B reported; waiting for native result; no increase 15.1s; output age 15.1s; elapsed^
-C
+3342336/8388608 B reported; waiting for native result; no increase 15.1s; ETA unknown^C
 
 Pause requested
 ---------------
   Target:    DISPOSABLE FIXTURE; no disk device
   Activity:  GNU dd reads a paced disposable-file stream
   State:     pause requested
-  Attempt:   Ce4371daa4a0e7e0a-000001
-  Native worker: PID 2947 / group 2947; same-session
+  Attempt:   C678eb085f304af4b-000001
+  Native worker: PID 3046 / group 3046; same-session
   Task states: not yet observed; suspension is unconfirmed
   Freshness: last native output 15.5s ago; no byte increase for 15.5s active time
   Deadline:  13.5s active time remaining; confirmed pauses excluded
-  Recording: debug; writer PID 2946; acknowledged event 72, synchronized event 1
-  Log destination: /tmp/disktest-control-log-j86mme1l/actual-debug.jsonl
-[09:44:07] $ /tmp/tmp9h5vafup/dd if=/tmp/tmp9h5vafup/slow-input of=/dev/null bs=64K count=8388608 if
+  Recording: debug; writer PID 3045; acknowledged event 72, synchronized event 1
+  Log destination: /tmp/disktest-control-log-j4m6_pl4/actual-debug.jsonl
+[12:30:53] $ /tmp/tmpqqhxorrs/dd if=/tmp/tmpqqhxorrs/slow-input of=/dev/null bs=64K count=8388608 if
 lag=fullblock,count_bytes status=progress
   Elapsed:   16.5s wall time; ownership retained
 [#########---------------] 39.84% (3342336/8388608); ETA unknown
@@ -23,18 +23,18 @@ Suspending userspace does not cancel queued I/O or prove persistence.
 Arrows/Tab: focus | Enter: select | Esc: No
 Yes [y] | > No [n] < | Skip step [s]
 Resume this run [No]: 
-[09:44:08] Worker state: paused. Userspace suspended; queued I/O may still complete.
-  Attempt:   Ce4371daa4a0e7e0a-000001
-  Native worker: PID 2947 / group 2947; same-session
+[12:30:53] Worker state: paused. Userspace suspended; queued I/O may still complete.
+  Attempt:   C678eb085f304af4b-000001
+  Native worker: PID 3046 / group 3046; same-session
   Task states: T=3
   Freshness: last native output 15.6s ago; no byte increase for 15.6s active time
   Deadline:  13.4s active time remaining; confirmed pauses excluded
-  Recording: debug; writer PID 2946; acknowledged event 86, synchronized event 1
-  Log destination: /tmp/disktest-control-log-j86mme1l/actual-debug.jsonl
+  Recording: debug; writer PID 3045; acknowledged event 87, synchronized event 1
+  Log destination: /tmp/disktest-control-log-j4m6_pl4/actual-debug.jsonl
 Arrows/Tab: focus | Enter: select | Esc: No
 Yes [y] | > No [n] < | Skip step [s]
 Resume this run [No]: 
-3342336/8388608 B reported; paused; ownership retained; no increase 15.6s; output age 15.7s; elapse
+3342336/8388608 B reported; paused; ownership retained; no increase 15.6s; ETA unknown
 Arrows/Tab: focus | Enter: select | Esc: No
 Yes [y] | > No [n] < | Skip step [s]
 Resume this run [No]: 

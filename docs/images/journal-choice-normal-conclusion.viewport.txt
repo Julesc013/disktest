@@ -1,0 +1,50 @@
+4. * Required: Front sample write and comparison
+5. * Required: Temporary ext4 creation and read-only check
+6. * Required: Required temporary metadata cleanup
+7. * Required: One full zero write with persistence
+8. Conditional: Extended self-test if no full host pass completes
+    Only if no complete host pass was recorded; missing host checks remain
+    required.
+9. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
+  Coverage:  Full zero write: 2 GiB (2,147,484,160 bytes); full readback off
+Written bytes count after persistence; a write is not read verification.
+  Finish:    No recognized partition/filesystem signatures
+  Temperature: off; reported values are still recorded
+
+Work-order check
+----------------
+  Order:     QO specifications and additional instructions reviewed.
+  Part:      Drive/carrier and compatibility match the order.
+  System:    This bench is allowed; SAN parts use their specified system.
+  Coverage:  All QO tests included; unavailable/skipped checks remain
+             outstanding.
+Yes [y] | No [n]
+Are all these work-order checks complete [No]: yes
+
+Work order confirmed for this procedure.
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
+No recognized partition or signature is not proof that the drive is empty.
+Erases existing partitions and data on this drive.
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q] | Preserve data [p]
+Start this procedure [No]: no
+
+No returns to the pending decision; no work starts.
+Yes [y] | No [n]
+Quit this run? [No]: yes
+
+
+Result
+------------
+Not started — you chose to quit
+  Why:       The proposed work was not approved; no qualification stage
+             executed.
+  Next:      Run DiskTest again when ready. Review the same drive and approve
+             the intended procedure.
+Log saved and synchronized:
+/tmp/disktest-captures-8oa6powa/journal-choice-normal/activity.log.txt. Final
+synchronized sequence: 142. Post-close receipt; not written to the closed
+journal.
+

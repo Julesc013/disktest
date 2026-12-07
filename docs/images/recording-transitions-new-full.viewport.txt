@@ -1,7 +1,3 @@
-   5  Input mode                   line
-   6  Qualification report         off; explicit retained-evidence export
-   7  Startup inventory            auto; 5 s per route (release default)
-   0  Back to Options
 Setting [Back]: 2
 
 One independent choice: none, concise, normal, verbose or debug. Changing an
@@ -12,23 +8,27 @@ Log level [None]: concise
 A new exact path is required. Back preserves the existing log and settings;
 earlier files remain retained.
 New log destination
-[/home/runner/.local/state/disktest/logs/session-dd51d48af9650e1951030c3f2cea952
-a-000138.log.txt]: /tmp/disktest-captures-mdmn4ngh/recording-transitions/summary
+[/home/runner/.local/state/disktest/logs/session-3dfafe5d07eafce4e9142e308aaab58
+3-000138.log.txt]: /tmp/disktest-captures-8oa6powa/recording-transitions/summary
 .log.txt
 
   Recording boundary: Begins here; earlier discarded or filtered output is
                       unavailable
 A private activity journal is created before drive selection. These setup writes
 remain even if a later target is rejected.
-  Log:       /tmp/disktest-captures-mdmn4ngh/recording-transitions/summary.log.t
+  Intended log owner: ordinary-user (UID 1001, GID 1001)
+  Log:       /tmp/disktest-captures-8oa6powa/recording-transitions/summary.log.t
              xt
   Log level: concise (explicit settled-boundary choice; independent of display)
+  Log protection: Private regular file (0600); intended-account read access
+                  verified
+  Log backing: Synthetic target only; no physical backing comparison
 
 Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 concise:
-                                   /tmp/disktest-captures-mdmn4ngh/recording-tra
+                                   /tmp/disktest-captures-8oa6powa/recording-tra
                                    nsitions/summary.log.txt
    3  Progress display             auto
    4  Terminal colour              auto
@@ -46,5 +46,5 @@ Log level [Concise]: debug
 A new exact path is required. Back preserves the existing log and settings;
 earlier files remain retained.
 New log destination
-[/home/runner/.local/state/disktest/logs/session-dd51d48af9650e1951030c3f2cea952
-a-000172.jsonl]: 
+[/home/runner/.local/state/disktest/logs/session-3dfafe5d07eafce4e9142e308aaab58
+3-000175.jsonl]: 

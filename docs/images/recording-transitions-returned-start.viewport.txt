@@ -1,27 +1,27 @@
-One independent choice: none, concise, normal, verbose or debug. Changing an
-active projection creates a new segment.
-None | Concise | Normal | Verbose | Debug
-Log level [None]: verbose
 
 A new exact path is required. Back preserves the existing log and settings;
 earlier files remain retained.
 New log destination
-[/home/runner/.local/state/disktest/logs/session-dd51d48af9650e1951030c3f2cea952
-a-000233.log.txt]: /tmp/disktest-captures-mdmn4ngh/recording-transitions/later.l
+[/home/runner/.local/state/disktest/logs/session-3dfafe5d07eafce4e9142e308aaab58
+3-000239.log.txt]: /tmp/disktest-captures-8oa6powa/recording-transitions/later.l
 og.txt
 
   Recording boundary: Begins here; earlier discarded or filtered output is
                       unavailable
 A private activity journal is created before drive selection. These setup writes
 remain even if a later target is rejected.
-  Log:       /tmp/disktest-captures-mdmn4ngh/recording-transitions/later.log.txt
+  Intended log owner: ordinary-user (UID 1001, GID 1001)
+  Log:       /tmp/disktest-captures-8oa6powa/recording-transitions/later.log.txt
   Log level: verbose (explicit settled-boundary choice; independent of display)
+  Log protection: Private regular file (0600); intended-account read access
+                  verified
+  Log backing: Synthetic target only; no physical backing comparison
 
 Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 verbose:
-                                   /tmp/disktest-captures-mdmn4ngh/recording-tra
+                                   /tmp/disktest-captures-8oa6powa/recording-tra
                                    nsitions/later.log.txt
    3  Progress display             auto
    4  Terminal colour              auto

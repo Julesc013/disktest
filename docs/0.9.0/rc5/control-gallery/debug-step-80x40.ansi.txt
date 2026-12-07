@@ -1,0 +1,272 @@
+
+DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+--------------------------------------------------------
+2026-12-07 12:31:15 UTC
+SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
+Activity logging: none; no automatic recovery companion. Save the terminal
+buffer if needed.
+[12:31:15] Checking identity, sector format, health and whether the drive is in
+           use...
+[12:31:15] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:31:15] SYNTHETIC topology: /dev/sdz, diskseq=7701, children=0; No active use
+           observed; rechecked before work
+
+Selected drive
+--------------
+  Device:    /dev/sdz
+  Model:     SIMULATED WORKSHOP SSD
+  Serial:    SIM-SATA-SSD
+  Type:      SSD / ATA / SATA
+  Capacity:  2 GiB (2,147,484,160 bytes)
+  Sectors:   512 logical / 4096 physical bytes
+  Firmware:  SIM1
+  In use:    No active use observed; rechecked before work
+  Layout:    No recognized signatures; this does not establish an empty or
+             erased disk
+  Self-tests: supported
+  Health:    device reports passed
+  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
+  uncorrectable: 0 | Interface CRC errors: 0
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+[12:31:15] STEP  CMD [SYNTHETIC] fio --version
+[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+
+Procedure for this drive
+------------------------
+  Procedure: SSD procedure - verified sample writes and full read
+  Target:    /dev/sdz | SIMULATED WORKSHOP SSD | serial SIM-SATA-SSD
+No recognized partition or signature is not proof that the drive is empty.
+Erases existing partitions and data on this drive.
+  Preserve:  Sector format, PI and security/encryption configuration
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+3. * Required: Temporary GPT and scratch partition
+4. * Required: Front sample write and comparison
+5. * Required: Temporary ext4 creation and read-only check
+6. * Required: Required temporary metadata cleanup
+7. * Required: Tail sample write and comparison
+8. * Required: One full logical read
+9. Conditional: Extended self-test if no full host pass completes
+    Only if no complete host pass was recorded; missing host checks remain
+    required.
+10. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
+  Coverage:  Requires verified samples + full read; not a full-capacity write.
+  Finish:    No recognized partition/filesystem signatures; verified tail sample
+             remains
+  Temperature: off; reported values are still recorded
+Work order confirmed for this procedure.
+Available alternative: Full reads use the verified Flexible I/O Tester;
+engine/depth are printed in the exact command. A compiled async engine can still
+be unavailable on this kernel.
+[12:31:15] STEP  CMD [SYNTHETIC] fio --version
+[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:31:15] Revalidating identity, geometry, instance, mounts, holders and
+           process users before this operation
+[12:31:15] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:31:15] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+
+Step 1 of 10 - Record starting health and supported native diagnostics.
+-----------------------------------------------------------------------
+
+Initial SMART / health evidence
+-------------------------------
+Source: captured response from this earlier query:
+$ smartctl --json=o -x /dev/sdz
+Observation C08814b31bf2f8f73-000005 | captured 2026-12-07T12:31:15.736848+00:00
+| complete
+smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
+=== START OF INFORMATION SECTION ===
+Device Model: SIMULATED WORKSHOP SSD
+Serial Number: SIM-SATA-SSD
+Firmware Version: SIM1
+User Capacity: 2,147,484,160 bytes
+Sector Sizes: 512 bytes logical, 4096 bytes physical
+Rotation Rate: Solid State Device
+SMART overall-health self-assessment test result: PASSED
+ID# ATTRIBUTE_NAME          RAW_VALUE
+  5 Reallocated_Sector_Ct   0
+187 Reported_Uncorrect      0
+197 Current_Pending_Sector  0
+198 Offline_Uncorrectable   0
+199 UDMA_CRC_Error_Count    0
+Self-test idle; newest completed result sequence 10
+  Overall health: device reports passed
+  Temperature: 32 C
+  Reallocated sectors: 0
+  Pending sectors: 0
+  Offline uncorrectable: 0
+  Interface CRC errors: 0
+[12:31:15] Collecting additional native reports; missing optional reports are
+           recorded separately from required test coverage.
+[12:31:15] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:31:15] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:31:15] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:31:15] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:31:15] STEP  CMD [SYNTHETIC] sg_readcap --long --readonly /dev/sg77
+[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+  Native capacity (16): 4194305 logical blocks × 512 B; 2147484160 B total
+[12:31:15] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:31:15] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:31:15] OK  Stage 1/10 complete.
+Stage complete: baseline
+Continue [Enter] | Back [b] | Quit [q]
+Next action [Continue]: b
+
+
+Procedure for this drive
+------------------------
+  Procedure: SSD procedure - verified sample writes and full read
+  Target:    /dev/sdz | SIMULATED WORKSHOP SSD | serial SIM-SATA-SSD
+No recognized partition or signature is not proof that the drive is empty.
+Erases existing partitions and data on this drive.
+  Preserve:  Sector format, PI and security/encryption configuration
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+3. * Required: Temporary GPT and scratch partition
+4. * Required: Front sample write and comparison
+5. * Required: Temporary ext4 creation and read-only check
+6. * Required: Required temporary metadata cleanup
+7. * Required: Tail sample write and comparison
+8. * Required: One full logical read
+9. Conditional: Extended self-test if no full host pass completes
+    Only if no complete host pass was recorded; missing host checks remain
+    required.
+10. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
+  Coverage:  Requires verified samples + full read; not a full-capacity write.
+  Finish:    No recognized partition/filesystem signatures; verified tail sample
+             remains
+  Temperature: off; reported values are still recorded
+Work order confirmed for this procedure.
+[12:31:15] NOTE  Already completed work cannot be undone; back reviews the
+                 existing plan only.
+Stage complete: baseline
+Continue [Enter] | Back [b] | Quit [q]
+Next action [Continue]: q
+
+No returns to the pending decision; no work starts.
+Yes [y] | No [n]
+Quit this run? [No]: 
+
+Continue [Enter] | Back [b] | Quit [q]
+Next action [Continue]: 
+
+[12:31:15] Revalidating identity, geometry, instance, mounts, holders and
+           process users before this operation
+[12:31:15] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+
+Step 2 of 10 - Run a short internal drive self-test and wait for a fresh result.
+--------------------------------------------------------------------------------
+[12:31:15] Revalidating identity, geometry, instance, mounts, holders and
+           process users before this operation
+[12:31:15] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:31:15] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+short self-test wait: auto, at most 14400 seconds (4.0 hours); no usable device
+estimate. This is a maximum wait deadline, not an expected completion time.
+[12:31:15] STEP  CMD [SYNTHETIC] smartctl -t short /dev/sdz
+[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:31:15] Polling short self-test via smartctl --json=o -x (read-only status
+           query)
+[12:31:15] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[Kshort self-test RUNNING; elapsed 0s; 10% complete; ETA unknown
+[12:31:15] Polling short self-test via smartctl --json=o -x (read-only status
+           query)
+[12:31:15] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:31:15] Audited completion record: {"lifetime_hours": 1011, "num": 1,
+           "remaining_percent": 0, "status": {"string": "Completed without
+           error", "value": 0}, "type": {"string": "Short offline", "value": 1}}
+Captured self-test entry (structured native response): {"lifetime_hours": 1011, "num": 1, "remaining_percent": 0, "status": {"string": "Completed without error", "value": 0}, "type": {"string": "Short offline", "value": 1}}
+[12:31:15] OK  Fresh short self-test completed successfully after observed
+               running state
+[12:31:15] OK  Stage 2/10 complete.
+Stage complete: short
+Continue [Enter] | Back [b] | Quit [q]
+Next action [Continue]: q
+
+No returns to the pending decision; no work starts.
+Yes [y] | No [n]
+Quit this run? [No]: yes
+
+
+Result
+------------
+Testing interrupted; coverage is incomplete
+  Target:    /dev/sdz | SIM-SATA-SSD
+  Why:       Operator confirmed quit
+  Procedure: SSD procedure - verified sample writes and full read
+  Activity:  synthetic commands only; no real device accessed
+  Changes:   No host mutation attempted. unchanged / not established
+  Coverage:  0 unique bytes read; 0 written; 0 compared; 0 persisted
+  Full readback: not established; no host coverage credited
+  Still required: Temporary ext4 creation and read-only check; Front sample
+                  write and comparison; Final health, coverage and conclusion;
+                  Temporary GPT and scratch partition; One full logical read;
+                  Tail sample write and comparison; Required temporary metadata
+                  cleanup
+  Next:      Review the completed stages and current drive state before starting
+             another run. Incomplete writes are not rolled back or automatically
+             repeated.
+
+Completed work
+--------------
+  Device:    /dev/sdz | SYNTHETIC SIMULATION
+  Identity:  SIMULATED WORKSHOP SSD | SIM-SATA-SSD
+  Steps:     2 complete / 10 planned | elapsed 0.2s
+  Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
+               (including discovery). Firmware/device active time is not
+               measured by this sum.
+  Temperature guard: off — temperatures recorded; no thermal pauses/stops
+  Temperature: peak observed 32.0C across 4 readings; 0.0s cooling wait
+Verified coverage and condition
+  Full zero write: not required by this procedure
+  Logical reads: 0 / 2,147,484,160 unique bytes
+  Internal tests: short fresh completion verified
+  Final health: not established; baseline is not a final condition report
+
+Stage results
+-------------
+COMPLETE baseline 0.0s Initial identity and health evidence
+COMPLETE short 0.0s Short internal self-test
+NOT RUN prepare 0.0s Temporary GPT and scratch partition
+NOT RUN front 0.0s Front sample write and comparison
+NOT RUN filesystem 0.0s Temporary ext4 creation and read-only check
+NOT RUN teardown 0.0s Required temporary metadata cleanup
+NOT RUN tail 0.0s Tail sample write and comparison
+NOT RUN read 0.0s One full logical read
+NOT RUN long 0.0s Extended self-test if no full host pass completes
+NOT RUN post 0.0s Final health, coverage and conclusion
+[12:31:15] NOTE  Failure: Operator confirmed quit
+Procedure note: Full reads use the verified Flexible I/O Tester; engine/depth
+are printed in the exact command. A compiled async engine can still be
+unavailable on this kernel.
+Procedure note: Quit confirmed; no additional optional investigation was
+started. Completed evidence is retained.
+  Work order: checked by operator; technical result and company acceptance
+              remain distinct
+  Evidence:  File logging off; retained structured evidence can be saved
+             explicitly
+  Recovery:  Off; no saved recovery
+Coverage refers to exposed logical addresses. It does not certify future
+reliability, inaccessible media, sanitization or end-to-end protection tags.
+  Result:    Testing interrupted; coverage is incomplete
+  Next:      Review the completed stages and current drive state before starting
+             another run. Incomplete writes are not rolled back or automatically
+             repeated.

@@ -1,14 +1,14 @@
 {
   "action": "recover",
-  "prefix": "/tmp/disktest-route-gallery-eu8xkd3d/owned prefix",
-  "transaction": null,
+  "prefix": "/tmp/disktest-route-gallery-nxco_gig/owned prefix",
   "status": "preview",
-  "next": "Use --apply to perform this recovery operation"
+  "writes_performed": false,
+  "observation_scope": "Unlocked snapshot; the record and destinations are rechecked on --apply",
+  "transaction": null,
+  "journal_status": "none-observed",
+  "next": "No interrupted transaction observed; no --apply is needed",
+  "scope": "user"
 }
-
-
-
-
 
 
 

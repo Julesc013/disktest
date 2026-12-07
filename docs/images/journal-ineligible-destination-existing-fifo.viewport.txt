@@ -1,0 +1,50 @@
+summaries; verbose/debug retain complete application events. Nothing is
+uploaded.
+None | Concise | Normal | Verbose | Debug
+Log level [Debug]: debug
+
+A private activity journal is created before drive selection. These setup writes
+remain even if a later target is rejected.
+  Intended log owner: ordinary-user (UID 1001, GID 1001)
+A new private regular file (0600) is required on proven storage. Existing files
+are never overwritten or appended.
+Log destination
+[/home/runner/.local/state/disktest/logs/session-defa2c54faa7f8e3767b8620870bf95
+7-000013.jsonl]: /tmp/disktest-captures-8oa6powa/journal-ineligible-destination/
+not-a-filename/
+
+[12:29:33] NOTE  Log destination needs a filename; a trailing separator names a
+                 directory
+Change chooses another exact path. None is an explicit opt-out. Cancel closes
+setup.
+Change destination [c] | No activity file [n] | Cancel setup [q]
+Logging setup [Change destination]: change
+
+A new private regular file (0600) is required on proven storage. Existing files
+are never overwritten or appended.
+Log destination
+[/tmp/disktest-captures-8oa6powa/journal-ineligible-destination/not-a-filename/]
+: /tmp/disktest-captures-8oa6powa/journal-ineligible-destination/directory
+
+[12:29:33] NOTE  Cannot create evidence log
+                 /tmp/disktest-captures-8oa6powa/journal-ineligible-destination/
+                 directory: [Errno 17] File exists: 'directory'. No log file was
+                 created.
+Change chooses another exact path. None is an explicit opt-out. Cancel closes
+setup.
+Change destination [c] | No activity file [n] | Cancel setup [q]
+Logging setup [Change destination]: change
+
+A new private regular file (0600) is required on proven storage. Existing files
+are never overwritten or appended.
+Log destination
+[/tmp/disktest-captures-8oa6powa/journal-ineligible-destination/directory]: /tmp
+/disktest-captures-8oa6powa/journal-ineligible-destination/fifo
+
+[12:29:33] NOTE  Cannot create evidence log
+                 /tmp/disktest-captures-8oa6powa/journal-ineligible-destination/
+                 fifo: [Errno 17] File exists: 'fifo'. No log file was created.
+Change chooses another exact path. None is an explicit opt-out. Cancel closes
+setup.
+Change destination [c] | No activity file [n] | Cancel setup [q]
+Logging setup [Change destination]: 

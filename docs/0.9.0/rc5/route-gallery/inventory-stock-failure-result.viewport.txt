@@ -1,0 +1,42 @@
+
+Advisory drive inventory — does not select a target
+---------------------------------------------------
+  Provider:  stock (explicit invocation); 5 s per route
+Stock lsblk listing; the internal selector checks devices independently.
+Captured diagnostic Ca9ce443c92abab96-000001 | 2026-12-07T12:31:34.907139+00:00
+Captured source: /tmp/disktest-provider-fixture-b7u0qs08/lsblk --output
+NAME,SIZE,TYPE
+Diagnostic status 7; completed capture
+
+Stock lsblk: exit 7; owned activity has settled.
+Stock inventory unavailable; trying bounded kernel metadata.
+Basic kernel inventory — whole block nodes, names and sizes only.
+  /dev/fixture-kernel: 4 KiB
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

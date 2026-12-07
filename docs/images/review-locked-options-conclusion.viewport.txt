@@ -1,0 +1,50 @@
+   0  Back to Review
+Option group [Back]: 1
+
+
+Options > Test coverage
+-----------------------
+   1  Tests and coverage           diagnostics only [not editable]
+   0  Back to Options
+Setting [Back]: 1
+
+Current target restrictions allow supported independent observations only.
+Ordinary test settings cannot remove this restriction.
+No setting changed.
+
+Options > Test coverage
+-----------------------
+   1  Tests and coverage           diagnostics only [not editable]
+   0  Back to Options
+Setting [Back]: 0
+
+
+Options
+------------
+   1  Test coverage                tests, ranges and required work
+   2  Run behaviour                pauses, timing and investigation
+   3  Display and recording        screen, input and optional evidence file
+   a  Advanced                     individual steps and parameters
+   0  Back to Review
+Option group [Back]: 0
+
+Plan unchanged. Type plan to display it again.
+  Target:    /dev/sdz | SIMULATED WORKSHOP SSD | SIM-SED-LOCKED
+This plan does not write host payload or change the drive format.
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q] | Preserve data [p]
+Collect these diagnostics [No]: no
+
+No returns to the pending decision; no work starts.
+Yes [y] | No [n]
+Quit this run? [No]: yes
+
+
+Result
+------------
+Not started — you chose to quit
+  Why:       The proposed work was not approved; no qualification stage
+             executed.
+  Next:      Run DiskTest again when ready. Review the same drive and approve
+             the intended procedure.
+

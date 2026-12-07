@@ -1,5 +1,3 @@
-be unavailable on this kernel.
-
 Work-order check
 ----------------
   Order:     QO specifications and additional instructions reviewed.
@@ -42,6 +40,8 @@ Options > Test coverage
    0  Back to Options
 Setting [Back]: 5
 
+Default off; when selected, discard evidence is required after front/tail
+samples, full read and cleanup. Not secure erase.
 Discard/TRIM tells an SSD that blocks are no longer needed. It is not a
 verification test or secure erase. Default off; if selected, it runs after
 verification under the current device and site requirements.

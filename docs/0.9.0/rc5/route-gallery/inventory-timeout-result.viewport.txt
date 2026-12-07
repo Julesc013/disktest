@@ -1,42 +1,42 @@
+
+Advisory drive inventory — does not select a target
+---------------------------------------------------
   Provider:  custom (explicit invocation); 0.35 s per route
 Custom advisory listing; independently supervised, without elevated disk
 authority.
-[09:54:16] STEP  Supervise custom advisory provider: still active; result and
-                 completion remain unconfirmed (0.1s)
-  Local I/O: Icfc24f880e18ec7a-000001 / PID 2995 | Supervise custom advisory
-             provider | owned local worker; result pending; elapsed 0.1s;
-             observation age 0.1s
-  Advisory provider: Ccfc24f880e18ec7a-000001 | custom | awaiting settled
-                     descendant receipt; elapsed 0.1s; observation age 0.1s;
-                     ordinary account only; no target authority
-[09:54:16] STEP  Supervise custom advisory provider: still active; result and
-                 completion remain unconfirmed (0.2s)
-  Local I/O: Icfc24f880e18ec7a-000001 / PID 2995 | Supervise custom advisory
-             provider | owned local worker; result pending; elapsed 0.2s;
-             observation age 0.2s
-  Advisory provider: Ccfc24f880e18ec7a-000001 | custom | awaiting settled
-                     descendant receipt; elapsed 0.2s; observation age 0.2s;
-                     ordinary account only; no target authority
-[09:54:16] STEP  Supervise custom advisory provider: still active; result and
-                 completion remain unconfirmed (0.3s)
-  Local I/O: Icfc24f880e18ec7a-000001 / PID 2995 | Supervise custom advisory
-             provider | owned local worker; result pending; elapsed 0.3s;
-             observation age 0.3s
-  Advisory provider: Ccfc24f880e18ec7a-000001 | custom | awaiting settled
-                     descendant receipt; elapsed 0.3s; observation age 0.3s;
-                     ordinary account only; no target authority
-[09:54:16] STEP  Supervise custom advisory provider: still active; result and
-                 completion remain unconfirmed (0.4s)
-  Local I/O: Icfc24f880e18ec7a-000001 / PID 2995 | Supervise custom advisory
-             provider | owned local worker; result pending; elapsed 0.4s;
-             observation age 0.4s
-  Advisory provider: Ccfc24f880e18ec7a-000001 | custom | awaiting settled
-                     descendant receipt; elapsed 0.4s; observation age 0.4s;
-                     ordinary account only; no target authority
 Advisory provider custom: timeout. Owned activity has settled; no target was
 selected.
 Optional inventory unavailable; trying stock lsblk.
 Stock inventory unavailable; trying bounded kernel metadata.
 Basic kernel inventory — whole block nodes, names and sizes only.
   /dev/fixture-kernel: 4 KiB
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 

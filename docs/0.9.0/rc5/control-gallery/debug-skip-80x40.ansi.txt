@@ -1,0 +1,101 @@
+
+DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+--------------------------------------------------------
+2026-12-07 12:31:18 UTC
+SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
+Activity logging: none; no automatic recovery companion. Save the terminal
+buffer if needed.
+[12:31:18] Checking identity, sector format, health and whether the drive is in
+           use...
+[12:31:18] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+[12:31:18] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:31:18] SYNTHETIC topology: /dev/sdz, diskseq=7701, children=0; No active use
+           observed; rechecked before work
+
+Selected drive
+--------------
+  Device:    /dev/sdz
+  Model:     SIMULATED WORKSHOP SSD
+  Serial:    SIM-SATA-SSD
+  Type:      SSD / ATA / SATA
+  Capacity:  2 GiB (2,147,484,160 bytes)
+  Sectors:   512 logical / 4096 physical bytes
+  Firmware:  SIM1
+  In use:    No active use observed; rechecked before work
+  Layout:    No recognized signatures; this does not establish an empty or
+             erased disk
+  Self-tests: supported
+  Health:    device reports passed
+  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
+  uncorrectable: 0 | Interface CRC errors: 0
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+[12:31:18] STEP  CMD [SYNTHETIC] fio --version
+[12:31:18] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+
+Procedure for this drive
+------------------------
+  Procedure: SSD procedure - verified sample writes and full read
+  Target:    /dev/sdz | SIMULATED WORKSHOP SSD | serial SIM-SATA-SSD
+No recognized partition or signature is not proof that the drive is empty.
+Erases existing partitions and data on this drive.
+  Preserve:  Sector format, PI and security/encryption configuration
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+3. * Required: Temporary GPT and scratch partition
+4. * Required: Front sample write and comparison
+5. * Required: Temporary ext4 creation and read-only check
+6. * Required: Required temporary metadata cleanup
+7. * Required: Tail sample write and comparison
+8. * Required: One full logical read
+9. Conditional: Extended self-test if no full host pass completes
+    Only if no complete host pass was recorded; missing host checks remain
+    required.
+10. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
+  Coverage:  Requires verified samples + full read; not a full-capacity write.
+  Finish:    No recognized partition/filesystem signatures; verified tail sample
+             remains
+  Temperature: off; reported values are still recorded
+Work order confirmed for this procedure.
+Available alternative: Full reads use the verified Flexible I/O Tester;
+engine/depth are printed in the exact command. A compiled async engine can still
+be unavailable on this kernel.
+[12:31:18] $ /usr/bin/python3 -c 'import os,time;os.write(1,bytes([79,85,84,0,255,10]));os.write(2,bytes([69,82,82,1,254,10]));time.sleep(15)'
+^C[Kpython3: waiting for native result; output age 0.1s; elapsed 0.1s; ETA unknown
+
+Pause requested
+---------------
+  Target:    NO DEVICE ACCESS
+  Activity:  Synthetic control fixture process
+  State:     pause requested
+  Attempt:   Ca9004231580dc6cc-000001
+  Native worker: PID 3077 / group 3077; same-session
+  Task states: not yet observed; suspension is unconfirmed
+  Freshness: last native output 0.1s ago; byte progress not yet reported
+  Deadline:  19.9s active time remaining; confirmed pauses excluded
+  Recording: none
+  Log destination: none
+[12:31:18] $ /usr/bin/python3 -c 'import os,time;os.write(1,bytes([79,85,84,0,255,10]));os.write(2,bytes([69,82,82,1,254,10]));time.sleep(15)'
+  Elapsed:   0.1s wall time; ownership retained
+No completed byte count reported; ETA unknown.
+Suspending userspace does not cancel queued I/O or prove persistence.
+Yes [y] | No [n] | Skip step [s]
+Resume this run [No]: 
+[Kpython3; pause requested; ownership retained; ETA unknown
+[12:31:18] Worker state: paused. Userspace suspended; queued I/O may still
+           complete.
+  Attempt:   Ca9004231580dc6cc-000001
+  Native worker: PID 3077 / group 3077; same-session
+  Task states: T=1
+  Freshness: last native output 0.2s ago; byte progress not yet reported
+  Deadline:  19.8s active time remaining; confirmed pauses excluded
+  Recording: none
+  Log destination: none
+Yes [y] | No [n] | Skip step [s]
+Resume this run [No]: skip
+
+[12:31:18] NOTE  Skip requested; waiting for actual worker exit. Ownership
+                 retained; partial work is not a pass.
+[12:31:18] NOTE  Command ended: status=-2, elapsed=0.24s, skipped, paused=0.02s

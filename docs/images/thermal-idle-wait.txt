@@ -1,0 +1,145 @@
+
+DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+--------------------------------------------------------
+2026-12-07 12:29:15 UTC
+SYNTHETIC: Synthetic HDD at 65C; default observation-only mode completes the full zero write
+Activity logging: none; no automatic recovery companion. Save the terminal buffer if needed.
+[12:29:15] Checking identity, sector format, health and whether the drive is in use...
+
+Selected drive
+--------------
+  Device:    /dev/sdz
+  Model:     SIMULATED WORKSHOP HDD
+  Serial:    SIM-HOT-HDD
+  Type:      HDD / ATA / SATA | 7200 rpm
+  Capacity:  2 GiB (2,147,484,160 bytes)
+  Sectors:   512 logical / 4096 physical bytes
+  Firmware:  SIM1
+  In use:    No active use observed; rechecked before work
+  Layout:    No recognized signatures; this does not establish an empty or erased disk
+  Self-tests: supported
+  Health:    device reports passed
+  Temperature: 65 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline uncorrectable: 0 |
+  Interface CRC errors: 0
+Security/encryption configuration: unreported; no unlock, key change or erase is performed
+
+Procedure for this drive
+------------------------
+  Procedure: HDD procedure - one full zero write with persistence
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-HOT-HDD
+No recognized partition or signature is not proof that the drive is empty.
+Erases existing partitions and data on this drive.
+  Preserve:  Sector format, PI and security/encryption configuration
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+3. * Required: Temporary GPT and scratch partition
+4. * Required: Front sample write and comparison
+5. * Required: Temporary ext4 creation and read-only check
+6. * Required: Required temporary metadata cleanup
+7. * Required: One full zero write with persistence
+8. Conditional: Extended self-test if no full host pass completes
+    Only if no complete host pass was recorded; missing host checks remain required.
+9. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and optional steps do
+not replace missing requirements.
+  Coverage:  Full zero write: 2 GiB (2,147,484,160 bytes); full readback off
+Written bytes count after persistence; a write is not read verification.
+  Finish:    No recognized partition/filesystem signatures
+  Temperature: stop at 55.0 C — operator setting
+Work order confirmed for this procedure.
+[12:29:15] STEP  CMD [SYNTHETIC] fio --version
+fio-3.38
+[12:29:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:29:15] RECOVERY  Temperature 65.0C reached 55.0C. No workload is running. Waiting for at least
+                     3C of margin, within the 2s remaining cooling budget.
+Cooling: 65.0C | target below 52.0C | remaining wait 2s; cooling ETA unavailable
+[12:29:15] NOTE  Progression stopped. No automatic cleanup, reset, format or write retry.
+[12:29:15] Read-only investigation: optional native queries share the remaining recovery allowance.
+
+Read-only investigation evidence
+--------------------------------
+Source: captured response from this earlier query:
+$ smartctl --json=o -x /dev/sdz
+Observation Cfabf3d3d2933f518-000006 | captured 2026-12-07T12:29:15.277321+00:00 | complete
+smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
+=== START OF INFORMATION SECTION ===
+Device Model: SIMULATED WORKSHOP HDD
+Serial Number: SIM-HOT-HDD
+... middle of response omitted ...
+199 UDMA_CRC_Error_Count 0
+Self-test idle; newest completed result sequence 10
+Temperature: 65 Celsius [SYNTHETIC]
+Native detail omitted from this display; no complete file log is active. Use --output verbose to
+show full reports.
+  Overall health: device reports passed
+  Temperature: 65 C
+  Reallocated sectors: 0
+  Pending sectors: 0
+  Offline uncorrectable: 0
+  Interface CRC errors: 0
+[12:29:15] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+[12:29:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:29:15] NOTE  Disposition: preserve this record, inspect the recorded status/sense evidence, and
+                 re-audit before a new run. Partial destructive stages are never automatically
+                 resumed.
+
+Result
+------------
+Testing incomplete: temperature needs attention
+  Target:    /dev/sdz | SIM-HOT-HDD
+  Why:       Waiting at a safe boundary for the measured temperature to fall
+  Procedure: HDD procedure - one full zero write with persistence
+  Activity:  synthetic commands only; no real device accessed
+  Changes:   No host mutation attempted. unchanged / not established
+  Coverage:  0 unique bytes read; 0 written; 0 compared; 0 persisted
+  Full readback: not established; no host coverage credited
+  Still required: Initial identity and health evidence; Temporary ext4 creation and read-only check;
+                  Front sample write and comparison; Final health, coverage and conclusion;
+                  Temporary GPT and scratch partition; Short internal self-test; Required temporary
+                  metadata cleanup; One full zero write with persistence
+  Next:      Check cooling and the drive's reported temperature on this bench. Obtain a fresh clear
+             health report before restarting the missing checks.
+
+Completed work
+--------------
+  Device:    /dev/sdz | SYNTHETIC SIMULATION
+  Identity:  SIMULATED WORKSHOP HDD | SIM-HOT-HDD
+  Steps:     0 complete / 9 planned | elapsed 0.0s
+  Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses (including discovery).
+               Firmware/device active time is not measured by this sum.
+  Temperature guard: 55 — configured safeguards enabled
+  Temperature: peak observed 65.0C across 3 readings; 0.0s cooling wait
+Verified coverage and condition
+  Full zero write: not completed
+  Logical reads: 0 / 2,147,484,160 unique bytes
+  Internal tests: no fresh successful completion credited
+
+Health: before → after
+----------------------
+  Overall health: PASS → PASS
+  Temperature C: 65 → 65
+Other reported counters unchanged. Existing defects remain findings below.
+
+Stage results
+-------------
+NOT RUN baseline 0.0s Initial identity and health evidence
+NOT RUN short 0.0s Short internal self-test
+NOT RUN prepare 0.0s Temporary GPT and scratch partition
+NOT RUN front 0.0s Front sample write and comparison
+NOT RUN filesystem 0.0s Temporary ext4 creation and read-only check
+NOT RUN teardown 0.0s Required temporary metadata cleanup
+NOT RUN zero 0.0s One full zero write with persistence
+NOT RUN long 0.0s Extended self-test if no full host pass completes
+NOT RUN post 0.0s Final health, coverage and conclusion
+[12:29:15] NOTE  Review: Bounded cooling did not establish sufficient thermal margin; further
+                 workload is held
+[12:29:15] NOTE  Limitation: Investigation incomplete: Optional recovery allowance is exhausted
+F001 INVESTIGATING [temperature]: Waiting at a safe boundary for the measured temperature to fall
+  Work order: checked by operator; technical result and company acceptance remain distinct
+  Evidence:  File logging off; retained structured evidence can be saved explicitly
+  Recovery:  Off; no saved recovery
+Coverage refers to exposed logical addresses. It does not certify future reliability, inaccessible
+media, sanitization or end-to-end protection tags.
+  Result:    Testing incomplete: temperature needs attention
+  Next:      Check cooling and the drive's reported temperature on this bench. Obtain a fresh clear
+             health report before restarting the missing checks.

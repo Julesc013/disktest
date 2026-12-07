@@ -1,0 +1,42 @@
+DiskTools install preview: /tmp/disktest-route-gallery-nxco_gig/independent products
+Scope: custom
+Python: /usr/bin/python3.12
+Product: lsblk-auto | recorded version: none | selected version: 2.0.0
+  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/v
+ersions/2.0.0-7f82119bb3205ba2/original/README.md
+  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/v
+ersions/2.0.0-7f82119bb3205ba2/original/compatibility/COMPATIBILITY.md
+  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/v
+ersions/2.0.0-7f82119bb3205ba2/original/compatibility/native-2.27-execution.json
+  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/v
+ersions/2.0.0-7f82119bb3205ba2/original/compatibility/native-2.27-help.txt
+  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/v
+ersions/2.0.0-7f82119bb3205ba2/original/compatibility/source-capability-matrix.json
+  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/v
+ersions/2.0.0-7f82119bb3205ba2/original/compatibility/wrapper-2.27-check.json
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

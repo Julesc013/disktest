@@ -1,0 +1,40 @@
+  Preserve:  Sector format, PI and security/encryption configuration
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+3. * Required: Temporary GPT and scratch partition
+4. * Required: Front sample write and comparison
+5. * Required: Temporary ext4 creation and read-only check
+6. * Required: Required temporary metadata cleanup
+7. * Required: Tail sample write and comparison
+8. * Required: One full logical read
+9. Conditional: Extended self-test if no full host pass completes
+    Only if no complete host pass was recorded; missing host checks remain
+    required.
+10. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
+  Coverage:  Requires verified samples + full read; not a full-capacity write.
+  Finish:    No recognized partition/filesystem signatures; verified tail sample
+             remains
+  Temperature: off; reported values are still recorded
+Work order confirmed for this procedure.
+Available alternative: Full reads use the verified Flexible I/O Tester;
+engine/depth are printed in the exact command. A compiled async engine can still
+be unavailable on this kernel.
+
+Pause requested
+---------------
+  Target:    NO DEVICE ACCESS
+  Activity:  Synthetic firmware wait
+  State:     waiting
+  Attempt:   none at this control boundary
+  Native worker: none at this control boundary
+  Recording: none
+  Log destination: none
+  Firmware:  device-managed | Modelled autonomous self-test | observed running
+             (synthetic fixture); elapsed 0.0s; observation age 0.0s; Host pause
+             is not firmware suspension
+  Elapsed:   0.0s wall time; ownership retained
+Firmware activity continues. Only progression to the next operation is paused.
+Yes [y] | No [n] | Skip step [s]
+Resume this run [No]:

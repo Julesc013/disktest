@@ -1,0 +1,362 @@
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #1 2026-12-07T12:29:28.460397+00:00] invocation.request category=debug target="" command="" monotonic_seconds=0.0024450919999878806 {"arguments": ["--simulate", "sata-hdd", "--color", "auto", "--progress", "auto", "--interactive", "--input-mode", "line"], "display": "normal", "original_arguments": ["--simulate", "sata-hdd", "--color", "auto", "--progress", "auto", "--interactive", "--input-mode", "line"], "platform": "linux", "python": "3.12.3", "representation": "human", "verb": "wizard", "version": "0.9.0-rc.5"}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #2 2026-12-07T12:29:28.460559+00:00] message category=display target="" command="" monotonic_seconds=0.0025975199999948018
+
+DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+--------------------------------------------------------
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #3 2026-12-07T12:29:28.460731+00:00] message category=display target="" command="" monotonic_seconds=0.0027706390000048486
+2026-12-07 12:29:28 UTC
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #4 2026-12-07T12:29:28.460852+00:00] message category=debug target="" command="" monotonic_seconds=0.0028918509999869
+Runtime: Python 3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0] | platform linux | effective uid 1001
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #5 2026-12-07T12:29:28.460875+00:00] message category=debug target="" command="" monotonic_seconds=0.002912392000013142
+Display: normal. Progress: auto. File logging is selected separately.
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #6 2026-12-07T12:29:28.461206+00:00] message category=debug target="" command="" monotonic_seconds=0.003244969999997238
+Target session: 8be0092c22d6a267a7c66e730d9d5123 | no qualification work approved
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #7 2026-12-07T12:29:28.461239+00:00] message category=display target="" command="" monotonic_seconds=0.0032762870000055955
+SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #8 2026-12-07T12:29:28.461302+00:00] message category=display target="" command="" monotonic_seconds=0.0033402530000046227
+Activity files can include device serials and local paths. Concise/normal retain summaries; verbose/debug retain complete application events. Nothing is uploaded.
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #9 2026-12-07T12:29:28.461409+00:00] dialogue.presented category=debug target="" command="" monotonic_seconds=0.0034481339999956617 {"actions": [{"aliases": [], "key": "none", "label": "None", "mnemonic": ""}, {"aliases": [], "key": "concise", "label": "Concise", "mnemonic": ""}, {"aliases": [], "key": "normal", "label": "Normal", "mnemonic": ""}, {"aliases": [], "key": "verbose", "label": "Verbose", "mnemonic": ""}, {"aliases": [], "key": "debug", "label": "Debug", "mnemonic": ""}], "attempt": 1, "decision_id": "e5aa0c01fa44d68e762e3f2e3bd2ce09:D000001", "default": "debug", "escape": "back", "help": "none creates no activity file or automatic recovery companion. Logging starts before inventory; its backing is protected from target work. Display level remains independent.", "hint": "", "label": "Log level", "quit_confirmation": false, "requires_quit_confirmation": false}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #10 2026-12-07T12:29:28.461490+00:00] message category=display target="" command="" monotonic_seconds=0.0035276629999998477
+None | Concise | Normal | Verbose | Debug
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #11 2026-12-07T12:29:28.461953+00:00] message category=display target="" command="" monotonic_seconds=0.003992750000008982; {"dialogue": {"attempt": 1, "choices": ["none", "concise", "normal", "verbose", "debug"], "decision_id": "e5aa0c01fa44d68e762e3f2e3bd2ce09:D000001", "default": "debug", "entered_default": false, "label": "Log level", "submitted": "?"}}
+Log level [Debug]: ?
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #12 2026-12-07T12:29:28.461984+00:00] dialogue.resolved category=debug target="" command="" monotonic_seconds=0.004021803000000546 {"attempt": 1, "canonical": "help", "decision_id": "e5aa0c01fa44d68e762e3f2e3bd2ce09:D000001", "disposition": "navigation"}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #13 2026-12-07T12:29:28.462013+00:00] message category=display target="" command="" monotonic_seconds=0.004050385999988748
+none creates no activity file or automatic recovery companion. Logging starts before inventory; its backing is protected from target work. Display level remains independent.
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #14 2026-12-07T12:29:28.462077+00:00] dialogue.presented category=debug target="" command="" monotonic_seconds=0.004114641999990454 {"actions": [{"aliases": [], "key": "none", "label": "None", "mnemonic": ""}, {"aliases": [], "key": "concise", "label": "Concise", "mnemonic": ""}, {"aliases": [], "key": "normal", "label": "Normal", "mnemonic": ""}, {"aliases": [], "key": "verbose", "label": "Verbose", "mnemonic": ""}, {"aliases": [], "key": "debug", "label": "Debug", "mnemonic": ""}], "attempt": 2, "decision_id": "e5aa0c01fa44d68e762e3f2e3bd2ce09:D000001", "default": "debug", "escape": "back", "help": "none creates no activity file or automatic recovery companion. Logging starts before inventory; its backing is protected from target work. Display level remains independent.", "hint": "", "label": "Log level", "quit_confirmation": false, "requires_quit_confirmation": false}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #15 2026-12-07T12:29:28.462142+00:00] message category=display target="" command="" monotonic_seconds=0.004180020000006834
+None | Concise | Normal | Verbose | Debug
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #16 2026-12-07T12:29:28.462601+00:00] message category=display target="" command="" monotonic_seconds=0.004639749000006077; {"dialogue": {"attempt": 2, "choices": ["none", "concise", "normal", "verbose", "debug"], "decision_id": "e5aa0c01fa44d68e762e3f2e3bd2ce09:D000001", "default": "debug", "entered_default": false, "label": "Log level", "submitted": "verbose"}}
+Log level [Debug]: verbose
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #17 2026-12-07T12:29:28.462627+00:00] dialogue.resolved category=debug target="" command="" monotonic_seconds=0.00466467600000442 {"attempt": 2, "canonical": "verbose", "decision_id": "e5aa0c01fa44d68e762e3f2e3bd2ce09:D000001", "disposition": "accepted"}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #18 2026-12-07T12:29:28.462664+00:00] settings.selection category=debug target="" command="" monotonic_seconds=0.004701140999998188 {"choices": ["none", "concise", "normal", "verbose", "debug"], "default": "debug", "default_strategy": "release version", "help": "none disables activity files; concise/normal are declared summaries; verbose is complete human activity; debug is the same complete event scope as JSONL. Changes require a settled log segment.", "kind": "choice", "label": "Log detail", "material_plan_parameter": false, "name": "log_level", "operation_authorization": false, "origin": "interactive choice", "scope": "presentation/status", "unit": "", "value": "verbose"}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #19 2026-12-07T12:29:28.462871+00:00] message category=display target="" command="" monotonic_seconds=0.004910284000004594
+A private activity journal is created before drive selection. These setup writes remain even if a later target is rejected.
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #20 2026-12-07T12:29:28.462942+00:00] message category=display target="" command="" monotonic_seconds=0.004981560999993917
+  Intended log owner: ordinary-user (UID 1001, GID 1001)
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #21 2026-12-07T12:29:28.463002+00:00] message category=display target="" command="" monotonic_seconds=0.0050398479999955725
+A new private regular file (0600) is required on proven storage. Existing files are never overwritten or appended.
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #22 2026-12-07T12:29:28.463137+00:00] dialogue.presented category=debug target="" command="" monotonic_seconds=0.005175191000006407 {"actions": [], "attempt": 1, "decision_id": "e5aa0c01fa44d68e762e3f2e3bd2ce09:D000002", "default": "/home/runner/.local/state/disktest/logs/session-e5aa0c01fa44d68e762e3f2e3bd2ce09-000018.log.txt", "escape": "back", "help": "", "hint": "A new private regular file (0600) is required on proven storage. Existing files are never overwritten or appended.", "label": "Log destination", "quit_confirmation": false, "requires_quit_confirmation": false}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #23 2026-12-07T12:29:28.463774+00:00] message category=display target="" command="" monotonic_seconds=0.005813506999999163; {"dialogue": {"attempt": 1, "choices": [], "decision_id": "e5aa0c01fa44d68e762e3f2e3bd2ce09:D000002", "default": "/home/runner/.local/state/disktest/logs/session-e5aa0c01fa44d68e762e3f2e3bd2ce09-000018.log.txt", "entered_default": false, "label": "Log destination", "submitted": "/tmp/disktest-captures-8oa6powa/journal-choice-verbose/activity.log.txt"}}
+Log destination [/home/runner/.local/state/disktest/logs/session-e5aa0c01fa44d68e762e3f2e3bd2ce09-000018.log.txt]: /tmp/disktest-captures-8oa6powa/journal-choice-verbose/activity.log.txt
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #24 2026-12-07T12:29:28.463800+00:00] dialogue.resolved category=debug target="" command="" monotonic_seconds=0.005837492000011935 {"attempt": 1, "canonical": "/tmp/disktest-captures-8oa6powa/journal-choice-verbose/activity.log.txt", "decision_id": "e5aa0c01fa44d68e762e3f2e3bd2ce09:D000002", "disposition": "accepted"}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #25 2026-12-07T12:29:28.463827+00:00] internal_io.start category=debug target="" command="" monotonic_seconds=0.005863852000004499 {"active_observation": false, "activity_id": "Ic2912d95204c170b-000001", "descriptor_count": 0, "label": "Checking the selected log directory", "simulated": true, "timeout_seconds": 30.0}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #26 2026-12-07T12:29:28.463872+00:00] internal_io.terminal category=debug target="" command="" monotonic_seconds=0.0059092300000145315 {"activity_id": "Ic2912d95204c170b-000001", "elapsed_seconds": 4.586800000083713e-05, "label": "Checking the selected log directory", "simulated": true, "status": "completed"}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #27 2026-12-07T12:29:28.476408+00:00] journal.open category=display target="" command="" monotonic_seconds=0.01844804800001043 {"coverage": "complete-application-events", "first_retained_sequence": 1, "level": "verbose", "native_bytes": "base64 chunks in JSONL; reversible bytes literals in verbose", "path": "/tmp/disktest-captures-8oa6powa/journal-choice-verbose/activity.log.txt", "persistence": "local-filesystem", "prelude": "bounded application observations; interpreter/pre-sink failures are outside coverage", "prior_target_writes": "Journal setup writes precede target admission and are not undone by reselection", "representation": "human-readable", "scope": "this recorded segment only; earlier omitted events are unavailable", "segment_start_sequence": 1}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #28 2026-12-07T12:29:28.477643+00:00] internal_io.start category=debug target="" command="" monotonic_seconds=0.019684304999998403 {"active_observation": false, "activity_id": "Ic2912d95204c170b-000002", "descriptor_count": 0, "label": "Verify log access for its intended account", "simulated": true, "timeout_seconds": 30.0}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #29 2026-12-07T12:29:28.477998+00:00] internal_io.terminal category=debug target="" command="" monotonic_seconds=0.020038706000008233 {"activity_id": "Ic2912d95204c170b-000002", "elapsed_seconds": 0.00036565699997481715, "label": "Verify log access for its intended account", "simulated": true, "status": "completed"}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #30 2026-12-07T12:29:28.478218+00:00] logging.selection category=display target="" command="" monotonic_seconds=0.02025769400000854 {"backing": {"backing": [], "fstype": "simulation", "volatile": false}, "level": "verbose", "operator_access_verified": true, "origin": "interactive choice", "owner_gid": 1001, "owner_route": "ordinary-user", "owner_uid": 1001, "path": "/tmp/disktest-captures-8oa6powa/journal-choice-verbose/activity.log.txt"}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #31 2026-12-07T12:29:28.478514+00:00] message category=display target="" command="" monotonic_seconds=0.02055438799999365
+  Log: /tmp/disktest-captures-8oa6powa/journal-choice-verbose/activity.log.txt
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #32 2026-12-07T12:29:28.478818+00:00] message category=display target="" command="" monotonic_seconds=0.020857602000006636
+  Log level: verbose (interactive choice; independent of display)
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #33 2026-12-07T12:29:28.479048+00:00] message category=display target="" command="" monotonic_seconds=0.021087837000010268
+  Log protection: Private regular file (0600); intended-account read access verified
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #34 2026-12-07T12:29:28.479305+00:00] message category=display target="" command="" monotonic_seconds=0.021344171000009737
+  Log backing: Synthetic target only; no physical backing comparison
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #35 2026-12-07T12:29:28.479573+00:00] inventory.request category=debug target="" command="" monotonic_seconds=0.021613083000005417 {"adaptive_custom_shared_custody": true, "authorization": false, "effective": "adaptive", "origin": "release default", "requested": "auto", "simulated": true, "timeout_seconds_per_route": 5.0}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #36 2026-12-07T12:29:28.487344+00:00] message category=display target="" command="" monotonic_seconds=0.029385743999995384
+
+Advisory drive inventory — does not select a target
+---------------------------------------------------
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #37 2026-12-07T12:29:28.487670+00:00] message category=display target="" command="" monotonic_seconds=0.029709848999999622
+  Provider: adaptive (release default); 5 s per route
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #38 2026-12-07T12:29:28.487958+00:00] message category=display target="" command="" monotonic_seconds=0.02999837100000491
+SYNTHETIC only: /dev/sdz | 2 GiB | SIMULATED WORKSHOP HDD
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #39 2026-12-07T12:29:28.488181+00:00] inventory.terminal category=display target="" command="" monotonic_seconds=0.030222126000012395 {"actual_native_commands": false, "authorization": false, "provider": "synthetic", "status": "completed"}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #40 2026-12-07T12:29:28.488380+00:00] selector.snapshot category=debug target="" command="" monotonic_seconds=0.03041948200001343 {"authorization": false, "generation": 1, "rows": 1, "status": "observed"}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #41 2026-12-07T12:29:28.488547+00:00] message category=display target="" command="" monotonic_seconds=0.030586491999997634
+
+Select the physical drive
+-------------------------
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #42 2026-12-07T12:29:28.488772+00:00] message category=display target="" command="" monotonic_seconds=0.030811508999988746
+This compact list is a snapshot. Match the physical label; the selected drive is checked again before approval.
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #43 2026-12-07T12:29:28.488997+00:00] message category=display target="" command="" monotonic_seconds=0.031036325999991732
+  1  /dev/sdz | 2 GiB: SIMULATED WORKSHOP HDD | sata
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #44 2026-12-07T12:29:28.489232+00:00] message category=display target="" command="" monotonic_seconds=0.031271648000000596
+      ID: SIM-SATA-HDD | SYNTHETIC; no physical device access
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #45 2026-12-07T12:29:28.489444+00:00] message category=display target="" command="" monotonic_seconds=0.03148373600001264
+Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit [q]
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #46 2026-12-07T12:29:28.489745+00:00] dialogue.presented category=debug target="" command="" monotonic_seconds=0.03178897300000472 {"actions": [], "attempt": 1, "decision_id": "e5aa0c01fa44d68e762e3f2e3bd2ce09:D000003", "default": "", "escape": "stay", "help": "Enter a visible row number or an exact device/path such as sda or /dev/disk/by-id/.... filter TEXT narrows this snapshot; next/prev pages the matches; refresh obtains a new list. The program never infers the intended physical disk. q asks to quit.", "hint": "", "label": "Device", "quit_confirmation": false, "requires_quit_confirmation": false}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #47 2026-12-07T12:29:28.491174+00:00] message category=display target="" command="" monotonic_seconds=0.03321447799999078; {"dialogue": {"attempt": 1, "choices": [], "decision_id": "e5aa0c01fa44d68e762e3f2e3bd2ce09:D000003", "default": "", "entered_default": false, "label": "Device", "submitted": "1"}}
+Device: 1
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #48 2026-12-07T12:29:28.491419+00:00] dialogue.resolved category=debug target="" command="" monotonic_seconds=0.033459123999989515 {"attempt": 1, "canonical": "1", "decision_id": "e5aa0c01fa44d68e762e3f2e3bd2ce09:D000003", "disposition": "accepted"}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #49 2026-12-07T12:29:28.491624+00:00] selector.choice category=debug target="" command="" monotonic_seconds=0.03366768600000114 {"authorization": false, "generation": 1, "path": "/dev/sdz", "requires_fresh_discovery": true, "row": 1, "source": "displayed-row"}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #50 2026-12-07T12:29:28.492090+00:00] message category=display target="" command="" monotonic_seconds=0.034129567999997334
+[12:29:28] Checking identity, sector format, health and whether the drive is in use...
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #51 2026-12-07T12:29:28.492508+00:00] target.context category=display target="5abb7cd73ec868027d371037" command="" monotonic_seconds=0.03454883599999903 {"binding": "unverified-reference", "controller": "", "diskseq": "", "epoch": "5abb7cd73ec868027d371037", "holders": [], "identity": [], "logical": 0, "major_minor": "", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 0, "protocol": "", "readonly": false, "sg": "", "size": 0, "sys_path": ""}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #52 2026-12-07T12:29:28.492995+00:00] target.context category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.035034943999988855 {"binding": "observed-device", "controller": "", "diskseq": "7701", "epoch": "dd312a7060fbc0a5263cb776", "holders": [], "identity": ["SIM-SATA-HDD", "SIMULATED WORKSHOP HDD", "sim-wwn-sata-hdd", 2147484160, 512, 4096, "8:240", "7701", "", 0, null, null, [], []], "logical": 512, "major_minor": "8:240", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 4096, "protocol": "ata", "readonly": false, "sg": "/dev/sg77", "size": 2147484160, "sys_path": "/sys/devices/SYNTHETIC/0000:00:07.0/sdz"}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #53 2026-12-07T12:29:28.493561+00:00] command.start category=display target="dd312a7060fbc0a5263cb776" command="Cc2912d95204c170b-000001" monotonic_seconds=0.035599458999996614 CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+  {"executable": "", "executable_identity": [], "input": null, "input_encoding": "base64", "phase": "attempt", "reported_version": "", "simulated": true, "version_state": "synthetic"}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #54 2026-12-07T12:29:28.494512+00:00] observation.terminal category=debug target="dd312a7060fbc0a5263cb776" command="Cc2912d95204c170b-000001" monotonic_seconds=0.036550443999999516 {"actor_state": "terminated", "argv": ["smartctl", "--json=o", "-x", "/dev/sdz"], "capture_truncated": false, "captured_end_utc": "2026-12-07T12:29:28.494343+00:00", "captured_start_utc": "2026-12-07T12:29:28.493461+00:00", "causes": [], "cleanup_causes": [], "command_id": "Cc2912d95204c170b-000001", "complete": true, "elapsed_seconds": 0.001, "id": "Cc2912d95204c170b-000001", "kind": "synthetic", "paused_seconds": 0.0, "process_model": "", "provenance": {"command_id": "Cc2912d95204c170b-000001", "executable_identity": [], "finished_monotonic": 161.79666765, "finished_utc": "2026-12-07T12:29:28.494343+00:00", "reported_version": "", "requested_argv": ["smartctl", "--json=o", "-x", "/dev/sdz"], "resolved_executable": "", "simulated": true, "started_monotonic": 161.795787492, "started_utc": "2026-12-07T12:29:28.493461+00:00", "target_context": {"binding": "observed-device", "controller": "", "diskseq": "7701", "epoch": "dd312a7060fbc0a5263cb776", "holders": [], "identity": ["SIM-SATA-HDD", "SIMULATED WORKSHOP HDD", "sim-wwn-sata-hdd", 2147484160, 512, 4096, "8:240", "7701", "", 0, null, null, [], []], "logical": 512, "major_minor": "8:240", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 4096, "protocol": "ata", "readonly": false, "sg": "/dev/sg77", "size": 2147484160, "sys_path": "/sys/devices/SYNTHETIC/0000:00:07.0/sdz"}, "version_state": "synthetic"}, "raw_reference": {"log_path": "/tmp/disktest-captures-8oa6powa/journal-choice-verbose/activity.log.txt", "retention": "complete-event-log-and-result", "sha256": "c29dee9d94813bbd9c78feb9c9089e5f4e9196e053aa8433fed609b283894efa"}, "status": 0, "stop_details": {}, "stop_kind": "", "target_context": {"binding": "observed-device", "controller": "", "diskseq": "7701", "epoch": "dd312a7060fbc0a5263cb776", "holders": [], "identity": ["SIM-SATA-HDD", "SIMULATED WORKSHOP HDD", "sim-wwn-sata-hdd", 2147484160, 512, 4096, "8:240", "7701", "", 0, null, null, [], []], "logical": 512, "major_minor": "8:240", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 4096, "protocol": "ata", "readonly": false, "sg": "/dev/sg77", "size": 2147484160, "sys_path": "/sys/devices/SYNTHETIC/0000:00:07.0/sdz"}}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #55 2026-12-07T12:29:28.494839+00:00] command.output category=native target="dd312a7060fbc0a5263cb776" command="Cc2912d95204c170b-000001" monotonic_seconds=0.03687968700000965 stdout offset=0 bytes=2428 utf8-lines final-newline=yes
+  | {
+  |   "smartctl": {
+  |     "output": [
+  |       "smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]",
+  |       "=== START OF INFORMATION SECTION ===",
+  |       "Device Model: SIMULATED WORKSHOP HDD",
+  |       "Serial Number: SIM-SATA-HDD",
+  |       "Firmware Version: SIM1",
+  |       "User Capacity: 2,147,484,160 bytes",
+  |       "Sector Sizes: 512 bytes logical, 4096 bytes physical",
+  |       "Rotation Rate: 7200 rpm",
+  |       "SMART overall-health self-assessment test result: PASSED",
+  |       "ID# ATTRIBUTE_NAME          RAW_VALUE",
+  |       "  5 Reallocated_Sector_Ct   0",
+  |       "187 Reported_Uncorrect      0",
+  |       "197 Current_Pending_Sector  0",
+  |       "198 Offline_Uncorrectable   0",
+  |       "199 UDMA_CRC_Error_Count    0",
+  |       "Self-test idle; newest completed result sequence 10"
+  |     ],
+  |     "exit_status": 0
+  |   },
+  |   "device": {
+  |     "protocol": "ATA"
+  |   },
+  |   "model_name": "SIMULATED WORKSHOP HDD",
+  |   "serial_number": "SIM-SATA-HDD",
+  |   "firmware_version": "SIM1",
+  |   "smart_status": {
+  |     "passed": true
+  |   },
+  |   "user_capacity": {
+  |     "bytes": 2147484160
+  |   },
+  |   "logical_block_size": 512,
+  |   "physical_block_size": 4096,
+  |   "rotation_rate": 7200,
+  |   "temperature": {
+  |     "current": 32
+  |   },
+  |   "ata_smart_attributes": {
+  |     "table": [
+  |       {
+  |         "id": 5,
+  |         "name": "Reallocated_Sector_Ct",
+  |         "raw": {
+  |           "value": 0
+  |         }
+  |       },
+  |       {
+  |         "id": 187,
+  |         "name": "Reported_Uncorrect",
+  |         "raw": {
+  |           "value": 0
+  |         }
+  |       },
+  |       {
+  |         "id": 197,
+  |         "name": "Current_Pending_Sector",
+  |         "raw": {
+  |           "value": 0
+  |         }
+  |       },
+  |       {
+  |         "id": 198,
+  |         "name": "Offline_Uncorrectable",
+  |         "raw": {
+  |           "value": 0
+  |         }
+  |       },
+  |       {
+  |         "id": 199,
+  |         "name": "UDMA_CRC_Error_Count",
+  |         "raw": {
+  |           "value": 0
+  |         }
+  |       }
+  |     ]
+  |   },
+  |   "ata_smart_data": {
+  |     "capabilities": {
+  |       "self_tests_supported": true
+  |     },
+  |     "self_test": {
+  |       "status": {
+  |         "value": 0,
+  |         "remaining_percent": 0
+  |       }
+  |     }
+  |   },
+  |   "ata_smart_self_test_log": {
+  |     "standard": {
+  |       "table": [
+  |         {
+  |           "num": 1,
+  |           "type": {
+  |             "value": 1,
+  |             "string": "Short offline"
+  |           },
+  |           "status": {
+  |             "value": 0,
+  |             "string": "Completed without error"
+  |           },
+  |           "lifetime_hours": 1010,
+  |           "remaining_percent": 0
+  |         }
+  |       ]
+  |     }
+  |   }
+  | }
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #56 2026-12-07T12:29:28.495180+00:00] command.stream_close category=debug target="dd312a7060fbc0a5263cb776" command="Cc2912d95204c170b-000001" monotonic_seconds=0.037219746000005216 {"bytes": 2428, "observed_eof": true, "sha256": "b7ee43ae2ad8dd333555ff8c76c4e0bee04a2fa581e9516567e7bd0bf8138a5e", "stream": "stdout"}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #57 2026-12-07T12:29:28.495344+00:00] command.stream_close category=debug target="dd312a7060fbc0a5263cb776" command="Cc2912d95204c170b-000001" monotonic_seconds=0.037382919999998876 {"bytes": 0, "observed_eof": true, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "stream": "stderr"}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #58 2026-12-07T12:29:28.495495+00:00] command.terminal category=display target="dd312a7060fbc0a5263cb776" command="Cc2912d95204c170b-000001" monotonic_seconds=0.03753490799999781 EXIT [SYNTHETIC]: status=0; {"actor_state": "terminated", "capture_truncated": false, "cleanup_causes": [], "elapsed_seconds": 0.001, "interrupted": false, "paused_seconds": 0.0, "process_model": "", "progress_frames_omitted": 0, "simulated": true, "skipped": false, "stall_reason": "", "stalled": false, "status": 0, "stop_details": {}, "stop_kind": "", "timed_out": false}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #59 2026-12-07T12:29:28.499034+00:00] message category=debug target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.04107458900000438
+[12:29:28] SYNTHETIC topology: /dev/sdz, diskseq=7701, children=0; No active use observed; rechecked before work
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #60 2026-12-07T12:29:28.499271+00:00] target.context category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.041311594000006835 {"binding": "observed-device", "controller": "", "diskseq": "7701", "epoch": "dd312a7060fbc0a5263cb776", "holders": [], "identity": ["SIM-SATA-HDD", "SIMULATED WORKSHOP HDD", "sim-wwn-sata-hdd", 2147484160, 512, 4096, "8:240", "7701", "", 0, null, null, [], []], "logical": 512, "major_minor": "8:240", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 4096, "protocol": "ata", "readonly": false, "sg": "/dev/sg77", "size": 2147484160, "sys_path": "/sys/devices/SYNTHETIC/0000:00:07.0/sdz"}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #61 2026-12-07T12:29:28.506548+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.048593129000011004
+
+Selected drive
+--------------
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #62 2026-12-07T12:29:28.506924+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.04896568699999193
+  Device: /dev/sdz
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #63 2026-12-07T12:29:28.507165+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.04920616699999414
+  Model: SIMULATED WORKSHOP HDD
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #64 2026-12-07T12:29:28.507381+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.04942129899998804
+  Serial: SIM-SATA-HDD
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #65 2026-12-07T12:29:28.507594+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.049634798999989016
+  Type: HDD / ATA / SATA | 7200 rpm
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #66 2026-12-07T12:29:28.507834+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.049877642000012656
+  Capacity: 2 GiB (2,147,484,160 bytes)
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #67 2026-12-07T12:29:28.508049+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.050089308999986315
+  Sectors: 512 logical / 4096 physical bytes
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #68 2026-12-07T12:29:28.508253+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.05029320500000267
+  Firmware: SIM1
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #69 2026-12-07T12:29:28.508515+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.050555336999991596
+  In use: No active use observed; rechecked before work
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #70 2026-12-07T12:29:28.508775+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.050816278000013426
+  Layout: No recognized signatures; this does not establish an empty or erased disk
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #71 2026-12-07T12:29:28.509056+00:00] message category=debug target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.05109640800000648
+Target usage/layout: {"layout": {"partitions": [], "probe_complete": true, "signatures": [], "state": "unrecognized"}, "usage": {"complete_observation": true, "evidence": [], "roles": [], "state": "inactive"}}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #72 2026-12-07T12:29:28.509265+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.051304770000001554
+  Self-tests: supported
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #73 2026-12-07T12:29:28.509494+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.05153462399999853
+  Health: device reports passed
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #74 2026-12-07T12:29:28.509725+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.05176593999999568
+  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline uncorrectable: 0 | Interface CRC errors: 0
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #75 2026-12-07T12:29:28.509977+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.05201788799999463
+Security/encryption configuration: unreported; no unlock, key change or erase is performed
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #76 2026-12-07T12:29:28.510274+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.052315563000007614
+Check model and serial against the physical drive.
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #77 2026-12-07T12:29:28.510551+00:00] dialogue.presented category=debug target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.05259176699999557 {"actions": [{"aliases": [], "key": "yes", "label": "Yes", "mnemonic": "y"}, {"aliases": [], "key": "no", "label": "No", "mnemonic": "n"}], "attempt": 1, "decision_id": "e5aa0c01fa44d68e762e3f2e3bd2ce09:D000004", "default": "no", "escape": "back", "help": "Check both against the physical label. Yes confirms the displayed identity; No, Enter or back returns to device selection. No test starts here.", "hint": "Check model and serial against the physical drive.", "label": "Does this model and serial match your drive", "quit_confirmation": false, "requires_quit_confirmation": false}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #78 2026-12-07T12:29:28.510858+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.05289855600000237
+Yes [y] | No [n]
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #79 2026-12-07T12:29:28.512632+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.054673605000004954; {"dialogue": {"attempt": 1, "choices": ["yes", "no"], "decision_id": "e5aa0c01fa44d68e762e3f2e3bd2ce09:D000004", "default": "no", "entered_default": false, "label": "Does this model and serial match your drive", "submitted": "yes"}}
+Does this model and serial match your drive [No]: yes
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #80 2026-12-07T12:29:28.512906+00:00] dialogue.resolved category=debug target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.05494603299999312 {"attempt": 1, "canonical": "yes", "decision_id": "e5aa0c01fa44d68e762e3f2e3bd2ce09:D000004", "disposition": "accepted"}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #81 2026-12-07T12:29:28.513119+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.055159371999991436
+Use the carrier/label brand; Enter keeps the detected value.
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #82 2026-12-07T12:29:28.513342+00:00] dialogue.presented category=debug target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.055382476000005454 {"actions": [], "attempt": 1, "decision_id": "e5aa0c01fa44d68e762e3f2e3bd2ce09:D000005", "default": "SIMVENDOR", "escape": "back", "help": "Enter the carrier/label brand, e.g. Dell, HP/HPE, EMC or Sun. An Intel model sold by Dell can correctly have Dell here. This does not alter measured hardware identity.", "hint": "Use the carrier/label brand; Enter keeps the detected value.", "label": "Brand/OEM on the physical label", "quit_confirmation": false, "requires_quit_confirmation": false}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #83 2026-12-07T12:29:28.515139+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.05718023899999025; {"dialogue": {"attempt": 1, "choices": [], "decision_id": "e5aa0c01fa44d68e762e3f2e3bd2ce09:D000005", "default": "SIMVENDOR", "entered_default": true, "label": "Brand/OEM on the physical label", "submitted": ""}}
+Brand/OEM on the physical label [SIMVENDOR]: 
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #84 2026-12-07T12:29:28.515403+00:00] dialogue.resolved category=debug target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.057443382999991854 {"attempt": 1, "canonical": "SIMVENDOR", "decision_id": "e5aa0c01fa44d68e762e3f2e3bd2ce09:D000005", "disposition": "accepted"}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #85 2026-12-07T12:29:28.529415+00:00] internal_io.start category=debug target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.07145999400000846 {"active_observation": false, "activity_id": "Ic2912d95204c170b-000003", "descriptor_count": 0, "label": "Checking recorded runs", "simulated": true, "timeout_seconds": 30.0}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #86 2026-12-07T12:29:28.529864+00:00] internal_io.terminal category=debug target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.07190479999999866 {"activity_id": "Ic2912d95204c170b-000003", "elapsed_seconds": 0.00045377899999721194, "label": "Checking recorded runs", "simulated": true, "status": "completed"}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #87 2026-12-07T12:29:28.530254+00:00] command.start category=display target="dd312a7060fbc0a5263cb776" command="Cc2912d95204c170b-000002" monotonic_seconds=0.07229243099999394 CMD [SYNTHETIC] fio --version
+  {"executable": "", "executable_identity": [], "input": null, "input_encoding": "base64", "phase": "attempt", "reported_version": "", "simulated": true, "version_state": "synthetic"}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #88 2026-12-07T12:29:28.530779+00:00] observation.terminal category=debug target="dd312a7060fbc0a5263cb776" command="Cc2912d95204c170b-000002" monotonic_seconds=0.07281893900000114 {"actor_state": "terminated", "argv": ["fio", "--version"], "capture_truncated": false, "captured_end_utc": "2026-12-07T12:29:28.530600+00:00", "captured_start_utc": "2026-12-07T12:29:28.530205+00:00", "causes": [], "cleanup_causes": [], "command_id": "Cc2912d95204c170b-000002", "complete": true, "elapsed_seconds": 0.001, "id": "Cc2912d95204c170b-000002", "kind": "synthetic", "paused_seconds": 0.0, "process_model": "", "provenance": {"command_id": "Cc2912d95204c170b-000002", "executable_identity": [], "finished_monotonic": 161.83292558, "finished_utc": "2026-12-07T12:29:28.530600+00:00", "reported_version": "fio-3.38", "requested_argv": ["fio", "--version"], "resolved_executable": "", "simulated": true, "started_monotonic": 161.832533854, "started_utc": "2026-12-07T12:29:28.530205+00:00", "target_context": {"binding": "observed-device", "controller": "", "diskseq": "7701", "epoch": "dd312a7060fbc0a5263cb776", "holders": [], "identity": ["SIM-SATA-HDD", "SIMULATED WORKSHOP HDD", "sim-wwn-sata-hdd", 2147484160, 512, 4096, "8:240", "7701", "", 0, null, null, [], []], "logical": 512, "major_minor": "8:240", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 4096, "protocol": "ata", "readonly": false, "sg": "/dev/sg77", "size": 2147484160, "sys_path": "/sys/devices/SYNTHETIC/0000:00:07.0/sdz"}, "version_state": "synthetic"}, "raw_reference": {"log_path": "/tmp/disktest-captures-8oa6powa/journal-choice-verbose/activity.log.txt", "retention": "complete-event-log-and-result", "sha256": "8a064c7be76781f6463d1ddcab46a37d2fd5dd4c8e15dcccb68deeafb782f6fc"}, "status": 0, "stop_details": {}, "stop_kind": "", "target_context": {"binding": "observed-device", "controller": "", "diskseq": "7701", "epoch": "dd312a7060fbc0a5263cb776", "holders": [], "identity": ["SIM-SATA-HDD", "SIMULATED WORKSHOP HDD", "sim-wwn-sata-hdd", 2147484160, 512, 4096, "8:240", "7701", "", 0, null, null, [], []], "logical": 512, "major_minor": "8:240", "mounts": [], "nsid": 0, "path": "/dev/sdz", "physical": 4096, "protocol": "ata", "readonly": false, "sg": "/dev/sg77", "size": 2147484160, "sys_path": "/sys/devices/SYNTHETIC/0000:00:07.0/sdz"}}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #89 2026-12-07T12:29:28.531120+00:00] command.output category=native target="dd312a7060fbc0a5263cb776" command="Cc2912d95204c170b-000002" monotonic_seconds=0.07316103200000157 stdout offset=0 bytes=9 utf8-lines final-newline=yes
+  | fio-3.38
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #90 2026-12-07T12:29:28.531339+00:00] command.stream_close category=debug target="dd312a7060fbc0a5263cb776" command="Cc2912d95204c170b-000002" monotonic_seconds=0.07337938800000643 {"bytes": 9, "observed_eof": true, "sha256": "9545518e3a264b06c34d87f96a31944f94030a8f44cef52754c87ce115fcd97a", "stream": "stdout"}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #91 2026-12-07T12:29:28.531539+00:00] command.stream_close category=debug target="dd312a7060fbc0a5263cb776" command="Cc2912d95204c170b-000002" monotonic_seconds=0.0735794779999992 {"bytes": 0, "observed_eof": true, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "stream": "stderr"}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #92 2026-12-07T12:29:28.531754+00:00] command.excerpt category=native target="dd312a7060fbc0a5263cb776" command="Cc2912d95204c170b-000002" monotonic_seconds=0.07379441000000497 {"decoded_characters": 9, "stream": "stdout", "truncated": false}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #93 2026-12-07T12:29:28.531956+00:00] command.terminal category=display target="dd312a7060fbc0a5263cb776" command="Cc2912d95204c170b-000002" monotonic_seconds=0.07399617199999398 EXIT [SYNTHETIC]: status=0; {"actor_state": "terminated", "capture_truncated": false, "cleanup_causes": [], "elapsed_seconds": 0.001, "interrupted": false, "paused_seconds": 0.0, "process_model": "", "progress_frames_omitted": 0, "simulated": true, "skipped": false, "stall_reason": "", "stalled": false, "status": 0, "stop_details": {}, "stop_kind": "", "timed_out": false}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #94 2026-12-07T12:29:28.532574+00:00] capability.snapshot category=debug target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.0746140779999962 {"physical_qualification": false, "probe_scope": "host presence and version/feature queries", "read": {"depth": 1, "engine": "", "engine_candidates": {"io_uring": "not-advertised", "libaio": "advertised", "psync": "advertised"}, "operation_authorization": false, "policy": "preferred", "reason": "", "requested_depth": 0, "requested_engine": "auto", "runtime_usable": null, "state": "selected", "tool": "dd"}, "simulated": true, "tools": [{"executable": "", "identity": [], "name": "blkdiscard", "reason": "Executable presence only; no successful operation inferred", "state": "present", "version": ""}, {"executable": "", "identity": [], "name": "blockdev", "reason": "Executable presence only; no successful operation inferred", "state": "present", "version": ""}, {"executable": "", "identity": [], "name": "dd", "reason": "Required version/feature observations succeeded; actual use still needs evidence", "state": "reported", "version": "GNU coreutils (synthetic)"}, {"executable": "", "identity": [], "name": "dmesg", "reason": "Executable presence only; no successful operation inferred", "state": "present", "version": ""}, {"executable": "", "identity": [], "name": "e2fsck", "reason": "Executable presence only; no successful operation inferred", "state": "present", "version": ""}, {"executable": "", "identity": [], "name": "fio", "reason": "Required version/feature observations succeeded; actual use still needs evidence", "state": "reported", "version": "fio-3.38"}, {"executable": "", "identity": [], "name": "fuser", "reason": "Executable presence only; no successful operation inferred", "state": "present", "version": ""}, {"executable": "", "identity": [], "name": "hdparm", "reason": "Executable presence only; no successful operation inferred", "state": "present", "version": ""}, {"executable": "", "identity": [], "name": "journalctl", "reason": "Executable presence only; no successful operation inferred", "state": "present", "version": ""}, {"executable": "", "identity": [], "name": "lsblk", "reason": "Executable presence only; no successful operation inferred", "state": "present", "version": ""}, {"executable": "", "identity": [], "name": "mke2fs", "reason": "Executable presence only; no successful operation inferred", "state": "present", "version": ""}, {"executable": "", "identity": [], "name": "mkfs.ext4", "reason": "Executable presence only; no successful operation inferred", "state": "present", "version": ""}, {"executable": "", "identity": [], "name": "nvme", "reason": "Executable presence only; no successful operation inferred", "state": "present", "version": ""}, {"executable": "", "identity": [], "name": "parted", "reason": "Executable presence only; no successful operation inferred", "state": "present", "version": ""}, {"executable": "", "identity": [], "name": "partprobe", "reason": "Executable presence only; no successful operation inferred", "state": "present", "version": ""}, {"executable": "", "identity": [], "name": "sg_inq", "reason": "Executable presence only; no successful operation inferred", "state": "present", "version": ""}, {"executable": "", "identity": [], "name": "sg_logs", "reason": "Executable presence only; no successful operation inferred", "state": "present", "version": ""}, {"executable": "", "identity": [], "name": "sg_readcap", "reason": "Executable presence only; no successful operation inferred", "state": "present", "version": ""}, {"executable": "", "identity": [], "name": "sg_requests", "reason": "Executable presence only; no successful operation inferred", "state": "present", "version": ""}, {"executable": "", "identity": [], "name": "sg_start", "reason": "Executable presence only; no successful operation inferred", "state": "present", "version": ""}, {"executable": "", "identity": [], "name": "sg_sync", "reason": "Executable presence only; no successful operation inferred", "state": "present", "version": ""}, {"executable": "", "identity": [], "name": "smartctl", "reason": "Executable presence only; no successful operation inferred", "state": "present", "version": ""}, {"executable": "", "identity": [], "name": "udevadm", "reason": "Executable presence only; no successful operation inferred", "state": "present", "version": ""}, {"executable": "", "identity": [], "name": "wipefs", "reason": "Executable presence only; no successful operation inferred", "state": "present", "version": ""}]}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #95 2026-12-07T12:29:28.534141+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.07618237599999134
+
+Procedure for this drive
+------------------------
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #96 2026-12-07T12:29:28.534457+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.07649805899998796
+  Procedure: HDD procedure - one full zero write with persistence
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #97 2026-12-07T12:29:28.534757+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.07679792799999063
+  Target: /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #98 2026-12-07T12:29:28.535046+00:00] target.layout_review category=debug target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.07708737199999405 {"identity": "sim-wwn-sata-hdd", "layout": {"partitions": [], "probe_complete": true, "signatures": [], "state": "unrecognized"}, "path": "/dev/sdz", "planned_mutation": true, "usage_state": "inactive"}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #99 2026-12-07T12:29:28.535262+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.07730268399998863
+No recognized partition or signature is not proof that the drive is empty.
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #100 2026-12-07T12:29:28.535466+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.07750614899998709
+Erases existing partitions and data on this drive.
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #101 2026-12-07T12:29:28.535697+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.07773828599999888
+  Preserve: Sector format, PI and security/encryption configuration
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #102 2026-12-07T12:29:28.535928+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.07796878199999924
+ 1. * Required: Initial identity and health evidence
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #103 2026-12-07T12:29:28.536146+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.07818615700000464
+ 2. * Required: Short internal self-test
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #104 2026-12-07T12:29:28.536354+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.07839399799999569
+ 3. * Required: Temporary GPT and scratch partition
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #105 2026-12-07T12:29:28.536560+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.07860091800000646
+ 4. * Required: Front sample write and comparison
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #106 2026-12-07T12:29:28.536790+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.07883046200001331
+ 5. * Required: Temporary ext4 creation and read-only check
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #107 2026-12-07T12:29:28.537013+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.0790531860000101
+ 6. * Required: Required temporary metadata cleanup
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #108 2026-12-07T12:29:28.537218+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.07925799200000938
+ 7. * Required: One full zero write with persistence
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #109 2026-12-07T12:29:28.537424+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.07946447200001217
+ 8. Conditional: Extended self-test if no full host pass completes
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #110 2026-12-07T12:29:28.537630+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.07967067999999244
+    Only if no complete host pass was recorded; missing host checks remain required.
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #111 2026-12-07T12:29:28.537881+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.07992186699999593
+ 9. * Required: Final health, coverage and conclusion
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #112 2026-12-07T12:29:28.538096+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.08013993299999811
+* Required evidence. Listed steps are planned, not yet verified. Conditional and optional steps do not replace missing requirements.
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #113 2026-12-07T12:29:28.538584+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.08062372800000617
+  Coverage: Full zero write: 2 GiB (2,147,484,160 bytes); full readback off
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #114 2026-12-07T12:29:28.538807+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.08084793300000115
+Written bytes count after persistence; a write is not read verification.
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #115 2026-12-07T12:29:28.539050+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.08109008599998901
+  Finish: No recognized partition/filesystem signatures
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #116 2026-12-07T12:29:28.539287+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.08132793199999355
+  Temperature: off; reported values are still recorded
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #117 2026-12-07T12:29:28.539711+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.08175135600001227
+
+Work-order check
+----------------
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #118 2026-12-07T12:29:28.539941+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.08198161100000334
+  Order: QO specifications and additional instructions reviewed.
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #119 2026-12-07T12:29:28.540156+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.0821962429999985
+  Part: Drive/carrier and compatibility match the order.
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #120 2026-12-07T12:29:28.540372+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.08241293699998664
+  System: This bench is allowed; SAN parts use their specified system.
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #121 2026-12-07T12:29:28.540582+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.08262228099999902
+  Coverage: All QO tests included; unavailable/skipped checks remain outstanding.
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #122 2026-12-07T12:29:28.540900+00:00] dialogue.presented category=debug target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.08294066700000258 {"actions": [{"aliases": [], "key": "yes", "label": "Yes", "mnemonic": "y"}, {"aliases": [], "key": "no", "label": "No", "mnemonic": "n"}], "attempt": 1, "decision_id": "e5aa0c01fa44d68e762e3f2e3bd2ce09:D000006", "default": "no", "escape": "back", "help": "Confirm the order, physical part, intended system and required coverage. Yes confirms all four checks; No asks whether to quit. If unsure, choose No. Back returns to drive selection. This check does not start the procedure.", "hint": "", "label": "Are all these work-order checks complete", "quit_confirmation": false, "requires_quit_confirmation": true}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #123 2026-12-07T12:29:28.541179+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.08321882399999936
+Yes [y] | No [n]
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #124 2026-12-07T12:29:28.543793+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.08583500200001026; {"dialogue": {"attempt": 1, "choices": ["yes", "no"], "decision_id": "e5aa0c01fa44d68e762e3f2e3bd2ce09:D000006", "default": "no", "entered_default": false, "label": "Are all these work-order checks complete", "submitted": "yes"}}
+Are all these work-order checks complete [No]: yes
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #125 2026-12-07T12:29:28.544042+00:00] dialogue.resolved category=debug target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.08608175200001256 {"attempt": 1, "canonical": "yes", "decision_id": "e5aa0c01fa44d68e762e3f2e3bd2ce09:D000006", "disposition": "accepted"}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #126 2026-12-07T12:29:28.544214+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.08625308800000653
+Work order confirmed for this procedure.
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #127 2026-12-07T12:29:28.544420+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.0864602380000008
+  Target: /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #128 2026-12-07T12:29:28.544665+00:00] target.layout_review category=debug target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.08670541600000092 {"identity": "sim-wwn-sata-hdd", "layout": {"partitions": [], "probe_complete": true, "signatures": [], "state": "unrecognized"}, "path": "/dev/sdz", "planned_mutation": true, "usage_state": "inactive"}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #129 2026-12-07T12:29:28.544895+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.08693533999999659
+No recognized partition or signature is not proof that the drive is empty.
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #130 2026-12-07T12:29:28.545098+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.08713809400001082
+Erases existing partitions and data on this drive.
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #131 2026-12-07T12:29:28.545401+00:00] dialogue.presented category=debug target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.08744181800000206 {"actions": [{"aliases": [], "key": "yes", "label": "Yes", "mnemonic": "y"}, {"aliases": [], "key": "no", "label": "No", "mnemonic": "n"}, {"aliases": [], "key": "options", "label": "Options", "mnemonic": "o"}, {"aliases": [], "key": "details", "label": "Details", "mnemonic": "d"}, {"aliases": [], "key": "change", "label": "Change drive", "mnemonic": "c"}, {"aliases": [], "key": "help", "label": "Help", "mnemonic": "h"}, {"aliases": [], "key": "quit", "label": "Quit", "mnemonic": "q"}, {"aliases": [], "key": "preserve", "label": "Preserve data", "mnemonic": "p"}], "attempt": 1, "decision_id": "e5aa0c01fa44d68e762e3f2e3bd2ce09:D000007", "default": "no", "escape": "stay", "help": "Yes starts the displayed procedure, including any scoped changes above. No asks whether to quit, with No as the initial default. y/n are accepted. Options changes the proposal; Preserve data reviews a wholly nonmutating scope; Details shows the plan, commands and observations. Change drive finalizes this target session before a new review. Escape stays at Review. Quit opens a protected No-default question. Expert plan/commands/settings/edit/investigate/exceptions words remain available. Missing required evidence still prevents PASS.", "hint": "", "label": "Start this procedure", "quit_confirmation": false, "requires_quit_confirmation": true}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #132 2026-12-07T12:29:28.545671+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.08771050100000366
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q] | Preserve data [p]
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #133 2026-12-07T12:29:28.548332+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.09037320799998838; {"dialogue": {"attempt": 1, "choices": ["yes", "no", "options", "details", "change", "help", "quit", "preserve"], "decision_id": "e5aa0c01fa44d68e762e3f2e3bd2ce09:D000007", "default": "no", "entered_default": false, "label": "Start this procedure", "submitted": "no"}}
+Start this procedure [No]: no
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #134 2026-12-07T12:29:28.548608+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.09064846100000068
+No returns to the pending decision; no work starts.
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #135 2026-12-07T12:29:28.548853+00:00] dialogue.presented category=debug target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.0908942389999936 {"actions": [{"aliases": [], "key": "yes", "label": "Yes", "mnemonic": "y"}, {"aliases": [], "key": "no", "label": "No", "mnemonic": "n"}], "attempt": 1, "decision_id": "e5aa0c01fa44d68e762e3f2e3bd2ce09:D000008", "default": "no", "escape": "no", "help": "Yes ends this run safely. No returns to the pending decision without approving it.", "hint": "No returns to the pending decision; no work starts.", "label": "Quit this run?", "quit_confirmation": true, "requires_quit_confirmation": false}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #136 2026-12-07T12:29:28.549099+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.09113884499998903
+Yes [y] | No [n]
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #137 2026-12-07T12:29:28.551870+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.09391082600001255; {"dialogue": {"attempt": 1, "choices": ["yes", "no"], "decision_id": "e5aa0c01fa44d68e762e3f2e3bd2ce09:D000008", "default": "no", "entered_default": false, "label": "Quit this run?", "submitted": "yes"}}
+Quit this run? [No]: yes
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #138 2026-12-07T12:29:28.552102+00:00] dialogue.resolved category=debug target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.09414172199998916 {"attempt": 1, "canonical": "yes", "decision_id": "e5aa0c01fa44d68e762e3f2e3bd2ce09:D000008", "disposition": "accepted"}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #139 2026-12-07T12:29:28.552250+00:00] dialogue.resolved category=debug target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.09428998399999955 {"attempt": 1, "canonical": "no", "decision_id": "e5aa0c01fa44d68e762e3f2e3bd2ce09:D000007", "disposition": "accepted"}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #140 2026-12-07T12:29:28.552441+00:00] message category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.09447983900000168; {"result_guidance": {"facts": [], "next": "Run DiskTest again when ready. Review the same drive and approve the intended procedure.", "result": "Not started \u2014 you chose to quit", "target": "", "verdict": "NOT STARTED \u2014 operator declined; no workload executed", "why": "The proposed work was not approved; no qualification stage executed."}}
+[12:29:28] FINAL CONCLUSION — NOT STARTED — operator declined; no workload executed
+
+Result
+------------
+Not started — you chose to quit
+  Why: The proposed work was not approved; no qualification stage executed.
+  Next: Run DiskTest again when ready. Review the same drive and approve the intended procedure.
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #141 2026-12-07T12:29:28.552982+00:00] invocation.finish category=debug target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.09502282200000423 {"exit_before_delivery": 130, "scope": "procedure result; final journal/display delivery is independently assessed"}
+[e5aa0c01fa44d68e762e3f2e3bd2ce09 #142 2026-12-07T12:29:28.553193+00:00] journal.close category=display target="dd312a7060fbc0a5263cb776" command="" monotonic_seconds=0.09523424799999702 {"first_retained_sequence": 1, "last_synchronized_sequence": 84, "last_written_sequence": 141, "level": "verbose", "path": "/tmp/disktest-captures-8oa6powa/journal-choice-verbose/activity.log.txt", "segment_start_sequence": 1, "status": "close requested; synchronization follows this event"}

@@ -1,0 +1,42 @@
+  Sectors:   512 logical / 4096 physical bytes
+  Firmware:  1
+  In use:    No active use observed; rechecked before work
+  Layout:    1 partition; signatures: ext4; contents have not been inspected
+  Self-tests: supported
+  Health:    device reports passed
+  ATA 199 raw (meaning unverified): 0
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+
+Procedure for this drive
+------------------------
+  Procedure: HDD procedure - one full zero write with persistence
+  Target:    /dev/sdz | Model A | serial SNA
+  Existing layout: 1 partition; signatures: ext4; contents have not been
+                   inspected
+  Detected partitions: 1
+  /dev/sdz1
+The reviewed changes will destroy the detected partition layout and any retained
+data, including unmounted partitions on this target.
+Recognized existing storage signatures are present; the planned metadata/payload
+changes may destroy their contents.
+Erases existing partitions and data on this drive.
+  Preserve:  Sector format, PI and security/encryption configuration
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+3. * Required: Temporary GPT and scratch partition
+4. * Required: Front sample write and comparison
+5. * Required: Temporary ext4 creation and read-only check
+6. * Required: Required temporary metadata cleanup
+7. * Required: One full zero write with persistence
+8. Conditional: Extended self-test if no full host pass completes
+    Only if no complete host pass was recorded; missing host checks remain
+    required.
+9. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
+  Coverage:  Full zero write: 64 MiB (67,108,864 bytes); full readback off
+Written bytes count after persistence; a write is not read verification.
+  Finish:    No recognized partition/filesystem signatures
+  Temperature: off; reported values are still recorded
+

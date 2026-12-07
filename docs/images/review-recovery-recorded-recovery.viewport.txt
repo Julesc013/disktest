@@ -1,0 +1,50 @@
+seconds=0.07791631199998506 {"attempt": 1, "canonical": "SIMVENDOR", "decision_i
+d": "d8890367f73e6567c60f56e0cc30c0b4:D000005", "disposition": "accepted"}
+[d8890367f73e6567c60f56e0cc30c0b4 #80 2026-12-07T12:29:21.333154+00:00] internal
+_io.start category=debug target="73faac670c61ca565e9237a7" command="" monotonic_
+seconds=0.09270804299998758 {"active_observation": false, "activity_id": "I9f75f
+06097d56df0-000003", "descriptor_count": 0, "label": "Checking recorded runs", "
+simulated": true, "timeout_seconds": 30.0}
+[d8890367f73e6567c60f56e0cc30c0b4 #81 2026-12-07T12:29:21.334282+00:00] internal
+_io.terminal category=debug target="73faac670c61ca565e9237a7" command="" monoton
+ic_seconds=0.09383325799998943 {"activity_id": "I9f75f06097d56df0-000003", "elap
+sed_seconds": 0.00113503000000037, "label": "Checking recorded runs", "simulated
+": true, "status": "completed"}
+
+Previous run found
+------------------
+  Same drive: SIMULATED WORKSHOP HDD | SIM-SATA-HDD
+  Last saved: 0s ago | interrupted | One full zero write with persistence
+  Earlier stop: Synthetic previous-process interruption
+Reuse its settings, then review and approve a fresh procedure. Completed stages
+are not carried over.
+  Self-tests: both (restored selection; earlier origin unavailable)
+  Current display / recording: verbose / debug (retained for this invocation)
+Reusing these settings adopts the recorded self-test choice as a new current
+request. Requested tests remain required if unavailable or turned off; no
+earlier choice origin or approval is restored.
+Earlier changes may be partial. Starting again can overwrite the drive; no
+rollback or write-offset resume is available.
+Recovery suggestion: {"path": "/tmp/disktest-captures-8oa6powa/review-recovery-r
+ecorded/prior-session/disktest-b84951c15a9b5a11239a2143f9d5462f.recovery.json", 
+"run_id": "b84951c15a9b5a11239a2143f9d5462f", "settings": {"log_semantics_revisi
+on": 2, "step_overrides": {}, "step_parameters": {}, "values": {"audit_output": 
+"normal", "color": "auto", "cooldown_seconds": 900.0, "discard": false, "full_co
+mpare": false, "full_read_required": true, "heartbeat": 15.0, "input_mode": "aut
+o", "log_level": "normal", "max_temperature": "off", "poll_seconds": 30.0, "prog
+ress": "auto", "read_depth": 0, "read_engine": "auto", "recovery": "auto", "retr
+ies": 2, "sample_bytes": 1073741824, "scratch_bytes": 1073741824, "self_test": "
+both", "selftest_timeout": 0.0, "stall_seconds": 300.0, "step": false, "timeout"
+: 0.0, "watch_seconds": 15.0}}, "updated_unix": 1796646560.9238255}
+[d8890367f73e6567c60f56e0cc30c0b4 #92 2026-12-07T12:29:21.337252+00:00] dialogue
+.presented category=debug target="73faac670c61ca565e9237a7" command="" monotonic
+_seconds=0.09680298600000015 {"actions": [{"aliases": [], "key": "yes", "label":
+ "Yes", "mnemonic": "y"}, {"aliases": [], "key": "no", "label": "No", "mnemonic"
+: "n"}], "attempt": 1, "decision_id": "d8890367f73e6567c60f56e0cc30c0b4:D000006"
+, "default": "no", "escape": "back", "help": "Yes restores selections only. Curr
+ent identity, ownership, health, work order and Start approval still apply. No k
+eeps this invocation's settings; neither choice executes a test.", "hint": "", "
+label": "Reuse these settings for a fresh run", "quit_confirmation": false, "req
+uires_quit_confirmation": false}
+Yes [y] | No [n]
+Reuse these settings for a fresh run [No]: 

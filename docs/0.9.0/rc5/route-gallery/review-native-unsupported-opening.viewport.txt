@@ -1,0 +1,42 @@
+SYNTHETIC fixture review; no real device access or qualification workload.
+
+Selected drive
+--------------
+  Device:    /dev/sg77
+  Model:     EMC VNX SIMULATION
+  Serial:    SIM-EMC-520
+  Type:      HDD / SCSI / SAS | 7200 rpm
+  Capacity:  2 GiB (2,147,484,040 bytes)
+  Sectors:   520 logical / 520 physical bytes
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

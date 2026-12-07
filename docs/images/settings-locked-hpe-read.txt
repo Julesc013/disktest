@@ -1,0 +1,174 @@
+
+DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+--------------------------------------------------------
+2026-12-07 12:28:59 UTC
+SYNTHETIC: Known HPE OEM model MM2000JEFRC; common sample/metadata checks and
+full read by default
+Activity files can include device serials and local paths. Concise/normal retain
+summaries; verbose/debug retain complete application events. Nothing is
+uploaded.
+None | Concise | Normal | Verbose | Debug
+Log level [Debug]: none
+
+Activity logging: none; no automatic recovery companion. Save the terminal
+buffer if needed.
+
+Advisory drive inventory — does not select a target
+---------------------------------------------------
+  Provider:  adaptive (release default); 5 s per route
+SYNTHETIC only: /dev/sdz | 2 GiB | MM2000JEFRC
+
+Select the physical drive
+-------------------------
+This compact list is a snapshot. Match the physical label; the selected drive is
+checked again before approval.
+   1  /dev/sdz | 2 GiB             MM2000JEFRC | sata
+      ID: SIM-HPE-HDD | SYNTHETIC; no physical device access
+Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
+[q]
+Device: 1
+
+[12:28:59] Checking identity, sector format, health and whether the drive is in
+           use...
+
+Selected drive
+--------------
+  Device:    /dev/sdz
+  Model:     MM2000JEFRC
+  Serial:    SIM-HPE-HDD
+  Type:      HDD / ATA / SATA | 7200 rpm
+  Capacity:  2 GiB (2,147,484,160 bytes)
+  Sectors:   512 logical / 4096 physical bytes
+  Firmware:  SIM1
+  In use:    No active use observed; rechecked before work
+  Layout:    No recognized signatures; this does not establish an empty or
+             erased disk
+  Self-tests: supported
+  Health:    device reports passed
+  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
+  uncorrectable: 0 | Interface CRC errors: 0
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+Check model and serial against the physical drive.
+Yes [y] | No [n]
+Does this model and serial match your drive [No]: yes
+
+Use the carrier/label brand; Enter keeps the detected value.
+Brand/OEM on the physical label [HP/HPE]: 
+
+
+Procedure for this drive
+------------------------
+  Procedure: HDD procedure - verified samples and full read
+  Target:    /dev/sdz | MM2000JEFRC | serial SIM-HPE-HDD
+No recognized partition or signature is not proof that the drive is empty.
+Erases existing partitions and data on this drive.
+  Preserve:  Sector format, PI and security/encryption configuration
+Review: Ordinary HP/HPE HDDs use full read by default; selected or required full
+zeroing remains available through the ordinary effect and approval checks.
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+3. * Required: Temporary GPT and scratch partition
+4. * Required: Front sample write and comparison
+5. * Required: Temporary ext4 creation and read-only check
+6. * Required: Required temporary metadata cleanup
+7. * Required: Tail sample write and comparison
+8. * Required: One full logical read
+9. Conditional: Extended self-test if no full host pass completes
+    Only if no complete host pass was recorded; missing host checks remain
+    required.
+10. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
+  Coverage:  Full logical read: 2 GiB (2,147,484,160 bytes); no full write
+             selected
+  Finish:    No recognized partition/filesystem signatures; verified tail sample
+             remains
+  Temperature: off; reported values are still recorded
+
+Work-order check
+----------------
+  Order:     QO specifications and additional instructions reviewed.
+  Part:      Drive/carrier and compatibility match the order.
+  System:    This bench is allowed; SAN parts use their specified system.
+  Coverage:  All QO tests included; unavailable/skipped checks remain
+             outstanding.
+Yes [y] | No [n]
+Are all these work-order checks complete [No]: yes
+
+Work order confirmed for this procedure.
+  Target:    /dev/sdz | MM2000JEFRC | SIM-HPE-HDD
+No recognized partition or signature is not proof that the drive is empty.
+Erases existing partitions and data on this drive.
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q] | Preserve data [p]
+Start this procedure [No]: options
+
+
+Options
+------------
+   1  Test coverage                tests, ranges and required work
+   2  Run behaviour                pauses, timing and investigation
+   3  Display and recording        screen, input and optional evidence file
+   a  Advanced                     individual steps and parameters
+   0  Back to Review
+Option group [Back]: 1
+
+
+Options > Test coverage
+-----------------------
+   1  Self-tests                   short selected, long conditional | short
+                                   (procedure default)
+   2  Verified sample size         1 GiB maximum per sample
+   3  Temporary partition          1 GiB maximum
+   4  Full reads / comparison      Required by this procedure; dd [not editable]
+   5  Individual steps             selections and parameters
+   6  Preserve data                ordinary applicable procedure
+   0  Back to Options
+Setting [Back]: 4
+
+The effective procedure requires this read. It is not an optional No toggle.
+No setting changed.
+
+Options > Test coverage
+-----------------------
+   1  Self-tests                   short selected, long conditional | short
+                                   (procedure default)
+   2  Verified sample size         1 GiB maximum per sample
+   3  Temporary partition          1 GiB maximum
+   4  Full reads / comparison      Required by this procedure; dd [not editable]
+   5  Individual steps             selections and parameters
+   6  Preserve data                ordinary applicable procedure
+   0  Back to Options
+Setting [Back]: 0
+
+
+Options
+------------
+   1  Test coverage                tests, ranges and required work
+   2  Run behaviour                pauses, timing and investigation
+   3  Display and recording        screen, input and optional evidence file
+   a  Advanced                     individual steps and parameters
+   0  Back to Review
+Option group [Back]: 0
+
+Plan unchanged. Type plan to display it again.
+  Target:    /dev/sdz | MM2000JEFRC | SIM-HPE-HDD
+No recognized partition or signature is not proof that the drive is empty.
+Erases existing partitions and data on this drive.
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q] | Preserve data [p]
+Start this procedure [No]: no
+
+No returns to the pending decision; no work starts.
+Yes [y] | No [n]
+Quit this run? [No]: yes
+
+
+Result
+------------
+Not started — you chose to quit
+  Why:       The proposed work was not approved; no qualification stage
+             executed.
+  Next:      Run DiskTest again when ready. Review the same drive and approve
+             the intended procedure.

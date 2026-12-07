@@ -1,0 +1,402 @@
+{
+  "delivery": {
+    "engine_path": "/home/runner/work/disktest/disktest/disktest_core/host.py",
+    "engine_route": "package-directory",
+    "isolated": true,
+    "site_disabled": true
+  },
+  "hardware_qualification_performed": false,
+  "host": {
+    "architecture": "x86_64",
+    "effective_uid": 1001,
+    "interpreter": "/usr/bin/python3.12",
+    "kernel": "7.0.0-1020-azure",
+    "page_size_bytes": 4096,
+    "pidfd_api_present": true,
+    "platform": "linux",
+    "procfs_present": true,
+    "python": "3.12.3"
+  },
+  "installation": {
+    "issues": [
+      "/home/runner/work/disktest/disktest/disktest_core/host.py: must be root-owned and not group/world writable for a permanent privileged installation",
+      "/home/runner/work/disktest/disktest/disktest_core: must be root-owned and not group/world writable for a permanent privileged installation",
+      "/home/runner/work/disktest/disktest: must be root-owned and not group/world writable for a permanent privileged installation",
+      "/home/runner/work/disktest: must be root-owned and not group/world writable for a permanent privileged installation",
+      "/home/runner/work: must be root-owned and not group/world writable for a permanent privileged installation",
+      "/home/runner: must be root-owned and not group/world writable for a permanent privileged installation"
+    ],
+    "scope": "Advisory ownership/mode check of this script and its parent directories"
+  },
+  "log_backing": {
+    "reason": "A destination and selected target are required for a separation proof",
+    "status": "unverified"
+  },
+  "observed_at_utc": "2026-12-07T12:31:28+00:00",
+  "operation_authorization": false,
+  "report_type": "host_capability_inventory",
+  "schema_version": 1,
+  "scope": "Executable presence and bounded version queries only; utility features and target eligibility are checked for the actual plan",
+  "target_accessed": false,
+  "tools": [
+    {
+      "category": "Identity and health",
+      "name": "smartctl",
+      "next_action": "Actual operation features and device eligibility are checked at use",
+      "provenance": {
+        "command_id": "C7bc5532272f73c1d-000001",
+        "executable_identity": [
+          66305,
+          4730774,
+          42,
+          1796646688769171105,
+          1796646688769171105
+        ],
+        "finished_monotonic": 282.135045959,
+        "finished_utc": "2026-12-07T12:31:28.832720+00:00",
+        "reported_version": "FIXTURE smartctl 1.0",
+        "requested_argv": [
+          "smartctl",
+          "--version"
+        ],
+        "resolved_executable": "/tmp/disktest-route-gallery-nxco_gig/controlled-doctor-json/smartctl",
+        "simulated": false,
+        "started_monotonic": 282.129286916,
+        "started_utc": "2026-12-07T12:31:28.826959+00:00",
+        "target_context": null,
+        "version_state": "reported"
+      },
+      "query": [
+        "smartctl",
+        "--version"
+      ],
+      "resolved_executable": "/tmp/disktest-route-gallery-nxco_gig/controlled-doctor-json/smartctl",
+      "returncode": 0,
+      "status": "reported",
+      "version_text": "FIXTURE smartctl 1.0"
+    },
+    {
+      "category": "Identity and health",
+      "name": "lsblk",
+      "next_action": "Inspect this utility's version output and supported flags on this host",
+      "provenance": {
+        "command_id": "C7bc5532272f73c1d-000002",
+        "executable_identity": [
+          66305,
+          4730775,
+          17,
+          1796646688769224115,
+          1796646688769224115
+        ],
+        "finished_monotonic": 282.140504403,
+        "finished_utc": "2026-12-07T12:31:28.838179+00:00",
+        "reported_version": "",
+        "requested_argv": [
+          "lsblk",
+          "--version"
+        ],
+        "resolved_executable": "/tmp/disktest-route-gallery-nxco_gig/controlled-doctor-json/lsblk",
+        "simulated": false,
+        "started_monotonic": 282.135579328,
+        "started_utc": "2026-12-07T12:31:28.833253+00:00",
+        "target_context": null,
+        "version_state": "not-observed"
+      },
+      "query": [
+        "lsblk",
+        "--version"
+      ],
+      "resolved_executable": "/tmp/disktest-route-gallery-nxco_gig/controlled-doctor-json/lsblk",
+      "returncode": 7,
+      "status": "unverified",
+      "version_text": ""
+    },
+    {
+      "category": "Identity and health",
+      "name": "blockdev",
+      "next_action": "Review the distribution package providing blockdev for dependent operations",
+      "query": [
+        "blockdev",
+        "--version"
+      ],
+      "resolved_executable": "",
+      "returncode": null,
+      "status": "missing",
+      "version_text": ""
+    },
+    {
+      "category": "Identity and health",
+      "name": "fuser",
+      "next_action": "Review the distribution package providing fuser for dependent operations",
+      "query": [
+        "fuser",
+        "-V"
+      ],
+      "resolved_executable": "",
+      "returncode": null,
+      "status": "missing",
+      "version_text": ""
+    },
+    {
+      "category": "Workloads",
+      "name": "dd",
+      "next_action": "Review the distribution package providing dd for dependent operations",
+      "query": [
+        "dd",
+        "--version"
+      ],
+      "resolved_executable": "",
+      "returncode": null,
+      "status": "missing",
+      "version_text": ""
+    },
+    {
+      "category": "Workloads",
+      "name": "fio",
+      "next_action": "Review the distribution package providing fio for dependent operations",
+      "query": [
+        "fio",
+        "--version"
+      ],
+      "resolved_executable": "",
+      "returncode": null,
+      "status": "missing",
+      "version_text": ""
+    },
+    {
+      "category": "Temporary metadata",
+      "name": "wipefs",
+      "next_action": "Review the distribution package providing wipefs for dependent operations",
+      "query": [
+        "wipefs",
+        "--version"
+      ],
+      "resolved_executable": "",
+      "returncode": null,
+      "status": "missing",
+      "version_text": ""
+    },
+    {
+      "category": "Temporary metadata",
+      "name": "parted",
+      "next_action": "Review the distribution package providing parted for dependent operations",
+      "query": [
+        "parted",
+        "--version"
+      ],
+      "resolved_executable": "",
+      "returncode": null,
+      "status": "missing",
+      "version_text": ""
+    },
+    {
+      "category": "Temporary metadata",
+      "name": "partprobe",
+      "next_action": "Review the distribution package providing partprobe for dependent operations",
+      "query": [
+        "partprobe",
+        "--version"
+      ],
+      "resolved_executable": "",
+      "returncode": null,
+      "status": "missing",
+      "version_text": ""
+    },
+    {
+      "category": "Temporary metadata",
+      "name": "udevadm",
+      "next_action": "Review the distribution package providing udevadm for dependent operations",
+      "query": [
+        "udevadm",
+        "--version"
+      ],
+      "resolved_executable": "",
+      "returncode": null,
+      "status": "missing",
+      "version_text": ""
+    },
+    {
+      "category": "Temporary metadata",
+      "name": "mkfs.ext4",
+      "next_action": "Review the distribution package providing mkfs.ext4 for dependent operations",
+      "query": [
+        "mkfs.ext4",
+        "-V"
+      ],
+      "resolved_executable": "",
+      "returncode": null,
+      "status": "missing",
+      "version_text": ""
+    },
+    {
+      "category": "Temporary metadata",
+      "name": "mke2fs",
+      "next_action": "Review the distribution package providing mke2fs for dependent operations",
+      "query": [
+        "mke2fs",
+        "-V"
+      ],
+      "resolved_executable": "",
+      "returncode": null,
+      "status": "missing",
+      "version_text": ""
+    },
+    {
+      "category": "Temporary metadata",
+      "name": "e2fsck",
+      "next_action": "Review the distribution package providing e2fsck for dependent operations",
+      "query": [
+        "e2fsck",
+        "-V"
+      ],
+      "resolved_executable": "",
+      "returncode": null,
+      "status": "missing",
+      "version_text": ""
+    },
+    {
+      "category": "Protocol and final state",
+      "name": "sg_requests",
+      "next_action": "Review the distribution package providing sg_requests for dependent operations",
+      "query": [
+        "sg_requests",
+        "--version"
+      ],
+      "resolved_executable": "",
+      "returncode": null,
+      "status": "missing",
+      "version_text": ""
+    },
+    {
+      "category": "Protocol and final state",
+      "name": "sg_sync",
+      "next_action": "Review the distribution package providing sg_sync for dependent operations",
+      "query": [
+        "sg_sync",
+        "--version"
+      ],
+      "resolved_executable": "",
+      "returncode": null,
+      "status": "missing",
+      "version_text": ""
+    },
+    {
+      "category": "Protocol and final state",
+      "name": "sg_readcap",
+      "next_action": "Review the distribution package providing sg_readcap for dependent operations",
+      "query": [
+        "sg_readcap",
+        "--version"
+      ],
+      "resolved_executable": "",
+      "returncode": null,
+      "status": "missing",
+      "version_text": ""
+    },
+    {
+      "category": "Protocol and final state",
+      "name": "sg_inq",
+      "next_action": "Review the distribution package providing sg_inq for dependent operations",
+      "query": [
+        "sg_inq",
+        "--version"
+      ],
+      "resolved_executable": "",
+      "returncode": null,
+      "status": "missing",
+      "version_text": ""
+    },
+    {
+      "category": "Protocol and final state",
+      "name": "sg_logs",
+      "next_action": "Review the distribution package providing sg_logs for dependent operations",
+      "query": [
+        "sg_logs",
+        "--version"
+      ],
+      "resolved_executable": "",
+      "returncode": null,
+      "status": "missing",
+      "version_text": ""
+    },
+    {
+      "category": "Protocol and final state",
+      "name": "sg_start",
+      "next_action": "Review the distribution package providing sg_start for dependent operations",
+      "query": [
+        "sg_start",
+        "--version"
+      ],
+      "resolved_executable": "",
+      "returncode": null,
+      "status": "missing",
+      "version_text": ""
+    },
+    {
+      "category": "Protocol and final state",
+      "name": "hdparm",
+      "next_action": "Review the distribution package providing hdparm for dependent operations",
+      "query": [
+        "hdparm",
+        "-V"
+      ],
+      "resolved_executable": "",
+      "returncode": null,
+      "status": "missing",
+      "version_text": ""
+    },
+    {
+      "category": "Protocol and final state",
+      "name": "nvme",
+      "next_action": "Review the distribution package providing nvme for dependent operations",
+      "query": [
+        "nvme",
+        "version"
+      ],
+      "resolved_executable": "",
+      "returncode": null,
+      "status": "missing",
+      "version_text": ""
+    },
+    {
+      "category": "Protocol and final state",
+      "name": "blkdiscard",
+      "next_action": "Review the distribution package providing blkdiscard for dependent operations",
+      "query": [
+        "blkdiscard",
+        "--version"
+      ],
+      "resolved_executable": "",
+      "returncode": null,
+      "status": "missing",
+      "version_text": ""
+    },
+    {
+      "category": "Kernel evidence",
+      "name": "journalctl",
+      "next_action": "Review the distribution package providing journalctl for dependent operations",
+      "query": [
+        "journalctl",
+        "--version"
+      ],
+      "resolved_executable": "",
+      "returncode": null,
+      "status": "missing",
+      "version_text": ""
+    },
+    {
+      "category": "Kernel evidence",
+      "name": "dmesg",
+      "next_action": "Review the distribution package providing dmesg for dependent operations",
+      "query": [
+        "dmesg",
+        "--version"
+      ],
+      "resolved_executable": "",
+      "returncode": null,
+      "status": "missing",
+      "version_text": ""
+    }
+  ],
+  "version": "0.9.0-rc.5"
+}

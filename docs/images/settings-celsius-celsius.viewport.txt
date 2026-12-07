@@ -1,0 +1,50 @@
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
+No recognized partition or signature is not proof that the drive is empty.
+Erases existing partitions and data on this drive.
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q] | Preserve data [p]
+Start this procedure [No]: options
+
+
+Options
+------------
+   1  Test coverage                tests, ranges and required work
+   2  Run behaviour                pauses, timing and investigation
+   3  Display and recording        screen, input and optional evidence file
+   a  Advanced                     individual steps and parameters
+   0  Back to Review
+Option group [Back]: 2
+
+
+Options > Run behaviour
+-----------------------
+   1  Pause after stages           off
+   2  Timing / deadlines           waits, polling and diagnostic limits
+   3  Automatic investigation      auto
+   4  Temperature safeguards       off
+   0  Back to Options
+Setting [Back]: 4
+
+  Selected / default: off / off (release default)
+Input: off, auto, or Celsius
+Temperature safeguards [off]: 55
+
+Changed Temperature safeguards (off, auto, or Celsius): off → 55.
+  Selected / default: 900 s / 900 s (release default)
+Input: 0 disables waiting
+Total idle cooling budget seconds [900.0]: 2
+
+Changed Total idle cooling budget seconds (0 disables waiting): 900.0 → 2 s.
+
+Options > Run behaviour
+-----------------------
+   1  Pause after stages           off
+   2  Timing / deadlines           waits, polling and diagnostic limits
+   3  Automatic investigation      auto
+   4  Temperature safeguards       55
+   0  Back to Options
+Setting [Back]: 4
+
+  Selected / default: 55 / off (interactive selection)
+Input: off, auto, or Celsius
+Temperature safeguards [55]: 

@@ -1,0 +1,155 @@
+
+DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+--------------------------------------------------------
+2026-12-07 12:29:02 UTC
+SYNTHETIC: Host transfer tools absent; approved supported extended self-test
+still runs, without host coverage credit
+Activity files can include device serials and local paths. Concise/normal retain
+summaries; verbose/debug retain complete application events. Nothing is
+uploaded.
+None | Concise | Normal | Verbose | Debug
+Log level [Debug]: none
+
+Activity logging: none; no automatic recovery companion. Save the terminal
+buffer if needed.
+
+Select the physical drive
+-------------------------
+This compact list is a snapshot. Match the physical label; the selected drive is
+checked again before approval.
+   1  /dev/sdz | 2 GiB             SIMULATED WORKSHOP HDD | sata
+      ID: SIM-MISSING-HOST-TOOLS | SYNTHETIC; no physical device access
+Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
+[q]
+Device [yes]: 1
+
+[12:29:02] Checking identity, sector format, health and whether the drive is in
+           use...
+
+Selected drive
+--------------
+  Device:    /dev/sdz
+  Model:     SIMULATED WORKSHOP HDD
+  Serial:    SIM-MISSING-HOST-TOOLS
+  Type:      HDD / ATA / SATA | 7200 rpm
+  Capacity:  2 GiB (2,147,484,160 bytes)
+  Sectors:   512 logical / 4096 physical bytes
+  Firmware:  SIM1
+  In use:    No active use observed; rechecked before work
+  Layout:    No recognized signatures; this does not establish an empty or
+             erased disk
+  Self-tests: supported
+  Health:    device reports passed
+  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
+  uncorrectable: 0 | Interface CRC errors: 0
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+Check model and serial against the physical drive.
+Yes [y] | No [n]
+Does this model and serial match your drive [No]: yes
+
+Use the carrier/label brand; Enter keeps the detected value.
+Brand/OEM on the physical label [SIMVENDOR]: 
+
+
+Procedure for this drive
+------------------------
+  Procedure: HDD procedure - limited coverage
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-MISSING-HOST-TOOLS
+No recognized partition or signature is not proof that the drive is empty.
+Erases existing partitions and data on this drive.
+  Preserve:  Sector format, PI and security/encryption configuration
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+3. * Required: Temporary GPT and scratch partition
+4. * Required: Temporary ext4 creation and read-only check
+5. * Required: Required temporary metadata cleanup
+6. Conditional: Extended self-test if no full host pass completes
+    Only if no complete host pass was recorded; missing host checks remain
+    required.
+7. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
+Required front: UNSUPPORTED - missing tools: fio. Completion cannot PASS without
+it.
+Required zero: UNSUPPORTED - missing tools: dd. Completion cannot PASS without
+it.
+Required read: UNSUPPORTED - No qualified direct-read backend available.
+Completion cannot PASS without it.
+  Coverage:  No full-capacity pass selected
+  Finish:    No recognized partition/filesystem signatures
+  Temperature: off; reported values are still recorded
+
+Work-order check
+----------------
+  Order:     QO specifications and additional instructions reviewed.
+  Part:      Drive/carrier and compatibility match the order.
+  System:    This bench is allowed; SAN parts use their specified system.
+  Coverage:  All QO tests included; unavailable/skipped checks remain
+             outstanding.
+Yes [y] | No [n]
+Are all these work-order checks complete [No]: yes
+
+Work order confirmed for this procedure.
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-MISSING-HOST-TOOLS
+No recognized partition or signature is not proof that the drive is empty.
+Erases existing partitions and data on this drive.
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q] | Preserve data [p]
+Start this procedure [No]: options
+
+
+Options
+------------
+   1  Test coverage                tests, ranges and required work
+   2  Run behaviour                pauses, timing and investigation
+   3  Display and recording        screen, input and optional evidence file
+   a  Advanced                     individual steps and parameters
+   0  Back to Review
+Option group [Back]: 1
+
+
+Options > Test coverage
+-----------------------
+   1  Self-tests                   short selected, long conditional | short
+                                   (procedure default)
+   2  Verified sample size         1 GiB maximum per sample
+   3  Temporary partition          1 GiB maximum
+   4  Full reads / comparison      read off; compare off; No qualified
+                                   direct-read backend available; unsupported:
+                                   No qualified direct-read backend available
+   5  Individual steps             selections and parameters
+   6  Preserve data                ordinary applicable procedure
+   0  Back to Options
+Setting [Back]: 0
+
+
+Options
+------------
+   1  Test coverage                tests, ranges and required work
+   2  Run behaviour                pauses, timing and investigation
+   3  Display and recording        screen, input and optional evidence file
+   a  Advanced                     individual steps and parameters
+   0  Back to Review
+Option group [Back]: 0
+
+Plan unchanged. Type plan to display it again.
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-MISSING-HOST-TOOLS
+No recognized partition or signature is not proof that the drive is empty.
+Erases existing partitions and data on this drive.
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q] | Preserve data [p]
+Start this procedure [No]: no
+
+No returns to the pending decision; no work starts.
+Yes [y] | No [n]
+Quit this run? [No]: yes
+
+
+Result
+------------
+Not started — you chose to quit
+  Why:       The proposed work was not approved; no qualification stage
+             executed.
+  Next:      Run DiskTest again when ready. Review the same drive and approve
+             the intended procedure.

@@ -1,0 +1,40 @@
+Next action [Continue]: 
+
+[12:31:15] Revalidating identity, geometry, instance, mounts, holders and
+           process users before this operation
+[12:31:15] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+
+Step 2 of 10 - Run a short internal drive self-test and wait for a fresh result.
+--------------------------------------------------------------------------------
+[12:31:15] Revalidating identity, geometry, instance, mounts, holders and
+           process users before this operation
+[12:31:15] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:31:15] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+short self-test wait: auto, at most 14400 seconds (4.0 hours); no usable device
+estimate. This is a maximum wait deadline, not an expected completion time.
+[12:31:15] STEP  CMD [SYNTHETIC] smartctl -t short /dev/sdz
+[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:31:15] Polling short self-test via smartctl --json=o -x (read-only status
+           query)
+[12:31:15] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+short self-test RUNNING; elapsed 0s; 10% complete; ETA unknown
+[12:31:15] Polling short self-test via smartctl --json=o -x (read-only status
+           query)
+[12:31:15] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:31:15] Audited completion record: {"lifetime_hours": 1011, "num": 1,
+           "remaining_percent": 0, "status": {"string": "Completed without
+           error", "value": 0}, "type": {"string": "Short offline", "value": 1}}
+Captured self-test entry (structured native response): {"lifetime_hours": 1011, 
+"num": 1, "remaining_percent": 0, "status": {"string": "Completed without error"
+, "value": 0}, "type": {"string": "Short offline", "value": 1}}
+[12:31:15] OK  Fresh short self-test completed successfully after observed
+               running state
+[12:31:15] OK  Stage 2/10 complete.
+Stage complete: short
+Continue [Enter] | Back [b] | Quit [q]
+Next action [Continue]:

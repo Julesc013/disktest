@@ -1,0 +1,65 @@
+9. ON Tail sample write and comparison *
+    tail | selection auto | required | effect payload; depends on teardown;
+    default
+10. ON One full logical read *
+    read | selection auto | required | effect read; default
+11. ON Extended self-test if no full host pass completes
+    long | selection auto | optional; conditional | effect self-test; reviewed
+    fallback; omitted after a complete host read, persisted write or comparison
+12. OFF Optional final deallocation
+    discard | selection auto | optional | effect deallocate; depends on front,
+    tail, read, teardown; not selected
+13. ON Final health, coverage and conclusion *
+    post | selection auto | required | effect observe; default
+14. OFF Approved local SCSI detach
+    remove | selection auto | optional | effect detach; depends on teardown; not
+    selected
+
+Details
+------------
+   1  Procedure and required coverage
+   2  Exact planned commands
+   3  Collected identity and health
+   4  Request a read-only recheck
+   5  Review available scoped exceptions
+   0  Back to Review
+Detail [Back]: 3
+
+Previously collected observations; opening this view issues no device query.
+
+Selected drive
+--------------
+  Device:    /dev/sdz
+  Model:     SIMULATED WORKSHOP SSD
+  Serial:    SIM-SATA-SSD
+  Type:      SSD / ATA / SATA
+  Capacity:  2 GiB (2,147,484,160 bytes)
+  Sectors:   512 logical / 4096 physical bytes
+  Firmware:  SIM1
+  In use:    No active use observed; rechecked before work
+  Layout:    No recognized signatures; this does not establish an empty or
+             erased disk
+  Self-tests: supported
+  Health:    device reports passed
+  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
+  uncorrectable: 0 | Interface CRC errors: 0
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+Exact path:
+/dev/sdz
+Exact model:
+SIMULATED WORKSHOP SSD
+Exact serial:
+SIM-SATA-SSD
+Exact WWN:
+sim-wwn-sata-ssd
+
+Details
+------------
+   1  Procedure and required coverage
+   2  Exact planned commands
+   3  Collected identity and health
+   4  Request a read-only recheck
+   5  Review available scoped exceptions
+   0  Back to Review
+Detail [Back]: 

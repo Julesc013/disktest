@@ -1,0 +1,65 @@
+7. * Required: Tail sample write and comparison
+8. * Required: One full logical read
+9. Conditional: Extended self-test if no full host pass completes
+    Only if no complete host pass was recorded; missing host checks remain
+    required.
+10. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
+  Coverage:  Requires verified samples + full read; not a full-capacity write.
+  Finish:    No recognized partition/filesystem signatures; verified tail sample
+             remains
+  Temperature: off; reported values are still recorded
+Work order confirmed for this procedure.
+
+Operation scope and dependencies
+--------------------------------
+Selected preferences are not completed coverage. OFF, BLOCKED, UNSUPPORTED and
+PROHIBITED required work leaves an acceptance gap.
+1. ON Initial identity and health evidence *
+    baseline | selection auto | required | effect observe; default
+2. ON Short internal self-test *
+    short | selection auto | required | effect self-test; default
+3. ON Temporary GPT and scratch partition *
+    prepare | selection auto | required | effect metadata; default
+4. ON Front sample write and comparison *
+    front | selection auto | required | effect payload; depends on prepare;
+    default
+5. ON Temporary ext4 creation and read-only check *
+    filesystem | selection auto | required | effect metadata; depends on
+    prepare; default
+6. ON Required temporary metadata cleanup *
+    teardown | selection auto | required | effect metadata; depends on prepare;
+    required cleanup after temporary metadata
+7. PROHIBITED One full zero write with persistence
+    zero | selection auto | optional | effect payload; depends on teardown; full
+    zero-write is outside this drive's permitted procedure
+8. PROHIBITED Full zero readback and comparison
+    compare | selection auto | optional | effect read; depends on zero,
+    teardown; full zero-write is outside this drive's permitted procedure
+9. ON Tail sample write and comparison *
+    tail | selection auto | required | effect payload; depends on teardown;
+    default
+10. ON One full logical read *
+    read | selection auto | required | effect read; default
+11. ON Extended self-test if no full host pass completes
+    long | selection auto | optional; conditional | effect self-test; reviewed
+    fallback; omitted after a complete host read, persisted write or comparison
+12. OFF Optional final deallocation
+    discard | selection auto | optional | effect deallocate; depends on front,
+    tail, read, teardown; not selected
+13. ON Final health, coverage and conclusion *
+    post | selection auto | required | effect observe; default
+14. OFF Approved local SCSI detach
+    remove | selection auto | optional | effect detach; depends on teardown; not
+    selected
+
+Details
+------------
+   1  Procedure and required coverage
+   2  Exact planned commands
+   3  Collected identity and health
+   4  Request a read-only recheck
+   5  Review available scoped exceptions
+   0  Back to Review
+Detail [Back]: 

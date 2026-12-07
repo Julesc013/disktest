@@ -1,18 +1,18 @@
-DiskTools read-only status: "/tmp/disktest-route-gallery-eu8xkd3d/owned prefix"
+DiskTools read-only status: "/tmp/disktest-route-gallery-nxco_gig/owned prefix"
+Scope: user
 disktest: record-matches (recorded version "0.9.0-rc.5")
-  Active version directory: "share/disktest/versions/0.9.0-rc.5-5c3d29467f1ac2ab"
+  Active version directory: "share/disktest/versions/0.9.0-rc.5-d4c5d9c2dc070bb8"
   Recorded interpreter: "/usr/bin/python3.12"
   Core advisory default: "none"
-  Entry: "/tmp/disktest-route-gallery-eu8xkd3d/owned prefix/bin/disktest" | PATH: null
-  Entry: "/tmp/disktest-route-gallery-eu8xkd3d/owned prefix/bin/disktest-inventory" | PATH: null
+  Recorded provider: native inventory (no external/managed reference)
+  Entry: "/tmp/disktest-route-gallery-nxco_gig/owned prefix/bin/disktest" | PATH: null
+  Entry: "/tmp/disktest-route-gallery-nxco_gig/owned prefix/bin/disktest-inventory" | PATH: null
+  Shell: bash | record-matches | "/tmp/disktest-route-gallery-nxco_gig/home/.bashrc"
+  Shell: zsh | record-matches | "/tmp/disktest-route-gallery-nxco_gig/home/.zshrc"
 lsblk-auto: not-installed (recorded version null)
-  Entry: "/tmp/disktest-route-gallery-eu8xkd3d/owned prefix/bin/lsblk-auto" | PATH: null
+  Entry: "/tmp/disktest-route-gallery-nxco_gig/owned prefix/bin/lsblk-auto" | PATH: null
 Transaction: none-observed
 No changes. Use --json for recorded configuration, paths and file observations.
-
-
-
-
 
 
 

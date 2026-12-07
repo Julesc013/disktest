@@ -1,0 +1,65 @@
+
+One full zero write with persistence: full zero-write is outside this drive's
+permitted procedure. A selection cannot bypass that boundary.
+
+Review > Individual steps
+-------------------------
+1. ON Initial identity and health evidence [baseline: auto] *
+2. ON Short internal self-test [short: auto] *
+3. ON Temporary GPT and scratch partition [prepare: auto] *
+4. ON Front sample write and comparison [front: auto] *
+5. ON Temporary ext4 creation and read-only check [filesystem: auto] *
+6. ON Required temporary metadata cleanup [teardown: auto] *
+7. PROHIBITED One full zero write with persistence [zero: auto]
+    full zero-write is outside this drive's permitted procedure
+8. PROHIBITED Full zero readback and comparison [compare: auto]
+    full zero-write is outside this drive's permitted procedure
+9. ON Tail sample write and comparison [tail: auto] *
+10. OFF One full logical read [read: off] *
+11. ON Extended self-test if no full host pass completes [long: auto]
+12. OFF Optional final deallocation [discard: auto]
+13. ON Final health, coverage and conclusion [post: auto] *
+14. OFF Approved local SCSI detach [remove: auto]
+* Required evidence. Turning a required test off leaves HOLD INCOMPLETE.
+   0  Back to Review
+Step [Back]: 0
+
+
+Procedure for this drive
+------------------------
+  Procedure: SSD procedure - limited coverage
+  Target:    /dev/sdz | SIMULATED WORKSHOP SSD | serial SIM-SATA-SSD
+No recognized partition or signature is not proof that the drive is empty.
+Erases existing partitions and data on this drive.
+  Preserve:  Sector format, PI and security/encryption configuration
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+3. * Required: Temporary GPT and scratch partition
+4. * Required: Front sample write and comparison
+5. * Required: Temporary ext4 creation and read-only check
+6. * Required: Required temporary metadata cleanup
+7. * Required: Tail sample write and comparison
+8. Conditional: Extended self-test if no full host pass completes
+    Only if no complete host pass was recorded; missing host checks remain
+    required.
+9. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
+Required read: OFF - not selected. Completion cannot PASS without it.
+  Coverage:  Requires verified samples + full read; not a full-capacity write.
+  Finish:    No recognized partition/filesystem signatures; verified tail sample
+             remains
+  Temperature: off; reported values are still recorded
+Available alternative: Full reads use the verified Flexible I/O Tester;
+engine/depth are printed in the exact command. A compiled async engine can still
+be unavailable on this kernel.
+
+Work-order check
+----------------
+  Order:     QO specifications and additional instructions reviewed.
+  Part:      Drive/carrier and compatibility match the order.
+  System:    This bench is allowed; SAN parts use their specified system.
+  Coverage:  All QO tests included; unavailable/skipped checks remain
+             outstanding.
+Yes [y] | No [n]
+Are all these work-order checks complete [No]: 

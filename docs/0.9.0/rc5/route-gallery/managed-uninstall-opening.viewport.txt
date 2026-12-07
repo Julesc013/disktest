@@ -1,19 +1,19 @@
-DiskTools uninstall preview: /tmp/disktest-route-gallery-eu8xkd3d/owned prefix
-Python: /usr/bin/python3.12
-  remove  disktest      /tmp/disktest-route-gallery-eu8xkd3d/owned prefix/bin/disktest
-  remove  disktest      /tmp/disktest-route-gallery-eu8xkd3d/owned prefix/bin/disktest-inventory
-  remove  disktest      /tmp/disktest-route-gallery-eu8xkd3d/owned prefix/share/disktest/versions/0.
+DiskTools uninstall preview: /tmp/disktest-route-gallery-nxco_gig/owned prefix
+Scope: user
+Python: not required to remove recorded files
+Product: disktest | recorded version: 0.9.0-rc.5 | selected version: remove recorded product
+  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/owned prefix/bin/disktest
+  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/owned prefix/bin/disktest-inventory
+  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/owned prefix/share/disktest/versions/0.
 9.0-rc.4-29db4a363b70923d/disktest.py
-  remove  disktest      /tmp/disktest-route-gallery-eu8xkd3d/owned prefix/share/disktest/versions/0.
+  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/owned prefix/share/disktest/versions/0.
 9.0-rc.4-29db4a363b70923d/disktest_core/__init__.py
-  remove  disktest      /tmp/disktest-route-gallery-eu8xkd3d/owned prefix/share/disktest/versions/0.
+  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/owned prefix/share/disktest/versions/0.
 9.0-rc.4-29db4a363b70923d/disktest_core/admission.py
-  remove  disktest      /tmp/disktest-route-gallery-eu8xkd3d/owned prefix/share/disktest/versions/0.
+  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/owned prefix/share/disktest/versions/0.
 9.0-rc.4-29db4a363b70923d/disktest_core/admission_codes.py
-  remove  disktest      /tmp/disktest-route-gallery-eu8xkd3d/owned prefix/share/disktest/versions/0.
-9.0-rc.4-29db4a363b70923d/disktest_core/bootstrap.py
-  remove  disktest      /tmp/disktest-route-gallery-eu8xkd3d/owned prefix/share/disktest/versions/0.
-9.0-rc.4-29db4a363b70923d/disktest_core/cli_schema.py
+
+
 
 
 

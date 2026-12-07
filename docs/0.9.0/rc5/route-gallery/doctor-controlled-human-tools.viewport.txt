@@ -1,0 +1,42 @@
+Activity logging: none; no automatic recovery companion. Save the terminal
+buffer if needed.
+
+DISKTEST 0.9.0-rc.5 - host and command capabilities
+---------------------------------------------------
+Checking installed utilities. No target is opened and nothing is installed.
+  Host:      linux | kernel 7.0.0-1020-azure | x86_64
+  Python:    3.12.3 | /usr/bin/python3.12
+  Page size: 4096 bytes
+  Install chain: review required for permanent privileged use
+/home/runner/work/disktest/disktest/disktest_core/host.py: must be root-owned
+and not group/world writable for a permanent privileged installation
+/home/runner/work/disktest/disktest/disktest_core: must be root-owned and not
+group/world writable for a permanent privileged installation
+/home/runner/work/disktest/disktest: must be root-owned and not group/world
+writable for a permanent privileged installation
+/home/runner/work/disktest: must be root-owned and not group/world writable for
+a permanent privileged installation
+/home/runner/work: must be root-owned and not group/world writable for a
+permanent privileged installation
+/home/runner: must be root-owned and not group/world writable for a permanent
+privileged installation
+Identity and health
+  smartctl:  FIXTURE smartctl 1.0
+  lsblk:     version unverified [query status 7]
+Inspect this utility's version output and supported flags on this host
+  blockdev:  not installed
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,50 @@
+DEVELOPMENT FIXTURE: volatile-backing; synthetic target and injected boundary on
+ly.
+
+DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+--------------------------------------------------------
+2026-12-07 12:29:40 UTC
+SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
+Activity files can include device serials and local paths. Concise/normal retain
+summaries; verbose/debug retain complete application events. Nothing is
+uploaded.
+None | Concise | Normal | Verbose | Debug
+Log level [Debug]: debug
+
+A private activity journal is created before drive selection. These setup writes
+remain even if a later target is rejected.
+  Intended log owner: ordinary-user (UID 1001, GID 1001)
+A new private regular file (0600) is required on proven storage. Existing files
+are never overwritten or appended.
+Log destination
+[/home/runner/.local/state/disktest/logs/session-8e676ebb0d8db08ac3982ec4826a358
+5-000013.jsonl]: /tmp/disktest-captures-8oa6powa/journal-fault-volatile-backing/
+activity.jsonl
+
+  Log:       /tmp/disktest-captures-8oa6powa/journal-fault-volatile-backing/acti
+             vity.jsonl
+  Log level: debug (interactive choice; independent of display)
+  Log protection: Private regular file (0600); intended-account read access
+                  verified
+  Log backing: tmpfs; volatile memory, no persistent backing
+[12:29:40] NOTE  This journal is on volatile memory storage. Copy it to
+                 persistent storage before shutdown; synchronization does not
+                 provide reboot persistence.
+
+Advisory drive inventory — does not select a target
+---------------------------------------------------
+  Provider:  adaptive (release default); 5 s per route
+SYNTHETIC only: /dev/sdz | 2 GiB | SIMULATED WORKSHOP SSD
+
+Select the physical drive
+-------------------------
+This compact list is a snapshot. Match the physical label; the selected drive is
+checked again before approval.
+   1  /dev/sdz | 2 GiB             SIMULATED WORKSHOP SSD | sata
+      ID: SIM-SATA-SSD | SYNTHETIC; no physical device access
+Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
+[q]
+Device: 
+
+
+

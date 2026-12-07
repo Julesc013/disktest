@@ -1,14 +1,14 @@
 Yes [y] | No [n]
 Quit this run? [No]: yes
 
-[953c654dc955ae9fb91fb321cfcb475d #155 2026-12-07T09:42:49.139403+00:00] dialogu
-e.resolved category=debug target="ca283a356282b7c80a5e8e6f" command="" monotonic
-_seconds=0.14879539700001487 {"attempt": 1, "canonical": "yes", "decision_id": "
-953c654dc955ae9fb91fb321cfcb475d:D000011", "disposition": "accepted"}
-[953c654dc955ae9fb91fb321cfcb475d #156 2026-12-07T09:42:49.139480+00:00] dialogu
-e.resolved category=debug target="ca283a356282b7c80a5e8e6f" command="" monotonic
-_seconds=0.14887071400005425 {"attempt": 1, "canonical": "no", "decision_id": "9
-53c654dc955ae9fb91fb321cfcb475d:D000010", "disposition": "accepted"}
+[124cc371866895c83e0596bf39885bb5 #155 2026-12-07T12:28:24.977793+00:00] dialogu
+e.resolved category=debug target="57918f6ea6bb748808a8e163" command="" monotonic
+_seconds=0.15714601000000528 {"attempt": 1, "canonical": "yes", "decision_id": "
+124cc371866895c83e0596bf39885bb5:D000011", "disposition": "accepted"}
+[124cc371866895c83e0596bf39885bb5 #156 2026-12-07T12:28:24.977869+00:00] dialogu
+e.resolved category=debug target="57918f6ea6bb748808a8e163" command="" monotonic
+_seconds=0.157221583000009 {"attempt": 1, "canonical": "no", "decision_id": "124
+cc371866895c83e0596bf39885bb5:D000010", "disposition": "accepted"}
 
 Result
 ------------
@@ -17,8 +17,8 @@ Not started — you chose to quit
              executed.
   Next:      Run DiskTest again when ready. Review the same drive and approve
              the intended procedure.
-[953c654dc955ae9fb91fb321cfcb475d #158 2026-12-07T09:42:49.139742+00:00] invocat
-ion.finish category=debug target="ca283a356282b7c80a5e8e6f" command="" monotonic
-_seconds=0.1491339640000433 {"exit_before_delivery": 130, "scope": "procedure re
-sult; final journal/display delivery is independently assessed"}
+[124cc371866895c83e0596bf39885bb5 #158 2026-12-07T12:28:24.978156+00:00] invocat
+ion.finish category=debug target="57918f6ea6bb748808a8e163" command="" monotonic
+_seconds=0.15750922400000889 {"exit_before_delivery": 130, "scope": "procedure r
+esult; final journal/display delivery is independently assessed"}
 

@@ -1,0 +1,68 @@
+DiskTools install preview: /tmp/disktest-route-gallery-nxco_gig/independent products
+Scope: custom
+Python: /usr/bin/python3.12
+Product: disktest | recorded version: none | selected version: 0.9.0-rc.5
+Keep external reference: /tmp/disktest-route-gallery-nxco_gig/external provider fixture
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/launcher.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/launcher.json
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/install.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/__init__.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/admission.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/admission_codes.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/bootstrap.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/capabilities.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/cli_schema.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/command_builders.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/command_contracts.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/command_output.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/command_runner.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/completion_checks.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/constants.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/control_state.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/disk_health.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/dispatch.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/engine.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/events.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/evidence_ledger.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/execution_flow.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/host.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/inventory_custody.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/inventory_entry.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/journal.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/journal_setup.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/linux_discovery.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/log_backing.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/models.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/observation_store.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/operation_catalog.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/operator_review.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/ownership_locks.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/plan_model.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/policy_rules.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/process_supervision.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/provenance.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/recovery_control.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/reporting.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/requests.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/result_model.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/runtime_errors.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/saved_settings.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/scenario_catalog.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/scsi_capacity.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/security.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/settings.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/simulation.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/startup_inventory.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/status_board.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/storage_state.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/terminal_ui.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/text_formatting.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/usage.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/value_parsing.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/versions/0.9.0-rc.5-e88c67552d28370e/disktest_core/version.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/bin/disktest
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/bin/disktest-inventory
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktools/disktest.json
+Status: committed
+Recovery/rollback transaction: 20261207T123238Z-9d6aa5498f12

@@ -1,0 +1,42 @@
+SYNTHETIC fixture review; no real device access or qualification workload.
+
+Selected drive
+--------------
+  Device:    /dev/sdz
+  Model:     Model A
+  Serial:    SNA
+  Type:      HDD / ATA / SATA | 7200 rpm
+  Capacity:  64 MiB (67,108,864 bytes)
+  Sectors:   512 logical / 4096 physical bytes
+  Firmware:  1
+  In use:    No active use observed; rechecked before work
+  Layout:    Signature evidence incomplete; existing contents are unknown
+  Self-tests: supported
+  Health:    device reports passed
+  ATA 199 raw (meaning unverified): 0
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+
+Procedure for this drive
+------------------------
+  Procedure: HDD procedure - limited coverage
+  Target:    /dev/sdz | Model A | serial SNA
+Existing contents are not established. Incomplete signature evidence is not an
+empty disk and cannot waive a preservation hold.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

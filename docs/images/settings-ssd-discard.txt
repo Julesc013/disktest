@@ -1,7 +1,7 @@
 
 DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 09:43:13 UTC
+2026-12-07 12:28:51 UTC
 SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -27,7 +27,7 @@ Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
 [q]
 Device: 1
 
-[09:43:13] Checking identity, sector format, health and whether the drive is in
+[12:28:51] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -127,6 +127,8 @@ Options > Test coverage
    0  Back to Options
 Setting [Back]: 5
 
+Default off; when selected, discard evidence is required after front/tail
+samples, full read and cleanup. Not secure erase.
 Discard/TRIM tells an SSD that blocks are no longer needed. It is not a
 verification test or secure erase. Default off; if selected, it runs after
 verification under the current device and site requirements.
@@ -151,6 +153,8 @@ Options > Test coverage
    0  Back to Options
 Setting [Back]: 5
 
+Default off; when selected, discard evidence is required after front/tail
+samples, full read and cleanup. Not secure erase.
 Discard/TRIM tells an SSD that blocks are no longer needed. It is not a
 verification test or secure erase. Default off; if selected, it runs after
 verification under the current device and site requirements.

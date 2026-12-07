@@ -1,0 +1,42 @@
+Review the distribution package providing wipefs for dependent operations
+  parted:    not installed
+Review the distribution package providing parted for dependent operations
+  partprobe: not installed
+Review the distribution package providing partprobe for dependent operations
+  udevadm:   not installed
+Review the distribution package providing udevadm for dependent operations
+  mkfs.ext4: not installed
+Review the distribution package providing mkfs.ext4 for dependent operations
+  mke2fs:    not installed
+Review the distribution package providing mke2fs for dependent operations
+  e2fsck:    not installed
+Review the distribution package providing e2fsck for dependent operations
+Protocol and final state
+  sg_requests: not installed
+Review the distribution package providing sg_requests for dependent operations
+  sg_sync:   not installed
+Review the distribution package providing sg_sync for dependent operations
+  sg_readcap: not installed
+Review the distribution package providing sg_readcap for dependent operations
+  sg_inq:    not installed
+Review the distribution package providing sg_inq for dependent operations
+  sg_logs:   not installed
+Review the distribution package providing sg_logs for dependent operations
+  sg_start:  not installed
+Review the distribution package providing sg_start for dependent operations
+  hdparm:    not installed
+Review the distribution package providing hdparm for dependent operations
+  nvme:      not installed
+Review the distribution package providing nvme for dependent operations
+  blkdiscard: not installed
+Review the distribution package providing blkdiscard for dependent operations
+Kernel evidence
+  journalctl: not installed
+Review the distribution package providing journalctl for dependent operations
+  dmesg:     not installed
+Review the distribution package providing dmesg for dependent operations
+Missing utilities affect their dependent steps. Version presence is not hardware
+qualification.
+Permanent privileged use requires a root-owned script and parent directories.
+Use --doctor-json for a machine-readable inventory.
+

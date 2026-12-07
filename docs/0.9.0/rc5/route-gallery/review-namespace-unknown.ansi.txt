@@ -1,0 +1,42 @@
+SYNTHETIC fixture review; no real device access or qualification workload.
+
+Selected drive
+--------------
+  Device:    /dev/sdz
+  Model:     Model A
+  Serial:    SNA
+  Type:      HDD / ATA / SATA | 7200 rpm
+  Capacity:  64 MiB (67,108,864 bytes)
+  Sectors:   512 logical / 4096 physical bytes
+  Firmware:  1
+  In use:    Current use not fully established; dependent tests need fresh
+             checks
+  A mount namespace returned malformed mount information
+  Layout:    No recognized signatures; this does not establish an empty or
+             erased disk
+  Self-tests: supported
+  Health:    device reports passed
+  ATA 199 raw (meaning unverified): 0
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+
+Available diagnostics and testing restrictions
+----------------------------------------------
+- A mount namespace returned malformed mount information
+No workload, format, write, discard or removal has started. No disk pass/fail
+verdict is established.
+
+Procedure for this drive
+------------------------
+  Procedure: Diagnostic information only
+  Target:    /dev/sdz | Model A | serial SNA
+  Current use: Current use not fully established; dependent tests need fresh
+               checks
+No recognized partition or signature is not proof that the drive is empty.
+Information collection only. This will not qualify the disk.
+  Preserve:  Sector format, PI and security/encryption configuration
+Review: A mount namespace returned malformed mount information
+1. * Required: Collect supported identity, capacity and diagnostics
+2. * Required: Report restrictions and observed health; no qualification
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.

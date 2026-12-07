@@ -1,0 +1,40 @@
+  Media errors: 0 → 0
+  Error-log entries: 0 → 0
+  Wear used %: 1 → 1
+  Spare %:   100 → 100
+
+Stage results
+-------------
+COMPLETE baseline 0.0s Initial identity and health evidence
+COMPLETE short 0.0s Short internal self-test
+COMPLETE prepare 0.0s Temporary GPT and scratch partition
+COMPLETE front 0.0s Front sample write and comparison
+COMPLETE filesystem 0.0s Temporary ext4 creation and read-only check
+COMPLETE teardown 0.0s Required temporary metadata cleanup
+COMPLETE tail 0.0s Tail sample write and comparison
+UNAVAILABLE read 0.0s One full logical read
+COMPLETE long 0.0s Extended self-test if no full host pass completes
+COMPLETE post 0.0s Final health, coverage and conclusion
+F001 RESOLVED [capability]: Native command failed — Command capability rejection
+classified; coverage requirement remains open
+F002 OPEN-REQUIRED [required-capability]: One full logical read could not start:
+fio: libaio: io_setup failed: Function not implemented [SYNTHETIC] — Known
+read-only command capability rejection; target revalidated; independent
+permitted steps may continue
+Procedure note: Full reads use the verified Flexible I/O Tester; engine/depth
+are printed in the exact command. A compiled async engine can still be
+unavailable on this kernel.
+Procedure note: Strict read-engine selection: initialization was rejected before
+transfer; a synchronous fallback is not authorized. The failed range remains
+uncredited.
+  Work order: checked by operator; technical result and company acceptance
+              remain distinct
+  Evidence:  File logging off; retained structured evidence can be saved
+             explicitly
+  Recovery:  Off; no saved recovery
+Coverage refers to exposed logical addresses. It does not certify future
+reliability, inaccessible media, sanitization or end-to-end protection tags.
+  Result:    Not qualified for release
+  Next:      Review and complete these missing checks on the approved bench: One
+             full logical read.
+

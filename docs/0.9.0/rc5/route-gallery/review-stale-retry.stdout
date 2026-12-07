@@ -1,0 +1,90 @@
+SYNTHETIC fixture review; no real device access or qualification workload.
+
+DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+--------------------------------------------------------
+2026-12-07 12:31:39 UTC
+SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
+Activity logging: none; no automatic recovery companion. Save the terminal
+buffer if needed.
+
+Select the physical drive
+-------------------------
+This compact list is a snapshot. Match the physical label; the selected drive is
+checked again before approval.
+   1  /dev/sdz | 2 GiB             SIMULATED WORKSHOP HDD | sata
+      ID: STALE-FIXTURE-NOT-THIS-DRIVE | SYNTHETIC; independent discovery
+      required
+Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
+[q]
+Device: [12:31:39] Checking identity, sector format, health and whether the drive is in
+           use...
+[12:31:39] STOP  Selected inventory row changed (serial). No work approved;
+                 refresh and select the physical drive again.
+Yes [y] | No [n]
+Select the device again [No]: 
+Select the physical drive
+-------------------------
+This compact list is a snapshot. Match the physical label; the selected drive is
+checked again before approval.
+   1  /dev/sdz | 2 GiB             SIMULATED WORKSHOP HDD | sata
+      ID: SIM-SATA-HDD | SYNTHETIC; independent discovery required
+Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
+[q]
+Device: Enter an exact device name or a visible row number; no drive is guessed
+Device: [12:31:39] Checking identity, sector format, health and whether the drive is in
+           use...
+[12:31:39] STOP  Simulation accepts only its fixture device reference: /dev/sdz
+Yes [y] | No [n]
+Select the device again [No]: 
+Select the physical drive
+-------------------------
+This compact list is a snapshot. Match the physical label; the selected drive is
+checked again before approval.
+   1  /dev/sdz | 2 GiB             SIMULATED WORKSHOP HDD | sata
+      ID: SIM-SATA-HDD | SYNTHETIC; independent discovery required
+Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
+[q]
+Device: [12:31:39] Checking identity, sector format, health and whether the drive is in
+           use...
+
+Selected drive
+--------------
+  Device:    /dev/sdz
+  Model:     SIMULATED WORKSHOP HDD
+  Serial:    SIM-SATA-HDD
+  Type:      HDD / ATA / SATA | 7200 rpm
+  Capacity:  2 GiB (2,147,484,160 bytes)
+  Sectors:   512 logical / 4096 physical bytes
+  Firmware:  SIM1
+  In use:    No active use observed; rechecked before work
+  Layout:    No recognized signatures; this does not establish an empty or
+             erased disk
+  Self-tests: supported
+  Health:    device reports passed
+  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
+  uncorrectable: 0 | Interface CRC errors: 0
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+Check model and serial against the physical drive.
+Yes [y] | No [n]
+Does this model and serial match your drive [No]: Closing the reviewed target epoch before selecting another drive. The invocation
+journal remains open.
+Choose the next physical drive. Identity, current use, work order and Start
+approval will be checked afresh.
+
+Select the physical drive
+-------------------------
+This compact list is a snapshot. Match the physical label; the selected drive is
+checked again before approval.
+   1  /dev/sdz | 2 GiB             SIMULATED WORKSHOP HDD | sata
+      ID: SIM-SATA-HDD | SYNTHETIC; independent discovery required
+Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
+[q]
+Device: No returns to the pending decision; no work starts.
+Yes [y] | No [n]
+Quit this run? [No]: 
+Result
+------------
+Not started — session closed
+  Why:       Operator confirmed quit
+  Next:      No qualification stage started. Run DiskTest again when ready.

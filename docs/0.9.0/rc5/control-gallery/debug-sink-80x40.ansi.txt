@@ -1,0 +1,84 @@
+
+DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+--------------------------------------------------------
+2026-12-07 12:31:20 UTC
+SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
+A private activity journal is created before drive selection. These setup writes
+remain even if a later target is rejected.
+  Intended log owner: ordinary-user (UID 1001, GID 1001)
+  Log:       /tmp/disktest-rc5-control-0g85c6dm/surviving.jsonl
+  Log level: debug (explicit invocation; independent of display)
+  Log protection: Private regular file (0600); intended-account read access
+                  verified
+  Log backing: Synthetic target only; no physical backing comparison
+[12:31:20] Checking identity, sector format, health and whether the drive is in
+           use...
+[12:31:20] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+[12:31:20] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[12:31:20] SYNTHETIC topology: /dev/sdz, diskseq=7701, children=0; No active use
+           observed; rechecked before work
+
+Selected drive
+--------------
+  Device:    /dev/sdz
+  Model:     SIMULATED WORKSHOP SSD
+  Serial:    SIM-SATA-SSD
+  Type:      SSD / ATA / SATA
+  Capacity:  2 GiB (2,147,484,160 bytes)
+  Sectors:   512 logical / 4096 physical bytes
+  Firmware:  SIM1
+  In use:    No active use observed; rechecked before work
+  Layout:    No recognized signatures; this does not establish an empty or
+             erased disk
+  Self-tests: supported
+  Health:    device reports passed
+  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
+  uncorrectable: 0 | Interface CRC errors: 0
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+[12:31:20] STEP  CMD [SYNTHETIC] fio --version
+[12:31:20] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+
+Procedure for this drive
+------------------------
+  Procedure: SSD procedure - verified sample writes and full read
+  Target:    /dev/sdz | SIMULATED WORKSHOP SSD | serial SIM-SATA-SSD
+No recognized partition or signature is not proof that the drive is empty.
+Erases existing partitions and data on this drive.
+  Preserve:  Sector format, PI and security/encryption configuration
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+3. * Required: Temporary GPT and scratch partition
+4. * Required: Front sample write and comparison
+5. * Required: Temporary ext4 creation and read-only check
+6. * Required: Required temporary metadata cleanup
+7. * Required: Tail sample write and comparison
+8. * Required: One full logical read
+9. Conditional: Extended self-test if no full host pass completes
+    Only if no complete host pass was recorded; missing host checks remain
+    required.
+10. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
+  Coverage:  Requires verified samples + full read; not a full-capacity write.
+  Finish:    No recognized partition/filesystem signatures; verified tail sample
+             remains
+  Temperature: off; reported values are still recorded
+Work order confirmed for this procedure.
+Available alternative: Full reads use the verified Flexible I/O Tester;
+engine/depth are printed in the exact command. A compiled async engine can still
+be unavailable on this kernel.
+[12:31:20] $ /usr/bin/python3 -c 'import os,time;os.write(1,bytes([79,85,84,0,255,10]));os.write(2,bytes([69,82,82,1,254,10]));time.sleep(15)'
+AUDIT OUTPUT FAILED: stopping active work; no later command is permitted.
+
+DISKTEST: Command output failed: Terminal event delivery failed: [Errno 32] Broken pipe; requesting stop and retaining ownership until the supported worker tasks exit
+
+Result
+------------
+Testing stopped
+  Why:       Terminal event delivery failed: [Errno 32] Broken pipe
+  Next:      Resolve the reported condition, recheck the same drive and review a
+             new procedure. No later workload is authorized.
+Result: Evidence incomplete
+Why: The requested log or display could not be finalized.
+Next: Keep the partial log and recorded stage results; resolve the output/storage failure before restarting.

@@ -1,0 +1,50 @@
+             sanitization claim
+  Coverage:  2,147,484,160 unique bytes read; 2,146,435,584 written;
+             2,146,435,584 compared; 2,146,435,584 persisted
+  Full readback: full logical read complete; original byte values were not
+                 compared
+  Still required: none in this assessed procedure
+  Next:      Use the recorded work order to complete any deployment or company
+             acceptance checks.
+
+Completed work
+--------------
+  Device:    /dev/sdz | SYNTHETIC SIMULATION
+  Identity:  SIMULATED WORKSHOP SSD | SIM-SATA-SSD
+  Steps:     9 complete / 10 planned; 1 not needed | elapsed 0.1s
+  Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
+               (including discovery). Firmware/device active time is not
+               measured by this sum.
+  Temperature guard: off — temperatures recorded; no thermal pauses/stops
+  Temperature: peak observed 32.0C across 14 readings; 0.0s cooling wait
+Verified coverage and condition
+  Full zero write: not required by this procedure
+  Logical reads: 2,147,484,160 / 2,147,484,160 unique bytes
+  Internal tests: short fresh completion verified
+
+Health: before → after
+----------------------
+  Overall health: PASS → PASS
+  Temperature C: 32 → 32
+Other reported counters unchanged. Existing defects remain findings below.
+
+Stage results
+-------------
+NOT NEEDED long 0.0s Extended self-test if no full host pass completes
+9 stages completed; --output verbose shows individual stage timings.
+  Work order: checked by operator; technical result and company acceptance
+              remain distinct
+  Evidence:  File logging off; retained structured evidence can be saved
+             explicitly
+  Recovery:  Off; no saved recovery
+Coverage refers to exposed logical addresses. It does not certify future
+reliability, inaccessible media, sanitization or end-to-end protection tags.
+  Result:    PASS — Required tests completed
+  Next:      Use the recorded work order to complete any deployment or company
+             acceptance checks.
+  Report delivery: FAILED: Report destination or target session changed after
+                   preflight; select a fresh destination
+The assessed drive result is unchanged. Keep any partial file; choose a new
+destination to retry the optional export.
+Done [e] | Details [d] | Save report [s]
+Completed run [Done]: 

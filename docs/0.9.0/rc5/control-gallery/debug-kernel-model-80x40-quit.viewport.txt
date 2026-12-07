@@ -1,0 +1,40 @@
+be unavailable on this kernel.
+[12:31:21] $ /usr/bin/python3 -c 'import os,time;os.write(1,bytes([79,85,84,0,25
+5,10]));os.write(2,bytes([69,82,82,1,254,10]));time.sleep(15)'
+python3: waiting for native result; output age 0.1s; elapsed 0.1s; ETA unknown
+
+Pause requested
+---------------
+  Target:    NO DEVICE ACCESS
+  Activity:  Modelled kernel-blocked observation; actual disposable worker
+  State:     pause requested
+  Attempt:   C8074a8b7da85a489-000001
+  Native worker: PID 3090 / group 3090; same-session
+  Task states: not yet observed; suspension is unconfirmed
+  Freshness: last native output 0.1s ago; byte progress not yet reported
+  Deadline:  19.9s active time remaining; confirmed pauses excluded
+  Recording: none
+  Log destination: none
+[12:31:21] $ /usr/bin/python3 -c 'import os,time;os.write(1,bytes([79,85,84,0,25
+5,10]));os.write(2,bytes([69,82,82,1,254,10]));time.sleep(15)'
+  Elapsed:   0.1s wall time; ownership retained
+No completed byte count reported; ETA unknown.
+Suspending userspace does not cancel queued I/O or prove persistence.
+Yes [y] | No [n] | Skip step [s]
+Resume this run [No]: 
+python3; pause requested; ownership retained; ETA unknown
+[12:31:21] Worker state: kernel-blocked. Ownership retained; hardware quiescence
+           is not established.
+  Attempt:   C8074a8b7da85a489-000001
+  Native worker: PID 3090 / group 3090; same-session
+  Task states: D=1
+  Freshness: last native output 0.2s ago; byte progress not yet reported
+  Deadline:  19.8s active time remaining; confirmed pauses excluded
+  Recording: none
+  Log destination: none
+Yes [y] | No [n] | Skip step [s]
+Resume this run [No]: 
+
+No returns to Resume; no work restarts.
+Yes [y] | No [n]
+Quit this run? [No]:

@@ -1,0 +1,65 @@
+
+  Selected / global: 0 / auto (global selection (release default))
+Input: 0 = automatic, maximum 64
+Read queue depth [0]: 65
+
+Queue depth must be an integer from 0 through 64
+Input: 0 = automatic, maximum 64
+Read queue depth [0]: back
+
+Step parameter unchanged.
+
+Review > Individual steps
+-------------------------
+1. ON Initial identity and health evidence [baseline: auto] *
+2. ON Short internal self-test [short: auto] *
+3. ON Temporary GPT and scratch partition [prepare: auto] *
+4. ON Front sample write and comparison [front: auto] *
+5. ON Temporary ext4 creation and read-only check [filesystem: auto] *
+6. ON Required temporary metadata cleanup [teardown: auto] *
+7. PROHIBITED One full zero write with persistence [zero: auto]
+    full zero-write is outside this drive's permitted procedure
+8. PROHIBITED Full zero readback and comparison [compare: auto]
+    full zero-write is outside this drive's permitted procedure
+9. ON Tail sample write and comparison [tail: auto] *
+10. ON One full logical read [read: auto] *
+11. ON Extended self-test if no full host pass completes [long: auto]
+12. OFF Optional final deallocation [discard: auto]
+13. ON Final health, coverage and conclusion [post: auto] *
+14. OFF Approved local SCSI detach [remove: auto]
+* Required evidence. Turning a required test off leaves HOLD INCOMPLETE.
+   0  Back to Review
+Step [Back]: 10
+
+  Selection source: interactive selection
+auto follows this drive's procedure. off omits the test but does not erase its
+required evidence. Dependencies are updated in the plan.
+Auto | On | Off
+read selection [Auto]: off
+
+Changed read selection: auto → off; required evidence is retained.
+timeout | read_engine | read_depth | Back [0]
+Parameter to adjust [Back]: 0
+
+
+Review > Individual steps
+-------------------------
+1. ON Initial identity and health evidence [baseline: auto] *
+2. ON Short internal self-test [short: auto] *
+3. ON Temporary GPT and scratch partition [prepare: auto] *
+4. ON Front sample write and comparison [front: auto] *
+5. ON Temporary ext4 creation and read-only check [filesystem: auto] *
+6. ON Required temporary metadata cleanup [teardown: auto] *
+7. PROHIBITED One full zero write with persistence [zero: auto]
+    full zero-write is outside this drive's permitted procedure
+8. PROHIBITED Full zero readback and comparison [compare: auto]
+    full zero-write is outside this drive's permitted procedure
+9. ON Tail sample write and comparison [tail: auto] *
+10. OFF One full logical read [read: off] *
+11. ON Extended self-test if no full host pass completes [long: auto]
+12. OFF Optional final deallocation [discard: auto]
+13. ON Final health, coverage and conclusion [post: auto] *
+14. OFF Approved local SCSI detach [remove: auto]
+* Required evidence. Turning a required test off leaves HOLD INCOMPLETE.
+   0  Back to Review
+Step [Back]: 

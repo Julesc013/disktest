@@ -24,7 +24,7 @@ Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
 [q]
 Device: 1
 
-[09:43:06] Checking identity, sector format, health and whether the drive is in
+[12:28:44] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive

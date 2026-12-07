@@ -1,0 +1,42 @@
+SYNTHETIC fixture review; no real device access or qualification workload.
+
+Selected drive
+--------------
+  Device:    /dev/sdz
+  Model:     ST330055SSUN300G
+  Serial:    SIM-SUN-DISK
+  Type:      HDD / SCSI / SAS | 7200 rpm
+  Capacity:  2 GiB (2,147,484,160 bytes)
+  Sectors:   512 logical / 512 physical bytes
+  Firmware:  SIM1
+  In use:    No active use observed; rechecked before work
+  Layout:    No recognized signatures; this does not establish an empty or
+             erased disk
+  Self-tests: supported
+  Health:    device reports passed
+  Temperature: 32 C | Grown defects: 0 | Uncorrected read errors: 0 |
+  Uncorrected write errors: 0 | Uncorrected verify errors: 0
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+
+Procedure for this drive
+------------------------
+  Procedure: Full read and diagnostics within the permitted scope
+  Target:    /dev/sdz | ST330055SSUN300G | serial SIM-SUN-DISK
+No recognized partition or signature is not proof that the drive is empty.
+No host data writes are planned.
+  Preserve:  Sector format, PI and security/encryption configuration
+Review: Specialist preservation: diagnostics and a qualified full logical read
+only; no host writes, firmware-test starts, discard or detach. Current format
+and protection configuration are retained.
+Review: Manual handoff is informational only: no SSH connection, remote program
+or array mutation will be executed
+
+
+
+
+
+
+
+
+

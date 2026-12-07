@@ -1,0 +1,1 @@
+DiskTools installer: Selected Python interpreter is unavailable; choose an installed Python 3.8+ interpreter with --interpreter

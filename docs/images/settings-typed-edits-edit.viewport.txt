@@ -30,21 +30,21 @@ Omitting required work never removes the evidence requirement.
 
 Options > Test coverage > Individual steps
 ------------------------------------------
-1. ON Initial identity and health evidence *
-2. ON Short internal self-test *
-3. ON Temporary GPT and scratch partition *
-4. ON Front sample write and comparison *
-5. ON Temporary ext4 creation and read-only check *
-6. ON Required temporary metadata cleanup *
-7. ON One full zero write with persistence *
-8. OFF Full zero readback and comparison
-9. OFF Tail sample write and comparison
-10. OFF One full logical read
-11. ON Extended internal self-test *
-12. PROHIBITED Optional final deallocation
+1. ON Initial identity and health evidence [baseline: auto] *
+2. ON Short internal self-test [short: auto] *
+3. ON Temporary GPT and scratch partition [prepare: auto] *
+4. ON Front sample write and comparison [front: auto] *
+5. ON Temporary ext4 creation and read-only check [filesystem: auto] *
+6. ON Required temporary metadata cleanup [teardown: auto] *
+7. ON One full zero write with persistence [zero: auto] *
+8. OFF Full zero readback and comparison [compare: auto]
+9. OFF Tail sample write and comparison [tail: auto]
+10. OFF One full logical read [read: auto]
+11. ON Extended internal self-test [long: auto] *
+12. PROHIBITED Optional final deallocation [discard: auto]
     discard is only available for an eligible SSD
-13. ON Final health, coverage and conclusion *
-14. OFF Approved local SCSI detach
+13. ON Final health, coverage and conclusion [post: auto] *
+14. OFF Approved local SCSI detach [remove: auto]
 * Required evidence. Turning a required test off leaves HOLD INCOMPLETE.
    0  Back to Options > Test coverage
 Step [Back]: 

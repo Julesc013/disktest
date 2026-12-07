@@ -1,7 +1,16 @@
 {
   "action": "rollback",
-  "prefix": "/tmp/disktest-route-gallery-eu8xkd3d/owned prefix",
-  "transaction": "20261207T095424Z-fe0b17540b49",
+  "prefix": "/tmp/disktest-route-gallery-nxco_gig/owned prefix",
   "status": "preview",
-  "next": "Use --apply to perform this recovery operation"
+  "writes_performed": false,
+  "observation_scope": "Unlocked snapshot; the record and destinations are rechecked on --apply",
+  "transaction": "20261207T123153Z-2b61cba5bfc5",
+  "journal_status": "committed",
+  "products": [
+    "disktest"
+  ],
+  "entry_count": 61,
+  "recorded_conflicts": [],
+  "next": "Review the named transaction, then use --apply to perform this recovery operation",
+  "scope": "user"
 }

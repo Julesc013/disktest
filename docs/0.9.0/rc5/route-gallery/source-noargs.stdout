@@ -1,0 +1,13 @@
+
+DISKTEST 0.9.0-rc.5 | Local Linux workshop
+------------------------------------------
+2026-12-07 12:31:25 UTC
+
+Result
+------------
+Not started — administrator access required
+  Why:       Identity, health and in-use checks need privileged access. No disk
+             command was run.
+  Next:      Use the administrator-owned system installation, then review the
+             selected drive.
+$ sudo /usr/local/bin/disktest

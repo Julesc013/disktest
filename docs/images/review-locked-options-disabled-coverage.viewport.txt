@@ -1,0 +1,50 @@
+Information collection only. This will not qualify the disk.
+  Preserve:  Sector format, PI and security/encryption configuration
+Review: ATA security is enabled and locked; no automatic unlock or erasure
+1. * Required: Collect supported identity, capacity and diagnostics
+2. * Required: Report restrictions and observed health; no qualification
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
+  Target:    /dev/sdz | SIMULATED WORKSHOP SSD | SIM-SED-LOCKED
+This plan does not write host payload or change the drive format.
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q] | Preserve data [p]
+Collect these diagnostics [No]: exceptions
+
+No eligible exception changes this plan. Already-permitted reads need no
+override; identity, active-use, security and OEM restrictions still apply.
+  Current scope (not approved): Collect supported identity, capacity and
+                                diagnostics; Report restrictions and observed
+                                health; no qualification
+  Target:    /dev/sdz | SIMULATED WORKSHOP SSD | SIM-SED-LOCKED
+This plan does not write host payload or change the drive format.
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q] | Preserve data [p]
+Collect these diagnostics [No]: options
+
+
+Options
+------------
+   1  Test coverage                tests, ranges and required work
+   2  Run behaviour                pauses, timing and investigation
+   3  Display and recording        screen, input and optional evidence file
+   a  Advanced                     individual steps and parameters
+   0  Back to Review
+Option group [Back]: 1
+
+
+Options > Test coverage
+-----------------------
+   1  Tests and coverage           diagnostics only [not editable]
+   0  Back to Options
+Setting [Back]: 1
+
+Current target restrictions allow supported independent observations only.
+Ordinary test settings cannot remove this restriction.
+No setting changed.
+
+Options > Test coverage
+-----------------------
+   1  Tests and coverage           diagnostics only [not editable]
+   0  Back to Options
+Setting [Back]: 

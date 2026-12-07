@@ -1,11 +1,11 @@
 
 DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 09:54:13 UTC
+2026-12-07 12:31:31 UTC
 SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
 Activity logging: none; no automatic recovery companion. Save the terminal
 buffer if needed.
-[09:54:13] Checking identity, sector format, health and whether the drive is in
+[12:31:31] Checking identity, sector format, health and whether the drive is in
            use...
 
 

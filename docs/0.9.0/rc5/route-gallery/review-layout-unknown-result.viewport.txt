@@ -1,0 +1,42 @@
+  Device:    /dev/sdz
+  Model:     Model A
+  Serial:    SNA
+  Type:      HDD / ATA / SATA | 7200 rpm
+  Capacity:  64 MiB (67,108,864 bytes)
+  Sectors:   512 logical / 4096 physical bytes
+  Firmware:  1
+  In use:    No active use observed; rechecked before work
+  Layout:    Signature evidence incomplete; existing contents are unknown
+  Self-tests: supported
+  Health:    device reports passed
+  ATA 199 raw (meaning unverified): 0
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+
+Procedure for this drive
+------------------------
+  Procedure: HDD procedure - limited coverage
+  Target:    /dev/sdz | Model A | serial SNA
+Existing contents are not established. Incomplete signature evidence is not an
+empty disk and cannot waive a preservation hold.
+No host data writes are planned.
+  Preserve:  Sector format, PI and security/encryption configuration
+Review: Current signature probe failed: /dev/sdz
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+3. Optional: One full logical read
+4. Conditional: Extended self-test if no full host pass completes
+    Only if no complete host pass was recorded; missing host checks remain
+    required.
+5. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
+Required steps not available: Temporary GPT and scratch partition; Front sample
+write and comparison; Temporary ext4 creation and read-only check; Required
+temporary metadata cleanup; One full zero write with persistence.
+BLOCKED: H-SIGNATURE-PROBE: Current signature probe failed: /dev/sdz. Missing
+required evidence prevents PASS.
+  Coverage:  Full logical read: 64 MiB (67,108,864 bytes); no full write
+             selected
+  Temperature: off; reported values are still recorded
+

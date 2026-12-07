@@ -1,0 +1,50 @@
+[12:29:33] NOTE  Log destination needs a filename; a trailing separator names a
+                 directory
+Change chooses another exact path. None is an explicit opt-out. Cancel closes
+setup.
+Change destination [c] | No activity file [n] | Cancel setup [q]
+Logging setup [Change destination]: change
+
+A new private regular file (0600) is required on proven storage. Existing files
+are never overwritten or appended.
+Log destination
+[/tmp/disktest-captures-8oa6powa/journal-ineligible-destination/not-a-filename/]
+: /tmp/disktest-captures-8oa6powa/journal-ineligible-destination/directory
+
+[12:29:33] NOTE  Cannot create evidence log
+                 /tmp/disktest-captures-8oa6powa/journal-ineligible-destination/
+                 directory: [Errno 17] File exists: 'directory'. No log file was
+                 created.
+Change chooses another exact path. None is an explicit opt-out. Cancel closes
+setup.
+Change destination [c] | No activity file [n] | Cancel setup [q]
+Logging setup [Change destination]: change
+
+A new private regular file (0600) is required on proven storage. Existing files
+are never overwritten or appended.
+Log destination
+[/tmp/disktest-captures-8oa6powa/journal-ineligible-destination/directory]: /tmp
+/disktest-captures-8oa6powa/journal-ineligible-destination/fifo
+
+[12:29:33] NOTE  Cannot create evidence log
+                 /tmp/disktest-captures-8oa6powa/journal-ineligible-destination/
+                 fifo: [Errno 17] File exists: 'fifo'. No log file was created.
+Change chooses another exact path. None is an explicit opt-out. Cancel closes
+setup.
+Change destination [c] | No activity file [n] | Cancel setup [q]
+Logging setup [Change destination]: change
+
+A new private regular file (0600) is required on proven storage. Existing files
+are never overwritten or appended.
+Log destination
+[/tmp/disktest-captures-8oa6powa/journal-ineligible-destination/fifo]: /tmp/disk
+test-captures-8oa6powa/journal-ineligible-destination/alias
+
+[12:29:33] NOTE  Cannot create evidence log
+                 /tmp/disktest-captures-8oa6powa/journal-ineligible-destination/
+                 alias: [Errno 17] File exists: 'alias'. No log file was
+                 created.
+Change chooses another exact path. None is an explicit opt-out. Cancel closes
+setup.
+Change destination [c] | No activity file [n] | Cancel setup [q]
+Logging setup [Change destination]: 

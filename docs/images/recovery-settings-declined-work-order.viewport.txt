@@ -1,9 +1,9 @@
-  Same drive: SIMULATED WORKSHOP HDD | SIM-SATA-HDD
   Last saved: 0s ago | interrupted | One full zero write with persistence
   Earlier stop: Synthetic previous-process interruption
 Reuse its settings, then review and approve a fresh procedure. Completed stages
 are not carried over.
   Self-tests: both (restored selection; earlier origin unavailable)
+  Current display / recording: normal / none (retained for this invocation)
 Reusing these settings adopts the recorded self-test choice as a new current
 request. Requested tests remain required if unavailable or turned off; no
 earlier choice origin or approval is restored.

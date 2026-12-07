@@ -1,11 +1,9 @@
-  Log:       /tmp/disktest-captures-mdmn4ngh/recording-transitions/later.log.txt
-  Log level: verbose (explicit settled-boundary choice; independent of display)
 
 Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 verbose:
-                                   /tmp/disktest-captures-mdmn4ngh/recording-tra
+                                   /tmp/disktest-captures-8oa6powa/recording-tra
                                    nsitions/later.log.txt
    3  Progress display             auto
    4  Terminal colour              auto
@@ -46,5 +44,7 @@ Not started — you chose to quit
   Next:      Run DiskTest again when ready. Review the same drive and approve
              the intended procedure.
 Log saved and synchronized:
-/tmp/disktest-captures-mdmn4ngh/recording-transitions/later.log.txt
+/tmp/disktest-captures-8oa6powa/recording-transitions/later.log.txt. Final
+synchronized sequence: 298. Post-close receipt; not written to the closed
+journal.
 

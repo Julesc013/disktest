@@ -1,0 +1,42 @@
+SYNTHETIC fixture review; no real device access or qualification workload.
+
+Selected drive
+--------------
+  Device:    /dev/sg77
+  Model:     EMC VNX SIMULATION
+  Serial:    SIM-EMC-520
+  Type:      HDD / SCSI / SAS | 7200 rpm
+  Capacity:  2 GiB (2,147,484,040 bytes)
+  Sectors:   520 logical / 520 physical bytes
+  Firmware:  SIM1
+  In use:    No active use observed; rechecked before work
+  Layout:    No recognized signatures; this does not establish an empty or
+             erased disk
+  Self-tests: supported
+  Health:    device reports passed
+  Temperature: 32 C | Grown defects: 0 | Uncorrected read errors: 0 |
+  Uncorrected write errors: 0 | Uncorrected verify errors: 0
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+
+Available diagnostics and testing restrictions
+----------------------------------------------
+- Logical data length 520 B is not supported by these ordinary Linux I/O
+backends; collect native capacity/protection evidence without converting format
+- Endpoint is generic, not an established ordinary disk data endpoint
+- Synthetic generic endpoint has no established ordinary block-data target
+No workload, format, write, discard or removal has started. No disk pass/fail
+verdict is established.
+
+
+
+
+
+
+
+
+
+
+
+
+

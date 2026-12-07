@@ -12,65 +12,69 @@
     "disktest_core/command_builders.py": "df7420622ab04dff3c15ab3a2854e6d4d61b64b34d998a2d5108dedd7221177b",
     "disktest_core/command_contracts.py": "da9cc57899c2b36f8827c8f847450b4eec32f8d5f5deb02e733e0f83d214cb24",
     "disktest_core/command_output.py": "d395fcfe4b9885f8f4fb590e21ca5a216b0f79ae456a9bf926938e0961b408c5",
-    "disktest_core/command_runner.py": "8aee51c5c58bc9c4f8a11f894a5e1b0a1d4690bd2e8ee7785e0bee8e1fcedbb9",
+    "disktest_core/command_runner.py": "338e5148427b415fc71ccf265e1b9ef9800e4b9174c98294a9debca0a5181bdd",
     "disktest_core/completion_checks.py": "6353349ddd70e346033fa9224537b2e8420fc0f2d8e8a702de8980740663ed3a",
     "disktest_core/constants.py": "c92248e966f5ab693ace89c097b70e5e2f1813a67ef7eaa97646c05e25dd84e2",
-    "disktest_core/control_state.py": "96dae4ebaf38d3e9dd04ff9aa46e8cc3ad3833d66b155a8ee7ed884d5b5952ba",
+    "disktest_core/control_state.py": "ba7e9c87f468776b97bf6933c90ae2123d3b23550294314abb74875e3219c982",
     "disktest_core/disk_health.py": "4a13b15a6912577e4a8e2415c0d52f1614c806306d787ea58d08865db5ec21ed",
     "disktest_core/dispatch.py": "385b471da3a5625e70dad16423a9c762fcd69cb2342fb581663900ead7bba7fb",
-    "disktest_core/engine.py": "8ba74aca62d14972f132ba87b30f02897c83d31d41bc26bb61f10f00692d41f3",
+    "disktest_core/engine.py": "35d341a9f36b58323dac6817736ce476de48f9844a70256c004c7ce091d9520a",
     "disktest_core/events.py": "0764aa5cafa2fea41c559b3c4631f99e626722cf4a169aa838f8f0676812a25f",
     "disktest_core/evidence_ledger.py": "ebb4a460591bd987037e84e6362b50bf9c348afc0112bcbf2a729b283c5dd962",
-    "disktest_core/execution_flow.py": "fb9f2e3e5f33056d36344e4f70f72668bc366e60201aee2c20d9c8d05db76b9a",
+    "disktest_core/execution_flow.py": "5c60154ec44f21c2aa40da4a79651ee757f27e67a4ff63a19809e2d7bc24a8c6",
     "disktest_core/host.py": "58ad40ad6365c0334377dd057eae6beb286fc0959ca62db4fe826cc283268d8f",
     "disktest_core/inventory_custody.py": "dee5b472a8b034b1f1ef74478fb6cd790acdc48e59fe432deac46cd29a93a08a",
+    "disktest_core/inventory_entry.py": "dff46387bcf4d0b109c22264915bbf81f8b3f307b09a0bc8dec5a8e5998d7530",
     "disktest_core/journal.py": "d330ebd7e619ad8db72b7d2a84bc211b08982d9f159e74f2d1673a1b44516f92",
-    "disktest_core/journal_setup.py": "474f8ca059c7382f7948a58db350003a5ac905aae3514762b2e1d8c57351dcb6",
+    "disktest_core/journal_setup.py": "79c88d3f7f0a78da185a6a49052ab08020d4104afb2e2d0372e14b11c7568c4d",
     "disktest_core/linux_discovery.py": "84a30a9ac72967aaded03d359fce463df3b09af39ae388af6519b37ca71e0587",
-    "disktest_core/log_backing.py": "f57c3f1abc464414dd34dc95a780e854a7ad5afc34beb765146716ce8827e97d",
+    "disktest_core/log_backing.py": "e39fda7a19edb1bbf74d7c6699e76cf0f58276ceddc2e2042d0ab66fcad821ff",
     "disktest_core/models.py": "b80319d44983436931d7417dcd4ab493c49e0210d804889bf63730317086d9fe",
     "disktest_core/observation_store.py": "aa2ac5178b73d9db38e799f85b0477414bc449325c8c2e45ff5f85da76e8faea",
     "disktest_core/operation_catalog.py": "0168bfa7a1a4c25d8f29fd1e83a2d5777bafbe88366461f3bd4e2620080324c8",
-    "disktest_core/operator_review.py": "b87394e361923727e53b308ea8608af590db73c341b4f4a65e8643faf1f748f1",
+    "disktest_core/operator_review.py": "ee42c1ae182e5c80252ecb2668082b5e079a668e4ba7006ad30f67bfff2f2ee5",
     "disktest_core/ownership_locks.py": "8a2a6aaa0dcc362adf5e5642ac31618eedb9ed29a8493afa370694ef71fb56a0",
     "disktest_core/plan_model.py": "0be82f812f8b01e09719d7aacd946fc7a543ba424ce75b43883ad1d3c7b6b8e0",
     "disktest_core/policy_rules.py": "0bf148b59ded29e03e5129d07038154beed4a8d10b56971a743863c77f6e4adb",
     "disktest_core/process_supervision.py": "b3eef27ad27f477f03b0924dd04e152f8f443c30199e07285513a0b9f7fc34d9",
     "disktest_core/provenance.py": "c53e1d3428f05d005ec9994b0c8860d588e697661620af9dac451c7699551b05",
     "disktest_core/recovery_control.py": "372e136f3c09def49f92552e35f14ef97d546ee5aad28a74cc6370da5b452567",
-    "disktest_core/reporting.py": "0312485475a556fd42980dfbf7e0aaf723b66f69d9453762f418da91bc80e919",
+    "disktest_core/reporting.py": "71b292bfaed3be5c35990a50b4cdcb757c95f5839154575a1c0614549747ee51",
     "disktest_core/requests.py": "77018d63c697eeee2a678dc60d10fbf5efe121808d33f274e63acef981c7ad1a",
     "disktest_core/result_model.py": "c55514ab31a14be240d56e6b584d4b939520f07c29f407964c62dd685a62474c",
     "disktest_core/runtime_errors.py": "7a1624ad944b56d9574984c658b62bedadfc3a630d4cca6999ad4980263ee2e3",
-    "disktest_core/saved_settings.py": "77efb34d50c196134349aa6a19f10775089d7d30686f3b29a2b494dd71eb16d8",
-    "disktest_core/scenario_catalog.py": "310a77e64f3591fbb51a95974f2e358b262fa689acfac077559b45e5b262fea9",
+    "disktest_core/saved_settings.py": "e421dbb2de9f14c47188b238646812a64ba52497df7b9bd11fb23cc1dbba00bb",
+    "disktest_core/scenario_catalog.py": "ef034cb96489a43639032ade390bb209f61dd9068901058ce72c533878f16ead",
     "disktest_core/scsi_capacity.py": "4aaa0d21fc6305579863186aca47b1878736a558f653e11426bcca3ad0b77089",
     "disktest_core/security.py": "7a65757560aee0b4fa410f6b6f1c9154022803ed657e6eac04f3bb312d3874a5",
-    "disktest_core/settings.py": "ac3baf011be8dafaaadcfb4c0c2a96635a681232faae3b24bf718c1f7dbd2ea9",
-    "disktest_core/simulation.py": "2eb1e9a52dc6eca94b9e92ebe4a7e047f8419a0116bd49a65acbf958c4222efb",
-    "disktest_core/startup_inventory.py": "64fd33400a913854cbdacb7104162cd941ec48da302d16eb8159babf2021b389",
+    "disktest_core/settings.py": "0bf57048468d20dc2f8b0da7b26a3c4c5e9b31da81ad894168b7a1472184f1c9",
+    "disktest_core/simulation.py": "2f3a330114eff9196e274b62a63368b2755d991046b667b6263ce3c63f913c1d",
+    "disktest_core/startup_inventory.py": "ea5546d916cd45ee9fa808f115565db7b7ab8b3ed1e8815d82b801e5f19b18ba",
     "disktest_core/status_board.py": "640c6a105659ac83b3cef9620255c1116834a2b2b451abbee84f2df34d70d7fc",
     "disktest_core/storage_state.py": "0c1b6c16819d882f36de5b1751138d695ce5bdda45e75e51fcfeb8a8f9d0633c",
-    "disktest_core/terminal_ui.py": "9f2230a100f92c98c3d14adb44cd2c465bcf8587f7e468c0f2e9244f058e0e56",
-    "disktest_core/text_formatting.py": "a4b09ff56b7c6316bf747ce4a60d26663fc11142e8a27c12c057fa35ea2ef909",
+    "disktest_core/terminal_ui.py": "d63102f6adb6359601544c87cce90d326684ec4a4e43b871f779ef251b6d0ca4",
+    "disktest_core/text_formatting.py": "6c8a3f389d219077b0cbdabe9d3694de429b9d6455baad278c7a70dece9059af",
     "disktest_core/usage.py": "1d4677dc334d3089e4e479f89cad34af9557c4b36858d949274616397b3c13f5",
     "disktest_core/value_parsing.py": "f5af84b77ac88dd685049a70ecbdf3e744f976752d05a4d87833ae96938dbe92",
     "disktest_core/version.py": "19c448d98c53861881b21e45a890ea70dddffd0f3fe1f90dab2411644955826e"
   },
-  "runtime_tree_sha256": "4c33e6bb1f9d38ee2713f5f605189391379433a59d977650d7f9f3662a561c8b",
+  "runtime_tree_sha256": "963589403b0ebca4851e8ba1e1b01b538cab3becdf1ccc5fe2c7b784c4067124",
   "generator_inputs": {
-    "tools/capture_control_rc5.py": "3fb50387ab8ae51e6744e03f857dc0d5a906090dcd9c43325ccdb794d2d23ab5",
+    "tools/capture_control_rc5.py": "ddf6f9da20211d663ab3bfbc0b6e9bc0c9073a280229d93979a2f8234a1ce1f7",
     "tests/test_runner_07.py": "7d47b03861c17972282f28a695b58b6514f7a052cb71deef340db8e0df489545",
     "tests/runtime_fixture.py": "e2a4b7fd731f3a119602b3e041f0b56424790fb836a04f0c1dcbbe5d9f88d01e",
     "tests/runner_fixtures.py": "502ae10c690a648c070085a169b3c6ab4ea9303b0e6c6cb56e97e28b60c0a168",
     "tests/generate_previews_07.py": "b227289e2f7d44bf0c76ebb8397bc1ae91bb4bf158dc3bfa6c035bd4b93fe0d2",
     "tests/generate_previews_06.py": "e9061bfd79bfaf06ad1b2d4f6aceb2038d05d17aa3b3e438411e35e1df53d87b",
     "tests/generate_mock_buffers.py": "f9194132029fba1ecf254daffb06e6d2e4da4ef4743deb726d2af2eae7326223",
-    "tools/source_metadata.py": "e8e46118704368b360657404f3183da87118a30745e4ef61d849a66631180f29"
+    "tools/source_metadata.py": "e8e46118704368b360657404f3183da87118a30745e4ef61d849a66631180f29",
+    "tools/capture_extra_control_rc5.py": "1f220ea1f150be466115179f666ec93f8aad27e62449e8e5aa1dad5b6a696ca3",
+    "tools/control_finishing_spec.py": "0b6ac8d15d1f1934d3830ee313aa8d53ffa5e28cbfe167a0206a6796076f3d1b",
+    "tests/test_rc5_control_finishing.py": "57851c2a5bfe8a7e4ea96c25a9ae2fc57c3c857a2905f7b6b55ec22d832ca812"
   },
   "program_version": "0.9.0-rc.5",
-  "captured_at": "2026-12-07T09:44:12.895958+00:00",
-  "method": "Actual PTY bytes and product debug journals, replayed into terminal cells",
+  "captured_at": "2026-12-07T12:31:25.264906+00:00",
+  "method": "Actual PTY bytes, product debug journals and separate machine JSONL, replayed into terminal cells",
   "scope": "Supplementary native-control gallery; not all registered screens",
   "hardware_qualified": false,
   "gnu_dd": {
@@ -92,28 +96,28 @@
       "images": [
         {
           "file": "native-dd-80x40-running.png",
-          "sha256": "2347f1274c13ef5fdc50a3b0f90a70624e402fd954c8b07e68578be5b083c5df",
-          "bytes": 34607,
+          "sha256": "dd101a83ea2d573883792ff8463fd158790edf7619bd5fed534a453fece560dc",
+          "bytes": 34554,
           "viewport": "native-dd-80x40-running.viewport.txt",
-          "viewport_sha256": "558e5699731908623213df26120c29ac42be2c093fd59496292adbab70740e03",
+          "viewport_sha256": "a246b06b7f48eadf3108c6c5156f41c8788563da6f15bc0351d9601e67af0050",
           "columns": 80,
           "rows": 40,
-          "source_end_byte": 510,
-          "source_sha256": "c0cfaca1caf3a91926cf1e8b056c075568a8d985f50ea03b291fb4c4988745d2",
+          "source_end_byte": 503,
+          "source_sha256": "2798e41231653d725bce0b9fc7ba49a0143051b8fe35d2229de2e5a5f2bd915e",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "Actual GNU dd progress on an 8 MiB regular file"
         },
         {
           "file": "native-dd-80x40-paused.png",
-          "sha256": "df234e14cb10dfc393a4764c5d36d398c3f245206a88b55f01ab28d7e7c04f36",
-          "bytes": 137117,
+          "sha256": "97a1e8e825984b6b05b96387abaa9c7c08750e4d66c08dc618f8fe2d8c2a1c57",
+          "bytes": 139991,
           "viewport": "native-dd-80x40-paused.viewport.txt",
-          "viewport_sha256": "5046199fd3468fb7fb0afd7136d61dc22743f240a8071916a1dcaa62d3e893a6",
+          "viewport_sha256": "1aac5ab0ee4ee1397ac31878fd624fd71fd0fc83f6c1d3701e832575024dcdd5",
           "columns": 80,
           "rows": 40,
-          "source_end_byte": 2719,
-          "source_sha256": "c0cfaca1caf3a91926cf1e8b056c075568a8d985f50ea03b291fb4c4988745d2",
+          "source_end_byte": 2701,
+          "source_sha256": "2798e41231653d725bce0b9fc7ba49a0143051b8fe35d2229de2e5a5f2bd915e",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "Ctrl+C; same worker and ownership retained"
@@ -122,36 +126,36 @@
       "files": [
         {
           "file": "native-dd-80x40.ansi.txt",
-          "bytes": 5004,
-          "sha256": "c0cfaca1caf3a91926cf1e8b056c075568a8d985f50ea03b291fb4c4988745d2"
+          "bytes": 5802,
+          "sha256": "2798e41231653d725bce0b9fc7ba49a0143051b8fe35d2229de2e5a5f2bd915e"
         },
         {
           "file": "native-dd-80x40.txt",
-          "bytes": 4284,
-          "sha256": "41584aa35a4f35f8736414287dc7dac177ca4d015de7d0306982e1d643165136"
+          "bytes": 4655,
+          "sha256": "bec3fa5cc9112a8fff1be26b7694a382229e2f9a172fb2cf2dcb0d1b3d00e99f"
         },
         {
           "file": "native-dd-80x40.result.json",
-          "bytes": 1925,
-          "sha256": "d4866c19a986101392fecec23bdd57d57f817ac5df7b2d3482fd186f92d99e96"
+          "bytes": 2310,
+          "sha256": "fb188aa019446a9cb23159f82d981293ac4cc41ee138e83b2c9bc6ad73d30d6a"
         },
         {
           "file": "native-dd-80x40.events.jsonl",
-          "bytes": 34279,
-          "sha256": "a393c8bd913f1646b42a46dc51882e815f90ba7f0df6def899ccfd3e17f60662"
+          "bytes": 58962,
+          "sha256": "9208a62d5975288a1b0839e8df2e7dd50584651796cf9438d778c7035cdec3fb"
         }
       ],
       "command": [
         "/usr/bin/dd",
         "if=/dev/zero",
-        "of=/tmp/tmpisaz0c58/native.img",
+        "of=/tmp/tmpfy71ay_c/native.img",
         "bs=1",
         "count=8388608",
         "iflag=count_bytes",
         "conv=fdatasync,nocreat",
         "status=progress"
       ],
-      "status_observations": 13,
+      "status_observations": 37,
       "returncode": 0,
       "interrupted": false,
       "actor_state": "terminated",
@@ -162,7 +166,8 @@
         "physical_hardware_qualified": false
       },
       "fixture_scope": "Actual Runner and journal; no full Execution admission or hardware qualification",
-      "producer_delay_seconds": 0
+      "producer_delay_seconds": 0,
+      "progress_mode": "auto"
     },
     {
       "name": "native-dd-100x40",
@@ -172,28 +177,28 @@
       "images": [
         {
           "file": "native-dd-100x40-running.png",
-          "sha256": "822793fef82e9e4ca3ddde58e06ecbf75be184648a6e1a15f66618c4db782f5c",
-          "bytes": 34672,
+          "sha256": "fae88a07a4b54ac60069983b142cd1fb594df1672b3d95f0c134a3dbfde5b781",
+          "bytes": 34418,
           "viewport": "native-dd-100x40-running.viewport.txt",
-          "viewport_sha256": "1198139b2d88dba34cc74af5b6d1a4c8d160d8d3ac57fa74d42e443473c99299",
+          "viewport_sha256": "e9bc6a80cad6d0c2ecb918bec98c3379bd355b3efde4e6c73d72e394ddfd9241",
           "columns": 100,
           "rows": 40,
-          "source_end_byte": 530,
-          "source_sha256": "0db42f15d786e35bafd573e28469a5d4ad594a4d4bad60dff0ebf67b01bd79ec",
+          "source_end_byte": 514,
+          "source_sha256": "8632b6fe8003cd67f4dcc911e2f67d037a9efc756e60a92ddfa7f744db75dedc",
           "pixel_width": 1024,
           "pixel_height": 876,
           "title": "Actual GNU dd progress on an 8 MiB regular file"
         },
         {
           "file": "native-dd-100x40-paused.png",
-          "sha256": "0ac98602ba8ff12d7e76caf0b744a762a0ef5e2459d542a338a1fc282e30cf04",
-          "bytes": 139064,
+          "sha256": "4555d19e2ca9f0f06717e840072f7488b8eb5e9a84367d36399a559bd8f80aa2",
+          "bytes": 143275,
           "viewport": "native-dd-100x40-paused.viewport.txt",
-          "viewport_sha256": "fbe73bcf8811948839c21d66762a6ac478490a82cb978c99e93d055496d69483",
+          "viewport_sha256": "12f8f212f5b1c349441ae2a2c40d2598a6a401e9e8520c0ec6e9263f5946ff08",
           "columns": 100,
           "rows": 40,
-          "source_end_byte": 2747,
-          "source_sha256": "0db42f15d786e35bafd573e28469a5d4ad594a4d4bad60dff0ebf67b01bd79ec",
+          "source_end_byte": 2714,
+          "source_sha256": "8632b6fe8003cd67f4dcc911e2f67d037a9efc756e60a92ddfa7f744db75dedc",
           "pixel_width": 1024,
           "pixel_height": 876,
           "title": "Ctrl+C; same worker and ownership retained"
@@ -202,36 +207,36 @@
       "files": [
         {
           "file": "native-dd-100x40.ansi.txt",
-          "bytes": 5069,
-          "sha256": "0db42f15d786e35bafd573e28469a5d4ad594a4d4bad60dff0ebf67b01bd79ec"
+          "bytes": 5704,
+          "sha256": "8632b6fe8003cd67f4dcc911e2f67d037a9efc756e60a92ddfa7f744db75dedc"
         },
         {
           "file": "native-dd-100x40.txt",
-          "bytes": 4301,
-          "sha256": "aa2641b94ad482ed6dac5f12f1fe04bfcf172f28c74d716b8bfb1047482c0b3b"
+          "bytes": 4658,
+          "sha256": "416682342f40f1ed26ca83839675df7962c43d965bc9ab26a1cc81465a32ab67"
         },
         {
           "file": "native-dd-100x40.result.json",
-          "bytes": 1924,
-          "sha256": "ac901a6e22bf631fb3a7c7b1c0574aff55463438815037a89b682a8a545fe7a1"
+          "bytes": 2310,
+          "sha256": "e141aec9b2733113fa56c9a51452284f2a6e43b3260681c31fc88b10fbcaf757"
         },
         {
           "file": "native-dd-100x40.events.jsonl",
-          "bytes": 35024,
-          "sha256": "e18aea9d132a5e14425c9e9fe541d2f8d8951de83c1e2b4490a961588344c915"
+          "bytes": 58933,
+          "sha256": "3de36cd0c3a6966767bfd88490903585f62b0bc3c7602a6a427355669e6b6a90"
         }
       ],
       "command": [
         "/usr/bin/dd",
         "if=/dev/zero",
-        "of=/tmp/tmp62nwihg_/native.img",
+        "of=/tmp/tmpfezhc88i/native.img",
         "bs=1",
         "count=8388608",
         "iflag=count_bytes",
         "conv=fdatasync,nocreat",
         "status=progress"
       ],
-      "status_observations": 14,
+      "status_observations": 37,
       "returncode": 0,
       "interrupted": false,
       "actor_state": "terminated",
@@ -242,7 +247,8 @@
         "physical_hardware_qualified": false
       },
       "fixture_scope": "Actual Runner and journal; no full Execution admission or hardware qualification",
-      "producer_delay_seconds": 0
+      "producer_delay_seconds": 0,
+      "progress_mode": "auto"
     },
     {
       "name": "native-stalled-dd-80x40",
@@ -252,42 +258,42 @@
       "images": [
         {
           "file": "native-stalled-dd-80x40-stalled.png",
-          "sha256": "b16874c9f4cd95159b18cbee6db42fd5da8d0be59c701ebf0c00ed5f11d7d6f0",
-          "bytes": 31152,
+          "sha256": "0f9a366c44d7c531afa4207002119c6fd913a336d4b6631d844c0fe9473bc890",
+          "bytes": 30879,
           "viewport": "native-stalled-dd-80x40-stalled.viewport.txt",
-          "viewport_sha256": "9b0cf54a31c45be6f7b07424646cb8b171e6258c36d6300f27f7d5a06717fecb",
+          "viewport_sha256": "9ebd8e62cd3912a36d173860d6f4ec2a6397d18a4fe1e97adaddf3aaab60cadb",
           "columns": 80,
           "rows": 40,
-          "source_end_byte": 482,
-          "source_sha256": "639dd1995e9c359f37d7fa14a1d3865420bbd6f6cfeca9935fca7fe3d15ec18e",
+          "source_end_byte": 477,
+          "source_sha256": "8ff8de4704b8da7a2cc153323f0416894a8c396ee4ca9179619c856da53aa7fe",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "Intentional producer gap; last native count retained"
         },
         {
           "file": "native-stalled-dd-80x40-paused.png",
-          "sha256": "4879a8ee433fa3c076e367d9544ca9e2d99c4bc698e7f371cdd0ab30ead42501",
-          "bytes": 132143,
+          "sha256": "e2025dafbd193222cc8eb8801e8b2b51513538cf56d6f0667fdd5e0ca880b739",
+          "bytes": 135376,
           "viewport": "native-stalled-dd-80x40-paused.viewport.txt",
-          "viewport_sha256": "96bee446ef5077e49fdde2b817d11251eb285a2661f37fcd1a8fc0d72a43f892",
+          "viewport_sha256": "f6416af1cba2e0fb633c6fd9087856ddee7907107723c775cc5999d9e1e8b105",
           "columns": 80,
           "rows": 40,
-          "source_end_byte": 2720,
-          "source_sha256": "639dd1995e9c359f37d7fa14a1d3865420bbd6f6cfeca9935fca7fe3d15ec18e",
+          "source_end_byte": 2708,
+          "source_sha256": "8ff8de4704b8da7a2cc153323f0416894a8c396ee4ca9179619c856da53aa7fe",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "Ctrl+C; same worker and ownership retained"
         },
         {
           "file": "native-stalled-dd-80x40-quit.png",
-          "sha256": "53d3298a4ca39278268cd0778bcfceb1a4d74cc7c73b794e7721000a561faab9",
-          "bytes": 138304,
+          "sha256": "c81c12f7f1c96d54e09c57b54bba254e8969b63d153ed2330e308d009d418633",
+          "bytes": 136540,
           "viewport": "native-stalled-dd-80x40-quit.viewport.txt",
-          "viewport_sha256": "54e58500eb6194587df905a0b1adf474ad34931669aeb690ce80becf544ec257",
+          "viewport_sha256": "e131377191b0bc8b01bedbed6a1b1c47b3a79724da898decd78e6d605b706654",
           "columns": 80,
           "rows": 40,
-          "source_end_byte": 2874,
-          "source_sha256": "639dd1995e9c359f37d7fa14a1d3865420bbd6f6cfeca9935fca7fe3d15ec18e",
+          "source_end_byte": 2862,
+          "source_sha256": "8ff8de4704b8da7a2cc153323f0416894a8c396ee4ca9179619c856da53aa7fe",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "Protected quit; No remains the default"
@@ -296,28 +302,28 @@
       "files": [
         {
           "file": "native-stalled-dd-80x40.ansi.txt",
-          "bytes": 6234,
-          "sha256": "639dd1995e9c359f37d7fa14a1d3865420bbd6f6cfeca9935fca7fe3d15ec18e"
+          "bytes": 6221,
+          "sha256": "8ff8de4704b8da7a2cc153323f0416894a8c396ee4ca9179619c856da53aa7fe"
         },
         {
           "file": "native-stalled-dd-80x40.txt",
-          "bytes": 5460,
-          "sha256": "b71ffad67c4d4226bdeb6541438a0861b50ce77fa3d7e1484bbe3ee2b345eddf"
+          "bytes": 5447,
+          "sha256": "1bd85e9cc71626e0f8150859c201a8039413395b0c8e9404f7e64df918820c77"
         },
         {
           "file": "native-stalled-dd-80x40.result.json",
-          "bytes": 2355,
-          "sha256": "f84013e88aa36a4a9a3f0f05b67f2a8ec9895f5663ffbd298194a637df168b0a"
+          "bytes": 2354,
+          "sha256": "451cf5072ffe23e0dee19f4a94fbacbedea116123e7f0063b044643652fb5572"
         },
         {
           "file": "native-stalled-dd-80x40.events.jsonl",
-          "bytes": 78372,
-          "sha256": "ea13297713700a36aedfcc441736a609e8edc15fc88aaac719d40e7bfed90f74"
+          "bytes": 80869,
+          "sha256": "e43a68c799c9a71c652e4d58eacfd9342b3a4cc4bc746091f3fd58c91f20f910"
         }
       ],
       "command": [
-        "/tmp/tmp16mh29aq/dd",
-        "if=/tmp/tmp16mh29aq/slow-input",
+        "/tmp/tmpwi_qzx7e/dd",
+        "if=/tmp/tmpwi_qzx7e/slow-input",
         "of=/dev/null",
         "bs=64K",
         "count=8388608",
@@ -336,7 +342,8 @@
         "unchanged_source_for_paced_stream": true
       },
       "fixture_scope": "Actual Runner and journal; no full Execution admission or hardware qualification",
-      "producer_delay_seconds": 17
+      "producer_delay_seconds": 17,
+      "progress_mode": "auto"
     },
     {
       "name": "native-stalled-dd-100x40",
@@ -346,42 +353,42 @@
       "images": [
         {
           "file": "native-stalled-dd-100x40-stalled.png",
-          "sha256": "c8f4a42a2e58f7e885a076328f62f0b2f38565810fa73c97bcbf5fcac47da9cb",
-          "bytes": 30512,
+          "sha256": "21a5ffaa8719ed9571f373a0a93af90a1ccabb5ca143e411a9921b7c34d1b52f",
+          "bytes": 30409,
           "viewport": "native-stalled-dd-100x40-stalled.viewport.txt",
-          "viewport_sha256": "29c968e79133c9985b0a4c42fe33393f9734364c182566e3af4d5915e636141b",
+          "viewport_sha256": "b08a7cd0508621acb4c070a4e13db946c0f9b95f8876a4b0c43a91e060e0b6f0",
           "columns": 100,
           "rows": 40,
-          "source_end_byte": 488,
-          "source_sha256": "4663421222d3eff89edb7d962a030b85bd9206a41b8eafb36c4746d36c91e091",
+          "source_end_byte": 474,
+          "source_sha256": "0251984b220f8eafb6283e212b19402a42cacce85cd17a4cfb613cce64c62ea9",
           "pixel_width": 1024,
           "pixel_height": 876,
           "title": "Intentional producer gap; last native count retained"
         },
         {
           "file": "native-stalled-dd-100x40-paused.png",
-          "sha256": "1383e991b6a8dfded958c27455dc45ce3bb8fd1b46dd137b43eb78f55b356081",
-          "bytes": 142821,
+          "sha256": "f78903f81c5f6f8e81c1033c0c02736e8e22ce776da71b1aa675bf56877c3ca5",
+          "bytes": 150077,
           "viewport": "native-stalled-dd-100x40-paused.viewport.txt",
-          "viewport_sha256": "480f565b2acce18a7f25f8d29ac4cbd3e01d13f1fd21b07410e4ac38b79d928a",
+          "viewport_sha256": "948e1688ac39dafa6c35a362321eebe0341f582d263de1c779b12762374f10d2",
           "columns": 100,
           "rows": 40,
-          "source_end_byte": 2706,
-          "source_sha256": "4663421222d3eff89edb7d962a030b85bd9206a41b8eafb36c4746d36c91e091",
+          "source_end_byte": 2679,
+          "source_sha256": "0251984b220f8eafb6283e212b19402a42cacce85cd17a4cfb613cce64c62ea9",
           "pixel_width": 1024,
           "pixel_height": 876,
           "title": "Ctrl+C; same worker and ownership retained"
         },
         {
           "file": "native-stalled-dd-100x40-quit.png",
-          "sha256": "216490e77dac920d47c11c0c1064fa1aef6e147b785cd1ddf26fb6c135f992b7",
-          "bytes": 137834,
+          "sha256": "ae2b7d96e04bbadc28840ef4ec249fac88e7d3be70eb4410205df14bff7d5a77",
+          "bytes": 139021,
           "viewport": "native-stalled-dd-100x40-quit.viewport.txt",
-          "viewport_sha256": "056592c9f39761ba0cc6de04a61acb9141d28b021b47fb8c308cd3f19c4dcf09",
+          "viewport_sha256": "e8808b409301b3fbb5d1e80359b1e71a9960454dba86b49a6eab3dfe4f55ea89",
           "columns": 100,
           "rows": 40,
-          "source_end_byte": 2860,
-          "source_sha256": "4663421222d3eff89edb7d962a030b85bd9206a41b8eafb36c4746d36c91e091",
+          "source_end_byte": 2833,
+          "source_sha256": "0251984b220f8eafb6283e212b19402a42cacce85cd17a4cfb613cce64c62ea9",
           "pixel_width": 1024,
           "pixel_height": 876,
           "title": "Protected quit; No remains the default"
@@ -390,28 +397,28 @@
       "files": [
         {
           "file": "native-stalled-dd-100x40.ansi.txt",
-          "bytes": 6182,
-          "sha256": "4663421222d3eff89edb7d962a030b85bd9206a41b8eafb36c4746d36c91e091"
+          "bytes": 6159,
+          "sha256": "0251984b220f8eafb6283e212b19402a42cacce85cd17a4cfb613cce64c62ea9"
         },
         {
           "file": "native-stalled-dd-100x40.txt",
-          "bytes": 5428,
-          "sha256": "14f459d81ad49d039590077da72eccec706ea592a418a39ceb278f79ff748098"
+          "bytes": 5402,
+          "sha256": "08fb8d9da96f9ae268ecc1d9321566934d1ea15f2e245e960414129663ec274c"
         },
         {
           "file": "native-stalled-dd-100x40.result.json",
-          "bytes": 2353,
-          "sha256": "eba8284d81d0d1ae2e7f489efff3a68e1137bf7963f32ffe1b7d06caa087de3d"
+          "bytes": 2351,
+          "sha256": "e2c15145d9f0108486cb72e5caa0cd495a4bad2a5304aaba9e9b9b8c54899ace"
         },
         {
           "file": "native-stalled-dd-100x40.events.jsonl",
-          "bytes": 77171,
-          "sha256": "b5031dcfa7338157a6cfda5e8e6e20f95b31ea42e00608bde72a5109d7d8910d"
+          "bytes": 79656,
+          "sha256": "a2f757aa84e8f6ac55e4e418d61052e8512ca27c801abad430dbade287a7ed0f"
         }
       ],
       "command": [
-        "/tmp/tmp9h5vafup/dd",
-        "if=/tmp/tmp9h5vafup/slow-input",
+        "/tmp/tmpqqhxorrs/dd",
+        "if=/tmp/tmpqqhxorrs/slow-input",
         "of=/dev/null",
         "bs=64K",
         "count=8388608",
@@ -430,7 +437,8 @@
         "unchanged_source_for_paced_stream": true
       },
       "fixture_scope": "Actual Runner and journal; no full Execution admission or hardware qualification",
-      "producer_delay_seconds": 17
+      "producer_delay_seconds": 17,
+      "progress_mode": "auto"
     },
     {
       "name": "continuing-boundary-80x40",
@@ -440,28 +448,28 @@
       "images": [
         {
           "file": "continuing-boundary-80x40-continuing.png",
-          "sha256": "57feb365ebf73d430124ae5e33a7fd97dd96d284fbdbe59c3cd920aa042d01ce",
-          "bytes": 92113,
+          "sha256": "870dbee9854a196bfcfbee02b8fd902dcca0f946c68fd92bb98fbbdb3e705a1e",
+          "bytes": 90829,
           "viewport": "continuing-boundary-80x40-continuing.viewport.txt",
-          "viewport_sha256": "8b2bfbe88494a34c06576660eb2a49394ad7a5f8535d8835c927e4a2acea6020",
+          "viewport_sha256": "812a30bcf4c4c278ba533a85f0102b6da38d1e78ff2547e939088c014f590264",
           "columns": 80,
           "rows": 40,
-          "source_end_byte": 1562,
-          "source_sha256": "5ebd758a797926d0cee6179fe44f95ab2b13cf65de796e5235f50e806e131c3b",
+          "source_end_byte": 1532,
+          "source_sha256": "057ca29646b9041cc7cebd1ac4625d32064e9c67c9365c2c3aa05522cdf009b2",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "Boundary control; worker continues"
         },
         {
           "file": "continuing-boundary-80x40-refreshed.png",
-          "sha256": "76e7c05a20e8cca5088969f9a5fd10c568cc09b9bbabfd5a5f65ffead1ada0c2",
-          "bytes": 129536,
+          "sha256": "096b6785f58694326c4e515b3f2e12888b15f19a7cde800f6e2ec34a9fc81df3",
+          "bytes": 128434,
           "viewport": "continuing-boundary-80x40-refreshed.viewport.txt",
-          "viewport_sha256": "f861f4d8928fa0ce21e3264830318b337a978dd75e090ca960cd1c4d5d49540f",
+          "viewport_sha256": "6d566f6b0da571cc7e9d11d627dd5e34d6834e824fcf91a0b7b9e0c9085ec69f",
           "columns": 80,
           "rows": 40,
-          "source_end_byte": 2769,
-          "source_sha256": "5ebd758a797926d0cee6179fe44f95ab2b13cf65de796e5235f50e806e131c3b",
+          "source_end_byte": 2739,
+          "source_sha256": "057ca29646b9041cc7cebd1ac4625d32064e9c67c9365c2c3aa05522cdf009b2",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "Repeated Ctrl+C; observed state refreshed"
@@ -470,28 +478,28 @@
       "files": [
         {
           "file": "continuing-boundary-80x40.ansi.txt",
-          "bytes": 4208,
-          "sha256": "5ebd758a797926d0cee6179fe44f95ab2b13cf65de796e5235f50e806e131c3b"
+          "bytes": 4178,
+          "sha256": "057ca29646b9041cc7cebd1ac4625d32064e9c67c9365c2c3aa05522cdf009b2"
         },
         {
           "file": "continuing-boundary-80x40.txt",
-          "bytes": 3650,
-          "sha256": "56e431ad7babfdec73f460667350d335b940538201b76974bb998b1e281fe209"
+          "bytes": 3620,
+          "sha256": "0e1e6324dfac85b6915b565459ae0974f5a14e35ed2de7442f6fc272ca5db530"
         },
         {
           "file": "continuing-boundary-80x40.result.json",
           "bytes": 1293,
-          "sha256": "6343f101dc80cf678ead2358d59b852249e135247d57017bd211c8100bf40557"
+          "sha256": "433d641a96de2920d0916e970733306dc3ac0b6739aa5048ad3d7fe24f2087e7"
         },
         {
           "file": "continuing-boundary-80x40.events.jsonl",
-          "bytes": 28181,
-          "sha256": "e2ae4921fee87c9408ae70a66f82ccd466719e613f573c113ecc4ec9a7552ff9"
+          "bytes": 30777,
+          "sha256": "3dfaeb0f182f224ed0fc39c6d7e3d0a8ffde6bf8fc51861ef137f175bc5b8575"
         }
       ],
       "command": [
         "/usr/bin/python3",
-        "/tmp/tmplvfphi72/worker.py"
+        "/tmp/tmpc9nknrpw/worker.py"
       ],
       "status_observations": 7,
       "returncode": 0,
@@ -499,7 +507,8 @@
       "actor_state": "terminated",
       "file_evidence": null,
       "fixture_scope": "Actual Runner and journal; no full Execution admission or hardware qualification",
-      "producer_delay_seconds": 0
+      "producer_delay_seconds": 0,
+      "progress_mode": "auto"
     },
     {
       "name": "continuing-boundary-100x40",
@@ -509,28 +518,28 @@
       "images": [
         {
           "file": "continuing-boundary-100x40-continuing.png",
-          "sha256": "b922d152b5942d71765a6d3b4d8ea34352f399c1fcdbb3cf35786318eae6e8b1",
-          "bytes": 93895,
+          "sha256": "79cfeedf92f1c15d332fdaec57d7483d771d0637d3888c905eff8edead718c03",
+          "bytes": 94117,
           "viewport": "continuing-boundary-100x40-continuing.viewport.txt",
-          "viewport_sha256": "60a45b56526e0741ffcf4d90d72dc26c5e3d723f0e540bb639ad33912c6cd2ec",
+          "viewport_sha256": "f8f53218088aca8caaa16911d5efcc1a130af77d273d26efe4f529c3a71b0955",
           "columns": 100,
           "rows": 40,
           "source_end_byte": 1562,
-          "source_sha256": "d78182865747d7503cb13d969293a52ffbf26cee60aa4dfe3bb1ce659cc42bf5",
+          "source_sha256": "abfaddf17f9af4048102ff085b834a3f95cf841437367edc4a12c915bba87053",
           "pixel_width": 1024,
           "pixel_height": 876,
           "title": "Boundary control; worker continues"
         },
         {
           "file": "continuing-boundary-100x40-refreshed.png",
-          "sha256": "13b6dcebb5f4b33eadf517d928dd1d93ce3019d034b1b450f736a44437e816f8",
-          "bytes": 139239,
+          "sha256": "571c3e192947ef83acd94be255e906da1ca60bfd1b272c6557b7aa61838933ab",
+          "bytes": 139143,
           "viewport": "continuing-boundary-100x40-refreshed.viewport.txt",
-          "viewport_sha256": "8f4f15a84d7e3a262513c4ca9293c4d75181f09a8725f9dd1538850fdddd394a",
+          "viewport_sha256": "a3576a2fc3322fb5d3ad3f70943b70af1221d4a6f01d831b65c0f860ca64fe06",
           "columns": 100,
           "rows": 40,
           "source_end_byte": 2768,
-          "source_sha256": "d78182865747d7503cb13d969293a52ffbf26cee60aa4dfe3bb1ce659cc42bf5",
+          "source_sha256": "abfaddf17f9af4048102ff085b834a3f95cf841437367edc4a12c915bba87053",
           "pixel_width": 1024,
           "pixel_height": 876,
           "title": "Repeated Ctrl+C; observed state refreshed"
@@ -539,28 +548,28 @@
       "files": [
         {
           "file": "continuing-boundary-100x40.ansi.txt",
-          "bytes": 4207,
-          "sha256": "d78182865747d7503cb13d969293a52ffbf26cee60aa4dfe3bb1ce659cc42bf5"
+          "bytes": 4205,
+          "sha256": "abfaddf17f9af4048102ff085b834a3f95cf841437367edc4a12c915bba87053"
         },
         {
           "file": "continuing-boundary-100x40.txt",
-          "bytes": 3651,
-          "sha256": "fc646255b78f99f0bee6aacd739a0a62ad52e9e648679e649009b9405b6e77bf"
+          "bytes": 3649,
+          "sha256": "6f1d071e0a6dee13bf8e976e297fbdbe43f916d9e57b32b51128bc6c723c8b3c"
         },
         {
           "file": "continuing-boundary-100x40.result.json",
-          "bytes": 1293,
-          "sha256": "62431d0b86553ca84a92106362236ae7eb379d788e0502fce915f048e5fe2c9d"
+          "bytes": 1291,
+          "sha256": "30b56fa2358ccab8c9d3b91d3c3eef1209596206c191308c2b299a567f28c3be"
         },
         {
           "file": "continuing-boundary-100x40.events.jsonl",
-          "bytes": 28182,
-          "sha256": "570d2e5cf80fb40b42c6a55d3046d9a8a32247cb12b8e6a2949fc2b819f0ecec"
+          "bytes": 30766,
+          "sha256": "9ab25af618756f054c2ce83b10bfbcd194b81dd24ba1ec10aa9d474d89a30fe5"
         }
       ],
       "command": [
         "/usr/bin/python3",
-        "/tmp/tmp95cw0z9h/worker.py"
+        "/tmp/tmp61hz_4t0/worker.py"
       ],
       "status_observations": 7,
       "returncode": 0,
@@ -568,15 +577,914 @@
       "actor_state": "terminated",
       "file_evidence": null,
       "fixture_scope": "Actual Runner and journal; no full Execution admission or hardware qualification",
-      "producer_delay_seconds": 0
+      "producer_delay_seconds": 0,
+      "progress_mode": "auto"
+    },
+    {
+      "name": "native-stalled-dd-plain-80x40",
+      "kind": "dd_read_stall",
+      "columns": 80,
+      "rows": 40,
+      "images": [
+        {
+          "file": "native-stalled-dd-plain-80x40-stalled.png",
+          "sha256": "7bdb25bf2594a027b18d12f618389788e37552b87c212987b9855849c7404f73",
+          "bytes": 38938,
+          "viewport": "native-stalled-dd-plain-80x40-stalled.viewport.txt",
+          "viewport_sha256": "eb1b3fc95660c2f1e728a729854634c134ec5f09559c0667bffc4666935f7025",
+          "columns": 80,
+          "rows": 40,
+          "source_end_byte": 519,
+          "source_sha256": "5f4ebd84fd11aeaa944a8b43882567a4a5239419a0c1ff13b4e48461f53433df",
+          "pixel_width": 824,
+          "pixel_height": 876,
+          "title": "Intentional producer gap; last native count retained"
+        }
+      ],
+      "files": [
+        {
+          "file": "native-stalled-dd-plain-80x40.ansi.txt",
+          "bytes": 6299,
+          "sha256": "5f4ebd84fd11aeaa944a8b43882567a4a5239419a0c1ff13b4e48461f53433df"
+        },
+        {
+          "file": "native-stalled-dd-plain-80x40.txt",
+          "bytes": 5744,
+          "sha256": "c9c58a3de3fc47c49e3a104c6aadb4a0b7bd4b8813d4a1d009fe3a90ece5f628"
+        },
+        {
+          "file": "native-stalled-dd-plain-80x40.result.json",
+          "bytes": 2354,
+          "sha256": "835864c3da0bb1b45fb78fb8b7a0979b95c3466690fbcf7ea82be143290e8926"
+        },
+        {
+          "file": "native-stalled-dd-plain-80x40.events.jsonl",
+          "bytes": 80926,
+          "sha256": "c0e23053a4c690a13b4e21b33284ed593b4ba44064f88495eef2095d3d19cb6c"
+        }
+      ],
+      "command": [
+        "/tmp/tmp8l8kc6ux/dd",
+        "if=/tmp/tmp8l8kc6ux/slow-input",
+        "of=/dev/null",
+        "bs=64K",
+        "count=8388608",
+        "iflag=fullblock,count_bytes",
+        "status=progress"
+      ],
+      "status_observations": 57,
+      "returncode": -2,
+      "interrupted": true,
+      "actor_state": "terminated",
+      "file_evidence": {
+        "bytes": 8388608,
+        "sha256": "e474a45740e5efac02e9f7e0626b3f86111b293f8363e477786dfad64e98df3b",
+        "regular_file": true,
+        "physical_hardware_qualified": false,
+        "unchanged_source_for_paced_stream": true
+      },
+      "fixture_scope": "Actual Runner and journal; no full Execution admission or hardware qualification",
+      "producer_delay_seconds": 17,
+      "progress_mode": "plain"
+    },
+    {
+      "name": "debug-step-80x40",
+      "kind": "cli-step",
+      "columns": 80,
+      "rows": 40,
+      "images": [
+        {
+          "file": "debug-step-80x40-stage.png",
+          "sha256": "9bbcd53283efbf5be943c7c8055c3663473c8effbca9aae2c94850208b75ccd5",
+          "bytes": 131102,
+          "viewport": "debug-step-80x40-stage.viewport.txt",
+          "viewport_sha256": "06c10b0c2015f3f04b9053cbd2a63557dd5848e0e16d4b2a6d1ce4b4c7c1016f",
+          "columns": 80,
+          "rows": 40,
+          "source_end_byte": 5817,
+          "source_sha256": "edad9193a3727936f7d076e2b700f82be0c8f0f732a45af1d9ae42c9914109dd",
+          "pixel_width": 824,
+          "pixel_height": 876,
+          "title": "debug-step-80x40: stage"
+        },
+        {
+          "file": "debug-step-80x40-back.png",
+          "sha256": "dabca5e74a83bd43ea6ebfdef879ff604bbc144410ef28a35fc4bf9e7054524d",
+          "bytes": 113762,
+          "viewport": "debug-step-80x40-back.viewport.txt",
+          "viewport_sha256": "ee2303ce451da5806dff45e1512d2464c45f5b91725549d83cade3f62785da7b",
+          "columns": 80,
+          "rows": 40,
+          "source_end_byte": 7440,
+          "source_sha256": "edad9193a3727936f7d076e2b700f82be0c8f0f732a45af1d9ae42c9914109dd",
+          "pixel_width": 824,
+          "pixel_height": 876,
+          "title": "debug-step-80x40: back"
+        },
+        {
+          "file": "debug-step-80x40-quit.png",
+          "sha256": "3249958c7d8bb985f65886b00270acb3bdff196f94351800e204278620527aa0",
+          "bytes": 104998,
+          "viewport": "debug-step-80x40-quit.viewport.txt",
+          "viewport_sha256": "2cacbbdabccb48d887ae378ff52f082b59541a78917f10351657fb865660abc8",
+          "columns": 80,
+          "rows": 40,
+          "source_end_byte": 7537,
+          "source_sha256": "edad9193a3727936f7d076e2b700f82be0c8f0f732a45af1d9ae42c9914109dd",
+          "pixel_width": 824,
+          "pixel_height": 876,
+          "title": "debug-step-80x40: quit"
+        },
+        {
+          "file": "debug-step-80x40-resumed.png",
+          "sha256": "9f968f761bdd4e7fe35c8b2b15d6a07cd36fe94edee46fd829ca9affb13c5e10",
+          "bytes": 130625,
+          "viewport": "debug-step-80x40-resumed.viewport.txt",
+          "viewport_sha256": "606a4789b975b4f9d636a5def931f685488ff70879106ae49f341f57e5a676cc",
+          "columns": 80,
+          "rows": 40,
+          "source_end_byte": 9829,
+          "source_sha256": "edad9193a3727936f7d076e2b700f82be0c8f0f732a45af1d9ae42c9914109dd",
+          "pixel_width": 824,
+          "pixel_height": 876,
+          "title": "debug-step-80x40: resumed"
+        }
+      ],
+      "files": [
+        {
+          "file": "debug-step-80x40.ansi.txt",
+          "bytes": 13307,
+          "sha256": "edad9193a3727936f7d076e2b700f82be0c8f0f732a45af1d9ae42c9914109dd"
+        },
+        {
+          "file": "debug-step-80x40.txt",
+          "bytes": 13031,
+          "sha256": "93ddc8e655619a7af0ed48423cb413dd393e368b98fef8d2c1f3707f6599caa9"
+        },
+        {
+          "file": "debug-step-80x40.result.json",
+          "bytes": 380,
+          "sha256": "b6598b06d0ee9621a02b0370c72665297296ada1c38f9d682b1c77f24e322ba1"
+        },
+        {
+          "file": "debug-step-80x40.events.jsonl",
+          "bytes": 215500,
+          "sha256": "5c804e035c413e7ac008bcb7836ab1990be68858e5c1b30060173eb0f07bbb95"
+        }
+      ],
+      "fixture_scope": "Actual CLI/control and owned test subprocesses; synthetic device or modelled actor only; no physical hardware qualification",
+      "exit_code": 130,
+      "event_count": 311,
+      "modelled_actor": false,
+      "physical_hardware_qualified": false
+    },
+    {
+      "name": "debug-rejected-80x40",
+      "kind": "cli-reject",
+      "columns": 80,
+      "rows": 40,
+      "images": [
+        {
+          "file": "debug-rejected-80x40-rejected.png",
+          "sha256": "c6a29ce6e1471dcbfa54825b88b013120a61044f2e228e4e47487d92768d0d22",
+          "bytes": 117096,
+          "viewport": "debug-rejected-80x40-rejected.viewport.txt",
+          "viewport_sha256": "791b4a1693bb232318f9e8ce04e4e4872152e742156d954fdf3ed9e9a2baa1ad",
+          "columns": 80,
+          "rows": 40,
+          "source_end_byte": 2098,
+          "source_sha256": "09e520567b5ec56b1e245d7033ec6fc781f8f90ac91aa638e25743166054a8c8",
+          "pixel_width": 824,
+          "pixel_height": 876,
+          "title": "debug-rejected-80x40: rejected"
+        }
+      ],
+      "files": [
+        {
+          "file": "debug-rejected-80x40.ansi.txt",
+          "bytes": 2098,
+          "sha256": "09e520567b5ec56b1e245d7033ec6fc781f8f90ac91aa638e25743166054a8c8"
+        },
+        {
+          "file": "debug-rejected-80x40.txt",
+          "bytes": 2095,
+          "sha256": "37c4d5eb8b91cb02c08e1561a1facb9ba313b9b89ec486a53a6f51e64ec4a7fc"
+        },
+        {
+          "file": "debug-rejected-80x40.result.json",
+          "bytes": 375,
+          "sha256": "d5d26abb1d1901e4a8a46331696f4c452d2f6ae1afa14d186c7493ba5ffee9d0"
+        },
+        {
+          "file": "debug-rejected-80x40.events.jsonl",
+          "bytes": 2095,
+          "sha256": "37c4d5eb8b91cb02c08e1561a1facb9ba313b9b89ec486a53a6f51e64ec4a7fc"
+        }
+      ],
+      "fixture_scope": "Actual CLI/control and owned test subprocesses; synthetic device or modelled actor only; no physical hardware qualification",
+      "exit_code": 2,
+      "event_count": 3,
+      "modelled_actor": false,
+      "physical_hardware_qualified": false
+    },
+    {
+      "name": "debug-active-80x40",
+      "kind": "worker-quit",
+      "columns": 80,
+      "rows": 40,
+      "images": [
+        {
+          "file": "debug-active-80x40-paused.png",
+          "sha256": "bccba839b07d9ae68e9f930f824e469b737d50e8a237781b6578a744430f958e",
+          "bytes": 115247,
+          "viewport": "debug-active-80x40-paused.viewport.txt",
+          "viewport_sha256": "f49962448e723b8c52e5de8eaefa0494689fbf61753d4c8fcdcbb5dce933fc91",
+          "columns": 80,
+          "rows": 40,
+          "source_end_byte": 4652,
+          "source_sha256": "c57eaf4c5903ba1c5d6ffa2ec0c83ca04a2ce54e00815668853afbfd4b304474",
+          "pixel_width": 824,
+          "pixel_height": 876,
+          "title": "debug-active-80x40: paused"
+        },
+        {
+          "file": "debug-active-80x40-quit.png",
+          "sha256": "df997934478819422ac7fcbbdb67ccd203308a8653a9c59b1a13bc5480e49579",
+          "bytes": 108812,
+          "viewport": "debug-active-80x40-quit.viewport.txt",
+          "viewport_sha256": "cc64d988367af908b3d7d8bdcddc4d1d53d262e47794310ffc7b0cd6e271e05b",
+          "columns": 80,
+          "rows": 40,
+          "source_end_byte": 4736,
+          "source_sha256": "c57eaf4c5903ba1c5d6ffa2ec0c83ca04a2ce54e00815668853afbfd4b304474",
+          "pixel_width": 824,
+          "pixel_height": 876,
+          "title": "debug-active-80x40: quit"
+        },
+        {
+          "file": "debug-active-80x40-review.png",
+          "sha256": "60199a86b24eeaf4ac4d38447c424016ade6b52aa8d16d890a4bd510ccbe57da",
+          "bytes": 99615,
+          "viewport": "debug-active-80x40-review.viewport.txt",
+          "viewport_sha256": "8afd1c44b256e273391f04f37ead3deb9d02a6165640f0eabf19426c8ed51dd1",
+          "columns": 80,
+          "rows": 40,
+          "source_end_byte": 4831,
+          "source_sha256": "c57eaf4c5903ba1c5d6ffa2ec0c83ca04a2ce54e00815668853afbfd4b304474",
+          "pixel_width": 824,
+          "pixel_height": 876,
+          "title": "debug-active-80x40: review"
+        },
+        {
+          "file": "debug-active-80x40-stopped.png",
+          "sha256": "f4b62000ef6d246626ff150a0a9c619270d38c3519287ec337537806b63e5c58",
+          "bytes": 100702,
+          "viewport": "debug-active-80x40-stopped.viewport.txt",
+          "viewport_sha256": "edf7c463e0ca875c0a8e808d6c3e6262961a891123a09979280b9ba5ed8576be",
+          "columns": 80,
+          "rows": 40,
+          "source_end_byte": 5057,
+          "source_sha256": "c57eaf4c5903ba1c5d6ffa2ec0c83ca04a2ce54e00815668853afbfd4b304474",
+          "pixel_width": 824,
+          "pixel_height": 876,
+          "title": "debug-active-80x40: stopped"
+        }
+      ],
+      "files": [
+        {
+          "file": "debug-active-80x40.ansi.txt",
+          "bytes": 5229,
+          "sha256": "c57eaf4c5903ba1c5d6ffa2ec0c83ca04a2ce54e00815668853afbfd4b304474"
+        },
+        {
+          "file": "debug-active-80x40.txt",
+          "bytes": 5100,
+          "sha256": "55679bb9a65d3d6b153cebe022c7a8812666c6b9b150102cb3024153a821e815"
+        },
+        {
+          "file": "debug-active-80x40.result.json",
+          "bytes": 380,
+          "sha256": "1b00405ffd2ed279a2cfd91ff8ed3df4cd5ed6e3d1e6fa09ff5f8b7b2c09521f"
+        },
+        {
+          "file": "debug-active-80x40.events.jsonl",
+          "bytes": 75886,
+          "sha256": "f20fe5e660605388c2aaa93e94d8198419238c7df430109c8f1bd9834ee0a056"
+        }
+      ],
+      "fixture_scope": "Actual CLI/control and owned test subprocesses; synthetic device or modelled actor only; no physical hardware qualification",
+      "exit_code": 130,
+      "event_count": 135,
+      "modelled_actor": false,
+      "physical_hardware_qualified": false
+    },
+    {
+      "name": "debug-skip-80x40",
+      "kind": "worker-skip",
+      "columns": 80,
+      "rows": 40,
+      "images": [
+        {
+          "file": "debug-skip-80x40-paused.png",
+          "sha256": "170e9826c94d8438ef95c8e6e9c0d6e51c5a86af02e7f0754ae2306479cc8cf3",
+          "bytes": 115615,
+          "viewport": "debug-skip-80x40-paused.viewport.txt",
+          "viewport_sha256": "c6667f70042074e3fe6ef8f48493aa0d8d55b44bf7d2be2c3b28d80c885c267c",
+          "columns": 80,
+          "rows": 40,
+          "source_end_byte": 4652,
+          "source_sha256": "95fc977c03f2ec11e1fd450ae05fd740cc1037aeb6a2090edf620089c69111c6",
+          "pixel_width": 824,
+          "pixel_height": 876,
+          "title": "debug-skip-80x40: paused"
+        },
+        {
+          "file": "debug-skip-80x40-skipped.png",
+          "sha256": "f789b14216d83b40f43c66ace934d4f8849495f4068ebb171e2a3a55c568e452",
+          "bytes": 114703,
+          "viewport": "debug-skip-80x40-skipped.viewport.txt",
+          "viewport_sha256": "2eeaacec4b65d386bbbc22807df462d313d7e3aa9e9d3ccab6d9348e40efbc46",
+          "columns": 80,
+          "rows": 40,
+          "source_end_byte": 4791,
+          "source_sha256": "95fc977c03f2ec11e1fd450ae05fd740cc1037aeb6a2090edf620089c69111c6",
+          "pixel_width": 824,
+          "pixel_height": 876,
+          "title": "debug-skip-80x40: skipped"
+        }
+      ],
+      "files": [
+        {
+          "file": "debug-skip-80x40.ansi.txt",
+          "bytes": 4874,
+          "sha256": "95fc977c03f2ec11e1fd450ae05fd740cc1037aeb6a2090edf620089c69111c6"
+        },
+        {
+          "file": "debug-skip-80x40.txt",
+          "bytes": 4763,
+          "sha256": "eddd2a467592d939c22c1be8aa19703495514966c2daf9e01a00bce6e6516ca4"
+        },
+        {
+          "file": "debug-skip-80x40.result.json",
+          "bytes": 376,
+          "sha256": "e4a0250d2bf4bede845038719b826e94d7b691049b9f7a28fa52b85697514628"
+        },
+        {
+          "file": "debug-skip-80x40.events.jsonl",
+          "bytes": 67005,
+          "sha256": "11776c76ce2bf61f21688e332d1a13aaaf7823c5351de8e2593e15968712b612"
+        }
+      ],
+      "fixture_scope": "Actual CLI/control and owned test subprocesses; synthetic device or modelled actor only; no physical hardware qualification",
+      "exit_code": 3,
+      "event_count": 117,
+      "modelled_actor": false,
+      "physical_hardware_qualified": false
+    },
+    {
+      "name": "debug-eof-80x40",
+      "kind": "worker-eof",
+      "columns": 80,
+      "rows": 40,
+      "images": [
+        {
+          "file": "debug-eof-80x40-paused.png",
+          "sha256": "f0e1f385461e3d12caaedf8d40f5171341e06f905b951f932db612bed86baf27",
+          "bytes": 114054,
+          "viewport": "debug-eof-80x40-paused.viewport.txt",
+          "viewport_sha256": "2fd5f0c970d1c30bf354e2f404a903a684944868d60a1b55e13a0768aae056f2",
+          "columns": 80,
+          "rows": 40,
+          "source_end_byte": 4652,
+          "source_sha256": "532b1b136d8bff3254b4c1327f40902d6a385265b9f49fd53db5fefada83663f",
+          "pixel_width": 824,
+          "pixel_height": 876,
+          "title": "debug-eof-80x40: paused"
+        },
+        {
+          "file": "debug-eof-80x40-stopped.png",
+          "sha256": "40f9c7c07ee3402e1a3c7c95be88f1f8323b0768d4a218217f5575e03d8133e8",
+          "bytes": 116024,
+          "viewport": "debug-eof-80x40-stopped.viewport.txt",
+          "viewport_sha256": "1fbaab74460522e70439c77fde879e6c35480e0e67eebf983af609f0d8349904",
+          "columns": 80,
+          "rows": 40,
+          "source_end_byte": 4787,
+          "source_sha256": "532b1b136d8bff3254b4c1327f40902d6a385265b9f49fd53db5fefada83663f",
+          "pixel_width": 824,
+          "pixel_height": 876,
+          "title": "debug-eof-80x40: stopped"
+        }
+      ],
+      "files": [
+        {
+          "file": "debug-eof-80x40.ansi.txt",
+          "bytes": 4899,
+          "sha256": "532b1b136d8bff3254b4c1327f40902d6a385265b9f49fd53db5fefada83663f"
+        },
+        {
+          "file": "debug-eof-80x40.txt",
+          "bytes": 4788,
+          "sha256": "cd838c9cbff60440f4f73e364ca0f3698bdd65d37b38102979d4500e58cbe9f8"
+        },
+        {
+          "file": "debug-eof-80x40.result.json",
+          "bytes": 380,
+          "sha256": "7014116041e76ba1db7baa7d89e5870416f99378c3b6d189223960c451362b77"
+        },
+        {
+          "file": "debug-eof-80x40.events.jsonl",
+          "bytes": 67105,
+          "sha256": "64fe1b0894bdd3f8b5906a8d5a746eff512441612bd90f585c65fbcb9fa62ee5"
+        }
+      ],
+      "fixture_scope": "Actual CLI/control and owned test subprocesses; synthetic device or modelled actor only; no physical hardware qualification",
+      "exit_code": 130,
+      "event_count": 117,
+      "modelled_actor": false,
+      "physical_hardware_qualified": false
+    },
+    {
+      "name": "debug-timeout-80x40",
+      "kind": "worker-timeout",
+      "columns": 80,
+      "rows": 40,
+      "images": [
+        {
+          "file": "debug-timeout-80x40-deadline.png",
+          "sha256": "f56c2dc60bbb177a1f3c6df654fa66843edc18f001c46da2e979c6f46abec710",
+          "bytes": 120612,
+          "viewport": "debug-timeout-80x40-deadline.viewport.txt",
+          "viewport_sha256": "bd24ddc779d25a9c7e086d663017a571b8d5514873d3374f53bc7513340587c3",
+          "columns": 80,
+          "rows": 40,
+          "source_end_byte": 3598,
+          "source_sha256": "f7d93bb48a89cc15fba7e80bcf5630de91d7e6dbead1ee70ed71e5fb415e5d5b",
+          "pixel_width": 824,
+          "pixel_height": 876,
+          "title": "debug-timeout-80x40: deadline"
+        }
+      ],
+      "files": [
+        {
+          "file": "debug-timeout-80x40.ansi.txt",
+          "bytes": 3678,
+          "sha256": "f7d93bb48a89cc15fba7e80bcf5630de91d7e6dbead1ee70ed71e5fb415e5d5b"
+        },
+        {
+          "file": "debug-timeout-80x40.txt",
+          "bytes": 3521,
+          "sha256": "9edc9f2e8d1943c8b59ef779bddd085e665210c09ae777d3d9ba976835fc3e6b"
+        },
+        {
+          "file": "debug-timeout-80x40.result.json",
+          "bytes": 375,
+          "sha256": "7dff3def2373659eef64ebcee17b5f91fb8d192bfb55465468cd83c034ea462b"
+        },
+        {
+          "file": "debug-timeout-80x40.events.jsonl",
+          "bytes": 60668,
+          "sha256": "cb4392ee31d968b488737cf0cbe1f0a7da5bb5c9366f9dd33447d1e4502f4cda"
+        }
+      ],
+      "fixture_scope": "Actual CLI/control and owned test subprocesses; synthetic device or modelled actor only; no physical hardware qualification",
+      "exit_code": 3,
+      "event_count": 96,
+      "modelled_actor": false,
+      "physical_hardware_qualified": false
+    },
+    {
+      "name": "debug-sink-80x40",
+      "kind": "worker-sink",
+      "columns": 80,
+      "rows": 40,
+      "images": [
+        {
+          "file": "debug-sink-80x40-failed.png",
+          "sha256": "3e2727a38e3bddf5ab911513e2b7f4c39046a2d9cf74c006fdf8ed05ea9f53ad",
+          "bytes": 117964,
+          "viewport": "debug-sink-80x40-failed.viewport.txt",
+          "viewport_sha256": "45d6750b1d0175b14af08a121ce8ce7129be928c4f3f0ff115f30e2c16afda4f",
+          "columns": 80,
+          "rows": 40,
+          "source_end_byte": 3610,
+          "source_sha256": "55de0264e39c56d37bc48d15e8a584385fa7a247427ede5450ed7e8f1636e2cf",
+          "pixel_width": 824,
+          "pixel_height": 876,
+          "title": "debug-sink-80x40: failed"
+        },
+        {
+          "file": "debug-sink-80x40-settled.png",
+          "sha256": "dd360ecfa2d49a38c6441c940823f9a795f8ca3d8d2344aa9f8cabaf8ba0e694",
+          "bytes": 110574,
+          "viewport": "debug-sink-80x40-settled.viewport.txt",
+          "viewport_sha256": "283d00b8a6a2833b3fdc90143ba506735daf282addf3964f1ef0ef3ca87f8c74",
+          "columns": 80,
+          "rows": 40,
+          "source_end_byte": 4287,
+          "source_sha256": "55de0264e39c56d37bc48d15e8a584385fa7a247427ede5450ed7e8f1636e2cf",
+          "pixel_width": 824,
+          "pixel_height": 876,
+          "title": "debug-sink-80x40: settled"
+        }
+      ],
+      "files": [
+        {
+          "file": "debug-sink-80x40.ansi.txt",
+          "bytes": 4287,
+          "sha256": "55de0264e39c56d37bc48d15e8a584385fa7a247427ede5450ed7e8f1636e2cf"
+        },
+        {
+          "file": "debug-sink-80x40.txt",
+          "bytes": 4203,
+          "sha256": "46a7f3632876ee904990f0ca8f03e7c9b17e19f0204517ef36f4cc9fd2076ce7"
+        },
+        {
+          "file": "debug-sink-80x40.result.json",
+          "bytes": 235,
+          "sha256": "85fcd5a5d8764a8335dcc9590add99b2f79c8604b633a6cec2296d2404140eca"
+        },
+        {
+          "file": "debug-sink-80x40.events.jsonl",
+          "bytes": 54983,
+          "sha256": "303ea4cdd9f4ad7326fe99b65b004372cacffa1091442596a2e23aa226f09360"
+        },
+        {
+          "file": "debug-sink-80x40.machine-prefix.jsonl",
+          "bytes": 47449,
+          "sha256": "7d066b95b88061c75acd24abb3f167c3cc42b3023ea4a925cc0743852ae4ae05"
+        }
+      ],
+      "fixture_scope": "Actual CLI/control and owned test subprocesses; synthetic device or modelled actor only; no physical hardware qualification",
+      "exit_code": 2,
+      "event_count": 92,
+      "modelled_actor": false,
+      "physical_hardware_qualified": false
+    },
+    {
+      "name": "debug-kernel-model-80x40",
+      "kind": "worker-kernel",
+      "columns": 80,
+      "rows": 40,
+      "images": [
+        {
+          "file": "debug-kernel-model-80x40-held.png",
+          "sha256": "a2058e0df27927a3dc369b2be75065188ef00984a4767f2f4850d51118727263",
+          "bytes": 115881,
+          "viewport": "debug-kernel-model-80x40-held.viewport.txt",
+          "viewport_sha256": "817ebcf97264a5dea42a642e4a507c1a4eae059b14620c16888f29a72ebe2c8a",
+          "columns": 80,
+          "rows": 40,
+          "source_end_byte": 4696,
+          "source_sha256": "cdb2822f95a11cc317af8586319de2fe8725f1d66583c501388ab84d754cd9be",
+          "pixel_width": 824,
+          "pixel_height": 876,
+          "title": "debug-kernel-model-80x40: held"
+        },
+        {
+          "file": "debug-kernel-model-80x40-quit.png",
+          "sha256": "ea91ec2afb8114272d31fa6e10797bd44779cd6213b74c0657b147b847d72b80",
+          "bytes": 110021,
+          "viewport": "debug-kernel-model-80x40-quit.viewport.txt",
+          "viewport_sha256": "c1aa1e07f277f282f025ddba0107df6b7b75907c38443dc7dc8868e264ca5385",
+          "columns": 80,
+          "rows": 40,
+          "source_end_byte": 4780,
+          "source_sha256": "cdb2822f95a11cc317af8586319de2fe8725f1d66583c501388ab84d754cd9be",
+          "pixel_width": 824,
+          "pixel_height": 876,
+          "title": "debug-kernel-model-80x40: quit"
+        },
+        {
+          "file": "debug-kernel-model-80x40-stopped.png",
+          "sha256": "14d566335f3456717f33d8e49c24a8cf21bf956f75331729fda07d26bea67dd8",
+          "bytes": 106461,
+          "viewport": "debug-kernel-model-80x40-stopped.viewport.txt",
+          "viewport_sha256": "bfd3e1f756b310fd8523bda4fe789dfb629a41dfc1991cc9cc0a0d3e3484f359",
+          "columns": 80,
+          "rows": 40,
+          "source_end_byte": 4920,
+          "source_sha256": "cdb2822f95a11cc317af8586319de2fe8725f1d66583c501388ab84d754cd9be",
+          "pixel_width": 824,
+          "pixel_height": 876,
+          "title": "debug-kernel-model-80x40: stopped"
+        }
+      ],
+      "files": [
+        {
+          "file": "debug-kernel-model-80x40.ansi.txt",
+          "bytes": 5000,
+          "sha256": "cdb2822f95a11cc317af8586319de2fe8725f1d66583c501388ab84d754cd9be"
+        },
+        {
+          "file": "debug-kernel-model-80x40.txt",
+          "bytes": 4885,
+          "sha256": "4079c381d16670e237a78a371d874a0bd6139be48f6ce8cc8485d1c58721809c"
+        },
+        {
+          "file": "debug-kernel-model-80x40.result.json",
+          "bytes": 380,
+          "sha256": "0542f2e75ad69f70d4e0739b70ef0584f1e724926da1539ae07f188320cb6d6e"
+        },
+        {
+          "file": "debug-kernel-model-80x40.events.jsonl",
+          "bytes": 69824,
+          "sha256": "60eba9add50697d61a5fd1ff76859ba3cb5ce9b495ca663b744abc1ec071e287"
+        }
+      ],
+      "fixture_scope": "Actual CLI/control and owned test subprocesses; synthetic device or modelled actor only; no physical hardware qualification",
+      "exit_code": 130,
+      "event_count": 123,
+      "modelled_actor": true,
+      "physical_hardware_qualified": false
+    },
+    {
+      "name": "debug-firmware-model-80x40",
+      "kind": "worker-firmware",
+      "columns": 80,
+      "rows": 40,
+      "images": [
+        {
+          "file": "debug-firmware-model-80x40-firmware.png",
+          "sha256": "b3fa1a6c20ad6d275b69e6266b96192619b2c5e8fb37890825b0322cd946063b",
+          "bytes": 108052,
+          "viewport": "debug-firmware-model-80x40-firmware.viewport.txt",
+          "viewport_sha256": "82b8b81f9946e94e2297df9026d579f83c76a748d6b0f66ec9605fa5da5047b5",
+          "columns": 80,
+          "rows": 40,
+          "source_end_byte": 3701,
+          "source_sha256": "1ad48332a79821976d7cb48b179690d30def4c1dfae9ed6d409a0d6cfe263c01",
+          "pixel_width": 824,
+          "pixel_height": 876,
+          "title": "debug-firmware-model-80x40: firmware"
+        },
+        {
+          "file": "debug-firmware-model-80x40-quit.png",
+          "sha256": "849647cff4a4d7a42ec17171d11b5bcfd6d3d72e38fdb35b8b321b2481dc6772",
+          "bytes": 101703,
+          "viewport": "debug-firmware-model-80x40-quit.viewport.txt",
+          "viewport_sha256": "da7ddf043396be60c6848466b96c83385dd10762b0608af7b1ed3430bfb5796c",
+          "columns": 80,
+          "rows": 40,
+          "source_end_byte": 3787,
+          "source_sha256": "1ad48332a79821976d7cb48b179690d30def4c1dfae9ed6d409a0d6cfe263c01",
+          "pixel_width": 824,
+          "pixel_height": 876,
+          "title": "debug-firmware-model-80x40: quit"
+        }
+      ],
+      "files": [
+        {
+          "file": "debug-firmware-model-80x40.ansi.txt",
+          "bytes": 3795,
+          "sha256": "1ad48332a79821976d7cb48b179690d30def4c1dfae9ed6d409a0d6cfe263c01"
+        },
+        {
+          "file": "debug-firmware-model-80x40.txt",
+          "bytes": 3709,
+          "sha256": "c48e0014d9fe0f143f3c7203d0947a530863e2cf892816b14a206f181db9d156"
+        },
+        {
+          "file": "debug-firmware-model-80x40.result.json",
+          "bytes": 379,
+          "sha256": "afa0e25775ebe42b856380afdb703b0577a746dbff3a894909150f3219284765"
+        },
+        {
+          "file": "debug-firmware-model-80x40.events.jsonl",
+          "bytes": 50744,
+          "sha256": "471e7e6be2bd0a60a36f7faad202b28b1042a1fd35a41ffe7a548476139e37ef"
+        }
+      ],
+      "fixture_scope": "Actual CLI/control and owned test subprocesses; synthetic device or modelled actor only; no physical hardware qualification",
+      "exit_code": 130,
+      "event_count": 91,
+      "modelled_actor": true,
+      "physical_hardware_qualified": false
+    },
+    {
+      "name": "debug-recovery-yes-80x40",
+      "kind": "recovery-accepted",
+      "columns": 80,
+      "rows": 40,
+      "images": [
+        {
+          "file": "debug-recovery-yes-80x40-choice.png",
+          "sha256": "3d93763ca0fa187b72f253ee6b954619b1b84d8a74f195b6c5c835eba1aa4785",
+          "bytes": 136784,
+          "viewport": "debug-recovery-yes-80x40-choice.viewport.txt",
+          "viewport_sha256": "5e99240792406caed5c5af62cf896c85a5eca3c810ac5dc9aefe70201b9f630d",
+          "columns": 80,
+          "rows": 40,
+          "source_end_byte": 16409,
+          "source_sha256": "05bde8051e1cfe2e6c63af4b42caca76379d601f3e8c21ca931d52b565c971fc",
+          "pixel_width": 824,
+          "pixel_height": 876,
+          "title": "debug-recovery-yes-80x40: choice"
+        },
+        {
+          "file": "debug-recovery-yes-80x40-remedy.png",
+          "sha256": "b36b88180a8e38efaf19c89d7349f61ad28115f35cb91302f013221b656057ac",
+          "bytes": 135199,
+          "viewport": "debug-recovery-yes-80x40-remedy.viewport.txt",
+          "viewport_sha256": "83476d388350bfd8df2f98f25c4bfae319bc58d5057877d4ed144b8af43488e9",
+          "columns": 80,
+          "rows": 40,
+          "source_end_byte": 16994,
+          "source_sha256": "05bde8051e1cfe2e6c63af4b42caca76379d601f3e8c21ca931d52b565c971fc",
+          "pixel_width": 824,
+          "pixel_height": 876,
+          "title": "debug-recovery-yes-80x40: remedy"
+        },
+        {
+          "file": "debug-recovery-yes-80x40-conclusion.png",
+          "sha256": "15ea920dd208fa115c79902e9ad0c72daa94fcbe613f6fed4d15b885488fab99",
+          "bytes": 103115,
+          "viewport": "debug-recovery-yes-80x40-conclusion.viewport.txt",
+          "viewport_sha256": "05b77aebebc3de27d6ba72b7ae6a929b85441d5acf567b2e15eb2d39378ca308",
+          "columns": 80,
+          "rows": 40,
+          "source_end_byte": 24542,
+          "source_sha256": "05bde8051e1cfe2e6c63af4b42caca76379d601f3e8c21ca931d52b565c971fc",
+          "pixel_width": 824,
+          "pixel_height": 876,
+          "title": "debug-recovery-yes-80x40: conclusion"
+        }
+      ],
+      "files": [
+        {
+          "file": "debug-recovery-yes-80x40.ansi.txt",
+          "bytes": 24542,
+          "sha256": "05bde8051e1cfe2e6c63af4b42caca76379d601f3e8c21ca931d52b565c971fc"
+        },
+        {
+          "file": "debug-recovery-yes-80x40.txt",
+          "bytes": 24096,
+          "sha256": "3f02ed5491ea279db4e394fafbec464d89fa563c8729f201f82561763f46fd17"
+        },
+        {
+          "file": "debug-recovery-yes-80x40.result.json",
+          "bytes": 376,
+          "sha256": "83d771c9d02c57f1ae09542bee5f42e54b2381dd2e4500229105fff970c5121c"
+        },
+        {
+          "file": "debug-recovery-yes-80x40.events.jsonl",
+          "bytes": 581369,
+          "sha256": "1c4ff2bb0b94ed576fef133512816fc4dfd984a7881c9af9f3171ae3d51e7d25"
+        }
+      ],
+      "fixture_scope": "Actual CLI/control and owned test subprocesses; synthetic device or modelled actor only; no physical hardware qualification",
+      "exit_code": 0,
+      "event_count": 740,
+      "modelled_actor": false,
+      "physical_hardware_qualified": false
+    },
+    {
+      "name": "debug-recovery-no-80x40",
+      "kind": "recovery-declined",
+      "columns": 80,
+      "rows": 40,
+      "images": [
+        {
+          "file": "debug-recovery-no-80x40-choice.png",
+          "sha256": "4dd835ff4e112b00a9f39c9d64d5ccf620fd97d285141aa7b81fe88e2a38209d",
+          "bytes": 136587,
+          "viewport": "debug-recovery-no-80x40-choice.viewport.txt",
+          "viewport_sha256": "5e99240792406caed5c5af62cf896c85a5eca3c810ac5dc9aefe70201b9f630d",
+          "columns": 80,
+          "rows": 40,
+          "source_end_byte": 16409,
+          "source_sha256": "d5ce69c3a27827d1647c763eb0cb4dba12ea8b1422deb57b4eb4f4cc501cf7f7",
+          "pixel_width": 824,
+          "pixel_height": 876,
+          "title": "debug-recovery-no-80x40: choice"
+        },
+        {
+          "file": "debug-recovery-no-80x40-conclusion.png",
+          "sha256": "5314f941fe089167793051eeabeb45dec82271b4cef353c8ebbd7eef67c32f40",
+          "bytes": 121499,
+          "viewport": "debug-recovery-no-80x40-conclusion.viewport.txt",
+          "viewport_sha256": "ae9b9ffba4a8bf70e20b8d56bfc61c3af1f67903cca63a1c44ee6c9f7ef6086a",
+          "columns": 80,
+          "rows": 40,
+          "source_end_byte": 21058,
+          "source_sha256": "d5ce69c3a27827d1647c763eb0cb4dba12ea8b1422deb57b4eb4f4cc501cf7f7",
+          "pixel_width": 824,
+          "pixel_height": 876,
+          "title": "debug-recovery-no-80x40: conclusion"
+        }
+      ],
+      "files": [
+        {
+          "file": "debug-recovery-no-80x40.ansi.txt",
+          "bytes": 21058,
+          "sha256": "d5ce69c3a27827d1647c763eb0cb4dba12ea8b1422deb57b4eb4f4cc501cf7f7"
+        },
+        {
+          "file": "debug-recovery-no-80x40.txt",
+          "bytes": 20683,
+          "sha256": "d76eb3cd023f488c4016f28243ccd38ef1c1ad193bc901eaa39faafb99e06268"
+        },
+        {
+          "file": "debug-recovery-no-80x40.result.json",
+          "bytes": 376,
+          "sha256": "ec5b4316369af16447431fab0cceb0e24b97414961675188663bb1d26cfc3c2a"
+        },
+        {
+          "file": "debug-recovery-no-80x40.events.jsonl",
+          "bytes": 481088,
+          "sha256": "5240ef2dc111fe783b717abfc5b041522293474d5fef4f99b33f450e0154d1c2"
+        }
+      ],
+      "fixture_scope": "Actual CLI/control and owned test subprocesses; synthetic device or modelled actor only; no physical hardware qualification",
+      "exit_code": 3,
+      "event_count": 613,
+      "modelled_actor": false,
+      "physical_hardware_qualified": false
+    },
+    {
+      "name": "debug-recovery-strict-80x40",
+      "kind": "recovery-strict",
+      "columns": 80,
+      "rows": 40,
+      "images": [
+        {
+          "file": "debug-recovery-strict-80x40-strict.png",
+          "sha256": "056614983f0f56445d1ed0c09f18081eec9b1c2ee77437f4808ba5420ca4889e",
+          "bytes": 137076,
+          "viewport": "debug-recovery-strict-80x40-strict.viewport.txt",
+          "viewport_sha256": "17b45247105b3166e643b68871f84793c1efdd9ff873f438008c03f1bf9332b9",
+          "columns": 80,
+          "rows": 40,
+          "source_end_byte": 16209,
+          "source_sha256": "ea35c59ebdbfc9b52b69e2c569e48fc35ff1cf87110c21286ade0126ed8783c9",
+          "pixel_width": 824,
+          "pixel_height": 876,
+          "title": "debug-recovery-strict-80x40: strict"
+        },
+        {
+          "file": "debug-recovery-strict-80x40-continuation.png",
+          "sha256": "98eeff13cfa58b6103c6a69b120f12342d4980ced95a953f6693e4d403d733dc",
+          "bytes": 136995,
+          "viewport": "debug-recovery-strict-80x40-continuation.viewport.txt",
+          "viewport_sha256": "b6897eb6aa045a69fc87c795fabec2eabc72bef5420274c49943cff62acc019a",
+          "columns": 80,
+          "rows": 40,
+          "source_end_byte": 16512,
+          "source_sha256": "ea35c59ebdbfc9b52b69e2c569e48fc35ff1cf87110c21286ade0126ed8783c9",
+          "pixel_width": 824,
+          "pixel_height": 876,
+          "title": "debug-recovery-strict-80x40: continuation"
+        },
+        {
+          "file": "debug-recovery-strict-80x40-conclusion.png",
+          "sha256": "442dd364b0986b46c45af7840d80da5c912b6153db014642850a67cb4f3f9263",
+          "bytes": 114644,
+          "viewport": "debug-recovery-strict-80x40-conclusion.viewport.txt",
+          "viewport_sha256": "eb4f2105f23d3d0ed4091719ae4d3b866230682cbe167c0671da571ef0badd24",
+          "columns": 80,
+          "rows": 40,
+          "source_end_byte": 25386,
+          "source_sha256": "ea35c59ebdbfc9b52b69e2c569e48fc35ff1cf87110c21286ade0126ed8783c9",
+          "pixel_width": 824,
+          "pixel_height": 876,
+          "title": "debug-recovery-strict-80x40: conclusion"
+        }
+      ],
+      "files": [
+        {
+          "file": "debug-recovery-strict-80x40.ansi.txt",
+          "bytes": 25386,
+          "sha256": "ea35c59ebdbfc9b52b69e2c569e48fc35ff1cf87110c21286ade0126ed8783c9"
+        },
+        {
+          "file": "debug-recovery-strict-80x40.txt",
+          "bytes": 24914,
+          "sha256": "ec65106315a0b61a6c8160d170eb8d6a025da97ca53e4348e17b0f65d39f953f"
+        },
+        {
+          "file": "debug-recovery-strict-80x40.result.json",
+          "bytes": 376,
+          "sha256": "e5cbf483ac342e9222a6672190ceb1c4704c8dedb839ea62e67f68926c6f9b2e"
+        },
+        {
+          "file": "debug-recovery-strict-80x40.events.jsonl",
+          "bytes": 598628,
+          "sha256": "ba6445dfcf158ab5a87754310c8b28cc7698983a51ad34392572f9ce103b959f"
+        }
+      ],
+      "fixture_scope": "Actual CLI/control and owned test subprocesses; synthetic device or modelled actor only; no physical hardware qualification",
+      "exit_code": 3,
+      "event_count": 754,
+      "modelled_actor": false,
+      "physical_hardware_qualified": false
     }
   ],
   "summary": {
-    "sessions": 6,
-    "images": 14
+    "sessions": 19,
+    "images": 44
   },
   "gallery": {
     "file": "index.html",
-    "sha256": "fb74e185d0ceb5650bf2d40b488c44670fc1931a8d44340c49fccc5dcc1ff415"
+    "sha256": "d5540832303e35d2cbcd2ce52ac8b7eb99b562699e01c50e45e36a4e2d7807b7"
   }
 }

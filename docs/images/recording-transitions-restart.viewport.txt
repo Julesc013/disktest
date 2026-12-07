@@ -1,15 +1,14 @@
-                      unavailable
-A private activity journal is created before drive selection. These setup writes
-remain even if a later target is rejected.
-  Log:       /tmp/disktest-captures-mdmn4ngh/recording-transitions/complete.json
              l
   Log level: debug (explicit settled-boundary choice; independent of display)
+  Log protection: Private regular file (0600); intended-account read access
+                  verified
+  Log backing: Synthetic target only; no physical backing comparison
 
 Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 debug:
-                                   /tmp/disktest-captures-mdmn4ngh/recording-tra
+                                   /tmp/disktest-captures-8oa6powa/recording-tra
                                    nsitions/complete.jsonl
    3  Progress display             auto
    4  Terminal colour              auto
@@ -25,8 +24,9 @@ None | Concise | Normal | Verbose | Debug
 Log level [Debug]: none
 
 Previous segment saved and synchronized:
-/tmp/disktest-captures-mdmn4ngh/recording-transitions/complete.jsonl. Its
-earlier writes and coverage remain unchanged.
+/tmp/disktest-captures-8oa6powa/recording-transitions/complete.jsonl. Final
+synchronized sequence: 217. This receipt is outside that closed file; earlier
+writes and coverage remain unchanged.
   Recording boundary: Stops here; later activity is screen-only
 Activity logging: none; no automatic recovery companion. Save the terminal
 buffer if needed.

@@ -1,0 +1,42 @@
+      "next_action": "Review the distribution package providing blkdiscard for dependent operations"
+,
+      "query": [
+        "blkdiscard",
+        "--version"
+      ],
+      "resolved_executable": "",
+      "returncode": null,
+      "status": "missing",
+      "version_text": ""
+    },
+    {
+      "category": "Kernel evidence",
+      "name": "journalctl",
+      "next_action": "Review the distribution package providing journalctl for dependent operations"
+,
+      "query": [
+        "journalctl",
+        "--version"
+      ],
+      "resolved_executable": "",
+      "returncode": null,
+      "status": "missing",
+      "version_text": ""
+    },
+    {
+      "category": "Kernel evidence",
+      "name": "dmesg",
+      "next_action": "Review the distribution package providing dmesg for dependent operations",
+      "query": [
+        "dmesg",
+        "--version"
+      ],
+      "resolved_executable": "",
+      "returncode": null,
+      "status": "missing",
+      "version_text": ""
+    }
+  ],
+  "version": "0.9.0-rc.5"
+}
+

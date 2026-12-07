@@ -1,0 +1,40 @@
+SYNTHETIC fixture review; no real device access or qualification workload.
+
+Selected drive
+--------------
+  Device:    /dev/sdz
+  Model:     SIMULATED WORKSHOP SSD
+  Serial:    SIM-SED-LOCKED
+  Type:      SSD / ATA / SATA
+  Capacity:  2 GiB (2,147,484,160 bytes)
+  Sectors:   512 logical / 4096 physical bytes
+  Firmware:  SIM1
+  In use:    No active use observed; rechecked before work
+  Layout:    No recognized signatures; this does not establish an empty or
+             erased disk
+  Self-tests: supported
+  Health:    device reports passed
+  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
+  uncorrectable: 0 | Interface CRC errors: 0
+ATA security: supported=yes; enabled=yes; locked=yes; frozen=no
+ATA access-control state does not establish TCG encryption/key state; all
+security configuration is preserved
+
+Available diagnostics and testing restrictions
+----------------------------------------------
+- ATA security is enabled and locked; no automatic unlock or erasure
+No workload, format, write, discard or removal has started. No disk pass/fail
+verdict is established.
+
+Procedure for this drive
+------------------------
+  Procedure: Diagnostic information only
+  Target:    /dev/sdz | SIMULATED WORKSHOP SSD | serial SIM-SED-LOCKED
+No recognized partition or signature is not proof that the drive is empty.
+Information collection only. This will not qualify the disk.
+  Preserve:  Sector format, PI and security/encryption configuration
+Review: ATA security is enabled and locked; no automatic unlock or erasure
+1. * Required: Collect supported identity, capacity and diagnostics
+2. * Required: Report restrictions and observed health; no qualification
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.

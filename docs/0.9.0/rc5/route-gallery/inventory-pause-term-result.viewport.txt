@@ -1,0 +1,42 @@
+
+Advisory drive inventory — does not select a target
+---------------------------------------------------
+  Provider:  custom (explicit invocation); 3 s per route
+Custom advisory listing; independently supervised, without elevated disk
+authority.
+
+Result
+------------
+Inventory stopped; no target selected
+  Why:       SIGTERM requested an orderly stop during Supervise custom advisory
+             provider
+  Next:      No replacement provider or target work is permitted in this run.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

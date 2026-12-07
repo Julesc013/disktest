@@ -1,0 +1,12 @@
+{
+  "exit_code": 3,
+  "event_count": 117,
+  "scope": "Actual CLI/control and owned test subprocesses; synthetic device or modelled actor only; no physical hardware qualification",
+  "invocation_finish": [
+    {
+      "exit_before_delivery": 3,
+      "scope": "procedure result; final journal/display delivery is independently assessed"
+    }
+  ],
+  "redirected_jsonl": true
+}

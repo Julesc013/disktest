@@ -1,0 +1,50 @@
+
+auto uses bounded safe diagnostics and known equivalent alternatives; ask asks
+first; stop adds no investigation. Original evidence is retained. Ambiguous
+writes are never retried automatically. back cancels this edit.
+Auto | Ask | Stop
+Read-only investigation after a failure [Auto]: auto
+
+
+Options > Run behaviour
+-----------------------
+   1  Pause after stages           off
+   2  Timing / deadlines           waits, polling and diagnostic limits
+   3  Automatic investigation      auto
+   4  Temperature safeguards       off
+   0  Back to Options
+Setting [Back]: 3
+
+  Selected / default: auto / auto (interactive selection)
+Auto | Ask | Stop
+Read-only investigation after a failure [Auto]: ask
+
+Changed Read-only investigation after a failure: auto → ask.
+
+Options > Run behaviour
+-----------------------
+   1  Pause after stages           off
+   2  Timing / deadlines           waits, polling and diagnostic limits
+   3  Automatic investigation      ask
+   4  Temperature safeguards       off
+   0  Back to Options
+Setting [Back]: 3
+
+  Selected / default: ask / auto (interactive selection)
+Auto | Ask | Stop
+Read-only investigation after a failure [Ask]: stop
+
+Changed Read-only investigation after a failure: ask → stop.
+
+Options > Run behaviour
+-----------------------
+   1  Pause after stages           off
+   2  Timing / deadlines           waits, polling and diagnostic limits
+   3  Automatic investigation      stop
+   4  Temperature safeguards       off
+   0  Back to Options
+Setting [Back]: 3
+
+  Selected / default: stop / auto (interactive selection)
+Auto | Ask | Stop
+Read-only investigation after a failure [Stop]: 

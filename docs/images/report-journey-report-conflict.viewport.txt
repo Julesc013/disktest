@@ -37,14 +37,14 @@ native log and does not grant future approval.
 Yes [y] | No [n]
 Save a qualification report after this run [No]: yes
 
-Choose a new private file outside this drive. Earlier unrecorded native output
-cannot be recreated. Back cancels this edit.
+Choose a new private file outside this drive; never overwrite. Back cancels this
+edit. Earlier unrecorded native output cannot be recreated.
 Report destination
 [SIMVENDOR_SIMULATED_WORKSHOP_HDD_SIM-SATA-HDD.qualification.json]: /tmp/disktes
-t-captures-mdmn4ngh/report-journey/occupied
+t-captures-8oa6powa/report-journey/occupied
 
 Report destination not accepted: Report destination already exists; choose a new
 filename, never overwrite it
-Choose a new private file outside this drive. Earlier unrecorded native output
-cannot be recreated. Back cancels this edit.
-Report destination [/tmp/disktest-captures-mdmn4ngh/report-journey/occupied]: 
+Choose a new private file outside this drive; never overwrite. Back cancels this
+edit. Earlier unrecorded native output cannot be recreated.
+Report destination [/tmp/disktest-captures-8oa6powa/report-journey/occupied]: 

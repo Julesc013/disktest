@@ -1,24 +1,24 @@
 Erases existing partitions and data on this drive.
-[953c654dc955ae9fb91fb321cfcb475d #109 2026-12-07T09:42:49.037255+00:00] dialogu
-e.presented category=debug target="ca283a356282b7c80a5e8e6f" command="" monotoni
-c_seconds=0.0466453740000361 {"actions": [{"aliases": [], "key": "yes", "label":
- "Yes", "mnemonic": "y"}, {"aliases": [], "key": "no", "label": "No", "mnemonic"
-: "n"}, {"aliases": [], "key": "options", "label": "Options", "mnemonic": "o"}, 
-{"aliases": [], "key": "details", "label": "Details", "mnemonic": "d"}, {"aliase
-s": [], "key": "change", "label": "Change drive", "mnemonic": "c"}, {"aliases": 
-[], "key": "help", "label": "Help", "mnemonic": "h"}, {"aliases": [], "key": "qu
-it", "label": "Quit", "mnemonic": "q"}, {"aliases": [], "key": "preserve", "labe
-l": "Preserve data", "mnemonic": "p"}], "attempt": 1, "decision_id": "953c654dc9
-55ae9fb91fb321cfcb475d:D000006", "default": "no", "escape": "stay", "help": "Yes
- starts the displayed procedure, including any scoped changes above. No asks whe
-ther to quit, with No as the initial default. y/n are accepted. Options changes 
-the proposal; Preserve data reviews a wholly nonmutating scope; Details shows th
-e plan, commands and observations. Change drive finalizes this target session be
-fore a new review. Escape stays at Review. Quit opens a protected No-default que
-stion. Expert plan/commands/settings/edit/investigate/exceptions words remain av
-ailable. Missing required evidence still prevents PASS.", "hint": "", "label": "
-Start this procedure", "quit_confirmation": false, "requires_quit_confirmation":
- true}
+[124cc371866895c83e0596bf39885bb5 #109 2026-12-07T12:28:24.873069+00:00] dialogu
+e.presented category=debug target="57918f6ea6bb748808a8e163" command="" monotoni
+c_seconds=0.05242159600000207 {"actions": [{"aliases": [], "key": "yes", "label"
+: "Yes", "mnemonic": "y"}, {"aliases": [], "key": "no", "label": "No", "mnemonic
+": "n"}, {"aliases": [], "key": "options", "label": "Options", "mnemonic": "o"},
+ {"aliases": [], "key": "details", "label": "Details", "mnemonic": "d"}, {"alias
+es": [], "key": "change", "label": "Change drive", "mnemonic": "c"}, {"aliases":
+ [], "key": "help", "label": "Help", "mnemonic": "h"}, {"aliases": [], "key": "q
+uit", "label": "Quit", "mnemonic": "q"}, {"aliases": [], "key": "preserve", "lab
+el": "Preserve data", "mnemonic": "p"}], "attempt": 1, "decision_id": "124cc3718
+66895c83e0596bf39885bb5:D000006", "default": "no", "escape": "stay", "help": "Ye
+s starts the displayed procedure, including any scoped changes above. No asks wh
+ether to quit, with No as the initial default. y/n are accepted. Options changes
+ the proposal; Preserve data reviews a wholly nonmutating scope; Details shows t
+he plan, commands and observations. Change drive finalizes this target session b
+efore a new review. Escape stays at Review. Quit opens a protected No-default qu
+estion. Expert plan/commands/settings/edit/investigate/exceptions words remain a
+vailable. Missing required evidence still prevents PASS.", "hint": "", "label": 
+"Start this procedure", "quit_confirmation": false, "requires_quit_confirmation"
+: true}
 Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
 Quit [q] | Preserve data [p]
 Start this procedure [No]: 

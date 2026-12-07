@@ -1,0 +1,42 @@
+DiskTools install preview: /tmp/disktest-route-gallery-nxco_gig/portable before move
+Scope: portable
+Python: /usr/bin/python3.12
+Product: disktest | recorded version: none | selected version: 0.9.0-rc.5
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/portable before move/share/disktest/ver
+sions/0.9.0-rc.5-d4c5d9c2dc070bb8/disktest.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/portable before move/share/disktest/ver
+sions/0.9.0-rc.5-d4c5d9c2dc070bb8/launcher.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/portable before move/share/disktest/ver
+sions/0.9.0-rc.5-d4c5d9c2dc070bb8/launcher.json
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/portable before move/share/disktest/ver
+sions/0.9.0-rc.5-d4c5d9c2dc070bb8/install.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/portable before move/share/disktest/ver
+sions/0.9.0-rc.5-d4c5d9c2dc070bb8/disktest_core/__init__.py
+  create  disktest      /tmp/disktest-route-gallery-nxco_gig/portable before move/share/disktest/ver
+sions/0.9.0-rc.5-d4c5d9c2dc070bb8/disktest_core/admission.py
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,8 +1,3 @@
-                                   nsitions/summary.log.txt
-   3  Progress display             auto
-   4  Terminal colour              auto
-   5  Input mode                   line
-   6  Qualification report         off; explicit retained-evidence export
    7  Startup inventory            auto; 5 s per route (release default)
    0  Back to Options
 Setting [Back]: 2
@@ -15,26 +10,31 @@ Log level [Concise]: debug
 A new exact path is required. Back preserves the existing log and settings;
 earlier files remain retained.
 New log destination
-[/home/runner/.local/state/disktest/logs/session-dd51d48af9650e1951030c3f2cea952
-a-000172.jsonl]: /tmp/disktest-captures-mdmn4ngh/recording-transitions/complete.
+[/home/runner/.local/state/disktest/logs/session-3dfafe5d07eafce4e9142e308aaab58
+3-000175.jsonl]: /tmp/disktest-captures-8oa6powa/recording-transitions/complete.
 jsonl
 
 Previous segment saved and synchronized:
-/tmp/disktest-captures-mdmn4ngh/recording-transitions/summary.log.txt. Its
-earlier writes and coverage remain unchanged.
+/tmp/disktest-captures-8oa6powa/recording-transitions/summary.log.txt. Final
+synchronized sequence: 181. This receipt is outside that closed file; earlier
+writes and coverage remain unchanged.
   Recording boundary: Begins here; earlier discarded or filtered output is
                       unavailable
 A private activity journal is created before drive selection. These setup writes
 remain even if a later target is rejected.
-  Log:       /tmp/disktest-captures-mdmn4ngh/recording-transitions/complete.json
+  Intended log owner: ordinary-user (UID 1001, GID 1001)
+  Log:       /tmp/disktest-captures-8oa6powa/recording-transitions/complete.json
              l
   Log level: debug (explicit settled-boundary choice; independent of display)
+  Log protection: Private regular file (0600); intended-account read access
+                  verified
+  Log backing: Synthetic target only; no physical backing comparison
 
 Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 debug:
-                                   /tmp/disktest-captures-mdmn4ngh/recording-tra
+                                   /tmp/disktest-captures-8oa6powa/recording-tra
                                    nsitions/complete.jsonl
    3  Progress display             auto
    4  Terminal colour              auto

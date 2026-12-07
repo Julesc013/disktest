@@ -1,0 +1,42 @@
+SYNTHETIC fixture review; no real device access or qualification workload.
+
+Selected drive
+--------------
+  Device:    /dev/sdz
+  Model:     Model A
+  Serial:    SNA
+  Type:      HDD / ATA / SATA | 7200 rpm
+  Capacity:  64 MiB (67,108,864 bytes)
+  Sectors:   512 logical / 4096 physical bytes
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

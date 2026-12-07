@@ -1,7 +1,7 @@
 
 [1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-07 09:42:40 UTC[0m
+[2m2026-12-07 12:28:15 UTC[0m
 SYNTHETIC: ATA security enabled and locked; never unlock, erase or change keys
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -27,7 +27,7 @@ checked again before approval.
 [q][0m
 [1;36mDevice: [0m1
 
-[2m[09:42:40] [0mChecking identity, sector format, health and whether the drive is in
+[2m[12:28:15] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -83,6 +83,9 @@ Quit [q] | Preserve data [p][0m
 
 [1;33mNo eligible exception changes this plan. Already-permitted reads need no
 override; identity, active-use, security and OEM restrictions still apply.[0m
+[1;36m  Current scope (not approved): [0mCollect supported identity, capacity and
+                                diagnostics; Report restrictions and observed
+                                health; no qualification
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP SSD | SIM-SED-LOCKED[0m
 [1mThis plan does not write host payload or change the drive format.[0m
 [1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |

@@ -1,0 +1,136 @@
+
+[1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
+[2m--------------------------------------------------------[0m
+[2m2026-12-07 12:29:28 UTC[0m
+SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
+Activity files can include device serials and local paths. Concise/normal retain
+summaries; verbose/debug retain complete application events. Nothing is
+uploaded.
+[1mNone | Concise | Normal | Verbose | Debug[0m
+[1;36mLog level [Debug]: [0m?
+
+none creates no activity file or automatic recovery companion. Logging starts
+before inventory; its backing is protected from target work. Display level
+remains independent.
+[1mNone | Concise | Normal | Verbose | Debug[0m
+[1;36mLog level [Debug]: [0mverbose
+
+[2mA private activity journal is created before drive selection. These setup writes
+remain even if a later target is rejected.[0m
+[1;36m  Intended log owner: [0mordinary-user (UID 1001, GID 1001)
+A new private regular file (0600) is required on proven storage. Existing files
+are never overwritten or appended.
+[1;36mLog destination
+[/home/runner/.local/state/disktest/logs/session-e5aa0c01fa44d68e762e3f2e3bd2ce0
+9-000018.log.txt]: [0m/tmp/disktest-captures-8oa6powa/journal-choice-verbose/activity.log.txt
+
+[1;36m  Log:       [0m/tmp/disktest-captures-8oa6powa/journal-choice-verbose/activity.log
+             .txt
+[1;36m  Log level: [0mverbose (interactive choice; independent of display)
+[1;36m  Log protection: [0mPrivate regular file (0600); intended-account read access
+                  verified
+[1;36m  Log backing: [0mSynthetic target only; no physical backing comparison
+
+[1;36mAdvisory drive inventory — does not select a target[0m
+[2m---------------------------------------------------[0m
+[1;36m  Provider:  [0m[2madaptive (release default); 5 s per route[0m
+SYNTHETIC only: /dev/sdz | 2 GiB | SIMULATED WORKSHOP HDD
+
+[1;36mSelect the physical drive[0m
+[2m-------------------------[0m
+This compact list is a snapshot. Match the physical label; the selected drive is
+checked again before approval.
+[1;36m   1  [0m/dev/sdz | 2 GiB             [1mSIMULATED WORKSHOP HDD | sata[0m
+      ID: SIM-SATA-HDD | SYNTHETIC; no physical device access
+[1mPath or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
+[q][0m
+[1;36mDevice: [0m1
+
+[2m[12:29:28] [0mChecking identity, sector format, health and whether the drive is in
+           use...
+
+[1;36mSelected drive[0m
+[2m--------------[0m
+[1;36m  Device:    [0m[1m/dev/sdz[0m
+[1;36m  Model:     [0m[1mSIMULATED WORKSHOP HDD[0m
+[1;36m  Serial:    [0m[1mSIM-SATA-HDD[0m
+[1;36m  Type:      [0mHDD / ATA / SATA | 7200 rpm
+[1;36m  Capacity:  [0m[1m2 GiB (2,147,484,160 bytes)[0m
+[1;36m  Sectors:   [0m512 logical / 4096 physical bytes
+[1;36m  Firmware:  [0m[2mSIM1[0m
+[1;36m  In use:    [0m[2mNo active use observed; rechecked before work[0m
+[1;36m  Layout:    [0m[2mNo recognized signatures; this does not establish an empty or[0m
+[2m             erased disk[0m
+[1;36m  Self-tests: [0msupported
+[1;36m  Health:    [0mdevice reports passed
+[2m  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
+  uncorrectable: 0 | Interface CRC errors: 0[0m
+[1mSecurity/encryption configuration: unreported; no unlock, key change or erase is
+performed[0m
+Check model and serial against the physical drive.
+[1mYes [y] | No [n][0m
+[1;36mDoes this model and serial match your drive [No]: [0myes
+
+Use the carrier/label brand; Enter keeps the detected value.
+[1;36mBrand/OEM on the physical label [SIMVENDOR]: [0m
+
+
+[1;36mProcedure for this drive[0m
+[2m------------------------[0m
+[1;36m  Procedure: [0m[1mHDD procedure - one full zero write with persistence[0m
+[1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD[0m
+[2mNo recognized partition or signature is not proof that the drive is empty.[0m
+[1;31mErases existing partitions and data on this drive.[0m
+[1;36m  Preserve:  [0m[2mSector format, PI and security/encryption configuration[0m
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+[1m3. * Required: Temporary GPT and scratch partition[0m
+[1m4. * Required: Front sample write and comparison[0m
+[1m5. * Required: Temporary ext4 creation and read-only check[0m
+[1m6. * Required: Required temporary metadata cleanup[0m
+[1m7. * Required: One full zero write with persistence[0m
+8. Conditional: Extended self-test if no full host pass completes
+[2m    Only if no complete host pass was recorded; missing host checks remain
+    required.[0m
+9. * Required: Final health, coverage and conclusion
+[2m* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.[0m
+[1;36m  Coverage:  [0m[1mFull zero write: 2 GiB (2,147,484,160 bytes); full readback off[0m
+[2mWritten bytes count after persistence; a write is not read verification.[0m
+[1;36m  Finish:    [0mNo recognized partition/filesystem signatures
+[1;36m  Temperature: [0m[2moff; reported values are still recorded[0m
+
+[1;36mWork-order check[0m
+[2m----------------[0m
+[1;36m  Order:     [0mQO specifications and additional instructions reviewed.
+[1;36m  Part:      [0mDrive/carrier and compatibility match the order.
+[1;36m  System:    [0mThis bench is allowed; SAN parts use their specified system.
+[1;36m  Coverage:  [0mAll QO tests included; unavailable/skipped checks remain
+             outstanding.
+[1mYes [y] | No [n][0m
+[1;36mAre all these work-order checks complete [No]: [0myes
+
+[2mWork order confirmed for this procedure.[0m
+[1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD[0m
+[2mNo recognized partition or signature is not proof that the drive is empty.[0m
+[1;31mErases existing partitions and data on this drive.[0m
+[1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q] | Preserve data [p][0m
+[1;36mStart this procedure [No]: [0mno
+
+No returns to the pending decision; no work starts.
+[1mYes [y] | No [n][0m
+[1;36mQuit this run? [No]: [0myes
+
+
+[1;33mResult[0m
+[2m------------[0m
+[1;33mNot started — you chose to quit[0m
+[1;36m  Why:       [0mThe proposed work was not approved; no qualification stage
+             executed.
+[1;36m  Next:      [0m[1mRun DiskTest again when ready. Review the same drive and approve[0m
+[1m             the intended procedure.[0m
+Log saved and synchronized:
+/tmp/disktest-captures-8oa6powa/journal-choice-verbose/activity.log.txt. Final
+synchronized sequence: 142. Post-close receipt; not written to the closed
+journal.

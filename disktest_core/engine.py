@@ -209,6 +209,8 @@ def change_target_session(config, ui, runner, probe, execution_started=False):
                      "_classification_review")
     for name in target_fields + tuple(field.name for field in dataclasses.fields(config) if field.name.startswith("expect_")):
         setattr(config, name, copy.deepcopy(getattr(defaults, name)))
+    config._selection_origins = {name: origin for name, origin in config._selection_origins.items()
+                                 if not name.startswith("step.")}
     config._exception_activation = {}
     config.profile, config.interactive = "auto", True
     ui.text("Choose the next physical drive. Identity, current use, work order and Start approval will be checked afresh.")
@@ -267,6 +269,7 @@ def _run_main(argv=None, ui=None):
             progress=args.progress, input_mode=args.input_mode, log_explicit=True,
             inventory_mode=args.inventory_mode, inventory_timeout=args.inventory_timeout, inventory_argv=args.inventory_argv,
             preferences_file=args.preferences_file)
+        explicit = settings_module.explicit_selection_origins(helper_config, parser, supplied)
         preferences = settings_module.apply_preferences(helper_config, parser, supplied,
             None if request.verb == 'config' else {"audit_output", "log_level", "color", "progress", "input_mode"})
         if request.verb == 'config':
@@ -275,7 +278,6 @@ def _run_main(argv=None, ui=None):
             helper_config.audit_output, helper_config.color, helper_config.progress)
         helper_ui.freeze_output()
         record_request()
-        explicit = {action.dest for action in parser._actions if supplied.intersection(action.option_strings)}
         if (preferences.log_choice_required and not args.no_log and
                 explicit_log_level is None and args.log_path is None):
             raise runtime_errors.CheckError(preferences.migration_notice)
@@ -298,7 +300,7 @@ def _run_main(argv=None, ui=None):
                     "operation_authorization": False})
                 helper_ui.write_document(document)
                 return 0
-            report = settings_module.preference_report(helper_config, preferences, explicit,
+            report = settings_module.preference_report(helper_config,
                 "validate" if args.config_validate else "show")
             report.update(version=version_module.VERSION, entry=__file__, interpreter=sys.executable)
             helper_ui.event("config.report", report)
@@ -347,6 +349,9 @@ def _run_main(argv=None, ui=None):
     check_policy = values.pop("check_policy")
     no_log = values.pop("no_log")
     config = models.Config(**values)
+    settings_module.explicit_selection_origins(config, parser, supplied)
+    if config.step_overrides.get("discard") == "on" and "--discard" not in supplied:
+        settings_module.record_origin(config, "discard", "derived-invocation")
     preferences = settings_module.PreferenceSelections()
     if config.preferences_file:
         try:

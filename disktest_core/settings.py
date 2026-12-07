@@ -116,6 +116,93 @@ SETTING_SPECS = (
 
 SETTING_BY_NAME = {spec.name: spec for spec in SETTING_SPECS}
 
+# Nonpersistable Boolean procedure selections are also code-owned. They must
+# not be accepted as truthy strings at the canonical (non-CLI) boundary.
+BOOLEAN_SELECTIONS = {
+    "step": "Pause after completed stages", "full_read_required": "Additional full logical read",
+    "full_compare": "Full zero readback/comparison", "discard": "Final SSD discard",
+    "preserve_data": "Preserve data",
+}
+SELECTION_FIELDS = frozenset(SETTING_BY_NAME) | frozenset(BOOLEAN_SELECTIONS)
+ORIGIN_LABELS = {
+    "invocation": "explicit invocation", "preferences": "preference file",
+    "editor": "interactive selection", "restored": "restored selection; earlier origin unavailable",
+    "derived-invocation": "derived from explicit invocation",
+    "derived-preferences": "derived from preference file",
+    "launcher": "launcher configured provider", "launcher-managed": "launcher managed Adaptive",
+    "launcher-none": "launcher configured default", "launcher-legacy": "legacy launcher advisory attempted",
+}
+
+
+def known_origin_field(name):
+    if name in SELECTION_FIELDS:
+        return True
+    parts = name.split(".")
+    return (len(parts) in (2, 3) and parts[0] == "step" and
+            parts[1] in operation_catalog.OPERATION_BY_KEY and
+            (len(parts) == 2 or parts[2] in operation_catalog.OPERATION_BY_KEY[parts[1]].parameters))
+
+
+def record_origin(config, name, origin):
+    """Record current attribution, not prior approval; use copy-on-write."""
+    if not known_origin_field(name) or origin not in ORIGIN_LABELS:
+        raise runtime_errors.CheckError("Selection origin is outside its declared field/source contract")
+    config._selection_origins = {**config._selection_origins, name: origin}
+
+
+def explicit_selection_origins(config, parser, supplied):
+    """Record accepted CLI options even when equal to their release defaults."""
+    explicit = {action.dest for action in parser._actions if supplied.intersection(action.option_strings)}
+    for name in sorted(explicit.intersection(SELECTION_FIELDS)):
+        record_origin(config, name, "invocation")
+    for key in config.step_overrides:
+        record_origin(config, "step." + key, "invocation")
+    for key, parameters in config.step_parameters.items():
+        for name in parameters:
+            record_origin(config, "step." + key + "." + name, "invocation")
+    return explicit
+
+
+def selection_origin(config, name):
+    """Descriptive provenance, with no guess for programmatic nondefault values."""
+    if name == "self_test":
+        if config.self_test_origin == "default" and config.self_test != "short":
+            return "selection; input origin unspecified"
+        return SELF_TEST_ORIGINS[config.self_test_origin]
+    if name == "log_level":
+        return config.log_origin
+    origin = getattr(config, "_selection_origins", {}).get(name)
+    if origin is not None:
+        return ORIGIN_LABELS[origin]
+    if name == "inventory_mode" and config.inventory_origin != "release default":
+        return config.inventory_origin
+    if name.startswith("step."):
+        parts = name.split(".")
+        if len(parts) == 2:
+            return ("selection; input origin unspecified" if parts[1] in config.step_overrides
+                    else "adaptive procedure default")
+        if parts[2] in config.step_parameters.get(parts[1], {}):
+            return "selection; input origin unspecified"
+        return "global selection (" + selection_origin(config, parts[2]) + ")"
+    if getattr(config, name) == getattr(models.Config(), name):
+        return "release default"
+    return "selection; input origin unspecified"
+
+
+def selection_metadata(config, name):
+    """One selected/default/origin/material record for CLI and editor output."""
+    spec = SETTING_BY_NAME.get(name)
+    material = name in models.MATERIAL_PARAMETER_FIELDS
+    return {"name": name, "label": spec.label if spec else BOOLEAN_SELECTIONS[name],
+            "value": getattr(config, name), "default": getattr(models.Config(), name),
+            "origin": selection_origin(config, name), "kind": spec.kind if spec else "boolean",
+            "unit": setting_unit(spec) if spec else "", "material_plan_parameter": material,
+            "scope": "advisory" if name.startswith("inventory_") else
+                     "procedure" if material else "presentation/status",
+            "default_strategy": "release version" if name == "log_level" else "declared setting",
+            "choices": list(spec.choices) if spec else [False, True],
+            "help": spec.help_text if spec else ""}
+
 
 SELF_TEST_ORIGINS = {
     "default": "procedure default",
@@ -307,6 +394,7 @@ def apply_preferences(config, parser, supplied, allowed=None):
     for name, value in preferences.items():
         if name not in explicit and (allowed is None or name in allowed):
             setattr(config, name, value)
+            record_origin(config, name, "preferences")
     return preferences
 
 
@@ -317,10 +405,12 @@ def resolve_inventory_preference(config, supplied, preferences, environ=None):
         config.inventory_origin = "explicit invocation"
         if "--inventory" not in supplied and config.inventory_argv:
             config.inventory_mode = "custom"
+            record_origin(config, "inventory_mode", "derived-invocation")
     elif "inventory_mode" in preferences or "inventory_argv" in preferences:
         config.inventory_origin = "preference file"
         if "inventory_mode" not in preferences and config.inventory_argv:
             config.inventory_mode = "custom"
+            record_origin(config, "inventory_mode", "derived-preferences")
     else:
         marker = environment.get("DISKTEST_ADVISORY_DEFAULT")
         origins = {"none:configured": "launcher configured default",
@@ -328,6 +418,7 @@ def resolve_inventory_preference(config, supplied, preferences, environ=None):
         if marker in origins:
             config.inventory_mode = "none"
             config.inventory_origin = origins[marker]
+            record_origin(config, "inventory_mode", "launcher-none" if marker == "none:configured" else "launcher-legacy")
         elif environment.get("DISKTEST_ADVISORY_PROVIDER"):
             try:
                 provider = json.loads(environment["DISKTEST_ADVISORY_PROVIDER"])
@@ -341,31 +432,14 @@ def resolve_inventory_preference(config, supplied, preferences, environ=None):
             config.inventory_mode = "auto"
             config.inventory_argv = argv
             config.inventory_origin = ("launcher managed Adaptive" if provider["ownership"] == "managed" else "launcher configured provider")
+            origin = "launcher-managed" if provider["ownership"] == "managed" else "launcher"
+            record_origin(config, "inventory_mode", origin)
+            record_origin(config, "inventory_argv", origin)
 
 
-def preference_report(config, preferences, explicit, action):
+def preference_report(config, action):
     """Data-only resolved values and origins; never a target or authority."""
-    defaults = models.Config()
-    rows = []
-    for spec in SETTING_SPECS:
-        if not spec.persistent:
-            continue
-        name = spec.name
-        source = "explicit invocation" if name in explicit else "preference file" if name in preferences else "release default"
-        if name == "log_level":
-            source = config.log_origin
-        elif name in ("inventory_mode", "inventory_argv") and config.inventory_origin in ("launcher managed Adaptive", "launcher configured provider"):
-            source = config.inventory_origin
-        elif name == "inventory_mode":
-            source = config.inventory_origin
-        rows.append({"name": name, "label": spec.label, "value": getattr(config, name),
-                     "default": getattr(defaults, name), "origin": source,
-                     "kind": spec.kind, "unit": setting_unit(spec),
-                     "material_plan_parameter": name in models.MATERIAL_PARAMETER_FIELDS,
-                     "scope": "advisory" if name.startswith("inventory_") else
-                              "procedure" if name in models.MATERIAL_PARAMETER_FIELDS else "presentation/status",
-                     "default_strategy": "release version" if name == "log_level" else "declared setting",
-                     "choices": list(spec.choices), "help": spec.help_text})
+    rows = [selection_metadata(config, spec.name) for spec in SETTING_SPECS if spec.persistent]
     return {"schema_version": 1, "report_type": "resolved_preferences", "action": action,
             "preferences_file": config.preferences_file or None,
             "preferences_sha256": config.preferences_digest or None,
@@ -498,12 +572,21 @@ def validate_read_settings(engine, depth, context="Read settings"):
 
 
 def validate_config(config, device=None):
-    if type(config.preserve_data) is not bool:
-        raise runtime_errors.CheckError("Preserve-data selection must be a Boolean")
     if type(config.self_test_origin) is not str or config.self_test_origin not in SELF_TEST_ORIGINS:
         raise runtime_errors.CheckError("Self-test request origin is not recognized")
     invocation = not isinstance(config, models.EffectiveOperationSettings)
     names = {item.name for item in dataclasses.fields(config)}
+    booleans = set(BOOLEAN_SELECTIONS) | {"allow_destructive", "yes", "audited", "hotplug_confirmed",
+        "accept_optional_smart_gap", "plan_only", "interactive", "log_setup_done", "log_explicit",
+        "control_terminal", "advanced"}
+    for name in sorted(booleans & names):
+        if type(getattr(config, name)) is not bool:
+            raise runtime_errors.CheckError(name + " must be a Boolean")
+    if "_selection_origins" in names:
+        origins = config._selection_origins
+        if (type(origins) is not dict or any(type(name) is not str or not known_origin_field(name) or
+                type(origin) is not str or origin not in ORIGIN_LABELS for name, origin in origins.items())):
+            raise runtime_errors.CheckError("Selection origin map contains unknown field or source")
     for spec in SETTING_SPECS:
         if spec.name not in names:
             continue  # Invocation-only values are validated at their own boundary.

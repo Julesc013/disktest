@@ -267,16 +267,25 @@ def restore_recovery_settings(config, device, record):
     if record["policy_digest"] != config.policy_digest:
         raise runtime_errors.CheckError("Recovery policy differs from the currently loaded policy; select settings afresh")
     values, overrides, parameters = _validated_recovery_settings(record["settings"], record["program_version"])
+    adopted = set(values)
     # The invocation display transport is already selected before recovery.
     # Old target settings may not turn its live control stream into JSONL.
     values['audit_output'] = config.audit_output
+    adopted.discard('audit_output')
     # The established invocation sink is an explicit current choice. Restoring
     # old target settings cannot silently change its projection or enablement.
     if config.log_setup_done:
         values['log_level'] = config.log_level
+        adopted.discard('log_level')
     # New invocation requirements cannot be weakened by an earlier selection.
     for name in ("full_read_required", "full_compare"):
+        if getattr(config, name):
+            adopted.discard(name)
         values[name] = bool(values[name] or getattr(config, name))
+    if config.preserve_data:
+        adopted.discard("preserve_data")
+    if config.read_engine_policy == "strict":
+        adopted.discard("read_engine_policy")
     values["preserve_data"] = bool(values.get("preserve_data", False) or config.preserve_data)
     values["read_engine_policy"] = ("strict" if config.read_engine_policy == "strict" or
                                     values.get("read_engine_policy") == "strict" else "preferred")
@@ -287,7 +296,18 @@ def restore_recovery_settings(config, device, record):
         allow_destructive=False, approved_plan_digest="", exceptions=[],
         _exception_activation={}, accept_optional_smart_gap=False, remove="none",
         hotplug_confirmed=False, slot="", order_reviewed="unknown", part_match="unknown",
-        system_match="unknown", command_backends={}, tool_features={}, tool_snapshot=None)
+        system_match="unknown", command_backends={}, tool_features={}, tool_snapshot=None,
+        _classification_review={}, _selection_origins={name: origin for name, origin in config._selection_origins.items()
+                                                      if not name.startswith("step.")})
+    for name in sorted(adopted):
+        settings_module.record_origin(candidate, name, "restored")
+    if 'log_level' in adopted:
+        candidate.log_origin = "restored selection; earlier origin unavailable"
+    for key in overrides:
+        settings_module.record_origin(candidate, "step." + key, "restored")
+    for key, fields in parameters.items():
+        for name in fields:
+            settings_module.record_origin(candidate, "step." + key + "." + name, "restored")
     settings_module.validate_config(candidate, device)
     for key in candidate.step_parameters:
         settings_module.validate_config(settings_module.step_config(candidate, key), device)

@@ -14,6 +14,9 @@ Read the [source-bound recovery design](docs/0.9.0/rc5/RECOVERY-DESIGN-20261207.
 - [ ] Reconcile the [supplemental fixture design](docs/0.9.0/rc5/RECOVERY-FIXTURE-DESIGN.csv) against existing cases and implement uncovered obligations in M1–M5.
 - [ ] Rerun affected qualification; both hosted Verify runs on `55be28f` failed. All twelve userspace lanes passed; full release evidence was skipped. See the linked design and receipt.
 
+- [x] Recover `4862751` (parent `2cc806c`) to dev: exact gallery/source verifier passed 1,451 checks; later runtime edits require regenerated captures.
+- [x] Split procedure context field ownership and unify selection-origin metadata; exercise typed inputs and fresh recovery. See [focused receipt](docs/0.9.0/rc5/receipts/m1-selection-origins-20261207.json).
+
 ## Immediate closeout work
 
 - [x] Independently audit RC5 implementation, delivery and stable release gaps.
@@ -69,8 +72,8 @@ workflow, recovery, display/logging and RC5 → 0.9 → 1.0 boundaries.
 
 - [x] Split invocation-only settings/destinations from the immutable procedure
   context (88 → 63 fields); add validatable config template and metadata.
-- [ ] **M1:** Finish finer procedure/observed capability/approval ownership,
-  classification roundtrip/capture and final delivery acceptance.
+- [ ] **M1:** Finish observed capability owner and final classification/selection
+  roundtrip, capture and delivered acceptance. Procedure field owners and selection provenance are implemented and tested.
 - [x] Restore ordinary HP/HPE default full read and selected/required HDD zeroing
   through ordinary gates; detect explicit 3PAR evidence separately. Commit
   `d500212` has 234 passing focused methods; see

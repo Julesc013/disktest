@@ -107,29 +107,44 @@ class Device:
 
 
 @dataclass
-class ProcedureContext:
-    """Material selections, observed capabilities and current approval bindings.
-
-    Only this explicit context reaches command previews and per-operation
-    snapshots. The invocation owns presentation, advisory providers,
-    recording destinations and live resource handles separately.
-    """
-    device: str = ""
+class ProcedureSelections:
+    """Current operator selections, independent of observed tools and approval."""
     # Executor scope is derived automatically for every public invocation.
-    # Explicit narrower scopes remain internal for policy/engine regression tests.
     profile: str = "auto"
     brand: str = ""
-    job_check: str = "unknown"
     platform: str = "generic-linux"
-    order_ref: str = ""
-    part_number: str = ""
-    order_reviewed: str = "unknown"
-    part_match: str = "unknown"
-    target_system: str = ""
-    system_match: str = "unknown"
-    full_write_required: str = "unknown"
-    policy_data: Dict[str, Any] = field(default_factory=dict, repr=False)
-    policy_digest: str = ""
+    self_test: str = "short"
+    # Unlike descriptive origins, this affects the required evidence.
+    self_test_origin: str = "default"
+    discard: bool = False
+    remove: str = "none"
+    sample_bytes: int = constants.GIB
+    scratch_bytes: int = constants.GIB
+    timeout: float = 0.0
+    selftest_timeout: float = 0.0
+    poll_seconds: float = 30.0
+    heartbeat: float = 15.0
+    max_temperature: Optional[float] = 0.0
+    recovery: str = "auto"
+    step: bool = False
+    step_overrides: Dict[str, str] = field(default_factory=dict)
+    step_parameters: Dict[str, Dict[str, Any]] = field(default_factory=dict)
+    full_read_required: bool = False
+    full_compare: bool = False
+    preserve_data: bool = False
+    retries: int = 2
+    read_engine: str = "auto"
+    read_engine_policy: str = "preferred"
+    read_depth: int = 0
+    watch_seconds: float = 15.0
+    stall_seconds: float = 300.0
+    cooldown_seconds: float = 900.0
+
+
+@dataclass
+class TargetExpectations:
+    """Requested target and independent identity constraints, never observations."""
+    device: str = ""
     expect_serial: str = ""
     expect_id: str = ""
     expect_model: str = ""
@@ -142,53 +157,58 @@ class ProcedureContext:
     expect_logical: Optional[int] = None
     expect_physical: Optional[int] = None
     expect_size: Optional[int] = None
+
+
+@dataclass
+class ObservedCapabilityContext:
+    """Observed utility availability/features and evaluated command backends.
+
+    These values are not operator preferences or permission to perform a step.
+    None and missing fields stay distinct from an observed unsupported tool.
+    """
+    tool_snapshot: Optional[Dict[str, bool]] = field(default=None, repr=False)
+    command_backends: Dict[str, str] = field(default_factory=dict, repr=False)
+    tool_features: Dict[str, Any] = field(default_factory=dict, repr=False)
+
+
+@dataclass
+class ReviewedScopeContext:
+    """Current work-order/site inputs, review and invocation authority bindings.
+
+    Independent validators, not this container or a saved preference, establish
+    whether any reviewed authority is valid for the current target and effects.
+    """
+    job_check: str = "unknown"
+    order_ref: str = ""
+    part_number: str = ""
+    order_reviewed: str = "unknown"
+    part_match: str = "unknown"
+    target_system: str = ""
+    system_match: str = "unknown"
+    full_write_required: str = "unknown"
+    policy_data: Dict[str, Any] = field(default_factory=dict, repr=False)
+    policy_digest: str = ""
     allow_destructive: bool = False
     yes: bool = False
-    self_test: str = "short"
-    # Current request provenance only; never imported as earlier authority.
-    self_test_origin: str = "default"
-    discard: bool = False
-    remove: str = "none"
-    sample_bytes: int = constants.GIB
-    scratch_bytes: int = constants.GIB
-    timeout: float = 0.0
-    selftest_timeout: float = 0.0  # auto: device estimate plus margin, bounded
-    poll_seconds: float = 30.0
-    heartbeat: float = 15.0
-    # Off by default. None selects the explicit automatic workshop guard.
-    max_temperature: Optional[float] = 0.0
     audited: bool = False
     hotplug_confirmed: bool = False
     slot: str = ""
-    recovery: str = "auto"
-    step: bool = False
-    tool_snapshot: Optional[Dict[str, bool]] = field(default=None, repr=False)
     accept_optional_smart_gap: bool = False
-    command_backends: Dict[str, str] = field(default_factory=dict, repr=False)
-    # Preferences never grant permission. Evaluated operations and required
-    # evidence are derived independently from these selections.
-    step_overrides: Dict[str, str] = field(default_factory=dict)
-    step_parameters: Dict[str, Dict[str, Any]] = field(default_factory=dict)
-    full_read_required: bool = False
-    full_compare: bool = False
-    # Restrictive current procedure selection, not an attestation or waiver.
-    preserve_data: bool = False
-    retries: int = 2
-    read_engine: str = "auto"
-    read_engine_policy: str = "preferred"
-    read_depth: int = 0
     approved_plan_digest: str = ""
-    tool_features: Dict[str, Any] = field(default_factory=dict, repr=False)
-    watch_seconds: float = 15.0
-    stall_seconds: float = 300.0
-    cooldown_seconds: float = 900.0
-    # Session-specific operator attestations. Never loaded from preferences.
     exceptions: List[Dict[str, Any]] = field(default_factory=list, repr=False)
     _exception_activation: Dict[str, Any] = field(default_factory=dict, repr=False)
-    # Classification reviews are bound to this exact target epoch; never in
-    # preferences or restored procedure selections.
     _classification_review: Dict[str, Any] = field(default_factory=dict, repr=False)
     _target_session_id: str = field(default="", repr=False)
+
+
+@dataclass
+class ProcedureContext(ProcedureSelections, TargetExpectations,
+                       ObservedCapabilityContext, ReviewedScopeContext):
+    """Explicit compatibility view of four disjoint procedure-context owners.
+
+    Only this context reaches command previews and immutable operation
+    snapshots; invocation presentation, origins and resources stay outside.
+    """
 
 
 @dataclass
@@ -218,6 +238,9 @@ class Config(ProcedureContext):
     preferences_file: str = ""
     preferences_digest: str = ""
     _report_preflight: Optional[Dict[str, Any]] = field(default=None, repr=False)
+    # Descriptive provenance for the current selection only. Copy on write;
+    # never persisted as authority or copied to an operation snapshot.
+    _selection_origins: Dict[str, str] = field(default_factory=dict, repr=False)
 
 
 # Both approval contracts must bind this same set of material parameters.

@@ -464,6 +464,8 @@ def edit_setting(config, name, device, ui):
     previous_value = getattr(config, name)
     previous_self_test_origin = config.self_test_origin
     prior_display = default
+    ui.field("Selected / default", "%s / %s (%s)" % (prior_display,
+        settings_module.setting_display(models.Config(), name), settings_module.selection_origin(config, name)))
     if name == "inventory_argv":
         ui.field("Current literal arguments", default)
         default = "keep"
@@ -497,6 +499,7 @@ def edit_setting(config, name, device, ui):
         ui.text("Setting unchanged. Choose --output debug or a human display level at the next invocation.", role="warning")
         return False
     setattr(config, name, value)
+    settings_module.record_origin(config, name, "editor")
     if name == "self_test":
         config.self_test_origin = "editor"
     elif name in ("inventory_mode", "inventory_argv", "inventory_timeout"):
@@ -517,6 +520,8 @@ def edit_setting(config, name, device, ui):
         else:
             ui.text("Changed %s: %s → %s." % (spec.menu_label or spec.label, prior_display if name == "inventory_argv" else default, settings_module.setting_display(config, name)), role="strong")
         invalidate_edited_approval(config, device, previous_scope, previous_plan, ui)
+    ui.event("settings.selection", {**settings_module.selection_metadata(config, name),
+             "operation_authorization": False}, "debug")
     return True
 
 
@@ -550,6 +555,8 @@ def settings_submenu(config, device, ui, title, names, parent_label="Options"):
 
 def edit_boolean_setting(config, name, label, ui, hint="", help_text=""):
     """A local yes/no edit; back cancels this field without device reselection."""
+    ui.field("Selected / default", "%s / %s (%s)" % ("on" if getattr(config, name) else "off",
+        "on" if getattr(models.Config(), name) else "off", settings_module.selection_origin(config, name)))
     try:
         answer = ui.question(label, "yes" if getattr(config, name) else "no", ("yes", "no"),
             hint=hint, help_text=help_text or hint or "yes enables this setting; no disables it. back cancels this edit.")
@@ -558,8 +565,11 @@ def edit_boolean_setting(config, name, label, ui, hint="", help_text=""):
         return False
     old = getattr(config, name)
     setattr(config, name, answer == "yes")
+    settings_module.record_origin(config, name, "editor")
     if old != getattr(config, name):
         ui.text("Changed %s: %s → %s." % (label, "on" if old else "off", "on" if answer == "yes" else "off"), role="strong")
+    ui.event("settings.selection", {**settings_module.selection_metadata(config, name),
+             "operation_authorization": False}, "debug")
     return True
 
 
@@ -652,6 +662,7 @@ def edit_preservation(device, config, ui):
     previous_scope = settings_module.job_scope(config)
     previous_plan = plan_model.plan_fingerprint(device, config)
     config.preserve_data = candidate.preserve_data
+    settings_module.record_origin(config, "preserve_data", "editor")
     config.exceptions = []
     config._exception_activation = {}
     invalidate_edited_approval(config, device, previous_scope, previous_plan, ui)
@@ -696,6 +707,7 @@ def edit_steps(config, device, ui, parent_label="Review"):
         if locked:
             ui.text("This safety/evidence/cleanup operation follows its dependency and cannot be disabled independently.", role="strong")
         else:
+            ui.field("Selection source", settings_module.selection_origin(config, "step." + row.key))
             try:
                 state = ui.question(row.key + " selection", config.step_overrides.get(row.key, "auto"), ("auto", "on", "off"),
                     hint="auto follows this drive's procedure. off omits the test but does not erase its required evidence. Dependencies are updated in the plan.")
@@ -704,16 +716,24 @@ def edit_steps(config, device, ui, parent_label="Review"):
                 continue
             old_state = config.step_overrides.get(row.key, "auto")
             config.step_overrides[row.key] = state
+            settings_module.record_origin(config, "step." + row.key, "editor")
             if old_state != state:
                 ui.text("Changed %s selection: %s → %s; required evidence is retained." % (row.key, old_state, state), role="strong")
             if row.key == "discard":
                 config.discard = state == "on" if state != "auto" else config.discard
+                if state != "auto":
+                    settings_module.record_origin(config, "discard", "editor")
+            ui.event("settings.step_selection", {"operation": row.key, "selected": state,
+                "origin": settings_module.selection_origin(config, "step." + row.key),
+                "operation_authorization": False}, "debug")
         if spec.parameters:
             name = ui.question("Parameter to adjust", "0", spec.parameters + ("0", "done"), back_value="0",
                 actions=tuple(terminal_ui.UIAction(name, name) for name in spec.parameters) + (terminal_ui.UIAction("0", "Back", "0", ("done",)),))
             if name not in ("0", "done"):
                 current = config.step_parameters.get(row.key, {}).get(name, getattr(config, name))
                 shown = "auto" if name == "selftest_timeout" and not current else str(current)
+                ui.field("Selected / global", "%s / %s (%s)" % (shown, settings_module.setting_display(config, name),
+                    settings_module.selection_origin(config, "step." + row.key + "." + name)))
                 def validated_parameter(text):
                     value = settings_module.parameter_value(name, text)
                     parameters = copy.deepcopy(config.step_parameters)
@@ -728,6 +748,10 @@ def edit_steps(config, device, ui, parent_label="Review"):
                     ui.text("Step parameter unchanged.", role="secondary")
                     continue
                 config.step_parameters.setdefault(row.key, {})[name] = value
+                settings_module.record_origin(config, "step." + row.key + "." + name, "editor")
+                ui.event("settings.step_parameter", {"operation": row.key, "parameter": name, "selected": value,
+                    "origin": settings_module.selection_origin(config, "step." + row.key + "." + name),
+                    "operation_authorization": False}, "debug")
                 if value != current:
                     ui.text("Changed %s.%s: %s → %s." % (row.key, name, current, value), role="strong")
         settings_module.validate_config(config, device)

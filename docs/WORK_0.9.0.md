@@ -2,6 +2,35 @@
 
 Updated 7 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## RC5 recovery and canonical selection owners — 7 December 2026 (AEDT)
+
+Recovered the generated capture commit `4862751` (parent `2cc806c`) onto
+`dev` with an expected-head update. The exact source verifier passed 1,451
+checks; startup artifacts contain 82 sessions, 197 images and 611 prompts,
+plus six native control sessions. The preceding hosted Verify failed because
+its checked-in gallery bound a different runtime; all 12 userspaces passed,
+Python 3.12 native checks (61) and the paired performance gate passed, and
+final evidence assembly was skipped. The new settings/runtime bytes below
+require fresh captures at freeze. No release gate is sealed by this recovery.
+
+The canonical procedure context now has four disjoint field owners (28
+procedure choices, 13 target expectations, three observed capability fields,
+21 reviewed scope/authority fields). The same 65-field immutable operation
+view is retained; presentation and descriptive selection origins are
+invocation-only. CLI, preference, launcher-derived, current editor and
+restored selection origins use one data-only field registry. Same-value
+explicit choices are visible; rejected/Back edits do not alter selections or
+approval. Restoring current selections preserves the established output/log
+scope and stricter requirements, removes stale classification review, and
+never adopts authority. Exact Boolean types are checked at the canonical
+boundary. Six generated regression methods cover all 24 typed fields and
+Boolean controls, origin precedence, edit and recovery boundaries. The
+198-method affected suite passed with no failures/skips after a harness
+mistake (relative XDG_STATE_HOME) was corrected; that failed attempt remains
+recorded. See `docs/0.9.0/rc5/receipts/m1-selection-origins-20261207.json`.
+Continue capability ownership and M2–M5; regenerate and qualify exact final
+source, do not reuse the now-historical gallery binding.
+
 ## Measured startup performance correction — 7 December 2026 (AEDT)
 
 The frozen 8279dcc suite passed 2,087 methods (zero failures/errors, 14

@@ -22,6 +22,11 @@ must not enter the automatic main stable publication route.
   read/post work. Local completion returns transfer-local, exit 4, with
   intended-system acceptance retained; writes, test starts, discard and detach
   remain prohibited and independent gates still apply.
+- Review **Preserve data** or select `--preserve-data` to restrict a generic proposal to diagnostics and full read without certifying omitted requirements. New approval remains mandatory.
+- Resolve full-read backend selections consistently. Preferred permits disclosed
+  qualified alternatives; strict refuses unavailable named engines and runtime
+  substitutions. Tighten legacy stderr-only fio initialization rejection to the
+  exact initialization-site diagnostic, preserving mixed-error rejection.
 - Retain provisional native progress through stalls; Ctrl+C shows observed
   worker/task states, freshness, deadline and actual recording state. Repeated
   interrupts refresh the same observation before labeling pause or continuation.

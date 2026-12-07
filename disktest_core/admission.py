@@ -321,7 +321,7 @@ def exception_candidates(device, config):
     preservation have no generic override.
     """
     findings = admission_findings(device)
-    if (not device.unique_id() or not device.diskseq or disk_health.block_geometry_reason(device)
+    if (config.preserve_data or not device.unique_id() or not device.diskseq or disk_health.block_geometry_reason(device)
             or any(f.hard and set(operation_catalog.ACTIVE_OPERATIONS) <= set(f.operations) for f in findings)
             or disk_health.brand_flags(device, config.brand) & {"emc", "sun", "3par"}):
         return []

@@ -158,7 +158,7 @@ def partition_commands(target, start, size):
              str(start) + "B", str(start + size - 1) + "B"]]
 
 
-def fio_commands(device, target, offset, size, mode, config=None):
+def fio_commands(device, target, offset, size, mode, config=None, read_choice=None):
     if mode not in ("sample", "compare", "read"):
         raise runtime_errors.CheckError("Fio mode requires sample, compare or read")
     if (not disk_health.conventional_block_length(device.logical) or type(device.size) is not int or device.size <= 0 or
@@ -166,7 +166,9 @@ def fio_commands(device, target, offset, size, mode, config=None):
             type(offset) is not int or offset < 0 or offset % device.logical or offset + size > device.size):
         raise runtime_errors.CheckError("Fio byte range is misaligned or exceeds the approved device")
     engine, depth = "psync", 1
-    if mode == "read" and config is not None and device.media == "ssd":
+    if mode == "read" and read_choice is not None:
+        engine, depth = read_choice.engine, read_choice.depth
+    elif mode == "read" and config is not None and device.media == "ssd":
         available = config.tool_features.get("fio_engines", [])
         requested = config.read_engine
         if requested != "auto" and requested not in available:
@@ -211,9 +213,73 @@ def read_command(target, size):
             "iflag=direct,fullblock,count_bytes", "count=%s" % size, "status=progress"]
 
 
+@dataclass(frozen=True)
+class ReadChoice:
+    tool: str
+    engine: str = ""
+    depth: int = 1
+    unavailable: str = ""
+    reason: str = ""
+
+
+def read_choice(device, config):
+    """Resolve the full-read selection once, for plan and dispatch.
+
+    Advertising an engine only establishes a candidate, not runtime success.
+    With no observed tool snapshot, retain the internal preview/test route;
+    production dispatch always has its own capability and authority gates.
+    """
+    selected = config.command_backends.get("read", "dd")
+    requested = config.read_engine
+    strict = config.read_engine_policy == "strict"
+    advertised = set(config.tool_features.get("fio_engines", ()))
+    observed = config.tool_snapshot
+    if observed is None:
+        if selected != "fio":
+            if strict and requested != "auto":
+                return ReadChoice("fio", unavailable="Requested strict fio engine has no verified tool snapshot: " + requested)
+            return ReadChoice("dd")
+        if device.media != "ssd" and requested == "auto":
+            return ReadChoice("fio", "psync")
+        if requested != "auto" and requested not in advertised:
+            return ReadChoice("fio", unavailable="Requested fio engine has not been verified available: " + requested)
+        engine = requested if requested != "auto" else "libaio" if "libaio" in advertised else "psync"
+    else:
+        fio_available = bool(observed.get("fio"))
+        dd_available = bool(observed.get("dd"))
+        if requested != "auto":
+            if fio_available and requested in advertised:
+                engine = requested
+            elif strict:
+                return ReadChoice("fio", unavailable="Strict fio engine unavailable: " + requested)
+            elif fio_available and "psync" in advertised:
+                return ReadChoice("fio", "psync", 1, reason="Preferred %s unavailable; approved synchronous fio alternative" % requested)
+            elif dd_available:
+                return ReadChoice("dd", reason="Preferred %s unavailable; approved exact direct dd alternative" % requested)
+            else:
+                return ReadChoice("fio", unavailable="Preferred fio engine and qualified alternatives unavailable: " + requested)
+        elif selected == "fio" and fio_available:
+            engine = "libaio" if device.media == "ssd" and "libaio" in advertised else "psync"
+            if engine not in advertised:
+                if dd_available:
+                    return ReadChoice("dd", reason="No qualified automatic fio engine; approved direct dd alternative")
+                return ReadChoice("fio", unavailable="No qualified automatic fio engine advertised")
+        elif dd_available:
+            return ReadChoice("dd")
+        else:
+            return ReadChoice(selected, unavailable="No qualified direct-read backend available")
+    depth = (config.read_depth or (16 if device.protocol == "nvme" else 8)) if engine != "psync" else 1
+    if engine == "psync" and config.read_depth not in (0, 1):
+        return ReadChoice("fio", unavailable="psync is synchronous; choose an available async engine for queue depth above 1")
+    return ReadChoice("fio", engine, depth)
+
+
 def read_commands(device, config, target, size):
-    if config.command_backends.get("read") == "fio":
-        return fio_commands(device, target, 0, size, "read", config)
+    choice = read_choice(device, config)
+    if choice.unavailable:
+        raise runtime_errors.CheckError(choice.unavailable)
+    if choice.tool == "fio":
+        return fio_commands(device, target, 0, size, "read", config, choice)
     if type(size) is not int or size <= 0 or size > device.size or size % device.logical:
         raise runtime_errors.CheckError("Read length is outside the approved aligned range")
     return [(read_command(target, size), size)]

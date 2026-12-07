@@ -1,0 +1,38 @@
+{
+  "parent": "17a3298e528753808630cd8b7ef47e5f3662604c",
+  "scope": "synthetic fixture and software regression; physical not performed",
+  "python": "3.12.16",
+  "input_sha256": {
+    "disktest_core/admission.py": "3a8db7d0129c4d3a3f5aac1ac9d2720931d7ab553c914b20e220af4a7a5ba43f",
+    "disktest_core/cli_schema.py": "56df6497ec0206d5a6aba3417e93f3a28ce9158c250f0c4282f12ffb2eca1ab9",
+    "disktest_core/command_builders.py": "20c54486318e0bb34714bec9f07e33138bc58a35b0ceb9c74b898b9f6cfee76d",
+    "disktest_core/command_contracts.py": "da9cc57899c2b36f8827c8f847450b4eec32f8d5f5deb02e733e0f83d214cb24",
+    "disktest_core/engine.py": "63b944aae7dabbeb57dcea387f88169bffa8f369527d12b7288643e447fb99e4",
+    "disktest_core/execution_flow.py": "acf31b60d67579fcda178a58887c5eedc00ccf7d44dcde6cb259e953a4ed1371",
+    "disktest_core/models.py": "0773d38d1f3a5830a86ad99f63764d14973e5b0b268a1d90c68b403a599c4afd",
+    "disktest_core/operator_review.py": "fc901574453617ed5e3a96f149c8a0fddd7af3a35a231fc21515af2cf779a3d1",
+    "disktest_core/plan_model.py": "ad8dd7ef7149e186b54c2da1c3bca3c6da933e6d763af969aa675e2f672c9caf",
+    "disktest_core/requests.py": "b2de137c675635b6813d6a7400032baad89efd433871b97504bdeab8b8121576",
+    "disktest_core/saved_settings.py": "79e004317a30e35da0ec6de0a238cd637657426c2bbf3dbbae26d21abf7e69e5",
+    "disktest_core/settings.py": "71e4abe0e5981d3c593dc50a464ff7bf3c6ef2bda3673f23d576d50f4a94f98e",
+    "disktest_core/simulation.py": "e9a1167e7927eec80b1e7189ff4bac58bf6d6e0a0e3ca61cc3ac114bc07a3ab9",
+    "disktest_core/terminal_ui.py": "8e0ca7d3134b3a8286364ac29d7bd812692c5b6d4a10bca39ea0d626b0a0fd03",
+    "tests/test_rc5_preservation_backend.py": "6b07fefe9cb5f7fa8e81a783220bcc4b8b5c45dbd3957d100afec39f1efdb1a6",
+    "tests/test_remedies_09.py": "0e2b3beafc76b7b8f5a8e1cfb5233ccaa501c75f1a5f98fa3bf795b20f5c42ce"
+  },
+  "first_integrated": {
+    "methods": 205,
+    "failures": 2,
+    "skips": 1,
+    "finding": "legacy diagnostic-only synthetic representation failed independent closure after initialization classifier tightened; simulator now emits explicit zero counter document"
+  },
+  "final": {
+    "methods": 205,
+    "passed": 204,
+    "failures": 0,
+    "errors": 0,
+    "skips": 1,
+    "cli_scenarios": 43,
+    "cli_source_unchanged": true
+  }
+}

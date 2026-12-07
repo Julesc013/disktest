@@ -964,7 +964,9 @@ class Execution:
                 result = self.required(argv)
             except runtime_errors.CheckError as exc:
                 failed = getattr(exc, "command_result", None)
-                if not command_contracts.fio_read_initialization_rejected(argv, failed, self.runner):
+                if (self.config.read_engine_policy == "strict" or
+                        "psync" not in self.config.tool_features.get("fio_engines", ()) or
+                        not command_contracts.fio_read_initialization_rejected(argv, failed, self.runner)):
                     raise
                 recovered_finding = next((finding for finding in self.outcome.findings
                                           if finding["id"] == getattr(exc, "finding_id", None)), None)

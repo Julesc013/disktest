@@ -20,8 +20,8 @@ PRESENTATION_FLAGS = {"--help", "--version", "--output", "--color", "--progress"
 INSPECTION_CONFLICTS = {
     "--allow-destructive", "--discard", "--remove", "--hotplug-confirmed", "--slot",
     "--exception", "--set-step", "--step-param", "--plan-only", "--full-compare",
-    "--full-read-required", "--self-test", "--sample-bytes", "--scratch-bytes",
-    "--selftest-timeout", "--read-engine", "--read-depth", "--step", "--advanced",
+    "--full-read-required", "--preserve-data", "--self-test", "--sample-bytes", "--scratch-bytes",
+    "--selftest-timeout", "--read-engine", "--read-engine-policy", "--read-depth", "--step", "--advanced",
     "--report", "--recover",
 }
 

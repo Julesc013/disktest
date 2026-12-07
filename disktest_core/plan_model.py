@@ -99,7 +99,7 @@ def snapshot_tool_availability(config, device, runner):
         config.command_backends["read"] = "dd"
 
 
-def backend_notes(config):
+def backend_notes(config, device=None):
     """Choices are fixed before approval; failed writes never select another writer."""
     alternatives = {"read": ("dd", "fio", "Direct reads use fio with exact byte validation"),
                     "mkfs": ("mkfs.ext4", "mke2fs", "ext4 creation uses mke2fs -t ext4 with the same no-discard options"),
@@ -109,7 +109,8 @@ def backend_notes(config):
             for purpose, (preferred, alternative, description) in alternatives.items()
             if config.command_backends.get(purpose) == alternative and
             not (purpose == "read" and (config.tool_snapshot or {}).get("dd"))]
-    if config.command_backends.get("read") == "fio":
+    choice = command_builders.read_choice(device, settings_module.step_config(config, "read")) if device is not None else None
+    if (choice.tool if choice is not None and not choice.unavailable else config.command_backends.get("read")) == "fio" and not (choice and choice.unavailable):
         notes.append("Full reads use the verified Flexible I/O Tester; engine/depth are printed in the exact command. A compiled async engine can still be unavailable on this kernel.")
     if config.tool_features.get("fio_version") == "unverified":
         notes.append("The executable named fio did not establish the Flexible I/O Tester version contract. Dependent tests remain unavailable; this is not a drive failure.")
@@ -117,6 +118,9 @@ def backend_notes(config):
         notes.append("fio did not establish explicit thread-job support. Dependent work remains unavailable because its process-control contract is unverified; this is not a drive failure.")
     if config.tool_features.get("dd_version") == "unverified":
         notes.append("The dd executable did not establish the GNU coreutils contract for exact byte counts, direct I/O and progress. Only verified alternative read operations remain available.")
+    if device is not None:
+        if choice.reason:
+            notes.append(choice.reason + ". Exact commands show the selected backend; no coverage is inferred.")
     return notes
 
 
@@ -177,7 +181,8 @@ def hardware_policy(device, config, preservation_read=False):
     intended_system_gaps = []
     limitations = list(device.telemetry_limitations)
     flags = disk_health.brand_flags(device, config.brand)
-    preservation_read = preservation_read or bool(flags & {"emc", "sun", "3par"})
+    specialist_preservation = preservation_read or bool(flags & {"emc", "sun", "3par"})
+    preservation_read = specialist_preservation or config.preserve_data
     allowed = operation_catalog.PRESERVATION_OPERATIONS if preservation_read else ()
     geometry_issue = disk_health.block_geometry_reason(device)
     if geometry_issue:
@@ -195,13 +200,21 @@ def hardware_policy(device, config, preservation_read=False):
     if device.readonly and profile in ("metadata", "hdd", "ssd"):
         profile = "read"
         notes.append("Device is reported read-only: retain full read and diagnostics; do not disable protection")
+    original_generic = set()
     if preservation_read:
+        if config.preserve_data and not specialist_preservation:
+            # A voluntarily narrowed run does not certify the omitted ordinary
+            # procedure. Keep its requirements independently visible.
+            original_generic = _default_operation_keys(device, config, models.Policy(profile))
         if profile != "inventory":
             profile = "read"
-        notes.append("Specialist preservation: diagnostics and a qualified full logical read only; no host writes, firmware-test starts, discard or detach. Current format and protection configuration are retained.")
-        gap = "Specialist intended-system acceptance remains required; local read coverage does not establish that acceptance"
-        gaps.append(gap)
-        intended_system_gaps.append(gap)
+        if specialist_preservation:
+            notes.append("Specialist preservation: diagnostics and a qualified full logical read only; no host writes, firmware-test starts, discard or detach. Current format and protection configuration are retained.")
+            gap = "Specialist intended-system acceptance remains required; local read coverage does not establish that acceptance"
+            gaps.append(gap)
+            intended_system_gaps.append(gap)
+        else:
+            notes.append("Preserve data selected: diagnostics and qualified full logical read only; no host writes, firmware-test starts, discard or detach. Unperformed ordinary requirements remain missing.")
     if not device.unique_id():
         reasons.append("Unique physical identity is unavailable")
     if device.zoned not in ("none", ""):
@@ -212,7 +225,7 @@ def hardware_policy(device, config, preservation_read=False):
         raise runtime_errors.CheckError("Internal HDD procedure contradicts measured media; no workload authorized")
     if profile == "ssd" and device.media != "ssd":
         raise runtime_errors.CheckError("Internal SSD procedure contradicts measured media; no workload authorized")
-    original = tuple(sorted(_default_operation_keys(device, config, models.Policy(profile, allowed_operations=allowed))))
+    original = tuple(sorted(set(_default_operation_keys(device, config, models.Policy(profile, allowed_operations=allowed))) | original_generic))
     if "hpe" in flags and not flags & {"emc", "sun", "3par"} and profile == "hdd":
         notes.append("Ordinary HP/HPE HDDs use full read by default; selected or required full zeroing remains available through the ordinary effect and approval checks.")
     for finding in admission.admission_findings(device):
@@ -246,7 +259,7 @@ def hardware_policy(device, config, preservation_read=False):
     if allowed:
         for spec in operation_catalog.OPERATIONS:
             if spec.key not in allowed:
-                reason = "Specialist preservation permits diagnostics and full read only; this operation is not performed"
+                reason = ("Specialist preservation" if specialist_preservation else "Selected data preservation") + " permits diagnostics and full read only; this operation is not performed"
                 blocked[spec.key] = (blocked[spec.key] + "; " if spec.key in blocked else "") + reason
     if reasons:
         # Missing/malformed geometry is a local evidence hold. A specialist
@@ -258,11 +271,11 @@ def hardware_policy(device, config, preservation_read=False):
              geometry_issue.startswith("This logical block exceeds the host page size ")))
         return models.Policy("inventory", list(dict.fromkeys(reasons)), limitations, original,
                       notes=list(dict.fromkeys(notes)), blocked=blocked, acceptance_gaps=list(dict.fromkeys(gaps)),
-                      transfer_required=preservation_read or format_transfer, allowed_operations=allowed,
+                      transfer_required=specialist_preservation or format_transfer, allowed_operations=allowed,
                       intended_system_gaps=tuple(intended_system_gaps))
     return models.Policy(profile, [], limitations, original, notes=list(dict.fromkeys(notes)),
                   blocked=blocked, acceptance_gaps=list(dict.fromkeys(gaps)),
-                  transfer_required=preservation_read, allowed_operations=allowed,
+                  transfer_required=specialist_preservation, allowed_operations=allowed,
                   intended_system_gaps=tuple(intended_system_gaps))
 
 
@@ -532,7 +545,8 @@ def operation_tools(device, config, key):
     backends = {"selftest-tool": "nvme" if device.protocol == "nvme" else "smartctl",
                 "barrier-tool": barrier, "refresh-tool": config.command_backends.get("refresh", "partprobe"),
                 "filesystem-tool": config.command_backends.get("mkfs", "mkfs.ext4"),
-                "read-tool": config.command_backends.get("read", "dd")}
+                "read-tool": (command_builders.read_choice(device, settings_module.step_config(config, "read")).tool
+                              if key == "read" else config.command_backends.get("read", "dd"))}
     return {backends.get(role, role) for role in spec.tool_roles}
 
 
@@ -584,6 +598,10 @@ def operation_states(device, config, policy=None):
             state, reason = "BLOCKED", policy.blocked[spec.key]
         if state == "ON" and spec.key == "discard" and device.block_geometry.get("discard_max_bytes") == 0:
             state, reason = "UNSUPPORTED", "Linux reports no discard support on this path; no native bypass"
+        if state == "ON" and spec.key == "read":
+            choice = command_builders.read_choice(device, settings_module.step_config(config, "read"))
+            if choice.unavailable:
+                state, reason = "UNSUPPORTED", choice.unavailable
         if state == "ON" and spec.key in ("prepare", "filesystem"):
             try:
                 command_builders.scratch_layout(device, settings_module.step_config(config, spec.key).scratch_bytes)

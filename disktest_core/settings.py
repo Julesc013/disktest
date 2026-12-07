@@ -27,7 +27,7 @@ def job_scope(config):
         "profile", "brand", "platform", "order_ref", "part_number", "order_reviewed",
         "part_match", "target_system", "system_match", "full_write_required", "policy_digest",
         "self_test", "self_test_origin", "sample_bytes", "scratch_bytes", "discard", "remove",
-        "full_read_required", "full_compare", "read_engine", "read_depth")) + (
+        "full_read_required", "full_compare", "preserve_data", "read_engine", "read_engine_policy", "read_depth")) + (
             json.dumps(config.step_overrides, sort_keys=True), json.dumps(config.step_parameters, sort_keys=True))
 
 
@@ -70,6 +70,8 @@ SETTING_SPECS = (
                 "Contains temporary ext4 metadata and permitted samples. Existing disk layout is destroyed even for a small partition. Use e.g. 1GiB."),
     SettingSpec("read_engine", PARAMETERS["read_engine"][0], "parameter", PARAMETERS["read_engine"][2],
                 "auto uses an available supported engine; psync uses depth 1. Per-step overrides are shown in the step editor.", True, "Read engine"),
+    SettingSpec("read_engine_policy", "Full-read engine selection", "choice", ("preferred", "strict"),
+                "Preferred allows an explicitly disclosed eligible alternative. Strict requires the approved backend and engine; no runtime engine substitution. Auto can choose an initially qualified route in either policy.", True),
     SettingSpec("read_depth", PARAMETERS["read_depth"][0], "parameter", help_text=
                 "0 selects a conservative automatic depth; synchronous psync accepts only 0 or 1.", persistent=True, menu_label="Queue depth"),
     SettingSpec("timeout", PARAMETERS["timeout"][0], "parameter", help_text=
@@ -408,6 +410,8 @@ def validate_read_settings(engine, depth, context="Read settings"):
 
 
 def validate_config(config, device=None):
+    if type(config.preserve_data) is not bool:
+        raise runtime_errors.CheckError("Preserve-data selection must be a Boolean")
     if type(config.self_test_origin) is not str or config.self_test_origin not in SELF_TEST_ORIGINS:
         raise runtime_errors.CheckError("Self-test request origin is not recognized")
     for spec in SETTING_SPECS:

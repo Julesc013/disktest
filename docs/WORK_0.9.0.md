@@ -2,6 +2,25 @@
 
 Updated 7 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## Generic preservation and read-engine selection — 7 December 2026 (AEDT)
+
+A single reviewed Preserve data action and `--preserve-data` now close the
+voluntary generic nonmutating-scope implementation. It retains the prior
+ordinary requirements, separately leaves specialist transfer obligations intact,
+and invalidates approval on changing the selection. Preferred vs strict full-read
+engine choice now shares one plan/command resolver; strict may not substitute a
+runtime engine or select an unobserved named engine. The exact legacy stderr-only
+initialization signature is narrowed; the synthetic async failure now supplies
+structured zero-I/O evidence. The selection-only recovery extension accepts only
+the new restrictive choices from known RC5/stable producers; old default records
+still read unchanged. No prior authority or coverage is imported.
+
+205 focused regression methods (204 passed, one native-fio prerequisite skip)
+and all 43 CLI scenarios passed after correcting two earlier synthetic closure
+failures. See `docs/0.9.0/rc5/receipts/m1-preservation-backend-20261207.json`.
+Reclassification, canonical metadata/ownership, provider custody, all-actor
+status and final captured/hosted acceptance remain open.
+
 ## Recovery execution — 7 December 2026 (AEDT)
 
 Recovered verified capture branch 44178ac onto dev at f72473d, without runtime changes. Actual paused and continuing-worker frames were inspected; the source verifier passed 1,332 checks. The PTY fixture now publishes a complete counter file atomically and publishes its initial sample before readiness; the first eight repetitions exposed an additional fixture timing race (23 passed, one failed): the test answered before the new prompt reset. The tests and capture harness now wait for the new prompt after its refresh announcement. Ten repetitions then passed all 30 methods; the 81-method control catalog passed 79 with two native-fio prerequisite skips. This addresses the observed empty-counter race without changing runtime semantics. The fixture is a control-gallery generator input: the recovered capture remains evidence of the earlier exact tree, and both galleries must be regenerated at final freeze. Continue M1–M5 and exact-source validation. Read actual Git state before proceeding.

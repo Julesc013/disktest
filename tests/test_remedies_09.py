@@ -204,7 +204,11 @@ class RemedyRegressionTests(unittest.TestCase):
                            command_backends={"read": "fio"})
         argv = command_builders.read_commands(device, config, "/SYNTHETIC-ONLY", constants.MIB)[0][0]
         allowed = models.CommandResult(argv, 1, stderr="fio: libaio: Operation not permitted")
-        self.assertTrue(command_contracts.fio_read_initialization_rejected(argv, allowed))
+        self.assertFalse(command_contracts.fio_read_initialization_rejected(argv, allowed))
+        explicit_init = models.CommandResult(argv, 1, stderr="fio: libaio: io_setup failed: Operation not permitted")
+        self.assertTrue(command_contracts.fio_read_initialization_rejected(argv, explicit_init))
+        ambiguous = models.CommandResult(argv, 1, stderr="fio: libaio: io_setup failed: Operation not permitted\n512 bytes transferred")
+        self.assertFalse(command_contracts.fio_read_initialization_rejected(argv, ambiguous))
         unrelated = models.CommandResult(argv, 1, stderr="fio: libaio: Function not implemented\nPermission denied")
         self.assertFalse(command_contracts.fio_read_initialization_rejected(argv, unrelated))
         allowed.stdout = json.dumps({"jobs": [{"error": 1, "read": {"io_bytes": 0}, "write": {"io_bytes": 0}}]})

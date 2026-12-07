@@ -186,12 +186,14 @@ not a reason to forbid all specialist observation.
 input can add evidence/restrictions. It cannot erase measured EMC/Sun/3PAR
 evidence or function as a verified reclassification record.
 
-A single public action to constrain an ordinary generic target to a complete
-read-only preservation plan is also not yet implemented. Internal read profiles,
-readonly-device restrictions and individual step edits are not that user-facing
-review workflow. Add it with an explicit effects preview and unchanged missing
-work-order obligations; do not label the ordinary HP/HPE full-read default as
-this preservation action.
+The public action **Preserve data** at Review (or `--preserve-data`) now
+constrains a generic target to baseline observations, a qualified full logical
+read and final observations. The review shows the missing ordinary requirements,
+uses default-No adoption and returns to a fresh Start decision. The selection
+cannot start firmware self-tests, modify data or format, discard or detach.
+Removing the voluntary constraint returns to a freshly reviewed plan; independent
+specialist/site/technical restrictions remain binding. The HP/HPE full-read
+default is not the preservation action.
 
 A future reclassification review must show observed identity and contradictory
 evidence, the proposed handling class, why the part is known to be generic,

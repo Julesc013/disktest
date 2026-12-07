@@ -550,6 +550,32 @@ def edit_boolean_setting(config, name, label, ui, hint="", help_text=""):
     return True
 
 
+def edit_preservation(device, config, ui):
+    """Review a complete restrictive selection, never grant write authority."""
+    candidate = dataclasses.replace(config, preserve_data=not config.preserve_data,
+                                    allow_destructive=False, approved_plan_digest="")
+    proposed = plan_model.derive_policy(device, candidate)
+    plan = plan_model.build_plan(device, candidate, proposed)
+    ui.section("Data preservation selection")
+    ui.text("No approval or earlier completed evidence is carried into the changed plan.")
+    print_plan(device, candidate, proposed, plan, ui, proposal=True)
+    label = "Adopt the data preservation plan" if candidate.preserve_data else "Remove the voluntary preservation restriction"
+    try:
+        if ui.question(label, "no", ("yes", "no"),
+                       help_text="Yes changes the proposal only; Start and all independent safety and work-order checks remain separate. No keeps the existing plan.") != "yes":
+            return False
+    except runtime_errors.Back:
+        return False
+    previous_scope = settings_module.job_scope(config)
+    previous_plan = plan_model.plan_fingerprint(device, config)
+    config.preserve_data = candidate.preserve_data
+    invalidate_edited_approval(config, device, previous_scope, previous_plan, ui)
+    ui.event("plan.preservation_selection", {"selected": config.preserve_data,
+             "target": device.path, "permitted_operations": list(proposed.allowed_operations),
+             "approval_granted": False}, "debug")
+    return True
+
+
 def edit_steps(config, device, ui, parent_label="Review"):
     before = settings_module.job_scope(config)
     focused = "0"
@@ -645,7 +671,9 @@ def settings_rows(config, device, ui):
     read_effective = ("Required by this procedure" if fixed_read else
         "read %s; compare %s" % ("on" if "read" in selected else "off", "on" if "compare" in selected else "off"))
     if device.media == "ssd":
-        read_effective = "required read; engine %s; depth %s" % (read_settings.read_engine, read_settings.read_depth or "auto")
+        choice = command_builders.read_choice(device, read_settings)
+        read_effective = "required read; " + (choice.unavailable or "%s%s; depth %s; %s" % (
+            choice.tool, ("/" + choice.engine) if choice.engine else "", choice.depth, read_settings.read_engine_policy))
     tests = ", ".join(key + (" conditional" if states[key].condition else " selected")
                        for key in ("short", "long") if states[key].state == "ON") or "none currently available/selected"
     unavailable_tests = [key + " required; " + states[key].state.lower()
@@ -669,6 +697,9 @@ def settings_rows(config, device, ui):
             "on" if row.state == "ON" else row.state.lower(), row.reason if row.state not in ("ON", "OFF") else "",
             row.state not in ("PROHIBITED", "BLOCKED", "UNSUPPORTED")))
     coverage.append(UISetting("steps", "Individual steps", "", "selections and parameters", "Omitting required work never removes the evidence requirement."))
+    coverage.append(UISetting("preservation", "Preserve data", "on" if config.preserve_data else "off",
+        "diagnostics and read only" if policy.allowed_operations else "ordinary applicable procedure",
+        "A preservation selection does not remove the original required work or override a specialist restriction."))
     active = bool(ui.log and ui.log.active)
     return {
         "coverage": tuple(coverage),
@@ -727,6 +758,8 @@ def settings_group(config, device, ui, group, title, runner=None):
                 help_text="yes sends discard/TRIM after verification and releases SSD blocks. It is not another verification test or secure erase. No leaves discard off.")
         elif key == "step":
             edit_boolean_setting(config, "step", "Pause after every completed stage", ui)
+        elif key == "preservation":
+            edit_preservation(device, config, ui)
         elif key == "timing":
             settings_submenu(config, device, ui, parent + " > Timing", (
                 "timeout", "selftest_timeout", "poll_seconds", "heartbeat", "watch_seconds", "stall_seconds", "retries"), parent)
@@ -734,7 +767,7 @@ def settings_group(config, device, ui, group, title, runner=None):
             edit_steps(config, device, ui, parent)
         elif key == "read":
             if device.media == "ssd":
-                settings_submenu(config, device, ui, parent + " > Full-read performance", ("read_engine", "read_depth"), parent)
+                settings_submenu(config, device, ui, parent + " > Full-read performance", ("read_engine", "read_depth", "read_engine_policy"), parent)
             else:
                 changed = edit_boolean_setting(config, "full_read_required", "Require an additional full logical read", ui,
                     hint="The current procedure's required work stays required. This preference can add a complete read pass.")

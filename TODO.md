@@ -51,8 +51,12 @@ workflow, recovery, display/logging and RC5 → 0.9 → 1.0 boundaries.
   canonical settings ownership remains M1 work.
 - [ ] Implement target-bound reviewed reclassification; preserve observations
   and all independent technical/ownership/authority checks.
-- [ ] Add the single reviewed generic-target preservation selection; individual
-  step edits and the HP/HPE full-read default are not that complete UI action.
+- [x] Add reviewed generic Preserve data action and CLI; preserve unmet ordinary
+  requirements and no-write/no-test-start scope. Focused regression and CLI evidence
+  pass; final capture/qualification still required.
+- [x] Define preferred/strict read-engine selection; keep strict missing work
+  visible, do not use an unapproved runtime alternative, tighten legacy stderr-only
+  classification. Current native prerequisite and complete source gates remain open.
 - [x] Settle RC5 discard ordering: explicitly selected final deallocation for
   eligible SSDs, off by default, after samples/read/applicable cleanup and before
   final assessment. Preserve its separate effect/evidence/physical limits; the

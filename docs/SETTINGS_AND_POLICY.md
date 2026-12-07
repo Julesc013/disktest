@@ -40,6 +40,8 @@ A test-setting change refreshes the plan and invalidates applicable approval; a 
 | Quit this run? | `no` | Yes quits safely; No or Enter returns to the pending decision or Resume controls. |
 | Reuse saved settings | `no` | Yes restores validated selections for a fresh procedure; No or Enter keeps current selections. Neither answer starts a test. |
 | Pause after stages | Off | When enabled, Enter resumes the already approved plan after a completed stage; no additional Yes is needed. |
+| Preserve data | off; current proposal only | `--preserve-data` or Review > Preserve data limits the plan to baseline/read/post. Ordinary unmet requirements remain missing. |
+| Full-read engine policy | `preferred` | `--read-engine-policy strict` prevents backend/engine substitution after approval and refuses an unavailable named engine. Preferred may propose a qualified alternative in advance or take a narrowly proven zero-I/O same-range recovery under the recovery policy. |
 | File logging | Debug for meaningful 0.9 invocations, including helpers/simulation; help/version remain file-free | Explicit None disables automatic activity and recovery files. Enabled logging also permits a private settings-recovery record beside the log. |
 | Display detail | `normal` | Bounded native evidence, compact decisions and progress; ordinary prose fits within 100 columns. Exact commands preserve their copyable arguments. |
 | File detail when logging | `debug` | Structured evidence and repeated probes retained independently of display. |

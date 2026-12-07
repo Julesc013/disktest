@@ -185,8 +185,11 @@ class Config:
     step_parameters: Dict[str, Dict[str, Any]] = field(default_factory=dict)
     full_read_required: bool = False
     full_compare: bool = False
+    # Restrictive current procedure selection, not an attestation or waiver.
+    preserve_data: bool = False
     retries: int = 2
     read_engine: str = "auto"
+    read_engine_policy: str = "preferred"
     read_depth: int = 0
     approved_plan_digest: str = ""
     tool_features: Dict[str, Any] = field(default_factory=dict, repr=False)
@@ -209,10 +212,10 @@ class Config:
 # their respective owners.
 MATERIAL_PARAMETER_FIELDS = (
     "sample_bytes", "scratch_bytes", "self_test", "self_test_origin", "timeout", "selftest_timeout",
-    "poll_seconds", "max_temperature", "recovery", "retries", "read_engine",
+    "poll_seconds", "max_temperature", "recovery", "retries", "read_engine", "read_engine_policy",
     "read_depth", "discard", "remove", "watch_seconds", "stall_seconds",
     "cooldown_seconds", "brand", "platform", "target_system", "part_number",
-    "full_read_required", "full_compare",
+    "full_read_required", "full_compare", "preserve_data",
 )
 EXCEPTION_CONTEXT_FIELDS = ("profile", "full_write_required")
 

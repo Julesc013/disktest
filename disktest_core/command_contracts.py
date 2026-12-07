@@ -362,7 +362,17 @@ def fio_read_initialization_rejected(argv, result, runner=None):
                     and not re.search(r"(?:io_uring|libaio).*operation not permitted", line, re.I)):
                 return False
     if not result.stdout.strip():
-        return True  # Retain the existing recognized stderr-only initialization contract.
+        # Only an explicit initialization-site diagnostic has a pre-transfer
+        # meaning without counters. Generic engine/access text, any unrelated
+        # line, or evidence of progress requires a complete structured result.
+        stderr = result.stderr.strip()
+        synthetic = bool(runner is not None and getattr(runner, "simulated", False))
+        if synthetic:
+            stderr = re.sub(r" \[SYNTHETIC\]$", "", stderr)
+        if "--ioengine=libaio" in argv:
+            return bool(re.fullmatch(r"fio: libaio: io_setup failed: (?:Function not implemented|Operation not supported|Operation not permitted)", stderr, re.I))
+        match = _FIO_INIT_PREFIX.fullmatch(stderr)
+        return bool(match and int(match.group(1)) == _FIO_INIT_ERRORS[match.group(2).lower()])
     try:
         data, prefix_errno = _fio_initialization_document(result.stdout, argv)
         jobs = data.get("jobs") if isinstance(data, dict) else None

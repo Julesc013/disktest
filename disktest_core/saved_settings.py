@@ -111,17 +111,30 @@ def recovery_settings(config):
     values = {name: getattr(config, name) for name in RECOVERY_RC_SETTINGS}
     values["max_temperature"] = disk_health.temperature_setting(config)
     values.update({name: getattr(config, name) for name in RECOVERY_BOOLEAN_SETTINGS})
-    return {"values": values, "step_overrides": copy.deepcopy(config.step_overrides),
-            "step_parameters": copy.deepcopy(config.step_parameters), "log_semantics_revision": 2}
+    result = {"values": values, "step_overrides": copy.deepcopy(config.step_overrides),
+              "step_parameters": copy.deepcopy(config.step_parameters), "log_semantics_revision": 2}
+    extensions = {}
+    if config.preserve_data:
+        extensions["preserve_data"] = True
+    if config.read_engine_policy == "strict":
+        extensions["read_engine_policy"] = "strict"
+    if extensions and version_module.VERSION in ("0.9.0-rc.5", "0.9.0", "1.0.0"):
+        result["selection_extensions"] = extensions
+    return result
 
 
 def _validated_recovery_settings(settings, program_version=None):
     program_version = version_module.VERSION if program_version is None else program_version
     semantics = recovery_settings_semantics(program_version)
-    if not isinstance(settings, dict) or set(settings) not in (
-            {"values", "step_overrides", "step_parameters"},
-            {"values", "step_overrides", "step_parameters", "log_semantics_revision"}):
+    required = {"values", "step_overrides", "step_parameters"}
+    if not isinstance(settings, dict) or not required <= set(settings) or set(settings) - required - {"log_semantics_revision", "selection_extensions"}:
         raise runtime_errors.CheckError("Recovery settings have an unsupported shape")
+    extension = settings.get("selection_extensions", {})
+    if "selection_extensions" in settings and (program_version not in ("0.9.0-rc.5", "0.9.0", "1.0.0")
+            or not isinstance(extension, dict) or not extension or set(extension) - {"preserve_data", "read_engine_policy"}
+            or ("preserve_data" in extension and extension["preserve_data"] is not True)
+            or ("read_engine_policy" in extension and extension["read_engine_policy"] != "strict")):
+        raise runtime_errors.CheckError("Recovery selection extension is unsupported or malformed")
     log_revision = settings.get('log_semantics_revision', 1)
     if type(log_revision) is not int or log_revision not in (1, 2):
         raise runtime_errors.CheckError('Recovery logging semantics revision is unsupported')
@@ -143,6 +156,7 @@ def _validated_recovery_settings(settings, program_version=None):
             parsed[name] = settings_module.setting_value(name, value)
     if legacy and "input_mode" in settings_module.SETTING_BY_NAME:
         parsed["input_mode"] = "auto"
+    parsed.update(extension)
     if not isinstance(overrides, dict) or not isinstance(parameters, dict):
         raise runtime_errors.CheckError("Recovery step selections must be mappings")
     selected, local = {}, {}
@@ -263,6 +277,9 @@ def restore_recovery_settings(config, device, record):
     # New invocation requirements cannot be weakened by an earlier selection.
     for name in ("full_read_required", "full_compare"):
         values[name] = bool(values[name] or getattr(config, name))
+    values["preserve_data"] = bool(values.get("preserve_data", False) or config.preserve_data)
+    values["read_engine_policy"] = ("strict" if config.read_engine_policy == "strict" or
+                                    values.get("read_engine_policy") == "strict" else "preferred")
     # Reusing a saved value is a new current selection. Older records do not
     # establish whether their short value was a default or an explicit request.
     candidate = dataclasses.replace(config, **values, self_test_origin="restored", step_overrides=overrides,

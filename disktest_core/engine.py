@@ -514,7 +514,7 @@ def _run_main(argv=None, ui=None):
                             operator_review.show_blocked(device, config, policy, ui, probe)
                         operator_review.print_plan(device, config, policy, plan, ui, commands=config.plan_only)
                         if policy.profile != "inventory":
-                            for note in plan_model.backend_notes(config):
+                            for note in plan_model.backend_notes(config, device):
                                 ui.text("Available alternative: " + note, role="secondary")
                         displayed_review = review
                     else:
@@ -552,15 +552,15 @@ def _run_main(argv=None, ui=None):
                             else:
                                 ui.text("This plan does not write host payload or change the drive format.", role="strong")
                         actions = ("yes", "no", "options", "details", "change", "help", "quit",
-                                   "investigate", "exceptions", "commands", "edit", "settings", "plan", "back")
+                                   "investigate", "exceptions", "commands", "edit", "settings", "plan", "back", "preserve")
                         if preview:
                             actions += ("limited",)
-                        visible = ("yes", "no", "options", "details", "change", "help", "quit") + (("limited",) if preview else ())
+                        visible = ("yes", "no", "options", "details", "change", "help", "quit", "preserve") + (("limited",) if preview else ())
                         action = ui.question(approval, "no", actions, quit_on_no=True, escape_value="stay",
                             actions=ui.panel(approval, visible, "no", "stay").actions,
                             aliases={"o": "options", "d": "details", "c": "change", "h": "help", "q": "quit", "change drive": "change", "settings": "options"},
                             help_text="Yes starts the displayed procedure, including any scoped changes above. No asks whether to quit, with No as the initial default. y/n are accepted. "
-                            "Options changes the proposal; Details shows the plan, commands and observations. Change drive finalizes this target session before a new review. "
+                            "Options changes the proposal; Preserve data reviews a wholly nonmutating scope; Details shows the plan, commands and observations. Change drive finalizes this target session before a new review. "
                             "Escape stays at Review. Quit opens a protected No-default question. Expert plan/commands/settings/edit/investigate/exceptions words remain available. "
                             "Missing required evidence still prevents PASS.")
                         if action == "no":
@@ -610,6 +610,10 @@ def _run_main(argv=None, ui=None):
                             offered_exceptions.add(review[0])
                             ui.text("Keeping the original scope. Review its Start decision below.", role="secondary")
                             break
+                        if action == "preserve":
+                            operator_review.edit_preservation(device, config, ui)
+                            displayed_review = None
+                            break
                         if action in ("options", "settings", "edit"):
                             config = operator_review.settings_menu(config, device, ui, runner) if action != "edit" else operator_review.edit_steps(config, device, ui)
                             runner.heartbeat = config.heartbeat
@@ -624,7 +628,7 @@ def _run_main(argv=None, ui=None):
                             if device.telemetry_limitations and policy.profile != "inventory":
                                 config.accept_optional_smart_gap = True
                         break
-                    if action not in ("options", "settings", "edit", "investigate", "exceptions", "limited"):
+                    if action not in ("options", "settings", "edit", "investigate", "exceptions", "limited", "preserve"):
                         break
                 runner.heartbeat = config.heartbeat
                 ui.output = config.audit_output

@@ -281,7 +281,8 @@ class SimRunner(command_runner.Runner):
             if self.scenario == "async-fallback" and not sample and opts.get("ioengine") != "psync" and not self.async_failed:
                 self.async_failed = True
                 result.returncode = 1
-                result.stdout = ""
+                result.stdout = json.dumps({"jobs": [{"error": 38, "read": {"io_bytes": 0},
+                                      "write": {"io_bytes": 0}, "synthetic": True}]}) + "\n"
                 result.stderr = "fio: libaio: io_setup failed: Function not implemented [SYNTHETIC]\n"
             if self.scenario == "read-backend-unavailable" and not sample:
                 result.returncode, result.stdout = 1, ""

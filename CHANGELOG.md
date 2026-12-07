@@ -6,6 +6,11 @@ later changes.
 
 ## Unreleased — 0.9.0-rc.5 development
 
+- Add a reviewed generic data-preservation action and CLI selection. Preserve
+  all independent restrictions and missing ordinary procedure requirements.
+- Distinguish preferred and strict full-read engine selection, record disclosed
+  alternatives, retain strict/preservation choices in compatible recovery, and
+  require precise legacy stderr-only initialization evidence before fio recovery.
 - Distinguish adaptive self-test defaults from explicit invocation/editor and
   newly restored selections. Requested unavailable or disabled tests remain
   missing obligations; current choice origin binds approval and is never loaded

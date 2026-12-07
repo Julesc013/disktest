@@ -46,5 +46,5 @@ Log level [None]: concise
 A new exact path is required. Back preserves the existing log and settings;
 earlier files remain retained.
 New log destination
-[/home/runner/.local/state/disktest/logs/session-2056e6e8834aa0d6ffdc1108e5b23ef
-5-000138.log.txt]: 
+[/home/runner/.local/state/disktest/logs/session-dd51d48af9650e1951030c3f2cea952
+a-000138.log.txt]: 

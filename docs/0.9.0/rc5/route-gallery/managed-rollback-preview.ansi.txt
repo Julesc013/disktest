@@ -1,7 +1,7 @@
 {
   "action": "rollback",
-  "prefix": "/tmp/disktest-route-gallery-vjsq9jrh/owned prefix",
-  "transaction": "20261207T093038Z-05a920f64a21",
+  "prefix": "/tmp/disktest-route-gallery-c3bf5fhm/owned prefix",
+  "transaction": "20261207T094423Z-5888876776f6",
   "status": "preview",
   "next": "Use --apply to perform this recovery operation"
 }

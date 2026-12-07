@@ -15,18 +15,18 @@ Log level [Concise]: debug
 A new exact path is required. Back preserves the existing log and settings;
 earlier files remain retained.
 New log destination
-[/home/runner/.local/state/disktest/logs/session-2056e6e8834aa0d6ffdc1108e5b23ef
-5-000172.jsonl]: /tmp/disktest-captures-s7qsbjwz/recording-transitions/complete.
+[/home/runner/.local/state/disktest/logs/session-dd51d48af9650e1951030c3f2cea952
+a-000172.jsonl]: /tmp/disktest-captures-mdmn4ngh/recording-transitions/complete.
 jsonl
 
 Previous segment saved and synchronized:
-/tmp/disktest-captures-s7qsbjwz/recording-transitions/summary.log.txt. Its
+/tmp/disktest-captures-mdmn4ngh/recording-transitions/summary.log.txt. Its
 earlier writes and coverage remain unchanged.
   Recording boundary: Begins here; earlier discarded or filtered output is
                       unavailable
 A private activity journal is created before drive selection. These setup writes
 remain even if a later target is rejected.
-  Log:       /tmp/disktest-captures-s7qsbjwz/recording-transitions/complete.json
+  Log:       /tmp/disktest-captures-mdmn4ngh/recording-transitions/complete.json
              l
   Log level: debug (explicit settled-boundary choice; independent of display)
 
@@ -34,7 +34,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 debug:
-                                   /tmp/disktest-captures-s7qsbjwz/recording-tra
+                                   /tmp/disktest-captures-mdmn4ngh/recording-tra
                                    nsitions/complete.jsonl
    3  Progress display             auto
    4  Terminal colour              auto

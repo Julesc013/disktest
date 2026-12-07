@@ -5,7 +5,7 @@
       "name": "dmesg",
       "next_action": "Actual operation features and device eligibility are checked at use",
       "provenance": {
-        "command_id": "Cc51351d0ef8a77aa-000022",
+        "command_id": "C6ac4452093bf55dc-000022",
         "executable_identity": [
           64512,
           1873,
@@ -13,8 +13,8 @@
           1787158071000000000,
           1795946662258526351
         ],
-        "finished_monotonic": 666.331778383,
-        "finished_utc": "2026-12-07T09:30:30.425494+00:00",
+        "finished_monotonic": 477.677095806,
+        "finished_utc": "2026-12-07T09:44:15.769761+00:00",
         "reported_version": "dmesg from util-linux 2.39.3",
         "requested_argv": [
           "dmesg",
@@ -22,8 +22,8 @@
         ],
         "resolved_executable": "/usr/bin/dmesg",
         "simulated": false,
-        "started_monotonic": 666.325616486,
-        "started_utc": "2026-12-07T09:30:30.419334+00:00",
+        "started_monotonic": 477.670887206,
+        "started_utc": "2026-12-07T09:44:15.763555+00:00",
         "target_context": null,
         "version_state": "reported"
       },

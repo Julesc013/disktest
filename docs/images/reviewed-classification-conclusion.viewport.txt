@@ -11,10 +11,10 @@ optional steps do not replace missing requirements.
 Written bytes count after persistence; a write is not read verification.
   Finish:    No recognized partition/filesystem signatures
   Temperature: off; reported values are still recorded
-[09:28:44] Frozen policy=capture-fixture; schema=1;
+[09:42:30] Frozen policy=capture-fixture; schema=1;
            SHA256=ac825c489635d20b9df15ce38d94766c977bc92bf0de2c3d95b2ceac285b05
            db;
-           path=/tmp/disktest-captures-s7qsbjwz/reviewed-classification/syntheti
+           path=/tmp/disktest-captures-mdmn4ngh/reviewed-classification/syntheti
            c-classification.json
 
 Work-order check

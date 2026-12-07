@@ -1,7 +1,7 @@
 
 [1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-07 09:29:34 UTC[0m
+[2m2026-12-07 09:43:19 UTC[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -14,11 +14,11 @@ remain even if a later target is rejected.[0m
 A new private file is required on proven storage. Existing files are never
 overwritten or appended.
 [1;36mLog destination
-[/home/runner/.local/state/disktest/logs/session-5980f5e57642be1ee48240a8dd85f65
-c-000013.jsonl]: [0m/tmp/disktest-captures-s7qsbjwz/logging-destination-conflict/occupied
+[/home/runner/.local/state/disktest/logs/session-15fd30b4388f7ad1f7eebcc2778710e
+7-000013.jsonl]: [0m/tmp/disktest-captures-mdmn4ngh/logging-destination-conflict/occupied
 
-[2m[09:29:34] [0m[1;33mNOTE  [0m[1;33mCannot create evidence log[0m
-[1;33m                 /tmp/disktest-captures-s7qsbjwz/logging-destination-conflict/oc
+[2m[09:43:19] [0m[1;33mNOTE  [0m[1;33mCannot create evidence log[0m
+[1;33m                 /tmp/disktest-captures-mdmn4ngh/logging-destination-conflict/oc
                  cupied: [Errno 17] File exists: 'occupied'. No log file was
                  created.[0m
 Change chooses another exact path. None is an explicit opt-out. Cancel closes
@@ -29,9 +29,9 @@ setup.
 A new private file is required on proven storage. Existing files are never
 overwritten or appended.
 [1;36mLog destination
-[/tmp/disktest-captures-s7qsbjwz/logging-destination-conflict/occupied]: [0m/tmp/disktest-captures-s7qsbjwz/logging-destination-conflict/corrected.jsonl
+[/tmp/disktest-captures-mdmn4ngh/logging-destination-conflict/occupied]: [0m/tmp/disktest-captures-mdmn4ngh/logging-destination-conflict/corrected.jsonl
 
-[1;36m  Log:       [0m/tmp/disktest-captures-s7qsbjwz/logging-destination-conflict/correc
+[1;36m  Log:       [0m/tmp/disktest-captures-mdmn4ngh/logging-destination-conflict/correc
              ted.jsonl
 [1;36m  Log level: [0mdebug (interactive choice; independent of display)
 
@@ -50,7 +50,7 @@ checked again before approval.
 [q][0m
 [1;36mDevice: [0m1
 
-[2m[09:29:34] [0mChecking identity, sector format, health and whether the drive is in
+[2m[09:43:19] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -135,4 +135,4 @@ No returns to the pending decision; no work starts.
 [1;36m  Next:      [0m[1mRun DiskTest again when ready. Review the same drive and approve[0m
 [1m             the intended procedure.[0m
 Log saved and synchronized:
-/tmp/disktest-captures-s7qsbjwz/logging-destination-conflict/corrected.jsonl
+/tmp/disktest-captures-mdmn4ngh/logging-destination-conflict/corrected.jsonl

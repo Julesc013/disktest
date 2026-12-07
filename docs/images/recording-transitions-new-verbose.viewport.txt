@@ -3,7 +3,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 debug:
-                                   /tmp/disktest-captures-s7qsbjwz/recording-tra
+                                   /tmp/disktest-captures-mdmn4ngh/recording-tra
                                    nsitions/complete.jsonl
    3  Progress display             auto
    4  Terminal colour              auto
@@ -19,7 +19,7 @@ None | Concise | Normal | Verbose | Debug
 Log level [Debug]: none
 
 Previous segment saved and synchronized:
-/tmp/disktest-captures-s7qsbjwz/recording-transitions/complete.jsonl. Its
+/tmp/disktest-captures-mdmn4ngh/recording-transitions/complete.jsonl. Its
 earlier writes and coverage remain unchanged.
   Recording boundary: Stops here; later activity is screen-only
 Activity logging: none; no automatic recovery companion. Save the terminal
@@ -46,5 +46,5 @@ Log level [None]: verbose
 A new exact path is required. Back preserves the existing log and settings;
 earlier files remain retained.
 New log destination
-[/home/runner/.local/state/disktest/logs/session-2056e6e8834aa0d6ffdc1108e5b23ef
-5-000233.log.txt]: 
+[/home/runner/.local/state/disktest/logs/session-dd51d48af9650e1951030c3f2cea952
+a-000233.log.txt]: 

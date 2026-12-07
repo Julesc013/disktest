@@ -32,7 +32,7 @@ allation"
     "reason": "A destination and selected target are required for a separation proof",
     "status": "unverified"
   },
-  "observed_at_utc": "2026-12-07T09:30:30+00:00",
+  "observed_at_utc": "2026-12-07T09:44:15+00:00",
   "operation_authorization": false,
   "report_type": "host_capability_inventory",
   "schema_version": 1,

@@ -1,7 +1,7 @@
 
 DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 09:29:34 UTC
+2026-12-07 09:43:19 UTC
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -14,11 +14,11 @@ remain even if a later target is rejected.
 A new private file is required on proven storage. Existing files are never
 overwritten or appended.
 Log destination
-[/home/runner/.local/state/disktest/logs/session-5980f5e57642be1ee48240a8dd85f65
-c-000013.jsonl]: /tmp/disktest-captures-s7qsbjwz/logging-destination-conflict/occupied
+[/home/runner/.local/state/disktest/logs/session-15fd30b4388f7ad1f7eebcc2778710e
+7-000013.jsonl]: /tmp/disktest-captures-mdmn4ngh/logging-destination-conflict/occupied
 
-[09:29:34] NOTE  Cannot create evidence log
-                 /tmp/disktest-captures-s7qsbjwz/logging-destination-conflict/oc
+[09:43:19] NOTE  Cannot create evidence log
+                 /tmp/disktest-captures-mdmn4ngh/logging-destination-conflict/oc
                  cupied: [Errno 17] File exists: 'occupied'. No log file was
                  created.
 Change chooses another exact path. None is an explicit opt-out. Cancel closes
@@ -29,9 +29,9 @@ Logging setup [Change destination]: change
 A new private file is required on proven storage. Existing files are never
 overwritten or appended.
 Log destination
-[/tmp/disktest-captures-s7qsbjwz/logging-destination-conflict/occupied]: /tmp/disktest-captures-s7qsbjwz/logging-destination-conflict/corrected.jsonl
+[/tmp/disktest-captures-mdmn4ngh/logging-destination-conflict/occupied]: /tmp/disktest-captures-mdmn4ngh/logging-destination-conflict/corrected.jsonl
 
-  Log:       /tmp/disktest-captures-s7qsbjwz/logging-destination-conflict/correc
+  Log:       /tmp/disktest-captures-mdmn4ngh/logging-destination-conflict/correc
              ted.jsonl
   Log level: debug (interactive choice; independent of display)
 
@@ -50,7 +50,7 @@ Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
 [q]
 Device: 1
 
-[09:29:34] Checking identity, sector format, health and whether the drive is in
+[09:43:19] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -135,4 +135,4 @@ Not started — you chose to quit
   Next:      Run DiskTest again when ready. Review the same drive and approve
              the intended procedure.
 Log saved and synchronized:
-/tmp/disktest-captures-s7qsbjwz/logging-destination-conflict/corrected.jsonl
+/tmp/disktest-captures-mdmn4ngh/logging-destination-conflict/corrected.jsonl

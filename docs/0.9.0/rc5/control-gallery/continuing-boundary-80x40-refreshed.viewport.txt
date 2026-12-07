@@ -1,13 +1,10 @@
-  State:     waiting
-  Attempt:   C4a5e7c4d056d3c02-000001
-  Native worker: PID 2921 / group 2921; same-session
   Task states: not yet observed; suspension is unconfirmed
-  Freshness: last native output 0.3s ago; byte progress not yet reported
-  Deadline:  29.7s active time remaining; confirmed pauses excluded
-  Recording: debug; writer PID 2920; acknowledged event 15, synchronized event 1
-  Log destination: /tmp/disktest-control-log-0wywojo8/actual-debug.jsonl
-[09:30:24] $ /usr/bin/python3 /tmp/tmp8c_dy3wd/worker.py
-  Elapsed:   0.3s wall time; ownership retained
+  Freshness: last native output 0.4s ago; byte progress not yet reported
+  Deadline:  29.6s active time remaining; confirmed pauses excluded
+  Recording: debug; writer PID 2955; acknowledged event 15, synchronized event 1
+  Log destination: /tmp/disktest-control-log-rpig48xs/actual-debug.jsonl
+[09:44:09] $ /usr/bin/python3 /tmp/tmplvfphi72/worker.py
+  Elapsed:   0.4s wall time; ownership retained
 No completed byte count reported; ETA unknown.
 This command finishes at its safe boundary; no next command starts while this
 menu is open.
@@ -15,6 +12,9 @@ Arrows/Tab: focus | Enter: select | Esc: No
 Yes [y] | > No [n] < | Skip step [s]
 Resume this run [No]: 
 python3: waiting; ownership retained; output age 0.6s; elapsed 0.6s; ETA unknow
+Arrows/Tab: focus | Enter: select | Esc: No
+Yes [y] | > No [n] < | Skip step [s]
+Resume this run [No]: 
 Control remains open; refreshing observed status.
 
 Pause requested
@@ -22,15 +22,15 @@ Pause requested
   Target:    DISPOSABLE FIXTURE; no disk device
   Activity:  Boundary-only disposable Python worker
   State:     waiting
-  Attempt:   C4a5e7c4d056d3c02-000001
-  Native worker: PID 2921 / group 2921; same-session
+  Attempt:   C181007fea07c8cf0-000001
+  Native worker: PID 2956 / group 2956; same-session
   Task states: S=1
-  Freshness: last native output 0.6s ago; byte progress not yet reported
-  Deadline:  29.4s active time remaining; confirmed pauses excluded
-  Recording: debug; writer PID 2920; acknowledged event 35, synchronized event 1
-  Log destination: /tmp/disktest-control-log-0wywojo8/actual-debug.jsonl
-[09:30:24] $ /usr/bin/python3 /tmp/tmp8c_dy3wd/worker.py
-  Elapsed:   0.6s wall time; ownership retained
+  Freshness: last native output 0.7s ago; byte progress not yet reported
+  Deadline:  29.3s active time remaining; confirmed pauses excluded
+  Recording: debug; writer PID 2955; acknowledged event 35, synchronized event 1
+  Log destination: /tmp/disktest-control-log-rpig48xs/actual-debug.jsonl
+[09:44:09] $ /usr/bin/python3 /tmp/tmplvfphi72/worker.py
+  Elapsed:   0.7s wall time; ownership retained
 No completed byte count reported; ETA unknown.
 This command finishes at its safe boundary; no next command starts while this
 menu is open.

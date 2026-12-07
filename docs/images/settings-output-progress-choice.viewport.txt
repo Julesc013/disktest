@@ -14,7 +14,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 debug:
-                                   /tmp/disktest-captures-s7qsbjwz/settings-outp
+                                   /tmp/disktest-captures-mdmn4ngh/settings-outp
                                    ut/synthetic-session.log.txt
    3  Progress display             auto
    4  Terminal colour              auto
@@ -35,7 +35,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 debug:
-                                   /tmp/disktest-captures-s7qsbjwz/settings-outp
+                                   /tmp/disktest-captures-mdmn4ngh/settings-outp
                                    ut/synthetic-session.log.txt
    3  Progress display             auto
    4  Terminal colour              auto

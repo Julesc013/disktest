@@ -1,6 +1,6 @@
 {
   "action": "recover",
-  "prefix": "/tmp/disktest-route-gallery-vjsq9jrh/owned prefix",
+  "prefix": "/tmp/disktest-route-gallery-c3bf5fhm/owned prefix",
   "transaction": null,
   "status": "preview",
   "next": "Use --apply to perform this recovery operation"

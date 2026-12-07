@@ -1,12 +1,12 @@
 {
   "argv": [
     "/usr/bin/python3",
-    "/tmp/tmp8c_dy3wd/worker.py"
+    "/tmp/tmplvfphi72/worker.py"
   ],
   "returncode": 0,
-  "stdout": "WORKER_READY 2921\nWORKER_DONE 2921\n",
+  "stdout": "WORKER_READY 2956\nWORKER_DONE 2956\n",
   "stderr": "",
-  "elapsed": 1.6435053840000364,
+  "elapsed": 1.6408852729999808,
   "interrupted": false,
   "timed_out": false,
   "truncated": false,
@@ -17,7 +17,7 @@
   "provenance": {
     "requested_argv": [
       "/usr/bin/python3",
-      "/tmp/tmp8c_dy3wd/worker.py"
+      "/tmp/tmplvfphi72/worker.py"
     ],
     "resolved_executable": "/usr/bin/python3",
     "executable_identity": [
@@ -29,13 +29,13 @@
     ],
     "reported_version": "",
     "version_state": "not-observed",
-    "started_utc": "2026-12-07T09:30:24.342875+00:00",
-    "finished_utc": "2026-12-07T09:30:25.986356+00:00",
+    "started_utc": "2026-12-07T09:44:08.877077+00:00",
+    "finished_utc": "2026-12-07T09:44:10.517932+00:00",
     "simulated": false,
-    "command_id": "C4a5e7c4d056d3c02-000001",
+    "command_id": "C181007fea07c8cf0-000001",
     "target_context": null,
-    "started_monotonic": 660.249169512,
-    "finished_monotonic": 661.892642158
+    "started_monotonic": 470.784418809,
+    "finished_monotonic": 472.425268608
   },
   "stalled": false,
   "stall_reason": "",

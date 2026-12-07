@@ -40,7 +40,7 @@ A new private file outside this drive is required. Back returns to the completed
 result.
 Report destination
 [SIMVENDOR_SIMULATED_WORKSHOP_HDD_SIM-SATA-HDD.qualification.json]: /tmp/disktes
-t-captures-s7qsbjwz/report-journey/approved.json
+t-captures-mdmn4ngh/report-journey/approved.json
 
   Report delivery: FAILED: Report destination already exists; choose a new
                    filename, never overwrite it

@@ -1,16 +1,16 @@
-[2056e6e8 #143] journal.capture_boundary {"meaning": "Recording begins here; earlier discarded or filtered output is unavailable", "new_level": "concise", "new_path": "/tmp/disktest-captures-s7qsbjwz/recording-transitions/summary.log.txt", "previous_last_synchronized_sequence": 0, "previous_level": "none", "previous_path": ""}
+[dd51d48a #143] journal.capture_boundary {"meaning": "Recording begins here; earlier discarded or filtered output is unavailable", "new_level": "concise", "new_path": "/tmp/disktest-captures-mdmn4ngh/recording-transitions/summary.log.txt", "previous_last_synchronized_sequence": 0, "previous_level": "none", "previous_path": ""}
   Recording boundary: Begins here; earlier discarded or filtered output is unavailable
 A private activity journal is created before drive selection. These setup writes remain even if a later target is rejected.
-[2056e6e8 #149] journal.open {"coverage": "filtered-summary", "first_retained_sequence": 143, "level": "concise", "native_bytes": "base64 chunks in JSONL; reversible bytes literals in verbose", "path": "/tmp/disktest-captures-s7qsbjwz/recording-transitions/summary.log.txt", "persistence": "local-filesystem", "prelude": "bounded application observations; interpreter/pre-sink failures are outside coverage", "prior_target_writes": "Journal setup writes precede target admission and are not undone by reselection", "representation": "human-readable", "scope": "this recorded segment only; earlier omitted events are unavailable", "segment_start_sequence": 143}
-[2056e6e8 #152] logging.selection {"backing": {"backing": [], "fstype": "simulation", "volatile": false}, "level": "concise", "operator_access_verified": true, "origin": "explicit settled-boundary choice", "owner_gid": 1001, "owner_route": "ordinary-user", "owner_uid": 1001, "path": "/tmp/disktest-captures-s7qsbjwz/recording-transitions/summary.log.txt"}
-[2056e6e8 #153] target.identity {"model": "SIMULATED WORKSHOP HDD", "path": "/dev/sdz", "serial": "SIM-SATA-HDD", "size": 2147484160, "wwn": "sim-wwn-sata-hdd"}
-  Log: /tmp/disktest-captures-s7qsbjwz/recording-transitions/summary.log.txt
+[dd51d48a #149] journal.open {"coverage": "filtered-summary", "first_retained_sequence": 143, "level": "concise", "native_bytes": "base64 chunks in JSONL; reversible bytes literals in verbose", "path": "/tmp/disktest-captures-mdmn4ngh/recording-transitions/summary.log.txt", "persistence": "local-filesystem", "prelude": "bounded application observations; interpreter/pre-sink failures are outside coverage", "prior_target_writes": "Journal setup writes precede target admission and are not undone by reselection", "representation": "human-readable", "scope": "this recorded segment only; earlier omitted events are unavailable", "segment_start_sequence": 143}
+[dd51d48a #152] logging.selection {"backing": {"backing": [], "fstype": "simulation", "volatile": false}, "level": "concise", "operator_access_verified": true, "origin": "explicit settled-boundary choice", "owner_gid": 1001, "owner_route": "ordinary-user", "owner_uid": 1001, "path": "/tmp/disktest-captures-mdmn4ngh/recording-transitions/summary.log.txt"}
+[dd51d48a #153] target.identity {"model": "SIMULATED WORKSHOP HDD", "path": "/dev/sdz", "serial": "SIM-SATA-HDD", "size": 2147484160, "wwn": "sim-wwn-sata-hdd"}
+  Log: /tmp/disktest-captures-mdmn4ngh/recording-transitions/summary.log.txt
   Log level: concise (explicit settled-boundary choice; independent of display)
 
 Options > Display and recording
 -------------------------------
   1  Display detail: normal
-  2  Activity log: concise: /tmp/disktest-captures-s7qsbjwz/recording-transitions/summary.log.txt
+  2  Activity log: concise: /tmp/disktest-captures-mdmn4ngh/recording-transitions/summary.log.txt
   3  Progress display: auto
   4  Terminal colour: auto
   5  Input mode: line
@@ -22,6 +22,6 @@ One independent choice: none, concise, normal, verbose or debug. Changing an act
 None | Concise | Normal | Verbose | Debug
 Log level [Concise]: debug
 A new exact path is required. Back preserves the existing log and settings; earlier files remain retained.
-New log destination [/home/runner/.local/state/disktest/logs/session-2056e6e8834aa0d6ffdc1108e5b23ef5-000172.jsonl]: /tmp/disktest-captures-s7qsbjwz/recording-transitions/complete.jsonl
-[2056e6e8 #177] journal.segment_change {"new_level": "debug", "old_level": "concise", "old_path": "/tmp/disktest-captures-s7qsbjwz/recording-transitions/summary.log.txt", "reason": "explicit operator choice at settled boundary"}
-[2056e6e8 #178] journal.close {"first_retained_sequence": 143, "last_synchronized_sequence": 149, "last_written_sequence": 177, "level": "concise", "path": "/tmp/disktest-captures-s7qsbjwz/recording-transitions/summary.log.txt", "segment_start_sequence": 143, "status": "close requested; synchronization follows this event"}
+New log destination [/home/runner/.local/state/disktest/logs/session-dd51d48af9650e1951030c3f2cea952a-000172.jsonl]: /tmp/disktest-captures-mdmn4ngh/recording-transitions/complete.jsonl
+[dd51d48a #177] journal.segment_change {"new_level": "debug", "old_level": "concise", "old_path": "/tmp/disktest-captures-mdmn4ngh/recording-transitions/summary.log.txt", "reason": "explicit operator choice at settled boundary"}
+[dd51d48a #178] journal.close {"first_retained_sequence": 143, "last_synchronized_sequence": 149, "last_written_sequence": 177, "level": "concise", "path": "/tmp/disktest-captures-mdmn4ngh/recording-transitions/summary.log.txt", "segment_start_sequence": 143, "status": "close requested; synchronization follows this event"}

@@ -1,7 +1,7 @@
 
 [1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-07 09:29:24 UTC[0m
+[2m2026-12-07 09:43:09 UTC[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -27,7 +27,7 @@ checked again before approval.
 [q][0m
 [1;36mDevice: [0m1
 
-[2m[09:29:24] [0mChecking identity, sector format, health and whether the drive is in
+[2m[09:43:09] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -133,9 +133,9 @@ native log and does not grant future approval.
 Choose a new private file outside this drive. Earlier unrecorded native output
 cannot be recreated. Back cancels this edit.
 [1;36mReport destination
-[SIMVENDOR_SIMULATED_WORKSHOP_HDD_SIM-SATA-HDD.qualification.json]: [0m/tmp/disktest-captures-s7qsbjwz/change-drive-review/unexecuted.json
+[SIMVENDOR_SIMULATED_WORKSHOP_HDD_SIM-SATA-HDD.qualification.json]: [0m/tmp/disktest-captures-mdmn4ngh/change-drive-review/unexecuted.json
 
-[1;36m  Report after run: [0m/tmp/disktest-captures-s7qsbjwz/change-drive-review/unexecut
+[1;36m  Report after run: [0m/tmp/disktest-captures-mdmn4ngh/change-drive-review/unexecut
                     ed.json
 
 [1;36mOptions > Display and recording[0m
@@ -146,7 +146,7 @@ cannot be recreated. Back cancels this edit.
 [1;36m   3  [0mProgress display             [1mauto[0m
 [1;36m   4  [0mTerminal colour              [1mauto[0m
 [1;36m   5  [0mInput mode                   [1mline[0m
-[1;36m   6  [0mQualification report         [1m/tmp/disktest-captures-s7qsbjwz/change-drive-[0m
+[1;36m   6  [0mQualification report         [1m/tmp/disktest-captures-mdmn4ngh/change-drive-[0m
 [1m                                   review/unexecuted.json[0m
 [1;36m   7  [0mStartup inventory            [1mauto; 5 s per route (release default)[0m
 [1;36m   0  [0m[1mBack to Options[0m
@@ -192,7 +192,7 @@ checked again before approval.
 [q][0m
 [1;36mDevice: [0m1
 
-[2m[09:29:24] [0mChecking identity, sector format, health and whether the drive is in
+[2m[09:43:09] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m

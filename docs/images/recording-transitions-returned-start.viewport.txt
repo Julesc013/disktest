@@ -6,22 +6,22 @@ Log level [None]: verbose
 A new exact path is required. Back preserves the existing log and settings;
 earlier files remain retained.
 New log destination
-[/home/runner/.local/state/disktest/logs/session-2056e6e8834aa0d6ffdc1108e5b23ef
-5-000233.log.txt]: /tmp/disktest-captures-s7qsbjwz/recording-transitions/later.l
+[/home/runner/.local/state/disktest/logs/session-dd51d48af9650e1951030c3f2cea952
+a-000233.log.txt]: /tmp/disktest-captures-mdmn4ngh/recording-transitions/later.l
 og.txt
 
   Recording boundary: Begins here; earlier discarded or filtered output is
                       unavailable
 A private activity journal is created before drive selection. These setup writes
 remain even if a later target is rejected.
-  Log:       /tmp/disktest-captures-s7qsbjwz/recording-transitions/later.log.txt
+  Log:       /tmp/disktest-captures-mdmn4ngh/recording-transitions/later.log.txt
   Log level: verbose (explicit settled-boundary choice; independent of display)
 
 Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 verbose:
-                                   /tmp/disktest-captures-s7qsbjwz/recording-tra
+                                   /tmp/disktest-captures-mdmn4ngh/recording-tra
                                    nsitions/later.log.txt
    3  Progress display             auto
    4  Terminal colour              auto

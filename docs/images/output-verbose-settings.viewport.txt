@@ -7,16 +7,16 @@
    5  Individual steps             selections and parameters
    6  Preserve data                ordinary applicable procedure
    0  Back to Options
-[7ba89751a6f2d829063fcb7ae4e4b09d #130 2026-12-07T09:29:03.740908+00:00] dialogu
-e.presented category=debug target="35000269f2dbf2562e097258" command="" monotoni
-c_seconds=0.07733322000001408 {"actions": [{"aliases": [], "key": "0", "label": 
+[953c654dc955ae9fb91fb321cfcb475d #130 2026-12-07T09:42:49.067197+00:00] dialogu
+e.presented category=debug target="ca283a356282b7c80a5e8e6f" command="" monotoni
+c_seconds=0.07658821900002977 {"actions": [{"aliases": [], "key": "0", "label": 
 "Back", "mnemonic": "0"}, {"aliases": [], "key": "1", "label": "Self-tests", "mn
 emonic": "1"}, {"aliases": [], "key": "2", "label": "Verified sample size", "mne
 monic": "2"}, {"aliases": [], "key": "3", "label": "Temporary partition", "mnemo
 nic": "3"}, {"aliases": [], "key": "4", "label": "Full reads / comparison", "mne
 monic": "4"}, {"aliases": [], "key": "5", "label": "Individual steps", "mnemonic
 ": "5"}, {"aliases": [], "key": "6", "label": "Preserve data", "mnemonic": "6"}]
-, "attempt": 1, "decision_id": "7ba89751a6f2d829063fcb7ae4e4b09d:D000008", "defa
+, "attempt": 1, "decision_id": "953c654dc955ae9fb91fb321cfcb475d:D000008", "defa
 ult": "0", "escape": "back", "help": "Choose a visible row. 0 or Back returns to
  Options. Enter selects the bracketed choice. A disabled row explains its depend
 ency; it cannot change required work.", "hint": "", "label": "Setting", "quit_co

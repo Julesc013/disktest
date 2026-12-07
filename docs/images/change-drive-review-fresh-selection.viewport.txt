@@ -3,7 +3,7 @@
    3  Progress display             auto
    4  Terminal colour              auto
    5  Input mode                   line
-   6  Qualification report         /tmp/disktest-captures-s7qsbjwz/change-drive-
+   6  Qualification report         /tmp/disktest-captures-mdmn4ngh/change-drive-
                                    review/unexecuted.json
    7  Startup inventory            auto; 5 s per route (release default)
    0  Back to Options

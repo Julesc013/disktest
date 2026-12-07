@@ -1,10 +1,10 @@
-[09:28:44] Validated policy snapshot capture-fixture;
+[09:42:30] Validated policy snapshot capture-fixture;
            SHA256=ac825c489635d20b9df15ce38d94766c977bc92bf0de2c3d95b2ceac285b05
            db; loaded once for this plan
 
 DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 09:28:44 UTC
+2026-12-07 09:42:30 UTC
 SYNTHETIC: Synthetic native SCSI 4096-byte data plus separate type-2 protection
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -30,7 +30,7 @@ Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
 [q]
 Device: 1
 
-[09:28:44] Checking identity, sector format, health and whether the drive is in
+[09:42:30] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -80,24 +80,24 @@ or array mutation will be executed
 * Required evidence. Listed steps are planned, not yet verified. Conditional and
 optional steps do not replace missing requirements.
   Temperature: off; reported values are still recorded
-[09:28:44] Frozen policy=capture-fixture; schema=1;
+[09:42:30] Frozen policy=capture-fixture; schema=1;
            SHA256=ac825c489635d20b9df15ce38d94766c977bc92bf0de2c3d95b2ceac285b05
            db;
-           path=/tmp/disktest-captures-s7qsbjwz/reviewed-classification/syntheti
+           path=/tmp/disktest-captures-mdmn4ngh/reviewed-classification/syntheti
            c-classification.json
-[09:28:44] NOTE  HANDOFF emc-unspecified: Unresolved Dell EMC family; station:
+[09:42:30] NOTE  HANDOFF emc-unspecified: Unresolved Dell EMC family; station:
                  Identify the exact array family and compatible fixture
-[09:28:44] NOTE  Required before platform work: Match carrier TLA, marketing
+[09:42:30] NOTE  Required before platform work: Match carrier TLA, marketing
                  part, enclosure, platform and current OE compatibility before
                  insertion.
-[09:28:44] NOTE  Required before platform work: Do not infer test eligibility
+[09:42:30] NOTE  Required before platform work: Do not infer test eligibility
                  from unbound status; system disks require independent
                  protection.
-[09:28:44] Route source emc-training: Lakrisi Training day EMC, 26 June 2025,
+[09:42:30] Route source emc-training: Lakrisi Training day EMC, 26 June 2025,
            pp. 1-2
-[09:28:44] Route source emc-matrix: VNX/CLARiiON/Celerra compatibility matrix,
+[09:42:30] Route source emc-matrix: VNX/CLARiiON/Celerra compatibility matrix,
            28 February 2020; current revision unverified
-[09:28:44] Remote work is a separate reviewed session. Establish the approved
+[09:42:30] Remote work is a separate reviewed session. Establish the approved
            station and ownership before login, then re-audit there; this program
            never selects a host or invokes SSH.
 
@@ -160,10 +160,10 @@ optional steps do not replace missing requirements.
 Written bytes count after persistence; a write is not read verification.
   Finish:    No recognized partition/filesystem signatures
   Temperature: off; reported values are still recorded
-[09:28:44] Frozen policy=capture-fixture; schema=1;
+[09:42:30] Frozen policy=capture-fixture; schema=1;
            SHA256=ac825c489635d20b9df15ce38d94766c977bc92bf0de2c3d95b2ceac285b05
            db;
-           path=/tmp/disktest-captures-s7qsbjwz/reviewed-classification/syntheti
+           path=/tmp/disktest-captures-mdmn4ngh/reviewed-classification/syntheti
            c-classification.json
 Yes [y] | No [n]
 Review this exact part as generic [No]: yes
@@ -201,10 +201,10 @@ optional steps do not replace missing requirements.
 Written bytes count after persistence; a write is not read verification.
   Finish:    No recognized partition/filesystem signatures
   Temperature: off; reported values are still recorded
-[09:28:44] Frozen policy=capture-fixture; schema=1;
+[09:42:30] Frozen policy=capture-fixture; schema=1;
            SHA256=ac825c489635d20b9df15ce38d94766c977bc92bf0de2c3d95b2ceac285b05
            db;
-           path=/tmp/disktest-captures-s7qsbjwz/reviewed-classification/syntheti
+           path=/tmp/disktest-captures-mdmn4ngh/reviewed-classification/syntheti
            c-classification.json
 
 Work-order check

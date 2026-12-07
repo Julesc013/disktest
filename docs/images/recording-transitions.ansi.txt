@@ -1,7 +1,7 @@
 
 [1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-07 09:29:32 UTC[0m
+[2m2026-12-07 09:43:17 UTC[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -27,7 +27,7 @@ checked again before approval.
 [q][0m
 [1;36mDevice: [0m1
 
-[2m[09:29:32] [0mChecking identity, sector format, health and whether the drive is in
+[2m[09:43:17] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -131,14 +131,14 @@ active projection creates a new segment.
 A new exact path is required. Back preserves the existing log and settings;
 earlier files remain retained.
 [1;36mNew log destination
-[/home/runner/.local/state/disktest/logs/session-2056e6e8834aa0d6ffdc1108e5b23ef
-5-000138.log.txt]: [0m/tmp/disktest-captures-s7qsbjwz/recording-transitions/summary.log.txt
+[/home/runner/.local/state/disktest/logs/session-dd51d48af9650e1951030c3f2cea952
+a-000138.log.txt]: [0m/tmp/disktest-captures-mdmn4ngh/recording-transitions/summary.log.txt
 
 [1;36m  Recording boundary: [0mBegins here; earlier discarded or filtered output is
                       unavailable
 [2mA private activity journal is created before drive selection. These setup writes
 remain even if a later target is rejected.[0m
-[1;36m  Log:       [0m/tmp/disktest-captures-s7qsbjwz/recording-transitions/summary.log.t
+[1;36m  Log:       [0m/tmp/disktest-captures-mdmn4ngh/recording-transitions/summary.log.t
              xt
 [1;36m  Log level: [0mconcise (explicit settled-boundary choice; independent of display)
 
@@ -146,7 +146,7 @@ remain even if a later target is rejected.[0m
 [2m-------------------------------[0m
 [1;36m   1  [0mDisplay detail               [1mnormal[0m
 [1;36m   2  [0mActivity log                 [1mconcise:[0m
-[1m                                   /tmp/disktest-captures-s7qsbjwz/recording-tra[0m
+[1m                                   /tmp/disktest-captures-mdmn4ngh/recording-tra[0m
 [1m                                   nsitions/summary.log.txt[0m
 [1;36m   3  [0mProgress display             [1mauto[0m
 [1;36m   4  [0mTerminal colour              [1mauto[0m
@@ -164,17 +164,17 @@ active projection creates a new segment.
 A new exact path is required. Back preserves the existing log and settings;
 earlier files remain retained.
 [1;36mNew log destination
-[/home/runner/.local/state/disktest/logs/session-2056e6e8834aa0d6ffdc1108e5b23ef
-5-000172.jsonl]: [0m/tmp/disktest-captures-s7qsbjwz/recording-transitions/complete.jsonl
+[/home/runner/.local/state/disktest/logs/session-dd51d48af9650e1951030c3f2cea952
+a-000172.jsonl]: [0m/tmp/disktest-captures-mdmn4ngh/recording-transitions/complete.jsonl
 
 Previous segment saved and synchronized:
-/tmp/disktest-captures-s7qsbjwz/recording-transitions/summary.log.txt. Its
+/tmp/disktest-captures-mdmn4ngh/recording-transitions/summary.log.txt. Its
 earlier writes and coverage remain unchanged.
 [1;36m  Recording boundary: [0mBegins here; earlier discarded or filtered output is
                       unavailable
 [2mA private activity journal is created before drive selection. These setup writes
 remain even if a later target is rejected.[0m
-[1;36m  Log:       [0m/tmp/disktest-captures-s7qsbjwz/recording-transitions/complete.json
+[1;36m  Log:       [0m/tmp/disktest-captures-mdmn4ngh/recording-transitions/complete.json
              l
 [1;36m  Log level: [0mdebug (explicit settled-boundary choice; independent of display)
 
@@ -182,7 +182,7 @@ remain even if a later target is rejected.[0m
 [2m-------------------------------[0m
 [1;36m   1  [0mDisplay detail               [1mnormal[0m
 [1;36m   2  [0mActivity log                 [1mdebug:[0m
-[1m                                   /tmp/disktest-captures-s7qsbjwz/recording-tra[0m
+[1m                                   /tmp/disktest-captures-mdmn4ngh/recording-tra[0m
 [1m                                   nsitions/complete.jsonl[0m
 [1;36m   3  [0mProgress display             [1mauto[0m
 [1;36m   4  [0mTerminal colour              [1mauto[0m
@@ -198,7 +198,7 @@ active projection creates a new segment.
 [1;36mLog level [Debug]: [0mnone
 
 Previous segment saved and synchronized:
-/tmp/disktest-captures-s7qsbjwz/recording-transitions/complete.jsonl. Its
+/tmp/disktest-captures-mdmn4ngh/recording-transitions/complete.jsonl. Its
 earlier writes and coverage remain unchanged.
 [1;36m  Recording boundary: [0mStops here; later activity is screen-only
 [2mActivity logging: none; no automatic recovery companion. Save the terminal
@@ -225,21 +225,21 @@ active projection creates a new segment.
 A new exact path is required. Back preserves the existing log and settings;
 earlier files remain retained.
 [1;36mNew log destination
-[/home/runner/.local/state/disktest/logs/session-2056e6e8834aa0d6ffdc1108e5b23ef
-5-000233.log.txt]: [0m/tmp/disktest-captures-s7qsbjwz/recording-transitions/later.log.txt
+[/home/runner/.local/state/disktest/logs/session-dd51d48af9650e1951030c3f2cea952
+a-000233.log.txt]: [0m/tmp/disktest-captures-mdmn4ngh/recording-transitions/later.log.txt
 
 [1;36m  Recording boundary: [0mBegins here; earlier discarded or filtered output is
                       unavailable
 [2mA private activity journal is created before drive selection. These setup writes
 remain even if a later target is rejected.[0m
-[1;36m  Log:       [0m/tmp/disktest-captures-s7qsbjwz/recording-transitions/later.log.txt
+[1;36m  Log:       [0m/tmp/disktest-captures-mdmn4ngh/recording-transitions/later.log.txt
 [1;36m  Log level: [0mverbose (explicit settled-boundary choice; independent of display)
 
 [1;36mOptions > Display and recording[0m
 [2m-------------------------------[0m
 [1;36m   1  [0mDisplay detail               [1mnormal[0m
 [1;36m   2  [0mActivity log                 [1mverbose:[0m
-[1m                                   /tmp/disktest-captures-s7qsbjwz/recording-tra[0m
+[1m                                   /tmp/disktest-captures-mdmn4ngh/recording-tra[0m
 [1m                                   nsitions/later.log.txt[0m
 [1;36m   3  [0mProgress display             [1mauto[0m
 [1;36m   4  [0mTerminal colour              [1mauto[0m
@@ -280,4 +280,4 @@ No returns to the pending decision; no work starts.
 [1;36m  Next:      [0m[1mRun DiskTest again when ready. Review the same drive and approve[0m
 [1m             the intended procedure.[0m
 Log saved and synchronized:
-/tmp/disktest-captures-s7qsbjwz/recording-transitions/later.log.txt
+/tmp/disktest-captures-mdmn4ngh/recording-transitions/later.log.txt

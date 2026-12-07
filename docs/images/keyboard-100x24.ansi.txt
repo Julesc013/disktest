@@ -1,7 +1,7 @@
 
 [1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-07 09:28:21 UTC[0m
+[2m2026-12-07 09:42:07 UTC[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain summaries;
 verbose/debug retain complete application events. Nothing is uploaded.
@@ -26,7 +26,7 @@ before approval.
 [?2004h[2KEnter: accept | Esc: stay here
 [2KDevice: 
 [?2004l
-[2m[09:28:21] [0mChecking identity, sector format, health and whether the drive is in use...
+[2m[09:42:07] [0mChecking identity, sector format, health and whether the drive is in use...
 
 [1;36mSelected drive[0m
 [2m--------------[0m

@@ -25,6 +25,9 @@ RULES = {
     "plan": ("synthetic-observation", 0, "stdout", ("SIMULATION", "PLAN ONLY", "no test, self-test, metadata change, write, discard or removal")),
     "pyz-help": ("target-free", 0, "stdout", ("usage:", "Python 3.8+")),
     "pyz-relocated-version": ("target-free", 0, "stdout", ("disktest " + VERSION,)),
+    "pyz-incomplete": ("guard-refusal", 125, "stderr", ("source is incomplete", "entire source bundle")),
+    "pyz-missing-interpreter": ("guard-refusal", 127, "stderr", ("python3", "No such file")),
+
     "managed-rc4-preview": ("disposable-installation", 0, "stdout", ("DiskTools install preview", "No installation changes")),
     "managed-rc4-install": ("disposable-installation", 0, "stdout", ("Status: committed", "0.9.0-rc.4")),
     "managed-upgrade": ("disposable-installation", 0, "stdout", ("Status: committed", VERSION)),
@@ -40,12 +43,21 @@ RULES = {
     "managed-uninstall": ("disposable-installation", 0, "stdout", ("Status: committed",)),
     "managed-uninstalled-status": ("disposable-installation", 0, "stdout", ("not-installed", "No changes")),
     "installer-invalid-prefix": ("guard-refusal", 2, "stderr", ("Custom installation requires --prefix",)),
-    "wheel-install": ("disposable-venv", 0, "stdout", ("Successfully installed disktest-",)),
+    "wheel-rc4-install": ("disposable-venv", 0, "stdout", ("Successfully installed disktest-0.9.0rc4",)),
+    "wheel-rc4-version": ("target-free", 0, "stdout", ("disktest 0.9.0-rc.4",)),
+    "wheel-install": ("disposable-venv", 0, "stdout", ("Successfully installed disktest-0.9.0rc5",)),
+    "wheel-missing-venv": ("guard-refusal", 125, "stderr", ("requires an isolated environment", "bin/python")),
+    "wheel-downgrade": ("disposable-venv", 0, "stdout", ("Successfully installed disktest-0.9.0rc4",)),
+    "wheel-downgraded-version": ("target-free", 0, "stdout", ("disktest 0.9.0-rc.4",)),
+    "wheel-reupgrade": ("disposable-venv", 0, "stdout", ("Successfully installed disktest-0.9.0rc5",)),
+
     "wheel-help": ("target-free", 0, "stdout", ("usage:", "Python 3.8+")),
     "wheel-version": ("target-free", 0, "stdout", ("disktest " + VERSION,)),
     "wheel-uninstall": ("disposable-venv", 0, "stdout", ("Successfully uninstalled disktest-",)),
     "sdist-install": ("disposable-venv", 0, "stdout", ("Successfully installed disktest-",)),
     "sdist-version": ("target-free", 0, "stdout", ("disktest " + VERSION,)),
+    "sdist-uninstall": ("disposable-venv", 0, "stdout", ("Successfully uninstalled disktest-0.9.0rc5",)),
+
 }
 INPUTS = ("tools/capture_routes_rc5.py", "tools/verify_route_gallery_rc5.py",
           "tools/build_formats.py", "tools/build_release.py", "disktest_build.py",
@@ -89,6 +101,9 @@ def verify_route_gallery(root, version):
     require(manifest["schema"] == 1 and manifest["version"] == VERSION and
             manifest["physical_target_operations"] == 0, "Route evidence scope/schema")
     verify_runtime_binding(manifest, root, require)
+    require(manifest["build_runtime_tree_sha256"] == manifest["runtime_tree_sha256"] and
+            isinstance(manifest["source_commit"], str) and len(manifest["source_commit"]) == 40,
+            "Delivered capture does not bind the same authored runtime")
     require(manifest["generator_inputs"] == {name: digest((root / name).read_bytes()) for name in INPUTS},
             "Route generator inputs changed")
     cases = manifest["cases"]
@@ -104,6 +119,8 @@ def verify_route_gallery(root, version):
             filename = record["file"]
             require(Path(filename).name == filename and filename not in files, "Repeated/invalid route path")
             path = ordinary_path(directory, filename)
+            require(path.is_file() and path.stat().st_size <= 8 * 1024 * 1024,
+                    "Route artifact missing or exceeds its bound: " + filename)
             data = path.read_bytes()
             require(path.is_file() and len(data) == record["bytes"] and digest(data) == record["sha256"],
                     "Route artifact changed: " + filename)

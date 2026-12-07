@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
@@ -41,12 +42,12 @@ def run_capture(destination):
                "PYTHONDONTWRITEBYTECODE": "1", "PIP_NO_INDEX": "1", "PIP_DISABLE_PIP_VERSION_CHECK": "1"}
         base = [sys.executable, "-I", "-S", "-B", str(ROOT/"disktest.py")]
         no = ["--no-log", "--color", "never"]
-        def run(args, *, timeout=90):
+        def run(args, *, timeout=90, extra_env=None):
             return subprocess.run([str(x) for x in args], stdin=subprocess.DEVNULL,
-                stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=str(root), env=env, timeout=timeout)
-        def execute(name, args):
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=str(root), env={**env, **(extra_env or {})}, timeout=timeout)
+        def execute(name, args, *, extra_env=None):
             print("Capturing " + name, flush=True)
-            p = run(args)
+            p = run(args, extra_env=extra_env)
             raw = verify_observation(name, p.returncode, p.stdout, p.stderr)
             row = {"name": name, "scope": RULES[name][0], "command": [str(x) for x in args],
                    "exit_status": p.returncode, "files": [], "images": []}
@@ -60,7 +61,13 @@ def run_capture(destination):
             # then the exact end; do not fabricate a summary in the terminal.
             lines = raw.splitlines(keepends=True)
             if len(lines) > 38:
-                offsets.insert(0, ("opening", sum(len(line) for line in lines[:32])))
+                offsets.insert(0, ("opening", sum(len(line) for line in lines[:10])))
+            if name == "doctor-json":
+                for key in ("operation_authorization", "target_accessed"):
+                    matches = [i for i,line in enumerate(lines) if ('"' + key + '"').encode() in line]
+                    if len(matches) != 1:
+                        raise RuntimeError("Missing unique JSON safety fact " + key)
+                    offsets.append((key.replace("_", "-"), sum(len(line) for line in lines[:matches[0]+1])))
             for label, end in offsets:
                 screen = replay(raw, 100, 42, [], end=end)
                 png = png_view(screen, name+" / "+label, "ACTUAL PROCESS / "+RULES[name][0].upper())
@@ -100,10 +107,19 @@ def run_capture(destination):
         portable = base[:-1]+[pyz]
         execute("pyz-help", portable+["--help"])
         execute("pyz-relocated-version", portable+["--version"])
+        bad_pyz = root/"incomplete.pyz"
+        with zipfile.ZipFile(bad_pyz, "w") as archive:
+            archive.writestr("__main__.py", (ROOT/"disktest.py").read_bytes())
+        execute("pyz-incomplete", base[:-1]+[bad_pyz, "--version"])
+        pyz.chmod(0o700)
+        empty_path = root/"no-interpreter"; empty_path.mkdir()
+        execute("pyz-missing-interpreter", [pyz, "--version"], extra_env={"PATH":str(empty_path)})
+
         old = root/"rc4"; old.mkdir()
         # Extract the explicitly named historical trusted repository paths.
         archive = subprocess.run(["git", "-C", str(ROOT), "archive", "v0.9.0-rc.4", "--",
-            "disktest.py", "disktest_core", "install.py", "tools/disktest_launcher.py"],
+            "disktest.py", "disktest_core", "install.py", "tools/disktest_launcher.py",
+            "disktest_build.py", "pyproject.toml", "README.md"],
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True, timeout=30).stdout
         subprocess.run(["tar", "-x", "-C", str(old)], input=archive, check=True, timeout=30)
         prefix = root/"owned prefix"; entry = prefix/"bin/disktest"
@@ -142,13 +158,31 @@ def run_capture(destination):
         pip = [venv/"bin/python", "-m", "pip", "--disable-pip-version-check"]
         wheel = root/"formats"/formats["formats"]["wheel"]
         sdist = root/"formats"/formats["formats"]["sdist"]
+        old_build = root/"old-wheel"; old_build.mkdir()
+        built = run([sys.executable, "-I", "-S", "-B", "-c",
+            "import sys; sys.path.insert(0,sys.argv[1]); import disktest_build; print(disktest_build.build_wheel(sys.argv[2]))",
+            old, old_build])
+        if built.returncode: raise RuntimeError("Immutable RC4 wheel build failed: " + built.stderr.decode())
+        old_wheel = old_build / built.stdout.decode().strip()
+        execute("wheel-rc4-install", pip+["install","--no-index","--no-deps",old_wheel])
+        execute("wheel-rc4-version", [venv/"bin/disktest", "--version"])
         execute("wheel-install", pip+["install","--no-index","--no-deps",wheel])
+        detached_bin = root/"without-venv"; detached_bin.mkdir()
+        shutil.copyfile(venv/"bin/disktest", detached_bin/"disktest")
+        (detached_bin/"disktest").chmod(0o700)
+        execute("wheel-missing-venv", [detached_bin/"disktest", "--version"])
+
         execute("wheel-help", [venv/"bin/disktest", "--help"])
         execute("wheel-version", [venv/"bin/disktest", "--version"])
+        execute("wheel-downgrade", pip+["install","--no-index","--no-deps",old_wheel])
+        execute("wheel-downgraded-version", [venv/"bin/disktest", "--version"])
+        execute("wheel-reupgrade", pip+["install","--no-index","--no-deps",wheel])
         execute("wheel-uninstall", pip+["uninstall","-y","disktest"])
         if (venv/"bin/disktest").exists(): raise RuntimeError("Wheel uninstall retained entry")
         execute("sdist-install", pip+["install","--no-index","--no-deps","--no-build-isolation",sdist])
         execute("sdist-version", [venv/"bin/disktest", "--version"])
+        execute("sdist-uninstall", pip+["uninstall","-y","disktest"])
+        if (venv/"bin/disktest").exists(): raise RuntimeError("Sdist uninstall retained entry")
         if set(RULES) != {r["name"] for r in cases}: raise RuntimeError("Incomplete route catalogue")
         manifest = {"schema": 1, "version": VERSION, **before, "generator_inputs": inputs,
             "captured_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),

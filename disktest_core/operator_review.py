@@ -811,7 +811,7 @@ def settings_rows(config, device, ui):
                 read_effective = "read %s; %s" % (states["read"].state.lower(), states["read"].reason)
             elif choice.reason:
                 read_effective += "; " + choice.reason
-        elif fixed_read or "read" in selected:
+        elif fixed_read or "read" in selected or states["read"].required:
             choice = command_builders.read_choice(device, read_settings)
             read_effective += "; " + (choice.unavailable or choice.tool + ("/" + choice.engine if choice.engine else ""))
             if states["read"].state != "ON":
@@ -851,10 +851,11 @@ def settings_rows(config, device, ui):
                 candidate = dataclasses.replace(config, discard=True, step_overrides=overrides)
                 preview = next(item for item in plan_model.operation_states(device, candidate) if item.key == "discard")
             unavailable = preview.state in ("PROHIBITED", "BLOCKED", "UNSUPPORTED")
-            consequence = "; " + preview.state.lower() + ": " + preview.reason if preview.state != "ON" else ""
+            consequence = ("; " + (preview.state.lower() + ": " if preview.state != row.state else "")
+                           + preview.reason if preview.state != "ON" else "")
             coverage.append(UISetting("discard", "Final SSD discard", "on" if config.discard else "off",
                 row.state.lower() + consequence,
-                "Default off; releases blocks after front/tail samples, full read and required cleanup. Not secure erase." + consequence,
+                "Default off; when selected, discard evidence is required after front/tail samples, full read and cleanup. Not secure erase." + consequence,
                 not unavailable))
         coverage.append(UISetting("steps", "Individual steps", "", "selections and parameters", "Omitting required work never removes the evidence requirement."))
         coverage.append(UISetting("preservation", "Preserve data", "on" if config.preserve_data else "off",

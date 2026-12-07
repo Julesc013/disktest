@@ -445,6 +445,107 @@ def cases():
         "cooldown": select("Total idle cooling budget"),
         "recovery-ask": select("Read-only investigation"),
     })
+    # Actual finishing-review variants. Each named frame resolves the exact
+    # visited prompt and the full transcript is separately retained.
+    add("review-detail-operations", "sata-ssd", rows=65, script=(
+        ("Start this procedure", "details"), ("Detail", "1"), ("Detail", "3"), ("Detail", "4")),
+        images=("plan", "conclusion"), required=("Operation scope and dependencies", "Previously collected observations",
+        "Investigating current setup", "No format, erase, unlock, reset or workload will be issued."))
+    bind("review-detail-operations", **{
+        "operation-detail": select("Detail", after=("Detail", "1")),
+        "retained-observation": select("Detail", after=("Detail", "3")),
+        "fresh-observation": select("Start this procedure", occurrence=2),
+    })
+    add("review-recheck-stop", script=(("Start this procedure", "investigate"),
+        ("Select the device again", "no"), ("Quit this run", "yes")),
+        extra=("--recovery", "stop"), expected=130, images=("conclusion",),
+        required=("Optional recovery is disabled by --recovery stop",))
+    bind("review-recheck-stop", **{"refused-recheck": select("Select the device again")})
+    add("review-locked-options", "sed-locked", script=(
+        ("Collect these diagnostics", "exceptions"), ("Collect these diagnostics", "options"),
+        ("Option group", "1"), ("Setting", "1"), ("Setting", "0"), ("Option group", "0")),
+        images=("exceptions-unavailable", "conclusion"), required=("No eligible exception", "diagnostics only",
+        "No setting changed", "Current target restrictions allow supported independent observations only"))
+    bind("review-locked-options", **{
+        "disabled-coverage": select("Setting", after=("Setting", "1")),
+    })
+    add("settings-locked-hpe-read", "hpe-hdd", script=(
+        ("Start this procedure", "options"), ("Option group", "1"), ("Setting", "4"),
+        ("Setting", "0"), ("Option group", "0")), images=("plan", "conclusion"),
+        required=("Required by this procedure", "No setting changed", "not an optional No toggle"))
+    bind("settings-locked-hpe-read", **{"locked-read": select("Setting", after=("Setting", "4"))})
+    for name, scenario, extra, expected_token in (
+        ("settings-preferred-read-alternative", "sata-ssd", ("--read-engine", "io_uring"), "Preferred io_uring unavailable"),
+        ("settings-strict-read-unavailable", "sata-ssd", ("--read-engine", "io_uring", "--read-engine-policy", "strict"), "Strict fio engine unavailable: io_uring"),
+        ("settings-missing-read-tools", "missing-host-tools", ("--full-read-required", "yes"), "No qualified direct-read backend available"),
+        ("settings-preserved-ssd-coverage", "sata-ssd", ("--preserve-data",), "not permitted"),
+        ("settings-no-discard-coverage", "ssd-no-discard", (), "Linux reports no discard support"),
+    ):
+        add(name, scenario, extra=extra, script=(("Start this procedure", "options"),
+            ("Option group", "1"), ("Setting", "0"), ("Option group", "0")),
+            images=("plan", "conclusion"), required=(expected_token,))
+        bind(name, **{"effective-coverage": select("Setting", after=("Option group", "1"))})
+    add("settings-discard-disabled-edit", "ssd-no-discard", script=(
+        ("Start this procedure", "options"), ("Option group", "1"), ("Setting", "5"),
+        ("Setting", "0"), ("Option group", "0")), images=("conclusion",),
+        required=("Linux reports no discard support on this path; no native bypass", "No setting changed", "when selected, discard evidence is required"))
+    bind("settings-discard-disabled-edit", **{"disabled-edit": select("Setting", after=("Setting", "5"))})
+    add("settings-explicit-selftest-unavailable", "unsupported-selftest", extra=("--self-test", "both"),
+        start="yes", expected=3, script=(("Start this procedure", "options"), ("Option group", "1"),
+        ("Setting", "1"), ("Drive self-tests", "back"), ("Setting", "0"), ("Option group", "0")),
+        images=("plan", "conclusion"), required=("short required; unsupported", "long required; unsupported", "Not qualified for release"))
+    bind("settings-explicit-selftest-unavailable", **{
+        "required-unsupported": select("Setting", after=("Option group", "1")),
+        "explicit-request": select("Drive self-tests"),
+    })
+    add("settings-step-variant", "sata-ssd", rows=65, script=(
+        ("Start this procedure", "edit"), ("Step", "10"), ("read selection", "auto"),
+        ("Parameter to adjust", "read_depth"), ("Read queue depth", "65"), ("Read queue depth", "back"),
+        ("Step", "10"), ("read selection", "off"), ("Parameter to adjust", "0"),
+        ("Step", "7"), ("Step", "0"), ("Start this procedure", "options"), ("Option group", "1"),
+        ("Setting", "0"), ("Option group", "0")), images=("edit", "conclusion"),
+        required=("Step parameter unchanged", "required evidence is retained", "A selection cannot bypass that boundary",
+                  "Required read: OFF", "requires read", "Completion cannot PASS without it"))
+    bind("settings-step-variant", **{
+        "step-invalid": select("Read queue depth", after=("Read queue depth", "65")),
+        "step-off": select("Step", after=("Parameter to adjust", "0")),
+        "step-prohibited": select("Step", after=("Step", "7")),
+        "dependency-hold": select("Setting", after=("Option group", "1")),
+        "fresh-check": select("Are all these work-order", occurrence=2),
+    })
+    add("settings-recovery-all", script=(("Start this procedure", "options"), ("Option group", "2"),
+        ("Setting", "3"), ("Read-only investigation", "?"), ("Read-only investigation", "auto"), ("Setting", "3"),
+        ("Read-only investigation", "ask"), ("Setting", "3"), ("Read-only investigation", "stop"),
+        ("Setting", "3"), ("Read-only investigation", "back"), ("Setting", "0"), ("Option group", "0")),
+        images=("conclusion",), required=("Read-only investigation after a failure", "Setting unchanged"))
+    bind("settings-recovery-all", **{
+        "auto": select("Read-only investigation", answer="auto"),
+        "ask": select("Read-only investigation", answer="ask"),
+        "stop": select("Read-only investigation", occurrence=5),
+        "safe-help": select("Read-only investigation", after=("Read-only investigation", "?")),
+    })
+    add("settings-celsius", script=(("Start this procedure", "options"), ("Option group", "2"),
+        ("Setting", "4"), ("Temperature safeguards", "55"), ("Total idle cooling budget", "2"),
+        ("Setting", "4"), ("Temperature safeguards", "back"), ("Setting", "0"), ("Option group", "0")),
+        images=("conclusion",), required=("stop at 55.0 C", "Setting unchanged"))
+    bind("settings-celsius", **{"celsius": select("Temperature safeguards", occurrence=2),
+        "cooling-budget": select("Total idle cooling budget")})
+    add("thermal-idle-wait", "hot-hdd", interactive=False, expected=3, columns=100,
+        extra=("--max-temperature", "55", "--cooldown-seconds", "2", "--recovery", "auto"), images=("thermal-wait", "conclusion"),
+        required=("No workload is running. Waiting for at least 3C of margin", "Bounded cooling did not establish sufficient thermal margin"))
+    add("thermal-cooling-decline", "hot-hdd", start="yes", expected=3, rows=65,
+        extra=("--max-temperature", "55", "--cooldown-seconds", "2", "--recovery", "ask"),
+        script=(("Start this procedure", "yes"), ("Wait for cooling before this step", "no"), ("Quit this run", "yes")),
+        images=("conclusion",), required=("Wait at this idle boundary", "Temperature"))
+    bind("thermal-cooling-decline", **{"cooling-choice": select("Wait for cooling before this step"),
+        "cooling-quit": select("Quit this run")})
+    for media in ("hdd", "ssd"):
+        add(media + "-success-recorded", "sata-" + media, log=True, start="yes", expected=0, rows=65,
+            images=("conclusion",), required=("Required tests completed", "Log saved and synchronized", "Coverage refers to exposed logical addresses"))
+    add("review-recovery-recorded", recovery=True, log=True, start="no", extra=("--output", "verbose"),
+        script=(("Reuse these settings for a fresh run", "yes"),), images=("recovery", "start", "conclusion"),
+        recovery_log_level="normal", required=("Current display / recording", "verbose / debug (retained for this invocation)",
+                  "Completed stages are not carried over", "restored selection; earlier origin unavailable", "Log saved and synchronized"))
     add("settings-display-editors", script=(
         ("Start this procedure", "options"), ("Option group", "3"),
         ("Setting", "3"), ("Progress display", "plain"), ("Setting", "4"),
@@ -659,6 +760,13 @@ def frame_offsets(raw, prompts):
     order = raw.find(b"Work-order check")
     if order >= 0:
         frames["plan"] = raw.rfind(b"\n", 0, order) + 1
+    # This is a noninteractive status screen: bind the first complete emitted
+    # cooling-progress line, not a fabricated prompt or the later hold result.
+    cooling = raw.find(b"Cooling: ")
+    if cooling >= 0:
+        end = raw.find(b"\n", cooling)
+        if end >= 0:
+            frames["thermal-wait"] = end + 1
     frames["conclusion"] = len(raw)
     return frames
 
@@ -689,16 +797,16 @@ def require_review_viewport(text):
         raise RuntimeError("Keyboard review must retain the initial No default")
 
 
-def recovery_fixture(runtime, directory):
+def recovery_fixture(runtime, directory, level="debug"):
     """Create a declared synthetic prior session with no reusable completion credit."""
     directory.mkdir(mode=0o700)
-    log = runtime.EvidenceLog(isolated=False)
+    log = runtime.EvidenceLog(level=level, isolated=False)
     ui = runtime.UI("never", io.StringIO(), log=log)
     runner = runtime.SimRunner("sata-hdd", ui)
     device = runtime.SimProbe(runner, ui).discover(runner.device.path, verbose=False)
     config = runtime.Config(simulate="sata-hdd", device=device.path, audited=True,
         job_check="yes", allow_destructive=True, self_test="both", full_read_required=True,
-        audit_output="normal")
+        audit_output="normal", log_level=level)
     source_log = directory / "previous.log.txt"
     log.open(source_log, lambda fd, info: stat.S_ISDIR(info.st_mode))
     try:
@@ -740,10 +848,10 @@ def capture_one(case, runtime, temporary, destination):
     extra = ([] if case["interactive"] else ["--no-log"]) + case["extra"]
     if not case.get("baseline"):
         extra += ["--input-mode", case.get("input_mode", "line")]
-    recovery_inputs = recovery_fixture(runtime, capture.DEST / "prior-session") if case.get("recovery") else ()
+    recovery_inputs = recovery_fixture(runtime, capture.DEST / "prior-session", case.get("recovery_log_level", "debug")) if case.get("recovery") else ()
     recovery_digest = digest(recovery_inputs[0]) if recovery_inputs else ""
     if recovery_inputs:
-        extra += ["--recover", str(recovery_inputs[0]), "--no-log"]
+        extra += ["--recover", str(recovery_inputs[0])] + ([] if log_path else ["--no-log"])
     classification_path = None
     if case.get("classification"):
         from disktest_core import simulation, policy_rules
@@ -1000,7 +1108,8 @@ def main():
         r"Run one read-only recheck", r"Select the device again",
         r"Adopt the data preservation plan", r"Remove the voluntary preservation restriction",
         r"Review this exact part as generic", r"Type the serial and site review reference",
-        r"Logging setup", r"Save a qualification report after this run", r"Report destination"]
+        r"Logging setup", r"Save a qualification report after this run", r"Report destination",
+        r"Wait for cooling before this step"]
     capture.BASE_PROMPT_PATTERN = "|".join(labels)
     capture.old_gallery.displayed_prompt = prompt_reader
     available = cases()

@@ -1,0 +1,230 @@
+{
+  "schema": 1,
+  "scope": "Actual frozen-runtime local software and native safe exploration; not publication readiness",
+  "runtime_tree_sha256": "963589403b0ebca4851e8ba1e1b01b538cab3becdf1ccc5fe2c7b784c4067124",
+  "source_commit": "8263bfb",
+  "suite": {
+    "methods": 2193,
+    "pass": 2179,
+    "skips": 14,
+    "failures": 0,
+    "errors": 0,
+    "source_unchanged": true,
+    "suite_successful": true
+  },
+  "cli": {
+    "status": "passed",
+    "cases": 44
+  },
+  "performance": {
+    "status": "passed",
+    "gate_applied": true,
+    "pairs_per_case": 10,
+    "cases": [
+      {
+        "id": "hdd-default",
+        "comparison": {
+          "cpu_seconds": {
+            "current_to_baseline_median_ratio": 1.095449608967182,
+            "median_difference": 0.04543850000000005
+          },
+          "peak_rss_kib": {
+            "current_to_baseline_median_ratio": 1.0795825179386824,
+            "median_difference": 1952.0
+          },
+          "wall_seconds": {
+            "current_to_baseline_median_ratio": 1.0956156693655812,
+            "median_difference": 0.04569664949985963
+          }
+        }
+      },
+      {
+        "id": "ssd-default",
+        "comparison": {
+          "cpu_seconds": {
+            "current_to_baseline_median_ratio": 1.0485391981741088,
+            "median_difference": 0.024606000000000017
+          },
+          "peak_rss_kib": {
+            "current_to_baseline_median_ratio": 1.0851499754138665,
+            "median_difference": 2078.0
+          },
+          "wall_seconds": {
+            "current_to_baseline_median_ratio": 1.0428020127561861,
+            "median_difference": 0.021883044999867707
+          }
+        }
+      },
+      {
+        "id": "restricted-oem",
+        "comparison": {
+          "cpu_seconds": {
+            "current_to_baseline_median_ratio": 1.0658785103589614,
+            "median_difference": 0.02571650000000003
+          },
+          "peak_rss_kib": {
+            "current_to_baseline_median_ratio": 1.0852459016393443,
+            "median_difference": 2080.0
+          },
+          "wall_seconds": {
+            "current_to_baseline_median_ratio": 1.0679822451978875,
+            "median_difference": 0.026597516000038013
+          }
+        }
+      },
+      {
+        "id": "encrypted-read",
+        "comparison": {
+          "cpu_seconds": {
+            "current_to_baseline_median_ratio": 1.0329704099944386,
+            "median_difference": 0.014376500000000014
+          },
+          "peak_rss_kib": {
+            "current_to_baseline_median_ratio": 1.085,
+            "median_difference": 2074.0
+          },
+          "wall_seconds": {
+            "current_to_baseline_median_ratio": 1.025354696405326,
+            "median_difference": 0.011202591500250492
+          }
+        }
+      },
+      {
+        "id": "plan-only-startup",
+        "comparison": {
+          "cpu_seconds": {
+            "current_to_baseline_median_ratio": 1.013791192958376,
+            "median_difference": 0.004953500000000055
+          },
+          "peak_rss_kib": {
+            "current_to_baseline_median_ratio": 0.9173905917062777,
+            "median_difference": -2016.0
+          },
+          "wall_seconds": {
+            "current_to_baseline_median_ratio": 1.0138789320018085,
+            "median_difference": 0.005034263000425199
+          }
+        }
+      }
+    ]
+  },
+  "inherited_association": {
+    "inherited_rows": 172,
+    "reference_counts_by_kind": {
+      "document_or_receipt_reference": 1758,
+      "explicit_method": 6,
+      "external_acceptance_reference": 17,
+      "implementation_reference": 390,
+      "independent_companion": 26,
+      "module_association": 1036,
+      "test_support_or_unexecuted": 4,
+      "tool_or_harness_reference": 238
+    },
+    "row_flags_nonexclusive": {
+      "explicit_method_association": 2,
+      "external_or_deferred": 13,
+      "independent_companion_reference": 18,
+      "module_association": 164,
+      "no_suite_association": 8
+    }
+  },
+  "explore_workflow": 47818092483,
+  "native_exploration": [
+    {
+      "file": "exploratory-linux-aarch64.zip",
+      "source_commit": "4783bc8ee6e64b0da8e5d74be05d4b15d7f25f86",
+      "status": "passed",
+      "platform": "Linux",
+      "architecture": "aarch64",
+      "python": "3.12.3",
+      "checks": 12,
+      "physical_target_access": false
+    },
+    {
+      "file": "exploratory-macos-arm64.zip",
+      "source_commit": "4783bc8ee6e64b0da8e5d74be05d4b15d7f25f86",
+      "status": "expected-platform-refusal",
+      "platform": "Darwin",
+      "architecture": "arm64",
+      "python": "3.15.2",
+      "checks": 6,
+      "physical_target_access": false
+    },
+    {
+      "file": "exploratory-python-3.7.17-refusal.zip",
+      "source_commit": "4783bc8ee6e64b0da8e5d74be05d4b15d7f25f86",
+      "status": "expected-python-refusal",
+      "platform": "Linux",
+      "architecture": "x86_64",
+      "python": "3.7.17",
+      "checks": 12,
+      "physical_target_access": false
+    },
+    {
+      "file": "exploratory-python-3.8.0.zip",
+      "source_commit": "4783bc8ee6e64b0da8e5d74be05d4b15d7f25f86",
+      "status": "passed",
+      "platform": "Linux",
+      "architecture": "x86_64",
+      "python": "3.8.0",
+      "checks": 6,
+      "physical_target_access": false
+    }
+  ],
+  "failed_hosted_capture": {
+    "run": 47818089909,
+    "completed_startup_sessions": 128,
+    "completed_control_sessions": 19,
+    "failed_case": "inventory-pause-default",
+    "cause": "Required actual signal/decision witness not observed; no final manifest or gallery committed"
+  },
+  "attachments": [
+    {
+      "file": "cli-actual.zip",
+      "bytes": 192931,
+      "sha256": "299155374696a3e8c2bb277150bbb8f6cb1df9bb9fbe3bd4e155616d0093ec2d"
+    },
+    {
+      "file": "exploratory-linux-aarch64.zip",
+      "bytes": 3869,
+      "sha256": "3e669739579a5d0e217a7b95ea0a46b363a554752490d78505b9a54c02baa6d5"
+    },
+    {
+      "file": "exploratory-macos-arm64.zip",
+      "bytes": 3396,
+      "sha256": "4d50e0b933e37326a5a81fb7890ff8beb400ef82de58baef672e4a6e5fdde83b"
+    },
+    {
+      "file": "exploratory-python-3.7.17-refusal.zip",
+      "bytes": 17309,
+      "sha256": "489279cf0bb7271888e137e3636d0415305759ce2d85c476161c002503e10dd2"
+    },
+    {
+      "file": "exploratory-python-3.8.0.zip",
+      "bytes": 18181,
+      "sha256": "dbfb1cb1fe61302f5eafdb60b2c82e0ce3a3816752b8b6ff4d60ac95d73950b9"
+    },
+    {
+      "file": "hosted-capture-failure.txt",
+      "bytes": 1422,
+      "sha256": "85437f7b210f55ed222b3f8a5737108d9fbf84779c14a4a6571a85b75b69baed"
+    },
+    {
+      "file": "inherited-association.json.gz",
+      "bytes": 103693,
+      "sha256": "588c589d46cad222583798d0783eda2f3c401d32857f0dcfe02529d91fd7d9dd"
+    },
+    {
+      "file": "performance.json.gz",
+      "bytes": 17345,
+      "sha256": "646e97e4105cba5859a86dc082ef7f7c02d3279d3dd2ae62616d1e0059b1195d"
+    },
+    {
+      "file": "suite.json.gz",
+      "bytes": 81593,
+      "sha256": "5ec46d52ee65d2292d1474a114bc71db5f78ca59ce7b18d3a1665aab945fafd7"
+    }
+  ],
+  "physical_tests": 0,
+  "release_readiness_attested": false
+}

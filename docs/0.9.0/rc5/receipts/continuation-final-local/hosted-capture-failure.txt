@@ -1,0 +1,15 @@
+Capturing inventory-pause-default
+2026-12-07T12:19:29.1434995Z Traceback (most recent call last):
+2026-12-07T12:19:29.1435628Z   File "/home/runner/work/disktest/disktest/tools/capture_routes_rc5.py", line 290, in <module>
+2026-12-07T12:19:29.1436172Z     run_capture(parser.parse_args().output)
+2026-12-07T12:19:29.1436565Z   File "/home/runner/work/disktest/disktest/tools/capture_routes_rc5.py", line 146, in run_capture
+2026-12-07T12:19:29.1437064Z     execute("inventory-"+mode, args, stdin_data=b"1\n" if mode=="adaptive-select" else None,
+2026-12-07T12:19:29.1437551Z   File "/home/runner/work/disktest/disktest/tools/capture_routes_rc5.py", line 54, in execute
+2026-12-07T12:19:29.1438057Z     p = (run_signal_fixture(args, cwd=root, env={**env, **(extra_env or {})}, ready=ready, mode=signal_mode)
+2026-12-07T12:19:29.1438575Z          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-07T12:19:29.1439072Z   File "/home/runner/work/disktest/disktest/tools/selector_gallery_cases_rc5.py", line 155, in run_signal_fixture
+2026-12-07T12:19:29.1439582Z     raise RuntimeError("Required actual signal/decision witness not observed")
+2026-12-07T12:19:29.1440017Z RuntimeError: Required actual signal/decision witness not observed
+2026-12-07T12:19:29.1628208Z ##[error]Process completed with exit code 1.
+2026-12-07T12:19:29.1736784Z Post job cleanup.
+2026-12-

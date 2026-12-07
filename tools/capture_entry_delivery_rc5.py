@@ -104,7 +104,7 @@ def managed_variants(execute, run, root, installer, archive, old, fixture, compa
         raise RuntimeError("Existing external file or prefix changed on conflict")
     denied = root / "readonly prefix"; denied.mkdir(mode=0o500)
     try:
-        execute("installer-permission-refusal", install(denied,"custom",True))
+        execute("installer-permission-refusal", install(denied,"custom",True,"--json"))
         if list(denied.iterdir()): raise RuntimeError("Denied prefix retained unexpected content")
     finally:
         denied.chmod(0o700)

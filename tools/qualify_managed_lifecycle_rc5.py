@@ -29,7 +29,7 @@ def main():
     installer, old, current = (p.resolve(strict=True) for p in
                                (args.installer, args.old_source, args.current_source))
     scope = "system" if args.system else "user"
-    checks, transitions = [], []
+    checks, transitions, entry_guards = [], [], []
     def require(condition, label):
         if not condition:
             raise RuntimeError(label)
@@ -54,16 +54,16 @@ def main():
         environment = {"PATH": os.defpath, "HOME": str(home), "XDG_STATE_HOME": str(root / "state"),
                        "LC_ALL": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1"}
         entry = prefix / "bin/disktest"
-        def run(command):
-            completed = subprocess.run([str(x) for x in command], env=environment,
-                cwd=str(root), text=True, capture_output=True, timeout=90)
+        def run(command, selected_env=None):
+            completed = subprocess.run([str(x) for x in command], env=selected_env or environment,
+                cwd=str(root), stdin=subprocess.DEVNULL, text=True, capture_output=True, timeout=90)
             if completed.returncode != 0:
                 raise RuntimeError("Disposable lifecycle command failed: %s\n%s\n%s" %
                                    (command, completed.stderr[-3000:], completed.stdout[-3000:]))
             return completed.stdout
-        def manage(tool, action, extra=()):
+        def manage(tool, action, extra=(), selected_env=None):
             return json.loads(run([sys.executable, "-I", "-S", "-B", tool, action,
-                "--scope", scope, "--prefix", prefix, "--interpreter", sys.executable, "--json", *extra]))
+                "--scope", scope, "--prefix", prefix, "--interpreter", sys.executable, "--json", *extra], selected_env))
         def install(tool, source, apply=True):
             return manage(tool, "install", ("--source", source, "--no-inventory", "--native-inventory",
                 "--disktest-shell", "none") + (("--apply",) if apply else ()))
@@ -90,10 +90,46 @@ def main():
         marker = prefix / "operator-keep.json"
         marker.write_text('{"fixture":"keep"}\n')
         saved = marker.read_bytes()
+        current_preview = install(effective_installer, effective_current, False)
+        require(current_preview["status"] == "preview" and current_preview["scope"] == scope and
+                current_preview["selected_products"] == [{"product":"disktest", "recorded_version":prior, "selected_version":candidate}]
+                and marker.read_bytes() == saved and run([entry,"--version"]).strip() == "disktest " + prior,
+                "Current selected-scope preview names recorded/selected versions without changing active entry or operator file")
         upgrade = install(effective_installer, effective_current)
         require(upgrade["status"] == "committed", "Upgrade actual older installation to RC5")
         active = status(candidate, 2)
         require(active["core_inventory"] == "none", "Explicit advisory opt-out retained")
+        path_environment = dict(environment, PATH=str(prefix / "bin") + os.pathsep + os.defpath)
+        path_report = manage(effective_installer,"status",selected_env=path_environment)
+        require(path_report["scope"]==scope and path_report["products"][0]["entrypoints"][0]["path_resolution"]==str(entry) and
+                run(["disktest","--version"],path_environment).strip()=="disktest "+candidate,
+                "Selected scope has actual exact PATH resolution and version")
+        if args.system:
+            # Actual safe --version routes on the deliberately selected owned
+            # installation inside this explicit disposable administrator guest.
+            # Never launch an interactive device wizard or physical operation.
+            source_entry = prefix / active["active_version_directory"] / "disktest.py"
+            isolated = [sys.executable,"-I","-S","-B",source_entry,"--version"]
+            def guard(name, command, expected, text):
+                result=subprocess.run([str(value) for value in command],env=environment,cwd=str(root),
+                    stdin=subprocess.DEVNULL,text=True,capture_output=True,timeout=20)
+                require(result.returncode==expected and text in (result.stdout if expected==0 else result.stderr)
+                        and not (result.stderr if expected==0 else result.stdout),name)
+                entry_guards.append({"case":name,"status":result.returncode,"stdout":result.stdout,"stderr":result.stderr})
+            guard("Actual owned administrator isolated source version",isolated,0,"disktest "+candidate)
+            guard("Actual administrator nonisolated source refuses before dispatch",[sys.executable,"-B",source_entry,"--version"],
+                  125,"requires isolated initial startup")
+            # The private guest-owned parent stays mode 0700. A disposable
+            # child parent is deliberately given an unsafe mode to exercise
+            # the production early trust refusal, then restored immediately.
+            before_mode = source_entry.parent.stat().st_mode & 0o7777
+            source_entry.parent.chmod(before_mode | 0o020)
+            try:
+                guard("Actual administrator source trust refusal on replaceable child parent",isolated,125,
+                      "requires administrator-owned source/archive")
+            finally:
+                source_entry.parent.chmod(before_mode)
+            guard("Actual owned source works after restoring trust boundary",isolated,0,"disktest "+candidate)
         result = json.loads(run([entry, "config", "template", "--no-log"]))
         require(set(result) == {"schema_version", "preferences"} and result["schema_version"] == 2,
                 "Installed RC5 target-free template")
@@ -131,6 +167,7 @@ def main():
         require(not list(home.iterdir()), "No real shell or home configuration changed")
     report = {"schema": 1, "commit": args.commit or None, "status": "passed", "scope": scope,
         "effective_uid": os.geteuid(), "checks": checks, "count": len(checks), "transitions": transitions,
+        "entry_guards": entry_guards,
         "historical_source": "v0.9.0-rc.4 (caller-supplied immutable source)",
         "current_archive_sha256": hashlib.sha256(current.read_bytes()).hexdigest() if current.is_file() else None,
         "installer_sha256": hashlib.sha256(installer.read_bytes()).hexdigest(),

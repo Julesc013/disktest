@@ -1,0 +1,256 @@
+{
+  "schema": 1,
+  "scope": "Exact locally committed stock native subprocess/PTY and delivered portable entry evidence. Root/admin context, real hardware, actual uninterruptible firmware/kernel actor and operator/company acceptance not tested; injected safe missing-receipt/control scope retained separately. This closes these two scoped screen software variants only after exact integrated gallery recapture and verification, not external qualification.",
+  "source_commit": "d82b66e04dad960833470b17279d466bf2cd4391",
+  "captured_at": "2026-12-07T12:03:25.002876+00:00",
+  "runtime_source_schema": 1,
+  "runtime_source_hashes": {
+    "disktest.py": "1a8ae2b941e90e6ee3c0a15bcc8c76fbebb3943c7328658fea3930b21c7b2d20",
+    "disktest_core/__init__.py": "c1839e3453367357021752a09b2b0012323ee8eaf515c4a5bb4bda8230654489",
+    "disktest_core/admission.py": "ed29b4fa2f59c01a0d9404b9b43fb0f734ed6a25e568ed3328480cc68f1b603f",
+    "disktest_core/admission_codes.py": "5e56fe6ce89f4ba4e00037a1f63af71f2e6bd60a6a25ced6e8dd60063e163913",
+    "disktest_core/bootstrap.py": "0b978349062a986047146f80717c674c5eadc4dd5a20392350121cf7c0c5bef4",
+    "disktest_core/capabilities.py": "985dad0a7399d832feaa138a546f3d508bafdb7128ed211648e7c964cebd575e",
+    "disktest_core/cli_schema.py": "e496f77e997b23d824361ca287eed4cdf5e429c24666b119a126076c6621f957",
+    "disktest_core/command_builders.py": "df7420622ab04dff3c15ab3a2854e6d4d61b64b34d998a2d5108dedd7221177b",
+    "disktest_core/command_contracts.py": "da9cc57899c2b36f8827c8f847450b4eec32f8d5f5deb02e733e0f83d214cb24",
+    "disktest_core/command_output.py": "d395fcfe4b9885f8f4fb590e21ca5a216b0f79ae456a9bf926938e0961b408c5",
+    "disktest_core/command_runner.py": "ab3ebc3484281b2eb67c852e991596d57129467ac5a214bb388dc9527f92dbb8",
+    "disktest_core/completion_checks.py": "6353349ddd70e346033fa9224537b2e8420fc0f2d8e8a702de8980740663ed3a",
+    "disktest_core/constants.py": "c92248e966f5ab693ace89c097b70e5e2f1813a67ef7eaa97646c05e25dd84e2",
+    "disktest_core/control_state.py": "96dae4ebaf38d3e9dd04ff9aa46e8cc3ad3833d66b155a8ee7ed884d5b5952ba",
+    "disktest_core/disk_health.py": "4a13b15a6912577e4a8e2415c0d52f1614c806306d787ea58d08865db5ec21ed",
+    "disktest_core/dispatch.py": "385b471da3a5625e70dad16423a9c762fcd69cb2342fb581663900ead7bba7fb",
+    "disktest_core/engine.py": "7ad09941859c8639c240dce5fb6f9fdb48857713164e8923b2606ef91687cc4d",
+    "disktest_core/events.py": "0764aa5cafa2fea41c559b3c4631f99e626722cf4a169aa838f8f0676812a25f",
+    "disktest_core/evidence_ledger.py": "ebb4a460591bd987037e84e6362b50bf9c348afc0112bcbf2a729b283c5dd962",
+    "disktest_core/execution_flow.py": "fb9f2e3e5f33056d36344e4f70f72668bc366e60201aee2c20d9c8d05db76b9a",
+    "disktest_core/host.py": "58ad40ad6365c0334377dd057eae6beb286fc0959ca62db4fe826cc283268d8f",
+    "disktest_core/inventory_custody.py": "dee5b472a8b034b1f1ef74478fb6cd790acdc48e59fe432deac46cd29a93a08a",
+    "disktest_core/journal.py": "d330ebd7e619ad8db72b7d2a84bc211b08982d9f159e74f2d1673a1b44516f92",
+    "disktest_core/journal_setup.py": "474f8ca059c7382f7948a58db350003a5ac905aae3514762b2e1d8c57351dcb6",
+    "disktest_core/linux_discovery.py": "84a30a9ac72967aaded03d359fce463df3b09af39ae388af6519b37ca71e0587",
+    "disktest_core/log_backing.py": "f57c3f1abc464414dd34dc95a780e854a7ad5afc34beb765146716ce8827e97d",
+    "disktest_core/models.py": "b80319d44983436931d7417dcd4ab493c49e0210d804889bf63730317086d9fe",
+    "disktest_core/observation_store.py": "aa2ac5178b73d9db38e799f85b0477414bc449325c8c2e45ff5f85da76e8faea",
+    "disktest_core/operation_catalog.py": "0168bfa7a1a4c25d8f29fd1e83a2d5777bafbe88366461f3bd4e2620080324c8",
+    "disktest_core/operator_review.py": "b87394e361923727e53b308ea8608af590db73c341b4f4a65e8643faf1f748f1",
+    "disktest_core/ownership_locks.py": "8a2a6aaa0dcc362adf5e5642ac31618eedb9ed29a8493afa370694ef71fb56a0",
+    "disktest_core/plan_model.py": "0be82f812f8b01e09719d7aacd946fc7a543ba424ce75b43883ad1d3c7b6b8e0",
+    "disktest_core/policy_rules.py": "0bf148b59ded29e03e5129d07038154beed4a8d10b56971a743863c77f6e4adb",
+    "disktest_core/process_supervision.py": "b3eef27ad27f477f03b0924dd04e152f8f443c30199e07285513a0b9f7fc34d9",
+    "disktest_core/provenance.py": "c53e1d3428f05d005ec9994b0c8860d588e697661620af9dac451c7699551b05",
+    "disktest_core/recovery_control.py": "372e136f3c09def49f92552e35f14ef97d546ee5aad28a74cc6370da5b452567",
+    "disktest_core/reporting.py": "0312485475a556fd42980dfbf7e0aaf723b66f69d9453762f418da91bc80e919",
+    "disktest_core/requests.py": "77018d63c697eeee2a678dc60d10fbf5efe121808d33f274e63acef981c7ad1a",
+    "disktest_core/result_model.py": "c55514ab31a14be240d56e6b584d4b939520f07c29f407964c62dd685a62474c",
+    "disktest_core/runtime_errors.py": "7a1624ad944b56d9574984c658b62bedadfc3a630d4cca6999ad4980263ee2e3",
+    "disktest_core/saved_settings.py": "77efb34d50c196134349aa6a19f10775089d7d30686f3b29a2b494dd71eb16d8",
+    "disktest_core/scenario_catalog.py": "310a77e64f3591fbb51a95974f2e358b262fa689acfac077559b45e5b262fea9",
+    "disktest_core/scsi_capacity.py": "4aaa0d21fc6305579863186aca47b1878736a558f653e11426bcca3ad0b77089",
+    "disktest_core/security.py": "7a65757560aee0b4fa410f6b6f1c9154022803ed657e6eac04f3bb312d3874a5",
+    "disktest_core/settings.py": "ac3baf011be8dafaaadcfb4c0c2a96635a681232faae3b24bf718c1f7dbd2ea9",
+    "disktest_core/simulation.py": "ab3d07ddcdbfa9dcab1d0189604ea8aee6f85c8970c32112d71568fb9111254c",
+    "disktest_core/startup_inventory.py": "788fa4f531967eaa576c2a45a1d7aa7ffb17d205adb7ca030ab17b4470b58943",
+    "disktest_core/status_board.py": "640c6a105659ac83b3cef9620255c1116834a2b2b451abbee84f2df34d70d7fc",
+    "disktest_core/storage_state.py": "0c1b6c16819d882f36de5b1751138d695ce5bdda45e75e51fcfeb8a8f9d0633c",
+    "disktest_core/terminal_ui.py": "9f2230a100f92c98c3d14adb44cd2c465bcf8587f7e468c0f2e9244f058e0e56",
+    "disktest_core/text_formatting.py": "a4b09ff56b7c6316bf747ce4a60d26663fc11142e8a27c12c057fa35ea2ef909",
+    "disktest_core/usage.py": "1d4677dc334d3089e4e479f89cad34af9557c4b36858d949274616397b3c13f5",
+    "disktest_core/value_parsing.py": "f5af84b77ac88dd685049a70ecbdf3e744f976752d05a4d87833ae96938dbe92",
+    "disktest_core/version.py": "19c448d98c53861881b21e45a890ea70dddffd0f3fe1f90dab2411644955826e"
+  },
+  "runtime_tree_sha256": "9fe4a3f9c0d753e41517ab935c5d95ffb95c8391f58f1c83570c3c52be45ee56",
+  "actual_portable_artifact": {
+    "filename": "DiskTest-0.9.0-rc.5.pyz",
+    "bytes": 1231597,
+    "sha256": "5d58e426ed938ee86e59a20b5d696090117764783c1e9d2cc95cb087922c3ce7"
+  },
+  "actual_four_format_build": {
+    "DiskTest-0.9.0-rc.5-python.zip": {
+      "bytes": 69894495,
+      "sha256": "964c28ac24b9f67f7df75470fdb7467d4c6ddadf613710528b9d884872994790"
+    },
+    "DiskTest-0.9.0-rc.5.pyz": {
+      "bytes": 1231597,
+      "sha256": "5d58e426ed938ee86e59a20b5d696090117764783c1e9d2cc95cb087922c3ce7"
+    },
+    "disktest-0.9.0rc5-py3-none-any.whl": {
+      "bytes": 1265814,
+      "sha256": "d55d77b4f1348e28e335cee48f0cfc51f3e30f6c4d27be4d3a3a4be9ecfba6ec"
+    },
+    "disktest-0.9.0rc5.tar.gz": {
+      "bytes": 335593,
+      "sha256": "1cbbc2f646332a42ea1f6e5a55c379a3dcddb9ae1287c64672d394e38487cfd6"
+    }
+  },
+  "focused_tests": {
+    "selector_boundaries": 7,
+    "existing_inventory": 20,
+    "interrupt_regressions": 31,
+    "failures": 0,
+    "errors": 0
+  },
+  "actual_routes": 5,
+  "rendered_viewports": 9,
+  "physical_tests": 0,
+  "routes": [
+    {
+      "case": "inventory-delivered-pyz",
+      "stdout_sha256": "5e83b82af5124964c3cec90d7fa8e3074c9bd082b31bf28b6a820950eb53c499",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events_sha256": "ef2e50a4fecbde544a89c4410aa6ab63dada33897a088d4d6340e0b8d1f59c84",
+      "frames": [
+        {
+          "file": "inventory-delivered-pyz-result.viewport.txt",
+          "viewport_sha256": "e3efdd632f11523dac0c12dbaca817f9481a477b83b3d42921bc211990ca9ca3"
+        },
+        {
+          "file": "inventory-delivered-pyz-selector.viewport.txt",
+          "viewport_sha256": "f4565c80b705bcd7442e22ca8a7e2c76391e5802f6d930f758d915160ae9f452"
+        }
+      ]
+    },
+    {
+      "case": "inventory-stock-pause-default",
+      "stdout_sha256": "275fe2cdb671245797922e87d7a51efc65c832ba9440add5dd3ded8e90946c1c",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events_sha256": "14b24c900066bf2aac80c1d63d1c869edce7aca9b4a6bc2fa29096f72fb8c878",
+      "frames": [
+        {
+          "file": "inventory-stock-pause-default-continuation.viewport.txt",
+          "viewport_sha256": "e2212d23d7cb4d14fac0ea2651bc77422348db614537b4ee71afb8762a08c7d2"
+        },
+        {
+          "file": "inventory-stock-pause-default-result.viewport.txt",
+          "viewport_sha256": "7bbb07beabdc9c3c776c807b22754b6ccc71973066839f72cf86be1d8deafe98"
+        }
+      ]
+    },
+    {
+      "case": "inventory-stock-pause-yes",
+      "stdout_sha256": "c2cce84a08921d7f493d61b7edc05050c564cf8f612a571537052f9fe51935df",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events_sha256": "01322addfb139c736b4d02cf450ff5e7a96eaf4c408026364c5930e7f3dcb719",
+      "frames": [
+        {
+          "file": "inventory-stock-pause-yes-continuation.viewport.txt",
+          "viewport_sha256": "611a972ed7f23c51b98fadad49fe73d084fca9c53d00399433ce68aafbf42369"
+        },
+        {
+          "file": "inventory-stock-pause-yes-result.viewport.txt",
+          "viewport_sha256": "0df25191e2db3db1fb54f0d26f8539cba640644ea8bd47c9061655af9e128635"
+        }
+      ]
+    },
+    {
+      "case": "inventory-stock-pause-eof",
+      "stdout_sha256": "f31c25a7dc60f5461926cc693fb3ff975938350397d1b4a3bdf69e442b140094",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events_sha256": "3186f5eb3be3465a4e63dbd89ff7929a847efbc117d38ca5652de39452555e18",
+      "frames": [
+        {
+          "file": "inventory-stock-pause-eof-continuation.viewport.txt",
+          "viewport_sha256": "ab10bc5030f83559b84b913e62f96ed7551a483ab446e0e20aaa2b10871edd8a"
+        },
+        {
+          "file": "inventory-stock-pause-eof-result.viewport.txt",
+          "viewport_sha256": "cba51bbd2ea24679e61ed7381641785d6ea72475669058795e8e1e1e6d38db9a"
+        }
+      ]
+    },
+    {
+      "case": "inventory-stock-pause-term",
+      "stdout_sha256": "c6ced0dbb0dcedab013d89d341e063daa534f6fbbd2cda5e6dc01c260bbb2c69",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events_sha256": "f9e6b82c6287c11aecbe4aa665ce7dd4fd5676332f95ff85d518bae3bc006561",
+      "frames": [
+        {
+          "file": "inventory-stock-pause-term-result.viewport.txt",
+          "viewport_sha256": "014b5d8158f7a09a1b2eefd509f60930c773bb249c232d22c3f4f01cc0606e77"
+        }
+      ]
+    }
+  ],
+  "proposed_screen_updates": [
+    {
+      "screen_id": "S12",
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "inventory-delivered-pyz",
+          "frame": "inventory-delivered-pyz-selector.png",
+          "tokens": [
+            "DELIVERED PORTABLE FIXTURE",
+            "adaptive (release default); 5 s per route",
+            "DELIVERED FIXTURE ADAPTIVE TABLE",
+            "Select the physical drive",
+            "DELIVERED-FIXTURE-SELECT-SERIAL"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-delivered-pyz",
+          "frame": "inventory-delivered-pyz-result.png",
+          "tokens": [
+            "Quit this run? [No]",
+            "No qualification stage started"
+          ]
+        }
+      ],
+      "remaining": ""
+    },
+    {
+      "screen_id": "S15",
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "inventory-stock-pause-default",
+          "frame": "inventory-stock-pause-default-continuation.png",
+          "tokens": [
+            "Stock lsblk listing",
+            "Advisory activity has settled",
+            "Continue to independent target selection [No]"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-stock-pause-default",
+          "frame": "inventory-stock-pause-default-result.png",
+          "tokens": [
+            "Operator declined continuation",
+            "No replacement provider or target work"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-stock-pause-yes",
+          "frame": "inventory-stock-pause-yes-result.png",
+          "tokens": [
+            "Continue to independent target selection [No]",
+            "FIXTURE-SELECT-SERIAL"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-stock-pause-eof",
+          "frame": "inventory-stock-pause-eof-result.png",
+          "tokens": [
+            "Input ended",
+            "No replacement provider or target work"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-stock-pause-term",
+          "frame": "inventory-stock-pause-term-result.png",
+          "tokens": [
+            "SIGTERM requested an orderly stop",
+            "No replacement provider or target work"
+          ]
+        }
+      ],
+      "remaining": ""
+    }
+  ]
+}

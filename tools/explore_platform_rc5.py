@@ -25,6 +25,7 @@ def main():
     parser.add_argument('--platform', choices=('Linux', 'Darwin'), required=True)
     parser.add_argument('--architecture', required=True)
     parser.add_argument('--python-version')
+    parser.add_argument('--expect-python-refusal', action='store_true', help='Require an actual interpreter below the supported floor; only refusal cases')
     parser.add_argument('--portable', type=Path)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
@@ -32,6 +33,9 @@ def main():
     if (system != args.platform or machine != args.architecture or
             (args.python_version and interpreter != args.python_version)):
         parser.error('Actual native host/interpreter does not match requested probe')
+    old_python = sys.version_info < (3, 8)
+    if args.expect_python_refusal != old_python:
+        parser.error('Actual interpreter age does not match requested supported/refusal scope')
     if not hasattr(os, 'geteuid') or os.geteuid() == 0:
         parser.error('Only ordinary-account exploratory probes are permitted')
     before = runtime_binding(ROOT)
@@ -70,14 +74,15 @@ def main():
                     got = subprocess.run([sys.executable, '-I', '-S', '-B', str(entry)] + argv,
                                          cwd=base, env=env, stdin=subprocess.DEVNULL,
                                          capture_output=True, timeout=30)
-                    if system != 'Linux':
+                    if system != 'Linux' or old_python:
                         # The source/portable entry rejects before the package
                         # bootstrap. Match either exact reviewed refusal, not
                         # a generic exit code or arbitrary subprocess failure.
                         scope_messages = (b'DiskTest requires Linux and Python 3.8 or newer.\n',
                             b'DiskTest 0.9 and 1.0 support Linux only. Native ports are planned for 2.0.\n')
                         good = got.returncode == 125 and not got.stdout and got.stderr in scope_messages
-                        status = 'expected-platform-refusal' if good else 'unexpected-disposition'
+                        reason = 'expected-python-refusal' if old_python else 'expected-platform-refusal'
+                        status = reason if good else 'unexpected-disposition'
                     else:
                         good = got.returncode == 0 and bool(got.stdout.strip())
                         if good and label == 'version':
@@ -92,10 +97,10 @@ def main():
                     checks.append({'route': route, 'case': label, 'exit': got.returncode, 'status': status,
                                    'stdout_sha256': sha(got.stdout), 'stderr_sha256': sha(got.stderr),
                                    'stdout_bytes': len(got.stdout), 'stderr_bytes': len(got.stderr),
-                                   'scope_refusal': got.stderr.decode('ascii').strip() if status == 'expected-platform-refusal' else None})
+                                   'scope_refusal': got.stderr.decode('ascii').strip() if status in ('expected-platform-refusal', 'expected-python-refusal') else None})
                 except (OSError, ValueError, KeyError, subprocess.TimeoutExpired) as exc:
                     checks.append({'route': route, 'case': label, 'status': 'failed', 'error': type(exc).__name__})
-    wanted = 'passed' if system == 'Linux' else 'expected-platform-refusal'
+    wanted = 'expected-python-refusal' if old_python else 'passed' if system == 'Linux' else 'expected-platform-refusal'
     passed = all(row['status'] == wanted for row in checks) and runtime_binding(ROOT) == before
     record = {'schema': 1, **before, 'source_commit': subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip(),
               'program_version': version, 'python_version': interpreter, 'platform': system,

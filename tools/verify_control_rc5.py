@@ -16,6 +16,7 @@ import re
 import stat
 
 from source_metadata import runtime_binding, runtime_binding_from_hashes
+from control_finishing_spec import KINDS as EXTRA_CASES, INPUTS as EXTRA_INPUTS, SCOPE as EXTRA_SCOPE
 
 
 VERSION = '0.9.0-rc.5'
@@ -25,7 +26,7 @@ MAX_ARTIFACT = 8 * 1024 * 1024
 INPUTS = frozenset(('tools/capture_control_rc5.py', 'tests/test_runner_07.py',
     'tests/runtime_fixture.py', 'tests/runner_fixtures.py',
     'tests/generate_previews_07.py', 'tests/generate_previews_06.py',
-    'tests/generate_mock_buffers.py', 'tools/source_metadata.py'))
+    'tests/generate_mock_buffers.py', 'tools/source_metadata.py') + EXTRA_INPUTS)
 CASES = {name + '-%sx40' % columns: (kind, columns, frames)
          for name, kind, frames in (
              ('native-dd', 'dd_direct', ('running', 'paused')),
@@ -392,6 +393,11 @@ def verify_case(case, directory, artifact, dd_path):
             case.get('fixture_scope') == 'Actual Runner and journal; no full Execution admission or hardware qualification',
             'Control capture fixture scope is invalid')
     observations = verify_events(retained[name + '.events.jsonl'], result, case)
+    verify_frames(case, raw, artifact, name, columns, frames,
+                  lambda role, viewport, prefix: frame_witnesses(role, viewport, prefix, kind, observations))
+
+
+def verify_frames(case, raw, artifact, name, columns, frames, witness):
     images = case.get('images')
     require(isinstance(images, list) and len(images) == len(frames) and
             {row.get('file') for row in images if isinstance(row, dict)} ==
@@ -419,8 +425,207 @@ def verify_case(case, directory, artifact, dd_path):
             raise ControlCaptureError('Control viewport is not UTF-8') from error
         require(len(lines) == 40 and all(len(line) <= columns and all(char.isprintable() for char in line)
                                        for line in lines), 'Control viewport exceeds its terminal dimensions')
-        frame_witnesses(expected_frame, viewport, raw[:frame['source_end_byte']], kind, observations)
+        witness(expected_frame, viewport, raw[:frame['source_end_byte']])
 
+
+def verify_extra_events(raw, kind):
+    """Reconcile actual machine stream and lifecycle; no runtime execution."""
+    require(raw.endswith(b'\n'), 'Extra control machine stream has an incomplete line')
+    lines = raw.splitlines()
+    require(1 <= len(lines) <= 10000, 'Extra control machine event count is unbounded')
+    records = [parse_json(line) for line in lines]
+    require(all(isinstance(r, dict) and isinstance(r.get('payload'), dict) for r in records),
+            'Malformed extra control machine record')
+    session = records[0].get('session')
+    require(isinstance(session, str) and re.fullmatch(r'[0-9a-f]{32}', session) is not None,
+            'Malformed extra control session')
+    previous = 0.0
+    attempts = {}
+    for sequence, r in enumerate(records, 1):
+        require(r.get('session') == session and type(r.get('schema')) is int and r['schema'] == 1 and
+                type(r.get('sequence')) is int and r['sequence'] == sequence and r.get('event_id') == session + ':' + str(sequence) and
+                number(r.get('monotonic_seconds')) and r['monotonic_seconds'] >= previous,
+                'Extra control machine stream lost/reordered/mixed events')
+        previous = r['monotonic_seconds']
+        event, payload, identifier = r.get('kind'), r['payload'], r.get('command_id')
+        if event == 'command.start':
+            require(isinstance(identifier, str) and identifier and identifier not in attempts and
+                    isinstance(payload.get('argv'), list) and payload['argv'] and all(isinstance(a, str) for a in payload['argv']),
+                    'Duplicate/malformed extra control command start')
+            attempts[identifier] = {'start': r, 'streams': {'stdout': bytearray(), 'stderr': bytearray()}, 'closed': set(), 'terminal': None}
+        elif event in ('command.output', 'command.stream_close', 'command.terminal', 'command.status'):
+            require(identifier in attempts and attempts[identifier]['terminal'] is None,
+                    'Extra command event lacks its open attempt')
+            a = attempts[identifier]
+            if event in ('command.output', 'command.stream_close'):
+                name = payload.get('stream')
+                require(name in a['streams'] and name not in a['closed'], 'Duplicate or unknown extra command stream')
+                data = a['streams'][name]
+                if event == 'command.output':
+                    chunk = base64.b64decode(payload['data'], validate=True)
+                    require(payload.get('encoding') == 'base64' and integer(payload.get('offset')) and
+                            payload['offset'] == len(data) and integer(payload.get('bytes'), 1) and len(chunk) == payload['bytes'] and
+                            len(data) + len(chunk) <= MAX_ARTIFACT, 'Extra control native offsets/length differ')
+                    data.extend(chunk)
+                else:
+                    require(payload.get('observed_eof') is True and payload.get('bytes') == len(data) and
+                            payload.get('sha256') == sha256(data), 'Extra command stream did not retain exact bytes through EOF')
+                    a['closed'].add(name)
+            elif event == 'command.terminal':
+                require(a['closed'] == {'stdout', 'stderr'}, 'Extra command terminal precedes stream closure')
+                a['terminal'] = r
+            else:
+                require(payload.get('coverage_validated') is False and payload.get('hardware_quiescence_established') is False,
+                        'Extra provisional command status claims accepted coverage/quiescence')
+                if payload.get('state') == 'paused':
+                    tasks = payload.get('observed_task_states')
+                    require(isinstance(tasks, dict) and tasks and set(tasks) <= {'T', 't'} and
+                            all(integer(n, 1) for n in tasks.values()), 'Extra paused status lacks observed stopped tasks')
+    require(all(a['terminal'] is not None for a in attempts.values()), 'An extra command attempt lacks its terminal record')
+    def payloads(event):
+        return [r['payload'] for r in records if r['kind'] == event]
+    expected = 2 if kind == 'cli-reject' else 0 if kind == 'recovery-accepted' else 3 if kind.startswith('recovery-') or kind in ('worker-skip', 'worker-timeout') else 130
+    finish = payloads('invocation.finish')
+    require(len(finish) == 1 and finish[0].get('exit_before_delivery') == expected,
+            'Extra control invocation did not retain the expected exit')
+    labels = payloads('dialogue.presented')
+    decisions = payloads('dialogue.resolved')
+    messages = '\n'.join(str(p.get('text', '')) for p in payloads('message'))
+    if kind == 'cli-reject':
+        require(not attempts and not labels and 'Redirect debug stdout' in messages, 'Invalid control route began work or lost its rejection')
+    elif kind == 'cli-step':
+        started, finished = payloads('stage.start'), payloads('stage.terminal')
+        require([s.get('key') for s in started] == ['baseline', 'short'] and
+                [s.get('key') for s in finished] == ['baseline', 'short'] and
+                all(s.get('status') == 'COMPLETE' and s.get('attempted') is True and s.get('simulated') is True for s in finished),
+                'Completed-stage navigation changed or repeated the approved stages')
+        require(messages.count('Approved plan SHA256:') == 1 and 'Already completed work cannot be undone' in messages and
+                [d.get('label') for d in labels].count('Next action') == 4 and
+                [d.get('label') for d in labels].count('Quit this run?') == 2 and
+                any(d.get('disposition') == 'back' for d in decisions) and
+                [d.get('canonical') for d in decisions if d.get('canonical') in ('yes','no')] == ['no','yes'],
+                'Completed-stage controls did not prove Back, default-No, Enter and protected quit')
+    elif kind.startswith('worker-'):
+        bound = payloads('fixture.control-bound')
+        require(bound == [{'interactive': True, 'separate_control': True}], 'Extra worker did not bind actual distinct control')
+        bind_sequence = next(r['sequence'] for r in records if r['kind'] == 'fixture.control-bound')
+        native = [a for a in attempts.values() if a['start']['sequence'] > bind_sequence]
+        if kind == 'worker-firmware':
+            hold = payloads('fixture.autonomous-hold')
+            snapshots = payloads('activity.snapshot')
+            require(not native and len(hold) == 1 and hold[0].get('modelled_only') is True and
+                    hold[0].get('firmware_still_recorded') is True and hold[0].get('later_command_count') == 0 and
+                    any(snapshot.get('native') is None and snapshot.get('hardware_quiescence_established') is False and
+                        any(a.get('kind') == 'Firmware' and 'synthetic fixture' in a.get('state','') for a in snapshot.get('additional_actors', []))
+                        for snapshot in snapshots), 'Modelled autonomous firmware was falsely settled or native work began')
+        else:
+            require(len(native) == 1, 'Extra worker capture did not have one actual native fixture and no replacement')
+            a = native[0]
+            retained = payloads('fixture.result')
+            require(len(retained) == 1 and a['start']['payload'].get('simulated') is False and
+                    retained[0].get('provenance',{}).get('command_id') == a['start']['command_id'],
+                    'Extra native worker result is not bound to its actual attempt')
+            result, terminal = retained[0], a['terminal']['payload']
+            require(a['streams']['stdout'].startswith(b'OUT\x00\xff\n') and a['streams']['stderr'].startswith(b'ERR\x01\xfe\n'),
+                    'Extra native fixture lost its known opaque pipe bytes')
+            for observed, field in (('status','returncode'), ('interrupted','interrupted'), ('skipped','skipped'),
+                                    ('timed_out','timed_out'), ('actor_state','actor_state'), ('stop_kind','stop_kind')):
+                require(terminal.get(observed) == result.get(field), 'Extra native terminal result changed: ' + field)
+            stopped = 'operator-skip' if kind == 'worker-skip' else 'timeout' if kind == 'worker-timeout' else 'operator-interruption'
+            require(result.get('interrupted') is True and result.get('actor_state') == 'terminated' and
+                    result.get('stop_kind') == stopped and result.get('skipped') is (kind == 'worker-skip') and
+                    result.get('timed_out') is (kind == 'worker-timeout') and result.get('cleanup_causes') == [],
+                    'Extra native worker outcome did not prove settled stop/skip/timeout')
+            statuses = payloads('command.status')
+            if kind == 'worker-kernel':
+                require(any(p.get('state') == 'kernel-blocked' and p.get('observed_task_states') == {'D': 1} for p in statuses) and
+                        not any(p.get('state') == 'paused' for p in statuses), 'Modelled kernel-blocked worker was claimed suspended')
+            elif kind != 'worker-timeout':
+                require(any(p.get('state') == 'paused' for p in statuses), 'Extra controlled native worker did not demonstrate observed pause')
+            if kind in ('worker-quit','worker-eof','worker-kernel'):
+                later = payloads('fixture.later-held')
+                require(len(later) == 1 and ('Terminal input ended while paused' if kind == 'worker-eof' else 'Operator confirmed quit') in later[0].get('reason',''),
+                        'Extra worker failed to block a later command with the original stop cause')
+    else:
+        read_attempts = [a for a in attempts.values() if '--rw=read' in a['start']['payload']['argv'] and '--verify=0' in a['start']['payload']['argv']]
+        require(read_attempts and '--ioengine=libaio' in read_attempts[0]['start']['payload']['argv'] and
+                read_attempts[0]['terminal']['payload'].get('status') != 0,
+                'Recovery capture lacks the actual modelled async initialization rejection')
+        route = [p for p in payloads('recovery.transition') if p.get('route') == 'read-engine']
+        stage = [s for s in payloads('stage.terminal') if s.get('key') == 'read']
+        require(len(stage) == 1 and stage[0].get('required') is True, 'Recovery capture lost required-read disposition')
+        if kind == 'recovery-accepted':
+            require([p.get('state') for p in route] == ['proposed','accepted','reserved','attempted'] and len(read_attempts) > 1 and
+                    all(p.get('original_command') == read_attempts[0]['start']['command_id'] for p in route),
+                    'Accepted recovery lost the causal original attempt')
+            original, alternate = (a['start']['payload']['argv'] for a in read_attempts[:2])
+            expected_alt = ['--ioengine=psync' if arg.startswith('--ioengine=') else '--iodepth=1' if arg.startswith('--iodepth=') else arg for arg in original]
+            require(alternate == expected_alt == route[2].get('argv') and stage[0].get('status') == 'COMPLETE' and
+                    all(a['terminal']['payload'].get('status') == 0 for a in read_attempts[1:]),
+                    'Accepted equivalent read changed range/effects or lacked fresh completion')
+        else:
+            require(len(read_attempts) == 1 and stage[0].get('status') != 'COMPLETE', 'Declined/strict recovery credited an unavailable read or launched an alternative')
+            if kind == 'recovery-declined':
+                require([p.get('state') for p in route] == ['proposed','declined','not-admitted'] and
+                        any(d.get('canonical') == 'no' for d in decisions), 'Recovery default-No was not observed')
+            else:
+                require(not route and 'Strict read-engine selection' in messages and 'failed range remains uncredited' in messages,
+                        'Strict recovery did not retain its explicit no-substitution rationale')
+    return records, expected
+
+
+def extra_frame_witness(kind, role, viewport, prefix):
+    def normalize(raw):
+        return ' '.join(re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]', '', raw.decode('utf-8')).split())
+    visible, raw = normalize(viewport), normalize(prefix)
+    frames = {
+        'stage': ('Stage complete: baseline','Next action [Continue]'),
+        'back': ('Already completed work cannot be undone','existing plan only.','Stage complete: baseline'),
+        'resumed': ('Stage complete: short','Next action [Continue]'),
+        'rejected': ('Redirect','HOLD'),
+        'paused': ('Worker state: paused.','Task states: T=','Resume this run [No]'),
+        'held': ('Worker state: kernel-blocked.','Task states: D=','Modelled kernel-blocked observation'),
+        'review': ('No returns to Resume; no work restarts.','Resume this run [No]'),
+        'stopped': ('Cancel requested','partial work is not a pass.'),
+        'skipped': ('Skip requested','partial work is not a pass.'),
+        'deadline': ('Command deadline exceeded','not claiming quiescence.'),
+        'firmware': ('Modelled autonomous self-test','synthetic fixture','Firmware activity continues.','Resume this run [No]'),
+        'choice': ('Async initialization was rejected.','same read-only range','Attempt this bounded recovery [No]'),
+        'remedy': ('read-only range with psync/depth 1','no writes were added.'),
+        'strict': ('Strict read-engine selection','synchronous fallback is not authorized','failed range remains uncredited.'),
+        'continuation': ('Leave its requirement incomplete','independent steps already approved.'),
+        'conclusion': ('PASS — Required tests completed',) if kind == 'recovery-accepted' else ('Not qualified for release','One full logical read'),
+        'quit': ('No returns to the pending decision; no work starts.','Quit this run? [No]') if kind == 'cli-step' else
+                ('No returns to Resume; no work restarts.','Quit this run? [No]'),
+    }
+    require(all(token in visible and token in raw for token in frames[role]), 'Extra control frame lacks actual visible semantic witness: ' + role)
+
+
+def verify_extra_case(case, artifact):
+    name = case['name']
+    kind, columns, frames = EXTRA_CASES[name]
+    require(case.get('kind') == kind and case.get('columns') == columns and case.get('rows') == 40 and
+            case.get('fixture_scope') == EXTRA_SCOPE and case.get('physical_hardware_qualified') is False and
+            case.get('modelled_actor') is (kind in ('worker-kernel','worker-firmware')),
+            'Extra control capture scope/dimensions are invalid')
+    files = case.get('files')
+    require(isinstance(files,list) and len(files) == 4 and {row.get('file') for row in files} ==
+            {name+suffix for suffix in ('.ansi.txt','.txt','.result.json','.events.jsonl')}, 'Extra control retained file set differs')
+    retained = {row['file']: artifact(row) for row in files}
+    raw, events = retained[name+'.ansi.txt'], retained[name+'.events.jsonl']
+    records, expected = verify_extra_events(events, kind)
+    outcome = parse_json(retained[name+'.result.json'])
+    require(outcome == {'exit_code': expected, 'event_count': len(records), 'scope': EXTRA_SCOPE,
+                        'invocation_finish': [r['payload'] for r in records if r['kind'] == 'invocation.finish'],
+                        'redirected_jsonl': kind != 'cli-reject'} and
+            case.get('exit_code') == expected and case.get('event_count') == len(records),
+            'Extra control settled result differs from actual machine records')
+    if kind == 'cli-reject':
+        require(raw.replace(b'\r\n',b'\n') == events, 'Unredirected machine rejection differs from actual PTY output')
+    else:
+        require(b'{"category":"' not in raw, 'Machine JSONL interleaved with the human control terminal')
+    verify_frames(case, raw, artifact, name, columns, frames,
+                  lambda role, viewport, prefix: extra_frame_witness(kind, role, viewport, prefix))
 
 def _verify_control_gallery(root, version):
     """Return a scoped summary; never execute or open paths from command records."""
@@ -478,19 +683,24 @@ def _verify_control_gallery(root, version):
         names.add(name)
         return raw
     cases = manifest.get('cases')
-    require(isinstance(cases, list) and len(cases) == len(CASES) and
-            {case.get('name') for case in cases if isinstance(case, dict)} == set(CASES),
-            'Control manifest does not contain all six unique declared cases')
+    declared = dict(CASES, **EXTRA_CASES)
+    require(isinstance(cases, list) and len(cases) == len(declared) and
+            {case.get('name') for case in cases if isinstance(case, dict)} == set(declared),
+            'Control manifest does not contain all unique declared cases')
     for case in cases:
-        verify_case(case, directory, artifact, dd['path'])
+        if case['name'] in EXTRA_CASES:
+            verify_extra_case(case, artifact)
+        else:
+            verify_case(case, directory, artifact, dd['path'])
     require(manifest.get('gallery', {}).get('file') == 'index.html', 'Control gallery index is missing')
     artifact(manifest['gallery'], size_required=False)
     require({path.name for path in directory.iterdir()} == names,
             'Control gallery contains missing or unlisted artifacts')
-    require(manifest.get('summary') == {'sessions': 6, 'images': 14}, 'Control gallery summary counts differ')
+    totals = {'sessions': len(declared), 'images': sum(len(spec[2]) for spec in declared.values())}
+    require(manifest.get('summary') == totals, 'Control gallery summary counts differ')
     return {'captured_version': VERSION, 'current_runtime_bound': current,
             'scope': 'current RC5 control captures' if current else 'historical RC5 control captures; not evidence of the current runtime',
-            'sessions': 6, 'images': 14, 'physical_hardware_qualified': False,
+            **totals, 'physical_hardware_qualified': False,
             'frame_check': 'raw-prefix and viewport semantic witnesses; renderer/pixels not re-executed'}
 
 

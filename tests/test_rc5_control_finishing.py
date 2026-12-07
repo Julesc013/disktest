@@ -5,6 +5,7 @@ closed test-only execution adapter and a private file; no block device is opened
 """
 import base64
 import contextlib
+import copy
 import hashlib
 import fcntl
 import io
@@ -26,6 +27,9 @@ from unittest import mock
 from disktest_core import runtime_errors, terminal_ui
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+import verify_control_rc5 as verifier
+
 BASE = ('--simulate', 'sata-ssd', '--yes', '--allow-destructive', '--job-checked',
         '--no-log', '--inventory', 'none', '--output', 'debug', '--input-mode', 'line', '--color', 'never')
 
@@ -125,7 +129,7 @@ class ControlPTY:
             self.temporary.cleanup()
 
 
-def worker_source():
+def worker_source(variant="quit"):
     # The actual entry parses and binds its machine/control routes. Only the
     # qualification operation is replaced, using a test-owned same-session
     # subprocess. Its raw stream includes binary and UTF-8 fragments; no target
@@ -133,9 +137,10 @@ def worker_source():
     return '''import sys, dataclasses, signal, time, os
 sys.path.insert(0, %r)
 sys.path.insert(0, %r)
-from disktest_core import engine, execution_flow, result_model
+from disktest_core import engine, execution_flow, result_model, process_supervision
 from runner_fixtures import fixture_runner
-from disktest_core.runtime_errors import CheckError
+from disktest_core.runtime_errors import CheckError, Cancelled
+variant = %r
 
 def work(device, config, sim, probe, ui):
     runner = fixture_runner(ui, heartbeat=.1)
@@ -147,17 +152,38 @@ def work(device, config, sim, probe, ui):
     runner.target_label = "NO DEVICE ACCESS"
     ui.event("fixture.control-bound", {"interactive": runner.interactive,
         "separate_control": ui.control_stream is not None}, "debug")
+    if variant == "firmware":
+        # Only observation is modelled: no firmware command ever runs.
+        runner.set_firmware_actor("Modelled autonomous self-test", "observed running (synthetic fixture)",
+                                  "Host pause is not firmware suspension")
+        try:
+            runner.pause_point("Synthetic firmware wait", autonomous=True)
+        except Cancelled as exc:
+            ui.event("fixture.autonomous-hold", {"reason": str(exc), "modelled_only": True,
+                "firmware_still_recorded": runner.firmware_actor is not None, "later_command_count": len(runner.history)}, "debug")
+            return result_model.Outcome(verdict="HOLD INCOMPLETE — INTERRUPTED", disposition="interrupted", session_interrupted=True)
+        raise AssertionError("Expected protected quit from firmware hold fixture")
+    if variant == "kernel":
+        previous = process_supervision.owned_group_states
+        def model_blocked(pgid):
+            observed = previous(pgid)
+            return ["D"] if observed else []
+        process_supervision.owned_group_states = model_blocked
+        runner.operation_label = "Modelled kernel-blocked observation; actual disposable worker"
     code = "import os,time;os.write(1,bytes([79,85,84,0,255,10]));os.write(2,bytes([69,82,82,1,254,10]));time.sleep(15)"
-    result = runner.run([sys.executable,"-c",code], timeout=20)
+    result = runner.run([sys.executable,"-c",code], timeout=1.2 if variant == "timeout" else 20)
     ui.event("fixture.result", dataclasses.asdict(result), "debug")
-    try:
-        runner.run([sys.executable,"-c","print('FORBIDDEN LATER COMMAND')"])
-    except CheckError as exc:
-        ui.event("fixture.later-held", {"reason": str(exc)}, "debug")
+    if variant in ("quit", "eof", "kernel"):
+        try:
+            runner.run([sys.executable,"-c","print('FORBIDDEN LATER COMMAND')"])
+        except CheckError as exc:
+            ui.event("fixture.later-held", {"reason": str(exc)}, "debug")
+    if variant in ("skip", "timeout"):
+        return result_model.Outcome(verdict="HOLD INCOMPLETE", disposition="hold-incomplete")
     return result_model.Outcome(verdict="HOLD INCOMPLETE — INTERRUPTED", disposition="interrupted", session_interrupted=True)
 execution_flow.execute = work
 raise SystemExit(engine.main(sys.argv[1:]))
-''' % (str(ROOT), str(ROOT / 'tests'))
+''' % (str(ROOT), str(ROOT / 'tests'), variant)
 
 
 class DebugControlFinishing(unittest.TestCase):
@@ -179,6 +205,7 @@ class DebugControlFinishing(unittest.TestCase):
         records = session.events(redirected=False)
         self.assertIn('Redirect debug stdout', json.dumps(records))
         self.assertFalse(any(r['kind'] == 'command.start' for r in records))
+        verifier.verify_extra_events(session.buffer.replace(b'\r\n', b'\n'), 'cli-reject')
 
     def test_machine_question_without_control_cannot_open_prompt_or_write_prose(self):
         channel = io.StringIO()
@@ -211,7 +238,8 @@ class DebugControlFinishing(unittest.TestCase):
         self.assertEqual(labels.count('Quit this run?'), 2)
         self.assertEqual(sum('Approved plan SHA256:' in r['payload'].get('text', '') for r in records), 1)
         self.assertIn('Completed evidence is retained', json.dumps(records))
-        self.assertNotIn('"schema_version"', strip_ansi(session.buffer))
+        self.assertNotIn('"schema":1', strip_ansi(session.buffer))
+        verifier.verify_extra_events(session.machine.read_bytes(), 'cli-step')
 
     def wait_worker_bytes(self, session):
         deadline = time.monotonic() + 8
@@ -276,6 +304,37 @@ class DebugControlFinishing(unittest.TestCase):
         self.assertTrue(all(s['observed_task_states'] and set(s['observed_task_states']) <= {'T', 't'} and
                             not s['coverage_validated'] and not s['hardware_quiescence_established'] for s in states))
         self.assertNotIn('"schema":1', strip_ansi(session.buffer))
+        verifier.verify_extra_events(session.machine.read_bytes(), 'worker-quit')
+        # Retained evidence must independently reject plausible, reserialized
+        # counterexamples, not rely solely on a file digest.
+        for defect in ('false-progress', 'false-paused', 'wrong-hash', 'wrong-cause', 'lost-terminal'):
+            with self.subTest(defect=defect):
+                changed = copy.deepcopy(records)
+                if defect in ('false-progress','false-paused'):
+                    row = next(r for r in changed if r['kind']=='command.status' and r['payload']['state']=='paused')
+                    row['payload'].update(coverage_validated=True) if defect=='false-progress' else row['payload'].update(observed_task_states={'D':1})
+                elif defect == 'wrong-hash':
+                    row = next(r for r in changed if r['kind']=='command.stream_close' and r['command_id']==command[0]['command_id'])
+                    row['payload']['sha256'] = '0'*64
+                elif defect == 'wrong-cause':
+                    next(r['payload'] for r in changed if r['kind']=='fixture.later-held')['reason'] = 'unknown'
+                else:
+                    row = next(r for r in changed if r['kind']=='command.terminal' and r['command_id']==command[0]['command_id'])
+                    row['kind'] = 'fixture.invalid-terminal'
+                invalid = b''.join((json.dumps(row)+'\n').encode() for row in changed)
+                with self.assertRaises(verifier.ControlCaptureError):
+                    verifier.verify_extra_events(invalid, 'worker-quit')
+
+    def test_actual_firmware_model_is_visible_on_separate_human_control(self):
+        session = self.session(BASE + ('--control-terminal',), fixture_source=worker_source('firmware'))
+        at = session.wait('Resume this run [No]:')
+        self.assertIn('Modelled autonomous self-test', strip_ansi(session.buffer))
+        self.assertIn('Firmware activity continues.', strip_ansi(session.buffer))
+        session.answer('no')
+        session.wait('Quit this run? [No]:', after=at)
+        session.answer('yes')
+        self.assertEqual(session.finish(), 130)
+        verifier.verify_extra_events(session.machine.read_bytes(), 'worker-firmware')
 
     def test_native_fixture_machine_only_interrupt_settles_and_never_opens_hidden_menu(self):
         session = self.session(BASE, fixture_source=worker_source())

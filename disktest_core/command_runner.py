@@ -709,7 +709,7 @@ class Runner:
         """Same-observation status; no new process/device queries."""
         board = status_board.snapshot(self, native, primary_present)
         self.ui.event("activity.snapshot", board, "display")
-        if not self.ui.detailed:
+        if not self.ui.detailed or self.ui.debug and self.ui.control_stream is not None:
             for label, value in status_board.additional_lines(board):
                 self.ui.field(label, value, log=False)
 

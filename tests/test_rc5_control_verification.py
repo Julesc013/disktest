@@ -73,6 +73,12 @@ def fixture_frame(role, kind, pid, columns):
 
 class ControlGalleryVerificationTests(unittest.TestCase):
     def setUp(self):
+        # These legacy fixtures mutate the six original actual native-control
+        # protocol cases. The added CLI/modelled actor cases have their own
+        # independent protocol tests; production verification requires both.
+        extra = mock.patch.object(verifier, 'EXTRA_CASES', {})
+        extra.start()
+        self.addCleanup(extra.stop)
         self.temporary = tempfile.TemporaryDirectory(prefix='disktest-control-verifier-unit-')
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name) / 'source'

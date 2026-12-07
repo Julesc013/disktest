@@ -26,6 +26,8 @@ sys.path.insert(0, str(ROOT / 'tests'))
 sys.path.insert(0, str(ROOT / 'tools'))
 from source_metadata import runtime_binding, runtime_declarations
 from test_runner_07 import PtySession
+from capture_extra_control_rc5 import capture_extra
+from control_finishing_spec import KINDS as EXTRA_CASES, INPUTS as EXTRA_INPUTS
 import generate_previews_07 as renderer
 from disktest_core import constants, ownership_locks, runtime_errors, value_parsing
 
@@ -39,11 +41,11 @@ RESULT_TIMEOUT = COMMAND_TIMEOUT + 10
 CASES = tuple((name + '-%sx40' % columns, kind, columns, 40)
               for name, kind in (('native-dd', 'dd_direct'), ('native-stalled-dd', 'dd_read_stall'),
                                  ('continuing-boundary', 'boundary'))
-              for columns in (80, 100))
+              for columns in (80, 100)) + tuple((name, kind, columns, 40) for name, (kind, columns, _) in EXTRA_CASES.items())
 INPUTS = ('tools/capture_control_rc5.py', 'tests/test_runner_07.py',
           'tests/runtime_fixture.py', 'tests/runner_fixtures.py',
           'tests/generate_previews_07.py', 'tests/generate_previews_06.py',
-          'tests/generate_mock_buffers.py', 'tools/source_metadata.py')
+          'tests/generate_mock_buffers.py', 'tools/source_metadata.py') + EXTRA_INPUTS
 
 
 def digest(path):
@@ -116,9 +118,9 @@ def wait_for_result(session):
     return session.result()
 
 
-def render_frame(destination, name, raw, end, columns, rows, title):
+def render_frame(destination, name, raw, end, columns, rows, title, caption="ACTUAL RUNNER PTY / DISPOSABLE FIXTURE"):
     screen = renderer.replay(raw, columns, rows, end=end)
-    picture = renderer.png_view(screen, title, 'ACTUAL RUNNER PTY / DISPOSABLE FIXTURE')
+    picture = renderer.png_view(screen, title, caption)
     image = destination / (name + '.png')
     picture.save(image, 'PNG', optimize=True)
     visible = screen.lines[-rows:]
@@ -266,13 +268,16 @@ def main():
     records = []
     for case in selected:
         print('Capturing ' + case[0], flush=True)
-        records.append(capture_case(case, destination))
+        if case[0] in EXTRA_CASES:
+            records.append(capture_extra(case, destination, render_frame, renderer.old_gallery.printable_terminal))
+        else:
+            records.append(capture_case(case, destination))
     if runtime_binding(ROOT) != before or any(digest(ROOT / name) != value for name, value in inputs.items()):
         raise RuntimeError('Runtime or capture inputs changed; retain as exploratory only and regenerate')
     manifest = {'schema_version': 1, **before, 'generator_inputs': inputs,
                 'program_version': runtime_declarations(ROOT / 'disktest.py')['VERSION'],
                 'captured_at': datetime.datetime.now(datetime.timezone.utc).isoformat(),
-                'method': 'Actual PTY bytes and product debug journals, replayed into terminal cells',
+                'method': 'Actual PTY bytes, product debug journals and separate machine JSONL, replayed into terminal cells',
                 'scope': 'Supplementary native-control gallery; not all registered screens',
                 'hardware_qualified': False, 'gnu_dd': dependency,
                 'fio': {'used': False, 'reason': 'This harness requires only verified GNU dd and controlled Python workers'},

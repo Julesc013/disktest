@@ -2,6 +2,12 @@
 
 Updated 7 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## Resumed RC5 finish — 7 December 2026 (AEDT)
+
+Recovered clean `dev` at `692e634`; its exact hosted Verify 47795124296 and publication preflight 47795124342 are now green. The actual downloaded and independently verified [hosted qualification](0.9.0/rc5/receipts/qualification-692e634/README.md) preserves all nine complete 2,128-method interpreter results (zero skips/failures/errors), 12 Linux userspaces, 61 native disposable-file checks, five paired performance cases, exact package verification, and 46 system-scope disposable lifecycle checks. These are historical to that commit. Physical, operator and readiness gates remain independent.
+
+The next finishing pass found typed-input boundaries that could produce inconsistent decimal-conversion or malformed legacy preference errors; the corrected typed registry and full declared choice/parameter matrix passed 68 focused methods (`0ee1ee1`). Further independent work covers remaining screen families, delivery, provider/selector, execution/control, recording, and paired performance. Integrate the verified slices, regenerate captures and repeat exact qualification; do not publish while the gate register remains open.
+
 ## RC5 advisory route and selector controls — 7 December 2026 (AEDT)
 
 Preserved and extended the recovered local inventory tests. Actual ordinary

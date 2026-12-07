@@ -105,18 +105,24 @@ def validate(root):
             require((root == destination or root in destination.parents) and destination.exists(),
                     "Missing/outside local link in %s: %s" % (name, target))
             links += 1
-    bundle = dossier / "receipts/qualification-8f0cf6d"
-    index = json.loads(read(bundle / "INDEX.json"))
-    for item in index["files"]:
-        raw = read(bundle / item["path"])
-        require(len(raw) == item["bytes"] and hashlib.sha256(raw).hexdigest() == item["sha256"],
-                "Retained evidence changed: " + item["path"])
-    summary = json.loads(read(bundle / "hosted-summary.json"))
-    with zipfile.ZipFile(bundle / "candidate-validation.zip") as archive:
-        names = [name for name in archive.namelist() if name.endswith("VALIDATION.json")]
-        require(len(names) == 1, "Ambiguous hosted validation artifact")
-        require(hashlib.sha256(archive.read(names[0])).hexdigest() == summary["validation_sha256"],
-                "Inner hosted validation identity changed")
+    for directory in ("qualification-8f0cf6d", "qualification-692e634"):
+        bundle = dossier / "receipts" / directory
+        index = json.loads(read(bundle / "INDEX.json"))
+        for item in index["files"]:
+            raw = read(bundle / item["path"])
+            require(len(raw) == item["bytes"] and hashlib.sha256(raw).hexdigest() == item["sha256"],
+                    "Retained evidence changed: " + item["path"])
+        summary = json.loads(read(bundle / "hosted-summary.json"))
+        with zipfile.ZipFile(bundle / "candidate-validation.zip") as archive:
+            names = [name for name in archive.namelist() if name.endswith("VALIDATION.json")]
+            require(len(names) == 1, "Ambiguous hosted validation artifact")
+            validation = archive.read(names[0])
+            require(hashlib.sha256(validation).hexdigest() == summary["validation_sha256"],
+                    "Inner hosted validation identity changed")
+            record = json.loads(validation)
+            require(record["commit"] == index["baseline_commit"] and
+                    record["runtime_tree_sha256"] == index["runtime_tree_sha256"],
+                    "Historical hosted validation identity changed")
     return {"schema": 1, "status": "passed", "scope": "Planning consistency and retained evidence integrity only",
             "harness_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
             "counts": {"work": 51, "fio": 24, "fixture_acceptance": 11, "completion": 86,

@@ -1,0 +1,584 @@
+{
+  "archive_sha256": "d664de0b4fcb2e6e68e3c6de4b3cd1af263235024bd0a77ff3dbf4730f5c16bf",
+  "commit": "692e63486979aabccfedf28dbd43dd9bbb306ead",
+  "experimental_preview_attempt": {
+    "binary_setup_outcome": "success",
+    "commit": "692e63486979aabccfedf28dbd43dd9bbb306ead",
+    "experimental": true,
+    "observed": "3.16.0a2",
+    "provision_method": "hosted-binary",
+    "requested": "3.16.0-alpha.2",
+    "series": "3.16",
+    "setup_outcome": "success",
+    "source_build_outcome": "skipped",
+    "status": "passed"
+  },
+  "github_artifact_id": 16048574923,
+  "independent_embedded_receipt_validation": "passed",
+  "interpreter_lanes": [
+    {
+      "cli_cases": 43,
+      "errors": 0,
+      "extracted_source_checks": 8952,
+      "failures": 0,
+      "methods": 2128,
+      "qualification_checks_mapped": 190,
+      "series": "3.8",
+      "skips": 0,
+      "status": "passed",
+      "unique_qualification_test_methods": 65,
+      "version": "3.8.20"
+    },
+    {
+      "cli_cases": 43,
+      "errors": 0,
+      "extracted_source_checks": 8952,
+      "failures": 0,
+      "methods": 2128,
+      "qualification_checks_mapped": 190,
+      "series": "3.9",
+      "skips": 0,
+      "status": "passed",
+      "unique_qualification_test_methods": 65,
+      "version": "3.9.25"
+    },
+    {
+      "cli_cases": 43,
+      "errors": 0,
+      "extracted_source_checks": 8952,
+      "failures": 0,
+      "methods": 2128,
+      "qualification_checks_mapped": 190,
+      "series": "3.10",
+      "skips": 0,
+      "status": "passed",
+      "unique_qualification_test_methods": 65,
+      "version": "3.10.22"
+    },
+    {
+      "cli_cases": 43,
+      "errors": 0,
+      "extracted_source_checks": 8952,
+      "failures": 0,
+      "methods": 2128,
+      "qualification_checks_mapped": 190,
+      "series": "3.11",
+      "skips": 0,
+      "status": "passed",
+      "unique_qualification_test_methods": 65,
+      "version": "3.11.18"
+    },
+    {
+      "cli_cases": 43,
+      "errors": 0,
+      "extracted_source_checks": 8952,
+      "failures": 0,
+      "methods": 2128,
+      "qualification_checks_mapped": 190,
+      "series": "3.12",
+      "skips": 0,
+      "status": "passed",
+      "unique_qualification_test_methods": 65,
+      "version": "3.12.16"
+    },
+    {
+      "cli_cases": 43,
+      "errors": 0,
+      "extracted_source_checks": 8952,
+      "failures": 0,
+      "methods": 2128,
+      "qualification_checks_mapped": 190,
+      "series": "3.13",
+      "skips": 0,
+      "status": "passed",
+      "unique_qualification_test_methods": 65,
+      "version": "3.13.18"
+    },
+    {
+      "cli_cases": 43,
+      "errors": 0,
+      "extracted_source_checks": 8952,
+      "failures": 0,
+      "methods": 2128,
+      "qualification_checks_mapped": 190,
+      "series": "3.14",
+      "skips": 0,
+      "status": "passed",
+      "unique_qualification_test_methods": 65,
+      "version": "3.14.10"
+    },
+    {
+      "cli_cases": 43,
+      "errors": 0,
+      "extracted_source_checks": 8952,
+      "failures": 0,
+      "methods": 2128,
+      "qualification_checks_mapped": 190,
+      "series": "3.15",
+      "skips": 0,
+      "status": "passed",
+      "unique_qualification_test_methods": 65,
+      "version": "3.15.2"
+    },
+    {
+      "cli_cases": 43,
+      "errors": 0,
+      "extracted_source_checks": 8952,
+      "failures": 0,
+      "methods": 2128,
+      "qualification_checks_mapped": 190,
+      "series": "3.16",
+      "skips": 0,
+      "status": "passed",
+      "unique_qualification_test_methods": 65,
+      "version": "3.16.0a2"
+    }
+  ],
+  "linux_userspaces": [
+    {
+      "image": "debian:13-slim",
+      "image_identity": "sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0",
+      "lane": "debian",
+      "native_regular_files": {
+        "ext4": {
+          "fsck_status": 0,
+          "signature": "ext4",
+          "status": "passed"
+        },
+        "fio": {
+          "bytes": 33554432,
+          "status": "passed",
+          "version": "fio-3.39"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "status": "passed"
+    },
+    {
+      "image": "ubuntu:24.04",
+      "image_identity": "sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391",
+      "lane": "ubuntu",
+      "native_regular_files": {
+        "ext4": {
+          "fsck_status": 0,
+          "signature": "ext4",
+          "status": "passed"
+        },
+        "fio": {
+          "bytes": 33554432,
+          "status": "passed",
+          "version": "fio-3.36"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "status": "passed"
+    },
+    {
+      "image": "archlinux:base",
+      "image_identity": "sha256:2c5ac1ad1892a11f26b77c0de62d15556ab4b11e97c166db9706f13e35ab77a7",
+      "lane": "arch",
+      "native_regular_files": {
+        "ext4": {
+          "fsck_status": 0,
+          "signature": "ext4",
+          "status": "passed"
+        },
+        "fio": {
+          "bytes": 33554432,
+          "status": "passed",
+          "version": "fio-3.43"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "status": "passed"
+    },
+    {
+      "image": "registry.fedoraproject.org/fedora:44",
+      "image_identity": "sha256:cf8ee9c9b81ace2c8f9d8d61508bbced7deba4c98d683b5635633c2f8c796bf7",
+      "lane": "fedora",
+      "native_regular_files": {
+        "ext4": {
+          "fsck_status": 0,
+          "signature": "ext4",
+          "status": "passed"
+        },
+        "fio": {
+          "bytes": 33554432,
+          "status": "passed",
+          "version": "fio-3.40"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "status": "passed"
+    },
+    {
+      "image": "rockylinux/rockylinux:9",
+      "image_identity": "sha256:bb5755f96bec05ff26165e779ec843d7167544be9e50770508f307019a6d05c4",
+      "lane": "rocky",
+      "native_regular_files": {
+        "ext4": {
+          "fsck_status": 0,
+          "signature": "ext4",
+          "status": "passed"
+        },
+        "fio": {
+          "bytes": 33554432,
+          "status": "passed",
+          "version": "fio-3.35"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "status": "passed"
+    },
+    {
+      "image": "alpine:3.23",
+      "image_identity": "sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2",
+      "lane": "alpine",
+      "native_regular_files": {
+        "ext4": {
+          "fsck_status": 0,
+          "signature": "ext4",
+          "status": "passed"
+        },
+        "fio": {
+          "bytes": 33554432,
+          "status": "passed",
+          "version": "fio-3.41"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "status": "passed"
+    },
+    {
+      "image": "systemrescue-13.03-amd64.iso",
+      "image_identity": "sha256:b71b98ba6b92145524cb1a72206b9888a59861ad6fb05d127faf618ca0136891",
+      "lane": "systemrescue",
+      "native_regular_files": {
+        "ext4": {
+          "fsck_status": 0,
+          "signature": "ext4",
+          "status": "passed"
+        },
+        "fio": {
+          "reason": "fio absent from the extracted userspace",
+          "status": "unavailable"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "status": "passed"
+    },
+    {
+      "image": "debian:12-slim",
+      "image_identity": "sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e",
+      "lane": "debian12",
+      "native_regular_files": {
+        "ext4": {
+          "fsck_status": 0,
+          "signature": "ext4",
+          "status": "passed"
+        },
+        "fio": {
+          "bytes": 33554432,
+          "status": "passed",
+          "version": "fio-3.33"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "status": "passed"
+    },
+    {
+      "image": "rockylinux/rockylinux:10",
+      "image_identity": "sha256:d24beedc58f79b9e0e9289fedaa4fcbcbe692b1438883a86f177fd7c51053ca8",
+      "lane": "rocky10",
+      "native_regular_files": {
+        "ext4": {
+          "fsck_status": 0,
+          "signature": "ext4",
+          "status": "passed"
+        },
+        "fio": {
+          "bytes": 33554432,
+          "status": "passed",
+          "version": "fio-3.36"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "status": "passed"
+    },
+    {
+      "image": "registry.access.redhat.com/ubi8/ubi:8.10",
+      "image_identity": "sha256:b02de79e6e3a700f8b0d11045ef49d5d507906af65254a72f6871567522d9ea4",
+      "lane": "ubi8",
+      "native_regular_files": {
+        "ext4": {
+          "missing_tools": [
+            "mkfs.ext4",
+            "mke2fs",
+            "e2fsck"
+          ],
+          "reason": "Required ext4 utilities absent in prepared UBI userspace",
+          "status": "unavailable",
+          "synthetic_planner_negative": {
+            "enabled_missing_operations": [],
+            "status": "passed",
+            "target_accessed": false
+          }
+        },
+        "fio": {
+          "reason": "fio absent from the extracted userspace",
+          "status": "unavailable"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "status": "passed"
+    },
+    {
+      "image": "registry.access.redhat.com/ubi9/ubi:latest",
+      "image_identity": "sha256:7e9e550cff08de263c70e4808b5d93d3cc9efd371e23e5ef2700919896696609",
+      "lane": "ubi9",
+      "native_regular_files": {
+        "ext4": {
+          "missing_tools": [
+            "mkfs.ext4",
+            "mke2fs",
+            "e2fsck"
+          ],
+          "reason": "Required ext4 utilities absent in prepared UBI userspace",
+          "status": "unavailable",
+          "synthetic_planner_negative": {
+            "enabled_missing_operations": [],
+            "status": "passed",
+            "target_accessed": false
+          }
+        },
+        "fio": {
+          "reason": "fio absent from the extracted userspace",
+          "status": "unavailable"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "status": "passed"
+    },
+    {
+      "image": "registry.access.redhat.com/ubi10/ubi:latest",
+      "image_identity": "sha256:63cb75cb0df7775e722843be050ed2cbd8dd8871d15dfd759b8c5014a42f62f0",
+      "lane": "ubi10",
+      "native_regular_files": {
+        "ext4": {
+          "missing_tools": [
+            "mkfs.ext4",
+            "mke2fs",
+            "e2fsck"
+          ],
+          "reason": "Required ext4 utilities absent in prepared UBI userspace",
+          "status": "unavailable",
+          "synthetic_planner_negative": {
+            "enabled_missing_operations": [],
+            "status": "passed",
+            "target_accessed": false
+          }
+        },
+        "fio": {
+          "reason": "fio absent from the extracted userspace",
+          "status": "unavailable"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "status": "passed"
+    }
+  ],
+  "native_regular_files": {
+    "checks": 61,
+    "status": "passed",
+    "unavailable": []
+  },
+  "package": {
+    "bytes": 69788322,
+    "commit": "692e63486979aabccfedf28dbd43dd9bbb306ead",
+    "file": "DiskTest-0.9.0-rc.5-python.zip",
+    "sha256": "5de797dfeab17142c77c3b0152b92e8ed4f352ddfc31e67db290774af5c40208",
+    "tree": "a7ed59280591e87205903d36833762e878721359"
+  },
+  "physical_qualification_performed": false,
+  "release_readiness_attested": false,
+  "runtime_tree_sha256": "4c33e6bb1f9d38ee2713f5f605189391379433a59d977650d7f9f3662a561c8b",
+  "schema": 1,
+  "scope": "Historical exact-source hosted software qualification; not a release-readiness attestation",
+  "software_performance": {
+    "case_comparisons": [
+      {
+        "case": "hdd-default",
+        "comparison": {
+          "cpu_seconds": {
+            "current_to_baseline_median_ratio": 1.0736499012205354,
+            "median_difference": 0.021771500000000055
+          },
+          "peak_rss_kib": {
+            "current_to_baseline_median_ratio": 1.0665222377978845,
+            "median_difference": 2088.0
+          },
+          "wall_seconds": {
+            "current_to_baseline_median_ratio": 1.0749575757215837,
+            "median_difference": 0.022202683499983777
+          }
+        }
+      },
+      {
+        "case": "ssd-default",
+        "comparison": {
+          "cpu_seconds": {
+            "current_to_baseline_median_ratio": 1.0780119725488202,
+            "median_difference": 0.02376350000000005
+          },
+          "peak_rss_kib": {
+            "current_to_baseline_median_ratio": 1.0632798573975044,
+            "median_difference": 1988.0
+          },
+          "wall_seconds": {
+            "current_to_baseline_median_ratio": 1.078014208376973,
+            "median_difference": 0.02386932050001178
+          }
+        }
+      },
+      {
+        "case": "restricted-oem",
+        "comparison": {
+          "cpu_seconds": {
+            "current_to_baseline_median_ratio": 1.1014782678731967,
+            "median_difference": 0.023308999999999996
+          },
+          "peak_rss_kib": {
+            "current_to_baseline_median_ratio": 1.0649920508744037,
+            "median_difference": 2044.0
+          },
+          "wall_seconds": {
+            "current_to_baseline_median_ratio": 1.1029620520218597,
+            "median_difference": 0.02378741400002582
+          }
+        }
+      },
+      {
+        "case": "encrypted-read",
+        "comparison": {
+          "cpu_seconds": {
+            "current_to_baseline_median_ratio": 1.0972385383197054,
+            "median_difference": 0.02499749999999995
+          },
+          "peak_rss_kib": {
+            "current_to_baseline_median_ratio": 1.06438887828466,
+            "median_difference": 2024.0
+          },
+          "wall_seconds": {
+            "current_to_baseline_median_ratio": 1.095742296131153,
+            "median_difference": 0.02470931650000807
+          }
+        }
+      },
+      {
+        "case": "plan-only-startup",
+        "comparison": {
+          "cpu_seconds": {
+            "current_to_baseline_median_ratio": 1.0081588336353056,
+            "median_difference": 0.001826000000000022
+          },
+          "peak_rss_kib": {
+            "current_to_baseline_median_ratio": 0.9208816409733724,
+            "median_difference": -2484.0
+          },
+          "wall_seconds": {
+            "current_to_baseline_median_ratio": 1.0075493001066564,
+            "median_difference": 0.001701990999976033
+          }
+        }
+      }
+    ],
+    "gate_applied": true,
+    "status": "passed"
+  },
+  "validation_sha256": "c00923b4c4d66981c500b4272d935d1bb94079027f5b9a5b400439dc8cee5a5f",
+  "workflow_url": "https://github.com/Julesc013/disktest/actions/runs/47795124296"
+}

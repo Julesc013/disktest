@@ -1,0 +1,242 @@
+{
+  "schema": 1,
+  "run": 47795124296,
+  "workflow": "Verify",
+  "commit": "692e63486979aabccfedf28dbd43dd9bbb306ead",
+  "conclusion": "success",
+  "publication_preflight": {
+    "run": 47795124342,
+    "conclusion": "success"
+  },
+  "jobs": [
+    {
+      "job_id": 146547010183,
+      "name": "Reviewed qualification matrix",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 146547099701,
+      "name": "Python 3.8.20",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 146547099735,
+      "name": "Python 3.12.16",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 146547099739,
+      "name": "Python 3.11.18",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 146547099742,
+      "name": "Python 3.14.10",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 146547099762,
+      "name": "Python 3.10.22",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 146547099764,
+      "name": "Python 3.13.18",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 146547099798,
+      "name": "Linux userspace · fedora",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 146547099801,
+      "name": "Python 3.9.25",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 146547099829,
+      "name": "Linux userspace · rocky",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 146547099852,
+      "name": "Linux userspace · debian",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 146547099856,
+      "name": "Python 3.16.0-alpha.2",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 146547099883,
+      "name": "Linux userspace · arch",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 146547099894,
+      "name": "Python 3.15.2",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 146547099923,
+      "name": "Linux userspace · alpine",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 146547099955,
+      "name": "Linux userspace · ubi10",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 146547099975,
+      "name": "Linux userspace · ubuntu",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 146547100023,
+      "name": "Linux userspace · rocky10",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 146547100061,
+      "name": "Linux userspace · ubi9",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 146547100087,
+      "name": "Linux userspace · ubi8",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 146547100108,
+      "name": "Linux userspace · systemrescue",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 146547100134,
+      "name": "Linux userspace · debian12",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "job_id": 146550314473,
+      "name": "Complete release evidence",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "system_lifecycle": {
+    "schema": 1,
+    "commit": "692e63486979aabccfedf28dbd43dd9bbb306ead",
+    "status": "passed",
+    "scope": "system",
+    "effective_uid": 0,
+    "checks": [
+      "Historical installation preview made no directory",
+      "Install immutable RC4 using its own installer",
+      "Read-only installed status",
+      "Recorded owned version 0.9.0-rc.4",
+      "Actual installed version 0.9.0-rc.4",
+      "Installed entrypoint owner/mode",
+      "Upgrade actual older installation to RC5",
+      "Read-only installed status",
+      "Recorded owned version 0.9.0-rc.5",
+      "Selected launcher schema 2",
+      "Actual installed version 0.9.0-rc.5",
+      "Installed entrypoint owner/mode",
+      "Explicit advisory opt-out retained",
+      "Installed RC5 target-free template",
+      "Installed explicit synthetic plan",
+      "Repeat current delivery is idempotent",
+      "Rollback preview before any changes",
+      "Rollback actual upgrade",
+      "Read-only installed status",
+      "Recorded owned version 0.9.0-rc.4",
+      "Actual installed version 0.9.0-rc.4",
+      "Installed entrypoint owner/mode",
+      "Rollback retained operator file",
+      "Read-only installed status",
+      "Recorded owned version 0.9.0-rc.5",
+      "Selected launcher schema 2",
+      "Actual installed version 0.9.0-rc.5",
+      "Installed entrypoint owner/mode",
+      "Current manager explicitly selects legacy source",
+      "Read-only installed status",
+      "Recorded owned version 0.9.0-rc.4",
+      "Selected launcher schema 1",
+      "Actual installed version 0.9.0-rc.4",
+      "Installed entrypoint owner/mode",
+      "Legacy schema retains future core preference without claiming support",
+      "Read-only installed status",
+      "Recorded owned version 0.9.0-rc.5",
+      "Selected launcher schema 2",
+      "Actual installed version 0.9.0-rc.5",
+      "Installed entrypoint owner/mode",
+      "Recovery preview",
+      "Uninstall preview retained current entry",
+      "Uninstall managed product",
+      "Uninstall retained unrelated operator file",
+      "Fresh status reports not installed",
+      "No real shell or home configuration changed"
+    ],
+    "count": 46,
+    "transitions": [
+      {
+        "action": "historical-install",
+        "version": "0.9.0-rc.4"
+      },
+      {
+        "action": "upgrade",
+        "version": "0.9.0-rc.5",
+        "transaction": "20261207T100245Z-27344dbbbd9a"
+      },
+      {
+        "action": "rollback",
+        "version": "0.9.0-rc.4"
+      },
+      {
+        "action": "selected-downgrade",
+        "version": "0.9.0-rc.4",
+        "launcher_schema": 1
+      },
+      {
+        "action": "uninstall",
+        "version": null
+      }
+    ],
+    "historical_source": "v0.9.0-rc.4 (caller-supplied immutable source)",
+    "current_archive_sha256": "5de797dfeab17142c77c3b0152b92e8ed4f352ddfc31e67db290774af5c40208",
+    "installer_sha256": "0f045c917d2c8579709a2cf13e5c7ff69167d0fda1561ce591601d549d58b667",
+    "harness_sha256": "a3537d53f164cb8a02fa71de96469999b0644710aaeea813316c21359c86b235",
+    "historical_launcher_sha256": "6570b858b16f0d48b637b27e7e855135a7881c1319af4a27fdec322b90f46e2c",
+    "physical_target_operations": 0,
+    "actual_system_default_prefix_touched": false,
+    "limitations": [
+      "Disposable prefix and isolated home only",
+      "No physical or operator qualification"
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "baseline_commit": "692e63486979aabccfedf28dbd43dd9bbb306ead",
+  "files": [
+    {
+      "bytes": 1398661,
+      "path": "candidate-validation.zip",
+      "sha256": "d664de0b4fcb2e6e68e3c6de4b3cd1af263235024bd0a77ff3dbf4730f5c16bf"
+    },
+    {
+      "bytes": 6888,
+      "path": "workflow.json",
+      "sha256": "91411de28350e98ea786f1e3b5dac34f398575e37b14d02370d3fb1129cb4f4f"
+    },
+    {
+      "bytes": 16124,
+      "path": "hosted-summary.json",
+      "sha256": "2d6aed2e1c430b130160775b0995dd1ee32674eda7bfb52296602dad98e6b5be"
+    }
+  ],
+  "limitations": [
+    "All evidence retains exact 692e634 identity; changes require new final qualification.",
+    "The paired hosted performance gate passed; prior local red measurements remain recorded.",
+    "Administrator-context lifecycle used a disposable prefix and isolated home.",
+    "No physical or unassisted operator evidence and no release-readiness attestation."
+  ],
+  "runtime_tree_sha256": "4c33e6bb1f9d38ee2713f5f605189391379433a59d977650d7f9f3662a561c8b",
+  "schema": 1,
+  "scope": "Preserved verified development baseline before the next finishing pass"
+}

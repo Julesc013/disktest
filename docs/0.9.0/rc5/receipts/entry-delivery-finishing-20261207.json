@@ -1,0 +1,1925 @@
+{
+  "schema": 1,
+  "scope": "Actual ordinary disposable focused entry/install/companion workstream. Historical receipts stay at their measured source identities; not integrated release or physical qualification.",
+  "source_checkpoint": "a11dae5d9560b8bd8d9d2614a910bd745c47e696",
+  "runtime_tree_sha256": "4c33e6bb1f9d38ee2713f5f605189391379433a59d977650d7f9f3662a561c8b",
+  "generator_inputs": {
+    "tools/capture_routes_rc5.py": "6a69277c3669a2d6aeb9fcff94f690bb2c158fa1ae2e6b4f516263bd4898b245",
+    "tools/verify_route_gallery_rc5.py": "1d6c136063906bdb3856240697eb7035d9b7471074c4a2168cd9b9efe4164486",
+    "tools/capture_entry_delivery_rc5.py": "95cf1faa939c92a389d24f4277643f0c8a3e9a395f3577b6f101e02d755e2f5f",
+    "tools/capture_entry_fixture_rc5.py": "d032c24e99a9abeb0bf4223bcf9c1ab4541bae0509e0ea157dd5fb7cfe0449ca",
+    "tools/capture_inventory_fixture_rc5.py": "a97a55f6e05818cb7ec2a6124f671d3338dc97f1a56dc05072f74f4353b3e52e",
+    "tools/build_formats.py": "2f6aa355432fbe3b117ca52cf9b876a9aa0246a05193db76380a085c4cf1ed78",
+    "tools/build_release.py": "5c4c5df09598f4f7c251bd6cb64cc4adddc49a2aba234a8d4c659d358d3f2d11",
+    "disktest_build.py": "94e80eab5afda5590a7c0c9ce50fe709b22f96ac381b0c0749258d514f1dd841",
+    "install.py": "70d01eb7be8506efb1a27bda4420cdb6b4d25d9199d48515c1632ebfd6bedd03",
+    "tools/disktest_launcher.py": "13ede9a2d1d348d7be92ce8603f3c0f491b983d782313a7c365a0b0ab5cf988f",
+    "tests/generate_previews_07.py": "b227289e2f7d44bf0c76ebb8397bc1ae91bb4bf158dc3bfa6c035bd4b93fe0d2",
+    "tests/generate_previews_06.py": "e9061bfd79bfaf06ad1b2d4f6aceb2038d05d17aa3b3e438411e35e1df53d87b",
+    "tests/generate_mock_buffers.py": "f9194132029fba1ecf254daffb06e6d2e4da4ef4743deb726d2af2eae7326223",
+    "tools/source_metadata.py": "e8e46118704368b360657404f3183da87118a30745e4ef61d849a66631180f29"
+  },
+  "captured_at": "2026-12-07T11:54:27.932909+00:00",
+  "actual_capture": {
+    "cases": 105,
+    "images": 148,
+    "independent_verification": "passed",
+    "physical_target_operations": 0,
+    "original_manifest_sha256": "10828123c14c42845d1297042f81a2d1ec122771cfbc14ecc5837d15ec10a45f",
+    "current_scope_path_match": true,
+    "route_witnesses": [
+      {
+        "case": "source-noargs",
+        "status": 2,
+        "files": [
+          {
+            "file": "source-noargs.stdout",
+            "bytes": 427,
+            "sha256": "dc1b34fe66ef41d598c5b63643d85e4aef331c678fda9acef410d43667d325e1"
+          },
+          {
+            "file": "source-noargs.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "doctor-human",
+        "status": 0,
+        "files": [
+          {
+            "file": "doctor-human.stdout",
+            "bytes": 3605,
+            "sha256": "8da4ebd0ca0b2412d0e116f07a42d505aa374926058ba70c1d6915fafd126035"
+          },
+          {
+            "file": "doctor-human.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "doctor-json",
+        "status": 0,
+        "files": [
+          {
+            "file": "doctor-json.stdout",
+            "bytes": 17578,
+            "sha256": "252e0becf0b0f0f4cae08115f8ef4bbd2d474ebe9f103f1b268efdd09ead8842"
+          },
+          {
+            "file": "doctor-json.stderr",
+            "bytes": 93,
+            "sha256": "674c86272eb98401819a5ed1adb056592754cf66662b68722a7a6bea7590dcbd"
+          }
+        ]
+      },
+      {
+        "case": "doctor-json-error",
+        "status": 2,
+        "files": [
+          {
+            "file": "doctor-json-error.stdout",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "file": "doctor-json-error.stderr",
+            "bytes": 182,
+            "sha256": "3d2acd1662b4c0eaa16938bf4484358ac4ee826afe020c7825040b98e17dcc4c"
+          }
+        ]
+      },
+      {
+        "case": "doctor-controlled-human",
+        "status": 0,
+        "files": [
+          {
+            "file": "doctor-controlled-human.stdout",
+            "bytes": 4124,
+            "sha256": "9968cbb7b641f824299abcfa882c2c5d5473fade32c9158c887c0545c8c8d438"
+          },
+          {
+            "file": "doctor-controlled-human.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "doctor-controlled-json",
+        "status": 0,
+        "files": [
+          {
+            "file": "doctor-controlled-json.stdout",
+            "bytes": 12292,
+            "sha256": "fe674cd400556c568232b75669689fd234a7789a0964ffbd0e66137b0359f76f"
+          },
+          {
+            "file": "doctor-controlled-json.stderr",
+            "bytes": 93,
+            "sha256": "674c86272eb98401819a5ed1adb056592754cf66662b68722a7a6bea7590dcbd"
+          }
+        ]
+      },
+      {
+        "case": "extracted-source-help",
+        "status": 0,
+        "files": [
+          {
+            "file": "extracted-source-help.stdout",
+            "bytes": 14655,
+            "sha256": "b8360dfc39d5ad9640d388ee895bae308abf4452aceddb5134d2a9e0d0771af3"
+          },
+          {
+            "file": "extracted-source-help.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "extracted-source-version",
+        "status": 0,
+        "files": [
+          {
+            "file": "extracted-source-version.stdout",
+            "bytes": 20,
+            "sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4"
+          },
+          {
+            "file": "extracted-source-version.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "extracted-source-noargs",
+        "status": 2,
+        "files": [
+          {
+            "file": "extracted-source-noargs.stdout",
+            "bytes": 427,
+            "sha256": "c4134c73a9a7701b8f0491ddd78663e9e7c2cc99307524e3dff800504b03572e"
+          },
+          {
+            "file": "extracted-source-noargs.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "pyz-noargs",
+        "status": 2,
+        "files": [
+          {
+            "file": "pyz-noargs.stdout",
+            "bytes": 427,
+            "sha256": "087ab468a5e23cdcc5ce6479da5524930f69ebcab23612ca7f34c9920bb3eda7"
+          },
+          {
+            "file": "pyz-noargs.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-rc4-preview",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-rc4-preview.stdout",
+            "bytes": 8394,
+            "sha256": "e9b04db0084b1796db54f89e0c88bcc86e26929d249722cc09cec4fb95610f1a"
+          },
+          {
+            "file": "managed-rc4-preview.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-rc4-install",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-rc4-install.stdout",
+            "bytes": 8394,
+            "sha256": "f0491c6c0a74a977b9bc9f1ee4c8fc9af59436d757e9aef2effc56b7d67e0b68"
+          },
+          {
+            "file": "managed-rc4-install.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-upgrade",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-upgrade.stdout",
+            "bytes": 9438,
+            "sha256": "5b4b1865a9064f0c39ae4c43fbe4dacc70b9c2b4577aab41cf8c90a0f6b15031"
+          },
+          {
+            "file": "managed-upgrade.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-status",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-status.stdout",
+            "bytes": 727,
+            "sha256": "39f190f75671a6cf34382424dfd9a76dc1b1975eb45527130a4b7b5e995c7771"
+          },
+          {
+            "file": "managed-status.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-version",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-version.stdout",
+            "bytes": 20,
+            "sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4"
+          },
+          {
+            "file": "managed-version.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-help",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-help.stdout",
+            "bytes": 14655,
+            "sha256": "b8360dfc39d5ad9640d388ee895bae308abf4452aceddb5134d2a9e0d0771af3"
+          },
+          {
+            "file": "managed-help.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-noargs",
+        "status": 2,
+        "files": [
+          {
+            "file": "managed-noargs.stdout",
+            "bytes": 427,
+            "sha256": "f292458c69ebe958b1d6ccdebc8843362c4f4632de02479dacb9b45d411e0461"
+          },
+          {
+            "file": "managed-noargs.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-repeat",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-repeat.stdout",
+            "bytes": 9377,
+            "sha256": "196edde97d73543704784716649180930b3a3881bac80d1792552e4e3ed3ab6d"
+          },
+          {
+            "file": "managed-repeat.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-rollback-preview",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-rollback-preview.stdout",
+            "bytes": 524,
+            "sha256": "1058f5c2138d1a399178c28688ebadda07e1088b9998615b768a02680d9962ae"
+          },
+          {
+            "file": "managed-rollback-preview.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-rollback",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-rollback.stdout",
+            "bytes": 118,
+            "sha256": "a35bc21a26983c251b8f214ce458411025ef830babbc918dc3ade9c6c8f863df"
+          },
+          {
+            "file": "managed-rollback.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-old-version",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-old-version.stdout",
+            "bytes": 20,
+            "sha256": "66011a27a81d13dca99849f8d85a650b13f929bbeabefd0e660b30c1f131eb35"
+          },
+          {
+            "file": "managed-old-version.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-reinstall",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-reinstall.stdout",
+            "bytes": 9438,
+            "sha256": "fd23760c0e7378e9a4999189ed6fc36df587a115ea5850dc2e119b6f4236eae5"
+          },
+          {
+            "file": "managed-reinstall.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-recovery-preview",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-recovery-preview.stdout",
+            "bytes": 391,
+            "sha256": "1aed1d7e96de4a81b46ad23afa257b079b400a2e80304c63f0e6cea89ba42143"
+          },
+          {
+            "file": "managed-recovery-preview.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-uninstall-preview",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-uninstall-preview.stdout",
+            "bytes": 17279,
+            "sha256": "b9a4a96b6693c36be5822103152a3068e60fb63be1f31ed47c1365fc6bb85e1c"
+          },
+          {
+            "file": "managed-uninstall-preview.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-uninstall",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-uninstall.stdout",
+            "bytes": 17279,
+            "sha256": "289ce5c46ab871766c3d66f92a16b6279f57eb74ffb3ba336595a3bf02b7598b"
+          },
+          {
+            "file": "managed-uninstall.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-uninstalled-status",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-uninstalled-status.stdout",
+            "bytes": 431,
+            "sha256": "0d119c3b31d8d44c31657e35a3f5404b3ad975ee23aeb658f5d7414e0b34c99f"
+          },
+          {
+            "file": "managed-uninstalled-status.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "installer-invalid-prefix",
+        "status": 2,
+        "files": [
+          {
+            "file": "installer-invalid-prefix.stdout",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "file": "installer-invalid-prefix.stderr",
+            "bytes": 59,
+            "sha256": "3503e3c4a99181b3b584d10dcd5222541475adee8627e9efb618b56962ae7ebe"
+          }
+        ]
+      },
+      {
+        "case": "managed-shell-install",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-shell-install.stdout",
+            "bytes": 9579,
+            "sha256": "603a957d8255ead3d3f8cc085b7d8c3582e890e376d7dfb13580b8e498e736b2"
+          },
+          {
+            "file": "managed-shell-install.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-bash-version",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-bash-version.stdout",
+            "bytes": 20,
+            "sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4"
+          },
+          {
+            "file": "managed-bash-version.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-zsh-version",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-zsh-version.stdout",
+            "bytes": 20,
+            "sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4"
+          },
+          {
+            "file": "managed-zsh-version.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-shell-status",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-shell-status.stdout",
+            "bytes": 1034,
+            "sha256": "260a25581d624a9d3ae798e72f0f1cb13bc6c7e5f781b8889faf71a80f98e670"
+          },
+          {
+            "file": "managed-shell-status.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-shell-uninstall",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-shell-uninstall.stdout",
+            "bytes": 9561,
+            "sha256": "ab9b6c01099659d9922f07321690e04726d180389d5f6aad9d47187bfcf45d67"
+          },
+          {
+            "file": "managed-shell-uninstall.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "installer-system-refusal",
+        "status": 2,
+        "files": [
+          {
+            "file": "installer-system-refusal.stdout",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "file": "installer-system-refusal.stderr",
+            "bytes": 84,
+            "sha256": "04575fa199d23cf294636aa32f9ffec3497344eaf6dd8591a08aa45d5f3bee64"
+          }
+        ]
+      },
+      {
+        "case": "installer-system-status",
+        "status": 0,
+        "files": [
+          {
+            "file": "installer-system-status.stdout",
+            "bytes": 475,
+            "sha256": "7005068f3d8c3716fd79e2a3c76c9c027255edd56e5018472a957505b33629b0"
+          },
+          {
+            "file": "installer-system-status.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "installer-missing-python",
+        "status": 2,
+        "files": [
+          {
+            "file": "installer-missing-python.stdout",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "file": "installer-missing-python.stderr",
+            "bytes": 128,
+            "sha256": "5c68eb73e721f078b243c95947076631d40dcb0334e1a739236f742dca74c781"
+          }
+        ]
+      },
+      {
+        "case": "installer-prefix-conflict",
+        "status": 2,
+        "files": [
+          {
+            "file": "installer-prefix-conflict.stdout",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "file": "installer-prefix-conflict.stderr",
+            "bytes": 145,
+            "sha256": "9eb181b20589d1b6bc2f9e55e79448517fed62515d699c8336c0809bfc3d1a4d"
+          }
+        ]
+      },
+      {
+        "case": "installer-permission-refusal",
+        "status": 2,
+        "files": [
+          {
+            "file": "installer-permission-refusal.stdout",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "file": "installer-permission-refusal.stderr",
+            "bytes": 112,
+            "sha256": "078627c688e4ebfbf4bcc49cc2de7861517dbe29bbc9b7306d9f3d276b4fce2a"
+          }
+        ]
+      },
+      {
+        "case": "managed-custom-preview",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-custom-preview.stdout",
+            "bytes": 9678,
+            "sha256": "e9926325d3e49694c7a855e8cc63a986fc5b19a14c25af5746487b4f4cf17180"
+          },
+          {
+            "file": "managed-custom-preview.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-custom-install",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-custom-install.stdout",
+            "bytes": 9678,
+            "sha256": "9e9b56b5b81466c496246627170d45463b45393a050cdeba0aa363adeb36f21a"
+          },
+          {
+            "file": "managed-custom-install.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-custom-status",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-custom-status.stdout",
+            "bytes": 899,
+            "sha256": "92585b2492c9dcefd6c6a2b85873fcc338c15df51725eee55dfd54a543b04724"
+          },
+          {
+            "file": "managed-custom-status.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-custom-version",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-custom-version.stdout",
+            "bytes": 20,
+            "sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4"
+          },
+          {
+            "file": "managed-custom-version.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-custom-uninstall-preview",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-custom-uninstall-preview.stdout",
+            "bytes": 9660,
+            "sha256": "aec7f445cf60f786d181b7dddb1f7706cf84c741583320e6fbba6abba9b71609"
+          },
+          {
+            "file": "managed-custom-uninstall-preview.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-custom-uninstall",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-custom-uninstall.stdout",
+            "bytes": 9660,
+            "sha256": "d406ed65e335e5be80b2c698da6ebc0162b0034cde1b021f23f7d5c9527b248d"
+          },
+          {
+            "file": "managed-custom-uninstall.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-portable-preview",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-portable-preview.stdout",
+            "bytes": 9924,
+            "sha256": "9a17fd56c15898e21afefc39dbce9f0ed3d76cdc409a973e881c9bdf7c6614cf"
+          },
+          {
+            "file": "managed-portable-preview.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-portable-install",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-portable-install.stdout",
+            "bytes": 9924,
+            "sha256": "82f4e9d6b192dcb8e0a4bc31fb76e127f1bff504a9f0b47ed0062962ad526930"
+          },
+          {
+            "file": "managed-portable-install.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-portable-status",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-portable-status.stdout",
+            "bytes": 926,
+            "sha256": "8ffc85210f33528cbce72310aa5638d7d957740d0e6fc7cf2e9f2da70092d97b"
+          },
+          {
+            "file": "managed-portable-status.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-portable-version",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-portable-version.stdout",
+            "bytes": 20,
+            "sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4"
+          },
+          {
+            "file": "managed-portable-version.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-portable-uninstall",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-portable-uninstall.stdout",
+            "bytes": 9967,
+            "sha256": "347d98414e64af0cf8324feac76adeaa07076d70fdd7752b237fa4a7ae42ba68"
+          },
+          {
+            "file": "managed-portable-uninstall.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-interrupted-preview",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-interrupted-preview.stdout",
+            "bytes": 541,
+            "sha256": "c85cc89c4a4743a796839e21652612ad551d21b57030ba946a9153d061b02148"
+          },
+          {
+            "file": "managed-interrupted-preview.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-interrupted-recover",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-interrupted-recover.stdout",
+            "bytes": 120,
+            "sha256": "1323044145802c601e360fb352a0a049d238cbad693b61db9dd4b5fdba2be868"
+          },
+          {
+            "file": "managed-interrupted-recover.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-conflict-preview",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-conflict-preview.stdout",
+            "bytes": 550,
+            "sha256": "f82a330bce155b4b113fffb7057b8694223aa671f8c7bce681c77f98844c6155"
+          },
+          {
+            "file": "managed-conflict-preview.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-conflict-recover",
+        "status": 2,
+        "files": [
+          {
+            "file": "managed-conflict-recover.stdout",
+            "bytes": 230,
+            "sha256": "c24fd02434bc1a8badba1ec515e45e2423d4457c337b67df5d52c9bf662958a7"
+          },
+          {
+            "file": "managed-conflict-recover.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-conflict-retained",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-conflict-retained.stdout",
+            "bytes": 663,
+            "sha256": "7cf9e7f854dd11d3f73453e01b6a9bcf849b3661723b678542942f70d249672d"
+          },
+          {
+            "file": "managed-conflict-retained.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "companion-preview",
+        "status": 0,
+        "files": [
+          {
+            "file": "companion-preview.stdout",
+            "bytes": 6140,
+            "sha256": "78e61b1e18341477a773c602910c15bbf62f24724944435340f5c8c3738646c0"
+          },
+          {
+            "file": "companion-preview.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "companion-install",
+        "status": 0,
+        "files": [
+          {
+            "file": "companion-install.stdout",
+            "bytes": 6140,
+            "sha256": "9207c46bde6738842702240b9bf3212515ff1d6711909f1877527d1eaac2fa7b"
+          },
+          {
+            "file": "companion-install.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "companion-bash-help",
+        "status": 0,
+        "files": [
+          {
+            "file": "companion-bash-help.stdout",
+            "bytes": 1323,
+            "sha256": "678e6dae0c9dcff36f92cf64e2708b403610b3933b5746509e241df61ad5ba4c"
+          },
+          {
+            "file": "companion-bash-help.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "companion-zsh-help",
+        "status": 0,
+        "files": [
+          {
+            "file": "companion-zsh-help.stdout",
+            "bytes": 1323,
+            "sha256": "678e6dae0c9dcff36f92cf64e2708b403610b3933b5746509e241df61ad5ba4c"
+          },
+          {
+            "file": "companion-zsh-help.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-companion-reference",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-companion-reference.stdout",
+            "bytes": 10117,
+            "sha256": "b6f58451cd3f4bed5c3eee6f69ca6a284c30239474e51f9264bf015c60c6b1d0"
+          },
+          {
+            "file": "managed-companion-reference.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-companion-status",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-companion-status.stdout",
+            "bytes": 1454,
+            "sha256": "b2e6cfa659b4d5ff25ea8fd553d501a15b975b041bcb0ff8289cacfc90b1db1d"
+          },
+          {
+            "file": "managed-companion-status.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-companion-disktest-uninstall",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-companion-disktest-uninstall.stdout",
+            "bytes": 10059,
+            "sha256": "025c5f433f87f22e27c635caf9987958c06c843e5766d19306f07ecdc3fb3ff4"
+          },
+          {
+            "file": "managed-companion-disktest-uninstall.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-companion-retained",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-companion-retained.stdout",
+            "bytes": 966,
+            "sha256": "10290c35a548aa05c8ba155523848ce108aae0910dea3537eeffd7b35356fab2"
+          },
+          {
+            "file": "managed-companion-retained.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "companion-independent-uninstall",
+        "status": 0,
+        "files": [
+          {
+            "file": "companion-independent-uninstall.stdout",
+            "bytes": 6122,
+            "sha256": "f55f133b4b76a415683e8d77b92016a74c01dbf8052fdccf0955f470fe8ab32a"
+          },
+          {
+            "file": "companion-independent-uninstall.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-external-reference",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-external-reference.stdout",
+            "bytes": 10010,
+            "sha256": "bc4f327188c97d43b51673d15875f20444c5857071608c373151d497a0840dbc"
+          },
+          {
+            "file": "managed-external-reference.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-external-status",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-external-status.stdout",
+            "bytes": 806,
+            "sha256": "b852a29df20259c03ed98ba5a857371710e5ec345d0d34c008cff587abf44f62"
+          },
+          {
+            "file": "managed-external-status.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-external-version",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-external-version.stdout",
+            "bytes": 20,
+            "sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4"
+          },
+          {
+            "file": "managed-external-version.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "managed-external-uninstall",
+        "status": 0,
+        "files": [
+          {
+            "file": "managed-external-uninstall.stdout",
+            "bytes": 9904,
+            "sha256": "c3bd61cf67fea00784889d7c1c70333521f7785d87421e0b76c798d1d38f2c7f"
+          },
+          {
+            "file": "managed-external-uninstall.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "wheel-rc4-install",
+        "status": 0,
+        "files": [
+          {
+            "file": "wheel-rc4-install.stdout",
+            "bytes": 139,
+            "sha256": "5eeccd3243cf2517717b7218a94438df2c755bd78e790a9a3680545d1d84aa3f"
+          },
+          {
+            "file": "wheel-rc4-install.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "wheel-rc4-version",
+        "status": 0,
+        "files": [
+          {
+            "file": "wheel-rc4-version.stdout",
+            "bytes": 20,
+            "sha256": "66011a27a81d13dca99849f8d85a650b13f929bbeabefd0e660b30c1f131eb35"
+          },
+          {
+            "file": "wheel-rc4-version.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "wheel-install",
+        "status": 0,
+        "files": [
+          {
+            "file": "wheel-install.stdout",
+            "bytes": 306,
+            "sha256": "dbd5d82d49bf162b97759d6b04d3906ebfb68b633190a3f35f1447ec4fed91aa"
+          },
+          {
+            "file": "wheel-install.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "wheel-missing-venv",
+        "status": 125,
+        "files": [
+          {
+            "file": "wheel-missing-venv.stdout",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "file": "wheel-missing-venv.stderr",
+            "bytes": 125,
+            "sha256": "e8c36baecbdfb86175e90be77180a4d63cb0ce2a86e27b4b8d8c3a4984248316"
+          }
+        ]
+      },
+      {
+        "case": "wheel-help",
+        "status": 0,
+        "files": [
+          {
+            "file": "wheel-help.stdout",
+            "bytes": 14652,
+            "sha256": "b3fbdd2ed2a8ff698f3a74ca82a404cb07fc4398c1cba741972212709b14b29b"
+          },
+          {
+            "file": "wheel-help.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "wheel-version",
+        "status": 0,
+        "files": [
+          {
+            "file": "wheel-version.stdout",
+            "bytes": 20,
+            "sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4"
+          },
+          {
+            "file": "wheel-version.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "wheel-noargs",
+        "status": 2,
+        "files": [
+          {
+            "file": "wheel-noargs.stdout",
+            "bytes": 427,
+            "sha256": "1e88fc02d2a8f908c001d9689da339d5f4a40a2da834a7298e7ee806cd37b526"
+          },
+          {
+            "file": "wheel-noargs.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "wheel-downgrade",
+        "status": 0,
+        "files": [
+          {
+            "file": "wheel-downgrade.stdout",
+            "bytes": 308,
+            "sha256": "4558697068c36e542c2b246a3b4b789075b73a21d17fb9a54064bd726e232995"
+          },
+          {
+            "file": "wheel-downgrade.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "wheel-downgraded-version",
+        "status": 0,
+        "files": [
+          {
+            "file": "wheel-downgraded-version.stdout",
+            "bytes": 20,
+            "sha256": "66011a27a81d13dca99849f8d85a650b13f929bbeabefd0e660b30c1f131eb35"
+          },
+          {
+            "file": "wheel-downgraded-version.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "wheel-reupgrade",
+        "status": 0,
+        "files": [
+          {
+            "file": "wheel-reupgrade.stdout",
+            "bytes": 306,
+            "sha256": "dbd5d82d49bf162b97759d6b04d3906ebfb68b633190a3f35f1447ec4fed91aa"
+          },
+          {
+            "file": "wheel-reupgrade.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "wheel-uninstall",
+        "status": 0,
+        "files": [
+          {
+            "file": "wheel-uninstall.stdout",
+            "bytes": 124,
+            "sha256": "e7a9e7ba75dd7aae544031899fb4920911cef0e6dbef62ae1ec2245e50746d0b"
+          },
+          {
+            "file": "wheel-uninstall.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "sdist-install",
+        "status": 0,
+        "files": [
+          {
+            "file": "sdist-install.stdout",
+            "bytes": 752,
+            "sha256": "a3a25838a42ae8b74381056e261b8161df8f54649604570d862987aac8e4468a"
+          },
+          {
+            "file": "sdist-install.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "sdist-version",
+        "status": 0,
+        "files": [
+          {
+            "file": "sdist-version.stdout",
+            "bytes": 20,
+            "sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4"
+          },
+          {
+            "file": "sdist-version.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "sdist-help",
+        "status": 0,
+        "files": [
+          {
+            "file": "sdist-help.stdout",
+            "bytes": 14652,
+            "sha256": "b3fbdd2ed2a8ff698f3a74ca82a404cb07fc4398c1cba741972212709b14b29b"
+          },
+          {
+            "file": "sdist-help.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "sdist-noargs",
+        "status": 2,
+        "files": [
+          {
+            "file": "sdist-noargs.stdout",
+            "bytes": 427,
+            "sha256": "9e3c3d602c775e9df9b89c350f816b2c4632eaabb26dd4ead3e5e33f0a96311e"
+          },
+          {
+            "file": "sdist-noargs.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      {
+        "case": "sdist-uninstall",
+        "status": 0,
+        "files": [
+          {
+            "file": "sdist-uninstall.stdout",
+            "bytes": 124,
+            "sha256": "e7a9e7ba75dd7aae544031899fb4920911cef0e6dbef62ae1ec2245e50746d0b"
+          },
+          {
+            "file": "sdist-uninstall.stderr",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      }
+    ]
+  },
+  "local_managed_lifecycle": {
+    "checks": 48,
+    "status": "passed",
+    "scope": "user",
+    "source_commit": "a11dae5d9560b8bd8d9d2614a910bd745c47e696"
+  },
+  "local_platform_safe_smoke": {
+    "cases": 12,
+    "status": "passed",
+    "actual_host": "Linux x86_64, Python 3.12.16",
+    "source_commit": "a11dae5d9560b8bd8d9d2614a910bd745c47e696"
+  },
+  "local_companion_qualification": {
+    "methods": 139,
+    "status": "passed",
+    "source_commit": "a11dae5d9560b8bd8d9d2614a910bd745c47e696"
+  },
+  "local_delivery_methods": {
+    "methods": 6,
+    "status": "passed"
+  },
+  "followup_permission_refusal": {
+    "commit": "ced0f2df2f973682d7ef7f2dcde3c5bcec1d33fb",
+    "installer_methods": 49,
+    "failures": 0,
+    "skips": 0,
+    "requires_final_route_recapture": true
+  },
+  "prior_hosted_system_lifecycle": {
+    "source_commit": "692e63486979aabccfedf28dbd43dd9bbb306ead",
+    "run_id": 47795124296,
+    "job_id": 146547099735,
+    "scope": "explicit disposable system; effective uid 0",
+    "checks": 46,
+    "status": "passed",
+    "archive_sha256": "5de797dfeab17142c77c3b0152b92e8ed4f352ddfc31e67db290774af5c40208",
+    "actual_system_default_prefix_touched": false,
+    "physical_target_operations": 0,
+    "requires_final_source_requalification": true
+  },
+  "failed_preflight_observations_retained": {
+    "permission_case_initial": "human preview legitimately on stdout before error; actual structured apply refusal independently captured instead",
+    "companion_hook_initial": "shell manages lsblk function, not lsblk-auto command; corrected to require function marker before harmless --auto-help"
+  },
+  "attachments": [
+    {
+      "file": "entry-delivery-final-lifecycle.json.gz",
+      "sha256": "a4d4d150fb584224428d7010e3754252a4a93124ca83f41a66b09d608004d8ac",
+      "bytes": 1167
+    },
+    {
+      "file": "entry-delivery-final-platform.json.gz",
+      "sha256": "5cae16de8d42f38a3a8c4fb0f059074a7e2e657b0ec5fb01ead75a2059992aff",
+      "bytes": 3868
+    },
+    {
+      "file": "entry-delivery-independent-companion-qualification.json.gz",
+      "sha256": "57b6140bb6122e57e186a9583a5fae4fc4e5337a68c99f972ffc7a59140e9d60",
+      "bytes": 8726
+    }
+  ],
+  "proposed_screen_updates": [
+    {
+      "screen_id": "S01",
+      "add_evidence": [
+        {
+          "catalog": "route",
+          "case": "source-noargs",
+          "frame": "source-noargs-result.png",
+          "tokens": [
+            "DISKTEST 0.9.0-rc.5",
+            "administrator access required",
+            "No disk command was run"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "extracted-source-noargs",
+          "frame": "extracted-source-noargs-result.png",
+          "tokens": [
+            "DISKTEST 0.9.0-rc.5",
+            "administrator access required",
+            "No disk command was run"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "pyz-noargs",
+          "frame": "pyz-noargs-result.png",
+          "tokens": [
+            "DISKTEST 0.9.0-rc.5",
+            "administrator access required",
+            "No disk command was run"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-noargs",
+          "frame": "managed-noargs-result.png",
+          "tokens": [
+            "DISKTEST 0.9.0-rc.5",
+            "administrator access required",
+            "No disk command was run"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "wheel-noargs",
+          "frame": "wheel-noargs-result.png",
+          "tokens": [
+            "DISKTEST 0.9.0-rc.5",
+            "administrator access required",
+            "No disk command was run"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "sdist-noargs",
+          "frame": "sdist-noargs-result.png",
+          "tokens": [
+            "DISKTEST 0.9.0-rc.5",
+            "administrator access required",
+            "No disk command was run"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "extracted-source-help",
+          "frame": "extracted-source-help-opening.png",
+          "tokens": [
+            "usage:",
+            "Python 3.8+"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "extracted-source-version",
+          "frame": "extracted-source-version-result.png",
+          "tokens": [
+            "disktest 0.9.0-rc.5"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-help",
+          "frame": "managed-help-opening.png",
+          "tokens": [
+            "usage:",
+            "Python 3.8+"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "sdist-help",
+          "frame": "sdist-help-opening.png",
+          "tokens": [
+            "usage: disktest",
+            "Python 3.8+"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "wheel-help",
+          "frame": "wheel-help-opening.png",
+          "tokens": [
+            "usage: disktest",
+            "Python 3.8+"
+          ]
+        }
+      ],
+      "remaining_after_reproduced_final_route_capture": "",
+      "notes": "All six actual ordinary no-argument entrypoints intentionally refuse before target access. Source/pyz/managed/wheel/sdist actual help and version. Preserve existing synthetic wizard evidence; not a claim of real administrator interactive startup."
+    },
+    {
+      "screen_id": "S02",
+      "add_evidence": [],
+      "remaining_after_reproduced_final_route_capture": "Actual below-floor CPython 3.7.17 and native Darwin early refusals on final integrated source; dispatch separate isolated explore/disktest branch.",
+      "notes": "Missing actual pyz interpreter already captured. New native exploratory lane authored; no local pre-3.8 nor Darwin available."
+    },
+    {
+      "screen_id": "S03",
+      "add_evidence": [
+        {
+          "catalog": "route",
+          "case": "source-noargs",
+          "frame": "source-noargs-result.png",
+          "tokens": [
+            "administrator access required",
+            "No disk command was run"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-noargs",
+          "frame": "managed-noargs-result.png",
+          "tokens": [
+            "administrator access required",
+            "No disk command was run"
+          ]
+        }
+      ],
+      "remaining_after_reproduced_final_route_capture": "Exact final hosted isolated administrator trust/isolation refusal and positive owned-source version evidence; local insufficient privilege and incomplete delivery captured.",
+      "notes": "Root trust checks in explicit isolated guest harness authored, not locally executed; historical 46 check root system evidence separate."
+    },
+    {
+      "screen_id": "S04",
+      "add_evidence": [
+        {
+          "catalog": "route",
+          "case": "doctor-controlled-human",
+          "frame": "doctor-controlled-human-tools.png",
+          "tokens": [
+            "FIXTURE smartctl 1.0",
+            "version unverified [query status 7]",
+            "not installed"
+          ]
+        }
+      ],
+      "remaining_after_reproduced_final_route_capture": "",
+      "notes": "Controller changes SAFE_PATH only inside labelled fixture process. Production Runner executes actual harmless owned scripts, reported/unverified/missing statuses; separate JSON report verification requires correct statuses, no authority/target. Existing actual environment doctor human/JSON remains."
+    },
+    {
+      "screen_id": "S74",
+      "add_evidence": [
+        {
+          "catalog": "route",
+          "case": "managed-custom-preview",
+          "frame": "managed-custom-preview-opening.png",
+          "tokens": [
+            "Scope: custom",
+            "selected version: 0.9.0-rc.5"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-custom-preview",
+          "frame": "managed-custom-preview-result.png",
+          "tokens": [
+            "No installation changes"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-portable-preview",
+          "frame": "managed-portable-preview-opening.png",
+          "tokens": [
+            "Scope: portable",
+            "selected version: 0.9.0-rc.5"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-portable-preview",
+          "frame": "managed-portable-preview-result.png",
+          "tokens": [
+            "No installation changes"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "installer-system-refusal",
+          "frame": "installer-system-refusal-result.png",
+          "tokens": [
+            "System installation requires an explicitly elevated invocation"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "installer-system-status",
+          "frame": "installer-system-status-result.png",
+          "tokens": [
+            "Scope: system",
+            "not-installed",
+            "No changes"
+          ]
+        }
+      ],
+      "remaining_after_reproduced_final_route_capture": "Exact final hosted administrator-owned disposable system current-version preview and actual selected scope; user/custom/portable preview and ordinary system refusal captured.",
+      "notes": "Actual system preview needs separate administrator guest; no live default system path used. New selected-version preview check authored."
+    },
+    {
+      "screen_id": "S75",
+      "add_evidence": [
+        {
+          "catalog": "route",
+          "case": "managed-custom-install",
+          "frame": "managed-custom-install-result.png",
+          "tokens": [
+            "Status: committed"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-custom-status",
+          "frame": "managed-custom-status-result.png",
+          "tokens": [
+            "Scope: custom",
+            "record-matches",
+            "PATH:"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-custom-version",
+          "frame": "managed-custom-version-result.png",
+          "tokens": [
+            "disktest 0.9.0-rc.5"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-portable-install",
+          "frame": "managed-portable-install-result.png",
+          "tokens": [
+            "Status: committed"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-portable-status",
+          "frame": "managed-portable-status-result.png",
+          "tokens": [
+            "Scope: portable",
+            "record-matches",
+            "PATH:"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-portable-version",
+          "frame": "managed-portable-version-result.png",
+          "tokens": [
+            "disktest 0.9.0-rc.5"
+          ]
+        }
+      ],
+      "remaining_after_reproduced_final_route_capture": "Exact final hosted administrator-owned disposable system actual PATH resolution/version/status; custom and relocated portable actual PATH status/version captured.",
+      "notes": "Local ordinary user/current actual managed lifecycle 48 checks, including exact PATH JSON and process-based version; new hosted scope check authored."
+    },
+    {
+      "screen_id": "S77",
+      "add_evidence": [
+        {
+          "catalog": "route",
+          "case": "managed-interrupted-preview",
+          "frame": "managed-interrupted-preview-result.png",
+          "tokens": [
+            "\"journal_status\": \"applying\"",
+            "\"writes_performed\": false",
+            "\"transaction\":"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-interrupted-recover",
+          "frame": "managed-interrupted-recover-result.png",
+          "tokens": [
+            "\"status\": \"rolled-back\"",
+            "\"conflicts\": []"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-conflict-preview",
+          "frame": "managed-conflict-preview-result.png",
+          "tokens": [
+            "\"journal_status\": \"applying\"",
+            "\"writes_performed\": false"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-conflict-recover",
+          "frame": "managed-conflict-recover-result.png",
+          "tokens": [
+            "\"status\": \"rollback-pending\"",
+            "\"conflicts\":"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-conflict-retained",
+          "frame": "managed-conflict-retained-result.png",
+          "tokens": [
+            "\"journal_status\": \"rollback-pending\"",
+            "\"recorded_conflicts\":",
+            "\"writes_performed\": false"
+          ]
+        }
+      ],
+      "remaining_after_reproduced_final_route_capture": "",
+      "notes": "Actual abrupt fixture process exits at production transaction file mutation, actual manager preview/apply/retained conflict. Existing actual full installer RC4->RC5 rollback retained separately."
+    },
+    {
+      "screen_id": "S78",
+      "add_evidence": [
+        {
+          "catalog": "route",
+          "case": "managed-custom-uninstall-preview",
+          "frame": "managed-custom-uninstall-preview-opening.png",
+          "tokens": [
+            "Scope: custom",
+            "Python: not required",
+            "remove recorded product"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-custom-uninstall-preview",
+          "frame": "managed-custom-uninstall-preview-result.png",
+          "tokens": [
+            "No installation changes"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-custom-uninstall",
+          "frame": "managed-custom-uninstall-result.png",
+          "tokens": [
+            "Status: committed"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-portable-uninstall",
+          "frame": "managed-portable-uninstall-result.png",
+          "tokens": [
+            "Status: committed"
+          ]
+        }
+      ],
+      "remaining_after_reproduced_final_route_capture": "Exact final hosted administrator-owned disposable system uninstall retaining log/preferences; local ordinary user/custom log/preference and portable uninstall, shell and unrelated files captured.",
+      "notes": "ANSI output plus exact byte assertions; custom uninstall succeeds despite missing installed interpreter and invalid input archive, never acquires it."
+    },
+    {
+      "screen_id": "S79",
+      "add_evidence": [
+        {
+          "catalog": "route",
+          "case": "installer-missing-python",
+          "frame": "installer-missing-python-result.png",
+          "tokens": [
+            "Selected Python interpreter is unavailable"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "installer-prefix-conflict",
+          "frame": "installer-prefix-conflict-result.png",
+          "tokens": [
+            "Existing file is externally owned",
+            "choose another prefix"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "installer-permission-refusal",
+          "frame": "installer-permission-refusal-result.png",
+          "tokens": [
+            "Permission denied"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "installer-system-refusal",
+          "frame": "installer-system-refusal-result.png",
+          "tokens": [
+            "System installation requires an explicitly elevated invocation"
+          ]
+        }
+      ],
+      "remaining_after_reproduced_final_route_capture": "",
+      "notes": "Actual ordinary-account read-only prefix created no files, prefix conflict preserves bytes. Follow-up permission remedy at ced0f2d requires final recapture; 49 installer methods pass, including new actual remedy assertion."
+    },
+    {
+      "screen_id": "S80",
+      "add_evidence": [
+        {
+          "catalog": "route",
+          "case": "companion-preview",
+          "frame": "companion-preview-opening.png",
+          "tokens": [
+            "Product: lsblk-auto",
+            "selected version: 2.0.0"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "companion-install",
+          "frame": "companion-install-result.png",
+          "tokens": [
+            "Status: committed"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "companion-bash-help",
+          "frame": "companion-bash-help-result.png",
+          "tokens": [
+            "lsblk-auto 2.0",
+            "--auto-help"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "companion-zsh-help",
+          "frame": "companion-zsh-help-result.png",
+          "tokens": [
+            "lsblk-auto 2.0",
+            "--auto-help"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-companion-status",
+          "frame": "managed-companion-status-result.png",
+          "tokens": [
+            "disktest: record-matches",
+            "lsblk-auto: record-matches",
+            "Recorded provider:",
+            "\"ownership\": \"managed\"",
+            "Shell: bash",
+            "Shell: zsh"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-companion-retained",
+          "frame": "managed-companion-retained-result.png",
+          "tokens": [
+            "disktest: not-installed",
+            "lsblk-auto: record-matches"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "companion-independent-uninstall",
+          "frame": "companion-independent-uninstall-result.png",
+          "tokens": [
+            "Status: committed"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-external-status",
+          "frame": "managed-external-status-result.png",
+          "tokens": [
+            "Recorded provider:",
+            "external provider fixture",
+            "\"external\""
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-external-uninstall",
+          "frame": "managed-external-uninstall-result.png",
+          "tokens": [
+            "Status: committed"
+          ]
+        }
+      ],
+      "remaining_after_reproduced_final_route_capture": "",
+      "notes": "Original archive/runtime hash retained; actual managed Bash/Zsh function help, selected managed/external provider state and independent product uninstall. External fixture bytes untouched and no launch during status/version/uninstall; original companion no physical listing invocation; actual process provider custody covered separately."
+    }
+  ],
+  "local_scope_closed_after_final_recapture": [
+    "S01",
+    "S04",
+    "S77",
+    "S79",
+    "S80"
+  ],
+  "remaining_external_exact_scope": [
+    "S02",
+    "S03",
+    "S74",
+    "S75",
+    "S78"
+  ],
+  "no_hardware_or_operator_claim": true
+}

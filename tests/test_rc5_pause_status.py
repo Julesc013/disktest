@@ -55,6 +55,32 @@ class NativeStatusTests(unittest.TestCase):
                     self.assertIn(phrase, text)
                 self.assertNotIn('full read complete', text)
 
+    def test_live_status_preserves_eta_state_and_stall_without_clipping_tokens(self):
+        snapshot = {'state': 'running', 'stop_pending': False, 'control_open': False,
+                    'reported_bytes': 2142476, 'expected_bytes': 8388608,
+                    'no_increase_active_seconds': 17.2, 'output_age_seconds': 17.4,
+                    'wall_seconds': 20.0}
+        for width in (79, 99):
+            with self.subTest(width=width):
+                row = command_runner.Runner._heartbeat_display(snapshot, 'dd', width)
+                self.assertLessEqual(len(row), width)
+                self.assertIn('2142476/8388608 B reported', row)
+                self.assertIn('no increase 17.2s', row)
+                self.assertIn('ETA unknown', row)
+        for state in ('paused', 'kernel-blocked', 'waiting'):
+            snapshot.update(state=state, control_open=True)
+            row = command_runner.Runner._heartbeat_display(snapshot, 'dd', 79)
+            self.assertIn(state, row)
+            self.assertIn('ETA unknown', row)
+            self.assertLessEqual(len(row), 79)
+        # The exact 64-bit count remains available in command.status and the
+        # plain/full log; even a 31-column live row never clips a status token.
+        snapshot.update(state='running', stop_pending=True, reported_bytes=2**62, expected_bytes=2**63)
+        row = command_runner.Runner._heartbeat_display(snapshot, 'dd', 31)
+        self.assertIn('stop pending', row)
+        self.assertLessEqual(len(row), 31)
+        self.assertNotIn('PASS', row)
+
     def test_boundary_control_reports_continuing_worker_without_claiming_pause(self):
         session = PtySession(self, mode='boundary', duration=2, lock=True)
         self.addCleanup(session.close)

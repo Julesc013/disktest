@@ -661,6 +661,38 @@ class Runner:
         return prefix + detail + '; ' + freshness + '%s; elapsed %.1fs; ETA unknown' % (
             output, snapshot['wall_seconds'])
 
+    @staticmethod
+    def _heartbeat_display(snapshot, command, width):
+        """Keep complete facts in the event/log; fit whole tokens in a live row."""
+        full = Runner._heartbeat_text(snapshot, command)
+        if text_formatting.display_cells(full) <= width:
+            return full
+        done, total = snapshot.get('reported_bytes'), snapshot.get('expected_bytes')
+        has_count = type(done) is int and type(total) is int and total > 0
+        prefix = '%s/%s B reported' % (done, total) if has_count else command
+        state = snapshot['state']
+        if snapshot['stop_pending']:
+            detail, short = 'stop pending; ownership retained', 'stop pending; held'
+        elif snapshot['control_open']:
+            detail, short = '%s; ownership retained' % state, '%s; held' % state
+        elif has_count and done >= total:
+            detail, short = 'completion/persistence pending', 'completion pending'
+        else:
+            detail, short = 'waiting for native result', 'result pending'
+        age = snapshot.get('no_increase_active_seconds')
+        freshness = ('no increase %.1fs; ' % age if age is not None else '')
+        concise = ('%s%% reported' % min(100, max(0, done * 100 // total)) if has_count else '')
+        candidates = [
+            '%s; %s; %sETA unknown' % (prefix, detail, freshness),
+            '%s; %s; %sETA unknown' % (prefix, short, freshness),
+            '%s; %s; ETA unknown' % (prefix, detail),
+            '%s; %s; %sETA unknown' % (concise, short, freshness) if concise else '',
+            '%s; %s; ETA ?' % (concise, short) if concise else '',
+            '%s; ETA unknown' % short, '%s; ETA ?' % state, 'ETA unknown',
+        ]
+        return next((item for item in candidates if item and text_formatting.display_cells(item) <= width),
+                    text_formatting.clip_cells('ETA unknown', width))
+
     def set_firmware_actor(self, label, state, summary="", *, active=True):
         """Remember only the firmware state already observed by its owner."""
         now = time.monotonic()
@@ -1483,7 +1515,11 @@ class Runner:
                 if self.heartbeat > 0 and (not display or now - last_output >= self.heartbeat) and now - last_progress >= self.heartbeat and now - last_heartbeat >= self.heartbeat:
                     snapshot = status_snapshot(now, group_states, group_observed)
                     self.ui.event('command.status', snapshot, 'debug', provenance.command_id)
-                    self.ui.heartbeat(self._heartbeat_text(snapshot, Path(argv[0]).name))
+                    name = Path(argv[0]).name
+                    full_status = self._heartbeat_text(snapshot, name)
+                    self.ui._refresh_terminal()
+                    self.ui.heartbeat(full_status, display_text=self._heartbeat_display(snapshot, name, self.ui.width - 1)
+                                      if self.ui.live else None)
                     last_heartbeat = now
             code = proc.wait()
         except BaseException as exc:

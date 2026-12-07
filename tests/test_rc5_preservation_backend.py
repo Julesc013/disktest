@@ -122,6 +122,8 @@ class EngineSelection(unittest.TestCase):
         self.assertFalse(any('--ioengine=psync' in argv for argv in reads))
         self.assertFalse(workflow.read_backend_fallback)
         self.assertFalse(outcome.verdict.startswith('PASS'))
+        self.assertTrue(any('Strict read-engine selection' in note and 'remains uncredited' in note for note in outcome.diagnostic_notes))
+        self.assertIn('Strict read-engine selection', ui.stream.getvalue())
 
     def test_changed_engine_mode_changes_approval_binding(self):
         device = simulation.simulated_device('sata-ssd')

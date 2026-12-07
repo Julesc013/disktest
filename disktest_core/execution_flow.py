@@ -1004,9 +1004,19 @@ class Execution:
                 result = self.required(argv)
             except runtime_errors.CheckError as exc:
                 failed = getattr(exc, "command_result", None)
-                if (self.config.read_engine_policy == "strict" or
-                        "psync" not in self.config.tool_features.get("fio_engines", ()) or
-                        not command_contracts.fio_read_initialization_rejected(argv, failed, self.runner)):
+                if not command_contracts.fio_read_initialization_rejected(argv, failed, self.runner):
+                    raise
+                if self.config.read_engine_policy == "strict":
+                    reason = ("Strict read-engine selection: initialization was rejected before transfer; "
+                              "a synchronous fallback is not authorized. The failed range remains uncredited.")
+                    self.ui.say(reason, "WARN")
+                    self.outcome.diagnostic_notes.append(reason)
+                    raise
+                if "psync" not in self.config.tool_features.get("fio_engines", ()):
+                    reason = ("Read-only initialization was rejected; no verified synchronous engine is available. "
+                              "The failed range remains uncredited.")
+                    self.ui.say(reason, "WARN")
+                    self.outcome.diagnostic_notes.append(reason)
                     raise
                 recovered_finding = next((finding for finding in self.outcome.findings
                                           if finding["id"] == getattr(exc, "finding_id", None)), None)

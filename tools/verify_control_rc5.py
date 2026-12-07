@@ -267,7 +267,10 @@ def frame_witnesses(role, viewport, prefix, kind, observations):
     if role in ('running', 'stalled'):
         witnesses(('Host write' if kind == 'dd_direct' else 'Host read',
                    'reported bytes await command completion', 'coverage/persistence validation.',
-                   'B reported; waiting for native result; no increase'))
+                   'B reported;', 'no increase', 'ETA unknown'))
+        require(any(phrase in visible and phrase in preceding for phrase in
+                    ('waiting for native result', 'result pending')),
+                'Control progress does not show native-result settlement pending')
         require(all(token not in visible for token in ('Resume this run', 'Native worker:', 'Quit this run?')),
                 'Control progress frame contains a different control decision')
         if role == 'stalled':

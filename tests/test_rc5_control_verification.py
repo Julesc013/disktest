@@ -44,7 +44,7 @@ def fixture_frame(role, kind, pid, columns):
         content = [
             ('Host write' if kind == 'dd_direct' else 'Host read') +
                 '; reported bytes await command completion and coverage/persistence validation.',
-            '4096/8388608 B reported; waiting for native result; no increase 16.0s; output age 16.0s']
+            '4096/8388608 B reported; result pending; no increase 16.0s; ETA unknown']
     else:
         content = ['DISPOSABLE FIXTURE; no disk device',
             'Native worker: PID %s / group %s; same-session' % (pid, pid),

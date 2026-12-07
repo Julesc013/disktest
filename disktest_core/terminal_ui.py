@@ -1038,10 +1038,10 @@ class UI:
         if not final:
             self._last_transfer_at = time.monotonic()
 
-    def heartbeat(self, value, force=False):
+    def heartbeat(self, value, force=False, display_text=None):
         if not force and self._last_transfer_at is not None and time.monotonic() - self._last_transfer_at < 15:
             return
-        self.progress(value, force=force)
+        self.progress(value if display_text is None else display_text, force=force, log_text=value)
 
     @staticmethod
     def panel(label, choices=(), default="", escape="back", show_choices=True, input_hint=""):

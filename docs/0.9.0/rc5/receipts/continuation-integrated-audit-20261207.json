@@ -1,0 +1,119 @@
+{
+  "schema": 1,
+  "scope": "Integrated RC5 continuation software qualification, not publication readiness or physical/operator acceptance",
+  "runtime_tree_sha256": "963589403b0ebca4851e8ba1e1b01b538cab3becdf1ccc5fe2c7b784c4067124",
+  "runtime_source_commit": "8263bfb",
+  "preliminary_suite": {
+    "source_commit": "ac7004f",
+    "methods": 2189,
+    "failure_tests": [
+      "test_exception_ui_084.ExceptionUI084Tests.test_material_settings_change_rebuilds_unapproved_scope",
+      "test_ui_09.EffectiveSettings.test_hpe_required_read_is_effective_and_cannot_be_disabled_by_ineffective_preference"
+    ],
+    "error_tests": [
+      "test_selftest_request_090.SelfTestRequestTests.test_step_editor_off_cannot_erase_current_global_requirement"
+    ],
+    "skips": 14,
+    "corrected_in": "f6a4a61",
+    "focused_retest": "29 combined methods passed; 127 independent related methods passed, 21 review captures again passed"
+  },
+  "preliminary_captures": {
+    "startup_sessions": 128,
+    "startup_images": 408,
+    "startup_prompts": 1162,
+    "route_cases": 130,
+    "control_sessions": 17,
+    "control_images": 41,
+    "scope": "actual preliminary combined source; later runtime changes require complete recapture"
+  },
+  "source_audit": {
+    "python_files": 288,
+    "named_functions": 4615,
+    "status": "passed",
+    "mode_cases": 40,
+    "edge_cases": 7,
+    "mode_status": "passed"
+  },
+  "stress": {
+    "status": "passed",
+    "cases": 11,
+    "maximum_observations": 100000
+  },
+  "event_producers": {
+    "kinds": 57,
+    "counts": {
+      "emergency": 29,
+      "explicit-projection-only": 27,
+      "forwarding-envelope": 1,
+      "indirect-lifecycle": 15,
+      "indirect-recovery": 15,
+      "indirect-ui": 589,
+      "literal-event": 77,
+      "machine-document": 3,
+      "non-event-io": 3,
+      "not-event-api": 67,
+      "paired-ledger-update": 3,
+      "pre-event-entry": 11,
+      "render-only": 35,
+      "retained-ledger-only": 1,
+      "sink-write": 3
+    },
+    "unknown_call_sites": [],
+    "unknown_indirect_references": [],
+    "limitations": "Static producer/material-field inventory, not arbitrary runtime branch coverage"
+  },
+  "size_rehearsal": {
+    "old_limit_bytes": 100663296,
+    "actual_old_build_refusal": "build_release: Committed source ZIP exceeds the managed installer acquisition budget.",
+    "new_limit_bytes": 134217728,
+    "archive_bytes": 107421218,
+    "archive_sha256": "3b4242b93051ad334af115ba26e4e7e59793e3e92eeee865503afb06d6db0f1f",
+    "actual_user_lifecycle_checks": 48,
+    "status": "passed",
+    "scope": "size-only rehearsal using preliminary mixed capture identities; not candidate qualification"
+  },
+  "attachments": [
+    {
+      "path": "continuation-event-producers.json.gz",
+      "bytes": 81778,
+      "sha256": "44a362cab8ce90be97643035472f05b233f79a4985a2f95e5eabe7b512ef6330"
+    },
+    {
+      "path": "continuation-pre-control-manifest.json.gz",
+      "bytes": 13363,
+      "sha256": "94d955656f520504b2e71da08c9f7f8bbefeb14f891f727447e45ba2b8cac53d"
+    },
+    {
+      "path": "continuation-pre-route-manifest.json.gz",
+      "bytes": 39856,
+      "sha256": "37310c9198eb49b383c3347b11f36f569cd91e08d92a8f96bb0ccbbd9e69adca"
+    },
+    {
+      "path": "continuation-pre-startup-manifest.json.gz",
+      "bytes": 85535,
+      "sha256": "16f6bf2e616919e3779819d1abb99b7c92ff8cdb5b2df2f697b83edc553622f6"
+    },
+    {
+      "path": "continuation-pre-suite-failed.json.gz",
+      "bytes": 81756,
+      "sha256": "6cf454d84a34488e1a57f94275bbe9915660dff102833fcb9cdda5ee72b860ba"
+    },
+    {
+      "path": "continuation-size-user-lifecycle.json.gz",
+      "bytes": 1164,
+      "sha256": "901856b5f857341cbaa866138f34e704751debbd6a412c31fe0fa5f9c2fc042f"
+    },
+    {
+      "path": "continuation-source-and-projection-audit.json.gz",
+      "bytes": 99338,
+      "sha256": "ea2957e76597a4ef749a7fabac5e36645ff438e8ac7d72f44e91c869bac0ec3f"
+    },
+    {
+      "path": "continuation-stress.json.gz",
+      "bytes": 5167,
+      "sha256": "ad52dfe17b136c77398e0519f52047ec689b31a289abcb0c1f495baadddb8699"
+    }
+  ],
+  "physical_targets_tested": 0,
+  "release_readiness_attested": false
+}

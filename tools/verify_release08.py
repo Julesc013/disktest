@@ -18,6 +18,7 @@ from validate_cli08 import runtime_metadata
 from source_metadata import runtime_binding, verify_runtime_binding
 from verify_control_rc5 import verify_control_gallery
 from check_screen_coverage_rc5 import verify as verify_screen_coverage
+from screen_prompts_rc5 import prompt_frames
 
 
 def digest(path):
@@ -90,6 +91,15 @@ def verify_startup_captures(root, version, source_hash, require):
                     int.from_bytes(header[16:20], 'big') == frame['pixel_width'] and
                     int.from_bytes(header[20:24], 'big') == frame['pixel_height'],
                     'Terminal PNG dimensions match the rendered viewport: ' + filename)
+        prompt_bindings = case.get("prompt_frames", {})
+        if prompt_bindings:
+            selected = prompt_frames(case["prompts"], {key: record["selector"]
+                                                       for key, record in prompt_bindings.items()})
+            require(selected == prompt_bindings, "Exact observed prompt and preceding action: " + name)
+            for label, binding in selected.items():
+                image = [frame for frame in case["images"] if frame["file"] == name + "-" + label + ".png"]
+                require(len(image) == 1 and image[0]["source_end_byte"] == binding["byte_offset"],
+                        "Retained frame is at the selected actual prompt: " + name + "/" + label)
     require({'hdd-80x50', 'ssd-80x50', 'startup-80x24', 'startup-40x24', 'hdd-40x25',
              'hdd-40x50', 'ssd-120x50', 'ssd-160x50', 'settings-controls',
              'settings-ssd-performance', 'review-routes', 'scoped-exception', 'logging-opt-in',
@@ -150,6 +160,50 @@ def verify_startup_captures(root, version, source_hash, require):
                     'Full readback: full logical read complete' in text and
                     'Full zero write: COMPLETE' not in text,
                     'RC5 specialist route credits a read without writes or false acceptance: ' + name)
+        # Actual edited choices and independent output delivery, not merely
+        # visited labels or assumed fixture defaults.
+        required_journeys = {
+            "selector-journey": ("initial-device", "no-matches", "invalid-row", "refreshed-list", "identity-declined"),
+            "settings-typed-edits": ("explicit-selftest", "invalid-sample", "step-timeout"),
+            "settings-ssd-discard": ("discard-off", "discard-on"),
+            "settings-thermal": ("cooldown", "recovery-ask"),
+            "settings-display-editors": ("colour", "input"),
+            "recording-transitions": ("start-summary", "change-full", "stop", "restart"),
+            "logging-destination-conflict": ("conflict-action", "replacement-destination"),
+            "report-journey": ("report-setting", "report-conflict", "completed-details", "completed-conflict", "completed-saved"),
+        }
+        for name, expected_frames in required_journeys.items():
+            require(name in case_names, "RC5 required decision journey: " + name)
+            observed = next(case for case in capture["cases"] if case["name"] == name)
+            require(all(frame in observed.get("prompt_frames", {}) for frame in expected_frames),
+                    "RC5 actual variant prompt bindings: " + name)
+        conflict_view = (images / "logging-destination-conflict-conflict-action.viewport.txt").read_text(encoding="utf-8")
+        require("Change destination" in conflict_view and "No activity file" in conflict_view
+                and "Change drive" not in conflict_view,
+                "Logging destination collision offers destination actions, not drive selection")
+        segments = [json.loads(line) for line in (images / "recording-transitions-complete.jsonl").read_text().splitlines()]
+        require(bool(segments) and [row["sequence"] for row in segments] ==
+                list(range(segments[0]["sequence"], segments[-1]["sequence"] + 1)),
+                "Complete changed segment has continuous exact retained sequence")
+        bounds = [r["payload"] for r in segments if r["kind"] == "journal.capture_boundary"]
+        opened = [r["payload"] for r in segments if r["kind"] == "journal.open"]
+        require(len(bounds) == len(opened) == 1 and bounds[0]["previous_level"] == "concise"
+                and bounds[0]["new_level"] == "debug" and
+                opened[0]["first_retained_sequence"] == segments[0]["sequence"] and
+                segments[-1]["kind"] == "journal.close"
+                and any(r["kind"] == "journal.segment_change" and r["payload"]["new_level"] == "none"
+                        for r in segments), "Retained debug segment binds actual previous summary and stop boundary")
+        reports = [json.loads((images / ("report-journey-" + name + ".json")).read_text())
+                   for name in ("approved", "late")]
+        require(all(r["simulated"] is True and r["assessment"]["exit_code"] == 0 for r in reports)
+                and reports[0]["assessment"] == reports[1]["assessment"]
+                and reports[0]["coverage"] == reports[1]["coverage"],
+                "Early and late actual synthetic reports retain one assessment and exact coverage")
+        report_text = " ".join((images / "report-journey.txt").read_text().split())
+        require("Report delivery: FAILED" in report_text and "assessed drive result is unchanged" in report_text
+                and all(digest(images / ("report-journey-" + name + ".json")) in report_text
+                        for name in ("approved", "late")),
+                "Actual captured report hashes and separate conflict outcome")
         # RC5's newly adopted screens must identify the actual decision and
         # frame, not just a generated filename or matching image dimensions.
         screen_assertions = {

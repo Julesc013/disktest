@@ -825,3 +825,16 @@ no-file and cancel actions; show human-readable retained-scope boundaries;
 record explicit log selections without reopening an unchanged segment. Two
 corrected PTY journeys (14 frames, 32 prompts) and 111 affected test methods
 pass. The exact-source final full run must include these newer runtime bytes.
+
+### RC5 actual prompt variant captures
+
+The new prompt-frame selector binds explicit occurrences, answered values and
+preceding actions so a generic repeated label cannot stand for a later
+decision. Added actual selector/reselection, typed edit/retry, SSD discard,
+thermal, display, recording-segment/conflict and report journeys; retain the
+real generated log segments and reports and verify report consistency and
+delivery conflict separately from the drive result. All current cases reached
+their actual final dispositions in the initial expanded run. The historical
+baseline inherited a current-only prompt selector, which correctly failed;
+the pinned historical case now explicitly uses only its own original frames.
+Final regeneration and register verification remain separate.

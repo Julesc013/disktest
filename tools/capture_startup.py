@@ -23,6 +23,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from source_metadata import runtime_binding
+from screen_prompts_rc5 import prompt_frames
 sys.path.insert(0, str(ROOT / "tests"))
 import generate_previews_07 as capture
 
@@ -330,6 +331,155 @@ def cases():
         add(name, scenario, interactive=False, expected=expected, images=("conclusion",))
     add("hot-guard", "hot-hdd", interactive=False, expected=3,
         extra=("--max-temperature", "55", "--cooldown-seconds", "0"), images=("conclusion",))
+    # Reuse actual journeys without misidentifying repeated generic prompts.
+    def bind(case, **selectors):
+        record = next(row for row in result if row["name"] == case)
+        record.setdefault("prompt_selectors", {}).update(selectors)
+        record["images"] = tuple(record["images"]) + tuple(selectors)
+
+    def select(prefix, occurrence=None, after=None, answer=None):
+        selector = {"prefix": prefix}
+        if occurrence is not None:
+            selector["occurrence"] = occurrence
+        if after is not None:
+            selector["after"] = list(after)
+        if answer is not None:
+            selector["answer"] = answer
+        return selector
+
+    bind("hdd-80x50", device=select("Device"), completed=select("Completed run"))
+    bind("recovery-settings-accepted", **{"selftest-recovery": select("Reuse these settings")})
+    bind("settings-coverage", **{
+        "coverage-group": select("Setting", after=("Option group", "1")),
+        "selftest": select("Drive self-tests", after=("Setting", "1")),
+        "sample-size": select("Maximum bytes per verified sample"),
+        "scratch-size": select("Maximum temporary partition size"),
+        "read-choice": select("Require an additional full logical read"),
+        "compare-choice": select("Add full zero readback/comparison"),
+        "step-parameters": select("Parameter to adjust"),
+    })
+    bind("settings-controls", **{
+        "behaviour-group": select("Setting", after=("Option group", "2")),
+        "pause-after": select("Pause after every completed stage"),
+        **{name: select(prefix) for name, prefix in (
+            ("workload-deadline", "Workload deadline"), ("selftest-deadline", "Self-test wait limit"),
+            ("poll-deadline", "Self-test polling"), ("status-deadline", "Progress/status interval"),
+            ("watch-deadline", "Target observation interval"), ("stall-deadline", "No byte progress limit"),
+            ("diagnostic-retries", "Additional read-only diagnostic"),
+            ("recovery-choice", "Read-only investigation"))},
+    })
+    bind("settings-output", **{
+        "display-group": select("Setting", after=("Option group", "3")),
+        "progress-choice": select("Progress display"),
+    })
+    bind("settings-ssd-performance", **{
+        "engine-choice": select("Full-read fio engine"), "depth-choice": select("Read queue depth"),
+    })
+    bind("review-routes", **{
+        "plan-detail": select("Start this procedure", after=("Start this procedure", "plan")),
+        "recheck": select("Start this procedure", after=("Start this procedure", "investigate")),
+    })
+    add("selector-journey", script=(
+        ("Device", "filter NO-MATCH-FIXTURE"), ("Device", "99"), ("Device", "list"),
+        ("Device", "refresh"), ("Device", "1"), ("Does this model", "no"),
+        ("Device", "/dev/sdz"), ("Does this model", "yes")),
+        images=("identity", "start", "conclusion"))
+    bind("selector-journey", **{
+        "initial-device": select("Device", occurrence=1),
+        "no-matches": select("Device", after=("Device", "filter NO-MATCH-FIXTURE")),
+        "invalid-row": select("Device", after=("Device", "99")),
+        "restored-list": select("Device", after=("Device", "list")),
+        "refreshed-list": select("Device", after=("Device", "refresh")),
+        "identity-declined": select("Device", after=("Does this model", "no")),
+    })
+    add("settings-typed-edits", script=(
+        ("Start this procedure", "options"), ("Option group", "1"),
+        ("Setting", "1"), ("Drive self-tests", "both"),
+        ("Setting", "1"), ("Drive self-tests", "back"),
+        ("Setting", "2"), ("Maximum bytes per verified sample", "bad"),
+        ("Maximum bytes per verified sample", "64MiB"),
+        ("Setting", "3"), ("Maximum temporary partition size", "32MiB"),
+        ("Setting", "5"), ("Step", "2"), ("short selection", "auto"),
+        ("Parameter to adjust", "selftest_timeout"), ("Self-test wait", "60"),
+        ("Step", "0"), ("Setting", "0"), ("Option group", "0")),
+        images=("edit", "returned-start", "conclusion"))
+    bind("settings-typed-edits", **{
+        "explicit-selftest": select("Drive self-tests", occurrence=2),
+        "invalid-sample": select("Maximum bytes per verified sample", after=("Maximum bytes per verified sample", "bad")),
+        "step-timeout": select("Self-test wait", after=("Parameter to adjust", "selftest_timeout")),
+    })
+    add("settings-ssd-discard", "sata-ssd", script=(
+        ("Start this procedure", "options"), ("Option group", "1"),
+        ("Setting", "5"), ("Discard after testing", "yes"),
+        ("Setting", "5"), ("Discard after testing", "no"),
+        ("Setting", "0"), ("Option group", "0")), images=("returned-start", "conclusion"))
+    bind("settings-ssd-discard", **{
+        "discard-off": select("Discard after testing", occurrence=1),
+        "discard-on": select("Discard after testing", occurrence=2),
+    })
+    add("settings-thermal", script=(
+        ("Start this procedure", "options"), ("Option group", "2"),
+        ("Setting", "4"), ("Temperature safeguards", "auto"),
+        ("Total idle cooling budget", "0"), ("Setting", "3"),
+        ("Read-only investigation", "ask"), ("Setting", "0"), ("Option group", "0")),
+        images=("temperature", "returned-start", "conclusion"))
+    bind("settings-thermal", **{
+        "cooldown": select("Total idle cooling budget"),
+        "recovery-ask": select("Read-only investigation"),
+    })
+    add("settings-display-editors", script=(
+        ("Start this procedure", "options"), ("Option group", "3"),
+        ("Setting", "3"), ("Progress display", "plain"), ("Setting", "4"),
+        ("Terminal colour", "never"), ("Setting", "5"), ("Input mode", "line"),
+        ("Setting", "0"), ("Option group", "0")), images=("returned-start", "conclusion"))
+    bind("settings-display-editors", **{
+        "colour": select("Terminal colour"), "input": select("Input mode"),
+    })
+    add("recording-transitions", script=(
+        ("Start this procedure", "options"), ("Option group", "3"),
+        ("Setting", "2"), ("Log level", "concise"), ("New log destination", "__CASE_DIR__/summary.log.txt"),
+        ("Setting", "2"), ("Log level", "debug"), ("New log destination", "__CASE_DIR__/complete.jsonl"),
+        ("Setting", "2"), ("Log level", "none"), ("Setting", "2"), ("Log level", "verbose"),
+        ("New log destination", "__CASE_DIR__/later.log.txt"),
+        ("Setting", "0"), ("Option group", "0")), images=("returned-start", "conclusion"),
+        retained_logs=("summary.log.txt", "complete.jsonl", "later.log.txt"))
+    bind("recording-transitions", **{
+        "start-summary": select("Log level", answer="concise"),
+        "new-summary": select("New log destination", occurrence=1),
+        "change-full": select("Log level", answer="debug"),
+        "new-full": select("New log destination", occurrence=2),
+        "stop": select("Log level", after=("Setting", "2"), answer="none"),
+        "restart": select("Log level", answer="verbose"),
+        "new-verbose": select("New log destination", occurrence=3),
+    })
+    add("logging-destination-conflict", script=(
+        ("Log level", "debug"), ("Log destination", "__CASE_DIR__/occupied"),
+        ("Logging setup", "change"), ("Log destination", "__CASE_DIR__/corrected.jsonl"),
+        ("Start this procedure", "no")), images=("start", "conclusion"),
+        occupied=True, retained_logs=("corrected.jsonl",))
+    bind("logging-destination-conflict", **{
+        "existing-destination": select("Log destination", occurrence=1),
+        "conflict-action": select("Logging setup"),
+        "replacement-destination": select("Log destination", occurrence=2),
+    })
+    add("report-journey", start="yes", expected=0, script=(
+        ("Start this procedure", "options"), ("Option group", "3"), ("Setting", "6"),
+        ("Save a qualification report", "yes"), ("Report destination", "__CASE_DIR__/occupied"),
+        ("Report destination", "__CASE_DIR__/approved.json"),
+        ("Setting", "0"), ("Option group", "0"), ("Start this procedure", "yes"),
+        ("Completed run", "details"), ("Completed run", "save"),
+        ("Report destination", "__CASE_DIR__/approved.json"), ("Completed run", "save"),
+        ("Report destination", "__CASE_DIR__/late.json"), ("Completed run", "done")),
+        images=("conclusion",), occupied=True, retained_reports=("approved.json", "late.json"))
+    bind("report-journey", **{
+        "report-setting": select("Save a qualification report"),
+        "report-conflict": select("Report destination", occurrence=2),
+        "completed-initial": select("Completed run", occurrence=1),
+        "completed-details": select("Completed run", after=("Completed run", "details")),
+        "completed-save": select("Report destination", occurrence=3),
+        "completed-conflict": select("Completed run", occurrence=3),
+        "completed-saved": select("Completed run", occurrence=4),
+    })
     return result
 
 
@@ -448,7 +598,10 @@ def capture_one(case, runtime, temporary, destination):
     capture.DEST = temporary / case["name"]
     capture.DEST.mkdir()
     log_path = capture.DEST / "synthetic-session.log.txt" if case.get("log") else None
-    answers = JourneyAnswers(case["script"], case["start"], log_path,
+    if case.get("occupied"):
+        (capture.DEST / "occupied").write_bytes(b"untouched synthetic fixture\n")
+    script = [(label, answer.replace("__CASE_DIR__", str(capture.DEST))) for label, answer in case["script"]]
+    answers = JourneyAnswers(script, case["start"], log_path,
                              device_answer="" if case.get("baseline") else "1")
     capture.WizardAnswers = lambda edit=True: answers
     # Exercise the five-level interactive selector and retain only synthetic journals.
@@ -569,6 +722,13 @@ def capture_one(case, runtime, temporary, destination):
         record["recovery_fixture"] = {"synthetic": True, "previous_status": "interrupted", "previous_stage": "zero",
             "previous_record_unchanged": True, "fresh_approval_order_verified": True}
     frames = frame_offsets(raw, result["prompts"])
+    selectors = {name: {**selector,
+        **({"answer": selector["answer"].replace("__CASE_DIR__", str(capture.DEST))} if "answer" in selector else {})}
+        for name, selector in case.get("prompt_selectors", {}).items()}
+    bindings = prompt_frames(result["prompts"], selectors)
+    if bindings:
+        record["prompt_frames"] = bindings
+        frames.update({name: binding["byte_offset"] for name, binding in bindings.items()})
     for frame in case["images"]:
         if frame not in frames:
             raise RuntimeError("Missing actual screen: " + case["name"] + "/" + frame)
@@ -592,6 +752,24 @@ def capture_one(case, runtime, temporary, destination):
             raise RuntimeError("Opt-in log did not close and synchronize")
         record["log_check"] = {"closed_cleanly": True, "bytes": log_path.stat().st_size,
             "sha256": digest(log_path), "log_retained": False, "reason": "Temporary synthetic log; transcript retains the actual result"}
+    retained = case.get("retained_logs", ())
+    for name in retained:
+        path = capture.DEST / name
+        if not path.is_file() or not path.stat().st_size:
+            raise RuntimeError("Requested actual log segment was not retained: " + name)
+        if path.suffix == ".jsonl":
+            events = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+            if events[-1]["kind"] != "journal.close" or not any(e["kind"] == "journal.open" for e in events):
+                raise RuntimeError("Debug segment missing close/open evidence: " + name)
+        retain(path, case["name"] + "-" + name)
+    for name in case.get("retained_reports", ()):
+        path = capture.DEST / name
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(payload, dict) or "assessment" not in payload:
+            raise RuntimeError("Invalid actual assessment report: " + name)
+        retain(path, case["name"] + "-" + name)
+    if case.get("occupied") and (capture.DEST / "occupied").read_bytes() != b"untouched synthetic fixture\n":
+        raise RuntimeError("Capture overwrote the existing fixture")
     return record
 
 
@@ -651,7 +829,8 @@ def main():
         r"Continue with these changes", r"After [a-z0-9_-]+: press Enter to continue", r"Next action",
         r"Run one read-only recheck", r"Select the device again",
         r"Adopt the data preservation plan", r"Remove the voluntary preservation restriction",
-        r"Review this exact part as generic", r"Type the serial and site review reference"]
+        r"Review this exact part as generic", r"Type the serial and site review reference",
+        r"Logging setup", r"Save a qualification report after this run", r"Report destination"]
     capture.BASE_PROMPT_PATTERN = "|".join(labels)
     capture.old_gallery.displayed_prompt = prompt_reader
     available = cases()
@@ -663,7 +842,7 @@ def main():
             raise RuntimeError("Historical source does not match the independently recovered 0.8.1 digest")
         historical = dict(available[0], name="baseline-081-hdd-80x50", start="no", expected=130,
             script=[("Start this procedure", "settings"), ("Setting", "")],
-            images=("identity", "plan", "work-order", "start", "settings"), baseline=True)
+            images=("identity", "plan", "work-order", "start", "settings"), prompt_selectors={}, baseline=True)
         available.append(historical)
     selected = [case for case in available if not args.case or case["name"] in args.case]
     if set(args.case) - {case["name"] for case in selected}:
@@ -673,7 +852,7 @@ def main():
         "hardware": "synthetic fixtures; no real disk commands or workload",
         "method": "Actual PTY/redirected bytes replayed by retained terminal-cell renderer",
         "reproduce": "python3 tools/capture_startup.py" + (" --baseline" if args.baseline else ""), "complete_matrix": not bool(args.case),
-        "generator_inputs": {name: digest(ROOT / name) for name in ("tools/capture_startup.py",
+        "generator_inputs": {name: digest(ROOT / name) for name in ("tools/capture_startup.py", "tools/screen_prompts_rc5.py",
             "tests/generate_previews_07.py", "tests/generate_previews_06.py", "tests/generate_mock_buffers.py")}, "cases": []}
     with tempfile.TemporaryDirectory(prefix="disktest-captures-") as temporary:
         for case in selected:

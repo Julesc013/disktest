@@ -392,6 +392,24 @@ def cases():
         "refreshed-list": select("Device", after=("Device", "refresh")),
         "identity-declined": select("Device", after=("Does this model", "no")),
     })
+    add("work-order-declined", expected=2, script=(
+        ("Are all these work-order", "no"), ("Quit this run", "no"),
+        ("Are all these work-order", "no"), ("Quit this run", "yes")),
+        images=("work-order", "quit", "conclusion"), required=("required work-order checks were not confirmed", "Not started"))
+    bind("work-order-declined", **{
+        "returned-order": select("Are all these work-order", occurrence=2),
+    })
+    add("change-drive-review", script=(
+        ("Start this procedure", "options"), ("Option group", "3"), ("Setting", "6"),
+        ("Save a qualification report", "yes"), ("Report destination", "__CASE_DIR__/unexecuted.json"),
+        ("Setting", "0"), ("Option group", "0"), ("Start this procedure", "change"),
+        ("Device", "1"), ("Does this model", "yes")),
+        images=("work-order", "start", "conclusion"), required=("Closing the reviewed target epoch", "qualification-report destination is cleared"))
+    bind("change-drive-review", **{
+        "fresh-selection": select("Device", occurrence=2),
+        "fresh-work-order": select("Are all these work-order", occurrence=2),
+        "fresh-start": select("Start this procedure", occurrence=3),
+    })
     add("settings-typed-edits", script=(
         ("Start this procedure", "options"), ("Option group", "1"),
         ("Setting", "1"), ("Drive self-tests", "both"),
@@ -768,6 +786,8 @@ def capture_one(case, runtime, temporary, destination):
         if not isinstance(payload, dict) or "assessment" not in payload:
             raise RuntimeError("Invalid actual assessment report: " + name)
         retain(path, case["name"] + "-" + name)
+    if case["name"] == "change-drive-review" and (capture.DEST / "unexecuted.json").exists():
+        raise RuntimeError("Unexecuted target review created a report")
     if case.get("occupied") and (capture.DEST / "occupied").read_bytes() != b"untouched synthetic fixture\n":
         raise RuntimeError("Capture overwrote the existing fixture")
     return record

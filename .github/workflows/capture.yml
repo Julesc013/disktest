@@ -23,13 +23,14 @@ jobs:
       - name: Install terminal rendering dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends python3-pil fonts-dejavu-core
+          sudo apt-get install -y --no-install-recommends python3-pil python3-venv fonts-dejavu-core zsh
       - name: Regenerate and independently verify the terminal journeys
         run: |
           set -euo pipefail
           /usr/bin/python3 -B tools/capture_startup.py --baseline --output "$RUNNER_TEMP/gallery"
           if [[ "$(/usr/bin/python3 -I -S -B disktest.py --version)" == 'disktest 0.9.0-rc.5' ]]; then
             /usr/bin/python3 -B tools/capture_control_rc5.py --output "$RUNNER_TEMP/control-gallery"
+            /usr/bin/python3 -B tools/capture_routes_rc5.py --output "$RUNNER_TEMP/route-gallery"
           fi
           /usr/bin/python3 -B - <<'PY'
           import json
@@ -38,6 +39,7 @@ jobs:
           sys.path.insert(0, "tools")
           from verify_release08 import digest, verify_startup_captures
           from verify_control_rc5 import verify_control_gallery
+          from verify_route_gallery_rc5 import verify_route_gallery
           source, destination = Path(os.environ["RUNNER_TEMP"])/"gallery", Path("docs/images")
           old = json.loads((destination/"startup-manifest.json").read_text())
           owned = {item["file"] for case in old["cases"] for item in case["files"]}
@@ -56,6 +58,15 @@ jobs:
           control = Path(os.environ["RUNNER_TEMP"])/"control-gallery"
           if metadata["program_version"] == "0.9.0-rc.5":
               shutil.copytree(control, Path("docs/0.9.0/rc5/control-gallery"), dirs_exist_ok=True)
+              route = Path("docs/0.9.0/rc5/route-gallery")
+              if (route/"route-manifest.json").is_file():
+                  previous = json.loads((route/"route-manifest.json").read_text())
+                  for name in {f["file"] for c in previous["cases"] for f in c["files"]} | {"route-manifest.json"}:
+                      if Path(name).name != name:
+                          raise ValueError(name)
+                      (route/name).unlink()
+              shutil.copytree(Path(os.environ["RUNNER_TEMP"])/"route-gallery", route, dirs_exist_ok=True)
+              print(verify_route_gallery(Path.cwd(), metadata["program_version"]))
           print(verify_control_gallery(Path.cwd(), metadata["program_version"]))
           if metadata["program_version"] == "0.9.0-rc.5":
               from check_screen_coverage_rc5 import verify
@@ -65,6 +76,7 @@ jobs:
         run: |
           set -euo pipefail
           git add -- docs/images docs/0.9.0/rc5/control-gallery
+          if [[ -d docs/0.9.0/rc5/route-gallery ]]; then git add -- docs/0.9.0/rc5/route-gallery; fi
           if git diff --cached --quiet; then exit 0; fi
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "docs(terminal): regenerate source-bound startup and native control captures"
           git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"

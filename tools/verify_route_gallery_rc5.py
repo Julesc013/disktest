@@ -44,6 +44,12 @@ RULES = {
     "managed-uninstall": ("disposable-installation", 0, "stdout", ("Status: committed",)),
     "managed-uninstalled-status": ("disposable-installation", 0, "stdout", ("not-installed", "No changes")),
     "installer-invalid-prefix": ("guard-refusal", 2, "stderr", ("Custom installation requires --prefix",)),
+    "managed-shell-install": ("disposable-installation", 0, "stdout", ("Status: committed",)),
+    "managed-bash-version": ("target-free", 0, "stdout", ("disktest " + VERSION,)),
+    "managed-zsh-version": ("target-free", 0, "stdout", ("disktest " + VERSION,)),
+    "managed-shell-status": ("disposable-installation", 0, "stdout", ("disktest: record-matches", "lsblk-auto: not-installed")),
+    "managed-shell-uninstall": ("disposable-installation", 0, "stdout", ("Status: committed",)),
+
     "wheel-rc4-install": ("disposable-venv", 0, "stdout", ("Successfully installed disktest-0.9.0rc4",)),
     "wheel-rc4-version": ("target-free", 0, "stdout", ("disktest 0.9.0-rc.4",)),
     "wheel-install": ("disposable-venv", 0, "stdout", ("Successfully installed disktest-0.9.0rc5",)),
@@ -68,6 +74,7 @@ RULES.update({
     "inventory-fallback": ("fixture-provider", 0, "stdout", ("Owned activity has settled", "trying stock lsblk", "FIXTURE STOCK TABLE")),
     "inventory-timeout": ("fixture-provider", 0, "stdout", ("0.35 s per route", "timeout", "Owned activity has settled", "Basic kernel inventory")),
     "inventory-none": ("fixture-provider", 0, "stdout", ("Advisory inventory disabled", "Independent target selection")),
+    "inventory-mounted-hold": ("fixture-provider", 0, "stdout", ("Available diagnostics and testing restrictions", "Mounted or held", "No workload, format, write, discard or removal")),
     "inventory-selector": ("fixture-provider", 0, "stdout", ("Page:", "1/2", "2/2", "Choose a row number actually shown", "No matching list entries", "FIXTURE-SERIAL-01-2")),
 })
 INPUTS = ("tools/capture_routes_rc5.py", "tools/verify_route_gallery_rc5.py",
@@ -140,7 +147,7 @@ def verify_provider_events(name, raw):
         "inventory-stock": [("stock","completed")],
         "inventory-fallback": [("custom","failed"),("stock","completed")],
         "inventory-timeout": [("custom","timeout"),("stock","not-launched")],
-        "inventory-kernel": [], "inventory-none": [], "inventory-selector": [],
+        "inventory-kernel": [], "inventory-none": [], "inventory-selector": [], "inventory-mounted-hold": [],
     }
     terminals = [(r["payload"]["provider"],r["payload"]["status"]) for r in rows
                  if r["kind"] == "inventory.terminal"]
@@ -209,7 +216,8 @@ def verify_route_gallery(root, version):
     require({p.name for p in directory.iterdir()} == files, "Unbound route gallery member")
     require(manifest["ordinary_account"] is True and manifest["managed_checks"]["operator_file_preserved"] is True
             and manifest["managed_checks"]["preview_no_prefix"] is True
-            and manifest["managed_checks"]["fresh_uninstalled_status"] is True,
+            and manifest["managed_checks"]["fresh_uninstalled_status"] is True
+            and manifest["managed_checks"]["shell_profiles_preserved"] is True,
             "Disposable lifecycle isolation assertions absent")
     return {"status": "passed", "cases": len(cases),
             "images": sum(len(row["images"]) for row in cases), "physical_target_operations": 0}

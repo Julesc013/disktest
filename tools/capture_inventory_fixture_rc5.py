@@ -13,12 +13,12 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from disktest_core import command_runner, models, operator_review, startup_inventory as inventory, terminal_ui
+from disktest_core import admission, command_runner, models, operator_review, plan_model, simulation, startup_inventory as inventory, terminal_ui
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("adaptive", "custom", "stock", "kernel", "fallback", "timeout", "none", "selector"))
+    parser.add_argument("mode", choices=("adaptive", "custom", "stock", "kernel", "fallback", "timeout", "none", "selector", "mounted-hold"))
     parser.add_argument("--events", type=Path, required=True)
     args = parser.parse_args()
     if os.geteuid() == 0: raise RuntimeError("Ordinary fixture provider required")
@@ -29,7 +29,15 @@ def main():
         rows = []
         ui.events.add_sink(lambda event: rows.append(event.as_dict()))
         cfg = models.Config(interactive=True, log_level="none", inventory_mode="none")
-        if args.mode == "selector":
+        if args.mode == "mounted-hold":
+            device = simulation.simulated_device("sata-hdd")
+            device.mounts = ["/fixture-mount"]
+            policy = plan_model.derive_policy(device, cfg)
+            plan = plan_model.build_plan(device, cfg, policy)
+            if {step.key for step in plan} != {"inventory", "post"} or admission.exception_candidates(device,cfg):
+                raise RuntimeError("Mounted fixture was not hard-restricted")
+            operator_review.show_blocked(device,cfg,policy,ui)
+        elif args.mode == "selector":
             def snapshot(version):
                 return inventory.selector_rows({"blockdevices":[{
                     "name": "/dev/fixture%02d" % i, "kname": "fixture%02d" % i, "type": "disk",

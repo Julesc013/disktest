@@ -3,33 +3,223 @@
   "screens": [
     {
       "screen_id": "S01",
-      "evidence": [],
-      "remaining": "source/pyz/managed/wheel and no-arg banner; plain help/version no effects"
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "source-help",
+          "frame": "source-help-opening.png",
+          "tokens": [
+            "usage:",
+            "Python 3.8+"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "source-version",
+          "frame": "source-version-result.png",
+          "tokens": [
+            "disktest 0.9.0-rc.5"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "pyz-relocated-version",
+          "frame": "pyz-relocated-version-result.png",
+          "tokens": [
+            "disktest 0.9.0-rc.5"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-version",
+          "frame": "managed-version-result.png",
+          "tokens": [
+            "disktest 0.9.0-rc.5"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "wheel-version",
+          "frame": "wheel-version-result.png",
+          "tokens": [
+            "disktest 0.9.0-rc.5"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "sdist-version",
+          "frame": "sdist-version-result.png",
+          "tokens": [
+            "disktest 0.9.0-rc.5"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "pyz-help",
+          "frame": "pyz-help-opening.png",
+          "tokens": [
+            "usage:",
+            "Python 3.8+"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "wheel-help",
+          "frame": "wheel-help-opening.png",
+          "tokens": [
+            "usage:",
+            "Python 3.8+"
+          ]
+        }
+      ],
+      "remaining": "Actual no-argument startup on delivered routes without guessed target; managed help and extracted-source variants"
     },
     {
       "screen_id": "S02",
-      "evidence": [],
-      "remaining": "explicit available scope/next action; refusal before target"
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "pyz-missing-interpreter",
+          "frame": "pyz-missing-interpreter-result.png",
+          "tokens": [
+            "python3",
+            "No such file"
+          ]
+        }
+      ],
+      "remaining": "Actual unavailable/old Python and non-Linux launch refusal on final source; missing pyz interpreter is captured"
     },
     {
       "screen_id": "S03",
-      "evidence": [],
-      "remaining": "actual route error, safe remedy, no device access"
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "source-incomplete",
+          "frame": "source-incomplete-result.png",
+          "tokens": [
+            "source is incomplete",
+            "entire source bundle"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "pyz-incomplete",
+          "frame": "pyz-incomplete-result.png",
+          "tokens": [
+            "source is incomplete",
+            "entire source bundle"
+          ]
+        }
+      ],
+      "remaining": "Privileged/trust guard actual hosted administrator-context and insufficient privilege routes"
     },
     {
       "screen_id": "S04",
-      "evidence": [],
-      "remaining": "tool absent/unverified/reported; no target"
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "doctor-human",
+          "frame": "doctor-human-opening.png",
+          "tokens": [
+            "host and command capabilities",
+            "No target is opened"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "doctor-human",
+          "frame": "doctor-human-result.png",
+          "tokens": [
+            "Missing utilities affect",
+            "machine-readable inventory"
+          ]
+        }
+      ],
+      "remaining": "Controlled absent/unverified/reported utility variants; retain actual environment-specific document"
     },
     {
       "screen_id": "S05",
-      "evidence": [],
-      "remaining": "stdout single valid object or declared error policy, separate diagnostics"
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "doctor-json",
+          "frame": "doctor-json-target-accessed.png",
+          "tokens": [
+            "\"target_accessed\": false"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "doctor-json",
+          "frame": "doctor-json-operation-authorization.png",
+          "tokens": [
+            "\"operation_authorization\": false"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "doctor-json-error",
+          "frame": "doctor-json-error-result.png",
+          "tokens": [
+            "--json emits one document",
+            "Choose one"
+          ]
+        }
+      ],
+      "remaining": ""
     },
     {
       "screen_id": "S06",
-      "evidence": [],
-      "remaining": "actual choices/origins/providers/scope/invalid config"
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "config-show",
+          "frame": "config-show-result.png",
+          "tokens": [
+            "Resolved configuration",
+            "release default",
+            "no procedure or prior approval"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "config-valid",
+          "frame": "config-valid-result.png",
+          "tokens": [
+            "preference file",
+            "no device selected"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "config-invalid",
+          "frame": "config-invalid-result.png",
+          "tokens": [
+            "Queue depth must be an integer",
+            "Unable to continue"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "catalog",
+          "frame": "catalog-result.png",
+          "tokens": [
+            "baseline observe",
+            "discard deallocate",
+            "remove detach"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "config-template",
+          "frame": "config-template-result.png",
+          "tokens": [
+            "\"schema_version\": 2",
+            "\"preferences\""
+          ]
+        }
+      ],
+      "remaining": ""
     },
     {
       "screen_id": "S07",
@@ -62,7 +252,7 @@
           ]
         }
       ],
-      "remaining": "exact proposed path, ownership/backing and file type"
+      "remaining": "Explicit backing/owner and volatile/ineligible file-type variants in live view"
     },
     {
       "screen_id": "S09",
@@ -75,59 +265,316 @@
             "Activity log",
             "Log level"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "hdd-80x50",
+          "frame": "hdd-80x50-device.png",
+          "tokens": [
+            "Activity logging: none",
+            "no automatic recovery companion"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "recording-transitions",
+          "frame": "recording-transitions-change-full.png",
+          "tokens": [
+            "Log level [Concise]",
+            "Activity log"
+          ]
         }
       ],
-      "remaining": "none no file; selected log actual location/level"
+      "remaining": ""
     },
     {
       "screen_id": "S10",
-      "evidence": [],
-      "remaining": "actionable change/none/cancel, existing untouched; full log scope"
+      "evidence": [
+        {
+          "catalog": "startup",
+          "case": "logging-destination-conflict",
+          "frame": "logging-destination-conflict-conflict-action.png",
+          "tokens": [
+            "Change destination",
+            "No activity file",
+            "Cancel setup"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "logging-destination-conflict",
+          "frame": "logging-destination-conflict-replacement-destination.png",
+          "tokens": [
+            "Log destination",
+            "Existing files are never overwritten"
+          ]
+        }
+      ],
+      "remaining": "Race, target-backed and volatile transitions, none/cancel actual variants beyond tested and captured collision/replacement"
     },
     {
       "screen_id": "S11",
-      "evidence": [],
-      "remaining": "old/new exact level/path, saved segment and scope gaps"
+      "evidence": [
+        {
+          "catalog": "startup",
+          "case": "recording-transitions",
+          "frame": "recording-transitions-start-summary.png",
+          "tokens": [
+            "Log level [None]",
+            "active projection creates a new segment"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "recording-transitions",
+          "frame": "recording-transitions-change-full.png",
+          "tokens": [
+            "Log level [Concise]",
+            "active projection creates a new segment"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "recording-transitions",
+          "frame": "recording-transitions-stop.png",
+          "tokens": [
+            "Log level [Debug]",
+            "active projection creates a new segment"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "recording-transitions",
+          "frame": "recording-transitions-restart.png",
+          "tokens": [
+            "Log level [None]",
+            "active projection creates a new segment"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "recording-transitions",
+          "frame": "recording-transitions-conclusion.png",
+          "tokens": [
+            "Log saved and synchronized",
+            "later.log.txt"
+          ]
+        }
+      ],
+      "remaining": ""
     },
     {
       "screen_id": "S12",
-      "evidence": [],
-      "remaining": "provider label, formatted table before independent selector; raw evidence"
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "inventory-adaptive",
+          "frame": "inventory-adaptive-result.png",
+          "tokens": [
+            "5 s per route",
+            "Adaptive LSBLK",
+            "FIXTURE ADAPTIVE TABLE"
+          ]
+        }
+      ],
+      "remaining": "Same-entry provider listing followed by independent selector and delivered real route; ordinary fixture custody/table retained"
     },
     {
       "screen_id": "S13",
-      "evidence": [],
-      "remaining": "label actual source, ordinary failure/settled timeout and next route"
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "inventory-stock",
+          "frame": "inventory-stock-result.png",
+          "tokens": [
+            "Stock lsblk listing",
+            "FIXTURE STOCK TABLE"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-kernel",
+          "frame": "inventory-kernel-result.png",
+          "tokens": [
+            "Basic kernel inventory",
+            "/dev/fixture-kernel"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-fallback",
+          "frame": "inventory-fallback-result.png",
+          "tokens": [
+            "Owned activity has settled",
+            "FIXTURE STOCK TABLE"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-timeout",
+          "frame": "inventory-timeout-result.png",
+          "tokens": [
+            "timeout",
+            "Owned activity has settled",
+            "Basic kernel inventory"
+          ]
+        }
+      ],
+      "remaining": "Explicit stock failure/timeout fallback variants at actual scope; fixture route evidence retained"
     },
     {
       "screen_id": "S14",
-      "evidence": [],
-      "remaining": "actual choice/origin/budget; no custom privilege; none no advisory"
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "inventory-custom",
+          "frame": "inventory-custom-result.png",
+          "tokens": [
+            "explicit invocation",
+            "without elevated disk authority",
+            "FIXTURE CUSTOM TABLE"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-none",
+          "frame": "inventory-none-result.png",
+          "tokens": [
+            "Advisory inventory disabled",
+            "Independent target selection"
+          ]
+        }
+      ],
+      "remaining": ""
     },
     {
       "screen_id": "S15",
-      "evidence": [],
-      "remaining": "5s default per route plus bounded stop; actual settlement; default-No continuation or hold"
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "inventory-timeout",
+          "frame": "inventory-timeout-result.png",
+          "tokens": [
+            "0.35 s per route",
+            "timeout",
+            "Owned activity has settled"
+          ]
+        }
+      ],
+      "remaining": "Operator cancel/EOF/unresolved actor/default-No continuation and actual settlement hold variants"
     },
     {
       "screen_id": "S16",
-      "evidence": [],
-      "remaining": "shown identities/current use, no default sda or synthetic prefill"
+      "evidence": [
+        {
+          "catalog": "startup",
+          "case": "selector-journey",
+          "frame": "selector-journey-initial-device.png",
+          "tokens": [
+            "Select the physical drive",
+            "SYNTHETIC",
+            "Device:"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-selector",
+          "frame": "inventory-selector-opening.png",
+          "tokens": [
+            "Select the physical drive",
+            "mounts reported; requires resolution"
+          ]
+        }
+      ],
+      "remaining": "Additional unresolved-current-use and no-device variants; real fixture rows and blank selector captured"
     },
     {
       "screen_id": "S17",
-      "evidence": [],
-      "remaining": "snapshot context, visible rows and stable exact entry"
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "inventory-selector",
+          "frame": "inventory-selector-page-two.png",
+          "tokens": [
+            "2/2",
+            "only numbered rows on this page"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-selector",
+          "frame": "inventory-selector-hidden-row.png",
+          "tokens": [
+            "Choose a row number actually shown"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-selector",
+          "frame": "inventory-selector-fresh-row.png",
+          "tokens": [
+            "FIXTURE-SERIAL-01-2",
+            "Device:"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "selector-journey",
+          "frame": "selector-journey-refreshed-list.png",
+          "tokens": [
+            "SIM-SATA-HDD",
+            "Device:"
+          ]
+        }
+      ],
+      "remaining": ""
     },
     {
       "screen_id": "S18",
-      "evidence": [],
-      "remaining": "clear reason and safe direct verified reference route"
+      "evidence": [
+        {
+          "catalog": "startup",
+          "case": "selector-journey",
+          "frame": "selector-journey-no-matches.png",
+          "tokens": [
+            "No matching list entries",
+            "Direct path or stable-identifier"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-selector",
+          "frame": "inventory-selector-no-matches.png",
+          "tokens": [
+            "No matching list entries",
+            "Direct path or stable-identifier"
+          ]
+        }
+      ],
+      "remaining": "Unavailable/malformed inventory and direct stable verified reference after that refusal"
     },
     {
       "screen_id": "S19",
-      "evidence": [],
-      "remaining": "no approval; fresh selection/change/back"
+      "evidence": [
+        {
+          "catalog": "startup",
+          "case": "selector-journey",
+          "frame": "selector-journey-identity-declined.png",
+          "tokens": [
+            "Select the physical drive",
+            "Device:"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "selector-journey",
+          "frame": "selector-journey-invalid-row.png",
+          "tokens": [
+            "Choose a row number actually shown"
+          ]
+        }
+      ],
+      "remaining": "Stale row identity rejection, exact direct-reference invalid retry and safe Back; wrong identity and hidden row captured"
     },
     {
       "screen_id": "S20",
@@ -186,8 +633,18 @@
     },
     {
       "screen_id": "S22",
-      "evidence": [],
-      "remaining": "hard restriction; why/next no override"
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "inventory-mounted-hold",
+          "frame": "inventory-mounted-hold-result.png",
+          "tokens": [
+            "Mounted or held target/child storage",
+            "No workload, format, write, discard or removal"
+          ]
+        }
+      ],
+      "remaining": "Actual system/swap/active member/unresolved-use variants; mounted-hard-hold fixture and tests mapped"
     },
     {
       "screen_id": "S23",
@@ -230,8 +687,35 @@
     },
     {
       "screen_id": "S25",
-      "evidence": [],
-      "remaining": "fresh target epoch, prior authority/preferences scope"
+      "evidence": [
+        {
+          "catalog": "startup",
+          "case": "selector-journey",
+          "frame": "selector-journey-identity-declined.png",
+          "tokens": [
+            "Select the physical drive",
+            "Device:"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "change-drive-review",
+          "frame": "change-drive-review-fresh-selection.png",
+          "tokens": [
+            "Closing the reviewed target epoch",
+            "qualification-report destination is cleared"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "change-drive-review",
+          "frame": "change-drive-review-fresh-work-order.png",
+          "tokens": [
+            "Are all these work-order checks complete [No]"
+          ]
+        }
+      ],
+      "remaining": ""
     },
     {
       "screen_id": "S26",
@@ -254,7 +738,7 @@
           ]
         }
       ],
-      "remaining": "matching record; new current self-test adoption disclosed; authority/coverage fresh; output/log mode unchanged"
+      "remaining": "Restored explicit self-test choice disclosed in actual screen; exact log/presentation preservation variants"
     },
     {
       "screen_id": "S27",
@@ -277,8 +761,35 @@
     },
     {
       "screen_id": "S28",
-      "evidence": [],
-      "remaining": "why next, no starts, retry/return"
+      "evidence": [
+        {
+          "catalog": "startup",
+          "case": "work-order-declined",
+          "frame": "work-order-declined-quit.png",
+          "tokens": [
+            "Quit this run? [No]",
+            "No returns to the pending decision"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "work-order-declined",
+          "frame": "work-order-declined-returned-order.png",
+          "tokens": [
+            "Are all these work-order checks complete [No]"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "work-order-declined",
+          "frame": "work-order-declined-conclusion.png",
+          "tokens": [
+            "Not started",
+            "required work-order checks were not confirmed"
+          ]
+        }
+      ],
+      "remaining": ""
     },
     {
       "screen_id": "S29",
@@ -436,8 +947,18 @@
     },
     {
       "screen_id": "S36",
-      "evidence": [],
-      "remaining": "exact operation states, dependencies and coverage"
+      "evidence": [
+        {
+          "catalog": "startup",
+          "case": "review-routes",
+          "frame": "review-routes-plan-detail.png",
+          "tokens": [
+            "Start this procedure [No]",
+            "Erases existing partitions and data"
+          ]
+        }
+      ],
+      "remaining": "Dedicated detailed operation dependency/coverage frame; actual returned plan route mapped"
     },
     {
       "screen_id": "S37",
@@ -457,8 +978,18 @@
     },
     {
       "screen_id": "S38",
-      "evidence": [],
-      "remaining": "retained vs fresh, dependent limitations; no new effects"
+      "evidence": [
+        {
+          "catalog": "startup",
+          "case": "review-routes",
+          "frame": "review-routes-recheck.png",
+          "tokens": [
+            "Start this procedure [No]",
+            "Target:"
+          ]
+        }
+      ],
+      "remaining": "Dedicated retained vs fresh health observation and specific unavailable recheck frame"
     },
     {
       "screen_id": "S39",
@@ -500,19 +1031,76 @@
             "Temporary partition",
             "Individual steps"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-coverage",
+          "frame": "settings-coverage-coverage-group.png",
+          "tokens": [
+            "Verified sample size",
+            "Temporary partition",
+            "Individual steps"
+          ]
         }
       ],
-      "remaining": "self-test/sample/scratch/read/compare/discard/steps with effective states"
+      "remaining": "Eligible/prohibited SSD coverage group and all required-step effects in dedicated variants"
     },
     {
       "screen_id": "S41",
-      "evidence": [],
-      "remaining": "short/long/both/none; default versus explicit origin; conditional and unsupported required; Back unchanged"
+      "evidence": [
+        {
+          "catalog": "startup",
+          "case": "settings-coverage",
+          "frame": "settings-coverage-selftest.png",
+          "tokens": [
+            "Short | Long | Both | None",
+            "procedure default"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-typed-edits",
+          "frame": "settings-typed-edits-explicit-selftest.png",
+          "tokens": [
+            "both / short",
+            "interactive selection"
+          ]
+        }
+      ],
+      "remaining": "Unsupported required and conditional self-test explicit variants; default, explicit and Back captured"
     },
     {
       "screen_id": "S42",
-      "evidence": [],
-      "remaining": "typed size unit/default/invalid and effects"
+      "evidence": [
+        {
+          "catalog": "startup",
+          "case": "settings-coverage",
+          "frame": "settings-coverage-sample-size.png",
+          "tokens": [
+            "Maximum bytes per verified sample",
+            "Actual ranges are bounded"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-coverage",
+          "frame": "settings-coverage-scratch-size.png",
+          "tokens": [
+            "Maximum temporary partition size",
+            "Existing partitions and data"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-typed-edits",
+          "frame": "settings-typed-edits-invalid-sample.png",
+          "tokens": [
+            "Use integer bytes or KiB/MiB/GiB/TiB",
+            "Maximum bytes per verified sample"
+          ]
+        }
+      ],
+      "remaining": ""
     },
     {
       "screen_id": "S43",
@@ -535,14 +1123,69 @@
             "Preferred | Strict",
             "Full-read engine selection"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-coverage",
+          "frame": "settings-coverage-read-choice.png",
+          "tokens": [
+            "Require an additional full logical read",
+            "required work stays required"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-coverage",
+          "frame": "settings-coverage-compare-choice.png",
+          "tokens": [
+            "Add full zero readback/comparison"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-ssd-performance",
+          "frame": "settings-ssd-performance-engine-choice.png",
+          "tokens": [
+            "Full-read fio engine",
+            "Psync",
+            "Libaio"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-ssd-performance",
+          "frame": "settings-ssd-performance-depth-choice.png",
+          "tokens": [
+            "Read queue depth",
+            "maximum 64"
+          ]
         }
       ],
-      "remaining": "media applicability required lock, exact values"
+      "remaining": "Required locked read and missing/strict/alternate backend exact effects captured across media"
     },
     {
       "screen_id": "S44",
-      "evidence": [],
-      "remaining": "off default, actual effect and unavailable/required distinction"
+      "evidence": [
+        {
+          "catalog": "startup",
+          "case": "settings-ssd-discard",
+          "frame": "settings-ssd-discard-discard-off.png",
+          "tokens": [
+            "Discard after testing [No]",
+            "not a verification test or secure erase"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-ssd-discard",
+          "frame": "settings-ssd-discard-discard-on.png",
+          "tokens": [
+            "Discard after testing [Yes]",
+            "on / off (interactive selection)"
+          ]
+        }
+      ],
+      "remaining": "Prohibited/unavailable discard and dependency/cleanup consequence screen; eligible off/on captured"
     },
     {
       "screen_id": "S45",
@@ -570,14 +1213,45 @@
             "Step",
             "Auto"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-coverage",
+          "frame": "settings-coverage-step-parameters.png",
+          "tokens": [
+            "Parameter to adjust",
+            "selftest_timeout",
+            "poll_seconds"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-typed-edits",
+          "frame": "settings-typed-edits-step-timeout.png",
+          "tokens": [
+            "Self-test wait [auto]",
+            "Selected / global"
+          ]
         }
       ],
-      "remaining": "on/off/auto, typed range and invalid, required gap not PASS"
+      "remaining": "Additional operation-specific typed parameter invalid/back and required-off/disallowed routes"
     },
     {
       "screen_id": "S47",
-      "evidence": [],
-      "remaining": "pause/timing/recovery/temperature"
+      "evidence": [
+        {
+          "catalog": "startup",
+          "case": "settings-controls",
+          "frame": "settings-controls-behaviour-group.png",
+          "tokens": [
+            "Pause after stages",
+            "Timing / deadlines",
+            "Automatic investigation",
+            "Temperature safeguards"
+          ]
+        }
+      ],
+      "remaining": ""
     },
     {
       "screen_id": "S48",
@@ -592,13 +1266,95 @@
             "Self-test wait",
             "Status updates"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-controls",
+          "frame": "settings-controls-workload-deadline.png",
+          "tokens": [
+            "Workload deadline seconds",
+            "Selected / default"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-controls",
+          "frame": "settings-controls-selftest-deadline.png",
+          "tokens": [
+            "Self-test wait limit",
+            "Selected / default"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-controls",
+          "frame": "settings-controls-poll-deadline.png",
+          "tokens": [
+            "Self-test polling interval",
+            "Selected / default"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-controls",
+          "frame": "settings-controls-status-deadline.png",
+          "tokens": [
+            "Progress/status interval",
+            "Selected / default"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-controls",
+          "frame": "settings-controls-watch-deadline.png",
+          "tokens": [
+            "Target observation interval",
+            "Selected / default"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-controls",
+          "frame": "settings-controls-stall-deadline.png",
+          "tokens": [
+            "No byte progress limit",
+            "Selected / default"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-controls",
+          "frame": "settings-controls-diagnostic-retries.png",
+          "tokens": [
+            "Additional read-only diagnostic attempts",
+            "Selected / default"
+          ]
         }
       ],
-      "remaining": "each timeout/selftest/poll/heartbeat/watch/stall/retries"
+      "remaining": ""
     },
     {
       "screen_id": "S49",
-      "evidence": [],
+      "evidence": [
+        {
+          "catalog": "startup",
+          "case": "settings-controls",
+          "frame": "settings-controls-recovery-choice.png",
+          "tokens": [
+            "Auto | Ask | Stop",
+            "Read-only investigation after a failure"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-thermal",
+          "frame": "settings-thermal-recovery-ask.png",
+          "tokens": [
+            "Read-only investigation after a failure",
+            "Auto | Ask | Stop"
+          ]
+        }
+      ],
       "remaining": "auto/ask/stop explicit, no hidden mutation retry"
     },
     {
@@ -611,14 +1367,38 @@
           "tokens": [
             "Temperature safeguards"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-thermal",
+          "frame": "settings-thermal-cooldown.png",
+          "tokens": [
+            "Temperature safeguards",
+            "Total idle cooling budget seconds",
+            "0 disables waiting"
+          ]
         }
       ],
-      "remaining": "off/auto/C and cooldown, observable bounds"
+      "remaining": "Explicit Celsius threshold, cutoff/thermal wait and cancellation; auto/cooldown captured"
     },
     {
       "screen_id": "S51",
-      "evidence": [],
-      "remaining": "human modes, file level/path independent, progress/color/input/report"
+      "evidence": [
+        {
+          "catalog": "startup",
+          "case": "settings-output",
+          "frame": "settings-output-display-group.png",
+          "tokens": [
+            "Activity log",
+            "Progress display",
+            "Terminal colour",
+            "Input mode",
+            "Qualification report",
+            "Startup inventory"
+          ]
+        }
+      ],
+      "remaining": ""
     },
     {
       "screen_id": "S52",
@@ -648,19 +1428,75 @@
             "None | Concise | Normal | Verbose | Debug",
             "Log level [Debug]"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "recording-transitions",
+          "frame": "recording-transitions-new-full.png",
+          "tokens": [
+            "New log destination",
+            "earlier files remain retained"
+          ]
         }
       ],
-      "remaining": "five choices, active segment/destination/change/cancel"
+      "remaining": "Same choice/back and failed close on actual segment screen; positive transition/path captured"
     },
     {
       "screen_id": "S54",
-      "evidence": [],
-      "remaining": "all actual choices, plain/no-color keyboard fallback"
+      "evidence": [
+        {
+          "catalog": "startup",
+          "case": "settings-output",
+          "frame": "settings-output-progress-choice.png",
+          "tokens": [
+            "Progress display",
+            "Auto | Plain"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-display-editors",
+          "frame": "settings-display-editors-colour.png",
+          "tokens": [
+            "Terminal colour",
+            "Auto | Always | Never"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-display-editors",
+          "frame": "settings-display-editors-input.png",
+          "tokens": [
+            "Input mode",
+            "Auto | Keyboard | Line"
+          ]
+        }
+      ],
+      "remaining": ""
     },
     {
       "screen_id": "S55",
-      "evidence": [],
-      "remaining": "opt-in, no overwrite/backing/clear on reselect"
+      "evidence": [
+        {
+          "catalog": "startup",
+          "case": "report-journey",
+          "frame": "report-journey-report-setting.png",
+          "tokens": [
+            "Save a qualification report after this run [No]",
+            "does not grant future approval"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "report-journey",
+          "frame": "report-journey-report-conflict.png",
+          "tokens": [
+            "Report destination already exists",
+            "never overwrite it"
+          ]
+        }
+      ],
+      "remaining": "Target-backed/race destination refusal; clear on reselection and conflict/success captured"
     },
     {
       "screen_id": "S56",
@@ -716,6 +1552,15 @@
           "tokens": [
             "Choose a displayed option",
             "Setting"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-typed-edits",
+          "frame": "settings-typed-edits-invalid-sample.png",
+          "tokens": [
+            "Use integer bytes",
+            "Maximum bytes per verified sample"
           ]
         }
       ],
@@ -791,13 +1636,45 @@
     },
     {
       "screen_id": "S62",
-      "evidence": [],
-      "remaining": "actual nonsettled state and next step, no replacement"
+      "evidence": [
+        {
+          "catalog": "control",
+          "case": "continuing-boundary-80x40",
+          "frame": "continuing-boundary-80x40-continuing.png",
+          "tokens": [
+            "suspension is unconfirmed",
+            "ownership retained",
+            "no next command starts"
+          ]
+        }
+      ],
+      "remaining": "Actual autonomous firmware and unresolved additional actor/custody hold variants; continuing owned boundary captured"
     },
     {
       "screen_id": "S63",
-      "evidence": [],
-      "remaining": "bounded observed cause and permitted option/coverage, no extra effect"
+      "evidence": [
+        {
+          "catalog": "startup",
+          "case": "missing-host-tools",
+          "frame": "missing-host-tools-conclusion.png",
+          "tokens": [
+            "Not qualified for release",
+            "Internal tests: short, long fresh completion verified",
+            "missing utilities"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "read-backend-unavailable",
+          "frame": "read-backend-unavailable-conclusion.png",
+          "tokens": [
+            "Not qualified for release",
+            "known read-only command capability rejection",
+            "One full logical read"
+          ]
+        }
+      ],
+      "remaining": "Dedicated exact causal fallback/remedy choice and strict rejection views; conclusion and required coverage mapped"
     },
     {
       "screen_id": "S64",
@@ -917,78 +1794,487 @@
     },
     {
       "screen_id": "S68",
-      "evidence": [],
-      "remaining": "no procedure/test/firmware/write/remove, accurate next"
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "inspect",
+          "frame": "inspect-result.png",
+          "tokens": [
+            "No qualification workload was started",
+            "Review the observations with plan"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "plan",
+          "frame": "plan-result.png",
+          "tokens": [
+            "PLAN ONLY",
+            "removal was executed"
+          ]
+        }
+      ],
+      "remaining": ""
     },
     {
       "screen_id": "S69",
-      "evidence": [],
-      "remaining": "visible actions, detailed assessment optional report, no old approval"
+      "evidence": [
+        {
+          "catalog": "startup",
+          "case": "report-journey",
+          "frame": "report-journey-completed-initial.png",
+          "tokens": [
+            "Done [e]",
+            "Details [d]",
+            "Save report [s]"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "report-journey",
+          "frame": "report-journey-completed-details.png",
+          "tokens": [
+            "Completed run [Done]",
+            "PASS"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "report-journey",
+          "frame": "report-journey-completed-save.png",
+          "tokens": [
+            "Earlier unrecorded native detail",
+            "Back returns to the completed"
+          ]
+        }
+      ],
+      "remaining": ""
     },
     {
       "screen_id": "S70",
-      "evidence": [],
-      "remaining": "explicit outcome separate from drive, exact approved destination, no overwrite"
+      "evidence": [
+        {
+          "catalog": "startup",
+          "case": "report-journey",
+          "frame": "report-journey-completed-conflict.png",
+          "tokens": [
+            "Report delivery: FAILED",
+            "assessed drive result is unchanged"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "report-journey",
+          "frame": "report-journey-completed-saved.png",
+          "tokens": [
+            "Report saved",
+            "SHA256"
+          ]
+        }
+      ],
+      "remaining": ""
     },
     {
       "screen_id": "S71",
-      "evidence": [],
+      "evidence": [
+        {
+          "catalog": "startup",
+          "case": "recording-transitions",
+          "frame": "recording-transitions-conclusion.png",
+          "tokens": [
+            "Log saved and synchronized",
+            "later.log.txt"
+          ]
+        }
+      ],
       "remaining": "true retained segment/close sync, screen-only receipt boundary"
     },
     {
       "screen_id": "S72",
-      "evidence": [],
-      "remaining": "valid JSONL all events/seq/raw streams; actual human control"
+      "evidence": [
+        {
+          "catalog": "startup",
+          "case": "output-debug",
+          "frame": "output-debug-conclusion.png",
+          "tokens": [
+            "\"kind\":\"invocation.finish\"",
+            "\"exit_before_delivery\":0"
+          ]
+        }
+      ],
+      "remaining": "Direct debug with actual separate interactive TTY, rejection/cancel/hold native stream variants and full producer map"
     },
     {
       "screen_id": "S73",
-      "evidence": [],
-      "remaining": "actual none/concise/normal/verbose/debug, summary/full semantic tests"
+      "evidence": [
+        {
+          "catalog": "startup",
+          "case": "output-concise",
+          "frame": "output-concise-conclusion.png",
+          "tokens": [
+            "Not started",
+            "Why:",
+            "Next:"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "output-normal",
+          "frame": "output-normal-conclusion.png",
+          "tokens": [
+            "Not started",
+            "Why:",
+            "Next:"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "output-verbose",
+          "frame": "output-verbose-conclusion.png",
+          "tokens": [
+            "Not started",
+            "Why:",
+            "Next:"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "output-debug",
+          "frame": "output-debug-conclusion.png",
+          "tokens": [
+            "\"kind\":\"invocation.finish\""
+          ]
+        }
+      ],
+      "remaining": "Exact 40-mode event/projection matrix and all semantic scopes review"
     },
     {
       "screen_id": "S74",
-      "evidence": [],
-      "remaining": "source/pyz/user/system/custom/portable/wheel, scope/version/prefix; no writes preview"
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "managed-rc4-preview",
+          "frame": "managed-rc4-preview-opening.png",
+          "tokens": [
+            "DiskTools install preview",
+            "Python:"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-rc4-preview",
+          "frame": "managed-rc4-preview-result.png",
+          "tokens": [
+            "Status: preview",
+            "No installation changes"
+          ]
+        }
+      ],
+      "remaining": "Explicit system/custom/portable preview and delivered scope variants; ordinary user actual preview"
     },
     {
       "screen_id": "S75",
-      "evidence": [],
-      "remaining": "actual installed route and selected flags, exact scope/next"
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "managed-status",
+          "frame": "managed-status-result.png",
+          "tokens": [
+            "record-matches",
+            "Core advisory default",
+            "No changes"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-version",
+          "frame": "managed-version-result.png",
+          "tokens": [
+            "disktest 0.9.0-rc.5"
+          ]
+        }
+      ],
+      "remaining": "Actual PATH resolution and separate system/custom/portable scopes; managed user status/version captured"
     },
     {
       "screen_id": "S76",
-      "evidence": [],
-      "remaining": "old/new exact installed identity, transaction/idempotence"
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "managed-rc4-install",
+          "frame": "managed-rc4-install-result.png",
+          "tokens": [
+            "Status: committed",
+            "Recovery/rollback transaction"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-upgrade",
+          "frame": "managed-upgrade-result.png",
+          "tokens": [
+            "Status: committed",
+            "Recovery/rollback transaction"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-repeat",
+          "frame": "managed-repeat-result.png",
+          "tokens": [
+            "Status: unchanged"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-status",
+          "frame": "managed-status-result.png",
+          "tokens": [
+            "record-matches",
+            "0.9.0-rc.5"
+          ]
+        }
+      ],
+      "remaining": ""
     },
     {
       "screen_id": "S77",
-      "evidence": [],
-      "remaining": "named prior transaction, conflicts retained, actual active version"
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "managed-rollback-preview",
+          "frame": "managed-rollback-preview-result.png",
+          "tokens": [
+            "\"action\": \"rollback\"",
+            "\"status\": \"preview\"",
+            "--apply"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-rollback",
+          "frame": "managed-rollback-result.png",
+          "tokens": [
+            "\"status\": \"rolled-back\"",
+            "\"transaction\""
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-old-version",
+          "frame": "managed-old-version-result.png",
+          "tokens": [
+            "disktest 0.9.0-rc.4"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-recovery-preview",
+          "frame": "managed-recovery-preview-result.png",
+          "tokens": [
+            "\"action\": \"recover\"",
+            "\"status\": \"preview\""
+          ]
+        }
+      ],
+      "remaining": "Actual interrupted transaction recover apply/conflict preservation; named rollback preview/apply and prior version captured"
     },
     {
       "screen_id": "S78",
-      "evidence": [],
-      "remaining": "owned product only, logs/prefs/unrelated retained"
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "managed-uninstall-preview",
+          "frame": "managed-uninstall-preview-result.png",
+          "tokens": [
+            "Status: preview",
+            "No installation changes"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-uninstall",
+          "frame": "managed-uninstall-result.png",
+          "tokens": [
+            "Status: committed"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-uninstalled-status",
+          "frame": "managed-uninstalled-status-result.png",
+          "tokens": [
+            "not-installed",
+            "No changes"
+          ]
+        }
+      ],
+      "remaining": "Uninstall retention of real isolated log/preferences plus other scopes; unrelated file and actual shell retention captured"
     },
     {
       "screen_id": "S79",
-      "evidence": [],
-      "remaining": "clear remedy and no partial untracked ownership"
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "installer-invalid-prefix",
+          "frame": "installer-invalid-prefix-result.png",
+          "tokens": [
+            "Custom installation requires --prefix"
+          ]
+        }
+      ],
+      "remaining": "Missing interpreter, prefix conflict and permissions variants; actual invalid custom prefix retained"
     },
     {
       "screen_id": "S80",
-      "evidence": [],
-      "remaining": "explicit hook/path/provider status and separate product lifecycle"
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "managed-bash-version",
+          "frame": "managed-bash-version-result.png",
+          "tokens": [
+            "disktest 0.9.0-rc.5"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-zsh-version",
+          "frame": "managed-zsh-version-result.png",
+          "tokens": [
+            "disktest 0.9.0-rc.5"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-shell-status",
+          "frame": "managed-shell-status-result.png",
+          "tokens": [
+            "disktest: record-matches",
+            "lsblk-auto: not-installed"
+          ]
+        }
+      ],
+      "remaining": "Independent companion actual lifecycle and provider hook variants; Bash/Zsh activation, profile preservation and separate status captured"
     },
     {
       "screen_id": "S81",
-      "evidence": [],
-      "remaining": "actual help/version/upgrade/downgrade/uninstall/venv prerequisite; no root"
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "wheel-rc4-install",
+          "frame": "wheel-rc4-install-result.png",
+          "tokens": [
+            "Successfully installed disktest-0.9.0rc4"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "wheel-install",
+          "frame": "wheel-install-result.png",
+          "tokens": [
+            "Successfully installed disktest-0.9.0rc5"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "wheel-downgraded-version",
+          "frame": "wheel-downgraded-version-result.png",
+          "tokens": [
+            "disktest 0.9.0-rc.4"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "wheel-reupgrade",
+          "frame": "wheel-reupgrade-result.png",
+          "tokens": [
+            "Successfully installed disktest-0.9.0rc5"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "wheel-help",
+          "frame": "wheel-help-opening.png",
+          "tokens": [
+            "usage:",
+            "Python 3.8+"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "wheel-missing-venv",
+          "frame": "wheel-missing-venv-result.png",
+          "tokens": [
+            "requires an isolated environment",
+            "bin/python"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "wheel-uninstall",
+          "frame": "wheel-uninstall-result.png",
+          "tokens": [
+            "Successfully uninstalled disktest-0.9.0rc5"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "sdist-install",
+          "frame": "sdist-install-result.png",
+          "tokens": [
+            "Successfully built disktest",
+            "Successfully installed disktest-0.9.0rc5"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "sdist-version",
+          "frame": "sdist-version-result.png",
+          "tokens": [
+            "disktest 0.9.0-rc.5"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "sdist-uninstall",
+          "frame": "sdist-uninstall-result.png",
+          "tokens": [
+            "Successfully uninstalled disktest-0.9.0rc5"
+          ]
+        }
+      ],
+      "remaining": ""
     },
     {
       "screen_id": "S82",
-      "evidence": [],
-      "remaining": "actual running route and missing interpreter remedy"
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "source-version",
+          "frame": "source-version-result.png",
+          "tokens": [
+            "disktest 0.9.0-rc.5"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "pyz-relocated-version",
+          "frame": "pyz-relocated-version-result.png",
+          "tokens": [
+            "disktest 0.9.0-rc.5"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "pyz-missing-interpreter",
+          "frame": "pyz-missing-interpreter-result.png",
+          "tokens": [
+            "python3",
+            "No such file"
+          ]
+        }
+      ],
+      "remaining": ""
     }
   ]
 }

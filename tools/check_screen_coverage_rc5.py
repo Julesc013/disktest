@@ -18,7 +18,8 @@ ROOT = Path(__file__).resolve().parents[1]
 REGISTER = Path("docs/0.9.0/rc5/screens.csv")
 MAP = Path("docs/0.9.0/rc5/screen-evidence.json")
 CATALOGS = {"startup": (Path("docs/images"), "startup-manifest.json"),
-            "control": (Path("docs/0.9.0/rc5/control-gallery"), "control-manifest.json")}
+            "control": (Path("docs/0.9.0/rc5/control-gallery"), "control-manifest.json"),
+            "route": (Path("docs/0.9.0/rc5/route-gallery"), "route-manifest.json")}
 
 
 def require(value, explanation):

@@ -109,7 +109,7 @@ def run_capture(destination):
         execute("catalog", base+["catalog"]+no)
         for name in ("inspect", "plan"):
             execute(name, base+[name, "--simulate", "sata-ssd"]+no)
-        for mode in ("adaptive","custom","stock","kernel","fallback","timeout","none","selector"):
+        for mode in ("adaptive","custom","stock","kernel","fallback","timeout","none","selector","mounted-hold"):
             event_path = root/(mode+".events.jsonl")
             execute("inventory-"+mode, base[:-1]+[ROOT/"tools/capture_inventory_fixture_rc5.py", mode,
                 "--events", event_path],
@@ -167,6 +167,21 @@ def run_capture(destination):
         if entry.exists() or marker.read_bytes() != b"operator data stays\n":
             raise RuntimeError("Uninstall failed or affected unrelated file")
         execute("installer-invalid-prefix", [sys.executable, "-I", "-S", installer, "install", "--scope", "custom"])
+        bashrc,zshrc = home/".bashrc",home/".zshrc"
+        sentinel=b"# unrelated fixture profile line\n"
+        bashrc.write_bytes(sentinel); zshrc.write_bytes(sentinel)
+        shell_flags=("--bashrc",bashrc,"--zshrc",zshrc)
+        execute("managed-shell-install", manage(installer,"install","--source",ROOT,"--native-inventory","--no-inventory",
+            "--disktest-shell","both",*shell_flags,"--apply"))
+        execute("managed-bash-version", ["/bin/bash","--noprofile","--norc","-c",
+            '. "$1"; disktest --version',"fixture",bashrc])
+        execute("managed-zsh-version", ["/usr/bin/zsh","-f","-c",
+            '. "$1"; disktest --version',"fixture",zshrc])
+        execute("managed-shell-status", manage(installer,"status","--product","both"))
+        execute("managed-shell-uninstall",manage(installer,"uninstall",*shell_flags,"--apply"))
+        if bashrc.read_bytes()!=sentinel or zshrc.read_bytes()!=sentinel or entry.exists():
+            raise RuntimeError("Shell uninstall failed to retain unrelated profile content")
+
         venv = root/"venv"
         p = run([sys.executable, "-m", "venv", venv], timeout=120)
         if p.returncode:
@@ -204,7 +219,7 @@ def run_capture(destination):
             "captured_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
             "ordinary_account": True, "physical_target_operations": 0, "source_commit": formats["commit"],
             "build_runtime_tree_sha256": formats["runtime_tree_sha256"],
-            "managed_checks":{"operator_file_preserved":True,"preview_no_prefix":True,"fresh_uninstalled_status":True},
+            "managed_checks":{"operator_file_preserved":True,"preview_no_prefix":True,"fresh_uninstalled_status":True,"shell_profiles_preserved":True},
             "cases": cases}
     if before != runtime_binding(ROOT) or inputs != {name: digest((ROOT/name).read_bytes()) for name in INPUTS}:
         raise RuntimeError("Source/generator changed during capture")

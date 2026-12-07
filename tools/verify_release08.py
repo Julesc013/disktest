@@ -17,6 +17,7 @@ from pathlib import Path
 from validate_cli08 import runtime_metadata
 from source_metadata import runtime_binding, verify_runtime_binding
 from verify_control_rc5 import verify_control_gallery
+from verify_route_gallery_rc5 import verify_route_gallery
 from check_screen_coverage_rc5 import verify as verify_screen_coverage
 from screen_prompts_rc5 import prompt_frames
 
@@ -163,6 +164,8 @@ def verify_startup_captures(root, version, source_hash, require):
         # Actual edited choices and independent output delivery, not merely
         # visited labels or assumed fixture defaults.
         required_journeys = {
+            "work-order-declined": ("returned-order",),
+            "change-drive-review": ("fresh-selection","fresh-work-order","fresh-start"),
             "selector-journey": ("initial-device", "no-matches", "invalid-row", "refreshed-list", "identity-declined"),
             "settings-typed-edits": ("explicit-selftest", "invalid-sample", "step-timeout"),
             "settings-ssd-discard": ("discard-off", "discard-on"),
@@ -322,6 +325,8 @@ def verify(root, suite_report=None):
     if control_captures is not None:
         require(True, 'Supplemental control gallery verified: ' + control_captures['scope'])
     if version == '0.9.0-rc.5':
+        route_checks = verify_route_gallery(root, version)
+        require(route_checks['status'] == 'passed', 'Actual non-workload/delivery route captures')
         screen_coverage = verify_screen_coverage(root)
         require(screen_coverage["registered_screens"] == 82,
                 "Registered screen map checked: %s representative screens, %s bindings, %s closed; open contracts remain explicit" %

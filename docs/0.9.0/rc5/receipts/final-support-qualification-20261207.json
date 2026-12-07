@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "scope": "Exact corrected support and runtime source, ordinary disposable fixtures, no physical target qualification",
+  "source_commit": "b720c1a7e0998d5cdbdb20c6314dbe4a9caf44ad",
+  "capture_commit": "c14b82a2748f560208ccc5c8d7c2524e31c04357",
+  "capture_workflow": 47794607544,
+  "runtime_tree_sha256": "4c33e6bb1f9d38ee2713f5f605189391379433a59d977650d7f9f3662a561c8b",
+  "suite": {
+    "methods": 2128,
+    "passed": 2114,
+    "skips": 14,
+    "failures": 0,
+    "errors": 0,
+    "native_skip_scope": "native fio unavailable locally"
+  },
+  "static_audit": {
+    "python_files": 268,
+    "named_functions": 4417,
+    "python_38_grammar": true,
+    "current_python_compile": true
+  },
+  "actual_zip_route_cases": 59,
+  "source_verifier_checks": 1983,
+  "screen_ids": 82,
+  "screen_bindings": 213,
+  "closed": 34,
+  "remaining": 48,
+  "raw_runtime_projection_and_stress_receipt": "final-local-qualification-20261207.json",
+  "archive_bounds_receipt": "source-archive-bound-20261207.json",
+  "attachments": [
+    {
+      "file": "final-support-suite-20261207.json.gz",
+      "bytes": 77944,
+      "sha256": "c72371e0c8c0424e5112b593db7723504e011c13d534869df9b57e8a90676168"
+    },
+    {
+      "file": "final-support-source-audit-20261207.json.gz",
+      "bytes": 95206,
+      "sha256": "7e8571ac553aa1232a8060000c978935d6ad2dcd40a306ad0d4ee08c74cadb5c"
+    },
+    {
+      "file": "final-support-verification-20261207.json.gz",
+      "bytes": 16099,
+      "sha256": "8cb6332d2508ae0084501bad0e6b7beda1bfb03bc6e2171a3ab197bf91286727"
+    }
+  ],
+  "release_readiness_attested": false,
+  "physical_tests": 0
+}

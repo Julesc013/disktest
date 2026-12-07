@@ -908,3 +908,13 @@ actual delivered ZIP. Current schema-3 suite method witnesses are checked
 as strictly as schema 2. See
 [archive correction](0.9.0/rc5/receipts/source-archive-bound-20261207.json).
 No release is authorized by this correction alone.
+
+The corrected acquisition/support source `b720c1a` and hosted ZIP-based
+capture `c14b82a` (47794607544) pass 1,983 independent source checks against
+the complete revised local suite (2,128 methods, 2,114 passes, 14 native
+prerequisite skips, zero failures/errors). The
+[latest support qualification](0.9.0/rc5/receipts/final-support-qualification-20261207.json)
+retains exact support/fixture/test input hashes. Runtime and previously
+verified PTY/native captures are unchanged. All 59 real route cases passed.
+The readiness guard continues to reject the unsealed fingerprint and the
+screen guard continues to reject 48 outstanding contracts.

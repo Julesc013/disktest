@@ -1,0 +1,203 @@
+{
+  "schema": 1,
+  "status": "mapped-with-open-contracts",
+  "registered_screens": 82,
+  "with_representative_frames": 82,
+  "semantic_frame_bindings": 213,
+  "closed_screen_contracts": 34,
+  "remaining": [
+    {
+      "screen_id": "S01",
+      "remaining": "Actual no-argument startup on delivered routes without guessed target; managed help and extracted-source variants"
+    },
+    {
+      "screen_id": "S02",
+      "remaining": "Actual unavailable/old Python and non-Linux launch refusal on final source; missing pyz interpreter is captured"
+    },
+    {
+      "screen_id": "S03",
+      "remaining": "Privileged/trust guard actual hosted administrator-context and insufficient privilege routes"
+    },
+    {
+      "screen_id": "S04",
+      "remaining": "Controlled absent/unverified/reported utility variants; retain actual environment-specific document"
+    },
+    {
+      "screen_id": "S07",
+      "remaining": "five independent choices, RC default and safe help"
+    },
+    {
+      "screen_id": "S08",
+      "remaining": "Explicit backing/owner and volatile/ineligible file-type variants in live view"
+    },
+    {
+      "screen_id": "S10",
+      "remaining": "Race, target-backed and volatile transitions, none/cancel actual variants beyond tested and captured collision/replacement"
+    },
+    {
+      "screen_id": "S12",
+      "remaining": "Same-entry provider listing followed by independent selector and delivered real route; ordinary fixture custody/table retained"
+    },
+    {
+      "screen_id": "S13",
+      "remaining": "Explicit stock failure/timeout fallback variants at actual scope; fixture route evidence retained"
+    },
+    {
+      "screen_id": "S15",
+      "remaining": "Operator cancel/EOF/unresolved actor/default-No continuation and actual settlement hold variants"
+    },
+    {
+      "screen_id": "S16",
+      "remaining": "Additional unresolved-current-use and no-device variants; real fixture rows and blank selector captured"
+    },
+    {
+      "screen_id": "S18",
+      "remaining": "Unavailable/malformed inventory and direct stable verified reference after that refusal"
+    },
+    {
+      "screen_id": "S19",
+      "remaining": "Stale row identity rejection, exact direct-reference invalid retry and safe Back; wrong identity and hidden row captured"
+    },
+    {
+      "screen_id": "S21",
+      "remaining": "actual recognized data, not inferred empty; explicit effects"
+    },
+    {
+      "screen_id": "S22",
+      "remaining": "Actual system/swap/active member/unresolved-use variants; mounted-hard-hold fixture and tests mapped"
+    },
+    {
+      "screen_id": "S23",
+      "remaining": "eligible preserved full read or diagnostic/transfer; facts/unknown; no implicit reclassification"
+    },
+    {
+      "screen_id": "S24",
+      "remaining": "observed health and limitation, applicable recheck"
+    },
+    {
+      "screen_id": "S26",
+      "remaining": "Restored explicit self-test choice disclosed in actual screen; exact log/presentation preservation variants"
+    },
+    {
+      "screen_id": "S29",
+      "remaining": "required/selected/conditional/unavailable/held/effects/coverage"
+    },
+    {
+      "screen_id": "S33",
+      "remaining": "reason, supported independent observations only"
+    },
+    {
+      "screen_id": "S36",
+      "remaining": "Dedicated detailed operation dependency/coverage frame; actual returned plan route mapped"
+    },
+    {
+      "screen_id": "S38",
+      "remaining": "Dedicated retained vs fresh health observation and specific unavailable recheck frame"
+    },
+    {
+      "screen_id": "S40",
+      "remaining": "Eligible/prohibited SSD coverage group and all required-step effects in dedicated variants"
+    },
+    {
+      "screen_id": "S41",
+      "remaining": "Unsupported required and conditional self-test explicit variants; default, explicit and Back captured"
+    },
+    {
+      "screen_id": "S43",
+      "remaining": "Required locked read and missing/strict/alternate backend exact effects captured across media"
+    },
+    {
+      "screen_id": "S44",
+      "remaining": "Prohibited/unavailable discard and dependency/cleanup consequence screen; eligible off/on captured"
+    },
+    {
+      "screen_id": "S45",
+      "remaining": "visible operation IDs/states and selected/effective scope"
+    },
+    {
+      "screen_id": "S46",
+      "remaining": "Additional operation-specific typed parameter invalid/back and required-off/disallowed routes"
+    },
+    {
+      "screen_id": "S49",
+      "remaining": "auto/ask/stop explicit, no hidden mutation retry"
+    },
+    {
+      "screen_id": "S50",
+      "remaining": "Explicit Celsius threshold, cutoff/thermal wait and cancellation; auto/cooldown captured"
+    },
+    {
+      "screen_id": "S53",
+      "remaining": "Same choice/back and failed close on actual segment screen; positive transition/path captured"
+    },
+    {
+      "screen_id": "S55",
+      "remaining": "Target-backed/race destination refusal; clear on reselection and conflict/success captured"
+    },
+    {
+      "screen_id": "S57",
+      "remaining": "no stale action, rejected edit keeps value, reviewed plan invalidation"
+    },
+    {
+      "screen_id": "S58",
+      "remaining": "provisional vs credited, ETA/health, correct phase/evidence"
+    },
+    {
+      "screen_id": "S59",
+      "remaining": "Enter resumes approved work, back/quit protected"
+    },
+    {
+      "screen_id": "S60",
+      "remaining": "activity actual state, stop/skip/default-No, no new approval"
+    },
+    {
+      "screen_id": "S61",
+      "remaining": "settlement/cause/no subsequent unknown work, retained evidence"
+    },
+    {
+      "screen_id": "S62",
+      "remaining": "Actual autonomous firmware and unresolved additional actor/custody hold variants; continuing owned boundary captured"
+    },
+    {
+      "screen_id": "S63",
+      "remaining": "Dedicated exact causal fallback/remedy choice and strict rejection views; conclusion and required coverage mapped"
+    },
+    {
+      "screen_id": "S64",
+      "remaining": "Result/Why/Next, target, coverage, logs; actual pass semantics"
+    },
+    {
+      "screen_id": "S71",
+      "remaining": "true retained segment/close sync, screen-only receipt boundary"
+    },
+    {
+      "screen_id": "S72",
+      "remaining": "Direct debug with actual separate interactive TTY, rejection/cancel/hold native stream variants and full producer map"
+    },
+    {
+      "screen_id": "S74",
+      "remaining": "Explicit system/custom/portable preview and delivered scope variants; ordinary user actual preview"
+    },
+    {
+      "screen_id": "S75",
+      "remaining": "Actual PATH resolution and separate system/custom/portable scopes; managed user status/version captured"
+    },
+    {
+      "screen_id": "S77",
+      "remaining": "Actual interrupted transaction recover apply/conflict preservation; named rollback preview/apply and prior version captured"
+    },
+    {
+      "screen_id": "S78",
+      "remaining": "Uninstall retention of real isolated log/preferences plus other scopes; unrelated file and actual shell retention captured"
+    },
+    {
+      "screen_id": "S79",
+      "remaining": "Missing interpreter, prefix conflict and permissions variants; actual invalid custom prefix retained"
+    },
+    {
+      "screen_id": "S80",
+      "remaining": "Independent companion actual lifecycle and provider hook variants; Bash/Zsh activation, profile preservation and separate status captured"
+    }
+  ],
+  "physical_or_operator_qualification": false
+}

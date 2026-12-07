@@ -1,5 +1,7 @@
 # DiskTest RC5 and stable 0.9 — finite completion plan
 
+**Current finishing checkpoint:** [7 December finishing status and exact-scoped local evidence](FINISHING-STATUS-20261207.md). This preserves the adopted milestone/gate boundaries below.
+
 **Reviewed 7 December 2026 (AEDT).** This is the current completion direction,
 superseding the intake-era next actions in the original [plan](PLAN.md).
 The accepted contracts remain in [DESIGN.md](DESIGN.md), the work/FIO/fixture

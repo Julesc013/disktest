@@ -20,7 +20,7 @@ qualification. The source-owned readiness guard remains open.
   at precise prompt occurrences. The verified hosted capture at `31850ed`
   covers 92 startup sessions, 283 images, 779 prompts, six native controls
   and 59 non-workload/delivery/provider sessions. All 82 registered screen
-  IDs are represented; 24 contracts closed and 58 explicit variants remain.
+  IDs are represented; 34 contracts closed and 48 explicit variants remain after the final review.
 - M5: actual disposable managed RC4→RC5 install/upgrade/repeat/status,
   rollback/reinstall/uninstall, Bash/Zsh hooks, source, relocated pyz,
   offline wheel/sdist and ordinary environment/guard refusals captured.
@@ -63,3 +63,27 @@ work-order/physical gaps, reviewed final public contracts and separately built
 and verified stable 0.9.0 source and assets. A week of user testing can provide
 evidence, but elapsed time is not itself a passing test. Main and latest stable
 remain untouched until that decision.
+
+## Final revised local/hosted-capture checkpoint
+
+The exact revised runtime at `07a9cda` was recaptured in successful hosted
+workflow 47792479121 at `dc8fff3`. The independent source verifier passed
+1,981 checks, including the unchanged final local suite receipt. The
+[final local qualification receipt](receipts/final-local-qualification-20261207.json)
+binds the 2,124-method ordinary and instrumented runs (2,110 passed, 14 native
+fio prerequisite skips; no failures/errors), all 43 synthetic CLI cases,
+40 display/log combinations, seven entry edge cases, and eleven stream/ledger
+stress cases. All 268 tracked Python files parse under the 3.8 grammar and
+compile under actual Python 3.12.16; 715 of 774 named runtime functions were
+observed by the supplementary parent-process call witness. That is a lower
+bound, not full coverage: subprocesses and worker processes are not profiled.
+The full named inventory and unobserved-parent list are retained.
+
+The final capture covers 92 startup sessions / 283 frames / 779 prompts,
+six native regular-file control sessions and 59 actual route sessions.
+All 82 screen IDs have 213 semantic bindings; 34 scoped contracts are
+closed and 48 remain. Actual visual sampling confirmed the review/selection,
+report collision and native protected quit distinctions; the native narrow
+status remains repetitive and is not claimed fully accepted. The unchanged
+local paired wall-time gate is red. Final hosted mandatory lanes and the
+remaining contracts are still required; no release has been published.

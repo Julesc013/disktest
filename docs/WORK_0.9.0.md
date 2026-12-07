@@ -878,3 +878,18 @@ affected tests passed. The source changed so the published earlier captures,
 matrix and eleven passing stream/ledger stress cases remain historical until
 the new source is recaptured/requalified. Local performance remains open.
 No release tag or main/stable update is authorized by these receipts alone.
+
+### Final revised runtime and generated evidence — still HOLD
+
+The actual revised runtime source `07a9cda` is bound by successful hosted
+capture `dc8fff3` (workflow 47792479121), fully verified locally with the
+unchanged final suite receipt: 1,981 checks. The
+[final local qualification](0.9.0/rc5/receipts/final-local-qualification-20261207.json)
+records 2,124 ordinary and instrumented methods (2,110 pass, 14 native-fio
+prerequisite skips each), all 43 CLI, 40 mode combinations plus seven edge
+routes and eleven stress cases. All 268 Python files parse under 3.8 grammar
+and compile on local 3.12; 715 of 774 runtime named functions were witnessed
+in the parent process (not branch/child coverage). All 82 screen IDs map to
+actual evidence, 213 bindings; 34 contracts closed and 48 remain. Retain the
+unchanged failing local performance gate and prior failed attempts. The
+release guard remains open; stable/main remains unchanged.

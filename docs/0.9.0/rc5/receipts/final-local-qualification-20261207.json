@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "scope": "Final revised runtime, actual safe synthetic CLI, ordinary disposable processes/files, source-bound generated evidence; no physical qualification.",
+  "canonical_source_commit": "07a9cda8c493e59b41ca7917c34074c18e5d1264",
+  "reviewed_capture_commit": "dc8fff3ea9518c2083689e2800b9c8d7e821a406",
+  "capture_workflow": 47792479121,
+  "runtime_tree_sha256": "4c33e6bb1f9d38ee2713f5f605189391379433a59d977650d7f9f3662a561c8b",
+  "local_full_suite": {
+    "methods": 2124,
+    "passed": 2110,
+    "skips": 14,
+    "failure_entries": 0,
+    "error_entries": 0,
+    "python": "3.12.16"
+  },
+  "synthetic_cli": {
+    "cases": 43,
+    "passed": 43
+  },
+  "mode_matrix": {
+    "combinations": 40,
+    "passed": 40,
+    "additional_entry_edges": 7
+  },
+  "stream_stress": {
+    "cases": 11,
+    "passed": 11
+  },
+  "source_surface": {
+    "tracked_python_files": 268,
+    "named_functions": 4410,
+    "runtime_files": 54,
+    "runtime_named_functions": 774
+  },
+  "instrumented_suite": {
+    "methods": 2124,
+    "passed": 2110,
+    "skips": 14,
+    "failures": 0,
+    "errors": 0,
+    "all_tracked_named_calls_observed": 3761,
+    "runtime_named_calls_observed": 715,
+    "runtime_named_calls_not_observed_in_parent": 59,
+    "scope": "Parent-process call witness only; excludes worker/subprocess calls; not branch coverage"
+  },
+  "captures": {
+    "sessions": 92,
+    "images": 283,
+    "prompts": 779,
+    "physical_hardware_qualified": false,
+    "native_control_sessions": 6,
+    "native_control_images": 14,
+    "route_sessions": 59,
+    "route_images": 82,
+    "registered_screens": 82,
+    "semantic_frame_bindings": 213,
+    "scoped_contracts_closed": 34,
+    "open_contracts": 48,
+    "independent_verifier_checks": 1981
+  },
+  "local_performance": {
+    "status": "failed",
+    "receipt": "performance-ascii-20261207.json",
+    "reason": "Restricted OEM wall median exceeded the unchanged absolute and relative budget in the retained exact-runtime paired run."
+  },
+  "attachments": [
+    {
+      "file": "final-local-suite-20261207.json.gz",
+      "bytes": 77853,
+      "sha256": "29c8b0fc082878daa6887c1b1d265d477749de32c2d9e64ba44d23e5b2cba7de"
+    },
+    {
+      "file": "final-source-and-mode-audit-20261207.json.gz",
+      "bytes": 95067,
+      "sha256": "4363c3886345e8f8e864152265f069cfe86505a5aa25e366c1a2bb73a9e65048"
+    },
+    {
+      "file": "final-function-witness-20261207.json.gz",
+      "bytes": 172889,
+      "sha256": "73f2a1e46a4d08986539373f6342309c8940106e900c1fff13b94443ab353500"
+    },
+    {
+      "file": "final-stream-stress-20261207.json",
+      "bytes": 17302,
+      "sha256": "11070963805e204d59fcc4a7c0b7996b56199aaaa921ef2c298f5322f3cfb8a8"
+    },
+    {
+      "file": "final-source-verification-20261207.json.gz",
+      "bytes": 16052,
+      "sha256": "0604f4f8a802457a25d0dc7e6f4e87c91135146fcf6592da471ee225e135c67d"
+    },
+    {
+      "file": "final-screen-map-20261207.json",
+      "bytes": 7481,
+      "sha256": "b74b43129acf5d0bed31cc0876e7a9c1b9e14cdc937df1898bdac37a120c5421"
+    },
+    {
+      "file": "final-event-matrix-20261207.tar.xz",
+      "bytes": 637676,
+      "sha256": "02857bf945e21d2526318683b1782693c4395b1cc0dbc21698c5bed66c8d5fd6"
+    }
+  ],
+  "release_readiness_attested": false,
+  "physical_qualification_performed": false
+}

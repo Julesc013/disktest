@@ -1,5 +1,7 @@
 # DiskTest 0.9.0 RC 5 — 1.0 foundation programme
 
+Latest: [7 December finishing status](FINISHING-STATUS-20261207.md) and [final local qualification receipt](receipts/final-local-qualification-20261207.json).
+
 **Opened:** 6 December 2026 (AEDT). **Updated:** 7 December 2026 (AEDT). **Status:** active implementation; strong source-bound software baseline, incomplete charter, not published. Start with the [current completion plan](COMPLETION-PLAN.md), [TODO](../../../TODO.md), [remaining-action register](completion-register.csv), [test plan](TEST-PLAN.md) and [stable acceptance](../STABLE-ACCEPTANCE.md). The intake below is historical, not the current runtime identity.
 
 The aim is to make stable 0.9 the final coherent architecture, experience and delivery contract for 1.0. A subsequent 1.0 should principally change the version and the unset activity-file default from debug to verbose, plus fixes demonstrated by qualification. It should not require another architectural rewrite, another user workflow or a second installer.

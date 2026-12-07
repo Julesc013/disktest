@@ -837,9 +837,28 @@
             "This plan does not write host payload",
             "Start this procedure [No]"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "keyboard-80x24",
+          "frame": "keyboard-80x24-start.png",
+          "tokens": [
+            "Start this procedure [No]",
+            "SIM-SATA-HDD",
+            "Erases existing partitions and data"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "diagnostic-safe-limited",
+          "frame": "diagnostic-safe-limited-start.png",
+          "tokens": [
+            "This plan does not write host payload",
+            "Start this procedure [No]"
+          ]
         }
       ],
-      "remaining": "exact identity and destructive effects or diagnostics, visible actions"
+      "remaining": ""
     },
     {
       "screen_id": "S31",
@@ -861,9 +880,27 @@
             "Choose a displayed option",
             "Start this procedure"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "prompt-retries-keyboard",
+          "frame": "prompt-retries-keyboard-start-retry.png",
+          "tokens": [
+            "Choose a displayed option",
+            "Start this procedure [No]"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "quit-enter-default",
+          "frame": "quit-enter-default-returned-start.png",
+          "tokens": [
+            "Quit this run? [No]",
+            "Start this procedure [No]"
+          ]
         }
       ],
-      "remaining": "available concise actions, exact parent and no unintended authority"
+      "remaining": ""
     },
     {
       "screen_id": "S32",
@@ -885,9 +922,54 @@
             "Missing health evidence",
             "Continue with these changes"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "diagnostic-exception-declined",
+          "frame": "diagnostic-exception-declined-conclusion.png",
+          "tokens": [
+            "Not started",
+            "no qualification stage executed"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "diagnostic-exception-cancelled",
+          "frame": "diagnostic-exception-cancelled-conclusion.png",
+          "tokens": [
+            "Not started",
+            "No qualification stage"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "diagnostic-exception-eof",
+          "frame": "diagnostic-exception-eof-conclusion.png",
+          "tokens": [
+            "Not started",
+            "No qualification stage"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "diagnostic-safe-limited",
+          "frame": "diagnostic-safe-limited-start.png",
+          "tokens": [
+            "Keeping the original scope",
+            "Start this procedure [No]"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "diagnostic-safe-limited",
+          "frame": "diagnostic-safe-limited-conclusion.png",
+          "tokens": [
+            "Not qualified for release",
+            "missing health evidence"
+          ]
         }
       ],
-      "remaining": "exact scope, missing evidence, final limit, one explicit Yes"
+      "remaining": ""
     },
     {
       "screen_id": "S33",
@@ -923,9 +1005,36 @@
           "tokens": [
             "Start this procedure [No]"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "quit-enter-default",
+          "frame": "quit-enter-default-returned-start.png",
+          "tokens": [
+            "Quit this run? [No]",
+            "Start this procedure [No]"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "quit-interrupt-return",
+          "frame": "quit-interrupt-return-quit.png",
+          "tokens": [
+            "Paused at this question",
+            "Quit this run? [No]"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "keyboard-80x24",
+          "frame": "keyboard-80x24-quit.png",
+          "tokens": [
+            "No returns to the pending decision",
+            "Quit this run? [No]"
+          ]
         }
       ],
-      "remaining": "safe default No, repeated Enter and Ctrl+C preserve decision"
+      "remaining": ""
     },
     {
       "screen_id": "S35",
@@ -974,7 +1083,7 @@
           ]
         }
       ],
-      "remaining": "copyable argv, proposed not executed"
+      "remaining": ""
     },
     {
       "screen_id": "S38",
@@ -1414,7 +1523,7 @@
           ]
         }
       ],
-      "remaining": "concise/normal/verbose; debug route immutable, control requirement"
+      "remaining": ""
     },
     {
       "screen_id": "S53",
@@ -1740,9 +1849,27 @@
             "Result:",
             "Next:"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "missing-host-tools",
+          "frame": "missing-host-tools-conclusion.png",
+          "tokens": [
+            "Not qualified for release",
+            "Still required"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "diagnostic-exception",
+          "frame": "diagnostic-exception-conclusion.png",
+          "tokens": [
+            "Not qualified for release",
+            "missing health evidence"
+          ]
         }
       ],
-      "remaining": "one correct disposition, required coverage and cause"
+      "remaining": ""
     },
     {
       "screen_id": "S66",
@@ -1764,9 +1891,45 @@
             "Not qualified for release",
             "Next:"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "emc",
+          "frame": "emc-conclusion.png",
+          "tokens": [
+            "Testing needs a compatible system",
+            "preserve the current sector format"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "emc-read",
+          "frame": "emc-read-conclusion.png",
+          "tokens": [
+            "specialist acceptance remains",
+            "preserve the current format"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "sun",
+          "frame": "sun-conclusion.png",
+          "tokens": [
+            "specialist acceptance remains",
+            "Solaris or storage fixture"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "native-format",
+          "frame": "native-format-conclusion.png",
+          "tokens": [
+            "Testing needs a compatible system",
+            "validated native 8192-byte"
+          ]
         }
       ],
-      "remaining": "eligible transfer-local or restricted diagnostic; extra explicit requirements HOLD; no full PASS; intended-system next step"
+      "remaining": ""
     },
     {
       "screen_id": "S67",
@@ -1790,7 +1953,7 @@
           ]
         }
       ],
-      "remaining": "cause, partial/unknown work and next, delivery clear"
+      "remaining": ""
     },
     {
       "screen_id": "S68",
@@ -1946,7 +2109,7 @@
           ]
         }
       ],
-      "remaining": "Exact 40-mode event/projection matrix and all semantic scopes review"
+      "remaining": ""
     },
     {
       "screen_id": "S74",

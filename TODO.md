@@ -96,8 +96,8 @@ workflow, recovery, display/logging and RC5 → 0.9 → 1.0 boundaries.
   repeat at exact final publication freeze.
 - [x] Add the four new actual PTY review/editor journeys and executable semantic
   screen map (all 82 registered IDs explicitly accounted for; no implicit closure).
-- [ ] **M4:** Close the explicitly remaining 58 registered screen contracts in
-  [screen-evidence.json](docs/0.9.0/rc5/screen-evidence.json), and all generated settings/steps. All 82 IDs are now mapped and 24 scoped
+- [ ] **M4:** Close the explicitly remaining 48 registered screen contracts in
+  [screen-evidence.json](docs/0.9.0/rc5/screen-evidence.json), and all generated settings/steps. All 82 IDs are now mapped and 34 scoped
   contracts closed; all 172 inherited entries have current work-owner/evidence
   pointers but final per-requirement acceptance remains open. Candidate workflow rejects
   an incomplete screen register; ordinary CI reports the open contracts.

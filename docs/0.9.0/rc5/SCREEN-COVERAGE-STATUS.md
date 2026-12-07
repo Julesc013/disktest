@@ -1,5 +1,7 @@
 # RC5 screen coverage: implementation, evidence and next actions
 
+**Current finishing checkpoint:** see [final local qualification](receipts/final-local-qualification-20261207.json) and [finishing status](FINISHING-STATUS-20261207.md). At regenerated runtime source `07a9cda` / capture `dc8fff3`, all 82 IDs have 213 actual semantic bindings, 34 closed scoped contracts and 48 explicit remaining variants. The following earlier assessment is retained as historical context. The executable screen register remains the release authority.
+
 Assessed 7 December 2026 (AEDT), against canonical dev source
 `4a884f32de3f7ff62762ad3b9c027e06822fcfbd`, tree
 `da10095097ca4968d8a62a7637fa6d220b36f24b` (the same reviewed file tree as local

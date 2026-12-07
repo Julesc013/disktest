@@ -19,6 +19,10 @@ PROVIDERS = {
     "pause-eof": (("custom", "completed"),),
     "pause-term": (("custom", "unresolved"),),
     "receipt-unresolved": (("custom", "unresolved"),),
+    "stock-pause-default": (("stock", "interrupted"),),
+    "stock-pause-yes": (("stock", "interrupted"),),
+    "stock-pause-eof": (("stock", "interrupted"),),
+    "stock-pause-term": (("stock", "stopped"),),
 }
 
 
@@ -35,6 +39,11 @@ PROVIDER_RULES = {
     "inventory-pause-eof": provider("fixture-provider", ("pause requested", "Continue to independent target selection [No]", "Input ended", "No replacement provider or target work")),
     "inventory-pause-term": provider("fixture-provider-hold", ("SIGTERM", "Inventory stopped; no target selected", "No replacement provider or target work")),
     "inventory-receipt-unresolved": provider("fixture-provider-hold", ("External inventory custody or terminal receipt unresolved", "No replacement provider or target work")),
+    "inventory-stock-pause-default": provider("fixture-provider", ("Stock lsblk listing", "Advisory activity has settled", "Continue to independent target selection [No]", "Operator declined continuation")),
+    "inventory-stock-pause-yes": provider("fixture-provider", ("Stock lsblk listing", "Advisory activity has settled", "Continue to independent target selection [No]", "FIXTURE-SELECT-SERIAL")),
+    "inventory-stock-pause-eof": provider("fixture-provider", ("Stock lsblk listing", "Continue to independent target selection [No]", "Input ended", "No replacement provider or target work")),
+    "inventory-stock-pause-term": provider("fixture-provider", ("Stock lsblk listing", "SIGTERM", "Inventory stopped; no target selected", "No replacement provider or target work")),
+    "inventory-delivered-pyz": provider("fixture-provider", ("DELIVERED PORTABLE FIXTURE", "adaptive (release default); 5 s per route", "DELIVERED FIXTURE ADAPTIVE TABLE", "Select the physical drive", "DELIVERED-FIXTURE-SELECT-SERIAL", "Quit this run? [No]", "No qualification stage started")),
 }
 
 
@@ -68,6 +77,10 @@ FRAME_ANCHORS = {
     "inventory-pause-default": (("continuation", b"Continue to independent target selection [No]:"),),
     "inventory-pause-yes": (("continuation", b"Continue to independent target selection [No]:"),),
     "inventory-pause-eof": (("continuation", b"Continue to independent target selection [No]:"),),
+    "inventory-stock-pause-default": (("continuation", b"Continue to independent target selection [No]:"),),
+    "inventory-stock-pause-yes": (("continuation", b"Continue to independent target selection [No]:"),),
+    "inventory-stock-pause-eof": (("continuation", b"Continue to independent target selection [No]:"),),
+    "inventory-delivered-pyz": (("selector", b"Device:"),),
     "review-stable-empty": (("blank-selector", b"Device: Enter an exact device name"),),
     "review-stable-unavailable": (("blank-selector", b"Device: Enter an exact device name"),),
     "review-stable-malformed": (("blank-selector", b"Device: Enter an exact device name"),),
@@ -97,6 +110,10 @@ def run_signal_fixture(argv, *, cwd, env, ready, mode):
     interactive SIGINT. Wait for the completed prompt before a single answer.
     Only a bounded ordinary provider and the child wrapper can run here.
     """
+    if mode == "delivered-pyz":
+        return run_delivered_inventory_fixture(argv, cwd=cwd, env=env)
+    if mode.startswith("stock-pause-"):
+        mode = mode[len("stock-"):]
     if mode not in ("pause-default", "pause-yes", "pause-eof", "pause-term"):
         raise ValueError("Unknown signal fixture mode")
     master, slave = pty.openpty()
@@ -152,13 +169,24 @@ def run_signal_fixture(argv, *, cwd, env, ready, mode):
 
 def verify_additional_provider_events(name, rows, require):
     mode = name[len("inventory-"):]
+    if mode == "delivered-pyz":
+        verify_delivered_provider_events(rows, require)
+        return
     if mode not in PROVIDERS:
         return
+    stock_interrupt = mode.startswith("stock-pause-")
+    if stock_interrupt:
+        mode = mode[len("stock-"):]
     choices = [r for r in rows if r["kind"] == "selector.choice"]
     selectors_seen = [r for r in rows if r["kind"] == "inventory.selector"]
     commands = [r for r in rows if r["kind"] == "command.start"]
     terminals = [r for r in rows if r["kind"] == "inventory.terminal"]
     admissions = [r for r in rows if r["kind"] == "inventory.continuation"]
+    if stock_interrupt:
+        native = next(r for r in rows if r["kind"] == "command.terminal")["payload"]
+        require(native["actor_state"] == "terminated" and native["cleanup_causes"] == [] and
+                (native["stop_details"].get("stock_advisory_continuation_signal") == "SIGINT") is (mode != "pause-term"),
+                "Stock interruption lacks exact terminal settlement/signal witness")
     if mode in ("adaptive-select", "pause-yes"):
         require(len(commands) == 2 and len(selectors_seen) == 1 and len(choices) == 1 and
                 terminals[0]["sequence"] < commands[1]["sequence"] < selectors_seen[0]["sequence"] < choices[0]["sequence"],
@@ -251,3 +279,81 @@ def verify_review_events(name, rows, require):
             states = [row["payload"]["state"] for row in rows if row["kind"] == "recovery.transition"]
             require(states == (["proposed", "accepted", "reserved", "attempted"] if name == "review-health-gap-recheck" else ["proposed"]),
                     "Read-only recheck acceptance/refusal evidence changed")
+
+
+def verify_delivered_provider_events(rows, require):
+    witnesses = [row["payload"] for row in rows if row["kind"] == "fixture.delivery.archive"]
+    require(len(witnesses) == 1 and witnesses[0]["ordinary_account"] is True and
+            witnesses[0]["physical_target_operations"] == 0 and witnesses[0]["target_authority"] is False and
+            len(witnesses[0]["archive_sha256"]) == 64 and len(witnesses[0]["runtime_tree_sha256"]) == 64 and
+            len(witnesses[0]["build_commit"]) == 40, "Delivered portable fixture archive binding is missing")
+    requests = [row["payload"] for row in rows if row["kind"] == "inventory.request"]
+    listing = [row for row in rows if row["kind"] == "inventory.terminal"]
+    selectors_seen = [row for row in rows if row["kind"] == "inventory.selector"]
+    commands = [row for row in rows if row["kind"] == "command.start"]
+    require(len(requests) == 1 and requests[0]["requested"] == "auto" and requests[0]["effective"] == "adaptive" and
+            len(commands) == 2 and len(listing) == 1 and len(selectors_seen) == 1 and
+            listing[0]["sequence"] < commands[1]["sequence"] < selectors_seen[0]["sequence"] and
+            commands[0]["payload"]["argv"] == ["lsblk-auto"] and
+            Path(commands[1]["payload"]["argv"][0]).parent.name.startswith("disktest-delivered-fixture-") and
+            selectors_seen[0]["payload"]["source"] == "lsblk-json" and selectors_seen[0]["payload"]["rows"] == 1,
+            "Delivered entry did not use auto provider then independent structured selector")
+    dialogs = [row["payload"] for row in rows if row["kind"] == "dialogue.presented"]
+    resolved = [row["payload"] for row in rows if row["kind"] == "dialogue.resolved"]
+    require([(item["label"],item["default"]) for item in dialogs] == [("Device",""),("Quit this run?","no")] and
+            len(resolved) == 1 and resolved[0]["canonical"] == "yes" and
+            not any(row["kind"] in ("selector.choice","target.context") for row in rows),
+            "Delivered fixture reached target selection or skipped its safe quit confirmation")
+
+
+def run_delivered_inventory_fixture(argv, *, cwd, env):
+    """Real PTY for both input and visible output; Quit only before selection."""
+    import errno
+    master, slave = pty.openpty()
+    process = None
+    mux = selectors.DefaultSelector()
+    output, error = bytearray(), bytearray()
+    sent_quit = sent_confirm = False
+    started = time.monotonic()
+    try:
+        process = subprocess.Popen([str(value) for value in argv], stdin=slave, stdout=slave,
+                                   stderr=subprocess.PIPE, cwd=str(cwd), env=env)
+        os.close(slave)
+        slave = None
+        for fd, target in ((master,output),(process.stderr,error)):
+            os.set_blocking(fd if isinstance(fd,int) else fd.fileno(), False)
+            mux.register(fd,selectors.EVENT_READ,target)
+        while mux.get_map() or process.poll() is None:
+            if time.monotonic()-started > 20:
+                raise RuntimeError("Actual delivered fixture PTY did not settle")
+            for key,_events in mux.select(.02):
+                try:
+                    part = os.read(key.fd,65536)
+                except OSError as exc:
+                    if key.fd != master or exc.errno != errno.EIO:
+                        raise
+                    part = b""
+                if not part:
+                    mux.unregister(key.fileobj)
+                else:
+                    key.data.extend(part)
+            if not sent_quit and b"Device:" in output:
+                os.write(master,b"q\n")
+                sent_quit=True
+            if sent_quit and not sent_confirm and b"Quit this run?" in output:
+                os.write(master,b"yes\n")
+                sent_confirm=True
+            if len(output)+len(error)>1024*1024:
+                raise RuntimeError("Delivered fixture PTY output exceeded bound")
+        if not sent_quit or not sent_confirm:
+            raise RuntimeError("Delivered fixture did not reach actual independent selector/quit confirmation")
+        return subprocess.CompletedProcess(argv,process.wait(),bytes(output),bytes(error))
+    finally:
+        mux.close()
+        if process is not None:
+            if process.poll() is None:
+                process.terminate();process.wait(timeout=8)
+            process.stderr.close()
+        if slave is not None:
+            os.close(slave)
+        os.close(master)

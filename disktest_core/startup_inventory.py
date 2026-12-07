@@ -133,11 +133,18 @@ def continue_after_settled_pause(config, runner, ui, human_terminal):
     return True
 
 
-def settled_result(result, runner, ui):
+def settled_result(result, runner, ui, *, stock_continuation=False):
     """A failed status/deadline alone does not establish worker settlement."""
     check_session(runner, ui)
     if result.actor_state != "terminated" or result.cleanup_causes:
         raise runtime_errors.SupervisionError("Inventory actor custody is unresolved; no replacement or target work is permitted")
+    deferred_stock_interrupt = (stock_continuation and not result.skipped and not result.truncated and
+        not result.timed_out and result.interrupted and
+        result.stop_kind == "operator-interruption" and
+        result.stop_details.get("stock_advisory_continuation_signal") == "SIGINT" and
+        runner.control.pause_pending)
+    if deferred_stock_interrupt:
+        return False
     if result.skipped or (result.interrupted and not result.timed_out) or result.stop_kind not in ("", "timeout"):
         raise runtime_errors.SessionStopped("Inventory was interrupted; no target work was approved")
     if bool(result.timed_out) != (result.stop_kind == "timeout"):
@@ -382,12 +389,13 @@ def run_advisory(config, runner, ui, *, effective, human_terminal):
             # This is a short observation, not a workload pause/resume route.
             # Native custody still waits for actual settlement if a kernel task
             # cannot be stopped; reducing the signal grace is not proof of exit.
-            previous = runner.interactive, runner.cancel_grace, runner.kill_grace
+            previous = runner.interactive, runner.cancel_grace, runner.kill_grace, runner._settled_stock_interrupt
             runner.interactive, runner.cancel_grace, runner.kill_grace = False, 0.5, 1.5
+            runner._settled_stock_interrupt = bool(config.interactive and human_terminal)
             try:
                 result = runner.run(argv, timeout=config.inventory_timeout,
                                     display=False, announce=False)
-                success = settled_result(result, runner, ui)
+                success = settled_result(result, runner, ui, stock_continuation=runner._settled_stock_interrupt)
             except (runtime_errors.CheckError, OSError, ValueError) as exc:
                 if not ui.audit_failed:
                     ui.event("inventory.terminal", {"provider": "stock", "status": "stopped",
@@ -395,8 +403,9 @@ def run_advisory(config, runner, ui, *, effective, human_terminal):
                              "authorization": False}, "debug")
                 raise
             finally:
-                runner.interactive, runner.cancel_grace, runner.kill_grace = previous
-            ui.event("inventory.terminal", {"provider": "stock", "status": "completed" if success and result.stdout.strip() else "unavailable",
+                runner.interactive, runner.cancel_grace, runner.kill_grace, runner._settled_stock_interrupt = previous
+            interrupted_here = result.stop_details.get("stock_advisory_continuation_signal") == "SIGINT"
+            ui.event("inventory.terminal", {"provider": "stock", "status": "completed" if success and result.stdout.strip() else "interrupted" if interrupted_here else "unavailable",
                      "command_id": result.provenance.command_id if result.provenance else "",
                      "returncode": result.returncode, "timed_out": result.timed_out,
                      "actor_state": result.actor_state, "capture_truncated": result.truncated,

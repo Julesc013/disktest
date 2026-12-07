@@ -57,6 +57,27 @@ class SelectorBoundaries(unittest.TestCase):
             answer.assert_not_called()
         self.assertFalse(any(e["kind"] == "inventory.continuation" for e in self.events))
 
+    def test_stock_continuation_requires_correlated_receipt_and_pending_signal(self):
+        result = models.CommandResult(["lsblk", "--output", "NAME,SIZE,TYPE"], 130,
+            actor_state="terminated", interrupted=True, stop_kind="operator-interruption",
+            stop_details={"stock_advisory_continuation_signal": "SIGINT"})
+        # A receipt on its own cannot create the pending control decision.
+        with self.assertRaises(runtime_errors.SessionStopped):
+            startup_inventory.settled_result(result, self.runner, self.ui, stock_continuation=True)
+        self.runner.control.request_pause()
+        with self.assertRaises(runtime_errors.SessionStopped):
+            startup_inventory.settled_result(result, self.runner, self.ui)
+        self.assertFalse(startup_inventory.settled_result(result, self.runner, self.ui, stock_continuation=True))
+        for attr, value in (("actor_state", "unobserved"), ("cleanup_causes", [{"kind": "unresolved"}]),
+                            ("truncated", True), ("stop_details", {}), ("timed_out", True)):
+            with self.subTest(attr=attr), mock.patch.object(result, attr, value), \
+                    self.assertRaises(runtime_errors.CheckError):
+                startup_inventory.settled_result(result, self.runner, self.ui, stock_continuation=True)
+        self.runner.stop_reason = "SIGTERM requested an orderly stop"
+        with self.assertRaises(runtime_errors.SessionStopped):
+            startup_inventory.settled_result(result, self.runner, self.ui, stock_continuation=True)
+        self.assertEqual(self.runner.stop_reason, "SIGTERM requested an orderly stop")
+
     def test_duplicate_path_with_distinct_numbers_is_malformed(self):
         row = {"name": "/dev/fixture", "type": "disk", "maj:min": "240:1", "size": 4096}
         with self.assertRaisesRegex(runtime_errors.CheckError, "repeats"):

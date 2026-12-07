@@ -140,7 +140,7 @@ def run_capture(destination):
         for mode in PROVIDERS:
             event_path = root/(mode+".events.jsonl")
             args = base[:-1]+[ROOT/"tools/capture_inventory_fixture_rc5.py", mode, "--events", event_path]
-            ready = root/(mode+".ready") if mode.startswith("pause-") else None
+            ready = root/(mode+".ready") if mode.startswith(("pause-", "stock-pause-")) else None
             if ready is not None:
                 args += ["--ready", ready]
             execute("inventory-"+mode, args, stdin_data=b"1\n" if mode=="adaptive-select" else None,
@@ -165,6 +165,15 @@ def run_capture(destination):
         execute("pyz-help", portable+["--help"])
         execute("pyz-relocated-version", portable+["--version"])
         extracted_and_portable(execute,root,base,source_archive,portable)
+        delivered_events = root/"portable-inventory.events.jsonl"
+        execute("inventory-delivered-pyz", base[:-1]+[ROOT/"tools/capture_delivered_inventory_fixture_rc5.py", pyz,
+            "--events", delivered_events], event_path=delivered_events, signal_mode="delivered-pyz")
+        delivery_witness = next(json.loads(line)["payload"] for line in delivered_events.read_text().splitlines()
+                                if json.loads(line)["kind"] == "fixture.delivery.archive")
+        require(delivery_witness["archive_sha256"] == digest(pyz.read_bytes()) and
+                delivery_witness["build_commit"] == formats["commit"] and
+                delivery_witness["runtime_tree_sha256"] == formats["runtime_tree_sha256"],
+                "Delivered selector did not exercise the built exact portable archive")
         bad_pyz = root/"incomplete.pyz"
         with zipfile.ZipFile(bad_pyz, "w") as archive:
             archive.writestr("__main__.py", (ROOT/"disktest.py").read_bytes())

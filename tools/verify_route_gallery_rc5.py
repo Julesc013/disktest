@@ -85,6 +85,7 @@ RULES.update(DELIVERY_RULES)
 INPUTS = ("tools/capture_routes_rc5.py", "tools/verify_route_gallery_rc5.py",
           "tools/capture_entry_delivery_rc5.py", "tools/capture_entry_fixture_rc5.py",
           "tools/capture_inventory_fixture_rc5.py", "tools/capture_selector_fixture_rc5.py", "tools/selector_gallery_cases_rc5.py",
+          "tools/capture_delivered_inventory_fixture_rc5.py",
           "tests/test_probe.py",
           "tools/build_formats.py", "tools/build_release.py", "disktest_build.py",
           "install.py", "tools/disktest_launcher.py", "tests/generate_previews_07.py",
@@ -164,6 +165,7 @@ def verify_provider_events(name, raw):
         "inventory-kernel": [], "inventory-none": [], "inventory-selector": [], "inventory-mounted-hold": [],
     }
     expected.update({"inventory-" + mode: list(outcomes) for mode, outcomes in PROVIDERS.items()})
+    expected["inventory-delivered-pyz"] = [("adaptive", "completed")]
     terminals = [(r["payload"]["provider"],r["payload"]["status"]) for r in rows
                  if r["kind"] == "inventory.terminal"]
     require(terminals == expected[name], "Provider route did not retain expected observed disposition")
@@ -223,6 +225,12 @@ def verify_route_gallery(root, version):
         require(by_file[name+".ansi.txt"] == raw, "Rendered source stream is not actual stdout/stderr: " + name)
         if row["scope"] in ("fixture-provider", "fixture-provider-hold"):
             verify_provider_events(name, by_file[name+".events.jsonl"])
+            if name == "inventory-delivered-pyz":
+                witness = next(json.loads(line)["payload"] for line in by_file[name+".events.jsonl"].splitlines()
+                               if json.loads(line)["kind"] == "fixture.delivery.archive")
+                require(witness["build_commit"] == manifest["source_commit"] and
+                        witness["runtime_tree_sha256"] == manifest["build_runtime_tree_sha256"],
+                        "Delivered selector fixture does not bind the gallery's actual packaged source")
         elif row["scope"] == "fixture-discovery":
             verify_review_events(name, [json.loads(line) for line in by_file[name+".events.jsonl"].splitlines()], require)
         frames = row["images"]

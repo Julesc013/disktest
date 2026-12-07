@@ -75,6 +75,9 @@ class Runner:
         self.control = control_state.CONTROL_MAILBOX if control_state.CONTROL_ACTIVE else control_state.ControlMailbox()
         self.quit_confirmed = False
         self.stop_reason = ''
+        # Only the code-owned target-free stock advisory route may request
+        # a fresh continuation after a directly observed SIGINT settlement.
+        self._settled_stock_interrupt = False
         self.tool_versions = {}
         self.tool_bindings = {}
         self.invocation_id = os.urandom(8).hex()
@@ -992,6 +995,13 @@ class Runner:
         stopping = None
         sent_term = sent_kill = False
         pause_pending = cancel_pending = False
+        stock_sigint = False
+        # Neither a setting nor a generic command may opt into continuation.
+        # The exact one-shot listing has no target/effect context or native
+        # interactive control menu; all other signals remain ordinary stops.
+        allow_stock_sigint = (self._settled_stock_interrupt and self.target_context is None and
+                              not self.interactive and Path(argv[0]).name == 'lsblk' and
+                              argv[1:] == ['--output', 'NAME,SIZE,TYPE'])
         pause_seconds = 0.0
         paused_at = None
         menu = False
@@ -1098,10 +1108,17 @@ class Runner:
 
         def request(signum, _frame):
             # Flags only: no UI, logging, locks, process inspection or signals.
-            nonlocal pause_pending, cancel_pending
-            if signum == signal.SIGINT and stdin_fd is not None and stopping is None:
+            nonlocal pause_pending, cancel_pending, stock_sigint
+            if (signum == signal.SIGINT and allow_stock_sigint and proc is not None and not self.stop_reason):
+                # Stop the owned listing, not the whole invocation. No new
+                # work is authorized until the terminal receipt settles and an
+                # independent No-default decision is made at the caller.
+                stock_sigint = True
+                cancel_pending = True
+            elif signum == signal.SIGINT and stdin_fd is not None and stopping is None:
                 pause_pending = True
             else:
+                stock_sigint = False
                 cancel_pending = True
                 if not self.stop_reason:
                     self.stop_reason = signal.Signals(signum).name + ' requested an orderly stop'
@@ -1616,6 +1633,9 @@ class Runner:
                             'operator-skip' if skipped else 'timeout' if timed_out else
                             'operator-interruption' if interrupted else '')
         result.stop_details = dict(getattr(failure, 'stop_details', {}))
+        if (stock_sigint and failure is None and not cleanup_causes and not result.truncated and
+                not result.skipped and not self.stop_reason and not self.ui.audit_failed):
+            result.stop_details['stock_advisory_continuation_signal'] = 'SIGINT'
         result.cleanup_causes = cleanup_causes
         self.command_seconds += max(0.0, elapsed - pause_seconds)
         self.paused_seconds += max(0.0, pause_seconds)
@@ -1693,4 +1713,11 @@ class Runner:
             if failure is original_failure:
                 raise failure
             raise failure from original_failure
+        if stock_sigint:
+            if result.stop_details.get('stock_advisory_continuation_signal') == 'SIGINT':
+                # This is only a pending decision. The caller independently
+                # checks receipt/custody and may never clear a stop request.
+                self.control.request_pause()
+            elif not self.stop_reason:
+                self.stop_reason = 'Stock inventory interrupted without complete settled continuation evidence'
         return result

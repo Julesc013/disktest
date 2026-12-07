@@ -20,11 +20,14 @@ from disktest_core import admission, command_runner, control_state, models, oper
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("adaptive", "custom", "stock", "kernel", "fallback", "timeout", "none", "selector", "mounted-hold",
-                                         "adaptive-select", "stock-failure", "stock-deadline", "pause-default", "pause-yes", "pause-eof", "pause-term", "receipt-unresolved"))
+                                         "adaptive-select", "stock-failure", "stock-deadline", "pause-default", "pause-yes", "pause-eof", "pause-term", "receipt-unresolved",
+                                         "stock-pause-default", "stock-pause-yes", "stock-pause-eof", "stock-pause-term"))
     parser.add_argument("--events", type=Path, required=True)
     parser.add_argument("--ready", type=Path, help="Private fixture process readiness marker for actual signal cases")
     args = parser.parse_args()
-    interrupt_case = args.mode.startswith("pause-")
+    stock_interrupt = args.mode.startswith("stock-pause-")
+    interrupt_case = stock_interrupt or args.mode.startswith("pause-")
+    signal_mode = args.mode[len("stock-"):] if stock_interrupt else args.mode
     if interrupt_case:
         if args.ready is None:
             raise RuntimeError("Actual signal fixture requires an owned readiness marker")
@@ -69,6 +72,13 @@ def main():
                              "import time\ntry: time.sleep(2)\nexcept KeyboardInterrupt: raise SystemExit(130)" if args.mode == "stock-deadline" else
                              "import sys; print(" + repr(json.dumps(structured)) + " if '--json' in sys.argv else " +
                              repr("FIXTURE STOCK TABLE\nNAME SIZE TYPE\nfixture-stock 4K disk") + ")")
+            if stock_interrupt:
+                stock_payload = ("import os,sys,time; from pathlib import Path\n"
+                                 "if '--json' in sys.argv:\n print(" + repr(json.dumps(structured)) + ")\nelse:\n"
+                                 " p=Path(" + repr(str(args.ready)) + "); q=p.with_suffix('.ready-tmp')\n"
+                                 " q.write_text(str(os.getpid())); os.replace(str(q),str(p))\n"
+                                 " try: time.sleep(2)\n except KeyboardInterrupt: raise SystemExit(130)\n"
+                                 " print('FIXTURE STOCK SETTLED OUTPUT')")
             stock.write_text("#!" + sys.executable + "\n" + stock_payload + "\n")
             stock.chmod(0o700)
             kernel = root/"sys-block"; node = kernel/"fixture-kernel"
@@ -78,8 +88,8 @@ def main():
             kernel_reader = inventory.kernel_snapshot
             context = (None, {"HOME":str(root),"PATH":str(root)+":/usr/bin:/bin","LC_ALL":"C","TERM":"dumb"})
             cfg.inventory_mode = "auto" if args.mode in ("adaptive", "adaptive-select") else (
-                "custom" if args.mode in ("fallback", "timeout", "receipt-unresolved") or interrupt_case else
-                "stock" if args.mode in ("stock-failure", "stock-deadline") else args.mode)
+                "stock" if stock_interrupt or args.mode in ("stock-failure", "stock-deadline") else
+                "custom" if args.mode in ("fallback", "timeout", "receipt-unresolved") or interrupt_case else args.mode)
             cfg.inventory_origin = "release default" if args.mode in ("adaptive", "adaptive-select") else "explicit invocation"
             if args.mode == "stock-deadline": cfg.inventory_timeout = .35
             if args.mode in ("custom","fallback","timeout"):
@@ -87,7 +97,9 @@ def main():
                           "raise SystemExit(7)" if args.mode=="fallback" else "import time; time.sleep(30)")
                 cfg.inventory_argv = (sys.executable,"-c",script)
                 if args.mode=="timeout": cfg.inventory_timeout=.35
-            if interrupt_case:
+            if stock_interrupt:
+                cfg.inventory_timeout = 3.0
+            elif interrupt_case:
                 script = ("import os,sys,time; from pathlib import Path; p=Path(sys.argv[1]); "
                           "q=p.with_suffix('.ready-tmp'); q.write_text(str(os.getpid())); os.replace(str(q),str(p)); "
                           "time.sleep(1.2); print('FIXTURE PROVIDER SETTLED OUTPUT')")
@@ -111,14 +123,14 @@ def main():
                     else:
                         inventory_entry.show_advisory(cfg,runner,ui,human_terminal=True)
                 except (runtime_errors.SessionStopped, runtime_errors.SupervisionError) as error:
-                    if args.mode not in ("pause-default", "pause-eof", "pause-term", "receipt-unresolved"):
+                    if signal_mode not in ("pause-default", "pause-eof", "pause-term", "receipt-unresolved"):
                         raise
                     ui.result("Inventory stopped; no target selected", str(error),
                               "No replacement provider or target work is permitted in this run.", verdict="NOT STARTED / HOLD")
                 else:
-                    if args.mode in ("pause-default", "pause-eof", "pause-term", "receipt-unresolved"):
+                    if signal_mode in ("pause-default", "pause-eof", "pause-term", "receipt-unresolved"):
                         raise RuntimeError("A stopped or unresolved fixture continued")
-                    if args.mode in ("adaptive-select", "pause-yes"):
+                    if signal_mode in ("adaptive-select", "pause-yes"):
                         with mock.patch.object(inventory,"bounded_text", side_effect=epoch):
                             path, selected = operator_review.select_target(cfg,runner,ui)
                         if path != "/dev/fixture-select" or selected["serial"] != "FIXTURE-SELECT-SERIAL" or selected["diskseq"] != "17":
@@ -128,6 +140,8 @@ def main():
                         raise RuntimeError("Incomplete receipt did not retain its unresolved actor/hold")
                 elif runner.active is not None or runner.advisory_actor is not None or runner.internal_actor is not None:
                     raise RuntimeError("Provider capture left an owned actor")
+                if stock_interrupt and signal_mode == "pause-term" and "SIGTERM" not in runner.stop_reason:
+                    raise RuntimeError("Stock TERM stop was not retained")
                 if interrupt_case:
                     if not args.ready.is_file() or not args.ready.read_text().isdecimal() or Path("/proc", args.ready.read_text()).exists():
                         raise RuntimeError("Actual signal fixture provider did not settle")

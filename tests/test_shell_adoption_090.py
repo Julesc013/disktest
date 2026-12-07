@@ -252,18 +252,54 @@ class ShellAdoptionTests(InstallFixture):
     def test_cancelling_custody_preflight_does_not_start_provider_or_engine(self):
         manifest = installer.Planner(self.prefix).load('disktest')
         launcher_path = self.prefix / manifest['active_version_directory'] / 'launcher.py'
-        ready = self.root / 'preflight-ready'
-        launcher_path.write_text("import sys,time\nfrom pathlib import Path\nif '--check-inventory-custody' in sys.argv:\n Path(%r).touch()\n time.sleep(20)\nelse: print('UNEXPECTED-ENGINE',flush=True)\n" % str(ready))
+        ready = self.root / 'preflight-ready.json'
+        interrupted = self.root / 'preflight-interrupted'
+        # The readiness witness is emitted only after the fixture owns the
+        # actual foreground terminal and can receive a real VINTR. An atomic
+        # record, rather than file existence alone, identifies the owned actor.
+        # Keep Python's normal KeyboardInterrupt semantics and the unchanged
+        # five-second shell-exit bound.
+        launcher_path.write_text("""import json,os,signal,sys,termios,time
+from pathlib import Path
+if '--check-inventory-custody' in sys.argv:
+ p=Path(%r)
+ deadline=time.monotonic()+2
+ group=os.getpgrp()
+ while os.tcgetpgrp(0)!=group and time.monotonic()<deadline:
+  time.sleep(.005)
+ tty=termios.tcgetattr(0)
+ if os.tcgetpgrp(0)!=group or not tty[3]&termios.ISIG or tty[6][termios.VINTR] not in (3,b'\\x03'):
+  raise RuntimeError('fixture has no foreground VINTR delivery')
+ if signal.SIGINT in signal.pthread_sigmask(signal.SIG_BLOCK,[]) or signal.getsignal(signal.SIGINT)!=signal.default_int_handler:
+  raise RuntimeError('fixture cannot receive Python default SIGINT')
+ try:
+  q=p.with_suffix('.tmp')
+  q.write_text(json.dumps({'pid':os.getpid(),'pgid':group,'sid':os.getsid(0)}))
+  os.replace(str(q),str(p))
+  time.sleep(20)
+ except KeyboardInterrupt:
+  Path(%r).write_text('observed KeyboardInterrupt')
+  raise
+else: print('UNEXPECTED-ENGINE',flush=True)
+""" % (str(ready), str(interrupted)))
         for shell in ('bash', 'zsh'):
             with self.subTest(shell=shell):
                 ready.unlink(missing_ok=True)
+                interrupted.unlink(missing_ok=True)
                 session = self.start(shell, self.program('function lsblk { printf "UNEXPECTED-PROVIDER\\n"; }'))
                 deadline = time.monotonic() + 3
                 while not ready.exists() and time.monotonic() < deadline:
                     time.sleep(.01)
-                self.assertTrue(ready.exists())
+                self.assertTrue(ready.exists(), "preflight never reached foreground readiness")
+                observed = json.loads(ready.read_text())
+                self.assertEqual(observed['sid'], session[0].pid)
+                self.assertEqual(os.getpgid(observed['pid']), observed['pgid'])
+                self.assertEqual(os.tcgetpgrp(session[1]), observed['pgid'])
+                self.assertFalse(interrupted.exists())
                 os.write(session[1], b'\x03')
                 result = self.finish(session, expected=130)
+                self.assertEqual(interrupted.read_text(), "observed KeyboardInterrupt")
+                self.assertFalse(Path('/proc', str(observed['pid'])).exists())
                 self.assertNotIn('UNEXPECTED-', result)
                 self.assertFalse(list(self.root.glob('disktools-inventory.*')))
 

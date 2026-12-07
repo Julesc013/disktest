@@ -31,7 +31,7 @@ The front sample applies to the verified temporary partition; the tail sample us
 
 ### Detection and existing alternatives
 
-`plan_model.snapshot_tool_availability` checks GNU dd's version signature, the Flexible I/O Tester's version, advertised fio engines, status interval and thread help. It avoids mistaking the unrelated Python Fiona command named `fio` for the storage tester. A version string and help text are compatibility observations, not authenticity, a feature guarantee or proof a target/backend can execute.
+`capabilities.snapshot_tool_availability` checks GNU dd's version signature, the Flexible I/O Tester's version, advertised fio engines, status interval and thread help. It avoids mistaking the unrelated Python Fiona command named `fio` for the storage tester. A version string and help text are compatibility observations, not authenticity, a feature guarantee or proof a target/backend can execute.
 
 The app has other deliberately scoped alternatives: `mkfs.ext4` / `mke2fs -t ext4`; `partprobe` / `blockdev --rereadpt` (with udev settle); and `journalctl` / `dmesg` for kernel observations. Freshness, feature and semantic equivalence need proof for each alternative; a matching name does not make all flags or evidence interchangeable. `smartctl`, `nvme-cli`, `sg3_utils`, `hdparm`, `blockdev`, `lsblk`, `parted`, `wipefs`, `e2fsck`, `blkdiscard` and other bounded helpers each have distinct roles. See [command builders](../../../disktest_core/command_builders.py), [operation registry](../../../disktest_core/operation_catalog.py) and [planner](../../../disktest_core/plan_model.py).
 

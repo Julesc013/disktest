@@ -1,8 +1,11 @@
 """The publication attachment must identify every actual Linux userspace."""
 import copy
+import shutil
+import tempfile
 from pathlib import Path
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import qualify_linux
@@ -38,3 +41,26 @@ class LinuxReceiptTests(unittest.TestCase):
             operation(broken)
             with self.assertRaises(ValueError):
                 qualify_linux.verify(broken, binding)
+
+    def test_reduced_ubi_native_fixture_uses_current_capability_owner(self):
+        # Real dd read/write on an exclusive disposable regular file; the
+        # installed-tool visibility is narrowed only in this test. No real
+        # device or system filesystem utility is invoked.
+        from disktest_core import constants
+        root = Path(__file__).resolve().parents[1]
+        which = shutil.which
+        if which("dd", path=constants.SAFE_PATH) is None:
+            self.skipTest("GNU dd required for disposable native file smoke")
+        missing = {"fio", "mkfs.ext4", "mke2fs", "e2fsck"}
+        def visible(name, *args, **kwargs):
+            return None if name in missing else which(name, *args, **kwargs)
+        with tempfile.TemporaryDirectory(prefix="disktest-ubi-negative-") as tmp, \
+             mock.patch.object(qualify_linux.shutil,"which",side_effect=visible):
+            result=qualify_linux.native_file_smoke(root,Path(tmp),"ubi8")
+            self.assertEqual(result["zero"]["status"],"passed")
+            self.assertEqual(result["read"]["status"],"passed")
+            self.assertEqual(result["fio"]["status"],"unavailable")
+            self.assertEqual(result["ext4"]["status"],"unavailable")
+            self.assertEqual(result["ext4"]["synthetic_planner_negative"]["enabled_missing_operations"],[])
+            self.assertFalse(result["ext4"]["synthetic_planner_negative"]["target_accessed"])
+            self.assertFalse((Path(tmp)/"native-check.img").exists())

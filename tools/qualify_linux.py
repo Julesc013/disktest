@@ -134,13 +134,13 @@ def native_file_smoke(source, root, lane=None):
     if missing:
         if lane not in REDUCED_EXT4_LANES:
             raise ValueError("Required regular-file ext4 utilities unavailable: " + ", ".join(missing))
-        from disktest_core import command_runner, plan_model, simulation, terminal_ui
+        from disktest_core import capabilities, command_runner, plan_model, simulation, terminal_ui
         # Actual installed tool availability; only version/capability queries,
         # on an in-memory synthetic device with no approval or real access.
         device = simulation.simulated_device("sata-hdd")
         config = models.Config(simulate="sata-hdd")
         runner = command_runner.Runner(terminal_ui.UI("never", io.StringIO()))
-        plan_model.snapshot_tool_availability(config, device, runner)
+        capabilities.snapshot_tool_availability(config, device, runner)
         if any(config.tool_snapshot.get(name) is not False for name in missing):
             raise ValueError("Missing ext4 tool contradicts actual planner capability observation")
         policy = plan_model.derive_policy(device, config)

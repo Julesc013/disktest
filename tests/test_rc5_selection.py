@@ -11,6 +11,49 @@ from test_qualification_083 import environment
 
 
 class SelectionRC5Tests(unittest.TestCase):
+    def test_filter_refresh_and_direct_reference_remain_unapproved(self):
+        ui = terminal_ui.UI("never", io.StringIO())
+        events = []
+        ui.events.add_sink(lambda event: events.append(event.as_dict()))
+        runner = simulation.SimRunner("sata-ssd", ui)
+        rows = [{"path": "/dev/synthetic-%02d" % n, "serial": "SIM-%02d" % n,
+                 "model": "SYNTHETIC", "wwn": "", "size": 4096, "transport": "unknown",
+                 "use": "unverified advisory only", "major_minor": "240:%d" % n, "diskseq": str(n)}
+                for n in range(1, 15)]
+        with mock.patch.object(operator_review, "target_inventory", side_effect=[rows, []]), \
+                mock.patch("builtins.input", side_effect=["filter SIM-14", "2", "1" * 5000,
+                    "refresh", "1", "/dev/disk/by-id/synthetic-reference"]):
+            path, snapshot = operator_review.select_target(models.Config(), runner, ui)
+        self.assertEqual(path, "/dev/disk/by-id/synthetic-reference")
+        self.assertIsNone(snapshot)
+        self.assertEqual(runner.history, [])
+        observations = [event["payload"] for event in events if event["kind"] == "selector.snapshot"]
+        self.assertEqual([(row["generation"], row["rows"]) for row in observations], [(1, 14), (2, 0)])
+        selection = next(event["payload"] for event in events if event["kind"] == "selector.choice")
+        self.assertEqual((selection["generation"], selection["source"]), (2, "direct-reference"))
+        self.assertTrue(selection["requires_fresh_discovery"])
+        self.assertFalse(selection["authorization"])
+        text = ui.stream.getvalue()
+        self.assertIn("No matching list entries", text)
+        self.assertEqual(text.count("Choose a row number actually shown"), 3)
+
+    def test_refreshed_row_is_bound_to_its_new_observed_identity(self):
+        ui = terminal_ui.UI("never", io.StringIO())
+        runner = simulation.SimRunner("sata-ssd", ui)
+        device = runner.device
+        original = {"path": device.path, "serial": "OLD-FIXTURE-ID", "model": device.model,
+                    "wwn": device.wwn, "size": device.size, "transport": device.transport,
+                    "use": "unknown", "major_minor": device.major_minor, "diskseq": device.diskseq}
+        changed = dict(original, serial=device.serial)
+        with mock.patch.object(operator_review, "target_inventory", side_effect=[[original], [changed]]), \
+                mock.patch("builtins.input", side_effect=["refresh", "1"]):
+            path, snapshot = operator_review.select_target(models.Config(), runner, ui)
+        self.assertEqual(path, device.path)
+        self.assertEqual(snapshot["serial"], device.serial)
+        operator_review.check_target_selection(device, snapshot)
+        with self.assertRaises(runtime_errors.IdentityConflict):
+            operator_review.check_target_selection(device, original)
+
     def test_paged_selector_never_accepts_hidden_number(self):
         ui = terminal_ui.UI("never", io.StringIO())
         runner = simulation.SimRunner("sata-ssd", ui)

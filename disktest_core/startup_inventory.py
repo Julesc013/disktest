@@ -293,6 +293,10 @@ def show_external(config, runner, ui, effective):
     if status == "cancelled":
         raise runtime_errors.SessionStopped("Advisory provider cancelled; no target work was approved")
     if status != "completed" or not result.stdout.strip():
+        reason = text_formatting.safe_text(str(receipt.get("reason", "")))[:300]
+        ui.text("Advisory provider %s: %s%s. Owned activity has settled; no target was selected." %
+                (effective, status if status != "completed" else "empty listing",
+                 " (" + reason + ")" if reason else ""), role="warning")
         return False
     if not ui.detailed:
         for value in (result.stdout, result.stderr):
@@ -315,9 +319,13 @@ def show_advisory(config, runner, ui, *, human_terminal):
              "simulated": bool(runner.simulated), "authorization": False,
              "adaptive_custom_shared_custody": True}, "debug")
     if effective == "none":
+        if requested == "none" and config.interactive and human_terminal:
+            ui.text("Advisory inventory disabled. Independent target selection and validation still apply.", role="secondary")
         return
     check_session(runner, ui)
     ui.section("Advisory drive inventory — does not select a target")
+    ui.field("Provider", "%s (%s); %.3g s per route" %
+             (effective, config.inventory_origin, config.inventory_timeout), role="secondary")
     if runner.simulated:
         device = runner.device
         ui.text("SYNTHETIC only: %s | %s | %s" %
@@ -368,6 +376,9 @@ def show_advisory(config, runner, ui, *, human_terminal):
                     if result.stderr:
                         ui.raw(result.stderr + ("" if result.stderr.endswith("\n") else "\n"), log=False)
                 return
+            state = "deadline reached" if result.timed_out else "incomplete output" if result.truncated else (
+                "exit %d" % result.returncode if result.returncode else "empty listing")
+            ui.text("Stock lsblk: %s; owned activity has settled." % state, role="warning")
         else:
             ui.event("inventory.terminal", {"provider": "stock", "status": "not-launched",
                      "reason": "system lsblk unavailable or not trusted", "authorization": False}, "debug")

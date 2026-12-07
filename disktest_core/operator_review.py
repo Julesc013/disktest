@@ -940,15 +940,26 @@ def target_inventory(runner, ui):
 
 def select_target(config, runner, ui):
     """Return a path plus the displayed snapshot row, if an index was used."""
-    try:
-        rows = target_inventory(runner, ui)
-    except (runtime_errors.Cancelled, runtime_errors.SupervisionError, runtime_errors.TargetStateStop,
-            runtime_errors.AuthorityConflict):
-        raise
-    except (runtime_errors.CheckError, OSError, ValueError) as exc:
-        startup_inventory.check_session(runner, ui)
-        ui.text(str(exc), role="warning")
-        rows = []
+    generation = 0
+
+    def collect_rows():
+        nonlocal generation
+        generation += 1
+        status = "observed"
+        try:
+            result = target_inventory(runner, ui)
+        except (runtime_errors.Cancelled, runtime_errors.SupervisionError, runtime_errors.TargetStateStop,
+                runtime_errors.AuthorityConflict):
+            raise
+        except (runtime_errors.CheckError, OSError, ValueError) as exc:
+            startup_inventory.check_session(runner, ui)
+            ui.text(str(exc), role="warning")
+            result, status = [], "unavailable"
+        ui.event("selector.snapshot", {"generation": generation, "status": status, "rows": len(result),
+                "authorization": False}, "debug")
+        return result
+
+    rows = collect_rows()
     filtered = rows
     page = 0
     page_size = 12
@@ -989,23 +1000,20 @@ def select_target(config, runner, ui):
             continue
         if lowered == "refresh":
             page = 0
-            try:
-                rows = filtered = target_inventory(runner, ui)
-            except (runtime_errors.Cancelled, runtime_errors.SupervisionError, runtime_errors.TargetStateStop,
-                    runtime_errors.AuthorityConflict):
-                raise
-            except (runtime_errors.CheckError, OSError, ValueError) as exc:
-                startup_inventory.check_session(runner, ui)
-                ui.text(str(exc), role="warning")
-                rows = filtered = []
+            rows = filtered = collect_rows()
             continue
         if value.isdecimal():
-            index = int(value)
+            index = int(value) if len(value) <= 9 else 0
             if not start < index <= start + len(shown):
                 ui.text("Choose a row number actually shown in this snapshot.")
                 continue
             selected = copy.deepcopy(shown[index - start - 1])
+            ui.event("selector.choice", {"generation": generation, "source": "displayed-row",
+                "row": index, "path": selected["path"], "authorization": False,
+                "requires_fresh_discovery": True}, "debug")
             return selected["path"], selected
+        ui.event("selector.choice", {"generation": generation, "source": "direct-reference",
+            "path": value, "authorization": False, "requires_fresh_discovery": True}, "debug")
         return value, None
 
 

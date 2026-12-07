@@ -6,6 +6,8 @@ import io
 import json
 import os
 import sys
+import signal
+import subprocess
 import time
 from pathlib import Path
 import tempfile
@@ -63,7 +65,7 @@ class InventoryTests(unittest.TestCase):
                 inventory.show_advisory(self.config, self.runner, self.ui, human_terminal=terminal)
                 native.assert_not_called()
                 local.assert_not_called()
-                self.assertEqual(self.events[-1]["payload"]["effective"], "none")
+                self.assertEqual(next(row for row in reversed(self.events) if row["kind"] == "inventory.request")["payload"]["effective"], "none")
 
     def test_actual_supervised_stock_output_is_rendered_once_without_opening_a_device(self):
         executable = self.stock_fixture("printf 'NAME SIZE TYPE\\nfixture 4K disk\\n'\n")
@@ -117,6 +119,118 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(streams["stderr"], b"fixture-error\xff\n")
         self.assertEqual(self.screen.getvalue().count("fixture-error"), 1)
         self.assertEqual(self.runner.history[-1], list(self.config.inventory_argv))
+
+    def test_actual_adaptive_auto_provider_and_machine_stream_remain_advisory(self):
+        executable = self.root / "lsblk-auto"
+        executable.write_text("#!" + sys.executable + "\nprint('FIXTURE ADAPTIVE TABLE')\n")
+        executable.chmod(0o755)
+        identity = None
+        if os.geteuid() == 0:
+            import pwd
+            account = pwd.getpwnam("nobody")
+            identity = (account.pw_uid, account.pw_gid)
+            self.root.chmod(0o755)
+        self.config.inventory_mode = "auto"
+        self.ui.output = "debug"
+        self.ui.machine_stream = self.screen
+        context = (identity, {"HOME": str(self.root), "PATH": str(self.root) + ":/usr/bin:/bin",
+                             "LC_ALL": "C", "TERM": "dumb"})
+        with mock.patch.object(inventory, "ordinary_provider_context", return_value=context), \
+                mock.patch.object(inventory, "stock_executable", side_effect=AssertionError("Adaptive succeeded")):
+            inventory.show_advisory(self.config, self.runner, self.ui, human_terminal=True)
+        records = [json.loads(line) for line in self.screen.getvalue().splitlines()]
+        terminal = next(r["payload"] for r in records if r["kind"] == "inventory.terminal")
+        self.assertEqual((terminal["provider"], terminal["status"]), ("adaptive", "completed"))
+        self.assertTrue(terminal["listing_usable"])
+        self.assertFalse(terminal["authorization"])
+        self.assertIn(b"FIXTURE ADAPTIVE TABLE", b"".join(base64.b64decode(r["payload"]["data"])
+            for r in records if r["kind"] == "command.output"))
+        self.assertIsNone(self.runner.advisory_actor)
+
+    def test_external_capture_sink_failure_holds_all_following_routes(self):
+        self.config.inventory_mode = "custom"
+        self.config.inventory_argv = (sys.executable, "-c", "print('fixture output')")
+        def failing(event):
+            if event.as_dict()["kind"] == "command.output":
+                raise OSError("injected capture sink failure")
+        self.ui.events.add_sink(failing)
+        with self.external_account(), mock.patch.object(inventory, "stock_executable") as stock, \
+                self.assertRaises(OSError):
+            inventory.show_advisory(self.config, self.runner, self.ui, human_terminal=True)
+        stock.assert_not_called()
+        self.assertIn("evidence delivery failed", self.runner.blocked_reason)
+        with self.assertRaises(runtime_errors.SupervisionError):
+            inventory.check_session(self.runner, self.ui)
+
+    def test_actual_external_operator_interrupt_stops_without_replacement(self):
+        # This control executes only disposable ordinary Python subprocesses.
+        marker = self.root / "provider-ready"
+        self.root.chmod(0o777 if os.geteuid() == 0 else 0o700)
+        script = """
+import io,json,os,sys
+from unittest import mock
+from disktest_core import command_runner,models,runtime_errors,startup_inventory,terminal_ui
+marker=sys.argv[1]
+ui=terminal_ui.UI('never',io.StringIO())
+runner=command_runner.Runner(ui,heartbeat=.1)
+config=models.Config(inventory_mode='custom', inventory_timeout=5,
+    inventory_argv=(sys.executable,'-c',
+       'import os,sys,time; from pathlib import Path; p=Path(sys.argv[1]); q=p.with_suffix(".tmp"); q.write_text(str(os.getpid())); os.replace(str(q),str(p)); time.sleep(30)',marker))
+identity=None
+if os.geteuid()==0:
+    import pwd
+    a=pwd.getpwnam('nobody')
+    identity=(a.pw_uid,a.pw_gid)
+context=(identity,{'HOME':os.path.dirname(marker),'PATH':'/usr/bin:/bin','LC_ALL':'C'})
+with mock.patch.object(startup_inventory,'ordinary_provider_context',return_value=context), mock.patch.object(startup_inventory,'stock_executable',side_effect=AssertionError('replacement after operator stop')):
+    try:
+        startup_inventory.show_advisory(config,runner,ui,human_terminal=False)
+    except runtime_errors.Cancelled as error:
+        print(json.dumps({'status':'cancelled','stop_reason':str(error),'blocked':bool(runner.blocked_reason)}))
+    else:
+        raise AssertionError('operator stop was not retained')
+"""
+        root = Path(__file__).resolve().parents[1]
+        for signum in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            with self.subTest(signal=signum.name):
+                marker = self.root / ("provider-ready-" + signum.name)
+                child = subprocess.Popen([sys.executable, "-B", "-c", script, str(marker)],
+                    cwd=str(root), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                try:
+                    deadline = time.monotonic() + 5
+                    while not marker.exists() and child.poll() is None and time.monotonic() < deadline:
+                        time.sleep(.02)
+                    self.assertTrue(marker.exists(), "provider never reached the observed start")
+                    pid = marker.read_text()
+                    self.assertTrue(pid.isdecimal())
+                    child.send_signal(signum)  # Direct, still-owned fixture process only.
+                    stdout, stderr = child.communicate(timeout=8)
+                    self.assertEqual(child.returncode, 0, stderr)
+                    self.assertEqual(json.loads(stdout)["status"], "cancelled")
+                    self.assertFalse(Path("/proc", pid).exists())
+                finally:
+                    if child.poll() is None:
+                        child.terminate()
+                        child.communicate(timeout=8)
+
+    def test_settled_empty_and_nonzero_custom_fallback_are_disclosed(self):
+        self.config.inventory_mode = "custom"
+        self.config.inventory_timeout = 1
+        executable = self.stock_fixture("printf 'FIXTURE STOCK TABLE\\n'\n")
+        for payload, expected in (("pass", "empty listing"), ("raise SystemExit(7)", "failed")):
+            with self.subTest(payload=payload):
+                self.config.inventory_argv = (sys.executable, "-c", payload)
+                before = len(self.events)
+                with self.external_account(), mock.patch.object(inventory, "stock_executable", return_value=executable), \
+                        mock.patch.object(inventory, "kernel_snapshot", side_effect=AssertionError("settled stock succeeded")):
+                    inventory.show_advisory(self.config, self.runner, self.ui, human_terminal=True)
+                terminal = [r["payload"] for r in self.events[before:] if r["kind"] == "inventory.terminal"]
+                self.assertEqual([r["provider"] for r in terminal], ["custom", "stock"])
+                self.assertEqual(terminal[0]["actor_state"], "terminated")
+                self.assertFalse(terminal[0]["listing_usable"])
+                self.assertIn(expected, self.screen.getvalue())
+                self.assertIn("owned activity has settled", self.screen.getvalue().lower())
+
 
     def test_custom_timeout_reaps_detached_descendants_before_stock(self):
         marker = self.root / "child-pid"

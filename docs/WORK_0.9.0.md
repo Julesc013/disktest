@@ -2,6 +2,20 @@
 
 Updated 7 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## RC5 advisory route and selector controls — 7 December 2026 (AEDT)
+
+Preserved and extended the recovered local inventory tests. Actual ordinary
+fixture providers demonstrate byte/argument/closed-stdin handling, empty and
+exit-failure fallback, timeout settlement and cancellation via SIGINT, TERM and
+HUP. The sink-failure control keeps later routes blocked. Human summaries now
+show actual provider/origin/per-route deadline, settled failure reasons, and
+explicit none; advisory output still gives no target authority. The selector
+records a fresh snapshot generation and source of each choice; stale/hidden or
+unbounded numeric row input cannot select a target. The 119-method focused
+inventory/selector/launcher/fixture/UI suite passed without skips; see
+`docs/0.9.0/rc5/receipts/m2-inventory-selection-20261207.json`. Final delivered
+route and actual screen-capture acceptance remain to be performed.
+
 ## RC5 observed capability owner — 7 December 2026 (AEDT)
 
 The existing read-only availability/version/feature probes now belong to

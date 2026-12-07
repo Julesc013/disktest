@@ -231,11 +231,15 @@ class SimRunner(command_runner.Runner):
         argv = [str(x) for x in argv]
         command_contracts.validate_command_contract(argv)
         provenance = self.command_started(argv)
-        self.dispatch_entered(argv, provenance.command_id)
-        self.history.append(list(argv))
-        if announce:
-            if self.ui.output != "verbose":
-                self.ui.say("CMD [SYNTHETIC] " + shlex.join(argv), "STEP", log=False)
+        try:
+            self.dispatch_entered(argv, provenance.command_id)
+            self.history.append(list(argv))
+            if announce:
+                if self.ui.output != "verbose":
+                    self.ui.say("CMD [SYNTHETIC] " + shlex.join(argv), "STEP", log=False)
+        except BaseException as exc:
+            self.record_unlaunched(provenance, exc, 'synthetic')
+            raise
         name = Path(argv[0]).name
         result = models.CommandResult(argv, 0, elapsed=0.001)
         opts = {part.split("=", 1)[0].lstrip("-"): part.split("=", 1)[1] for part in argv[1:] if "=" in part}

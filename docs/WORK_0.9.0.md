@@ -793,3 +793,21 @@ Capture tooling now covers real keyboard and line modes, narrow root/nested ques
 ## Post-publication recovery, 4 December 2026
 
 A further recovery checked remote `dev` at `257e718` and found that the candidate and companion workflows had completed after the prior transcript stopped. Both products were already published, so no release was repeated. The new checkout is `/workspace/scratch/c636b71a5387/disktest`; earlier worktrees remain preserved. The public downloads passed exact-source independent rebuild/receipt checks, and the downloaded DiskTest package passed fresh synthetic verification. The current gallery guide was corrected to match its already-published 0.9 captures; runtime, generators, images, tags and release assets were unchanged. The persistent entry points are this checkpoint and the committed publication receipts, not any transient workspace path.
+
+### RC5 lifecycle and recording hardening (7 December 2026)
+
+At parent `a6e9c6c`, fix the previously unmatched command-start outcomes:
+prelaunch refusal/skip, failed start delivery, failed process creation and
+later observation/stream errors. Terminal delivery and raw finalization are
+attempted independently, with the first failure retained. IDs are monotonic;
+active custody is not an unbounded command-history cache. External inventory
+uses the same terminal ownership rule. Native range usability evidence remains
+scoped, and synthetic observations never qualify physical I/O. Actual pending
+log-writer operation/age is distinguished from local and firmware actors.
+Recording changes only at settled boundaries; a failed close or unresolved
+actor holds continuation. Segment opening/closing and retained sequence scope
+are explicit. The integrated regression run executed 330 methods (323 pass,
+7 native prerequisites skipped; no failures/errors). See the
+[receipt](0.9.0/rc5/receipts/m3-event-command-segments-20261207.json).
+This is not the final-source release qualification; gallery, delivery and
+full event/operation/screen acceptance remain open.

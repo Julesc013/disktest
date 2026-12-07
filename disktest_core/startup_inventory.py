@@ -232,9 +232,14 @@ def show_external(config, runner, ui, effective):
     runner.advisory_actor = {"kind": "Advisory provider", "activity_id": command_id, "label": effective,
         "state": "awaiting settled descendant receipt", "summary": "ordinary account only; no target authority",
         "began_monotonic": began, "observed_monotonic": began, "pid": None}
-    ui.event("inventory.attempt", {"provider": effective, "argv": argv, "command_id": command_id,
-             "deadline_seconds": config.inventory_timeout, "stdin": "closed",
-             "authority": "ordinary account only", "authorization": False}, "debug")
+    try:
+        ui.event("inventory.attempt", {"provider": effective, "argv": argv, "command_id": command_id,
+                 "deadline_seconds": config.inventory_timeout, "stdin": "closed",
+                 "authority": "ordinary account only", "authorization": False}, "debug")
+    except BaseException as exc:
+        runner.advisory_actor = None
+        runner.record_unlaunched(provenance, exc, "advisory-subtree")
+        raise
     try:
         receipt = runner.local_io("Supervise " + effective + " advisory provider",
             lambda: external_receipt(argv, config.inventory_timeout), timeout=config.inventory_timeout + 4.0)
@@ -255,28 +260,33 @@ def show_external(config, runner, ui, effective):
     except (runtime_errors.CheckError, OSError, ValueError, TypeError, KeyError) as exc:
         runner.blocked_reason = "External inventory custody or terminal receipt unresolved: " + str(exc)
         runner.advisory_actor.update(state="unresolved", summary=str(exc), observed_monotonic=time.monotonic())
-        if not ui.audit_failed:
+        try:
             runner.command_finished(models.CommandResult(argv, 125,
                 elapsed=time.monotonic() - began, interrupted=isinstance(exc, runtime_errors.Cancelled),
                 stop_kind="supervisor-error", actor_state="unobserved",
                 cleanup_causes=[{"kind": "provider-custody-unconfirmed", "message": str(exc)}]), provenance)
+        except BaseException:
+            pass  # The original unresolved custody reason remains controlling.
+        try:
             ui.event("inventory.terminal", {"provider": effective, "status": "unresolved",
                      "command_id": command_id, "authorization": False, "reason": str(exc)}, "debug")
+        except BaseException:
+            pass
         if isinstance(exc, runtime_errors.Cancelled):
             raise
         raise runtime_errors.SupervisionError(runner.blocked_reason) from exc
     runner.advisory_actor = None
+    result = models.CommandResult(argv, receipt["returncode"],
+        stdout=raw["stdout"].decode("utf-8", "replace"), stderr=raw["stderr"].decode("utf-8", "replace"),
+        elapsed=time.monotonic() - began, actor_state="terminated",
+        truncated=receipt["truncated"], skipped=not receipt["launched"],
+        interrupted=status in ("cancelled", "timeout"), timed_out=status == "timeout",
+        stop_kind={"timeout": "timeout", "cancelled": "operator-interruption"}.get(status, ""),
+        process_model="advisory-subtree")
     try:
         for name in ("stdout", "stderr"):
             ui.events.native_bytes(command_id, name, raw[name])
             ui.events.close_stream(command_id, name, complete=not receipt["truncated"])
-        result = models.CommandResult(argv, receipt["returncode"],
-            stdout=raw["stdout"].decode("utf-8", "replace"), stderr=raw["stderr"].decode("utf-8", "replace"),
-            elapsed=time.monotonic() - began, actor_state="terminated",
-            truncated=receipt["truncated"], skipped=not receipt["launched"],
-            interrupted=status in ("cancelled", "timeout"), timed_out=status == "timeout",
-            stop_kind={"timeout": "timeout", "cancelled": "operator-interruption"}.get(status, ""),
-            process_model="advisory-subtree")
         runner.command_seconds += result.elapsed
         runner.history.append(list(argv))
         runner.command_finished(result, provenance)
@@ -289,6 +299,13 @@ def show_external(config, runner, ui, effective):
         check_session(runner, ui)
     except (runtime_errors.CheckError, OSError, ValueError) as exc:
         runner.blocked_reason = "External inventory evidence delivery failed: " + str(exc)
+        if ui.events.has_open_command(command_id):
+            result.truncated = True
+            result.cleanup_causes.append({"kind": "evidence-delivery-failure", "message": str(exc)})
+            try:
+                runner.command_finished(result, provenance)
+            except BaseException:
+                pass  # Never replace the original output/evidence failure.
         raise
     if status == "cancelled":
         raise runtime_errors.SessionStopped("Advisory provider cancelled; no target work was approved")

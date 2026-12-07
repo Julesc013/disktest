@@ -1041,6 +1041,13 @@ class Execution:
                                      dict(command_contracts.command_evidence(result), remedy="compatibility", range_start=completed_offset, range_bytes=length))
             if count_full:
                 self.record_range("read", completed_offset, length, result, target)
+            self.ui.event("backend.read_range", {"backend": Path(argv[0]).name,
+                "engine": next((arg.split("=", 1)[1] for arg in argv if arg.startswith("--ioengine=")), ""),
+                "offset": completed_offset, "bytes": length, "status": "exact-range-validated",
+                "counted_full_read": bool(count_full), "simulated": self.runner.simulated,
+                "runtime_usable_for_this_range": None if self.runner.simulated else True,
+                "physical_qualification": False}, "debug",
+                result.provenance.command_id if result.provenance else "")
             completed_offset += length
         self.ui.say("Exact direct-read coverage: %s bytes" % size, "PASS")
 

@@ -21,13 +21,14 @@ from . import constants
 from . import control_state
 from . import events as events_module
 from . import runtime_errors
+from . import status_board
 from . import text_formatting
 from . import value_parsing
 
 
 from . import process_supervision
 
-LOG_CATEGORIES = ("display", "native", "debug", "progress")
+LOG_CATEGORIES = events_module.EVENT_CATEGORIES
 
 
 def suggested_log_name(brand, model, serial):
@@ -94,11 +95,22 @@ class EvidenceLog:
         self.events = events_module.EventStream(self.accept_event)
         self.last_written_sequence = 0
         self.last_synchronized_sequence = 0
+        self.first_written_sequence = None
+        self.segment_start_sequence = None
+        self.pending_io = None
+        self.status_observer = None
         self.level = level
 
-    @staticmethod
-    def _io_notice(message):
+    def _io_notice(self, message):
+        # The writer is itself an event sink. Reporting its wait through that
+        # sink would recurse or block on the same outstanding acknowledgement.
         process_supervision.audit_notice(message)
+        if callable(self.status_observer):
+            try:
+                for label, value in status_board.additional_lines(self.status_observer()):
+                    process_supervision.audit_notice(label + ': ' + value)
+            except Exception:
+                process_supervision.audit_notice('Additional actor status unavailable; writer settlement is still required')
 
     def _start_worker(self):
         """One private local writer; no shell, network, pickle or extra files."""
@@ -248,6 +260,8 @@ class EvidenceLog:
                 pending[0] = signum
         selector = selectors.DefaultSelector()
         started = last_notice = time.monotonic()
+        self.pending_io = {'operation': operation, 'state': 'awaiting writer acknowledgement',
+                           'started_monotonic': started}
         outgoing = memoryview(struct.pack("!I", len(payload)) + payload)
         received = bytearray()
         wanted = None
@@ -309,6 +323,7 @@ class EvidenceLog:
                 if self._worker_exited():
                     raise runtime_errors.CheckError("audit writer stopped before its result was received")
         except BaseException as exc:
+            self.pending_io['state'] = 'stop requested; writer settlement pending'
             self._stop_worker()
             if isinstance(exc, (KeyboardInterrupt, runtime_errors.Cancelled, SystemExit)):
                 self.failed = True
@@ -320,6 +335,7 @@ class EvidenceLog:
                 raise runtime_errors.SessionStopped(self.failure_reason) from exc
             self._fail(str(exc), exc)
         finally:
+            self.pending_io = None
             selector.close()
             for sig, handler in old_handlers.items():
                 signal.signal(sig, handler)
@@ -434,6 +450,8 @@ class EvidenceLog:
             if data:
                 self._write_bytes(data)
                 self.last_written_sequence = event.as_dict()['sequence']
+                if self.first_written_sequence is None:
+                    self.first_written_sequence = self.last_written_sequence
             return
         data_size = len(event.json_line.encode('utf-8')) + len(event.summary_text.encode('utf-8'))
         if self.prelude_truncated:
@@ -600,11 +618,15 @@ class EvidenceLog:
 
     def _write_open_content(self, prelude):
         """Replay the bounded prelude before the opening event, preserving order."""
+        self.segment_start_sequence = prelude[0].as_dict()['sequence'] if prelude else self.events.sequence + 1
         for event in prelude:
             self.accept_event(event)
         self.events.emit('journal.open', {'path': self.path, 'level': self.level,
             'coverage': 'complete-application-events' if self.level in ('verbose', 'debug') else 'filtered-summary',
             'representation': 'jsonl' if self.level == 'debug' else 'human-readable',
+            'segment_start_sequence': self.segment_start_sequence,
+            'first_retained_sequence': self.first_written_sequence or self.events.sequence + 1,
+            'scope': 'this recorded segment only; earlier omitted events are unavailable',
             'native_bytes': 'base64 chunks in JSONL; reversible bytes literals in verbose',
             'persistence': 'volatile' if self.directory_observation.get('volatile') else 'local-filesystem',
             'prelude': 'bounded application observations; interpreter/pre-sink failures are outside coverage',
@@ -612,6 +634,8 @@ class EvidenceLog:
 
     def _write_close_content(self):
         self.events.emit('journal.close', {'path': self.path, 'level': self.level,
+            'segment_start_sequence': self.segment_start_sequence,
+            'first_retained_sequence': self.first_written_sequence,
             'last_written_sequence': self.last_written_sequence,
             'last_synchronized_sequence': self.last_synchronized_sequence,
             'status': 'close requested; synchronization follows this event'})

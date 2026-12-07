@@ -91,6 +91,13 @@ class Runner:
         self._terminal_sources = weakref.WeakValueDictionary()
         self._observation_target_bindings = {}
         self._presented_diagnostics = set()
+        self.bind_recording_status()
+
+    def bind_recording_status(self):
+        """Let emergency log-writer notices observe this actor set without I/O."""
+        log = getattr(self.ui, 'log', None)
+        if log is not None:
+            log.status_observer = lambda: status_board.snapshot(self)
 
     def set_target_context(self, device=None, reference=""):
         """Attach the observed target scope without any extra probe or command."""
@@ -283,10 +290,14 @@ class Runner:
             datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="microseconds"),
             simulated=self.simulated, command_id="C%s-%06d" % (self.invocation_id, self.command_sequence),
             target_context=self.target_context, started_monotonic=time.monotonic())
-        self.ui.events.start_command(provenance.command_id, argv, executable=executable,
-                                     supplied_input=None, simulated=self.simulated,
-                                     executable_identity=identity, reported_version=version,
-                                     version_state=version_state)
+        try:
+            self.ui.events.start_command(provenance.command_id, argv, executable=executable,
+                                         supplied_input=None, simulated=self.simulated,
+                                         executable_identity=identity, reported_version=version,
+                                         version_state=version_state)
+        except BaseException as exc:
+            self.blocked_reason = "Command start evidence delivery failed: " + str(exc)
+            raise
         return provenance
 
     def command_finished(self, result, provenance):
@@ -316,21 +327,37 @@ class Runner:
         self.last_result = result
         if self.simulated and result.actor_state == "unobserved":
             result.actor_state = "terminated"
-        self.record_observation(result)
+        failure = None
+
+        def finalizer(action):
+            nonlocal failure
+            try:
+                return action()
+            except BaseException as exc:
+                if failure is None:
+                    failure = exc
+                return None
+
+        # These are independent delivery/recording projections. A failure in
+        # one must not suppress the terminal event for another surviving sink.
+        finalizer(lambda: self.record_observation(result))
         if self.simulated:
             for stream in ('stdout', 'stderr'):
                 if self.ui.events.has_open_stream(provenance.command_id, stream):
-                    self.ui.events.native_bytes(provenance.command_id, stream,
-                                                getattr(result, stream).encode('utf-8', 'surrogatepass'))
-                    self.ui.events.close_stream(provenance.command_id, stream, complete=True)
+                    def retain_stream():
+                        self.ui.events.native_bytes(provenance.command_id, stream,
+                                                    getattr(result, stream).encode('utf-8', 'surrogatepass'))
+                        return True
+                    complete = finalizer(retain_stream) is True
+                    finalizer(lambda: self.ui.events.close_stream(provenance.command_id, stream, complete=complete))
         if not any(arg.startswith("--json") or arg == "--output-format=json" for arg in provenance.requested_argv):
             body = result.stderr or result.stdout
             excerpt = body[:512]
             if excerpt:
-                self.ui.event("command.excerpt", {"stream": "stderr" if result.stderr else "stdout",
+                finalizer(lambda: self.ui.event("command.excerpt", {"stream": "stderr" if result.stderr else "stdout",
                               "decoded_characters": len(excerpt), "truncated": result.truncated or len(body) > 512},
-                              "native", provenance.command_id, summary_text=text_formatting.safe_output(excerpt))
-        self.ui.events.finish_command(provenance.command_id, {
+                              "native", provenance.command_id, summary_text=text_formatting.safe_output(excerpt)))
+        terminal = {
             'status': result.returncode, 'interrupted': result.interrupted,
             'timed_out': result.timed_out, 'stop_kind': result.stop_kind,
             'actor_state': result.actor_state, 'elapsed_seconds': result.elapsed,
@@ -339,8 +366,40 @@ class Runner:
             'stop_details': result.stop_details, 'stalled': result.stalled,
             'stall_reason': result.stall_reason, 'process_model': result.process_model,
             'progress_frames_omitted': result.progress_frames_omitted,
-            'simulated': provenance.simulated})
+            'simulated': provenance.simulated}
+        if failure is not None:
+            terminal['evidence_finalization_error'] = type(failure).__name__
+        finalizer(lambda: self.ui.events.finish_command(provenance.command_id, terminal))
+        if failure is not None:
+            raise failure
         return result
+
+    def record_unlaunched(self, provenance, error, process_model, spawn_attempted=False):
+        """Account for an observed attempt which never returned an owned worker.
+
+        This is a control receipt, not the exit status of an executed native
+        command or evidence of a completed range. Preserve the original cause.
+        """
+        if not self.ui.events.has_open_command(provenance.command_id):
+            return
+        interrupted = isinstance(error, (runtime_errors.Cancelled, KeyboardInterrupt))
+        skipped = isinstance(error, runtime_errors.SkipStep)
+        result = models.CommandResult(list(provenance.requested_argv), 130 if interrupted or skipped else 125,
+            elapsed=max(0.0, time.monotonic() - provenance.started_monotonic),
+            interrupted=interrupted, skipped=True,
+            actor_state="unobserved" if spawn_attempted else "not-launched",
+            process_model=process_model,
+            stop_kind="operator-skip" if skipped else getattr(error, "stop_kind", "") or "prelaunch-refusal",
+            stop_details={"launch_attempted": spawn_attempted, "exception_type": type(error).__name__,
+                          "reason": text_formatting.safe_text(str(error))[:2000]})
+        try:
+            self.command_finished(result, provenance)
+        except BaseException as secondary:
+            self.blocked_reason = "Unlaunched command evidence delivery failed: " + str(secondary)
+            # Never replace the original refusal with a later sink failure.
+        if not isinstance(error, (KeyboardInterrupt, SystemExit)):
+            with contextlib.suppress(AttributeError, TypeError):
+                error.command_result = result
 
     def validate_tool_binding(self, provenance):
         """A changed executable cannot inherit an earlier capability decision."""
@@ -873,18 +932,6 @@ class Runner:
                           if self.stall_seconds > 0 and progress_interval else 0.0)
         fio_frames_seen = 0
         real_argv = [shutil.which(argv[0], path=constants.SAFE_PATH)] + argv[1:]
-        provenance = self.command_started(argv, real_argv[0])
-        self.validate_tool_binding(provenance)
-        self.dispatch_entered(argv, provenance.command_id)
-        self.history.append(list(argv))
-        if announce:
-            # The command.start event is the single logged/presented invocation
-            # in verbose/debug projections. Lower display levels still need the
-            # direct terminal prompt, but it must not create a duplicate event.
-            if self.ui.output != 'verbose':
-                self.ui.say('$ ' + shlex.join(argv), log=False)
-            if not self.ui.quiet_depth or self.ui.debug:
-                self.last_visible_argv = tuple(argv)
         started = time.monotonic()
         # Utility execution must not inherit Python injection, shell startup,
         # dynamic loader or application-specific override variables.
@@ -905,8 +952,6 @@ class Runner:
         if fio_stream:
             progress_total = command_output.fio_progress_total(argv)
         progress_label = command_output.transfer_work_label(argv)
-        if progress_total is not None and announce:
-            self.ui.field("Progress", progress_label + "; reported bytes await command completion and coverage/persistence validation.")
         interrupted = timed_out = skipped = ever_paused = False
         failure = original_failure = None
         cleanup_causes = []
@@ -1218,8 +1263,26 @@ class Runner:
                 if not had_data:
                     time.sleep(0.05)
 
-        # A non-main-thread caller fails here before creating any worker.
-        signal.signal(signal.SIGINT, request)
+        # The attempt starts only after pure preflight/setup. Every refused
+        # attempt after this event receives one explicit not-launched terminal.
+        provenance = self.command_started(argv, real_argv[0])
+        spawn_attempted = False
+        try:
+            self.validate_tool_binding(provenance)
+            self.dispatch_entered(argv, provenance.command_id)
+            self.history.append(list(argv))
+            if announce:
+                if self.ui.output != 'verbose':
+                    self.ui.say('$ ' + shlex.join(argv), log=False)
+                if not self.ui.quiet_depth or self.ui.debug:
+                    self.last_visible_argv = tuple(argv)
+            if progress_total is not None and announce:
+                self.ui.field("Progress", progress_label + "; reported bytes await command completion and coverage/persistence validation.")
+            # A non-main-thread caller fails here before creating any worker.
+            signal.signal(signal.SIGINT, request)
+        except BaseException as exc:
+            self.record_unlaunched(provenance, exc, process_model)
+            raise
         try:
             for signum in (signal.SIGTERM, signal.SIGHUP):
                 signal.signal(signum, request)
@@ -1241,6 +1304,7 @@ class Runner:
             self.state = 'preparing'
             if self.dispatch_reservation is not None:
                 self.dispatch_reservation.spawn_attempted = True
+            spawn_attempted = True
             proc = subprocess.Popen(real_argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                     stderr=subprocess.PIPE, env=env, shell=False,
                                     start_new_session=True, pass_fds=tuple(self.pass_fds))
@@ -1423,6 +1487,7 @@ class Runner:
             code = proc.wait()
         except BaseException as exc:
             if isinstance(exc, runtime_errors.SkipStep) and proc is None:
+                self.record_unlaunched(provenance, exc, process_model, spawn_attempted)
                 raise  # No worker was launched; independent approved work remains eligible.
             retain_failure(exc)
             interrupted = True
@@ -1478,10 +1543,13 @@ class Runner:
             self.state = 'quiescent'
         if proc is None:
             if failure is not None:
+                self.record_unlaunched(provenance, failure, process_model, spawn_attempted)
                 if failure is original_failure:
                     raise failure
                 raise failure from original_failure
-            raise runtime_errors.SupervisionError('Command launch ended without a worker or result')
+            error = runtime_errors.SupervisionError('Command launch ended without a worker or result')
+            self.record_unlaunched(provenance, error, process_model, spawn_attempted)
+            raise error
         elapsed = time.monotonic() - started
         try:
             stdout, stderr, truncated, frames_omitted = capture.materialize()

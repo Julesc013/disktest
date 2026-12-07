@@ -19,6 +19,11 @@ def snapshot(runner, native=None, primary_present=False):
                  "discarded": bool(getattr(log, "discarded", False)),
                  "last_written_sequence": getattr(log, "last_written_sequence", 0),
                  "last_synchronized_sequence": getattr(log, "last_synchronized_sequence", 0)}
+    pending = getattr(log, "pending_io", None)
+    if isinstance(pending, dict):
+        recording["pending_operation"] = pending["operation"]
+        recording["pending_state"] = pending["state"]
+        recording["pending_seconds"] = max(0.0, now - pending["started_monotonic"])
     active = getattr(runner, "active", None)
     if native is None and active is not None:
         native = {"pid": getattr(active, "pid", None), "state": getattr(runner, "state", "unknown"),
@@ -47,10 +52,13 @@ def additional_lines(board):
                 native.get("pid", "unknown"), native.get("state", "unknown"),
                 native.get("observation", "prior supervision observation"))
         if log["active"] or log["failed"]:
-            yield "Recording", "%s | %s | writer PID %s; acknowledged %s, synchronized %s%s" % (
+            value = "%s | %s | writer PID %s; acknowledged %s, synchronized %s%s" % (
                 log["level"], log["path"] or "destination unknown", log["writer_pid"],
                 log["last_written_sequence"], log["last_synchronized_sequence"],
                 "; delivery failed" if log["failed"] else "")
+            if log.get("pending_operation"):
+                value += "; %s: %s (%.1fs)" % (log["pending_operation"], log["pending_state"], log["pending_seconds"])
+            yield "Recording", value
     for actor in board["additional_actors"]:
         identity = actor.get("activity_id") or "device-managed"
         if actor.get("pid") is not None:

@@ -17,7 +17,9 @@ def enable_recording(config, device, ui, runner):
     if runner is None:
         ui.text('Logging can be configured once a target context is available; no file was created.')
         return
-    if runner.active is not None or getattr(runner, 'blocked_reason', ''):
+    if (runner.active is not None or getattr(runner, 'blocked_reason', '') or ui.audit_failed or
+            any(getattr(runner, name, None) is not None for name in ('internal_actor', 'advisory_actor', 'firmware_actor')) or
+            getattr(ui.log, 'pending_io', None) is not None):
         raise runtime_errors.CheckError('Logging cannot change while activity or custody is unresolved')
     old_log = ui.log
     try:
@@ -38,20 +40,33 @@ def enable_recording(config, device, ui, runner):
     if old_log is not None and old_log.active:
         ui.event('journal.segment_change', {'old_path': old_log.path, 'old_level': old_log.level,
                  'new_level': selected, 'reason': 'explicit operator choice at settled boundary'})
-        old_log.close()
+        try:
+            old_log.close()
+        except BaseException:
+            runner.blocked_reason = 'Previous journal could not be finalized; no later work or segment is permitted'
+            raise
         if not old_log.closed_cleanly:
-            raise runtime_errors.CheckError('Previous journal did not finalize; no new segment or work is permitted')
+            runner.blocked_reason = 'Previous journal did not finalize; no new segment or work is permitted'
+            raise runtime_errors.CheckError(runner.blocked_reason)
     ui.log = None
     if old_log is not None and old_log.path:
-        ui.text('Previous segment saved: ' + old_log.path + '. Its earlier writes and coverage remain unchanged.')
+        ui.text('Previous segment saved and synchronized: ' + old_log.path + '. Its earlier writes and coverage remain unchanged.')
     config.log_level, config.log_origin, config.log_explicit = selected, 'explicit settled-boundary choice', True
     config.log_path, config.log_setup_done = destination, False
     ui.log = journal_store.EvidenceLog(level=selected)
-    ui.event('journal.capture_boundary', {'meaning': 'Recording begins here; earlier discarded or filtered output is unavailable'})
+    ui.event('journal.capture_boundary', {'meaning': ('Recording stops here; later activity is screen-only' if selected == 'none' else
+        'Recording begins here; earlier discarded or filtered output is unavailable'),
+        'previous_path': old_log.path if old_log is not None else None,
+        'previous_level': old_log.level if old_log is not None else 'none',
+        'previous_last_synchronized_sequence': old_log.last_synchronized_sequence if old_log is not None else None,
+        'new_level': selected, 'new_path': destination})
     interactive = config.interactive
     config.interactive = False  # The exact level/path were just reviewed once.
     try:
         configure_logging(config, device, ui, runner)
+    except BaseException:
+        runner.blocked_reason = 'New requested recording segment could not be established; no later work is permitted'
+        raise
     finally:
         config.interactive = interactive
 
@@ -191,6 +206,8 @@ def configure_logging(config, device, ui, runner, diagnostic=False, *, target_fr
     log = ui.log
     if log is None:
         raise runtime_errors.CheckError('Evidence logger was not initialized')
+    if runner is not None:
+        runner.bind_recording_status()
     if config.log_setup_done:
         if device is not None:
             log_backing.checkpoint_log(ui, device, runner)

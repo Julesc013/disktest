@@ -159,6 +159,10 @@ class InventoryTests(unittest.TestCase):
             inventory.show_advisory(self.config, self.runner, self.ui, human_terminal=True)
         stock.assert_not_called()
         self.assertIn("evidence delivery failed", self.runner.blocked_reason)
+        terminals = [row["payload"] for row in self.events if row["kind"] == "command.terminal"]
+        self.assertEqual(len(terminals), 1)
+        self.assertEqual(terminals[0]["actor_state"], "terminated")
+        self.assertTrue(terminals[0]["capture_truncated"])
         with self.assertRaises(runtime_errors.SupervisionError):
             inventory.check_session(self.runner, self.ui)
 

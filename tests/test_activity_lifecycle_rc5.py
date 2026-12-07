@@ -7,13 +7,48 @@ import subprocess
 import sys
 import time
 import unittest
+import tempfile
+import stat
+from unittest import mock
 
-from disktest_core import command_runner, events, status_board, terminal_ui
+from disktest_core import command_runner, events, journal, process_supervision, runtime_errors, status_board, terminal_ui
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class ActivityLifecycleTests(unittest.TestCase):
+    def test_actual_stalled_journal_writer_has_nonrecursive_actor_status(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            log = journal.EvidenceLog()
+            runner = command_runner.Runner(terminal_ui.UI('never', io.StringIO(), log=log))
+            marker = root / 'slow-write'
+            direct = journal.EvidenceLog._write_bytes_direct
+            def controlled_write(owner, data):
+                if marker.exists():
+                    time.sleep(3)
+                return direct(owner, data)
+            notices = []
+            with mock.patch.object(journal.EvidenceLog, '_write_bytes_direct', controlled_write):
+                try:
+                    log.open(root / 'fixture.jsonl', lambda _fd, info: stat.S_ISDIR(info.st_mode))
+                    runner.set_firmware_actor('Synthetic retained firmware observation', 'observed running', 'fixture only')
+                    marker.touch()
+                    log.io_timeout, log.io_heartbeat = .2, .03
+                    with mock.patch.object(process_supervision, 'audit_notice', side_effect=notices.append), \
+                            self.assertRaisesRegex(runtime_errors.CheckError, 'unconfirmed'):
+                        log.write('Disposable fixture write')
+                    self.assertTrue(log.failed)
+                    self.assertIsNone(log._worker_pid)
+                    self.assertIsNone(log.pending_io)
+                    self.assertTrue(any('Recording:' in row and 'awaiting writer acknowledgement' in row for row in notices))
+                    self.assertTrue(any('Firmware:' in row and 'fixture only' in row for row in notices))
+                    self.assertFalse(status_board.snapshot(runner)['hardware_quiescence_established'])
+                    self.assertFalse(log.close())
+                finally:
+                    if not log.closed:
+                        log.close()
+
     def test_actual_bounded_local_worker_status_is_observed_and_removed_on_settlement(self):
         ui = terminal_ui.UI("never", io.StringIO())
         runner = command_runner.Runner(ui, heartbeat=.1)

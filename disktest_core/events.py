@@ -9,6 +9,7 @@ import datetime
 import hashlib
 import json
 import os
+import re
 import shlex
 import time
 from dataclasses import dataclass
@@ -20,6 +21,7 @@ SCHEMA_REVISION = 1
 DISPLAY_LEVELS = ('concise', 'normal', 'verbose', 'debug')
 LOG_LEVELS = ('none',) + DISPLAY_LEVELS
 MAX_CHUNK_BYTES = 64 * 1024
+EVENT_CATEGORIES = ('display', 'native', 'debug', 'progress')
 
 
 @dataclass(frozen=True)
@@ -44,6 +46,11 @@ class EventStream:
         self.target_epoch = ''
         self._sinks = [] if sink is None else [sink]
         self._streams = {}
+        # Outstanding command lifecycles are distinct from output streams.
+        # The application runner owns monotonic IDs; retain only one watermark
+        # per actual runner rather than keeping every retired command record.
+        self._commands = set()
+        self._command_watermarks = {}
 
     def add_sink(self, sink):
         if sink not in self._sinks:
@@ -54,9 +61,12 @@ class EventStream:
             self._sinks.remove(sink)
 
     def emit(self, kind, payload=None, category='display', command_id='', summary_text=''):
-        self.sequence += 1
+        if not isinstance(kind, str) or not kind or category not in EVENT_CATEGORIES or (
+                payload is not None and not isinstance(payload, dict)):
+            raise ValueError('Event kind, category and payload must follow the application envelope')
+        sequence = self.sequence + 1
         data = {'schema': SCHEMA_REVISION, 'session': self.session_id,
-                'sequence': self.sequence, 'event_id': '%s:%d' % (self.session_id, self.sequence),
+                'sequence': sequence, 'event_id': '%s:%d' % (self.session_id, sequence),
                 'target_epoch': self.target_epoch,
                 'time_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
                 'monotonic_seconds': time.monotonic() - self.started_monotonic,
@@ -64,6 +74,9 @@ class EventStream:
                 'command_id': str(command_id), 'payload': payload or {}}
         event = Event(json.dumps(data, ensure_ascii=True, sort_keys=True,
                                  separators=(',', ':'), allow_nan=False), str(summary_text))
+        # A rejected serialization is not a published event. Surviving sinks
+        # still receive a contiguous sequence when another sink fails.
+        self.sequence = sequence
         failure = None
         for sink in tuple(self._sinks):
             try:
@@ -81,17 +94,44 @@ class EventStream:
 
     def start_command(self, command_id, argv, executable='', supplied_input=None, simulated=False,
                       executable_identity=(), reported_version='', version_state='not-observed'):
-        if not command_id or any((command_id, name) in self._streams for name in ('stdout', 'stderr')):
+        if not isinstance(command_id, str) or not command_id or command_id in self._commands:
             raise ValueError('Command event identity must be new and nonempty')
-        for name in ('stdout', 'stderr'):
-            self._streams[(command_id, name)] = [0, hashlib.sha256()]
         arguments = list(argv)
         payload = {'argv': arguments, 'executable': str(executable), 'simulated': bool(simulated),
                    'executable_identity': list(executable_identity), 'reported_version': str(reported_version),
                    'version_state': str(version_state), 'phase': 'attempt',
                    'input_encoding': 'base64', 'input': None if supplied_input is None else
                    base64.b64encode(supplied_input).decode('ascii')}
-        return self.emit('command.start', payload, 'display', command_id)
+        owned = re.fullmatch(r'C([0-9a-f]{16})-([0-9]+)', command_id)
+        if owned:
+            prefix, number = owned.group(1), int(owned.group(2))
+            if number <= self._command_watermarks.get(prefix, 0):
+                raise ValueError('Command identity has already been issued by this runner')
+            self._command_watermarks[prefix] = number
+        self._commands.add(command_id)
+        for name in ('stdout', 'stderr'):
+            self._streams[(command_id, name)] = [0, hashlib.sha256()]
+        previous = self.sequence
+        try:
+            return self.emit('command.start', payload, 'display', command_id)
+        except BaseException:
+            if self.sequence != previous:
+                # Dispatch has not occurred. Even if one sink refused the
+                # attempt, explicitly close it for the surviving destinations.
+                try:
+                    self.finish_command(command_id, {'status': 125, 'skipped': True,
+                        'actor_state': 'not-launched', 'stop_kind': 'start-evidence-failure',
+                        'elapsed_seconds': 0.0, 'capture_truncated': True, 'simulated': bool(simulated)})
+                except BaseException:
+                    pass  # Preserve the original start delivery failure.
+            else:
+                self._commands.discard(command_id)
+                for name in ('stdout', 'stderr'):
+                    self._streams.pop((command_id, name), None)
+            raise
+
+    def has_open_command(self, command_id):
+        return command_id in self._commands
 
     def native_bytes(self, command_id, stream, data):
         if not isinstance(data, bytes):
@@ -122,9 +162,24 @@ class EventStream:
                          'debug', command_id)
 
     def finish_command(self, command_id, result):
+        if command_id not in self._commands:
+            raise ValueError('Command terminal has no outstanding start')
+        self._commands.remove(command_id)
+        failure = None
         for stream in ('stdout', 'stderr'):
-            self.close_stream(command_id, stream, complete=False)
-        return self.emit('command.terminal', result, 'display', command_id)
+            try:
+                self.close_stream(command_id, stream, complete=False)
+            except BaseException as exc:
+                if failure is None:
+                    failure = exc
+        try:
+            event = self.emit('command.terminal', result, 'display', command_id)
+        except BaseException as exc:
+            if failure is None:
+                failure = exc
+        if failure is not None:
+            raise failure
+        return event
 
 
 def verbose_context(data):
@@ -160,7 +215,8 @@ def render_event(event, level):
         # The native worker and recording view have their own existing
         # projections. Do not duplicate their content in this human view.
         if level == "verbose":
-            return verbose_context(data) + " (observed status only; no coverage or hardware quiescence)\n" + lines
+            return (verbose_context(data) + " (observed status only; no coverage or hardware quiescence) " +
+                    json.dumps(payload, ensure_ascii=True, sort_keys=True) + "\n" + lines)
         return lines
     if kind == 'command.start':
         if level == 'concise':

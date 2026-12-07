@@ -368,7 +368,7 @@ class EffectiveSettings(unittest.TestCase):
         row = next(row for row in operator_review.settings_rows(config, device, ui)['coverage'] if row.key == 'read')
         self.assertFalse(row.editable)
         self.assertEqual(row.preference, 'additional read off')
-        self.assertEqual(row.effective, 'Required by this procedure')
+        self.assertEqual(row.effective, 'Required by this procedure; dd')
         with mock.patch('builtins.input', side_effect=['1', '4', '0', '0']) as questions:
             operator_review.settings_menu(config, device, ui)
         self.assertFalse(any('Require an additional' in call.args[0] for call in questions.call_args_list))

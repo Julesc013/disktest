@@ -717,9 +717,15 @@ def edit_steps(config, device, ui, parent_label="Review"):
         if row.key == "remove":
             ui.text("Removal requires --remove scsi, --slot and --hotplug-confirmed before plan review. It cannot be enabled as an unbound step.")
             continue
-        if row.state in ("PROHIBITED", "UNSUPPORTED", "BLOCKED"):
+        if row.state in ("PROHIBITED", "UNSUPPORTED"):
             ui.text(row.title + ": " + row.reason + ". A selection cannot bypass that boundary.", role="warning")
             continue
+        if row.state == "BLOCKED":
+            # A derived hold constrains actual execution, not the right to
+            # express an omitted or retained preference for future review.
+            # In particular, choosing off never clears an independent global
+            # or site requirement for this operation.
+            ui.text(row.title + ": " + row.reason + ". This changes a preference only. A selection cannot bypass that boundary.", role="warning")
         locked = row.key in ("baseline", "post", "teardown")
         if locked:
             ui.text("This safety/evidence/cleanup operation follows its dependency and cannot be disabled independently.", role="strong")
@@ -827,14 +833,24 @@ def settings_rows(config, device, ui):
         tests += " | " + settings_module.self_test_selection(config)
         sample_available = not all(states[key].state in ("PROHIBITED", "BLOCKED") for key in ("front", "tail"))
         scratch_available = states["prepare"].state not in ("PROHIBITED", "BLOCKED")
+        # The actual scope can be restricted while a code-owned, separately
+        # reviewed exception is eligible. Material preference edits must be
+        # possible before that fresh approval, but never describe the current
+        # held operation as permitted. Hard/specialist preservation has no
+        # generic exception and stays non-editable in this group.
+        exception_scope = {operation for finding in admission.exception_candidates(device, config)
+                           for operation in admission.exception_operations(finding)}
+        sample_reviewable = bool(exception_scope.intersection(("front", "tail")))
+        scratch_reviewable = "prepare" in exception_scope
+        preference_note = " This is a preference for a possible scoped exception; fresh review and approval are required."
         coverage = [
             UISetting("self_test", "Self-tests", config.self_test, tests),
             UISetting("sample_bytes", "Verified sample size", text_formatting.readable_bytes(config.sample_bytes),
                       text_formatting.readable_bytes(config.sample_bytes) + " maximum per sample" if sample_available else "not permitted",
-                      "Actual ranges are bounded by the evaluated device geometry." if sample_available else "No sample write is permitted in the current scope.", sample_available),
+                      "Actual ranges are bounded by the evaluated device geometry." if sample_available else "No sample write is permitted in the current scope." + (preference_note if sample_reviewable else ""), sample_available or sample_reviewable),
             UISetting("scratch_bytes", "Temporary partition", text_formatting.readable_bytes(config.scratch_bytes),
                       text_formatting.readable_bytes(config.scratch_bytes) + " maximum" if scratch_available else "not permitted",
-                      "Existing partitions and data are still erased by metadata preparation." if scratch_available else states["prepare"].reason, scratch_available),
+                      "Existing partitions and data are still erased by metadata preparation." if scratch_available else states["prepare"].reason + (preference_note if scratch_reviewable else ""), scratch_available or scratch_reviewable),
             UISetting("read", "Full-read performance" if device.media == "ssd" else "Full reads / comparison",
                       "additional read " + ("on" if config.full_read_required else "off"), read_effective,
                       "The effective procedure requires this read. It is not an optional No toggle." if fixed_read else "", not fixed_read),

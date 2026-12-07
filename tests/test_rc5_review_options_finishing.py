@@ -36,7 +36,7 @@ class ReviewOptionFinishingTests(unittest.TestCase):
                 self.assertIn("Run behaviour", output)
                 self.assertIn("Display and recording", output)
 
-    def test_preservation_ssd_states_are_not_editable_mutations(self):
+    def test_preservation_ssd_preferences_never_grant_mutation(self):
         device = simulation.simulated_device("sata-ssd")
         config = models.Config(preserve_data=True)
         before = copy.deepcopy(config)
@@ -46,11 +46,19 @@ class ReviewOptionFinishingTests(unittest.TestCase):
                 self.assertFalse(rows[key].editable)
         self.assertIn("blocked", rows['discard'].effective.lower())
         ui = self.stream()
-        with mock.patch('builtins.input', side_effect=['3', '12', '0']):
+        # Blocked preferences may be edited, unlike prohibited/unsupported
+        # operations. They remain held, never grant authority, and cannot
+        # erase an independent global/site requirement by selecting off.
+        with mock.patch('builtins.input', side_effect=['3', 'off', '0', '12', 'on', '0', '0']):
             operator_review.edit_steps(config, device, ui)
-        self.assertEqual(config, before)
+        self.assertEqual(config.step_overrides, {'prepare': 'off', 'discard': 'on'})
+        self.assertTrue(config.discard)
+        self.assertEqual(config.preserve_data, before.preserve_data)
+        self.assertFalse(config.allow_destructive or config.approved_plan_digest)
         self.assertIn('A selection cannot bypass that boundary', ' '.join(ui.stream.getvalue().split()))
         self.assertEqual({s.key for s in plan_model.build_plan(device, config)}, {'baseline', 'read', 'post'})
+        self.assertEqual({r.key:r.state for r in plan_model.operation_states(device, config)}['discard'], 'BLOCKED')
+        self.assertIn('prepare', plan_model.plan_requirements(device, config))
 
     def test_off_discard_truthfully_reports_eligibility(self):
         supported = simulation.simulated_device('sata-ssd')

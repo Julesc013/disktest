@@ -1,7 +1,7 @@
 
 [1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-07 00:13:22 UTC[0m
+[2m2026-12-07 08:12:24 UTC[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -33,7 +33,7 @@ next/prev | list | refresh | Help [?] |
 Quit [q][0m
 [1;36mDevice: [0m1
 
-[2m[00:13:22] [0mChecking identity, sector format, health and whether the drive is in use...
+[2m[08:12:24] [0mChecking identity, sector format, health and whether the drive is in use...
 
 [1;36mSelected drive[0m
 [2m--------------[0m
@@ -96,7 +96,8 @@ not replace missing requirements.[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD[0m
 [2mNo recognized partition or signature is not proof that the drive is empty.[0m
 [1;31mErases existing partitions and data on this drive.[0m
-[1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q][0m
+[1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q] | Preserve
+data [p][0m
 [1;36mStart this procedure [No]: [0moptions
 
 
@@ -117,6 +118,7 @@ not replace missing requirements.[0m
 [1;36m   3  [0mTemporary partition          [1m1 GiB maximum[0m
 [1;36m   4  [0mFull reads / comparison      [1mread off; compare off[0m
 [1;36m   5  [0mIndividual steps             [1mselections and parameters[0m
+[1;36m   6  [0mPreserve data                [1mordinary applicable procedure[0m
 [1;36m   0  [0m[1mBack to Options[0m
 [1;36mSetting [Back]: [0m0
 
@@ -134,7 +136,8 @@ not replace missing requirements.[0m
 [1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD[0m
 [2mNo recognized partition or signature is not proof that the drive is empty.[0m
 [1;31mErases existing partitions and data on this drive.[0m
-[1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q][0m
+[1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q] | Preserve
+data [p][0m
 [1;36mStart this procedure [No]: [0mno
 
 No returns to the pending decision; no work starts.

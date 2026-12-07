@@ -1,4 +1,4 @@
-[00:14:29] $ /usr/bin/python3 /tmp/tmp0dyh8jq7/worker.py
+[08:13:56] $ /usr/bin/python3 /tmp/tmpaus97p77/worker.py
 python3: waiting for native result; output age 0.3s; elapsed 0.3s; ETA unknown^C
 
 Pause requested
@@ -6,14 +6,14 @@ Pause requested
   Target:    DISPOSABLE FIXTURE; no disk device
   Activity:  Boundary-only disposable Python worker
   State:     waiting
-  Attempt:   C0c5e4598ab2b678d-000001
-  Native worker: PID 2760 / group 2760; same-session
+  Attempt:   Cd379bf86f5d79cc3-000001
+  Native worker: PID 2962 / group 2962; same-session
   Task states: not yet observed; suspension is unconfirmed
   Freshness: last native output 0.4s ago; byte progress not yet reported
   Deadline:  29.6s active time remaining; confirmed pauses excluded
-  Recording: debug; writer PID 2759; acknowledged event 15, synchronized event 1
-  Log destination: /tmp/disktest-control-log-itz_skcl/actual-debug.jsonl
-[00:14:29] $ /usr/bin/python3 /tmp/tmp0dyh8jq7/worker.py
+  Recording: debug; writer PID 2961; acknowledged event 15, synchronized event 1
+  Log destination: /tmp/disktest-control-log-mts1n6rh/actual-debug.jsonl
+[08:13:57] $ /usr/bin/python3 /tmp/tmpaus97p77/worker.py
   Elapsed:   0.4s wall time; ownership retained
 No completed byte count reported; ETA unknown.
 This command finishes at its safe boundary; no next command starts while this
@@ -32,14 +32,14 @@ Pause requested
   Target:    DISPOSABLE FIXTURE; no disk device
   Activity:  Boundary-only disposable Python worker
   State:     waiting
-  Attempt:   C0c5e4598ab2b678d-000001
-  Native worker: PID 2760 / group 2760; same-session
+  Attempt:   Cd379bf86f5d79cc3-000001
+  Native worker: PID 2962 / group 2962; same-session
   Task states: S=1
   Freshness: last native output 0.7s ago; byte progress not yet reported
   Deadline:  29.3s active time remaining; confirmed pauses excluded
-  Recording: debug; writer PID 2759; acknowledged event 34, synchronized event 1
-  Log destination: /tmp/disktest-control-log-itz_skcl/actual-debug.jsonl
-[00:14:29] $ /usr/bin/python3 /tmp/tmp0dyh8jq7/worker.py
+  Recording: debug; writer PID 2961; acknowledged event 35, synchronized event 1
+  Log destination: /tmp/disktest-control-log-mts1n6rh/actual-debug.jsonl
+[08:13:57] $ /usr/bin/python3 /tmp/tmpaus97p77/worker.py
   Elapsed:   0.7s wall time; ownership retained
 No completed byte count reported; ETA unknown.
 This command finishes at its safe boundary; no next command starts while this
@@ -50,9 +50,9 @@ Yes [y] | > No [n] < | Skip step [s]
 Resume this run [No]: 
 RESUME_CHECK_OK
 
-[00:14:30] Continuing the same attempt; reported progress is retained.
+[08:13:57] Continuing the same attempt; reported progress is retained.
 python3: waiting for native result; output age 1.0s; elapsed 1.0s; ETA unknown
-WORKER_READY 2760
-WORKER_DONE 2760
-[00:14:30] Command ended: status=0, elapsed=1.64s
-FINAL_RESULT {"argv": ["/usr/bin/python3", "/tmp/tmp0dyh8jq7/worker.py"], "returncode": 0, "stdout": "WORKER_READY 2760\nWORKER_DONE 2760\n", "stderr": "", "elapsed": 1.6416697319999969, "interrupted": false, "timed_out": false, "truncated": false, "pause_seconds": 0.0, "skipped": false, "pause_requested": true, "progress_frames_omitted": 0, "provenance": {"requested_argv": ["/usr/bin/python3", "/tmp/tmp0dyh8jq7/worker.py"], "resolved_executable": "/usr/bin/python3", "executable_identity": [64512, 2110, 8020928, 1788171506000000000, 1795946662293526439], "reported_version": "", "version_state": "not-observed", "started_utc": "2026-12-07T00:14:29.132581+00:00", "finished_utc": "2026-12-07T00:14:30.774740+00:00", "simulated": false, "command_id": "C0c5e4598ab2b678d-000001", "target_context": null, "started_monotonic": 188.046491537, "finished_monotonic": 189.688646183}, "stalled": false, "stall_reason": "", "process_model": "same-session", "stop_kind": "", "stop_details": {}, "cleanup_causes": [], "actor_state": "terminated", "recovery_route_id": "", "recovery_owner_id": "", "dispatch_receipt": null, "_diagnostic_id": ""}
+WORKER_READY 2962
+WORKER_DONE 2962
+[08:13:58] Command ended: status=0, elapsed=1.64s
+FINAL_RESULT {"argv": ["/usr/bin/python3", "/tmp/tmpaus97p77/worker.py"], "returncode": 0, "stdout": "WORKER_READY 2962\nWORKER_DONE 2962\n", "stderr": "", "elapsed": 1.6359838160000209, "interrupted": false, "timed_out": false, "truncated": false, "pause_seconds": 0.0, "skipped": false, "pause_requested": true, "progress_frames_omitted": 0, "provenance": {"requested_argv": ["/usr/bin/python3", "/tmp/tmpaus97p77/worker.py"], "resolved_executable": "/usr/bin/python3", "executable_identity": [2049, 2110, 8020928, 1788171506000000000, 1794942632349736328], "reported_version": "", "version_state": "not-observed", "started_utc": "2026-12-07T08:13:56.824865+00:00", "finished_utc": "2026-12-07T08:13:58.461641+00:00", "simulated": false, "command_id": "Cd379bf86f5d79cc3-000001", "target_context": null, "started_monotonic": 265.812442508, "finished_monotonic": 267.449212179}, "stalled": false, "stall_reason": "", "process_model": "same-session", "stop_kind": "", "stop_details": {}, "cleanup_causes": [], "actor_state": "terminated", "recovery_route_id": "", "recovery_owner_id": "", "dispatch_receipt": null, "_diagnostic_id": ""}

@@ -1,4 +1,4 @@
-[2m[00:14:11] [0m[1;36m$ [0m[1;36m/tmp/tmpbli6zijm/dd if=/tmp/tmpbli6zijm/slow-input of=/dev/null bs=64K count=8388608 iflag=fullblock,count_bytes status=progress[0m
+[2m[08:13:39] [0m[1;36m$ [0m[1;36m/tmp/tmpvlm9ewi7/dd if=/tmp/tmpvlm9ewi7/slow-input of=/dev/null bs=64K count=8388608 iflag=fullblock,count_bytes status=progress[0m
 [1;36m  Progress:  [0mHost read; reported bytes await command completion and coverage/persistence validation.
 [K[1;36mdd: waiting for native result; output age 0.3s; elapsed 0.3s; ETA unknown[0m[K[1;36m3342336/8388608 B reported; waiting for native result; no increase 15.1s; output age 15.1s; elapsed[0m^C
 
@@ -7,28 +7,28 @@
 [1;36m  Target:    [0mDISPOSABLE FIXTURE; no disk device
 [1;36m  Activity:  [0mGNU dd reads a paced disposable-file stream
 [1;36m  State:     [0mpause requested
-[1;36m  Attempt:   [0mC7c7c85d3c4e3a157-000001
-[1;36m  Native worker: [0mPID 2751 / group 2751; same-session
+[1;36m  Attempt:   [0mCdd8889eb28fa040c-000001
+[1;36m  Native worker: [0mPID 2954 / group 2954; same-session
 [1;36m  Task states: [0mnot yet observed; suspension is unconfirmed
 [1;36m  Freshness: [0mlast native output 15.5s ago; no byte increase for 15.5s active time
 [1;36m  Deadline:  [0m13.5s active time remaining; confirmed pauses excluded
-[1;36m  Recording: [0mdebug; writer PID 2750; acknowledged event 72, synchronized event 1
-[1;36m  Log destination: [0m/tmp/disktest-control-log-e_kqs5dq/actual-debug.jsonl
-[2m[00:14:28] [0m[1;36m$ [0m[1;36m/tmp/tmpbli6zijm/dd if=/tmp/tmpbli6zijm/slow-input of=/dev/null bs=64K count=8388608 iflag=fullblock,count_bytes status=progress[0m
+[1;36m  Recording: [0mdebug; writer PID 2953; acknowledged event 72, synchronized event 1
+[1;36m  Log destination: [0m/tmp/disktest-control-log-ka2jtnlb/actual-debug.jsonl
+[2m[08:13:55] [0m[1;36m$ [0m[1;36m/tmp/tmpvlm9ewi7/dd if=/tmp/tmpvlm9ewi7/slow-input of=/dev/null bs=64K count=8388608 iflag=fullblock,count_bytes status=progress[0m
 [1;36m  Elapsed:   [0m16.5s wall time; ownership retained
 [#########---------------] 39.84% (3342336/8388608); ETA unknown
 Suspending userspace does not cancel queued I/O or prove persistence.
 [?2004h[2KArrows/Tab: focus | Enter: select | Esc: No
 [2KYes [y] | > No [n] < | Skip step [s]
 [2KResume this run [No]: 
-[2m[00:14:28] [0mWorker state: paused. Userspace suspended; queued I/O may still complete.
-[1;36m  Attempt:   [0mC7c7c85d3c4e3a157-000001
-[1;36m  Native worker: [0mPID 2751 / group 2751; same-session
+[2m[08:13:55] [0mWorker state: paused. Userspace suspended; queued I/O may still complete.
+[1;36m  Attempt:   [0mCdd8889eb28fa040c-000001
+[1;36m  Native worker: [0mPID 2954 / group 2954; same-session
 [1;36m  Task states: [0mT=3
 [1;36m  Freshness: [0mlast native output 15.6s ago; no byte increase for 15.6s active time
 [1;36m  Deadline:  [0m13.4s active time remaining; confirmed pauses excluded
-[1;36m  Recording: [0mdebug; writer PID 2750; acknowledged event 85, synchronized event 1
-[1;36m  Log destination: [0m/tmp/disktest-control-log-e_kqs5dq/actual-debug.jsonl
+[1;36m  Recording: [0mdebug; writer PID 2953; acknowledged event 86, synchronized event 1
+[1;36m  Log destination: [0m/tmp/disktest-control-log-ka2jtnlb/actual-debug.jsonl
 [2KArrows/Tab: focus | Enter: select | Esc: No
 [2KYes [y] | > No [n] < | Skip step [s]
 [2KResume this run [No]: 
@@ -41,14 +41,14 @@ Suspending userspace does not cancel queued I/O or prove persistence.
 [2KYes [y] | > No [n] <
 [2KQuit this run? [No]: 
 [?2004l
-[2m[00:14:28] [0m[1;33mNOTE  [0m[1;33mCancel requested; waiting for actual worker exit. Ownership retained; partial work[0m
+[2m[08:13:56] [0m[1;33mNOTE  [0m[1;33mCancel requested; waiting for actual worker exit. Ownership retained; partial work[0m
 [1;33m                 is not a pass.[0m
-[K[1;36mHost read [#####-----]  50.0% 4MiB/8MiB 242.74KiB/s ETA ~0m16s | 0m16s elapsed[0m[K[1;36mHost read [#####-----]  50.0% 4MiB/8MiB 242.74KiB/s ETA ~0m16s | 0m16s elapsed[0m
+[K[1;36mHost read [#####-----]  50.0% 4MiB/8MiB 243.45KiB/s ETA ~0m16s | 0m16s elapsed[0m[K[1;36mHost read [#####-----]  50.0% 4MiB/8MiB 243.45KiB/s ETA ~0m16s | 0m16s elapsed[0m
 64+0 records in
 64+0 records out
-4194304 bytes (4.2 MB, 4.0 MiB) copied, 16.8737 s, 249 kB/s
-[2mCaptured diagnostic C7c7c85d3c4e3a157-000001 | 2026-12-07T00:14:28.609627+00:00[0m
-Captured source: /tmp/tmpbli6zijm/dd if=/tmp/tmpbli6zijm/slow-input of=/dev/null bs=64K
+4194304 bytes (4.2 MB, 4.0 MiB) copied, 16.8249 s, 249 kB/s
+[2mCaptured diagnostic Cdd8889eb28fa040c-000001 | 2026-12-07T08:13:56.092279+00:00[0m
+Captured source: /tmp/tmpvlm9ewi7/dd if=/tmp/tmpvlm9ewi7/slow-input of=/dev/null bs=64K
 count=8388608 iflag=fullblock,count_bytes status=progress
 Diagnostic status -2; incomplete capture/operation
 
@@ -58,7 +58,7 @@ Diagnostic status -2; incomplete capture/operation
 ... middle of response omitted ...
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 KeyboardInterrupt
-WORKER_READY 2751
+WORKER_READY 2954
 [2mNative detail omitted from this display; the complete response is retained in the log.[0m
-[2m[00:14:28] [0m[1;33mNOTE  [0m[1;33mCommand ended: status=-2, elapsed=16.90s, cancelled/deadline, paused=0.29s[0m
-FINAL_RESULT {"argv": ["/tmp/tmpbli6zijm/dd", "if=/tmp/tmpbli6zijm/slow-input", "of=/dev/null", "bs=64K", "count=8388608", "iflag=fullblock,count_bytes", "status=progress"], "returncode": -2, "stdout": "WORKER_READY 2751\n", "stderr": "\r3342336 bytes (3.3 MB, 3.2 MiB) copied, 1 s, 3.3 MB/s\n64+0 records in\n64+0 records out\n4194304 bytes (4.2 MB, 4.0 MiB) copied, 16.8737 s, 249 kB/s\nTraceback (most recent call last):\n  File \"/tmp/tmpbli6zijm/dd\", line 13, in <module>\n    raise SystemExit(child.wait())\n                     ^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/subprocess.py\", line 1264, in wait\n    return self._wait(timeout=timeout)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/subprocess.py\", line 2053, in _wait\n    (pid, sts) = self._try_wait(0)\n                 ^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/subprocess.py\", line 2011, in _try_wait\n    (pid, sts) = os.waitpid(self.pid, wait_flags)\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nKeyboardInterrupt\n", "elapsed": 16.900275792000002, "interrupted": true, "timed_out": false, "truncated": false, "pause_seconds": 0.2927744920000066, "skipped": false, "pause_requested": true, "progress_frames_omitted": 0, "provenance": {"requested_argv": ["/tmp/tmpbli6zijm/dd", "if=/tmp/tmpbli6zijm/slow-input", "of=/dev/null", "bs=64K", "count=8388608", "iflag=fullblock,count_bytes", "status=progress"], "resolved_executable": "/tmp/tmpbli6zijm/dd", "executable_identity": [64512, 1599154, 645, 1796602451627911702, 1796602451627911702], "reported_version": "", "version_state": "not-observed", "started_utc": "2026-12-07T00:14:11.708772+00:00", "finished_utc": "2026-12-07T00:14:28.609627+00:00", "simulated": false, "command_id": "C7c7c85d3c4e3a157-000001", "target_context": null, "started_monotonic": 170.622684147, "finished_monotonic": 187.523532097}, "stalled": false, "stall_reason": "", "process_model": "same-session", "stop_kind": "operator-interruption", "stop_details": {}, "cleanup_causes": [], "actor_state": "terminated", "recovery_route_id": "", "recovery_owner_id": "", "dispatch_receipt": null, "_diagnostic_id": ""}
+[2m[08:13:56] [0m[1;33mNOTE  [0m[1;33mCommand ended: status=-2, elapsed=16.86s, cancelled/deadline, paused=0.26s[0m
+FINAL_RESULT {"argv": ["/tmp/tmpvlm9ewi7/dd", "if=/tmp/tmpvlm9ewi7/slow-input", "of=/dev/null", "bs=64K", "count=8388608", "iflag=fullblock,count_bytes", "status=progress"], "returncode": -2, "stdout": "WORKER_READY 2954\n", "stderr": "\r3342336 bytes (3.3 MB, 3.2 MiB) copied, 1 s, 3.3 MB/s\n64+0 records in\n64+0 records out\n4194304 bytes (4.2 MB, 4.0 MiB) copied, 16.8249 s, 249 kB/s\nTraceback (most recent call last):\n  File \"/tmp/tmpvlm9ewi7/dd\", line 13, in <module>\n    raise SystemExit(child.wait())\n                     ^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/subprocess.py\", line 1264, in wait\n    return self._wait(timeout=timeout)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/subprocess.py\", line 2053, in _wait\n    (pid, sts) = self._try_wait(0)\n                 ^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/subprocess.py\", line 2011, in _try_wait\n    (pid, sts) = os.waitpid(self.pid, wait_flags)\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nKeyboardInterrupt\n", "elapsed": 16.861112669999983, "interrupted": true, "timed_out": false, "truncated": false, "pause_seconds": 0.25759143699997367, "skipped": false, "pause_requested": true, "progress_frames_omitted": 0, "provenance": {"requested_argv": ["/tmp/tmpvlm9ewi7/dd", "if=/tmp/tmpvlm9ewi7/slow-input", "of=/dev/null", "bs=64K", "count=8388608", "iflag=fullblock,count_bytes", "status=progress"], "resolved_executable": "/tmp/tmpvlm9ewi7/dd", "executable_identity": [2049, 4728052, 645, 1796631219116291481, 1796631219116291481], "reported_version": "", "version_state": "not-observed", "started_utc": "2026-12-07T08:13:39.230345+00:00", "finished_utc": "2026-12-07T08:13:56.092279+00:00", "simulated": false, "command_id": "Cdd8889eb28fa040c-000001", "target_context": null, "started_monotonic": 248.217926313, "finished_monotonic": 265.079850666}, "stalled": false, "stall_reason": "", "process_model": "same-session", "stop_kind": "operator-interruption", "stop_details": {}, "cleanup_causes": [], "actor_state": "terminated", "recovery_route_id": "", "recovery_owner_id": "", "dispatch_receipt": null, "_diagnostic_id": ""}

@@ -1,0 +1,50 @@
+   1  Display detail               normal
+   2  Activity log                 none; no activity file or automatic recovery
+                                   companion
+   3  Progress display             auto
+   4  Terminal colour              auto
+   5  Input mode                   line
+   6  Qualification report         off; explicit retained-evidence export
+   7  Startup inventory            auto; 5 s per route (release default)
+   0  Back to Options
+Setting [Back]: 7
+
+Changes apply to a later invocation or drive selection; advisory listing does
+not authorize a target.
+
+Options > Display and recording > Startup inventory
+---------------------------------------------------
+   1  Startup advisory inventory   auto
+   2  Inventory deadline seconds (0.1..30)  5 s
+   3  Custom inventory argument list  []
+   0  Back to Options > Display and recording
+Advanced setting [Back]: 1
+
+Auto | Adaptive | Stock | Kernel | Custom | None
+Startup advisory inventory [Auto]: custom
+
+Changed Startup advisory inventory: auto → custom.
+
+Options > Display and recording > Startup inventory
+---------------------------------------------------
+   1  Startup advisory inventory   custom
+   2  Inventory deadline seconds (0.1..30)  5 s
+   3  Custom inventory argument list  []
+   0  Back to Options > Display and recording
+Advanced setting [Back]: 2
+
+Input: 0.1..30
+Inventory deadline seconds [5.0]: 3
+
+Changed Inventory deadline seconds (0.1..30): 5.0 → 3 s.
+
+Options > Display and recording > Startup inventory
+---------------------------------------------------
+   1  Startup advisory inventory   custom
+   2  Inventory deadline seconds (0.1..30)  3 s
+   3  Custom inventory argument list  []
+   0  Back to Options > Display and recording
+Advanced setting [Back]: 3
+
+  Current literal arguments: []
+Custom inventory argument list [keep]: 

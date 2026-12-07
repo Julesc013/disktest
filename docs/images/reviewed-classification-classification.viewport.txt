@@ -1,0 +1,50 @@
+
+
+Reviewed device classification
+------------------------------
+  Measured identity: SIMVENDOR | SIMULATED WORKSHOP HDD | SIM-SAS-4KN-PI2 | SIM1
+  Recorded part / work order: FIXTURE-PART / FIXTURE-ORDER
+  Current specialist indicators: emc
+  Independent site review: site-capture-fixture / FIXTURE-REVIEW
+  Reason:    Fabricated reviewed generic equivalence for a synthetic display
+             only
+  Source:    Fabricated capture evidence (fixture): SYNTHETIC ONLY
+This only corrects how the exact documented part is classified. Geometry,
+protection, security, active use, ownership, site requirements and fresh
+work-order and Start approval remain binding. A later ordinary plan may include
+writes.
+
+Proposed procedure (not yet approved)
+-------------------------------------
+  Procedure: HDD procedure - one full zero write with persistence
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SAS-4KN-PI2
+No recognized partition or signature is not proof that the drive is empty.
+Erases existing partitions and data on this drive.
+  Preserve:  Sector format, PI and security/encryption configuration
+Review: Reviewed generic part equivalence site-capture-fixture (FIXTURE-REVIEW);
+measured identity is unchanged. All ordinary work-order, target, site and effect
+gates still apply.
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+3. * Required: Temporary GPT and scratch partition
+4. * Required: Front sample write and comparison
+5. * Required: Temporary ext4 creation and read-only check
+6. * Required: Required temporary metadata cleanup
+7. * Required: One full zero write with persistence
+8. Conditional: Extended self-test if no full host pass completes
+    Only if no complete host pass was recorded; missing host checks remain
+    required.
+9. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
+  Coverage:  Full zero write: 2 GiB (2,147,487,744 bytes); full readback off
+Written bytes count after persistence; a write is not read verification.
+  Finish:    No recognized partition/filesystem signatures
+  Temperature: off; reported values are still recorded
+[08:12:03] Frozen policy=capture-fixture; schema=1;
+           SHA256=ac825c489635d20b9df15ce38d94766c977bc92bf0de2c3d95b2ceac285b05
+           db;
+           path=/tmp/disktest-captures-lgx73rux/reviewed-classification/syntheti
+           c-classification.json
+Yes [y] | No [n]
+Review this exact part as generic [No]: 

@@ -1,4 +1,3 @@
-   0  Back to Options
 Setting [Back]: 4
 
 The current procedure's required work stays required. This preference can add a
@@ -18,6 +17,7 @@ Options > Test coverage
    3  Temporary partition          1 GiB maximum
    4  Full reads / comparison      read off; compare off
    5  Individual steps             selections and parameters
+   6  Preserve data                ordinary applicable procedure
    0  Back to Options
 Setting [Back]: 5
 

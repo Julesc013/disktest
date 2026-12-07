@@ -1,12 +1,12 @@
 
 [1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-07 00:13:37 UTC[0m
+[2m2026-12-07 08:12:46 UTC[0m
 SYNTHETIC: Synthetic kernel exposes 8192-byte logical NVMe; metadata backend may
 be unavailable
 [2mActivity logging: none; no automatic recovery companion. Save the terminal
 buffer if needed.[0m
-[2m[00:13:37] [0mChecking identity, sector format, health and whether the drive is in
+[2m[08:12:46] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -58,9 +58,9 @@ temporary metadata cleanup.[0m
 [2mAvailable alternative: Full reads use the verified Flexible I/O Tester;
 engine/depth are printed in the exact command. A compiled async engine can still
 be unavailable on this kernel.[0m
-[2m[00:13:37] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mfio --version[0m
+[2m[08:12:46] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mfio --version[0m
 fio-3.38
-[2m[00:13:37] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[08:12:46] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
 
 [1;36mStep 1 of 6 - Record starting health and supported native diagnostics.[0m
 [2m----------------------------------------------------------------------[0m
@@ -69,7 +69,7 @@ fio-3.38
 [2m-------------------------------[0m
 [1mSource: captured response from this earlier query:[0m
 [1;36m$ smartctl --json=o -x /dev/nvme7n1[0m
-[2mObservation C026dc6cae8cf4b24-000005 | captured 2026-12-07T00:13:37.510553+00:00
+[2mObservation C3c641789f2605ee6-000005 | captured 2026-12-07T08:12:46.210780+00:00
 | complete[0m
 SMART overall-health self-assessment test result: PASSED
 Critical Warning: 0x00
@@ -82,78 +82,78 @@ Available Spare: 100%
   Error-log entries: 0
   Endurance used: 1%
   Available spare: 100%
-[2m[00:13:37] [0mCollecting additional native reports; missing optional reports are
+[2m[08:12:46] [0mCollecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output verbose. Its full
 command responses are retained when debug logging is enabled.
-[2m[00:13:37] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mnvme id-ctrl /dev/nvme7 -H[0m
-[2m[00:13:37] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[00:13:37] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mnvme id-ns /dev/nvme7n1 -H[0m
-[2m[00:13:37] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[00:13:37] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mnvme smart-log /dev/nvme7 -n 1[0m
-[2m[00:13:37] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[00:13:37] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mnvme error-log /dev/nvme7 -e 16[0m
-[2m[00:13:37] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[00:13:37] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mnvme self-test-log /dev/nvme7[0m
-[2m[00:13:37] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[00:13:37] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mnvme fw-log /dev/nvme7[0m
-[2m[00:13:37] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[00:13:37] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mlspci -vv -s 0000:00:07.0[0m
-[2m[00:13:37] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[00:13:37] [0m[1;32mOK  [0m[1;32mStage 1/6 complete.[0m
+[2m[08:12:46] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mnvme id-ctrl /dev/nvme7 -H[0m
+[2m[08:12:46] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[08:12:46] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mnvme id-ns /dev/nvme7n1 -H[0m
+[2m[08:12:46] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[08:12:46] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mnvme smart-log /dev/nvme7 -n 1[0m
+[2m[08:12:46] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[08:12:46] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mnvme error-log /dev/nvme7 -e 16[0m
+[2m[08:12:46] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[08:12:46] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mnvme self-test-log /dev/nvme7[0m
+[2m[08:12:46] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[08:12:46] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mnvme fw-log /dev/nvme7[0m
+[2m[08:12:46] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[08:12:46] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mlspci -vv -s 0000:00:07.0[0m
+[2m[08:12:46] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[08:12:46] [0m[1;32mOK  [0m[1;32mStage 1/6 complete.[0m
 
 [1;36mStep 2 of 6 - Run a short internal drive self-test and wait for a fresh result.[0m
 [2m-------------------------------------------------------------------------------[0m
 short self-test wait: auto, at most 14400 seconds (4.0 hours); no usable device
 estimate. This is a maximum wait deadline, not an expected completion time.
-[2m[00:13:37] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mnvme device-self-test /dev/nvme7 -n 1 -s 1[0m
-[2m[00:13:37] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[08:12:46] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mnvme device-self-test /dev/nvme7 -n 1 -s 1[0m
+[2m[08:12:46] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
 [K[1;36mshort self-test RUNNING; elapsed 0s; 10% complete; ETA unknown[0m
-[2m[00:13:37] [0mSelf-test result: Completed without error
+[2m[08:12:46] [0mSelf-test result: Completed without error
 Captured self-test entry (structured native response): {"power_on_hours": 1011,
 "self_test_code": {"value": 1}, "self_test_result": {"s [line shortened]
 [2mNative detail omitted from this display; no complete file log is active. Use
 --output verbose to show full reports.[0m
-[2m[00:13:37] [0m[1;32mOK  [0m[1;32mFresh short self-test completed successfully after observed[0m
+[2m[08:12:46] [0m[1;32mOK  [0m[1;32mFresh short self-test completed successfully after observed[0m
 [1;32m               running state[0m
-[2m[00:13:37] [0m[1;32mOK  [0m[1;32mStage 2/6 complete.[0m
+[2m[08:12:46] [0m[1;32mOK  [0m[1;32mStage 2/6 complete.[0m
 
 [1;36mStep 3 of 6 - Write and read-verify up to 1 GiB at the end of the drive.[0m
 [2m------------------------------------------------------------------------[0m
-[2m[00:13:37] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mfio --name=disktest --filename=/dev/nvme7n1 --ioengine=psync --iodepth=1 --numjobs=1 --thread=1 --direct=1 --offset=1073750016 --size=1073741824 --bs=1048576 --rw=write --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --verify=crc32c --do_verify=1 --refill_buffers=1 --end_fsync=1 --status-interval=10[0m
-[2m[00:13:37] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[08:12:46] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mfio --name=disktest --filename=/dev/nvme7n1 --ioengine=psync --iodepth=1 --numjobs=1 --thread=1 --direct=1 --offset=1073750016 --size=1073741824 --bs=1048576 --rw=write --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --verify=crc32c --do_verify=1 --refill_buffers=1 --end_fsync=1 --status-interval=10[0m
+[2m[08:12:46] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
 fio job: disktest; reported error code: 0
 read: 1,073,741,824 bytes; 1,024 completed I/Os
 write: 1,073,741,824 bytes
 Verification verdict uses the checked error code and exact planned read/write
 byte counts.
-[2m[00:13:37] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mblockdev --flushbufs /dev/nvme7n1[0m
+[2m[08:12:46] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mblockdev --flushbufs /dev/nvme7n1[0m
 [SYNTHETIC] blockdev completed; no hardware operation was performed.
-[2m[00:13:37] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[00:13:37] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mnvme flush /dev/nvme7 -n 1[0m
-[2m[00:13:37] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[00:13:37] [0m[1;32mOK  [0m[1;32mExact verification complete: read/compared=1073741824 bytes,[0m
+[2m[08:12:46] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[08:12:46] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mnvme flush /dev/nvme7 -n 1[0m
+[2m[08:12:46] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[08:12:46] [0m[1;32mOK  [0m[1;32mExact verification complete: read/compared=1073741824 bytes,[0m
 [1;32m               written=1073741824 bytes[0m
-[2m[00:13:37] [0m[1;32mOK  [0m[1;32mStage 3/6 complete.[0m
+[2m[08:12:46] [0m[1;32mOK  [0m[1;32mStage 3/6 complete.[0m
 
 [1;36mStep 4 of 6 - Read the entire exposed disk: 2 GiB (2,147,491,840 bytes).[0m
 [2m------------------------------------------------------------------------[0m
-[2m[00:13:37] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mfio --name=disktest --filename=/dev/nvme7n1 --ioengine=libaio --iodepth=16 --numjobs=1 --thread=1 --direct=1 --offset=0 --size=2147483648 --bs=1048576 --rw=read --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --readonly --verify=0 --status-interval=10[0m
-[2m[00:13:37] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[08:12:46] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mfio --name=disktest --filename=/dev/nvme7n1 --ioengine=libaio --iodepth=16 --numjobs=1 --thread=1 --direct=1 --offset=0 --size=2147483648 --bs=1048576 --rw=read --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --readonly --verify=0 --status-interval=10[0m
+[2m[08:12:46] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
 fio job: disktest; reported error code: 0
 read: 2,147,483,648 bytes; 2,048 completed I/Os
 write: 0 bytes
 Verification verdict uses the checked error code and exact planned read/write
 byte counts.
-[2m[00:13:37] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mfio --name=disktest --filename=/dev/nvme7n1 --ioengine=libaio --iodepth=16 --numjobs=1 --thread=1 --direct=1 --offset=2147483648 --size=8192 --bs=8192 --rw=read --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --readonly --verify=0 --status-interval=10[0m
-[2m[00:13:37] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[08:12:46] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mfio --name=disktest --filename=/dev/nvme7n1 --ioengine=libaio --iodepth=16 --numjobs=1 --thread=1 --direct=1 --offset=2147483648 --size=8192 --bs=8192 --rw=read --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --readonly --verify=0 --status-interval=10[0m
+[2m[08:12:46] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
 fio job: disktest; reported error code: 0
 read: 8,192 bytes; 1 completed I/Os
 write: 0 bytes
 Verification verdict uses the checked error code and exact planned read/write
 byte counts.
-[2m[00:13:37] [0m[1;32mOK  [0m[1;32mExact direct-read coverage: 2147491840 bytes[0m
-[2m[00:13:37] [0m[1;32mOK  [0m[1;32mStage 4/6 complete.[0m
+[2m[08:12:46] [0m[1;32mOK  [0m[1;32mExact direct-read coverage: 2147491840 bytes[0m
+[2m[08:12:46] [0m[1;32mOK  [0m[1;32mStage 4/6 complete.[0m
 [2mExtended self-test not needed: a full host pass completed.[0m
 
 [1;36mStep 6 of 6 - Check final health and errors; report completed coverage and
@@ -164,7 +164,7 @@ result.[0m
 [2m-----------------------------[0m
 [1mSource: captured response from this earlier query:[0m
 [1;36m$ smartctl --json=o -x /dev/nvme7n1[0m
-[2mObservation C026dc6cae8cf4b24-000027 | captured 2026-12-07T00:13:37.539534+00:00
+[2mObservation C3c641789f2605ee6-000027 | captured 2026-12-07T08:12:46.254430+00:00
 | complete[0m
 SMART overall-health self-assessment test result: PASSED
 Critical Warning: 0x00
@@ -177,26 +177,26 @@ Available Spare: 100%
   Error-log entries: 0
   Endurance used: 1%
   Available spare: 100%
-[2m[00:13:37] [0mHealth comparison: no new issue found in the checked fields
-[2m[00:13:37] [0mCollecting additional native reports; missing optional reports are
+[2m[08:12:46] [0mHealth comparison: no new issue found in the checked fields
+[2m[08:12:46] [0mCollecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output verbose. Its full
 command responses are retained when debug logging is enabled.
-[2m[00:13:37] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mnvme id-ctrl /dev/nvme7 -H[0m
-[2m[00:13:37] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[00:13:37] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mnvme id-ns /dev/nvme7n1 -H[0m
-[2m[00:13:37] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[00:13:37] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mnvme smart-log /dev/nvme7 -n 1[0m
-[2m[00:13:37] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[00:13:37] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mnvme error-log /dev/nvme7 -e 16[0m
-[2m[00:13:37] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[00:13:37] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mnvme self-test-log /dev/nvme7[0m
-[2m[00:13:37] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[00:13:37] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mnvme fw-log /dev/nvme7[0m
-[2m[00:13:37] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[00:13:37] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mlspci -vv -s 0000:00:07.0[0m
-[2m[00:13:37] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[00:13:37] [0m[1;32mOK  [0m[1;32mStage 6/6 complete.[0m
+[2m[08:12:46] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mnvme id-ctrl /dev/nvme7 -H[0m
+[2m[08:12:46] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[08:12:46] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mnvme id-ns /dev/nvme7n1 -H[0m
+[2m[08:12:46] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[08:12:46] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mnvme smart-log /dev/nvme7 -n 1[0m
+[2m[08:12:46] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[08:12:46] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mnvme error-log /dev/nvme7 -e 16[0m
+[2m[08:12:46] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[08:12:46] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mnvme self-test-log /dev/nvme7[0m
+[2m[08:12:46] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[08:12:46] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mnvme fw-log /dev/nvme7[0m
+[2m[08:12:46] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[08:12:46] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mlspci -vv -s 0000:00:07.0[0m
+[2m[08:12:46] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[08:12:46] [0m[1;32mOK  [0m[1;32mStage 6/6 complete.[0m
 
 [1;33mResult[0m
 [2m------------[0m
@@ -223,7 +223,7 @@ command responses are retained when debug logging is enabled.
 [2m--------------[0m
 [1;36m  Device:    [0m/dev/nvme7n1 | SYNTHETIC SIMULATION
 [1;36m  Identity:  [0m[1mSIMULATED WORKSHOP SSD | SIM-NVME-8K[0m
-[1;36m  Steps:     [0m5 complete / 6 planned; 1 not needed | elapsed 0.0s
+[1;36m  Steps:     [0m5 complete / 6 planned; 1 not needed | elapsed 0.1s
 [1;36m  Native time: [0m0.0s summed subprocess wall time; 0.0s controlled pauses
                (including discovery). Firmware/device active time is not
                measured by this sum.

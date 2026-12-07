@@ -1,7 +1,7 @@
 
 [1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-07 00:13:17 UTC[0m
+[2m2026-12-07 08:12:17 UTC[0m
 SYNTHETIC: Synthetic SCSI health assessment unavailable; independent identity,
 geometry and current idle allow a full read, with scoped host-work exception
 available
@@ -28,7 +28,7 @@ checked again before approval.
 [q][0m
 [1;36mDevice: [0m1
 
-[2m[00:13:17] [0mChecking identity, sector format, health and whether the drive is in
+[2m[08:12:17] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -102,7 +102,7 @@ current overall health is unavailable. Missing required evidence prevents PASS.
 [1;36m  Target:    [0m[1m/dev/sdz | SIM-DIAGNOSTIC-GAP[0m
 [1;36m  Data:      [0m[1;31mErases existing partitions and data on this drive.[0m
 [1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
-Quit [q] | Keep original scope [limited][0m
+Quit [q] | Preserve data [p] | Keep original scope [limited][0m
 [1;36mContinue with these changes [No]: [0m
 
 [1;33mResult[0m

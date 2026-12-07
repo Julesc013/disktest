@@ -1,7 +1,7 @@
 
 DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 00:12:55 UTC
+2026-12-07 08:11:38 UTC
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -28,7 +28,7 @@ Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
 [?2004h[2KEnter: accept | Esc: stay here
 [2KDevice: 
 [?2004l
-[00:12:55] Checking identity, sector format, health and whether the drive is in
+[08:11:38] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -101,13 +101,13 @@ No recognized partition or signature is not proof that the drive is empty.
 Erases existing partitions and data on this drive.
 [?2004h[2KArrows/Tab: focus | Enter: select | Esc: stay here
 [2KYes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] |
-[2KQuit [q]
+[2KQuit [q] | Preserve data [p]
 [2KStart this procedure [No]: 
 [?2004l
 Review remains open. Choose an action; nothing was approved.
 [?2004h[2KArrows/Tab: focus | Enter: select | Esc: stay here
 [2KYes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] |
-[2KQuit [q]
+[2KQuit [q] | Preserve data [p]
 [2KStart this procedure [No]: 
 [?2004l
 
@@ -131,6 +131,7 @@ Options > Test coverage
    3  Temporary partition          1 GiB maximum
    4  Full reads / comparison      read off; compare off
    5  Individual steps             selections and parameters
+   6  Preserve data                ordinary applicable procedure
    0  Back to Options
 [?2004h[2KArrows/Tab: focus | Enter: select | Esc: Back
 [2KSetting [Back]: [1A[2KArrows/Tab: focus | Enter: select | Esc: Back
@@ -154,7 +155,7 @@ No recognized partition or signature is not proof that the drive is empty.
 Erases existing partitions and data on this drive.
 [?2004h[2KArrows/Tab: focus | Enter: select | Esc: stay here
 [2KYes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] |
-[2KQuit [q]
+[2KQuit [q] | Preserve data [p]
 [2KStart this procedure [No]: 
 [?2004l
 
@@ -174,7 +175,7 @@ No recognized partition or signature is not proof that the drive is empty.
 Erases existing partitions and data on this drive.
 [?2004h[2KArrows/Tab: focus | Enter: select | Esc: stay here
 [2KYes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] |
-[2KQuit [q]
+[2KQuit [q] | Preserve data [p]
 [2KStart this procedure [No]: 
 [?2004l
 No returns to the pending decision; no work starts.

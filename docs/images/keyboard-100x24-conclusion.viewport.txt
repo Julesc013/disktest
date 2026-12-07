@@ -1,4 +1,3 @@
-   5  Review available scoped exceptions
    0  Back to Review
 Arrows/Tab: focus | Enter: select | Esc: Back
 Detail [Back]: 
@@ -7,7 +6,8 @@ Detail [Back]:
 No recognized partition or signature is not proof that the drive is empty.
 Erases existing partitions and data on this drive.
 Arrows/Tab: focus | Enter: select | Esc: stay here
-Yes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
+Yes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q] | Preserve
+data [p]
 Start this procedure [No]: 
 
 No returns to the pending decision; no work starts.

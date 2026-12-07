@@ -4,59 +4,62 @@
   "runtime_source_hashes": {
     "disktest.py": "1a8ae2b941e90e6ee3c0a15bcc8c76fbebb3943c7328658fea3930b21c7b2d20",
     "disktest_core/__init__.py": "c1839e3453367357021752a09b2b0012323ee8eaf515c4a5bb4bda8230654489",
-    "disktest_core/admission.py": "f705c99665c4d7ca529e25ad630fdcc488550b08c711eee57860c07727166f07",
+    "disktest_core/admission.py": "ed29b4fa2f59c01a0d9404b9b43fb0f734ed6a25e568ed3328480cc68f1b603f",
     "disktest_core/admission_codes.py": "5e56fe6ce89f4ba4e00037a1f63af71f2e6bd60a6a25ced6e8dd60063e163913",
     "disktest_core/bootstrap.py": "0b978349062a986047146f80717c674c5eadc4dd5a20392350121cf7c0c5bef4",
-    "disktest_core/cli_schema.py": "ff0783fc6f46141b4a5b81967f83056bd4eebdc0290259ba50802123c387c14c",
-    "disktest_core/command_builders.py": "ed1733e1bbe120756c3354e82700095a2ba98388814e82fb303a911adecd00e4",
-    "disktest_core/command_contracts.py": "200612b28cdcc86487a30e0892b52fe0d29485e2347c1b4d76ca85e9e66656e2",
+    "disktest_core/cli_schema.py": "e496f77e997b23d824361ca287eed4cdf5e429c24666b119a126076c6621f957",
+    "disktest_core/command_builders.py": "df7420622ab04dff3c15ab3a2854e6d4d61b64b34d998a2d5108dedd7221177b",
+    "disktest_core/command_contracts.py": "da9cc57899c2b36f8827c8f847450b4eec32f8d5f5deb02e733e0f83d214cb24",
     "disktest_core/command_output.py": "d395fcfe4b9885f8f4fb590e21ca5a216b0f79ae456a9bf926938e0961b408c5",
-    "disktest_core/command_runner.py": "005083e6bbc891de226bc8b1821f7cd0d6c3a61d1817b016c4c918621df0ae85",
+    "disktest_core/command_runner.py": "7d25fb4cab294f49319cf8ae90ea1b7943dd91c90cf7cd56dd17e494f052e83a",
     "disktest_core/completion_checks.py": "6353349ddd70e346033fa9224537b2e8420fc0f2d8e8a702de8980740663ed3a",
-    "disktest_core/constants.py": "f68ce999fe29790994cf524f7ee28abba1528b85ac80022901186254cbddfd84",
+    "disktest_core/constants.py": "c92248e966f5ab693ace89c097b70e5e2f1813a67ef7eaa97646c05e25dd84e2",
     "disktest_core/control_state.py": "96dae4ebaf38d3e9dd04ff9aa46e8cc3ad3833d66b155a8ee7ed884d5b5952ba",
     "disktest_core/disk_health.py": "4a13b15a6912577e4a8e2415c0d52f1614c806306d787ea58d08865db5ec21ed",
     "disktest_core/dispatch.py": "385b471da3a5625e70dad16423a9c762fcd69cb2342fb581663900ead7bba7fb",
-    "disktest_core/engine.py": "6d6bf6602fbc302607747cdc7a27665090a6fb1909c10d96ed48d7eee962417f",
-    "disktest_core/events.py": "4959a558812263f0f0f1112f1a74fa5ac647d8151dbbcd6922f9ec6df8148c60",
+    "disktest_core/engine.py": "26444da203590e8fdee966466fae010bc407038a9efe23db62a0322e99841cc9",
+    "disktest_core/events.py": "00d649e374379328f963db7e94988738977daa9c4d8c85bcc7bef1420aff798d",
     "disktest_core/evidence_ledger.py": "ebb4a460591bd987037e84e6362b50bf9c348afc0112bcbf2a729b283c5dd962",
-    "disktest_core/execution_flow.py": "6ce92a2b691dd71fee863c00bb1d2f164be5d7cfe03da321da94c5d012cfd12a",
+    "disktest_core/execution_flow.py": "02428da04c8d0f2e2bb285c56774519d5aa0858c9ef39ad5b73eda1b377c7a28",
     "disktest_core/host.py": "58ad40ad6365c0334377dd057eae6beb286fc0959ca62db4fe826cc283268d8f",
+    "disktest_core/inventory_custody.py": "dee5b472a8b034b1f1ef74478fb6cd790acdc48e59fe432deac46cd29a93a08a",
     "disktest_core/journal.py": "40efd7cd188de445345039a97b23d8a098bf02ea19d3558bc9cf0e87a02878c3",
     "disktest_core/journal_setup.py": "e9f2b2618b4048382738c20bb79268e1f960ecb743984a40fee31ad35f950d5a",
     "disktest_core/linux_discovery.py": "84a30a9ac72967aaded03d359fce463df3b09af39ae388af6519b37ca71e0587",
     "disktest_core/log_backing.py": "f57c3f1abc464414dd34dc95a780e854a7ad5afc34beb765146716ce8827e97d",
-    "disktest_core/models.py": "106f08c30c04dc44cabac4152262ea55baac59fc5614bff504ed9f5ddf464c35",
+    "disktest_core/models.py": "d12a6b0b8c4babf93dce86de4e04034f9e8aaca22ddb3b11979ac4b242b90a4a",
     "disktest_core/observation_store.py": "aa2ac5178b73d9db38e799f85b0477414bc449325c8c2e45ff5f85da76e8faea",
     "disktest_core/operation_catalog.py": "0168bfa7a1a4c25d8f29fd1e83a2d5777bafbe88366461f3bd4e2620080324c8",
-    "disktest_core/operator_review.py": "23dc0687e3ad326205b73224adb8c4b8ea1ea5b6760232187328d380c0166c2b",
+    "disktest_core/operator_review.py": "3ea8cb1c2891f736520a4d4bc2bfb0df5c80406cbc242fba1a8c99678d1b7711",
     "disktest_core/ownership_locks.py": "8a2a6aaa0dcc362adf5e5642ac31618eedb9ed29a8493afa370694ef71fb56a0",
-    "disktest_core/plan_model.py": "0fb11af369f4ea0ed5863965cddea9eae1cfa45b0d4df9c9ff5ef1e44d10ba06",
-    "disktest_core/policy_rules.py": "e5cc7f8fa02f9e546c7522d7fa3d6e2f57f60e31347347a6982b7cdd4d292f7a",
-    "disktest_core/process_supervision.py": "af408fee4e01a622a4e855ddecbeae86a62d326b996cdeed9eb4fda0ea856142",
+    "disktest_core/plan_model.py": "63ef3eaa5ddd15487a797d9a520f82a7eea542048011dec320bfdaf359afc009",
+    "disktest_core/policy_rules.py": "0bf148b59ded29e03e5129d07038154beed4a8d10b56971a743863c77f6e4adb",
+    "disktest_core/process_supervision.py": "b3eef27ad27f477f03b0924dd04e152f8f443c30199e07285513a0b9f7fc34d9",
     "disktest_core/provenance.py": "c53e1d3428f05d005ec9994b0c8860d588e697661620af9dac451c7699551b05",
     "disktest_core/recovery_control.py": "372e136f3c09def49f92552e35f14ef97d546ee5aad28a74cc6370da5b452567",
     "disktest_core/reporting.py": "0312485475a556fd42980dfbf7e0aaf723b66f69d9453762f418da91bc80e919",
-    "disktest_core/requests.py": "030223d9dd6b8ddcf4c0c002a224bcd508805d1cf85b8d18f412de001d0d2fe7",
+    "disktest_core/requests.py": "77018d63c697eeee2a678dc60d10fbf5efe121808d33f274e63acef981c7ad1a",
     "disktest_core/result_model.py": "c55514ab31a14be240d56e6b584d4b939520f07c29f407964c62dd685a62474c",
     "disktest_core/runtime_errors.py": "7a1624ad944b56d9574984c658b62bedadfc3a630d4cca6999ad4980263ee2e3",
-    "disktest_core/saved_settings.py": "7a1c33bb6aea251ad4dbe722d949a0d1c0fe284dbee035fb70beeb754926205f",
+    "disktest_core/saved_settings.py": "79e004317a30e35da0ec6de0a238cd637657426c2bbf3dbbae26d21abf7e69e5",
     "disktest_core/scenario_catalog.py": "310a77e64f3591fbb51a95974f2e358b262fa689acfac077559b45e5b262fea9",
+    "disktest_core/scsi_capacity.py": "4aaa0d21fc6305579863186aca47b1878736a558f653e11426bcca3ad0b77089",
     "disktest_core/security.py": "7a65757560aee0b4fa410f6b6f1c9154022803ed657e6eac04f3bb312d3874a5",
-    "disktest_core/settings.py": "836577f249d21f1ad526f59b202fd2776707abfad8db1867ee8ca3eb8ddb10c4",
-    "disktest_core/simulation.py": "b678d1cb70c5f3b462586303ce7c874b4a64d087885f148ba68406da49fd3a12",
-    "disktest_core/startup_inventory.py": "47f7965b6effe36647ea143baad265c0074b66117ba5584263c2547f824bfdc0",
+    "disktest_core/settings.py": "1f460f41c92c63c2ab5c6cffe5608b624c937123958b924da19daf67dd06732f",
+    "disktest_core/simulation.py": "0feaa4de32d822ae0b2d55ae0f8e6c4f48efe0db8c94dbebad97ced5675f5618",
+    "disktest_core/startup_inventory.py": "4d60acbcf8892a629c9345f33ff7966becb94730512d9a19f912b62e4125d345",
+    "disktest_core/status_board.py": "2a87de8aa2ae06fd88832e4ec965c429e0749c02620d894529249ead2d72e4a0",
     "disktest_core/storage_state.py": "0c1b6c16819d882f36de5b1751138d695ce5bdda45e75e51fcfeb8a8f9d0633c",
-    "disktest_core/terminal_ui.py": "cb46dd98368ec6f544c9adcc75c606b0e1388ad8389805e0fdd6aa6bf84b38e4",
+    "disktest_core/terminal_ui.py": "9f2230a100f92c98c3d14adb44cd2c465bcf8587f7e468c0f2e9244f058e0e56",
     "disktest_core/text_formatting.py": "947ea2bd2117862d58a5eb27dbe7af10a9cae60f305601651c8346ca19c7e9b3",
     "disktest_core/usage.py": "1d4677dc334d3089e4e479f89cad34af9557c4b36858d949274616397b3c13f5",
     "disktest_core/value_parsing.py": "f5af84b77ac88dd685049a70ecbdf3e744f976752d05a4d87833ae96938dbe92",
     "disktest_core/version.py": "19c448d98c53861881b21e45a890ea70dddffd0f3fe1f90dab2411644955826e"
   },
-  "runtime_tree_sha256": "fe9f870a8ad38856ffc0e93b1822aa94ad07860217fffd01d841b8f035dc1380",
+  "runtime_tree_sha256": "c516cb412ebe668ec1f9573e588b248becfd103bf95a1765d4cc7ab99d35c671",
   "generator_inputs": {
-    "tools/capture_control_rc5.py": "e5eca967df0a90fb813b8e7fd8ac765a09815269969dfa65afd87cf7af294f29",
-    "tests/test_runner_07.py": "0a82619f8b4c22775464149648232e60a2b3bb6467cf1ac7123e7824c049b1a5",
+    "tools/capture_control_rc5.py": "3fb50387ab8ae51e6744e03f857dc0d5a906090dcd9c43325ccdb794d2d23ab5",
+    "tests/test_runner_07.py": "7d47b03861c17972282f28a695b58b6514f7a052cb71deef340db8e0df489545",
     "tests/runtime_fixture.py": "e2a4b7fd731f3a119602b3e041f0b56424790fb836a04f0c1dcbbe5d9f88d01e",
     "tests/runner_fixtures.py": "502ae10c690a648c070085a169b3c6ab4ea9303b0e6c6cb56e97e28b60c0a168",
     "tests/generate_previews_07.py": "b227289e2f7d44bf0c76ebb8397bc1ae91bb4bf158dc3bfa6c035bd4b93fe0d2",
@@ -65,7 +68,7 @@
     "tools/source_metadata.py": "e8e46118704368b360657404f3183da87118a30745e4ef61d849a66631180f29"
   },
   "program_version": "0.9.0-rc.5",
-  "captured_at": "2026-12-07T00:14:33.152354+00:00",
+  "captured_at": "2026-12-07T08:14:01.137341+00:00",
   "method": "Actual PTY bytes and product debug journals, replayed into terminal cells",
   "scope": "Supplementary native-control gallery; not all registered screens",
   "hardware_qualified": false,
@@ -88,28 +91,28 @@
       "images": [
         {
           "file": "native-dd-80x40-running.png",
-          "sha256": "2ccecbc44b51cf4df878b8ed8d4bf59c2bc7e65055fd7fd7739a21977a39a081",
-          "bytes": 34396,
+          "sha256": "8d985455603ca63d1b9bd80e72e113e422719c4f7a18422f72a4afcadbd6d830",
+          "bytes": 34657,
           "viewport": "native-dd-80x40-running.viewport.txt",
-          "viewport_sha256": "090bf4eb2f5957da5f2bd9618cc159607e6b4bc63d66f2c1a55d68a892a6b561",
+          "viewport_sha256": "ef0bb564bb8987923c7b917c1a10735c9577f36f37adddfa90e97d0f599b4c65",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 510,
-          "source_sha256": "2f82430a945802ebbdf51d010aa113768105984378e394f803ebd745095a86a1",
+          "source_sha256": "a595d23a6723c23a07ab9bda81ce97e2148d3c20f1f75fbf2ed09fbfcd964a43",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "Actual GNU dd progress on an 8 MiB regular file"
         },
         {
           "file": "native-dd-80x40-paused.png",
-          "sha256": "57fdc812de49f6487ea6a04b21186b5c0465f74880f7baffb0e10347bd8ebf9a",
-          "bytes": 135779,
+          "sha256": "427ebe092ab74b543fa419945b609c6bed22595f739fea068a2fe53d3aa97b04",
+          "bytes": 137940,
           "viewport": "native-dd-80x40-paused.viewport.txt",
-          "viewport_sha256": "388cc895786a17b9258a9a22eac25b97488a2e4dedd97a0aafb3ec0ab119b562",
+          "viewport_sha256": "ca6b210edd3e96678ccc338543d36fb7736f33104c121cf53ba54a43f0c4cc0d",
           "columns": 80,
           "rows": 40,
-          "source_end_byte": 2719,
-          "source_sha256": "2f82430a945802ebbdf51d010aa113768105984378e394f803ebd745095a86a1",
+          "source_end_byte": 2717,
+          "source_sha256": "a595d23a6723c23a07ab9bda81ce97e2148d3c20f1f75fbf2ed09fbfcd964a43",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "Ctrl+C; same worker and ownership retained"
@@ -118,36 +121,36 @@
       "files": [
         {
           "file": "native-dd-80x40.ansi.txt",
-          "bytes": 5018,
-          "sha256": "2f82430a945802ebbdf51d010aa113768105984378e394f803ebd745095a86a1"
+          "bytes": 5652,
+          "sha256": "a595d23a6723c23a07ab9bda81ce97e2148d3c20f1f75fbf2ed09fbfcd964a43"
         },
         {
           "file": "native-dd-80x40.txt",
-          "bytes": 4283,
-          "sha256": "e655acae3fb9e3e6c29410ab386246362c494446296e1711d77ab12b88803f54"
+          "bytes": 4672,
+          "sha256": "2f206300881f51fa05da442bb04c1028c3fdc6d07b9fe67a871d8d58432e4e8e"
         },
         {
           "file": "native-dd-80x40.result.json",
-          "bytes": 1923,
-          "sha256": "e212126911c325da5020dcdfddbcc0637d28ad30d18406329c1ba85d3c673c66"
+          "bytes": 2311,
+          "sha256": "4e24d8044599aa9b91a414248789bb7f55aa34f62300b2c5ce6f2c0caa38a5e8"
         },
         {
           "file": "native-dd-80x40.events.jsonl",
-          "bytes": 32418,
-          "sha256": "e0d1b42864fd291d95bb5db9c58098a0a006298ac78294691b8fd2d716a67c85"
+          "bytes": 56724,
+          "sha256": "079099837ddee4d2c5b2c39a6a7185dbfd96ddf49f62141c56811e1096934905"
         }
       ],
       "command": [
         "/usr/bin/dd",
         "if=/dev/zero",
-        "of=/tmp/tmplmr0jl63/native.img",
+        "of=/tmp/tmp0nzw2mms/native.img",
         "bs=1",
         "count=8388608",
         "iflag=count_bytes",
         "conv=fdatasync,nocreat",
         "status=progress"
       ],
-      "status_observations": 14,
+      "status_observations": 36,
       "returncode": 0,
       "interrupted": false,
       "actor_state": "terminated",
@@ -168,28 +171,28 @@
       "images": [
         {
           "file": "native-dd-100x40-running.png",
-          "sha256": "d8d57ac9f636f26bd8b7ac467928045304b37e6cc386daf3fa0fd91f08858acc",
-          "bytes": 34757,
+          "sha256": "29ec3681f05bc8b5839f7760e57b67d0bee5ebab5d48b2929cfcc22c17c994cd",
+          "bytes": 34898,
           "viewport": "native-dd-100x40-running.viewport.txt",
-          "viewport_sha256": "8a6eaf5184e0bdfe19eee448bc82b49cb545d41435caad128b7b782e008a91d4",
+          "viewport_sha256": "b14aa7d10f951b50b8f4e12b92951409821d1d76335c551c60941ae9cb13f066",
           "columns": 100,
           "rows": 40,
           "source_end_byte": 530,
-          "source_sha256": "e0da209e9bab5214014cd6d4e4bb64d5574b4258a89588860a24beda2477bdff",
+          "source_sha256": "02702efffacffa0488c130769e75b4f2693e4bdd7dd139e4e42af42b4efcaf58",
           "pixel_width": 1024,
           "pixel_height": 876,
           "title": "Actual GNU dd progress on an 8 MiB regular file"
         },
         {
           "file": "native-dd-100x40-paused.png",
-          "sha256": "2f6e1eb787599e3bb992f5cdf9622b8d60a84dd9e6de62fd6e3d093e1ae0915f",
-          "bytes": 139194,
+          "sha256": "b8a2179e6e98f79ee20b249b2c50ea1cb4cc9f02d01ceb1afcc0287897996b85",
+          "bytes": 140988,
           "viewport": "native-dd-100x40-paused.viewport.txt",
-          "viewport_sha256": "c3d4ea7ff7d6668012bd03165be4054b10b0c7111abcba006988948b7315e1af",
+          "viewport_sha256": "88515a5024bccc3e0aed15005d3969e105e97a010fdd2acd7d7aaf1caa4f52e0",
           "columns": 100,
           "rows": 40,
-          "source_end_byte": 2747,
-          "source_sha256": "e0da209e9bab5214014cd6d4e4bb64d5574b4258a89588860a24beda2477bdff",
+          "source_end_byte": 2745,
+          "source_sha256": "02702efffacffa0488c130769e75b4f2693e4bdd7dd139e4e42af42b4efcaf58",
           "pixel_width": 1024,
           "pixel_height": 876,
           "title": "Ctrl+C; same worker and ownership retained"
@@ -198,36 +201,36 @@
       "files": [
         {
           "file": "native-dd-100x40.ansi.txt",
-          "bytes": 5072,
-          "sha256": "e0da209e9bab5214014cd6d4e4bb64d5574b4258a89588860a24beda2477bdff"
+          "bytes": 5836,
+          "sha256": "02702efffacffa0488c130769e75b4f2693e4bdd7dd139e4e42af42b4efcaf58"
         },
         {
           "file": "native-dd-100x40.txt",
-          "bytes": 4303,
-          "sha256": "fa09960aac369f0006863d54120f5c5b5098df10623dca6ec3f677ad50955413"
+          "bytes": 4680,
+          "sha256": "4608a6c1b9909e340c90d7989f4b09d00ba244a187cd7c4ab42bb2c76adb5dac"
         },
         {
           "file": "native-dd-100x40.result.json",
-          "bytes": 1925,
-          "sha256": "76be3649275b66c161dfc4d019a47764beb1a89221d67745c6af705047873010"
+          "bytes": 2302,
+          "sha256": "d1ec0055c0453b01d58bb01d743fe8a0a74d88f24fae2b5bc12d336df4e579fc"
         },
         {
           "file": "native-dd-100x40.events.jsonl",
-          "bytes": 32438,
-          "sha256": "ad96372ac71267192f860f8bc3df3172220db45b324bf739e752fa52dfddae44"
+          "bytes": 57476,
+          "sha256": "40392bd3a7600c3cd305220692592ee7114c19c2175236419c96833a551e22fb"
         }
       ],
       "command": [
         "/usr/bin/dd",
         "if=/dev/zero",
-        "of=/tmp/tmpgjaluyp4/native.img",
+        "of=/tmp/tmpklgny2op/native.img",
         "bs=1",
         "count=8388608",
         "iflag=count_bytes",
         "conv=fdatasync,nocreat",
         "status=progress"
       ],
-      "status_observations": 14,
+      "status_observations": 37,
       "returncode": 0,
       "interrupted": false,
       "actor_state": "terminated",
@@ -248,42 +251,42 @@
       "images": [
         {
           "file": "native-stalled-dd-80x40-stalled.png",
-          "sha256": "e2ceccd55a6c7015be9dba5919134aa299e2e71f0db6bcc72b01d7247ac219d3",
-          "bytes": 30529,
+          "sha256": "6b5b3c0d370c94d94b8f3e834670d5139afb0e19a774c4cf87fa1716756433dd",
+          "bytes": 30794,
           "viewport": "native-stalled-dd-80x40-stalled.viewport.txt",
-          "viewport_sha256": "043eda8cce4cf9c564cf39bb62a28c4b39a73a8468293ac52fe972043bf21189",
+          "viewport_sha256": "170308be6bb2de345d67637c9335f713818b147b92a135b1f42072aacb14cefc",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 482,
-          "source_sha256": "88fa4bd75c53909c33c3a2d9067c782deed13e4f04ebc1e3559b1bf3d81dd3ef",
+          "source_sha256": "6470bf016b2c266190898ec5f5ee0cc0f4f40df8611627f1b9bb4bda31a3ff03",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "Intentional producer gap; last native count retained"
         },
         {
           "file": "native-stalled-dd-80x40-paused.png",
-          "sha256": "b512b42f6b9b053a66dd6c4e12254e8a9406fe22aa4824aa7035205e8e4efc23",
-          "bytes": 128498,
+          "sha256": "861778996be9b44be0e9c0e22ae5741889ceb6416869b386ad3aaeacde6609cf",
+          "bytes": 128803,
           "viewport": "native-stalled-dd-80x40-paused.viewport.txt",
-          "viewport_sha256": "1102a0368abfd8876054a8dc0c3c072293b7d40836eb1fa4ae7bef05698ebd88",
+          "viewport_sha256": "15e1a252fec088c77a5345853cb8f8906f832960cf2050223a149aac420dc382",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 2720,
-          "source_sha256": "88fa4bd75c53909c33c3a2d9067c782deed13e4f04ebc1e3559b1bf3d81dd3ef",
+          "source_sha256": "6470bf016b2c266190898ec5f5ee0cc0f4f40df8611627f1b9bb4bda31a3ff03",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "Ctrl+C; same worker and ownership retained"
         },
         {
           "file": "native-stalled-dd-80x40-quit.png",
-          "sha256": "9bc3c5c87e00c07a4577aad0867d35bb6f6515e3418acabfe630a092c92e5ca4",
-          "bytes": 134616,
+          "sha256": "a80ef037b83c96abfd534a8ebb2f328886bddb095db99d60840ee5bd86ebad59",
+          "bytes": 134939,
           "viewport": "native-stalled-dd-80x40-quit.viewport.txt",
-          "viewport_sha256": "fbe869cd1593466bda86237d6a919fedee1d09d0f43d66e4c00ad49b7b5418c5",
+          "viewport_sha256": "ab86a60b8233d7c959e273be77eafc4cbc77032145f4882d5ac82e0074268914",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 2874,
-          "source_sha256": "88fa4bd75c53909c33c3a2d9067c782deed13e4f04ebc1e3559b1bf3d81dd3ef",
+          "source_sha256": "6470bf016b2c266190898ec5f5ee0cc0f4f40df8611627f1b9bb4bda31a3ff03",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "Protected quit; No remains the default"
@@ -292,28 +295,28 @@
       "files": [
         {
           "file": "native-stalled-dd-80x40.ansi.txt",
-          "bytes": 6233,
-          "sha256": "88fa4bd75c53909c33c3a2d9067c782deed13e4f04ebc1e3559b1bf3d81dd3ef"
+          "bytes": 6232,
+          "sha256": "6470bf016b2c266190898ec5f5ee0cc0f4f40df8611627f1b9bb4bda31a3ff03"
         },
         {
           "file": "native-stalled-dd-80x40.txt",
-          "bytes": 5459,
-          "sha256": "e3d0c3cd2f2182d51e839b2825873c110f9957628fb050a39f04c3aad64dca2f"
+          "bytes": 5458,
+          "sha256": "5cae3e85be53f00270192d90846512e37967d91afc6b0954f61fd456d933374d"
         },
         {
           "file": "native-stalled-dd-80x40.result.json",
-          "bytes": 2354,
-          "sha256": "7ad50b07986d2136db81099bf07e5fcdd5eff27d148d5ae541daf14a092fec6f"
+          "bytes": 2353,
+          "sha256": "09c631e1f91b301ad018ac96743d4911bd745dc99790ac879355d17e2118ec05"
         },
         {
           "file": "native-stalled-dd-80x40.events.jsonl",
-          "bytes": 74471,
-          "sha256": "cedfbaf0ab1707722294842badf36374b7683206124a76388b3257ec49d79ee3"
+          "bytes": 76494,
+          "sha256": "43d19e659b3c9f36ef93eb222d8e2ad9da249f753a27cf18efeeb47b6fb71efb"
         }
       ],
       "command": [
-        "/tmp/tmpn0slhh7e/dd",
-        "if=/tmp/tmpn0slhh7e/slow-input",
+        "/tmp/tmpxxfffqz2/dd",
+        "if=/tmp/tmpxxfffqz2/slow-input",
         "of=/dev/null",
         "bs=64K",
         "count=8388608",
@@ -342,42 +345,42 @@
       "images": [
         {
           "file": "native-stalled-dd-100x40-stalled.png",
-          "sha256": "49358af84ede122d186d3e259966fbd17787b8899e67b94c9d312f2dcc60f6f7",
-          "bytes": 29608,
+          "sha256": "c3acd0694c8158f3bf4055250177f95b7edba330a1713c919a84c8a571ba7557",
+          "bytes": 30291,
           "viewport": "native-stalled-dd-100x40-stalled.viewport.txt",
-          "viewport_sha256": "5d77016f3b9f38087e9f8c0b7976f23fd004f38ca7504605669b418411a8766a",
+          "viewport_sha256": "9a6908e0093ffabf126f5dc81b4ad91e7368e7ffaeadb4429c9eb2130bf25e94",
           "columns": 100,
           "rows": 40,
           "source_end_byte": 488,
-          "source_sha256": "fd21e6c4455cb819effe2188363d94ec9212b31df96b11c4974b1335256021c0",
+          "source_sha256": "4caadd86493da646ba239b54ed240f73fba8f840bbb73b4b56b542ee1f5f4e1f",
           "pixel_width": 1024,
           "pixel_height": 876,
           "title": "Intentional producer gap; last native count retained"
         },
         {
           "file": "native-stalled-dd-100x40-paused.png",
-          "sha256": "9af0e45931a3af079752623f987ff4a4ac0950457e9bc0e7ed3e31c7c25baf40",
-          "bytes": 142805,
+          "sha256": "5fe90f10a58b9d0200111002dad508c963b6f385b683fd1c4b396c86cb0bf0b5",
+          "bytes": 143973,
           "viewport": "native-stalled-dd-100x40-paused.viewport.txt",
-          "viewport_sha256": "92355bca6112353cb913dd54a931bd29c1289a846d505d441a0207b50329c642",
+          "viewport_sha256": "6fce77a7421c4f6bfe30aeb370e3cd9072ee2c290037b510f0b6d8a27bd1ec5d",
           "columns": 100,
           "rows": 40,
           "source_end_byte": 2706,
-          "source_sha256": "fd21e6c4455cb819effe2188363d94ec9212b31df96b11c4974b1335256021c0",
+          "source_sha256": "4caadd86493da646ba239b54ed240f73fba8f840bbb73b4b56b542ee1f5f4e1f",
           "pixel_width": 1024,
           "pixel_height": 876,
           "title": "Ctrl+C; same worker and ownership retained"
         },
         {
           "file": "native-stalled-dd-100x40-quit.png",
-          "sha256": "f63a3a87b5b9190f1275ddef5e4f7457d85fd62e463a4f8da2548bb81611503d",
-          "bytes": 137841,
+          "sha256": "cd2e97086ee522c3ee2d50574d808ee79f6da0518458dfede3e89a3f1326aebc",
+          "bytes": 138988,
           "viewport": "native-stalled-dd-100x40-quit.viewport.txt",
-          "viewport_sha256": "f8e2d2f33d8fef2d696899808c7a6d5a5467c2e591f683651f58501b951e4f91",
+          "viewport_sha256": "c543d1840f1d04390d6e854fe5e9fc707421c2c48dba0970123dfd26ea4c8610",
           "columns": 100,
           "rows": 40,
           "source_end_byte": 2860,
-          "source_sha256": "fd21e6c4455cb819effe2188363d94ec9212b31df96b11c4974b1335256021c0",
+          "source_sha256": "4caadd86493da646ba239b54ed240f73fba8f840bbb73b4b56b542ee1f5f4e1f",
           "pixel_width": 1024,
           "pixel_height": 876,
           "title": "Protected quit; No remains the default"
@@ -387,27 +390,27 @@
         {
           "file": "native-stalled-dd-100x40.ansi.txt",
           "bytes": 6189,
-          "sha256": "fd21e6c4455cb819effe2188363d94ec9212b31df96b11c4974b1335256021c0"
+          "sha256": "4caadd86493da646ba239b54ed240f73fba8f840bbb73b4b56b542ee1f5f4e1f"
         },
         {
           "file": "native-stalled-dd-100x40.txt",
           "bytes": 5432,
-          "sha256": "1c91240a3807b837d47b64ad75da9d78a40b6057fbabe48ccd340d99ddbd3666"
+          "sha256": "1634ba54df0fc3221f4e6dcf742f083de7cbe8c5489c79f63051d1a92dc47805"
         },
         {
           "file": "native-stalled-dd-100x40.result.json",
           "bytes": 2354,
-          "sha256": "3d676aee8e72e72e39d2afc3e3064cde36bedeb611d655741e1f0c6a9a31ff28"
+          "sha256": "790775e1563557e90df50a92afcdeb26b8561d26992e4273399e247e76355af3"
         },
         {
           "file": "native-stalled-dd-100x40.events.jsonl",
-          "bytes": 76064,
-          "sha256": "3733b2a8c5b234c6cbe3f0ab41550c4a7516f1b76e7addcfb326cdcf977e0a8e"
+          "bytes": 76532,
+          "sha256": "07e2e6f27b96f39fe3f9e49f8d3a45cac9fd2308ef1ec03c1f70fd21aa2593d3"
         }
       ],
       "command": [
-        "/tmp/tmpbli6zijm/dd",
-        "if=/tmp/tmpbli6zijm/slow-input",
+        "/tmp/tmpvlm9ewi7/dd",
+        "if=/tmp/tmpvlm9ewi7/slow-input",
         "of=/dev/null",
         "bs=64K",
         "count=8388608",
@@ -436,28 +439,28 @@
       "images": [
         {
           "file": "continuing-boundary-80x40-continuing.png",
-          "sha256": "7f00e4742a25ad1e01254f236fd9d066a7ae25f6418ec2f262af34776e2d2526",
-          "bytes": 93532,
+          "sha256": "008daa6a6d339df6f81b088cd5c573272ecf47b6b9e5b3f8dc7242f18b0c299f",
+          "bytes": 93048,
           "viewport": "continuing-boundary-80x40-continuing.viewport.txt",
-          "viewport_sha256": "32cac06c529b04502042c4d1e052ab2509787ee77a45dcaaa7b325b52549aef2",
+          "viewport_sha256": "3c20e2a95074bfc4f2f0b6e318acdff5101b7ec16d6df2efe8de9506352828d4",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 1562,
-          "source_sha256": "6c527ac17fb6902654e37d0c5cb4f67e0667eafe93beb2fff9ca00f1c934479a",
+          "source_sha256": "47b68d1cbb4e8ad4e547c570f03c41096a755d53de5471bbf51ab96234950269",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "Boundary control; worker continues"
         },
         {
           "file": "continuing-boundary-80x40-refreshed.png",
-          "sha256": "e574e7d17aeb84c76edab072448cf7900d63fed43bc4753e93dfb5712d67f30d",
-          "bytes": 131008,
+          "sha256": "dd0c32bb46d1316b8c61316d30b6abd58ef29a7aa561574ef4308c452055df78",
+          "bytes": 130533,
           "viewport": "continuing-boundary-80x40-refreshed.viewport.txt",
-          "viewport_sha256": "0880352d1de1e24f514a11d15233a5f724e98ad61926180f578fa3aed687e437",
+          "viewport_sha256": "3935f9b017e9cb868e6b5bbc330d929b00b2a8f31457e6537dfef91625e27cf1",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 2769,
-          "source_sha256": "6c527ac17fb6902654e37d0c5cb4f67e0667eafe93beb2fff9ca00f1c934479a",
+          "source_sha256": "47b68d1cbb4e8ad4e547c570f03c41096a755d53de5471bbf51ab96234950269",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "Repeated Ctrl+C; observed state refreshed"
@@ -466,28 +469,28 @@
       "files": [
         {
           "file": "continuing-boundary-80x40.ansi.txt",
-          "bytes": 4208,
-          "sha256": "6c527ac17fb6902654e37d0c5cb4f67e0667eafe93beb2fff9ca00f1c934479a"
+          "bytes": 4207,
+          "sha256": "47b68d1cbb4e8ad4e547c570f03c41096a755d53de5471bbf51ab96234950269"
         },
         {
           "file": "continuing-boundary-80x40.txt",
-          "bytes": 3650,
-          "sha256": "9e6306b0533324b4b27abe0c7ca18fe678db46bc3def70aed494217ce3f6f931"
+          "bytes": 3649,
+          "sha256": "221327824d18f3f46d49c53ec6434f25d7d2976850fc1a6d7f7268993d9fb57c"
         },
         {
           "file": "continuing-boundary-80x40.result.json",
-          "bytes": 1293,
-          "sha256": "b4a9c28ab65d218fac3d017099822befd76fc567822ceb0009ac7caeea0f9e92"
+          "bytes": 1292,
+          "sha256": "b985bbaf6fda7482daeb84153089d93f40ecf44e6733906e459f07a7ea33759e"
         },
         {
           "file": "continuing-boundary-80x40.events.jsonl",
-          "bytes": 25602,
-          "sha256": "304c54eabf76e130c33c6f03ee11c6c26f13554a9199f87849fcef7e174c1a9d"
+          "bytes": 27993,
+          "sha256": "4f4fc72a3625e8696cc9d2cfd61434363cbb48588bcb7cc3b2faf61417819c1f"
         }
       ],
       "command": [
         "/usr/bin/python3",
-        "/tmp/tmp0dyh8jq7/worker.py"
+        "/tmp/tmpaus97p77/worker.py"
       ],
       "status_observations": 7,
       "returncode": 0,
@@ -505,28 +508,28 @@
       "images": [
         {
           "file": "continuing-boundary-100x40-continuing.png",
-          "sha256": "a0a1243acaec219d248385fb45285b8d682de6405d201e899bb890872cae2ae2",
-          "bytes": 93593,
+          "sha256": "9d2c8582c4af11c33c9918460a5f4e3ff273dd87aa921e116c235540a02d9900",
+          "bytes": 94239,
           "viewport": "continuing-boundary-100x40-continuing.viewport.txt",
-          "viewport_sha256": "d9595e2ca7df6e60947e398cde1944e9d6e6c02cd2beabcc7347e4a24f3452ed",
+          "viewport_sha256": "5014e779478f69870b8921d1ab445530a67c8e5a2cee1cddfef2f269cbdebe91",
           "columns": 100,
           "rows": 40,
           "source_end_byte": 1562,
-          "source_sha256": "e87a61c6fb9cfbc4e370d28ae456f48abe80b158edaf90bcfeb4db75c2dc4cff",
+          "source_sha256": "577187dfd36c2766d93e3f78903218b40cccc00a92e8eb277445f4bdee2dd18a",
           "pixel_width": 1024,
           "pixel_height": 876,
           "title": "Boundary control; worker continues"
         },
         {
           "file": "continuing-boundary-100x40-refreshed.png",
-          "sha256": "671faf656256cb75950545628ca914ec99dac8f2cd73fd3b88f9074e1f3d92aa",
-          "bytes": 138129,
+          "sha256": "d2e7269d2c9bcc297802c74f3747ad558b8c7fb85c724f121898d3f1787f7812",
+          "bytes": 139216,
           "viewport": "continuing-boundary-100x40-refreshed.viewport.txt",
-          "viewport_sha256": "354ee2f5bbff161e22088aad4c61c73054e0958249523f70024e8da32c094275",
+          "viewport_sha256": "55f5c3d54a82b65109aace911d903ba681740a6426ad239408c7ac0d1e226daa",
           "columns": 100,
           "rows": 40,
           "source_end_byte": 2768,
-          "source_sha256": "e87a61c6fb9cfbc4e370d28ae456f48abe80b158edaf90bcfeb4db75c2dc4cff",
+          "source_sha256": "577187dfd36c2766d93e3f78903218b40cccc00a92e8eb277445f4bdee2dd18a",
           "pixel_width": 1024,
           "pixel_height": 876,
           "title": "Repeated Ctrl+C; observed state refreshed"
@@ -535,28 +538,28 @@
       "files": [
         {
           "file": "continuing-boundary-100x40.ansi.txt",
-          "bytes": 4207,
-          "sha256": "e87a61c6fb9cfbc4e370d28ae456f48abe80b158edaf90bcfeb4db75c2dc4cff"
+          "bytes": 4205,
+          "sha256": "577187dfd36c2766d93e3f78903218b40cccc00a92e8eb277445f4bdee2dd18a"
         },
         {
           "file": "continuing-boundary-100x40.txt",
-          "bytes": 3651,
-          "sha256": "897b971817ac6b2edc82764dcd39bc285c30771bf7f9a7fb0d913f27447b1c93"
+          "bytes": 3649,
+          "sha256": "c3456f1a40e845b40602c8dec56a0c2710670ae4f5e2ba6f9afb00ed47f1d593"
         },
         {
           "file": "continuing-boundary-100x40.result.json",
-          "bytes": 1293,
-          "sha256": "bfc62c61ce407e2924f76fc561c697c582bab364c2f70345527047094a5fb0c2"
+          "bytes": 1291,
+          "sha256": "9393112872a2da6e495b41b4c6317cee59be1de67bbb3f81fe2ee4709c87348d"
         },
         {
           "file": "continuing-boundary-100x40.events.jsonl",
-          "bytes": 25603,
-          "sha256": "fb8fc89d19a3982e0093624fe979301711f9382af98f52db75fad561aa53995a"
+          "bytes": 27988,
+          "sha256": "0faa8f6ee63b3f06c5e59bd9a4444a5b0d00b3f690976a7bfcc5573bc787ff44"
         }
       ],
       "command": [
         "/usr/bin/python3",
-        "/tmp/tmp59cxay05/worker.py"
+        "/tmp/tmpzm_cn0vg/worker.py"
       ],
       "status_observations": 7,
       "returncode": 0,

@@ -1,5 +1,3 @@
-   2  Run behaviour: pauses, timing and
-      investigation
    3  Display and recording: screen,
       input and optional evidence file
    a  Advanced: individual steps and
@@ -20,5 +18,7 @@ Options > Test coverage
       compare off
    5  Individual steps: selections and
       parameters
+   6  Preserve data: ordinary applicable
+      procedure
    0  Back to Options
 Setting [Back]: 

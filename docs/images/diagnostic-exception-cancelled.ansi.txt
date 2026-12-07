@@ -2,7 +2,7 @@
 [1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no
 real device access[0m
 [2m----------------------------------------[0m
-[2m2026-12-07 00:13:17 UTC[0m
+[2m2026-12-07 08:12:16 UTC[0m
 SYNTHETIC: Synthetic SCSI health
 assessment unavailable; independent
 identity, geometry and current idle
@@ -42,7 +42,7 @@ next/prev | list | refresh | Help [?] |
 Quit [q][0m
 [1;36mDevice: [0m1
 
-[2m[00:13:17] [0mChecking identity, sector
+[2m[08:12:16] [0mChecking identity, sector
   format, health and whether the drive
   is in use...
 
@@ -155,7 +155,8 @@ Missing required evidence prevents PASS.[0m
 [1;31m  and data on this drive.[0m
 [1mYes [y] | No [n] | Options [o] | Details
 [d] | Change drive [c] | Help [h] | Quit
-[q] | Keep original scope [limited][0m
+[q] | Preserve data [p] | Keep original
+scope [limited][0m
 [1;36mContinue with these changes [No]: [0mq
 
 No returns to the pending decision; no

@@ -1,7 +1,7 @@
 
 [1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-07 00:13:09 UTC[0m
+[2m2026-12-07 08:12:05 UTC[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -26,7 +26,7 @@ checked again before approval.
 [q][0m
 [1;36mDevice: [0m1
 
-[2m[00:13:09] [0mChecking identity, sector format, health and whether the drive is in
+[2m[08:12:05] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -95,7 +95,7 @@ optional steps do not replace missing requirements.[0m
 [2mNo recognized partition or signature is not proof that the drive is empty.[0m
 [1;31mErases existing partitions and data on this drive.[0m
 [1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
-Quit [q][0m
+Quit [q] | Preserve data [p][0m
 [1;36mStart this procedure [No]: [0m?
 
 
@@ -112,7 +112,7 @@ becomes PASS.
 [2mNo recognized partition or signature is not proof that the drive is empty.[0m
 [1;31mErases existing partitions and data on this drive.[0m
 [1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
-Quit [q][0m
+Quit [q] | Preserve data [p][0m
 [1;36mStart this procedure [No]: [0mplan
 
 
@@ -145,7 +145,7 @@ optional steps do not replace missing requirements.[0m
 [2mNo recognized partition or signature is not proof that the drive is empty.[0m
 [1;31mErases existing partitions and data on this drive.[0m
 [1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
-Quit [q][0m
+Quit [q] | Preserve data [p][0m
 [1;36mStart this procedure [No]: [0mcommands
 
 
@@ -199,7 +199,7 @@ Collect native diagnostic evidence
 Collect native diagnostic evidence
 [1;33mCondition: If the applicable utility is installed[0m
 [1mPlanned command:[0m
-[1;36m$ sg_readcap --readonly /dev/sg77[0m
+[1;36m$ sg_readcap --long --readonly /dev/sg77[0m
 Collect native diagnostic evidence
 [1;33mCondition: If the applicable utility is installed[0m
 [1mPlanned command:[0m
@@ -366,7 +366,7 @@ Collect native diagnostic evidence
 Collect native diagnostic evidence
 [1;33mCondition: If the applicable utility is installed[0m
 [1mPlanned command:[0m
-[1;36m$ sg_readcap --readonly /dev/sg77[0m
+[1;36m$ sg_readcap --long --readonly /dev/sg77[0m
 Collect native diagnostic evidence
 [1;33mCondition: If the applicable utility is installed[0m
 [1mPlanned command:[0m
@@ -386,7 +386,7 @@ debug shows those commands and their machine responses too.[0m
 [2mNo recognized partition or signature is not proof that the drive is empty.[0m
 [1;31mErases existing partitions and data on this drive.[0m
 [1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
-Quit [q][0m
+Quit [q] | Preserve data [p][0m
 [1;36mStart this procedure [No]: [0minvestigate
 
 
@@ -443,7 +443,7 @@ optional steps do not replace missing requirements.[0m
 [2mNo recognized partition or signature is not proof that the drive is empty.[0m
 [1;31mErases existing partitions and data on this drive.[0m
 [1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
-Quit [q][0m
+Quit [q] | Preserve data [p][0m
 [1;36mStart this procedure [No]: [0medit
 
 
@@ -473,7 +473,7 @@ Quit [q][0m
 [2mNo recognized partition or signature is not proof that the drive is empty.[0m
 [1;31mErases existing partitions and data on this drive.[0m
 [1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
-Quit [q][0m
+Quit [q] | Preserve data [p][0m
 [1;36mStart this procedure [No]: [0moptions
 
 
@@ -491,7 +491,7 @@ Quit [q][0m
 [2mNo recognized partition or signature is not proof that the drive is empty.[0m
 [1;31mErases existing partitions and data on this drive.[0m
 [1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
-Quit [q][0m
+Quit [q] | Preserve data [p][0m
 [1;36mStart this procedure [No]: [0mno
 
 No returns to the pending decision; no work starts.

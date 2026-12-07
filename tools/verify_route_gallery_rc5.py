@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from source_metadata import verify_runtime_binding
+from capture_entry_delivery_rc5 import DELIVERY_RULES
 from verify_control_rc5 import require, ordinary_path
 from selector_gallery_cases_rc5 import PROVIDERS, PROVIDER_RULES, REVIEW_RULES, verify_additional_provider_events, verify_review_events
 
@@ -80,7 +81,9 @@ RULES.update({
 })
 RULES.update(PROVIDER_RULES)
 RULES.update(REVIEW_RULES)
+RULES.update(DELIVERY_RULES)
 INPUTS = ("tools/capture_routes_rc5.py", "tools/verify_route_gallery_rc5.py",
+          "tools/capture_entry_delivery_rc5.py", "tools/capture_entry_fixture_rc5.py",
           "tools/capture_inventory_fixture_rc5.py", "tools/capture_selector_fixture_rc5.py", "tools/selector_gallery_cases_rc5.py",
           "tests/test_probe.py",
           "tools/build_formats.py", "tools/build_release.py", "disktest_build.py",
@@ -102,11 +105,17 @@ def verify_observation(name, status, stdout, stderr):
     require(b"Traceback (most recent call last)" not in stdout + stderr, "Unhandled route error: " + name)
     if channel == "stderr":
         require(not stdout, "Refusal polluted stdout: " + name)
-    if name == "doctor-json":
+    if name in ("doctor-json", "doctor-controlled-json"):
         doc = json.loads(stdout)
         require(doc["report_type"] == "host_capability_inventory" and
                 doc["target_accessed"] is False and doc["operation_authorization"] is False,
                 "Doctor did not retain target-free document boundary")
+        if name == "doctor-controlled-json":
+            records = {row["name"]: row for row in doc["tools"]}
+            require(records["smartctl"]["status"]=="reported" and records["smartctl"]["returncode"]==0 and
+                    records["lsblk"]["status"]=="unverified" and records["lsblk"]["returncode"]==7 and
+                    records["fuser"]["status"]=="missing" and records["fuser"]["returncode"] is None,
+                    "Controlled doctor states did not match actual probe results")
     if name == "config-template":
         doc = json.loads(stdout)
         require(doc["schema_version"] == 2 and isinstance(doc["preferences"], dict), "Invalid preference template")
@@ -192,7 +201,8 @@ def verify_route_gallery(root, version):
         name = row["name"]
         require(row["scope"] == RULES[name][0] and bool(row["command"]) and
                 all(isinstance(x, str) for x in row["command"]), "Missing actual route identity: " + name)
-        if name in ("managed-upgrade","managed-repeat","managed-reinstall","managed-shell-install"):
+        if name in ("managed-upgrade","managed-repeat","managed-reinstall","managed-shell-install",
+                    "managed-custom-install","managed-portable-install","managed-companion-reference"):
             command = row["command"]
             require("--source" in command and command.index("--source")+1 < len(command)
                     and command[command.index("--source")+1].endswith(".zip"),

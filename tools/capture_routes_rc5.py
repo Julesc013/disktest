@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
 from generate_previews_07 import replay, png_view
 from build_formats import build_formats
+from capture_entry_delivery_rc5 import extracted_and_portable, managed_variants
 from source_metadata import runtime_binding
 from verify_route_gallery_rc5 import INPUTS, RULES, VERSION, digest, verify_observation, verify_provider_events
 from verify_control_rc5 import require
@@ -47,7 +48,8 @@ def run_capture(destination):
         def run(args, *, timeout=90, extra_env=None, stdin_data=None):
             return subprocess.run([str(x) for x in args], **({"stdin":subprocess.DEVNULL} if stdin_data is None else {"input":stdin_data}),
                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=str(root), env={**env, **(extra_env or {})}, timeout=timeout)
-        def execute(name, args, *, extra_env=None, stdin_data=None, event_path=None, signal_mode=None, ready=None):
+        def execute(name, args, *, extra_env=None, stdin_data=None, event_path=None,
+                    signal_mode=None, ready=None, frame_anchors=()):
             print("Capturing " + name, flush=True)
             p = (run_signal_fixture(args, cwd=root, env={**env, **(extra_env or {})}, ready=ready, mode=signal_mode)
                  if signal_mode else run(args, extra_env=extra_env, stdin_data=stdin_data))
@@ -88,6 +90,10 @@ def run_capture(destination):
                 position = raw.index(anchor) + len(anchor)
                 line_end = raw.find(b"\n", position)
                 offsets.append((label, len(raw) if line_end == -1 else line_end + 1))
+            for label, anchor in frame_anchors:
+                position = raw.index(anchor)
+                end = raw.find(b"\n", position)
+                offsets.append((label,len(raw) if end==-1 else end+1))
             for label, end in offsets:
                 screen = replay(raw, 100, 42, [], end=end)
                 png = png_view(screen, name+" / "+label, "ACTUAL PROCESS / "+RULES[name][0].upper())
@@ -104,12 +110,18 @@ def run_capture(destination):
             return p
         execute("source-help", base+["--help"])
         execute("source-version", base+["--version"])
+        execute("source-noargs",base)
         incomplete = root/"incomplete"; incomplete.mkdir()
         shutil.copyfile(ROOT/"disktest.py", incomplete/"disktest.py")
         execute("source-incomplete", base[:-1]+[incomplete/"disktest.py", "--version"])
         execute("doctor-human", base+["doctor"]+no)
         execute("doctor-json", base+["doctor", "--json"]+no)
         execute("doctor-json-error", base+["doctor", "--json", "--output", "debug", "--no-log"])
+        entry_fixture = ROOT/"tools/capture_entry_fixture_rc5.py"
+        for mode in ("human","json"):
+            selected = root/("controlled-doctor-"+mode); selected.mkdir(mode=0o700)
+            execute("doctor-controlled-"+mode, base[:-1]+[entry_fixture,"doctor-"+mode,selected],
+                    frame_anchors=(("tools", b"not installed"),) if mode=="human" else ())
         execute("config-show", base+["config", "show"]+no)
         template = execute("config-template", base+["config", "template", "--no-log"])
         pref = root/"preferences.json"; pref.write_bytes(template.stdout)
@@ -152,6 +164,7 @@ def run_capture(destination):
         portable = base[:-1]+[pyz]
         execute("pyz-help", portable+["--help"])
         execute("pyz-relocated-version", portable+["--version"])
+        extracted_and_portable(execute,root,base,source_archive,portable)
         bad_pyz = root/"incomplete.pyz"
         with zipfile.ZipFile(bad_pyz, "w") as archive:
             archive.writestr("__main__.py", (ROOT/"disktest.py").read_bytes())
@@ -183,6 +196,8 @@ def run_capture(destination):
         txn = re.search(rb"Recovery/rollback transaction: ([^\s]+)", upgraded.stdout).group(1).decode()
         execute("managed-status", manage(installer, "status"))
         execute("managed-version", [entry, "--version"])
+        execute("managed-help",[entry,"--help"])
+        execute("managed-noargs",[entry])
         execute("managed-repeat", install(installer, source_archive, True))
         execute("managed-rollback-preview", manage(installer, "rollback", "--transaction", txn))
         execute("managed-rollback", manage(installer, "rollback", "--transaction", txn, "--apply"))
@@ -211,6 +226,7 @@ def run_capture(destination):
         if bashrc.read_bytes()!=sentinel or zshrc.read_bytes()!=sentinel or entry.exists():
             raise RuntimeError("Shell uninstall failed to retain unrelated profile content")
 
+        managed_variants(execute,run,root,installer,source_archive,old,entry_fixture,ROOT/"companions/lsblk-auto-2.0.zip")
         venv = root/"venv"
         p = run([sys.executable, "-m", "venv", venv], timeout=120)
         if p.returncode:
@@ -234,6 +250,7 @@ def run_capture(destination):
 
         execute("wheel-help", [venv/"bin/disktest", "--help"])
         execute("wheel-version", [venv/"bin/disktest", "--version"])
+        execute("wheel-noargs",[venv/"bin/disktest"])
         execute("wheel-downgrade", pip+["install","--no-index","--no-deps",old_wheel])
         execute("wheel-downgraded-version", [venv/"bin/disktest", "--version"])
         execute("wheel-reupgrade", pip+["install","--no-index","--no-deps",wheel])
@@ -241,6 +258,8 @@ def run_capture(destination):
         if (venv/"bin/disktest").exists(): raise RuntimeError("Wheel uninstall retained entry")
         execute("sdist-install", pip+["install","--no-index","--no-deps","--no-build-isolation",sdist])
         execute("sdist-version", [venv/"bin/disktest", "--version"])
+        execute("sdist-help",[venv/"bin/disktest","--help"])
+        execute("sdist-noargs",[venv/"bin/disktest"])
         execute("sdist-uninstall", pip+["uninstall","-y","disktest"])
         if (venv/"bin/disktest").exists(): raise RuntimeError("Sdist uninstall retained entry")
         if set(RULES) != {r["name"] for r in cases}: raise RuntimeError("Incomplete route catalogue")

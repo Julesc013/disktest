@@ -163,7 +163,7 @@ class Audit:
         require(sys.platform == "linux", "This exploratory source lane requires Linux")
         # Fail before upstream checkout/build if a named native method was
         # relocated or removed. Loading the catalog does not execute tests.
-        sys.path.insert(0, str(ROOT / "tests"))
+        sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
         try:
             loader = unittest.TestLoader()
             catalog = loader.loadTestsFromNames(TESTS)
@@ -171,7 +171,7 @@ class Audit:
                     "Native method catalog differs: " + "; ".join(loader.errors))
             self.report["expected_native_methods"] = catalog.countTestCases()
         finally:
-            sys.path.pop(0)
+            del sys.path[:2]
         with tempfile.TemporaryDirectory(prefix="disktest-fio-source-", dir=self.scratch) as work:
             work = Path(work)
             env = ordinary_environment(work)

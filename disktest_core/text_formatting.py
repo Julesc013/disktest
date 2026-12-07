@@ -33,11 +33,25 @@ def size_text(n):
 
 
 def parse_size(value):
-    m = re.fullmatch(r"\s*(\d+)\s*(B|KiB|MiB|GiB|TiB)?\s*", str(value), re.I)
-    if not m:
-        raise argparse.ArgumentTypeError("Use integer bytes or KiB/MiB/GiB/TiB; no fractional sizes")
-    n = int(m.group(1)) * {None: 1, "b": 1, "kib": 1024, "mib": constants.MIB,
-                          "gib": constants.GIB, "tib": 1024 ** 4}[(m.group(2) or "b").lower()]
+    if type(value) is int:
+        n = value
+    else:
+        m = re.fullmatch(r"\s*(\d+)\s*(B|KiB|MiB|GiB|TiB)?\s*", str(value), re.I)
+        if not m:
+            raise argparse.ArgumentTypeError("Use integer bytes or KiB/MiB/GiB/TiB; no fractional sizes")
+        # Remove leading decimal zeros, including Unicode decimal digits
+        # accepted by the existing grammar. The largest legal byte count
+        # has 19 significant digits; avoid interpreter-dependent conversion
+        # failures on oversized values or harmless zero padding.
+        digits = m.group(1)
+        start = 0
+        while start < len(digits) and unicodedata.decimal(digits[start]) == 0:
+            start += 1
+        significant = digits[start:] or "0"
+        if len(significant) > 19:
+            raise argparse.ArgumentTypeError("Size must be between 1 and 2^63-1 bytes")
+        n = int(significant) * {"b": 1, "kib": 1024, "mib": constants.MIB,
+                                "gib": constants.GIB, "tib": 1024 ** 4}[(m.group(2) or "b").lower()]
     if n <= 0 or n > 2 ** 63 - 1:
         raise argparse.ArgumentTypeError("Size must be between 1 and 2^63-1 bytes")
     return n

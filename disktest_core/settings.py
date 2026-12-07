@@ -242,7 +242,8 @@ def setting_value(name, value):
                 raise runtime_errors.CheckError("Enter a JSON array of literal arguments") from exc
         if (not isinstance(value, (list, tuple)) or len(value) > 32 or
                 any(type(item) is not str or len(item) > 4096 or
-                    any(ord(character) < 32 or ord(character) == 127 for character in item)
+                    any(ord(character) < 32 or ord(character) == 127 or
+                        0xD800 <= ord(character) <= 0xDFFF for character in item)
                     for item in value) or sum(len(item) for item in value) > 8192 or
                 (value and (not value[0] or value[0].startswith("-")))):
             raise runtime_errors.CheckError("Inventory arguments require a bounded literal string array and nonempty executable")
@@ -254,9 +255,7 @@ def setting_value(name, value):
             raise runtime_errors.CheckError("Temperature preference must be off, auto or a positive Celsius number")
         return value_parsing.parse_temperature_limit(value)
     if spec.kind == "retries":
-        if not re.fullmatch(r"[0-9]+", str(value)) or not 0 <= int(value) <= 5:
-            raise runtime_errors.CheckError("Diagnostic retries must be an integer from 0 through 5")
-        return int(value)
+        return bounded_setting_integer(value, 5, "Diagnostic retries must be an integer from 0 through 5")
     number = value_parsing.finite_number(value, spec.kind == "seconds")
     if spec.kind == "inventory-seconds" and not 0.1 <= number <= 30:
         raise runtime_errors.CheckError("Inventory deadline must be 0.1 through 30 seconds")
@@ -376,7 +375,7 @@ def read_preferences_file(filename):
             'RC3 logging defaults on; select --log-level explicitly or choose the wizard level. '
             'Existing text debug files are never appended with JSONL.')
     for name, value in values.items():
-        if document['schema_version'] == 1 and name in ('audit_output', 'log_level'):
+        if document['schema_version'] == 1 and name in ('audit_output', 'log_level') and isinstance(value, str):
             value = {'readable': 'concise', 'native': 'verbose'}.get(value, value)
         if name == "retries" and type(value) is not int:
             raise runtime_errors.CheckError("Preference retries must be an integer from 0 through 5")
@@ -486,6 +485,25 @@ def preference_template(config, preferences, explicit):
     return {"schema_version": 2, "preferences": values}
 
 
+def bounded_setting_integer(value, maximum, message):
+    """Reject out-of-range input before CPython-dependent decimal conversion.
+
+    Preserve ordinary and zero-padded ASCII digit input, including on Python
+    versions with an integer-string conversion limit. Do not coerce booleans
+    or floating-point values into integers.
+    """
+    if type(value) is int:
+        if 0 <= value <= maximum:
+            return value
+        raise runtime_errors.CheckError(message)
+    if type(value) is not str or not re.fullmatch(r"[0-9]+", value):
+        raise runtime_errors.CheckError(message)
+    digits = value.lstrip("0") or "0"
+    if len(digits) > len(str(maximum)) or int(digits) > maximum:
+        raise runtime_errors.CheckError(message)
+    return int(digits)
+
+
 def parameter_value(name, value):
     if name not in PARAMETERS:
         raise runtime_errors.CheckError("Unknown parameter " + name)
@@ -497,14 +515,12 @@ def parameter_value(name, value):
             raise runtime_errors.CheckError("Choose " + ", ".join(choices))
         return value
     if kind in ("size", "scratch"):
-        parsed = text_formatting.parse_size(str(value))
+        parsed = text_formatting.parse_size(value)
         if kind == "scratch" and parsed < 32 * constants.MIB:
             raise runtime_errors.CheckError("Temporary ext4 partition must be at least 32MiB")
         return parsed
     if kind == "depth":
-        if not re.fullmatch(r"[0-9]+", str(value)) or not 0 <= int(value) <= 64:
-            raise runtime_errors.CheckError("Queue depth must be an integer from 0 through 64")
-        return int(value)
+        return bounded_setting_integer(value, 64, "Queue depth must be an integer from 0 through 64")
     if kind == "selftest":
         return 0.0 if type(value) in (int, float) and value == 0 else value_parsing.parse_selftest_timeout(value)
     return value_parsing.finite_number(value, kind == "seconds")

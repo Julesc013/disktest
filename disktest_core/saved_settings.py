@@ -146,7 +146,7 @@ def _validated_recovery_settings(settings, program_version=None):
         raise runtime_errors.CheckError("Recovery contains missing, unknown or authority settings")
     parsed = {}
     for name, value in values.items():
-        if log_revision == 1 and name in ('audit_output', 'log_level'):
+        if log_revision == 1 and name in ('audit_output', 'log_level') and isinstance(value, str):
             value = {'readable': 'concise', 'native': 'verbose', 'compact': 'concise', 'full': 'debug'}.get(value, value)
         if name in RECOVERY_BOOLEAN_SETTINGS:
             if type(value) is not bool:

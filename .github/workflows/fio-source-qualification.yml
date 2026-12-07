@@ -1,0 +1,50 @@
+name: RC5 pinned upstream fio source exploration
+
+on:
+  push:
+    branches: ['explore-fio/disktest-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-lane:
+    name: Linux source · ${{ matrix.lane }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [release-3.43, master-snapshot]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Provision only the build/native regular-file prerequisites in the dedicated guest
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          # Package provisioning in this ephemeral runner alone; source build
+          # and all qualification commands below run without elevated authority.
+          trap 'rc=$?; printf "{\"returncode\":%s}\n" "$rc" > evidence/prerequisites-status.json' EXIT
+          { sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends build-essential libaio-dev liburing-dev e2fsprogs util-linux
+            dpkg-query -W build-essential libaio-dev liburing-dev e2fsprogs util-linux > evidence/prerequisites.txt
+          } 2>&1 | tee evidence/prerequisite-install.txt
+      - name: Build and exercise the independently pinned upstream source as an ordinary user
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(id -u)" != 0
+          python3 -B tools/qualify_fio_source_rc5.py --lane "${{ matrix.lane }}" \
+            --output-dir evidence/fio-source --scratch-parent "$RUNNER_TEMP"
+      - name: Retain actual source/build/native observations even on failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fio-source-${{ matrix.lane }}
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: error

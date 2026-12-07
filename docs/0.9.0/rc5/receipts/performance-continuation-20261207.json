@@ -1,0 +1,259 @@
+{
+  "attachments": [
+    {
+      "bytes": 17324,
+      "path": "performance-starting-692e634-continuation.json.gz",
+      "sha256": "7e8972ff15c5273d94b919847752dbc7932cc4fff5a83042167ff3f34c46ddeb"
+    },
+    {
+      "bytes": 547214,
+      "path": "performance-continuation-diagnostics-20261207.json.gz",
+      "sha256": "d1676612eacef19edd1ec25d814c411aaf7cd0985022085efaf8ef8c058d5d06"
+    }
+  ],
+  "baseline_commit": "ab611498f3c0c3a3e660eca3ac373bc44a391170",
+  "benchmark": {
+    "all_raw_samples_retained": true,
+    "cases": [
+      {
+        "all_process_outcomes_pass": true,
+        "cpu_median_seconds": {
+          "baseline": 0.443828,
+          "current": 0.48580249999999997
+        },
+        "id": "hdd-default",
+        "rss_median_kib": {
+          "baseline": 24534.0,
+          "current": 26582.0
+        },
+        "wall_median_seconds": {
+          "baseline": 0.44799436499999956,
+          "current": 0.4880309035000039
+        }
+      },
+      {
+        "all_process_outcomes_pass": true,
+        "cpu_median_seconds": {
+          "baseline": 0.49216150000000003,
+          "current": 0.5311545
+        },
+        "id": "ssd-default",
+        "rss_median_kib": {
+          "baseline": 24404.0,
+          "current": 26596.0
+        },
+        "wall_median_seconds": {
+          "baseline": 0.49316332300003296,
+          "current": 0.5336930324999969
+        }
+      },
+      {
+        "all_process_outcomes_pass": true,
+        "cpu_median_seconds": {
+          "baseline": 0.362166,
+          "current": 0.439952
+        },
+        "id": "restricted-oem",
+        "rss_median_kib": {
+          "baseline": 24404.0,
+          "current": 26608.0
+        },
+        "wall_median_seconds": {
+          "baseline": 0.36380418499999223,
+          "current": 0.4436271115000068
+        }
+      },
+      {
+        "all_process_outcomes_pass": true,
+        "cpu_median_seconds": {
+          "baseline": 0.4038155,
+          "current": 0.43398799999999993
+        },
+        "id": "encrypted-read",
+        "rss_median_kib": {
+          "baseline": 24398.0,
+          "current": 26580.0
+        },
+        "wall_median_seconds": {
+          "baseline": 0.40618188400000577,
+          "current": 0.4350865819999967
+        }
+      },
+      {
+        "all_process_outcomes_pass": true,
+        "cpu_median_seconds": {
+          "baseline": 0.39007749999999997,
+          "current": 0.35172349999999997
+        },
+        "id": "plan-only-startup",
+        "rss_median_kib": {
+          "baseline": 24392.0,
+          "current": 22132.0
+        },
+        "wall_median_seconds": {
+          "baseline": 0.392571887999992,
+          "current": 0.3536175270000399
+        }
+      }
+    ],
+    "command": "python3 -B tools/profile_release083.py --output evidence/performance-continuation/starting.json --baseline-ref v0.9.0-rc.4 --repeats 10 --apply-gates",
+    "gate_failures": [
+      {
+        "baseline_median": 0.36380418499999223,
+        "case": "restricted-oem",
+        "current_median": 0.4436271115000068,
+        "difference": 0.07982292650001455,
+        "metric": "wall_seconds",
+        "ratio": 1.2194117874152994
+      }
+    ],
+    "host": {
+      "load_average_after": [
+        0.88525390625,
+        0.36865234375,
+        0.1474609375
+      ],
+      "load_average_before": [
+        0.35302734375,
+        0.1865234375,
+        0.07666015625
+      ],
+      "logical_cpu_count": 9,
+      "machine": "x86_64",
+      "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
+    },
+    "limitation": "Other RC5 workstreams ran concurrently on this shared machine. CPU median tracks wall median closely in red case; exact regression cause cannot be assigned solely to scheduler contention. Earlier local failures and final hosted pass remain separate. No post-change gate pass asserted.",
+    "measurement": {
+      "collector_resources_included": false,
+      "concurrent_measured_processes": 1,
+      "cpu_and_memory": "Per-child Linux wait4 rusage from a fresh lightweight collector; CPU in seconds, peak resident set in KiB",
+      "environment": {
+        "COLUMNS": "80",
+        "LC_ALL": "C",
+        "LINES": "50",
+        "NO_COLOR": "1",
+        "TERM": "dumb",
+        "TZ": "UTC"
+      },
+      "fresh_resource_collector_per_process": true,
+      "ordering": "Alternating baseline/current order in paired iterations after one verified warm-up each",
+      "output": "Regular temporary files; digests retained, buffers removed",
+      "per_process_timeout_seconds": 30,
+      "repeats_per_source_and_case": 10,
+      "wall_clock": "perf_counter around process launch through wait4 completion; includes up to 2ms polling delay",
+      "warmups_per_source_and_case": 1
+    },
+    "status": "failed"
+  },
+  "diagnostic": {
+    "command_shape": "python3 -I -B -S -m cProfile -o <profile> <exact source>/disktest.py --simulate <scenario> --yes --job-checked --allow-destructive --no-log --accept-optional-smart-gap --output normal --color never --progress plain",
+    "extra_import_trace": "same invocation with -X importtime, restricted OEM only",
+    "profile_baseline_commit": "ab611498f3c0c3a3e660eca3ac373bc44a391170",
+    "profile_current_commit": "692e63486979aabccfedf28dbd43dd9bbb306ead",
+    "restricted_oem": {
+      "baseline_calls": 207310,
+      "baseline_instrumented_seconds": 0.42578610299999936,
+      "current_calls": 187970,
+      "current_instrumented_seconds": 0.46863085000000076
+    },
+    "scope": "Fresh-process instrumented single instances; pstats directory stripping combines identical filename/line/function keys. Not release gate samples. Whole source compile required by safety launcher is dominant cost; no weakened loader or authority."
+  },
+  "focused_tests": [
+    {
+      "errors": 0,
+      "failures": 0,
+      "methods": 158,
+      "passed": 158,
+      "runtime_tree_sha256": "ece6d8f1efd320aa782499a113ae67003dea73f23510c81b25451ba84a492f78",
+      "skipped": 0,
+      "source_commit": "699ec641b6470369fcf94fe04f3ece1d3209d36c"
+    },
+    {
+      "errors": 0,
+      "failures": 0,
+      "methods": 65,
+      "note": "Capture tool adaptation does not change runtime; focused tests run before that tool-only commit.",
+      "passed": 65,
+      "runtime_tree_sha256": "367bbfe351ae4f2bb42a8cb6f6728a37402f0890751fb80e51f6b46738b30c87",
+      "skipped": 0,
+      "source_commit": "b2029b87e5c8d136fb4dfdb13dd95a2350fbe4a3"
+    }
+  ],
+  "implemented_commits": [
+    "699ec641b6470369fcf94fe04f3ece1d3209d36c",
+    "e5684ac4274f5475e04ba3b149aac398d99e8b03",
+    "b2029b87e5c8d136fb4dfdb13dd95a2350fbe4a3"
+  ],
+  "physical_qualification_performed": false,
+  "post_change_performance_gate_status": "not-run; await integrated quiet/hosted qualification",
+  "schema": 1,
+  "scope": "Software-only synthetic continuation, all original thresholds unchanged; shared host, no claim of cross-workstream isolation or native/physical testing",
+  "semantic_comparison": {
+    "after_commit": "b2029b87e5c8d136fb4dfdb13dd95a2350fbe4a3",
+    "after_runtime_tree_sha256": "367bbfe351ae4f2bb42a8cb6f6728a37402f0890751fb80e51f6b46738b30c87",
+    "before_commit": "883931e0bfd7bd111f66be13cdfe68d4798b6504",
+    "before_runtime_tree_sha256": "5709cccbf930903bfefd7747628467ac0da30374e70d55969f6c5075f6cc529d",
+    "cases": {
+      "emc-520": {
+        "after_exit": 4,
+        "before_exit": 4,
+        "equal": true,
+        "normalized_sha256": "5b65aafc8ed423201cb5aacf85a7b8b85d25f12a0791eb4fd473c65c3960db30",
+        "raw_sha256": {
+          "after": "f6eacb9868ebe5b1427fe91750952fd0b4fd2f2c31ae54267fc8ad75b890aa9b",
+          "before": "e29c1ee18cb764999d65388d94139002d2f7b486d54ccfecc95a0066e82c2cef"
+        }
+      },
+      "encrypted-layout": {
+        "after_exit": 3,
+        "before_exit": 3,
+        "equal": true,
+        "normalized_sha256": "b71a6dc38cd198b40be54fd32e74ffd888e7e31fc43d9c827fcc96ef687b784d",
+        "raw_sha256": {
+          "after": "9a651b4ad29312cecf40d022198c921bc29998ac4781c0de7f37fbd9b32e5b46",
+          "before": "268532cc3af1535d934f19f146f1c8d3795c0e8f20480c06a02c8bfea96226c3"
+        }
+      },
+      "plan-only": {
+        "after_exit": 0,
+        "before_exit": 0,
+        "equal": true,
+        "normalized_sha256": "e2fe43d6c402c7477af3f923f813001d8016769e4a9cb06fe16da28e030575b5",
+        "raw_sha256": {
+          "after": "94761300efe4b73daeee5cb86ab6f2139df01e22aa4fe79f4c01e4ec89e7bfe0",
+          "before": "84bc35ed17a0dd207fd71824fb4f9d80e5fa0a77fdfbf24372aa23b7b4967b8a"
+        }
+      },
+      "sata-hdd": {
+        "after_exit": 0,
+        "before_exit": 0,
+        "equal": true,
+        "normalized_sha256": "be8feb625b5508491c116fab98914b8d5e079540d4f3a99fb7aaa89a663edbf5",
+        "raw_sha256": {
+          "after": "51270a7e81a476b9a8d408aa57913a4fcd7d9132d290d1df27928e8e79b453c2",
+          "before": "11466006c5786f26fdc2bef8cc7085cab2a3c5af48ae7eeec03696ec56db06af"
+        }
+      },
+      "sata-ssd": {
+        "after_exit": 0,
+        "before_exit": 0,
+        "equal": true,
+        "normalized_sha256": "9aa0287da6310e169a5348adcc774ba579c7ba4b2c93da7fa09b80697481b4e1",
+        "raw_sha256": {
+          "after": "011e2b95ec221e82084c1b0fd9dabf90c2296da9880461e879a5d88355ac7872",
+          "before": "afd879265d21f3fc36d24d62b749e382ea66b630662107fc57129897c0e59b10"
+        }
+      }
+    },
+    "normalization": [
+      "bracketed HH:MM:SS stamp",
+      "run date/time UTC heading",
+      "ISO UTC capture timestamp",
+      "random 16-hex command nonce; numeric command counter unchanged",
+      "only final Steps row variable wall elapsed field | elapsed N.Ns"
+    ],
+    "scope": "Actual exact normal output and exit status for all five fixed benchmark cases (same prior selection fixes on both sources)."
+  },
+  "starting_commit": "692e63486979aabccfedf28dbd43dd9bbb306ead",
+  "starting_runtime_tree_sha256": "4c33e6bb1f9d38ee2713f5f605189391379433a59d977650d7f9f3662a561c8b"
+}

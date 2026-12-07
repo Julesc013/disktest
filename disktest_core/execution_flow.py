@@ -88,7 +88,7 @@ class Execution:
         self._recovery_notice = ""
         self.finalization = runtime_errors.FinalizationReport()
         self.required_steps = set(plan_model.plan_requirements(device, config, self.policy))
-        self.runner.interactive = bool(sys.stdin.isatty())
+        self.runner.interactive = self.ui.interactive_control_available()
         self._previous_observer_ports = (self.runner.resume_check, self.runner.tick_check)
         self.runner.resume_check = self.resume_guard
         self.runner.tick_check = self.watch_target
@@ -1292,8 +1292,8 @@ class Execution:
             raise runtime_errors.CheckError("An autonomous self-test is already running, even though this plan may omit self-tests")
         if running is None and self.device.selftest_supported is not False:
             raise runtime_errors.CheckError("Cannot prove autonomous self-test idle; this plan cannot start a workload")
-        if self.config.step and not sys.stdin.isatty():
-            raise runtime_errors.CheckError("--step requires an interactive terminal; no unattended pause can be answered")
+        if self.config.step and not self.ui.interactive_control_available():
+            raise runtime_errors.CheckError("--step requires an interactive control terminal; no unattended pause can be answered")
         self.target()
 
     def wait_existing_selftest(self):

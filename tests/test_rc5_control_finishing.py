@@ -1,0 +1,292 @@
+"""Final RC5 control/JSONL routes: actual PTYs, synthetic devices and owned files.
+
+The CLI cases run the authored entry directly. The native-worker case uses a
+closed test-only execution adapter and a private file; no block device is opened.
+"""
+import base64
+import contextlib
+import hashlib
+import fcntl
+import io
+import json
+import os
+from pathlib import Path
+import pty
+import re
+import select
+import signal
+import struct
+import sys
+import tempfile
+import termios
+import time
+import unittest
+from unittest import mock
+
+from disktest_core import runtime_errors, terminal_ui
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE = ('--simulate', 'sata-ssd', '--yes', '--allow-destructive', '--job-checked',
+        '--no-log', '--inventory', 'none', '--output', 'debug', '--input-mode', 'line', '--color', 'never')
+
+
+def strip_ansi(raw):
+    return re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]', '', raw.decode('utf-8', 'replace'))
+
+
+class ControlPTY:
+    def __init__(self, args, redirected=True, fixture_source=None, columns=80, rows=40):
+        self.temporary = tempfile.TemporaryDirectory(prefix='disktest-rc5-control-')
+        self.base = Path(self.temporary.name)
+        self.machine = self.base / 'machine.jsonl'
+        self.buffer = b''
+        self.status = None
+        self.eof = False
+        entry = [sys.executable, '-I', '-S', '-B', str(ROOT / 'disktest.py')]
+        if fixture_source is not None:
+            entry = [sys.executable, '-I', '-S', '-B', '-c', fixture_source]
+        with self.machine.open('wb') as output:
+            pid, fd = pty.fork()
+            if pid == 0:
+                if redirected:
+                    os.dup2(output.fileno(), 1)
+                fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack('HHHH', rows, columns, 0, 0))
+                env = dict(os.environ, HOME=str(self.base), XDG_STATE_HOME=str(self.base / 'state'),
+                           XDG_CONFIG_HOME=str(self.base / 'config'), TERM='xterm-256color')
+                os.chdir(self.base)
+                os.execve(sys.executable, entry + list(args), env)
+        self.pid, self.fd = pid, fd
+
+    def drain(self, seconds=.05):
+        deadline = time.monotonic() + seconds
+        while not self.eof and time.monotonic() < deadline:
+            if select.select([self.fd], [], [], min(.02, max(0, deadline - time.monotonic())))[0]:
+                try:
+                    chunk = os.read(self.fd, 65536)
+                except OSError:
+                    chunk = b''
+                if not chunk:
+                    self.eof = True
+                self.buffer += chunk
+        if self.status is None:
+            child, status = os.waitpid(self.pid, os.WNOHANG)
+            if child:
+                self.status = status
+
+    def wait(self, token, after=0, timeout=12):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            index = self.buffer.find(token.encode(), after)
+            if index >= 0:
+                return index + len(token.encode())
+            if self.eof:
+                break
+            self.drain(.04)
+        raise AssertionError('Missing %r after byte %s: %s' % (token, after, strip_ansi(self.buffer[-7000:])))
+
+    def answer(self, text):
+        os.write(self.fd, text.encode() + b'\n')
+
+    def interrupt(self):
+        os.write(self.fd, b'\x03')
+
+    def finish(self, timeout=12):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline and (not self.eof or self.status is None):
+            self.drain(.05)
+        if self.status is None or not os.WIFEXITED(self.status):
+            raise AssertionError('No orderly CLI exit: ' + strip_ansi(self.buffer[-7000:]))
+        return os.WEXITSTATUS(self.status)
+
+    def events(self, redirected=True):
+        raw = self.machine.read_bytes() if redirected else self.buffer.replace(b'\r\n', b'\n')
+        records = [json.loads(line) for line in raw.splitlines()]
+        if not records or not raw.endswith(b'\n') or [r['sequence'] for r in records] != list(range(1, len(records) + 1)):
+            raise AssertionError('Expected complete contiguous strict JSONL')
+        return records
+
+    def close(self):
+        try:
+            if self.status is None:
+                child, status = os.waitpid(self.pid, os.WNOHANG)
+                if child:
+                    self.status = status
+                else:
+                    os.kill(self.pid, signal.SIGTERM)
+                    deadline = time.monotonic() + 2
+                    while self.status is None and time.monotonic() < deadline:
+                        self.drain(.05)
+                    if self.status is None:
+                        with contextlib.suppress(ProcessLookupError):
+                            os.kill(self.pid, signal.SIGKILL)
+                        _, self.status = os.waitpid(self.pid, 0)
+        finally:
+            os.close(self.fd)
+            self.temporary.cleanup()
+
+
+def worker_source():
+    # The actual entry parses and binds its machine/control routes. Only the
+    # qualification operation is replaced, using a test-owned same-session
+    # subprocess. Its raw stream includes binary and UTF-8 fragments; no target
+    # argument is ever opened by this worker or its supervisor.
+    return '''import sys, dataclasses, signal, time, os
+sys.path.insert(0, %r)
+sys.path.insert(0, %r)
+from disktest_core import engine, execution_flow, result_model
+from runner_fixtures import fixture_runner
+from disktest_core.runtime_errors import CheckError
+
+def work(device, config, sim, probe, ui):
+    runner = fixture_runner(ui, heartbeat=.1)
+    runner.interactive = sim.interactive
+    runner.pause_mode = "worker"
+    runner.cancel_grace = .2
+    runner.kill_grace = .5
+    runner.operation_label = "Synthetic control fixture process"
+    runner.target_label = "NO DEVICE ACCESS"
+    ui.event("fixture.control-bound", {"interactive": runner.interactive,
+        "separate_control": ui.control_stream is not None}, "debug")
+    code = "import os,time;os.write(1,bytes([79,85,84,0,255,10]));os.write(2,bytes([69,82,82,1,254,10]));time.sleep(15)"
+    result = runner.run([sys.executable,"-c",code], timeout=20)
+    ui.event("fixture.result", dataclasses.asdict(result), "debug")
+    try:
+        runner.run([sys.executable,"-c","print('FORBIDDEN LATER COMMAND')"])
+    except CheckError as exc:
+        ui.event("fixture.later-held", {"reason": str(exc)}, "debug")
+    return result_model.Outcome(verdict="HOLD INCOMPLETE — INTERRUPTED", disposition="interrupted", session_interrupted=True)
+execution_flow.execute = work
+raise SystemExit(engine.main(sys.argv[1:]))
+''' % (str(ROOT), str(ROOT / 'tests'))
+
+
+class DebugControlFinishing(unittest.TestCase):
+    def session(self, args, **options):
+        result = ControlPTY(args, **options)
+        self.addCleanup(result.close)
+        return result
+
+    def test_unbound_debug_step_is_refused_before_any_command(self):
+        session = self.session(BASE + ('--step',))
+        self.assertEqual(session.finish(timeout=3), 2)
+        records = session.events()
+        self.assertIn('requires --control-terminal', json.dumps(records))
+        self.assertFalse(any(r['kind'] in ('command.start', 'dialogue.presented') for r in records))
+
+    def test_debug_yes_explicit_control_requires_redirect_even_without_wizard(self):
+        session = self.session(BASE + ('--control-terminal',), redirected=False)
+        self.assertEqual(session.finish(), 2)
+        records = session.events(redirected=False)
+        self.assertIn('Redirect debug stdout', json.dumps(records))
+        self.assertFalse(any(r['kind'] == 'command.start' for r in records))
+
+    def test_machine_question_without_control_cannot_open_prompt_or_write_prose(self):
+        channel = io.StringIO()
+        ui = terminal_ui.UI('never', stream=channel, output='debug')
+        with mock.patch('builtins.input') as entered, self.assertRaisesRegex(runtime_errors.CheckError, 'cannot prompt'):
+            ui.question('Synthetic decision', 'no', ('yes', 'no'))
+        entered.assert_not_called()
+        self.assertEqual(channel.getvalue(), '')
+
+    def test_actual_step_back_quit_default_no_and_resume_without_fresh_approval(self):
+        session = self.session(BASE + ('--control-terminal', '--step'))
+        at = session.wait('Next action [Continue]:')
+        session.answer('b')
+        at = session.wait('existing plan only.', after=at)
+        at = session.wait('Next action [Continue]:', after=at)
+        session.answer('q')
+        at = session.wait('Quit this run? [No]:', after=at)
+        session.answer('')
+        at = session.wait('Next action [Continue]:', after=at)
+        session.answer('')
+        at = session.wait('Next action [Continue]:', after=at)
+        session.answer('q')
+        at = session.wait('Quit this run? [No]:', after=at)
+        session.answer('yes')
+        self.assertEqual(session.finish(), 130)
+        records = session.events()
+        labels = [r['payload']['label'] for r in records if r['kind'] == 'dialogue.presented']
+        self.assertNotIn('Start this procedure', labels)
+        self.assertGreaterEqual(labels.count('Next action'), 4)
+        self.assertEqual(labels.count('Quit this run?'), 2)
+        self.assertEqual(sum('Approved plan SHA256:' in r['payload'].get('text', '') for r in records), 1)
+        self.assertIn('Completed evidence is retained', json.dumps(records))
+        self.assertNotIn('"schema_version"', strip_ansi(session.buffer))
+
+    def wait_worker_bytes(self, session):
+        deadline = time.monotonic() + 8
+        while time.monotonic() < deadline:
+            raw = session.machine.read_bytes()
+            if b'fixture.control-bound' in raw and b'T1VUAP8K' in raw and b'RVJSAf4K' in raw:
+                return
+            if session.eof:
+                break
+            session.drain(.04)
+        self.fail(session.machine.read_text()[-3000:])
+
+    def assert_cancelled_worker(self, records, binding):
+        self.assertEqual(next(r['payload'] for r in records if r['kind'] == 'fixture.control-bound'), binding)
+        result = next(r['payload'] for r in records if r['kind'] == 'fixture.result')
+        self.assertTrue(result['interrupted'])
+        self.assertEqual(result['actor_state'], 'terminated')
+        self.assertTrue(any(r['kind'] == 'fixture.later-held' for r in records))
+        self.assertNotIn('FORBIDDEN LATER COMMAND', json.dumps(records))
+        command_id = result['provenance']['command_id']
+        command = [r for r in records if r['command_id'] == command_id]
+        self.assertEqual(sum(r['kind'] == 'command.start' for r in command), 1)
+        self.assertEqual(sum(r['kind'] == 'command.terminal' for r in command), 1)
+        for name, expected in (('stdout', b'OUT\x00\xff\n'), ('stderr', b'ERR\x01\xfe\n')):
+            actual = bytearray()
+            for row in command:
+                payload = row['payload']
+                if payload.get('stream') == name and row['kind'] == 'command.output':
+                    chunk = base64.b64decode(payload['data'], validate=True)
+                    self.assertEqual(payload['offset'], len(actual))
+                    self.assertEqual(payload['bytes'], len(chunk))
+                    actual.extend(chunk)
+            self.assertTrue(actual.startswith(expected), actual)
+            closed = [r['payload'] for r in command if r['kind'] == 'command.stream_close' and r['payload']['stream'] == name]
+            self.assertEqual(len(closed), 1)
+            self.assertTrue(closed[0]['observed_eof'])
+            self.assertEqual(closed[0]['bytes'], len(actual))
+            self.assertEqual(closed[0]['sha256'], hashlib.sha256(actual).hexdigest())
+        self.assertEqual(command[-1]['kind'], 'command.terminal')
+        self.assertTrue(command[-1]['payload']['interrupted'])
+        self.assertEqual(command[-1]['payload']['actor_state'], 'terminated')
+        return command
+
+    def test_explicit_control_active_pause_quit_default_no_and_terminate_retains_streams(self):
+        session = self.session(BASE + ('--control-terminal',), fixture_source=worker_source())
+        self.wait_worker_bytes(session)
+        session.interrupt()
+        at = session.wait('Worker state: paused.')
+        at = session.wait('Resume this run [No]:', after=at)
+        session.answer('')
+        at = session.wait('Quit this run? [No]:', after=at)
+        session.answer('')
+        at = session.wait('Resume this run [No]:', after=at)
+        session.answer('no')
+        at = session.wait('Quit this run? [No]:', after=at)
+        session.answer('yes')
+        self.assertEqual(session.finish(), 130)
+        records = session.events()
+        command = self.assert_cancelled_worker(records, {'interactive': True, 'separate_control': True})
+        states = [r['payload'] for r in command if r['kind'] == 'command.status' and r['payload']['state'] == 'paused']
+        self.assertTrue(states)
+        self.assertTrue(all(s['observed_task_states'] and set(s['observed_task_states']) <= {'T', 't'} and
+                            not s['coverage_validated'] and not s['hardware_quiescence_established'] for s in states))
+        self.assertNotIn('"schema":1', strip_ansi(session.buffer))
+
+    def test_native_fixture_machine_only_interrupt_settles_and_never_opens_hidden_menu(self):
+        session = self.session(BASE, fixture_source=worker_source())
+        self.wait_worker_bytes(session)
+        session.interrupt()
+        self.assertEqual(session.finish(), 130)
+        records = session.events()
+        self.assertNotIn('Resume this run', strip_ansi(session.buffer))
+        self.assert_cancelled_worker(records, {'interactive': False, 'separate_control': False})
+
+
+
+if __name__ == '__main__':
+    unittest.main()

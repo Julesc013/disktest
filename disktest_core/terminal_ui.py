@@ -1072,8 +1072,17 @@ class UI:
             choices.append("> " + label + " <" if index == focus else label)
         return " | ".join(choices)
 
+    def interactive_control_available(self):
+        """Only the validated explicit control stream can prompt in JSONL mode."""
+        return bool(sys.stdin.isatty() and (not self.debug or self.control_stream is not None))
+
+    def _require_control_channel(self):
+        if self.debug and self.control_stream is None:
+            raise runtime_errors.CheckError("Machine-only debug JSONL cannot prompt; use --control-terminal with redirected stdout and foreground terminal stdin")
+
     def control_input(self, label, choices=(), default="no", escape="back", fd=None, show_choices=True, input_hint=""):
         """A nonblocking semantic adapter shared by questions and Runner."""
+        self._require_control_channel()
         try:
             if fd is None:
                 fd = sys.stdin.fileno()
@@ -1086,6 +1095,7 @@ class UI:
 
     def question(self, label, default="", choices=None, hint="", validator=None, help_text="", show_choices=True, back_value=None,
                  quit_on_no=False, _quit_confirmation=False, escape_value=None, aliases=None, actions=None, focus=None):
+        self._require_control_channel()
         self._begin_output()
         if hint:
             self.text(hint)

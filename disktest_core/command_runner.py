@@ -476,7 +476,8 @@ class Runner:
                 return callback()
             options = dict(timeout=timeout, heartbeat=min(max(self.heartbeat, 0.1), 5.0),
                            pass_fds=tuple(self.pass_fds) + tuple(pass_fds),
-                           descriptor_count=descriptor_count, notice=notice, observation=observed)
+                           descriptor_count=descriptor_count, notice=notice, observation=observed,
+                           pause_allowed=self._interactive_input() is not None)
             if owner is not None:
                 options['control'] = self._active_observer_control
                 options['pause_allowed'] = self._active_observer_can_pause
@@ -631,7 +632,7 @@ class Runner:
     def _interactive_input(self):
         try:
             fd = sys.stdin.fileno()
-            return fd if self.interactive and sys.stdin.isatty() and os.isatty(fd) else None
+            return fd if self.interactive and self.ui.interactive_control_available() and os.isatty(fd) else None
         except (AttributeError, OSError, ValueError):
             return None
 

@@ -175,7 +175,7 @@ def offer_session_recovery(config, device, runner, ui, explicit_path=""):
 def new_target_runtime(config, ui):
     """A distinct target session has fresh worker, probe and observation state."""
     runner = simulation.SimRunner(config.simulate, ui, config.heartbeat) if config.simulate else command_runner.Runner(ui, config.heartbeat)
-    runner.interactive = bool(sys.stdin.isatty())
+    runner.interactive = ui.interactive_control_available()
     probe = simulation.SimProbe(runner, ui) if config.simulate else linux_discovery.Probe(runner, ui)
     probe.exclusive_discovery = not config.simulate
     ui.target_session_id = os.urandom(16).hex()
@@ -248,6 +248,8 @@ def _run_main(argv=None, ui=None):
         ui = terminal_ui.UI(log=journal_store.EvidenceLog())
     ui.output, ui.color_mode, ui.progress_mode = args.audit_output, args.color, args.progress
     ui.input_mode = args.input_mode
+    if control_state.CONTROL_ACTIVE and ui.debug:
+        control_state.CONTROL_MAILBOX.pause_allowed = False
     machine_document = args.doctor_json or args.config_json or args.config_template
     if args.config_json and not (args.config_show or args.config_validate or args.config_template):
         parser.error("--config-json requires config show, validate or template")
@@ -280,6 +282,8 @@ def _run_main(argv=None, ui=None):
         helper_ui.output, helper_ui.color_mode, helper_ui.progress_mode = (
             helper_config.audit_output, helper_config.color, helper_config.progress)
         helper_ui.freeze_output()
+        if control_state.CONTROL_ACTIVE and helper_ui.debug:
+            control_state.CONTROL_MAILBOX.pause_allowed = False
         record_request()
         if (preferences.log_choice_required and not args.no_log and
                 explicit_log_level is None and args.log_path is None):
@@ -392,7 +396,9 @@ def _run_main(argv=None, ui=None):
     ui.input_mode = config.input_mode
     ui.freeze_output()
     ui.log.level = config.log_level
-    if config.audit_output == 'debug' and config.interactive:
+    if control_state.CONTROL_ACTIVE:
+        control_state.CONTROL_MAILBOX.pause_allowed = None if not ui.debug else False
+    if ui.debug and (config.interactive or config.control_terminal or config.step):
         if not config.control_terminal or not sys.stdin.isatty():
             raise runtime_errors.CheckError('Interactive debug JSONL requires --control-terminal and terminal stdin; otherwise use a complete noninteractive request')
         if ui.machine_stream.isatty():
@@ -408,6 +414,8 @@ def _run_main(argv=None, ui=None):
             os.close(fd)
             raise
         ui.stream = ui.control_stream
+        if control_state.CONTROL_ACTIVE:
+            control_state.CONTROL_MAILBOX.pause_allowed = True
     if preferences.migration_notice:
         ui.text(preferences.migration_notice, role='warning')
     original_expected = {f.name: getattr(config, f.name) for f in dataclasses.fields(config) if f.name.startswith("expect_")}
@@ -815,7 +823,7 @@ def main(argv=None):
         # Do not unwind Python bookkeeping between completed native commands.
         # Input and native supervision temporarily install their own handlers;
         # the next safe boundary consumes this request without granting work.
-        if sys.stdin.isatty():
+        if sys.stdin.isatty() and control_state.CONTROL_MAILBOX.pause_allowed is not False:
             control_state.CONTROL_MAILBOX.request_pause()
         else:
             reason = "Interrupted without an interactive terminal"

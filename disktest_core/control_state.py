@@ -20,6 +20,9 @@ class ControlMailbox:
     pause_generation: int = 0
     consumed_generation: int = 0
     stop_request: Optional[ControlRequest] = None
+    # None preserves the ordinary stdin-terminal fallback during bootstrap.
+    # False explicitly withholds pause controls in a machine-only route.
+    pause_allowed: Optional[bool] = None
 
     @property
     def pause_pending(self):

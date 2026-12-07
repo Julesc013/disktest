@@ -41,6 +41,12 @@ def main():
         rows = []
         ui.events.add_sink(lambda event: rows.append(event.as_dict()))
         cfg = models.Config(interactive=True, log_level="none", inventory_mode="none")
+        # The actual engine binds Runner.interactive from its control
+        # terminal. Direct fixture entry must establish the same boundary;
+        # a TTY file descriptor alone does not authorize interactive pause.
+        runner.interactive = bool(cfg.interactive and sys.stdin.isatty())
+        if interrupt_case and runner._interactive_input() is None:
+            raise RuntimeError("Signal fixture lacks its actual interactive control channel")
         if args.mode == "mounted-hold":
             device = simulation.simulated_device("sata-hdd")
             device.mounts = ["/fixture-mount"]
@@ -77,8 +83,10 @@ def main():
                                  "if '--json' in sys.argv:\n print(" + repr(json.dumps(structured)) + ")\nelse:\n"
                                  " p=Path(" + repr(str(args.ready)) + "); q=p.with_suffix('.ready-tmp')\n"
                                  " q.write_text(str(os.getpid())); os.replace(str(q),str(p))\n"
-                                 " try: time.sleep(2)\n except KeyboardInterrupt: raise SystemExit(130)\n"
-                                 " print('FIXTURE STOCK SETTLED OUTPUT')")
+                                 " deadline=time.monotonic()+3.0\n"
+                                 " try:\n  while time.monotonic()<deadline: time.sleep(.01)\n"
+                                 " except KeyboardInterrupt: raise SystemExit(130)\n"
+                                 " raise SystemExit(125)  # never claim a successful unobserved interrupt")
             stock.write_text("#!" + sys.executable + "\n" + stock_payload + "\n")
             stock.chmod(0o700)
             kernel = root/"sys-block"; node = kernel/"fixture-kernel"
@@ -100,9 +108,16 @@ def main():
             if stock_interrupt:
                 cfg.inventory_timeout = 3.0
             elif interrupt_case:
-                script = ("import os,sys,time; from pathlib import Path; p=Path(sys.argv[1]); "
-                          "q=p.with_suffix('.ready-tmp'); q.write_text(str(os.getpid())); os.replace(str(q),str(p)); "
-                          "time.sleep(1.2); print('FIXTURE PROVIDER SETTLED OUTPUT')")
+                # Hold the owned fixture at a witnessed boundary, rather
+                # than hoping a fixed sleep exceeds parent scheduling delay.
+                # Only the parent which observes the actual pause request may
+                # release this provider. The unchanged route deadline applies.
+                script = ("import os,sys,time\nfrom pathlib import Path\np=Path(sys.argv[1])\n"
+                          "q=p.with_suffix('.ready-tmp'); q.write_text(str(os.getpid())); os.replace(str(q),str(p))\n"
+                          "release=p.with_suffix('.release'); deadline=time.monotonic()+3.0\n"
+                          "while not release.is_file() and time.monotonic()<deadline: time.sleep(.01)\n"
+                          "if not release.is_file(): raise SystemExit(125)\n"
+                          "print('FIXTURE PROVIDER SETTLED OUTPUT')")
                 cfg.inventory_argv = (sys.executable, "-c", script, str(args.ready))
                 cfg.inventory_timeout = 3.0
             if args.mode == "receipt-unresolved":

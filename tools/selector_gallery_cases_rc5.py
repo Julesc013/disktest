@@ -112,16 +112,32 @@ def run_signal_fixture(argv, *, cwd, env, ready, mode):
     """
     if mode == "delivered-pyz":
         return run_delivered_inventory_fixture(argv, cwd=cwd, env=env)
-    if mode.startswith("stock-pause-"):
+    original_mode = mode
+    stock = mode.startswith("stock-pause-")
+    if stock:
         mode = mode[len("stock-"):]
     if mode not in ("pause-default", "pause-yes", "pause-eof", "pause-term"):
         raise ValueError("Unknown signal fixture mode")
+    release = ready.with_suffix(".release")
+    if ready.exists() or release.exists():
+        raise RuntimeError("Signal fixture requires fresh, private rendezvous paths")
+    needs_release = not stock and mode != "pause-term"
     master, slave = pty.openpty()
     process = None
     mux = selectors.DefaultSelector()
     streams = {"stdout": bytearray(), "stderr": bytearray()}
-    sent_signal = sent_answer = sent_row = False
+    sent_signal = sent_answer = sent_row = sent_release = False
     started = time.monotonic()
+
+    def failed(reason):
+        # Preserve the actual bounded output on a failed witness; never turn
+        # an interrupted/early process into a synthetic successful capture.
+        detail = {"mode":original_mode, "returncode":process.poll() if process is not None else None,
+                  "ready":ready.exists(), "sent_signal":sent_signal, "sent_release":sent_release,
+                  "sent_answer":sent_answer, "sent_row":sent_row}
+        return RuntimeError(reason + ": " + repr(detail) +
+                            "\nActual stdout (last 4096 bytes):\n" + bytes(streams["stdout"][-4096:]).decode("utf-8","replace") +
+                            "\nActual stderr (last 4096 bytes):\n" + bytes(streams["stderr"][-4096:]).decode("utf-8","replace"))
     try:
         process = subprocess.Popen([str(value) for value in argv], stdin=slave, stdout=subprocess.PIPE,
                                    stderr=subprocess.PIPE, cwd=str(cwd), env=env)
@@ -133,8 +149,8 @@ def run_signal_fixture(argv, *, cwd, env, ready, mode):
             mux.register(pipe, selectors.EVENT_READ, name)
         while mux.get_map() or process.poll() is None:
             if time.monotonic() - started > 15:
-                raise RuntimeError("Signal fixture output/settlement exceeded bounded capture time")
-            if not sent_signal and ready.is_file():
+                raise failed("Signal fixture output/settlement exceeded bounded capture time")
+            if not sent_signal and ready.is_file() and process.poll() is None:
                 process.send_signal(signal.SIGTERM if mode == "pause-term" else signal.SIGINT)
                 sent_signal = True
             for key, _events in mux.select(.02):
@@ -143,16 +159,23 @@ def run_signal_fixture(argv, *, cwd, env, ready, mode):
                     mux.unregister(key.fileobj)
                 else:
                     streams[key.data].extend(part)
-            if mode != "pause-term" and not sent_answer and b"Continue to independent target selection [No]:" in streams["stdout"]:
+            if needs_release and sent_signal and not sent_release and (
+                    b"pause requested; this local operation must reach its boundary first" in b" ".join(streams["stdout"].split())):
+                # Actual merged runtime acknowledged the signal. Release this
+                # specific private fixture, allowing genuine owned settlement.
+                release.write_text("observed pause request\n")
+                sent_release = True
+            if mode != "pause-term" and not sent_answer and (sent_release or not needs_release) and b"Continue to independent target selection [No]:" in streams["stdout"]:
                 os.write(master, {"pause-default": b"\n", "pause-yes": b"yes\n", "pause-eof": b"\x04"}[mode])
                 sent_answer = True
             if mode == "pause-yes" and sent_answer and not sent_row and b"Device:" in streams["stdout"]:
                 os.write(master, b"1\n")
                 sent_row = True
             if sum(map(len, streams.values())) > 1024 * 1024:
-                raise RuntimeError("Signal fixture output exceeds bound")
-        if not sent_signal or (mode != "pause-term" and not sent_answer) or (mode == "pause-yes" and not sent_row):
-            raise RuntimeError("Required actual signal/decision witness not observed")
+                raise failed("Signal fixture output exceeds bound")
+        if (not sent_signal or (needs_release and not sent_release) or (mode != "pause-term" and not sent_answer) or
+                (mode == "pause-yes" and not sent_row)):
+            raise failed("Required actual signal/decision witness not observed")
         return subprocess.CompletedProcess(argv, process.wait(), bytes(streams["stdout"]), bytes(streams["stderr"]))
     finally:
         mux.close()

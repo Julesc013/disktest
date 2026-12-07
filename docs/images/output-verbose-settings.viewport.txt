@@ -8,15 +8,15 @@ Options > Test coverage
    4  Full reads / comparison      read off; compare off
    5  Individual steps             selections and parameters
    0  Back to Options
-[40a881318ca2900945a8478804ac68ed #124 2026-12-06T23:58:21.581624+00:00] dialogu
-e.presented category=debug target="f77fa342384096278817d38b" command="" monotoni
-c_seconds=0.08697080099999255 {"actions": [{"aliases": [], "key": "0", "label": 
+[89c2e32d2b265a03e04bda9b948a6fcc #124 2026-12-07T00:13:26.348897+00:00] dialogu
+e.presented category=debug target="3892660bb66772c89aac0bd7" command="" monotoni
+c_seconds=0.06462454200000423 {"actions": [{"aliases": [], "key": "0", "label": 
 "Back", "mnemonic": "0"}, {"aliases": [], "key": "1", "label": "Self-tests", "mn
 emonic": "1"}, {"aliases": [], "key": "2", "label": "Verified sample size", "mne
 monic": "2"}, {"aliases": [], "key": "3", "label": "Temporary partition", "mnemo
 nic": "3"}, {"aliases": [], "key": "4", "label": "Full reads / comparison", "mne
 monic": "4"}, {"aliases": [], "key": "5", "label": "Individual steps", "mnemonic
-": "5"}], "attempt": 1, "decision_id": "40a881318ca2900945a8478804ac68ed:D000008
+": "5"}], "attempt": 1, "decision_id": "89c2e32d2b265a03e04bda9b948a6fcc:D000008
 ", "default": "0", "escape": "back", "help": "Choose a visible row. 0 or Back re
 turns to Options. Enter selects the bracketed choice. A disabled row explains it
 s dependency; it cannot change required work.", "hint": "", "label": "Setting", 

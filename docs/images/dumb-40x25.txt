@@ -2,7 +2,7 @@
 DISKTEST 0.9.0-rc.5 | SIMULATION - no
 real device access
 ----------------------------------------
-2026-12-06 23:58:14 UTC
+2026-12-07 00:13:21 UTC
 SYNTHETIC: 512e SATA SSD; front/tail
 compare samples and full read
 Activity files can include device
@@ -38,7 +38,7 @@ next/prev | list | refresh | Help [?] |
 Quit [q]
 Device: 1
 
-[23:58:14] Checking identity, sector
+[00:13:21] Checking identity, sector
   format, health and whether the drive
   is in use...
 

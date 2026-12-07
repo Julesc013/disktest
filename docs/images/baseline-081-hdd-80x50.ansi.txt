@@ -1,12 +1,12 @@
 
 [1;36mDISKTEST 0.8.1 | SIMULATION - no real device access[0m
 [2m---------------------------------------------------[0m
-2026-12-06 23:58:43 UTC
+2026-12-07 00:13:43 UTC
 Display: normal. Progress: auto. File logging is optional and selected
 separately.
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 [1;36mDevice (for example sda or nvme0n1) [/dev/sdz]: [0m
-[2m[23:58:43] [0mChecking identity, sector format, health and whether the drive is in
+[2m[00:13:43] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -153,5 +153,5 @@ warnings remain visible.
 [2mChoices: yes / no / investigate / exceptions / commands / edit / settings / back[0m
 [1;36mStart this procedure [no]: [0mno
 Declined. No qualification stage executed.
-[2m[23:58:43] [0m[1;33m[0m[1;33mFINAL CONCLUSION — NOT STARTED — operator declined; no workload[0m
+[2m[00:13:43] [0m[1;33m[0m[1;33mFINAL CONCLUSION — NOT STARTED — operator declined; no workload[0m
 [1;33m           executed[0m

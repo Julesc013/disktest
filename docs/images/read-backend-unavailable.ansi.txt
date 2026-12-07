@@ -1,7 +1,7 @@
 
 [1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-06 23:58:32 UTC[0m
+[2m2026-12-07 00:13:34 UTC[0m
 SYNTHETIC: Host read rejected before transfer; retain missing host evidence and
 run the already reviewed long fallback
 Activity files can include device serials and local paths. Concise/normal retain
@@ -27,7 +27,7 @@ checked again before approval.
 [q][0m
 [1;36mDevice: [0m1
 
-[2m[23:58:32] [0mChecking identity, sector format, health and whether the drive is in
+[2m[00:13:34] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -104,9 +104,9 @@ be unavailable on this kernel.[0m
 Quit [q][0m
 [1;36mStart this procedure [No]: [0myes
 
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mfio --version[0m
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mfio --version[0m
 fio-3.38
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
 
 [1;36mStep 1 of 10 - Record starting health and supported native diagnostics.[0m
 [2m-----------------------------------------------------------------------[0m
@@ -115,7 +115,7 @@ fio-3.38
 [2m-------------------------------[0m
 [1mSource: captured response from this earlier query:[0m
 [1;36m$ smartctl --json=o -x /dev/sdz[0m
-[2mObservation C1cd0055403b18420-000005 | captured 2026-12-06T23:58:32.453965+00:00
+[2mObservation C14c9cb2a794a0fa0-000005 | captured 2026-12-07T00:13:34.750928+00:00
 | complete[0m
 Device Model: SIMULATED WORKSHOP SSD
 Serial Number: SIM-READ-BACKEND-UNAVAILABLE
@@ -128,101 +128,101 @@ Firmware Version: SIM1
   Pending sectors: 0
   Offline uncorrectable: 0
   Interface CRC errors: 0
-[2m[23:58:32] [0mCollecting additional native reports; missing optional reports are
+[2m[00:13:34] [0mCollecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output verbose. Its full
 command responses are retained when debug logging is enabled.
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mhdparm -I /dev/sdz[0m
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq /dev/sg77[0m
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x80 /dev/sg77[0m
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x83 /dev/sg77[0m
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_readcap --readonly /dev/sg77[0m
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mhdparm -I /dev/sdz[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq /dev/sg77[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x80 /dev/sg77[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x83 /dev/sg77[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_readcap --readonly /dev/sg77[0m
 Read Capacity results [SYNTHETIC]:
 Last logical block address=4194304
 Logical block length=512 bytes
 Exposed capacity=2147484160 bytes
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --list /dev/sg77[0m
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --all /dev/sg77[0m
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1;32mOK  [0m[1;32mStage 1/10 complete.[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --list /dev/sg77[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --all /dev/sg77[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1;32mOK  [0m[1;32mStage 1/10 complete.[0m
 
 [1;36mStep 2 of 10 - Run a short internal drive self-test and wait for a fresh result.[0m
 [2m--------------------------------------------------------------------------------[0m
 short self-test wait: auto, at most 14400 seconds (4.0 hours); no usable device
 estimate. This is a maximum wait deadline, not an expected completion time.
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msmartctl -t short /dev/sdz[0m
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msmartctl -t short /dev/sdz[0m
 [SYNTHETIC] Device self-test command accepted; completion requires a fresh
 result.
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
 [K[1;36mshort self-test RUNNING; elapsed 0s; 10% complete; ETA unknown[0m
-[2m[23:58:32] [0mSelf-test result: Completed without error
+[2m[00:13:34] [0mSelf-test result: Completed without error
 Captured self-test entry (structured native response): {"lifetime_hours": 1011,
 "num": 1, "remaining_percent": 0, "status": {"string": [line shortened]
 [2mNative detail omitted from this display; no complete file log is active. Use
 --output verbose to show full reports.[0m
-[2m[23:58:32] [0m[1;32mOK  [0m[1;32mFresh short self-test completed successfully after observed[0m
+[2m[00:13:34] [0m[1;32mOK  [0m[1;32mFresh short self-test completed successfully after observed[0m
 [1;32m               running state[0m
-[2m[23:58:32] [0m[1;32mOK  [0m[1;32mStage 2/10 complete.[0m
+[2m[00:13:34] [0m[1;32mOK  [0m[1;32mStage 2/10 complete.[0m
 
 [1;36mStep 3 of 10 - Replace the partition table with GPT; create a temporary 1 GiB
 partition.[0m
 [2m--------------------------------------------------------------------------------[0m
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mparted --script /dev/sdz mklabel gpt[0m
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mparted --script /dev/sdz mklabel gpt[0m
 [SYNTHETIC] Partition table updated.
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mparted --script /dev/sdz unit B mkpart primary ext4 1048576B 1074790399B[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mparted --script /dev/sdz unit B mkpart primary ext4 1048576B 1074790399B[0m
 [SYNTHETIC] Partition table updated.
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mpartprobe /dev/sdz[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mpartprobe /dev/sdz[0m
 [SYNTHETIC] partprobe completed; no hardware operation was performed.
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mudevadm settle --timeout=20[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mudevadm settle --timeout=20[0m
 [SYNTHETIC] udevadm completed; no hardware operation was performed.
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0mVerified scratch partition /dev/sdz1: offset=1048576
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0mVerified scratch partition /dev/sdz1: offset=1048576
            length=1073741824
-[2m[23:58:32] [0m[1;32mOK  [0m[1;32mStage 3/10 complete.[0m
+[2m[00:13:34] [0m[1;32mOK  [0m[1;32mStage 3/10 complete.[0m
 
 [1;36mStep 4 of 10 - Write and read-verify up to 1 GiB in the temporary partition.[0m
 [2m----------------------------------------------------------------------------[0m
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mfio --name=disktest --filename=/dev/sdz1 --ioengine=psync --iodepth=1 --numjobs=1 --thread=1 --direct=1 --offset=0 --size=1073741824 --bs=1048576 --rw=write --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --verify=crc32c --do_verify=1 --refill_buffers=1 --end_fsync=1 --status-interval=10[0m
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mfio --name=disktest --filename=/dev/sdz1 --ioengine=psync --iodepth=1 --numjobs=1 --thread=1 --direct=1 --offset=0 --size=1073741824 --bs=1048576 --rw=write --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --verify=crc32c --do_verify=1 --refill_buffers=1 --end_fsync=1 --status-interval=10[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
 fio job: disktest; reported error code: 0
 read: 1,073,741,824 bytes; 1,024 completed I/Os
 write: 1,073,741,824 bytes
 Verification verdict uses the checked error code and exact planned read/write
 byte counts.
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mblockdev --flushbufs /dev/sdz1[0m
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mblockdev --flushbufs /dev/sdz1[0m
 [SYNTHETIC] blockdev completed; no hardware operation was performed.
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_sync /dev/sg77[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_sync /dev/sg77[0m
 [SYNTHETIC] sg_sync completed; no hardware operation was performed.
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1;32mOK  [0m[1;32mExact verification complete: read/compared=1073741824 bytes,[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1;32mOK  [0m[1;32mExact verification complete: read/compared=1073741824 bytes,[0m
 [1;32m               written=1073741824 bytes[0m
-[2m[23:58:32] [0m[1;32mOK  [0m[1;32mStage 4/10 complete.[0m
+[2m[00:13:34] [0m[1;32mOK  [0m[1;32mStage 4/10 complete.[0m
 
 [1;36mStep 5 of 10 - Create ext4 without discard; check it unmounted without repairs.[0m
 [2m-------------------------------------------------------------------------------[0m
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mmkfs.ext4 -E nodiscard,lazy_itable_init=1,lazy_journal_init=1 /dev/sdz1[0m
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mmkfs.ext4 -E nodiscard,lazy_itable_init=1,lazy_journal_init=1 /dev/sdz1[0m
 mke2fs 1.47.0 [SYNTHETIC]
 Creating filesystem; discard disabled; lazy inode/journal initialization
 selected.
 Writing superblocks and filesystem accounting information: done
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mblockdev --flushbufs /dev/sdz1[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mblockdev --flushbufs /dev/sdz1[0m
 [SYNTHETIC] blockdev completed; no hardware operation was performed.
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_sync /dev/sg77[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_sync /dev/sg77[0m
 [SYNTHETIC] sg_sync completed; no hardware operation was performed.
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36me2fsck -f -n /dev/sdz1[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36me2fsck -f -n /dev/sdz1[0m
 e2fsck 1.47.0 [SYNTHETIC]
 Pass 1: Checking inodes, blocks, and sizes
 Pass 2: Checking directory structure
@@ -230,69 +230,69 @@ Pass 3: Checking directory connectivity
 Pass 4: Checking reference counts
 Pass 5: Checking group summary information
 Synthetic filesystem: clean; no modifications requested.
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1;32mOK  [0m[1;32mStage 5/10 complete.[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1;32mOK  [0m[1;32mStage 5/10 complete.[0m
 
 [1;36mStep 6 of 10 - Remove temporary filesystem signatures and partition table;
 verify cleanup.[0m
 [2m--------------------------------------------------------------------------------[0m
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mblockdev --flushbufs /dev/sdz1[0m
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mblockdev --flushbufs /dev/sdz1[0m
 [SYNTHETIC] blockdev completed; no hardware operation was performed.
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_sync /dev/sg77[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_sync /dev/sg77[0m
 [SYNTHETIC] sg_sync completed; no hardware operation was performed.
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mwipefs --all /dev/sdz1[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mwipefs --all /dev/sdz1[0m
 /dev/sdz1: synthetic signatures erased
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mblockdev --flushbufs /dev/sdz1[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mblockdev --flushbufs /dev/sdz1[0m
 [SYNTHETIC] blockdev completed; no hardware operation was performed.
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_sync /dev/sg77[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_sync /dev/sg77[0m
 [SYNTHETIC] sg_sync completed; no hardware operation was performed.
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mwipefs --all /dev/sdz[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mwipefs --all /dev/sdz[0m
 /dev/sdz: synthetic signatures erased
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mblockdev --flushbufs /dev/sdz[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mblockdev --flushbufs /dev/sdz[0m
 [SYNTHETIC] blockdev completed; no hardware operation was performed.
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_sync /dev/sg77[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_sync /dev/sg77[0m
 [SYNTHETIC] sg_sync completed; no hardware operation was performed.
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mpartprobe /dev/sdz[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mpartprobe /dev/sdz[0m
 [SYNTHETIC] partprobe completed; no hardware operation was performed.
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mudevadm settle --timeout=20[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mudevadm settle --timeout=20[0m
 [SYNTHETIC] udevadm completed; no hardware operation was performed.
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mwipefs --json /dev/sdz[0m
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1;32mOK  [0m[1;32mStage 6/10 complete.[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mwipefs --json /dev/sdz[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1;32mOK  [0m[1;32mStage 6/10 complete.[0m
 
 [1;36mStep 7 of 10 - Write and read-verify up to 1 GiB at the end of the drive.[0m
 [2m-------------------------------------------------------------------------[0m
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mfio --name=disktest --filename=/dev/sdz --ioengine=psync --iodepth=1 --numjobs=1 --thread=1 --direct=1 --offset=1073742336 --size=1073741824 --bs=1048576 --rw=write --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --verify=crc32c --do_verify=1 --refill_buffers=1 --end_fsync=1 --status-interval=10[0m
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mfio --name=disktest --filename=/dev/sdz --ioengine=psync --iodepth=1 --numjobs=1 --thread=1 --direct=1 --offset=1073742336 --size=1073741824 --bs=1048576 --rw=write --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --verify=crc32c --do_verify=1 --refill_buffers=1 --end_fsync=1 --status-interval=10[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
 fio job: disktest; reported error code: 0
 read: 1,073,741,824 bytes; 1,024 completed I/Os
 write: 1,073,741,824 bytes
 Verification verdict uses the checked error code and exact planned read/write
 byte counts.
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mblockdev --flushbufs /dev/sdz[0m
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mblockdev --flushbufs /dev/sdz[0m
 [SYNTHETIC] blockdev completed; no hardware operation was performed.
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_sync /dev/sg77[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_sync /dev/sg77[0m
 [SYNTHETIC] sg_sync completed; no hardware operation was performed.
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1;32mOK  [0m[1;32mExact verification complete: read/compared=1073741824 bytes,[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1;32mOK  [0m[1;32mExact verification complete: read/compared=1073741824 bytes,[0m
 [1;32m               written=1073741824 bytes[0m
-[2m[23:58:32] [0m[1;32mOK  [0m[1;32mStage 7/10 complete.[0m
+[2m[00:13:34] [0m[1;32mOK  [0m[1;32mStage 7/10 complete.[0m
 
 [1;36mStep 8 of 10 - Read the entire exposed disk: 2 GiB (2,147,484,160 bytes).[0m
 [2m-------------------------------------------------------------------------[0m
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mfio --name=disktest --filename=/dev/sdz --ioengine=libaio --iodepth=8 --numjobs=1 --thread=1 --direct=1 --offset=0 --size=2147483648 --bs=1048576 --rw=read --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --readonly --verify=0 --status-interval=10[0m
-[2mCaptured diagnostic D1cd0055403b18420-000001 | capture time not recorded[0m
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mfio --name=disktest --filename=/dev/sdz --ioengine=libaio --iodepth=8 --numjobs=1 --thread=1 --direct=1 --offset=0 --size=2147483648 --bs=1048576 --rw=read --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --readonly --verify=0 --status-interval=10[0m
+[2mCaptured diagnostic D14c9cb2a794a0fa0-000001 | capture time not recorded[0m
 Captured source: fio --name=disktest --filename=/dev/sdz --ioengine=libaio
 --iodepth=8 --numjobs=1 --thread=1 --direct=1 --offset=0 --size=2147483648
 --bs=1048576 --rw=read --allow_file_create=0 --verify_state_save=0
@@ -300,8 +300,8 @@ Captured source: fio --name=disktest --filename=/dev/sdz --ioengine=libaio
 --output-format=json --readonly --verify=0 --status-interval=10
 Diagnostic status 1; incomplete capture/operation
 fio: unrecognized option '--direct=1' [SYNTHETIC; no transfer started]
-[2m[23:58:32] [0m[1;33mNOTE  [0m[1;33mEXIT [SYNTHETIC] status=1 elapsed=0.001s[0m
-[2m[23:58:32] [0m[1;35mRECOVERY  [0m[1;35mThis read-only command is unavailable on this host. The[0m
+[2m[00:13:34] [0m[1;33mNOTE  [0m[1;33mEXIT [SYNTHETIC] status=1 elapsed=0.001s[0m
+[2m[00:13:34] [0m[1;35mRECOVERY  [0m[1;35mThis read-only command is unavailable on this host. The[0m
 [1;35m                     step remains incomplete; continuing independent approved
                      steps after target revalidation.[0m
 [1;33mNo full host pass completed. Running the reviewed extended self-test fallback;
@@ -312,19 +312,19 @@ result.[0m
 [2m--------------------------------------------------------------------------------[0m
 long self-test wait: auto, at most 14400 seconds (4.0 hours); no usable device
 estimate. This is a maximum wait deadline, not an expected completion time.
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msmartctl -t long /dev/sdz[0m
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msmartctl -t long /dev/sdz[0m
 [SYNTHETIC] Device self-test command accepted; completion requires a fresh
 result.
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
 [K[1;36mlong self-test RUNNING; elapsed 0s; 10% complete; ETA unknown[0m
-[2m[23:58:32] [0mSelf-test result: Completed without error
+[2m[00:13:34] [0mSelf-test result: Completed without error
 Captured self-test entry (structured native response): {"lifetime_hours": 1012,
 "num": 1, "remaining_percent": 0, "status": {"string": [line shortened]
 [2mNative detail omitted from this display; no complete file log is active. Use
 --output verbose to show full reports.[0m
-[2m[23:58:32] [0m[1;32mOK  [0m[1;32mFresh long self-test completed successfully after observed[0m
+[2m[00:13:34] [0m[1;32mOK  [0m[1;32mFresh long self-test completed successfully after observed[0m
 [1;32m               running state[0m
-[2m[23:58:32] [0m[1;32mOK  [0m[1;32mStage 9/10 complete.[0m
+[2m[00:13:34] [0m[1;32mOK  [0m[1;32mStage 9/10 complete.[0m
 
 [1;36mStep 10 of 10 - Check final health and errors; report completed coverage and
 result.[0m
@@ -334,7 +334,7 @@ result.[0m
 [2m-----------------------------[0m
 [1mSource: captured response from this earlier query:[0m
 [1;36m$ smartctl --json=o -x /dev/sdz[0m
-[2mObservation C1cd0055403b18420-000062 | captured 2026-12-06T23:58:32.566020+00:00
+[2mObservation C14c9cb2a794a0fa0-000062 | captured 2026-12-07T00:13:34.826714+00:00
 | complete[0m
 Device Model: SIMULATED WORKSHOP SSD
 Serial Number: SIM-READ-BACKEND-UNAVAILABLE
@@ -347,30 +347,30 @@ Firmware Version: SIM1
   Pending sectors: 0
   Offline uncorrectable: 0
   Interface CRC errors: 0
-[2m[23:58:32] [0mHealth comparison: no new issue found in the checked fields
-[2m[23:58:32] [0mCollecting additional native reports; missing optional reports are
+[2m[00:13:34] [0mHealth comparison: no new issue found in the checked fields
+[2m[00:13:34] [0mCollecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output verbose. Its full
 command responses are retained when debug logging is enabled.
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mhdparm -I /dev/sdz[0m
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq /dev/sg77[0m
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x80 /dev/sg77[0m
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x83 /dev/sg77[0m
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_readcap --readonly /dev/sg77[0m
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mhdparm -I /dev/sdz[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq /dev/sg77[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x80 /dev/sg77[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x83 /dev/sg77[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_readcap --readonly /dev/sg77[0m
 Read Capacity results [SYNTHETIC]:
 Last logical block address=4194304
 Logical block length=512 bytes
 Exposed capacity=2147484160 bytes
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --list /dev/sg77[0m
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --all /dev/sg77[0m
-[2m[23:58:32] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[23:58:32] [0m[1;32mOK  [0m[1;32mStage 10/10 complete.[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --list /dev/sg77[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --all /dev/sg77[0m
+[2m[00:13:34] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[00:13:34] [0m[1;32mOK  [0m[1;32mStage 10/10 complete.[0m
 
 [1;33mResult[0m
 [2m------------[0m

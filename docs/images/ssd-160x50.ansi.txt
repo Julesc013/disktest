@@ -1,7 +1,7 @@
 
 [1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-06 23:57:31 UTC[0m
+[2m2026-12-07 00:12:46 UTC[0m
 SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
 Activity files can include device serials and local paths. Concise/normal retain summaries;
 verbose/debug retain complete application events. Nothing is uploaded.
@@ -23,7 +23,7 @@ before approval.
 [1mPath or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit [q][0m
 [1;36mDevice: [0m1
 
-[2m[23:57:31] [0mChecking identity, sector format, health and whether the drive is in use...
+[2m[00:12:46] [0mChecking identity, sector format, health and whether the drive is in use...
 
 [1;36mSelected drive[0m
 [2m--------------[0m

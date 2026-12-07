@@ -33,7 +33,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="disktest-provider-fixture-") as directory:
         root = Path(directory)
         ui = terminal_ui.UI("never", sys.stdout, input_mode="line", progress="plain")
-        runner = command_runner.Runner(ui, heartbeat=.1)
+        runner = command_runner.Runner(ui, heartbeat=.5)
         rows = []
         ui.events.add_sink(lambda event: rows.append(event.as_dict()))
         cfg = models.Config(interactive=True, log_level="none", inventory_mode="none")

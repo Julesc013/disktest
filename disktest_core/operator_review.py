@@ -557,6 +557,74 @@ def edit_boolean_setting(config, name, label, ui, hint="", help_text=""):
     return True
 
 
+def classification_review_available(device, config):
+    return bool(config._classification_review or policy_rules.generic_part_candidates(device, config))
+
+
+def edit_classification(device, config, ui):
+    """Reclassify a documented exact part, never grant permission to write.
+
+    Keep all observed identity and policy restrictions. The new plan requires
+    a fresh work-order review and Start approval; changing targets or scope
+    invalidates this ephemeral classification attribution.
+    """
+    ui.section("Reviewed device classification")
+    if config._classification_review:
+        ui.text("Remove the current reviewed generic equivalence. Original specialist routing will apply again.", role="warning")
+        if ui.question("Remove reviewed generic classification", "no", ("yes", "no")) != "yes":
+            return False
+        config._classification_review = {}
+    else:
+        candidates = policy_rules.generic_part_candidates(device, config)
+        if len(candidates) != 1:
+            ui.text("No exact documented generic equivalence is available. Keep specialist preservation; consult the responsible site policy owner.", role="warning")
+            return False
+        record = candidates[0]
+        reviewed = policy_rules.generic_part_review(device, config, record)
+        proposal = dataclasses.replace(config, _classification_review=reviewed, allow_destructive=False,
+                                       approved_plan_digest="")
+        proposed_policy = plan_model.derive_policy(device, proposal)
+        proposed_plan = plan_model.build_plan(device, proposal, proposed_policy)
+        proposed_fingerprint = plan_model.plan_fingerprint(device, proposal, proposed_policy, proposed_plan)
+        ui.field("Measured identity", "%s | %s | %s | %s" %
+                 (device.vendor, device.model, device.serial or device.wwn, device.firmware), role="strong")
+        ui.field("Recorded part / work order", "%s / %s" % (config.part_number, config.order_ref))
+        ui.field("Current specialist indicators", ", ".join(sorted(disk_health.brand_flags(device, config.brand))))
+        ui.field("Independent site review", record["id"] + " / " + record["reference"])
+        ui.field("Reason", record["reason"])
+        for source in config.policy_data.get("sources", ()):
+            if source["id"] in record["sources"]:
+                ui.field("Source", "%s (%s): %s" % (source["title"], source["revision"], source["reference"]))
+        ui.text("This only corrects how the exact documented part is classified. Geometry, protection, security, active use, ownership, site requirements and fresh work-order and Start approval remain binding. A later ordinary plan may include writes.", role="danger")
+        print_plan(device, proposal, proposed_policy, proposed_plan, ui, proposal=True)
+        try:
+            if ui.question("Review this exact part as generic", "no", ("yes", "no")) != "yes":
+                return False
+            confirmation = (device.serial or device.wwn) + " " + record["reference"]
+            ui.field("Exact confirmation", confirmation, role="strong")
+            if ui.question("Type the serial and site review reference", "") != confirmation:
+                ui.text("Confirmation did not match. Original specialist classification retained.", role="warning")
+                return False
+        except runtime_errors.Back:
+            return False
+        current = policy_rules.generic_part_candidates(device, config)
+        if (len(current) != 1 or policy_rules.generic_part_review(device, config, current[0]) != reviewed or
+                plan_model.plan_fingerprint(device, dataclasses.replace(config, _classification_review=reviewed,
+                    allow_destructive=False, approved_plan_digest="")) != proposed_fingerprint):
+            raise runtime_errors.CheckError("Classification evidence or proposed effects changed; review it again")
+        config._classification_review = reviewed
+    config.approved_plan_digest = ""
+    config.allow_destructive = False
+    config.job_check = "unknown"
+    config._exception_activation = {}
+    config.exceptions = []
+    ui.event("classification.review", {"review": config._classification_review,
+        "original_indicators": sorted(disk_health.brand_flags(device, config.brand)),
+        "identity": device.unique_id(), "part": config.part_number, "authority_granted": False}, "debug")
+    ui.text("Classification review changed. Review the regenerated procedure and work order; no work has been approved.", role="warning")
+    return True
+
+
 def edit_preservation(device, config, ui):
     """Review a complete restrictive selection, never grant write authority."""
     candidate = dataclasses.replace(config, preserve_data=not config.preserve_data,

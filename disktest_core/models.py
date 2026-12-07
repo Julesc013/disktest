@@ -185,6 +185,10 @@ class ProcedureContext:
     # Session-specific operator attestations. Never loaded from preferences.
     exceptions: List[Dict[str, Any]] = field(default_factory=list, repr=False)
     _exception_activation: Dict[str, Any] = field(default_factory=dict, repr=False)
+    # Classification reviews are bound to this exact target epoch; never in
+    # preferences or restored procedure selections.
+    _classification_review: Dict[str, Any] = field(default_factory=dict, repr=False)
+    _target_session_id: str = field(default="", repr=False)
 
 
 @dataclass
@@ -214,7 +218,6 @@ class Config(ProcedureContext):
     preferences_file: str = ""
     preferences_digest: str = ""
     _report_preflight: Optional[Dict[str, Any]] = field(default=None, repr=False)
-    _target_session_id: str = field(default="", repr=False)
 
 
 # Both approval contracts must bind this same set of material parameters.

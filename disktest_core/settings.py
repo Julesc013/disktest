@@ -28,7 +28,8 @@ def job_scope(config):
         "part_match", "target_system", "system_match", "full_write_required", "policy_digest",
         "self_test", "self_test_origin", "sample_bytes", "scratch_bytes", "discard", "remove",
         "full_read_required", "full_compare", "preserve_data", "read_engine", "read_engine_policy", "read_depth")) + (
-            json.dumps(config.step_overrides, sort_keys=True), json.dumps(config.step_parameters, sort_keys=True))
+            json.dumps(config.step_overrides, sort_keys=True), json.dumps(config.step_parameters, sort_keys=True),
+            json.dumps(config._classification_review, sort_keys=True))
 
 
 # Shared CLI/editor parameter metadata. Values are parsed by ordinary Python

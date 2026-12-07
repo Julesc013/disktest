@@ -59,11 +59,11 @@ unsafe-stop states retain precedence. Explicit forbidden requirements are not
 satisfied by a read. A site rule requiring another station, unknown ownership or
 an unusable endpoint still prevents local surface I/O.
 
-Reviewed reclassification remains planned. An operator's `--brand generic`
-annotation cannot erase observed EMC/Sun/3PAR evidence. Canonical selection
-origins are also unfinished: `--self-test short` currently has the same value as
-the release default; use an explicit enabled short step or a site requirement
-to record that obligation under the preservation cap. See the
+Reviewed exact site-part equivalence is implemented; an operator's `--brand
+generic` annotation cannot erase observed EMC/Sun/3PAR evidence. The trusted
+record and explicit target-session review do not change measured identity or
+bypass technical/site restrictions. Explicit `--self-test short` is now
+distinct from the default and remains a requirement even if not permitted. See the
 [adaptive procedure decisions](0.9.0/rc5/ADAPTIVE-PROCEDURE-DECISIONS.md).
 
 ## Geometry, protection and workload semantics

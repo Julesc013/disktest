@@ -2,6 +2,23 @@
 
 Updated 7 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## Exact reviewed part classification — 7 December 2026 (AEDT)
+
+Trusted policy now optionally carries exact independently referenced site
+part equivalence records. A match only offers a classification review for an
+audited, recorded part/order on the current target epoch. The preview shows
+unchanged measured indicators and the actual resulting proposal. Default-No
+and exact serial/reference decide classification only; previous work-order
+and Start approval are invalidated. Actual site limits and all hard guards
+hold independently. No real part mappings, stored authority or generic force
+switch are provided. Six focused lifecycle/schema tests (included in a
+135-method broader passing run) exercised synthetic matching, decline,
+changed identity/part/policy/session, protected targets and removal of review.
+
+The previous frozen 35b2ecc source passed 2,075 methods with zero failures
+or errors and 14 native-fio prerequisite skips. Its source-bound suite receipt
+is retained; new classification/actor/UI changes require their own freeze.
+
 ## Structured SCSI capacity diagnostics — 7 December 2026 (AEDT)
 
 The optional diagnostic now uses READ CAPACITY(16) in read-only mode and

@@ -51,8 +51,9 @@ workflow, recovery, display/logging and RC5 → 0.9 → 1.0 boundaries.
   canonical settings ownership remains M1 work.
 - [x] Decode supported optional READ CAPACITY(16) diagnostic reports; keep
   native vs Linux geometry and protection evidence separate, hold contradictions.
-- [ ] Implement target-bound reviewed reclassification; preserve observations
-  and all independent technical/ownership/authority checks.
+- [x] Implement exact trusted-site, target-bound classification review; preserve
+  observations and independent technical/ownership/approval gates. No real
+  part equivalences are shipped; final UI and site evidence remain open.
 - [x] Add reviewed generic Preserve data action and CLI; preserve unmet ordinary
   requirements and no-write/no-test-start scope. Focused regression and CLI evidence
   pass; final capture/qualification still required.
@@ -69,7 +70,7 @@ workflow, recovery, display/logging and RC5 → 0.9 → 1.0 boundaries.
 - [x] Split invocation-only settings/destinations from the immutable procedure
   context (88 → 63 fields); add validatable config template and metadata.
 - [ ] **M1:** Finish finer procedure/observed capability/approval ownership,
-  target-bound classification review and final roundtrip/delivery acceptance.
+  classification roundtrip/capture and final delivery acceptance.
 - [x] Restore ordinary HP/HPE default full read and selected/required HDD zeroing
   through ordinary gates; detect explicit 3PAR evidence separately. Commit
   `d500212` has 234 passing focused methods; see

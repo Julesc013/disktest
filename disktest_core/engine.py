@@ -206,7 +206,8 @@ def change_target_session(config, ui, runner, probe, execution_started=False):
     target_fields = ("device", "brand", "job_check", "order_ref", "part_number", "order_reviewed", "part_match",
                      "target_system", "system_match", "full_write_required", "allow_destructive", "yes", "audited",
                      "hotplug_confirmed", "slot", "remove", "exceptions", "accept_optional_smart_gap",
-                     "step_overrides", "step_parameters", "approved_plan_digest", "tool_snapshot", "tool_features")
+                     "step_overrides", "step_parameters", "approved_plan_digest", "tool_snapshot", "tool_features",
+                     "_classification_review")
     for name in target_fields + tuple(field.name for field in dataclasses.fields(config) if field.name.startswith("expect_")):
         setattr(config, name, copy.deepcopy(getattr(defaults, name)))
     config._exception_activation = {}
@@ -565,7 +566,10 @@ def _run_main(argv=None, ui=None):
                                    "investigate", "exceptions", "commands", "edit", "settings", "plan", "back", "preserve")
                         if preview:
                             actions += ("limited",)
-                        visible = ("yes", "no", "options", "details", "change", "help", "quit", "preserve") + (("limited",) if preview else ())
+                        can_classify = operator_review.classification_review_available(device, config)
+                        if can_classify:
+                            actions += ("classify",)
+                        visible = ("yes", "no", "options", "details", "change", "help", "quit", "preserve") + (("limited",) if preview else ()) + (("classify",) if can_classify else ())
                         action = ui.question(approval, "no", actions, quit_on_no=True, escape_value="stay",
                             actions=ui.panel(approval, visible, "no", "stay").actions,
                             aliases={"o": "options", "d": "details", "c": "change", "h": "help", "q": "quit", "change drive": "change", "settings": "options"},
@@ -620,6 +624,10 @@ def _run_main(argv=None, ui=None):
                             offered_exceptions.add(review[0])
                             ui.text("Keeping the original scope. Review its Start decision below.", role="secondary")
                             break
+                        if action == "classify":
+                            operator_review.edit_classification(device, config, ui)
+                            displayed_review = None
+                            break
                         if action == "preserve":
                             operator_review.edit_preservation(device, config, ui)
                             displayed_review = None
@@ -638,7 +646,7 @@ def _run_main(argv=None, ui=None):
                             if device.telemetry_limitations and policy.profile != "inventory":
                                 config.accept_optional_smart_gap = True
                         break
-                    if action not in ("options", "settings", "edit", "investigate", "exceptions", "limited", "preserve"):
+                    if action not in ("options", "settings", "edit", "investigate", "exceptions", "limited", "preserve", "classify"):
                         break
                 runner.heartbeat = config.heartbeat
                 ui.output = config.audit_output
@@ -668,6 +676,7 @@ def _run_main(argv=None, ui=None):
                         ui.events.bind_target('', {'state': 'selection rejected'})
                         config.job_check, config.audited, config.allow_destructive = "unknown", False, False
                         config.exceptions = []
+                        config._classification_review = {}
                         config.brand = original_brand
                         for name, value in original_expected.items():
                             setattr(config, name, value)

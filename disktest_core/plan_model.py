@@ -180,7 +180,11 @@ def hardware_policy(device, config, preservation_read=False):
     reasons, notes, blocked, gaps = [], [], {}, []
     intended_system_gaps = []
     limitations = list(device.telemetry_limitations)
-    flags = disk_health.brand_flags(device, config.brand)
+    flags = policy_rules.effective_brand_flags(device, config)
+    reviewed = policy_rules.reviewed_generic_part(device, config)
+    if reviewed is not None:
+        notes.append("Reviewed generic part equivalence %s (%s); measured identity is unchanged. All ordinary work-order, target, site and effect gates still apply." %
+                     (reviewed["id"], reviewed["reference"]))
     specialist_preservation = preservation_read or bool(flags & {"emc", "sun", "3par"})
     preservation_read = specialist_preservation or config.preserve_data
     allowed = operation_catalog.PRESERVATION_OPERATIONS if preservation_read else ()
@@ -654,6 +658,7 @@ def plan_fingerprint(device, config, policy=None, steps=None):
         "reviewed_layout": usage_module.layout_binding(device) if any(step.mutation for step in steps) else None,
         "diagnostic_gap": device.diagnostic_gap,
         "policy": config.policy_digest, "profile": policy.profile,
+        "classification_review": config._classification_review,
         "exceptions": config.exceptions, "blocked": policy.blocked,
         "allowed_operations": policy.allowed_operations, "transfer_required": policy.transfer_required,
         "acceptance_gaps": policy.acceptance_gaps, "intended_system_gaps": policy.intended_system_gaps,

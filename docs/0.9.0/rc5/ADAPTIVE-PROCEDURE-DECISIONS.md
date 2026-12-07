@@ -189,7 +189,7 @@ not a reason to forbid all specialist observation.
 
 ## 4. Scoped reclassification and overrides
 
-**Accepted design; not yet a completed RC5 feature.** The existing `--brand`
+**Implemented exact site-reviewed classification; final acceptance remains open.** The existing `--brand`
 input can add evidence/restrictions. It cannot erase measured EMC/Sun/3PAR
 evidence or function as a verified reclassification record.
 
@@ -202,19 +202,27 @@ Removing the voluntary constraint returns to a freshly reviewed plan; independen
 specialist/site/technical restrictions remain binding. The HP/HPE full-read
 default is not the preservation action.
 
-A future reclassification review must show observed identity and contradictory
-evidence, the proposed handling class, why the part is known to be generic,
-the responsible authorization reference, the exact effects that become eligible,
-and the unchanged technical/ownership checks. Record this as a target- and
-session-bound decision with a new plan fingerprint. It must not be a global
-“ignore OEM” preference, a remembered permission or an arbitrary command field.
+An administrator-trusted site policy may contain `reviewed_generic_parts`:
+exact records with a unique `site-` id, independent named site-source references,
+a responsible review reference/reason and a full match on recorded physical
+part, observed vendor/model/firmware, protocol, media, logical and physical
+length, size and known protection type. There are no wildcard matches, shipped
+live exceptions or automatic promotions. A matching record only offers **Review
+classification** after the physical identity audit and recorded order/part.
+Display the observed indicators and actual proposed ordinary plan, default-No
+decision, then verify the distinct serial/site-review-reference attribution.
+This decision never approves the new effects: work-order and Start retake
+place against the regenerated plan. Decline/Back keeps preservation; removing
+the review restores the original specialist route.
 
-Use the existing scoped-continuation interaction: one deliberate default-No
-decision for the stated change; separate default-No quit confirmation if the
-operator declines. Do not add serial typing or multiple redundant confirmations
-unless a distinct factual check genuinely needs them. Junior operators should
-get an actionable explanation and an escalation path, not an invitation to
-guess whether a restriction matters.
+The review binds the exact target session, identity, disk instance, native
+configuration, site policy snapshot, recorded part/order and destination, not
+a global brand switch. Changed facts invalidate it; saved preferences and
+recovery never acquire it. Explicit intended-system, real site restrictions,
+identity, active-use, ownership, security, geometry, protection and all other
+admission gates remain independent. Actual site evidence and operator authority
+must be supplied by the responsible workshop owner; the repository's positive
+fixtures are fabricated only.
 
 | Requested change | May alter | Must not alter |
 | --- | --- | --- |
@@ -434,7 +442,7 @@ engine.
 5. PI capability versus enabled Types 1/2/3, malformed/missing/contradictory
    fields, READ CAPACITY failure with numeric output, and last-LBA arithmetic.
 6. A normal-looking label with specialist/ownership conflicts cannot select
-   generic destructive work; a future reviewed reclassification cannot bypass
+   generic destructive work; the reviewed reclassification cannot bypass
    those unrelated gates.
 7. Quiet worker retains last byte count; output/progress ages differ; actual
    pause and boundary/kernel waits have truthful snapshots and same-worker resume.

@@ -305,7 +305,7 @@ def admission_findings(device):
 def _exception_binding(device, config):
     """Session exception binds immutable target and material plan inputs."""
     material = {"version": version_module.VERSION, "identity": device.identity(), "policy": config.policy_digest,
-                "policy_data": config.policy_data,
+                "policy_data": config.policy_data, "classification_review": config._classification_review,
                 "parameters": models.material_parameters(config, exception=True),
                 "step_overrides": config.step_overrides, "step_parameters": config.step_parameters,
                 "backends": config.command_backends, "features": config.tool_features,

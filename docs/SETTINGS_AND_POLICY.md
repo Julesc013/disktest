@@ -166,7 +166,7 @@ completion returns `transfer-local` (exit 4) only when all local requirements
 are satisfied; intended-system acceptance stays outstanding. Requiring a
 prohibited write or explicitly enabling another blocked step produces a visible
 missing obligation, not permission or a successful result. Target-bound reviewed
-reclassification is planned and is not provided by a broad force switch.
+reclassification is not provided by a broad force switch. A trusted site policy can add exact `reviewed_generic_parts` documentation (see the adaptive procedure decisions). Matching evidence only enables a default-No Review classification action for this exact target and work order; it does not authorize a write. All site/technical restrictions and fresh plan approval remain binding.
 
 Validate without opening a target:
 

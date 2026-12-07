@@ -1,5 +1,6 @@
-"""Restrictive policy data and intended-system routing."""
+"""Restrictive policy data, provenance-bound classification and routing."""
 import hashlib
+import json
 import os
 import re
 import stat
@@ -136,7 +137,7 @@ def policy_strings(value, label, maximum=32, identifiers=False):
 
 
 def validate_policy_document(document):
-    policy_object(document, ("schema_version", "policy_id", "sources", "platforms", "rules"), ("description",), "Policy")
+    policy_object(document, ("schema_version", "policy_id", "sources", "platforms", "rules"), ("description", "reviewed_generic_parts"), "Policy")
     if type(document["schema_version"]) is not int or document["schema_version"] != 1:
         raise runtime_errors.CheckError("Unsupported policy schema_version; expected exact integer 1")
     policy_string(document["policy_id"], "policy_id", identifier=True)
@@ -146,6 +147,7 @@ def validate_policy_document(document):
         if not isinstance(document[key], list) or len(document[key]) > limit:
             raise runtime_errors.CheckError("Policy %s must be a list of at most %s entries" % (key, limit))
     sources = set(POLICY_SOURCES)
+    cited_site_sources = set()
     for entry in document["sources"]:
         policy_object(entry, ("id", "title", "revision"), ("reference",), "Source")
         sid = policy_string(entry["id"], "Source id", identifier=True)
@@ -155,6 +157,8 @@ def validate_policy_document(document):
         for name in ("title", "revision", "reference"):
             if name in entry:
                 policy_string(entry[name], "Source " + name)
+        if entry.get("reference"):
+            cited_site_sources.add(sid)
     def check_sources(entry, label):
         refs = policy_strings(entry["sources"], label + " sources", identifiers=True)
         if not set(refs) <= sources:
@@ -200,6 +204,40 @@ def validate_policy_document(document):
             if (not isinstance(kinds, list) or not kinds or len(kinds) > 2 or
                     any(kind not in ("short", "long") for kind in kinds) or len(set(kinds)) != len(kinds)):
                 raise runtime_errors.CheckError("require_self_tests must contain unique short/long obligations")
+    parts = document.get("reviewed_generic_parts", [])
+    if not isinstance(parts, list) or len(parts) > 64:
+        raise runtime_errors.CheckError("Reviewed generic parts must be a list of at most 64 records")
+    identifiers, matches = set(), set()
+    for entry in parts:
+        policy_object(entry, ("id", "match", "reference", "reason", "sources"), (), "Reviewed generic part")
+        identifier = policy_string(entry["id"], "Reviewed generic part id", identifier=True)
+        if not identifier.startswith("site-") or identifier in identifiers:
+            raise runtime_errors.CheckError("Reviewed generic parts require unique site- identifiers")
+        identifiers.add(identifier)
+        for name in ("reference", "reason"):
+            policy_string(entry[name], "Reviewed generic part " + name)
+        refs = policy_strings(entry["sources"], "Reviewed generic part sources", identifiers=True)
+        if not set(refs) <= cited_site_sources:
+            raise runtime_errors.CheckError("Reviewed generic parts require independently cited site source records with references")
+        match = entry["match"]
+        policy_object(match, GENERIC_PART_FIELDS, (), "Reviewed generic part exact match")
+        for name in GENERIC_PART_TEXT_FIELDS:
+            policy_string(match[name], "Reviewed generic part " + name)
+        if match["protocol"] not in ("ata", "scsi", "nvme") or match["media"] not in ("hdd", "ssd"):
+            raise runtime_errors.CheckError("Reviewed generic part needs a known native protocol and media")
+        for name in ("logical", "physical", "size"):
+            if type(match[name]) is not int or not 0 < match[name] <= 2**63-1:
+                raise runtime_errors.CheckError("Reviewed generic part needs exact positive bounded byte geometry")
+        if (not disk_health.conventional_block_length(match["logical"]) or
+                match["physical"] < match["logical"] or match["physical"] % match["logical"] or
+                match["size"] % match["logical"]):
+            raise runtime_errors.CheckError("Reviewed generic part geometry is not an ordinary aligned data exposure")
+        if type(match["protection_type"]) is not int or match["protection_type"] not in (0, 1, 2, 3):
+            raise runtime_errors.CheckError("Reviewed generic part needs an exact known protection type")
+        identity = tuple(match[name] for name in GENERIC_PART_FIELDS)
+        if identity in matches:
+            raise runtime_errors.CheckError("Duplicate exact reviewed generic part match")
+        matches.add(identity)
     return document
 
 
@@ -312,6 +350,70 @@ def recorded_system_route(value, catalog):
     return next(iter(matches)) if len(matches) == 1 else None
 
 
+GENERIC_PART_TEXT_FIELDS = ("part_number", "vendor", "model", "firmware", "protocol", "media")
+GENERIC_PART_FIELDS = GENERIC_PART_TEXT_FIELDS + ("logical", "physical", "size", "protection_type")
+SPECIALIST_FLAGS = frozenset(("emc", "sun", "3par"))
+
+
+def generic_part_candidates(device, config):
+    """Exact site-reviewed equivalence only; a match is not an approval.
+
+    Never use a global brand exception. The current native/physical facts,
+    work-order part and policy snapshot must independently match. Explicit
+    specialist intended-system routing is never removable here.
+    """
+    if (not config.audited or not device.unique_id() or not device.diskseq or
+            not config._target_session_id or not config.part_number or not config.order_ref or
+            not re.fullmatch(r"[a-f0-9]{64}", config.policy_digest) or
+            config.platform != "generic-linux" or
+            (config.target_system.strip() and recorded_system_route(config.target_system, platform_catalog(config)) != "generic-linux") or
+            not disk_health.brand_flags(device, config.brand) & SPECIALIST_FLAGS or
+            disk_health.block_geometry_reason(device) or device.peripheral != "disk"):
+        return ()
+    actual = {"part_number": config.part_number, "vendor": device.vendor, "model": device.model,
+              "firmware": device.firmware, "protocol": device.protocol, "media": device.media,
+              "logical": device.logical, "physical": device.physical, "size": device.size,
+              "protection_type": device.protection.get("type")}
+    matches = []
+    for record in config.policy_data.get("reviewed_generic_parts", ()):
+        if not isinstance(record, dict) or not isinstance(record.get("match"), dict):
+            continue
+        proposed = record["match"]
+        if (set(proposed) == set(actual) and all(type(actual[name]) is type(proposed[name]) and
+                                                actual[name] == proposed[name] for name in actual)):
+            matches.append(record)
+    # Ambiguity never becomes generic classification.
+    return tuple(matches) if len(matches) == 1 else ()
+
+
+def generic_part_review(device, config, record):
+    """An ephemeral attribution of a site classification record, not effect authority."""
+    material = {"epoch": config._target_session_id, "device": device.identity(),
+        "path": device.path, "vendor": device.vendor, "firmware": device.firmware,
+        "media": device.media, "protocol": device.protocol, "transport": device.transport,
+        "kernel_identity": device.kernel_identity, "geometry": device.block_geometry,
+        "native_capacity": device.native_capacity, "part": config.part_number,
+        "order": config.order_ref, "declared_brand": config.brand, "platform": config.platform,
+        "destination": config.target_system, "policy_sha256": config.policy_digest,
+        "policy_snapshot": config.policy_data, "record": record}
+    binding = hashlib.sha256(json.dumps(material, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")).hexdigest()
+    return {"record_id": record["id"], "reference": record["reference"],
+            "binding": binding, "target_epoch": config._target_session_id}
+
+
+def reviewed_generic_part(device, config):
+    candidates = generic_part_candidates(device, config)
+    if not candidates:
+        return None
+    expected = generic_part_review(device, config, candidates[0])
+    return candidates[0] if config._classification_review == expected else None
+
+
+def effective_brand_flags(device, config):
+    flags = disk_health.brand_flags(device, config.brand)
+    return flags - SPECIALIST_FLAGS if reviewed_generic_part(device, config) else flags
+
+
 def routing_decision(device, config):
     catalog = platform_catalog(config)
     if config.platform not in catalog:
@@ -361,7 +463,7 @@ def routing_decision(device, config):
     # Missing human confirmation is a pending start gate, not another procedure.
     # In particular it must not turn a destructive preview into an information
     # plan which would later change after the operator answers yes.
-    flags = disk_health.brand_flags(device, config.brand)
+    flags = effective_brand_flags(device, config)
     for rule in config.policy_data.get("rules", []):
         if not rule_matches(rule, device, config):
             continue

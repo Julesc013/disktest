@@ -86,8 +86,7 @@ source identities.
   prohibited or disabled. The current request binds approval; old authority is
   not imported. Its [focused receipt](receipts/selftest-request-20261207.json)
   records 323 affected methods and independent 96-method/15-control review.
-- Reviewed specialist-to-generic reclassification remains planned. A brand
-  annotation cannot erase an observed specialist identity or independent gate.
+- Reviewed exact site-part reclassification is implemented, with explicit identity/part review, new plan and no inherited approval. A brand annotation cannot erase observed specialist identity or independent gates. Final UI and physical/site acceptance remain open.
 - Complete PI capability/state and device/tool-version qualification, binary CDB decoding if justified, and a qualified new unusual-format native reader remain open.
 - The simultaneous inventory-provider/helper/firmware/journal actor view remains
   M2/M3 work; the implemented status describes the managed native worker.

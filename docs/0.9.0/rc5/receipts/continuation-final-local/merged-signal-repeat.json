@@ -1,0 +1,286 @@
+{
+  "source_commit": "1ac0e041f1b57cbd2ac4097c3111b60f1f89896d",
+  "results": [
+    {
+      "mode": "pause-default",
+      "repeat": 0,
+      "events": 24,
+      "seconds": 0.5976298370001132,
+      "raw_sha256": "1beb1f29b8f829ae8133f41ba042ff8a879e45d2a81f3543c34945ac4c6eccd0"
+    },
+    {
+      "mode": "pause-yes",
+      "repeat": 0,
+      "events": 42,
+      "seconds": 0.5637541950000013,
+      "raw_sha256": "c3207929a2fa94bd727393ad4093e03755c192c4456e8efbb3dccfeadf7949ed"
+    },
+    {
+      "mode": "pause-eof",
+      "repeat": 0,
+      "events": 23,
+      "seconds": 0.7057110229998216,
+      "raw_sha256": "dc6b4901f3a3ff921607b21f46c321af849bb1edb1690603d650614a67b075b6"
+    },
+    {
+      "mode": "pause-term",
+      "repeat": 0,
+      "events": 14,
+      "seconds": 0.5471618679998755,
+      "raw_sha256": "4dc9364398def3b373c790d7aa74e3045b4fbaade01deea601681292667f5a8b"
+    },
+    {
+      "mode": "stock-pause-default",
+      "repeat": 0,
+      "events": 23,
+      "seconds": 0.47741536900002757,
+      "raw_sha256": "824c0ba7b6ce2ca4aecaf66c3581cedffabef13a43e592a09382050ce7055786"
+    },
+    {
+      "mode": "stock-pause-yes",
+      "repeat": 0,
+      "events": 41,
+      "seconds": 0.6197023669997179,
+      "raw_sha256": "be1ef213af954b0cf114976e4802fbda145bb9e4366708330a0efa2572d5155c"
+    },
+    {
+      "mode": "stock-pause-eof",
+      "repeat": 0,
+      "events": 22,
+      "seconds": 0.7151578889997836,
+      "raw_sha256": "da941c25891c922004eebeb3c26cc033602c7ab0bd7674917f49965a7834a4bd"
+    },
+    {
+      "mode": "stock-pause-term",
+      "repeat": 0,
+      "events": 17,
+      "seconds": 0.7380571580001742,
+      "raw_sha256": "cd662995e2cd36ff881c696b9331f880af66923e5c39031536829be5dedca9d0"
+    },
+    {
+      "mode": "pause-default",
+      "repeat": 1,
+      "events": 24,
+      "seconds": 0.5275422890003938,
+      "raw_sha256": "6085261b14a14520fd7fc3df0f2a1be2852742cc236fb6670539d52bd43cf3a2"
+    },
+    {
+      "mode": "pause-yes",
+      "repeat": 1,
+      "events": 42,
+      "seconds": 0.5083443850003277,
+      "raw_sha256": "b65fbe5707c7896f8815c932addcdac73e8534cd556c19dbf7e92fda2655531a"
+    },
+    {
+      "mode": "pause-eof",
+      "repeat": 1,
+      "events": 23,
+      "seconds": 0.5266905470002712,
+      "raw_sha256": "1fb7e436dc0d8b502a08661df1cc6edb1aa3c7611db35a9d06bb17416d584e90"
+    },
+    {
+      "mode": "pause-term",
+      "repeat": 1,
+      "events": 14,
+      "seconds": 0.6914982070002225,
+      "raw_sha256": "4dc9364398def3b373c790d7aa74e3045b4fbaade01deea601681292667f5a8b"
+    },
+    {
+      "mode": "stock-pause-default",
+      "repeat": 1,
+      "events": 23,
+      "seconds": 0.5094694899999013,
+      "raw_sha256": "5c4e94415d5f3dbd73fec7a034db0d65d0c4c08e88ff72e70d0a317be153900f"
+    },
+    {
+      "mode": "stock-pause-yes",
+      "repeat": 1,
+      "events": 41,
+      "seconds": 0.5455301879997023,
+      "raw_sha256": "69048073a12ff07860640b7094b3bd562e8df57747bf398f622361060844d893"
+    },
+    {
+      "mode": "stock-pause-eof",
+      "repeat": 1,
+      "events": 22,
+      "seconds": 0.4501832700002524,
+      "raw_sha256": "d05f494f03837b17a69894a7cc3347d0ab9bb1e5c187aa73819879ad8b7b4dbb"
+    },
+    {
+      "mode": "stock-pause-term",
+      "repeat": 1,
+      "events": 17,
+      "seconds": 0.6816569200000231,
+      "raw_sha256": "0b8df74b85f495ebba01cc3542e2d73d3ae6349b8e818505bcb92fbe507084f3"
+    },
+    {
+      "mode": "pause-default",
+      "repeat": 2,
+      "events": 24,
+      "seconds": 0.45217516799993973,
+      "raw_sha256": "54484a208295f768aa60b3cb035203bd858ba0e926e0a58a7ad390a5f7681772"
+    },
+    {
+      "mode": "pause-yes",
+      "repeat": 2,
+      "events": 42,
+      "seconds": 0.6902630089998638,
+      "raw_sha256": "e5067175f65a48f7a73b537efa7416d57162a80e15725eb1958bc00936a88317"
+    },
+    {
+      "mode": "pause-eof",
+      "repeat": 2,
+      "events": 23,
+      "seconds": 0.5283591110000998,
+      "raw_sha256": "06b3bad2508066b249870fd0b58d0fb6da95568ff257aca51bbd21b064802c97"
+    },
+    {
+      "mode": "pause-term",
+      "repeat": 2,
+      "events": 14,
+      "seconds": 0.45195703600029447,
+      "raw_sha256": "4dc9364398def3b373c790d7aa74e3045b4fbaade01deea601681292667f5a8b"
+    },
+    {
+      "mode": "stock-pause-default",
+      "repeat": 2,
+      "events": 23,
+      "seconds": 0.45796725299987884,
+      "raw_sha256": "abd878f4fa9f2d5302e16c23bbb76a6c7351b1bdb0a110fc8181b78962cf643b"
+    },
+    {
+      "mode": "stock-pause-yes",
+      "repeat": 2,
+      "events": 41,
+      "seconds": 0.6865964090002308,
+      "raw_sha256": "b57e27a2b8d2623a496a20a30301f0f650b7678dca4da2ce6c37d2e30094e8e2"
+    },
+    {
+      "mode": "stock-pause-eof",
+      "repeat": 2,
+      "events": 22,
+      "seconds": 0.6335563130000992,
+      "raw_sha256": "2f5a0f8a71445302e432ce283693f5e4ea1f47677815383c54611a391b83c904"
+    },
+    {
+      "mode": "stock-pause-term",
+      "repeat": 2,
+      "events": 17,
+      "seconds": 0.43698325700006535,
+      "raw_sha256": "16c100b031958d23683ebc46fb6eef02595aa51828962e7906e7531a7330a29d"
+    },
+    {
+      "mode": "pause-default",
+      "repeat": 3,
+      "events": 24,
+      "seconds": 0.5089745599998423,
+      "raw_sha256": "351db08534ef82d834f0dd1ee2f33706f1142a9af216abde440ea9f15881bb4b"
+    },
+    {
+      "mode": "pause-yes",
+      "repeat": 3,
+      "events": 42,
+      "seconds": 0.5065994149999824,
+      "raw_sha256": "c9c23b57e07016a738d326d31f73dd0d965bd65ca41a69c82a7b16c72d272f1b"
+    },
+    {
+      "mode": "pause-eof",
+      "repeat": 3,
+      "events": 23,
+      "seconds": 0.46427809499982686,
+      "raw_sha256": "f88818d191b9d3f5148c16f55f994c6a8dbca54640f474accb21f5cece3c825b"
+    },
+    {
+      "mode": "pause-term",
+      "repeat": 3,
+      "events": 14,
+      "seconds": 0.4793549460000577,
+      "raw_sha256": "4dc9364398def3b373c790d7aa74e3045b4fbaade01deea601681292667f5a8b"
+    },
+    {
+      "mode": "stock-pause-default",
+      "repeat": 3,
+      "events": 23,
+      "seconds": 0.515529919999608,
+      "raw_sha256": "03755100300fb12c8491bca63a2ad937e718965b886d0b6b86cc855369bc4a0d"
+    },
+    {
+      "mode": "stock-pause-yes",
+      "repeat": 3,
+      "events": 41,
+      "seconds": 0.5287864129995796,
+      "raw_sha256": "0fcaea9d976e227bd20553112620a77c4ddc8ae493d11edc0ad0b61f458584b2"
+    },
+    {
+      "mode": "stock-pause-eof",
+      "repeat": 3,
+      "events": 22,
+      "seconds": 0.44172444199966776,
+      "raw_sha256": "a90f7bdbf4129d46ff3885890e36839a1260d1b6d99821cddadaf9a6245b8691"
+    },
+    {
+      "mode": "stock-pause-term",
+      "repeat": 3,
+      "events": 17,
+      "seconds": 0.4421142719997988,
+      "raw_sha256": "702ca1cb52c626a2678002bab55ceb0e7a7f99a97ba10c7002e926f44ea9bcf8"
+    },
+    {
+      "mode": "pause-default",
+      "repeat": 4,
+      "events": 24,
+      "seconds": 0.5486924310002905,
+      "raw_sha256": "392cec94c6857aa0dcd0c64003bc54b69e0172bc45f106ded03262ec178f907d"
+    },
+    {
+      "mode": "pause-yes",
+      "repeat": 4,
+      "events": 42,
+      "seconds": 0.5549743760002457,
+      "raw_sha256": "e25e7105a398d725249b2ab20655e08c2ed48be1549248edb154fec0735e12a9"
+    },
+    {
+      "mode": "pause-eof",
+      "repeat": 4,
+      "events": 23,
+      "seconds": 0.5641142790000231,
+      "raw_sha256": "f12b2d788b027cda0e24b6534740a6d7cbf91746709f61635153fc2fbf4bb0d0"
+    },
+    {
+      "mode": "pause-term",
+      "repeat": 4,
+      "events": 14,
+      "seconds": 0.4905016379998415,
+      "raw_sha256": "4dc9364398def3b373c790d7aa74e3045b4fbaade01deea601681292667f5a8b"
+    },
+    {
+      "mode": "stock-pause-default",
+      "repeat": 4,
+      "events": 23,
+      "seconds": 0.5353373580001062,
+      "raw_sha256": "b34ebcefcdbe54a96cc1f3a116480c478399e4f6135fedaba4cf0fd0ad4d124b"
+    },
+    {
+      "mode": "stock-pause-yes",
+      "repeat": 4,
+      "events": 41,
+      "seconds": 0.4859777389997362,
+      "raw_sha256": "af59cb97c0dbbcba03e90a007eb57e93d5ce5a7b34e28e43764c3d549917cf10"
+    },
+    {
+      "mode": "stock-pause-eof",
+      "repeat": 4,
+      "events": 22,
+      "seconds": 0.4771694219998608,
+      "raw_sha256": "30fb3e32196ca8e1538b19db3b6a6d3b3d633f86777a5f2cc9737dc0e0bfda77"
+    },
+    {
+      "mode": "stock-pause-term",
+      "repeat": 4,
+      "events": 17,
+      "seconds": 0.46727493399976083,
+      "raw_sha256": "e104666132f5a44043995739a5d0be2f847a969d52f08f8f95c78fb4cecb1d91"
+    }
+  ],
+  "failure_controls": 2
+}

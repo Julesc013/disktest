@@ -105,3 +105,14 @@ jobs:
           if git diff --cached --quiet; then exit 0; fi
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "docs(terminal): regenerate source-bound startup and native control captures"
           git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
+      - name: Retain actual generated gallery bytes and partial failure evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: rc5-terminal-gallery-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/gallery
+            ${{ runner.temp }}/control-gallery
+            ${{ runner.temp }}/route-gallery
+          retention-days: 7
+          if-no-files-found: warn

@@ -29,3 +29,14 @@ TTY, and release the ordinary custom provider only after the observed actual
 pause request, rather than a race-prone elapsed sleep. Keep strict actual
 signal/decision/settlement witnesses and all deadlines. No authored runtime
 or storage-effect behavior changes in this correction.
+
+The corrected private-channel/rendezvous harness passed 40 repeated stock and
+custom SIGINT/TERM/default-No/Yes/EOF routes, including negative controls. A
+separate integrated route rehearsal then exposed a stricter typed dialogue
+verifier mismatch, not an unsafe quit: the new navigation to a distinct fresh
+No-default quit confirmation is itself resolved. The delivered-pyz fixture
+actually retained a navigation resolution, explicit Yes confirmation, exit
+130 and no selector choice/target context. The corrected verifier requires both
+correlated fresh decisions, submitted answers, their exact order and no target
+access; seven altered traces were rejected. Preserve prior failure and new raw
+artifact recovery in hosted capture. No runtime safety behavior was changed.

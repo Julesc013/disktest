@@ -1,0 +1,77 @@
+Capturing source-help
+Capturing source-version
+Capturing source-noargs
+Capturing source-incomplete
+Capturing doctor-human
+Capturing doctor-json
+Capturing doctor-json-error
+Capturing doctor-controlled-human
+Capturing doctor-controlled-json
+Capturing config-show
+Capturing config-template
+Capturing config-valid
+Capturing config-invalid
+Capturing catalog
+Capturing inspect
+Capturing plan
+Capturing inventory-adaptive
+Capturing inventory-custom
+Capturing inventory-stock
+Capturing inventory-kernel
+Capturing inventory-fallback
+Capturing inventory-timeout
+Capturing inventory-none
+Capturing inventory-selector
+Capturing inventory-mounted-hold
+Capturing inventory-adaptive-select
+Capturing inventory-stock-failure
+Capturing inventory-stock-deadline
+Capturing inventory-pause-default
+Capturing inventory-pause-yes
+Capturing inventory-pause-eof
+Capturing inventory-pause-term
+Capturing inventory-receipt-unresolved
+Capturing inventory-stock-pause-default
+Capturing inventory-stock-pause-yes
+Capturing inventory-stock-pause-eof
+Capturing inventory-stock-pause-term
+Capturing review-stable-empty
+Capturing review-stable-unavailable
+Capturing review-stable-malformed
+Capturing review-stale-retry
+Capturing review-layout-signature
+Capturing review-layout-unknown
+Capturing review-layout-unrecognized
+Capturing review-system-root
+Capturing review-swap
+Capturing review-active-member
+Capturing review-namespace-unknown
+Capturing review-specialist-read
+Capturing review-security-locked
+Capturing review-native-unsupported
+Capturing review-media-unknown
+Capturing review-health-gap-recheck
+Capturing review-health-gap-refused
+Capturing pyz-help
+Capturing pyz-relocated-version
+Capturing extracted-source-help
+Capturing extracted-source-version
+Capturing extracted-source-noargs
+Capturing pyz-noargs
+Capturing inventory-delivered-pyz
+Traceback (most recent call last):
+  File "/workspace/scratch/9897e00b6440/rc5-route-final/tools/capture_routes_rc5.py", line 290, in <module>
+    run_capture(parser.parse_args().output)
+  File "/workspace/scratch/9897e00b6440/rc5-route-final/tools/capture_routes_rc5.py", line 169, in run_capture
+    execute("inventory-delivered-pyz", base[:-1]+[ROOT/"tools/capture_delivered_inventory_fixture_rc5.py", pyz,
+  File "/workspace/scratch/9897e00b6440/rc5-route-final/tools/capture_routes_rc5.py", line 69, in execute
+    verify_provider_events(name, event_bytes)
+  File "/workspace/scratch/9897e00b6440/rc5-route-final/tools/verify_route_gallery_rc5.py", line 181, in verify_provider_events
+    verify_additional_provider_events(name, rows, require)
+  File "/workspace/scratch/9897e00b6440/rc5-route-final/tools/selector_gallery_cases_rc5.py", line 196, in verify_additional_provider_events
+    verify_delivered_provider_events(rows, require)
+  File "/workspace/scratch/9897e00b6440/rc5-route-final/tools/selector_gallery_cases_rc5.py", line 326, in verify_delivered_provider_events
+    require([(item["label"],item["default"]) for item in dialogs] == [("Device",""),("Quit this run?","no")] and
+  File "/workspace/scratch/9897e00b6440/rc5-route-final/tools/verify_control_rc5.py", line 49, in require
+    raise ControlCaptureError(message)
+verify_control_rc5.ControlCaptureError: Delivered fixture reached target selection or skipped its safe quit confirmation
